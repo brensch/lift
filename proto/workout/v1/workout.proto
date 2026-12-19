@@ -1539,6 +1539,10 @@ message RuleSummary {
   // percent_of_max's share of the max.
   float fraction = 14;
   int32 rest_seconds = 15;
+  // What each answer to "How was that?" is worth; unset when it isn't asked.
+  AnswerSteps answers = 16;
+  // The line shown under its name while it's done.
+  string hint = 17;
 }
 
 message LiftRuleChange {

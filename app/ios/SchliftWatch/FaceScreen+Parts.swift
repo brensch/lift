@@ -189,3 +189,30 @@ struct QuestionScreen: View {
         .background(WatchPalette.ground.ignoresSafeArea())
     }
 }
+
+/// What an answer made next time, for a few seconds: "Squat 🍰" over "Next time: 160 lb
+/// × 5". A tap goes on at once.
+struct ToldScreen: View {
+    let told: Workout_V1_WearTold
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            VStack(spacing: 8) {
+                Text(told.title)
+                    .font(textFontName(size: 15))
+                    .foregroundColor(WatchPalette.muted)
+                    .watchAutoShrink(lines: 2)
+                Text(told.text)
+                    .font(textFontName(size: 20, weight: .bold))
+                    .foregroundColor(WatchPalette.text)
+                    .watchAutoShrink(lines: 2)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .buttonStyle(.plain)
+        .background(WatchPalette.ground.ignoresSafeArea())
+    }
+}

@@ -282,9 +282,14 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       );
     }
 
-    // Easy, Perfect and Hard, after the set that asks, in its row.
+    // A ramp set's question is about that set: its answers are after it, in
+    // its row. A lift's are under its name.
+    final asksLift = wp != null && wp.asksLift;
     Widget? answersIn(List<ProposedSet> row) =>
-        wp != null && askingId.isNotEmpty && row.any((s) => s.id == askingId)
+        wp != null &&
+            !asksLift &&
+            askingId.isNotEmpty &&
+            row.any((s) => s.id == askingId)
         ? _AnswerButtons(onAnswer: (a) => wp.answerQuick(askingId, a))
         : null;
 
@@ -293,11 +298,10 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     Widget? nextTimeOf(ExerciseBlock m) {
       final next = wp?.nextTimeFor(m.exercise);
       if (wp == null || next == null) return null;
-      // Still being asked in its row.
-      if (m.sets.any((s) => s.id == askingId)) return null;
+      final asked = asksLift && m.sets.any((s) => s.id == askingId);
       return Padding(
         padding: const EdgeInsets.fromLTRB(_padding, 0, _padding, 4),
-        child: next.asks && _answering.contains(m.exercise)
+        child: asked || (next.asks && _answering.contains(m.exercise))
             ? Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: _AnswerButtons(
@@ -565,11 +569,9 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       ids: [for (final s in amraps) s.id],
                       after: tools,
                       // What the number means: the least, not the target.
-                      trailing:
-                          answersIn(amraps) ??
-                          (amraps.every((s) => w.isDone(s.id))
-                              ? null
-                              : _AmrapWords(amraps.first)),
+                      trailing: amraps.every((s) => w.isDone(s.id))
+                          ? null
+                          : _AmrapWords(amraps.first),
                       children: captioned(amraps),
                     ),
                   if (drops.isNotEmpty)
@@ -578,7 +580,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       follow: followIn(drops),
                       ids: [for (final s in drops) s.id],
                       after: tools,
-                      trailing: answersIn(drops),
                       children: captioned(drops),
                     ),
                   if (minis.isNotEmpty)
@@ -587,7 +588,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       follow: followIn(minis),
                       ids: [for (final s in minis) s.id],
                       after: tools,
-                      trailing: answersIn(minis),
                       children: captioned(minis),
                     ),
                 ],
@@ -906,9 +906,9 @@ class NextTimeLine extends StatelessWidget {
   }
 }
 
-/// Easy / Perfect / Hard: at the end of the row whose set just asked "how
-/// was that?", the same answer the banner offers, in reach of the set it is
-/// about; and in place of a finished lift's line, to answer it again.
+/// Easy / Perfect / Hard, the same answer the banner offers in reach of what
+/// it is about: at the end of the row of a ramp set that asks, or under a
+/// finished lift's name, to answer it or answer it again.
 class _AnswerButtons extends StatelessWidget {
   final ValueChanged<QuickAnswer> onAnswer;
 

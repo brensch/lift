@@ -1922,6 +1922,10 @@ changes:
   rule_step_default: the smallest jump
   rule_deload: "{n} misses in a row takes it back to {pct}%"
   rule_scheme: "Sets laid out as {scheme}"
+  # What each answer to "How was that?" is worth: {answers} is "🍰 2 · 👌 1".
+  rule_answers: "How was that? {answers}"
+  rule_hint: "Hint: {hint}"
+  rule_hint_gone: No hint
 
 # Connecting an AI over MCP: the menu's page (the steps are setup's, under
 # onboarding.bot), and the line at the top of the screens that edit the

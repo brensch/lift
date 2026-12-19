@@ -11706,6 +11706,8 @@ class RuleSummary extends $pb.GeneratedMessage {
     $core.String? scheme,
     $core.double? fraction,
     $core.int? restSeconds,
+    AnswerSteps? answers,
+    $core.String? hint,
   }) {
     final result = create();
     if (kind != null) result.kind = kind;
@@ -11723,6 +11725,8 @@ class RuleSummary extends $pb.GeneratedMessage {
     if (scheme != null) result.scheme = scheme;
     if (fraction != null) result.fraction = fraction;
     if (restSeconds != null) result.restSeconds = restSeconds;
+    if (answers != null) result.answers = answers;
+    if (hint != null) result.hint = hint;
     return result;
   }
 
@@ -11755,6 +11759,9 @@ class RuleSummary extends $pb.GeneratedMessage {
     ..aOS(13, _omitFieldNames ? '' : 'scheme')
     ..aD(14, _omitFieldNames ? '' : 'fraction', fieldType: $pb.PbFieldType.OF)
     ..aI(15, _omitFieldNames ? '' : 'restSeconds')
+    ..aOM<AnswerSteps>(16, _omitFieldNames ? '' : 'answers',
+        subBuilder: AnswerSteps.create)
+    ..aOS(17, _omitFieldNames ? '' : 'hint')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -11915,6 +11922,28 @@ class RuleSummary extends $pb.GeneratedMessage {
   $core.bool hasRestSeconds() => $_has(14);
   @$pb.TagNumber(15)
   void clearRestSeconds() => $_clearField(15);
+
+  /// What each answer to "How was that?" is worth; unset when it isn't asked.
+  @$pb.TagNumber(16)
+  AnswerSteps get answers => $_getN(15);
+  @$pb.TagNumber(16)
+  set answers(AnswerSteps value) => $_setField(16, value);
+  @$pb.TagNumber(16)
+  $core.bool hasAnswers() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearAnswers() => $_clearField(16);
+  @$pb.TagNumber(16)
+  AnswerSteps ensureAnswers() => $_ensure(15);
+
+  /// The line shown under its name while it's done.
+  @$pb.TagNumber(17)
+  $core.String get hint => $_getSZ(16);
+  @$pb.TagNumber(17)
+  set hint($core.String value) => $_setString(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasHint() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearHint() => $_clearField(17);
 }
 
 class LiftRuleChange extends $pb.GeneratedMessage {

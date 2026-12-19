@@ -154,15 +154,22 @@ void main() {
   });
 
   test("a lift's sets, rest or anything else that moves is said", () {
-    RuleSummary rule({int sets = 3, int rest = 120, int steps = 0}) =>
-        RuleSummary(
-          kind: 'estimated_max',
-          sets: sets,
-          repLow: 5,
-          repHigh: 5,
-          restSeconds: rest,
-          repStep: steps,
-        );
+    RuleSummary rule({
+      int sets = 3,
+      int rest = 120,
+      int steps = 0,
+      String hint = '',
+      AnswerSteps? answers,
+    }) => RuleSummary(
+      kind: 'estimated_max',
+      sets: sets,
+      repLow: 5,
+      repHigh: 5,
+      restSeconds: rest,
+      repStep: steps,
+      hint: hint,
+      answers: answers,
+    );
     List<String> said(RuleSummary after) => changeRows(
       Change(
         steps: [
@@ -181,6 +188,10 @@ void main() {
     expect(said(rule(sets: 4)), ['3 × 5 → 4 × 5']);
     expect(said(rule(rest: 180)), ['Rest 2:00 → 3:00']);
     expect(said(rule(steps: 2)), [copy.changes.ruleOther]);
+    expect(said(rule(hint: 'Slow down')), ['Hint: Slow down']);
+    expect(said(rule(answers: AnswerSteps(easy: 3, perfect: 1))), [
+      'How was that? 🍰 3 · 👌 1 · 🥵 0',
+    ]);
   });
 
   test('a workout thrown away is named, with its day', () {

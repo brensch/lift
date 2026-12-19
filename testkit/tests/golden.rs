@@ -428,7 +428,7 @@ fn record_measures(account: &mut Account, at_ms: i64) -> Vec<Event> {
 /// The squat done with every rep hit and, `said`, said to be easy.
 fn record_squats(account: &mut Account, at_ms: i64, said: bool) -> Vec<Event> {
     use schlift_core::pb::{workout_mutation::Mutation, *};
-    let mut call = Call::new(account, at_ms, &format!("golden-squats-{at_ms}"));
+    let mut call = Call::new(account, at_ms, format!("golden-squats-{at_ms}"));
     let started = call
         .start_workout(StartWorkoutRequest {
             exercises: vec!["squat".into()],

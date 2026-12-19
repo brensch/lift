@@ -251,10 +251,8 @@ async fn run(args: Args) -> Result<(), String> {
     let mut sets = 0;
     while sets < args.sets {
         match lifter.next_move(&id, &state) {
-            Move::AnswerRung(answer) => {
-                state = friend
-                    .mutate(workout_mutation::Mutation::AnswerRung(answer))
-                    .await?;
+            Move::Answer(answer) => {
+                state = friend.mutate(answer).await?;
             }
             Move::Lift(mut begin, mut done) => {
                 begin.started_at_ms = now_ms();
