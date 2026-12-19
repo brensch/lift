@@ -668,8 +668,8 @@ impl Client {
                 break;
             }
             match self.lifter.next_move(&id, &state) {
-                Move::Answer(answer) => {
-                    state = self.mutate(answer)?;
+                Move::AnswerRung(answer) => {
+                    state = self.mutate(Mutation::AnswerRung(answer))?;
                 }
                 Move::Lift(begin, done) => {
                     self.mutate(Mutation::StartSet(begin))?;

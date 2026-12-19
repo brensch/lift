@@ -45,15 +45,14 @@ impl Store {
             return Err("file_old: that file is from an older app".to_string());
         }
         let moved = |sql| -> StoreResult<Vec<Event>> {
+            let events = read(&conn, sql)?;
             if format == FORMAT {
-                return read(&conn, sql);
+                return Ok(events);
             }
-            // As stored: read into today's types first, what the move needs
-            // would be gone.
-            rows(&conn, sql)?
+            events
                 .iter()
-                .map(|json| {
-                    let value = serde_json::from_str(json).map_err(storage)?;
+                .map(|e| {
+                    let value = serde_json::to_value(e).map_err(storage)?;
                     schlift_core::rewrite::event(&value)
                         .ok_or_else(|| storage("an event that no longer reads"))
                 })

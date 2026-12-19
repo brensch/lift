@@ -214,14 +214,6 @@ class PlanChangeCause extends $pb.ProtobufEnum {
   static const PlanChangeCause PLAN_CHANGE_CAUSE_RUSHED =
       PlanChangeCause._(6, _omitEnumNames ? '' : 'PLAN_CHANGE_CAUSE_RUSHED');
 
-  /// Every rep hit last time, and they said it was easy (LiftAnswer).
-  static const PlanChangeCause PLAN_CHANGE_CAUSE_SAID_EASY =
-      PlanChangeCause._(7, _omitEnumNames ? '' : 'PLAN_CHANGE_CAUSE_SAID_EASY');
-
-  /// Every rep hit last time, and they said it was hard.
-  static const PlanChangeCause PLAN_CHANGE_CAUSE_SAID_HARD =
-      PlanChangeCause._(8, _omitEnumNames ? '' : 'PLAN_CHANGE_CAUSE_SAID_HARD');
-
   static const $core.List<PlanChangeCause> values = <PlanChangeCause>[
     PLAN_CHANGE_CAUSE_UNSPECIFIED,
     PLAN_CHANGE_CAUSE_HIT,
@@ -230,12 +222,10 @@ class PlanChangeCause extends $pb.ProtobufEnum {
     PLAN_CHANGE_CAUSE_SETS,
     PLAN_CHANGE_CAUSE_TIME_OFF,
     PLAN_CHANGE_CAUSE_RUSHED,
-    PLAN_CHANGE_CAUSE_SAID_EASY,
-    PLAN_CHANGE_CAUSE_SAID_HARD,
   ];
 
   static final $core.List<PlanChangeCause?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 8);
+      $pb.ProtobufEnum.$_initByValueList(values, 6);
   static PlanChangeCause? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 
@@ -261,52 +251,20 @@ class SetRole extends $pb.ProtobufEnum {
   static const SetRole SET_ROLE_MINI =
       SetRole._(4, _omitEnumNames ? '' : 'SET_ROLE_MINI');
 
-  /// As many as you can: target_reps is the fewest that count as hit.
-  static const SetRole SET_ROLE_AMRAP =
-      SetRole._(5, _omitEnumNames ? '' : 'SET_ROLE_AMRAP');
-
   static const $core.List<SetRole> values = <SetRole>[
     SET_ROLE_UNSPECIFIED,
     SET_ROLE_TOP,
     SET_ROLE_BACKOFF,
     SET_ROLE_DROP,
     SET_ROLE_MINI,
-    SET_ROLE_AMRAP,
   ];
 
   static final $core.List<SetRole?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 5);
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
   static SetRole? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 
   const SetRole._(super.value, super.name);
-}
-
-/// How a lift went, as the person says once its last set is done: what each
-/// answer does to the next session is the program's (AnswerSteps).
-class LiftAnswer extends $pb.ProtobufEnum {
-  static const LiftAnswer LIFT_ANSWER_UNSPECIFIED =
-      LiftAnswer._(0, _omitEnumNames ? '' : 'LIFT_ANSWER_UNSPECIFIED');
-  static const LiftAnswer LIFT_ANSWER_EASY =
-      LiftAnswer._(1, _omitEnumNames ? '' : 'LIFT_ANSWER_EASY');
-  static const LiftAnswer LIFT_ANSWER_PERFECT =
-      LiftAnswer._(2, _omitEnumNames ? '' : 'LIFT_ANSWER_PERFECT');
-  static const LiftAnswer LIFT_ANSWER_HARD =
-      LiftAnswer._(3, _omitEnumNames ? '' : 'LIFT_ANSWER_HARD');
-
-  static const $core.List<LiftAnswer> values = <LiftAnswer>[
-    LIFT_ANSWER_UNSPECIFIED,
-    LIFT_ANSWER_EASY,
-    LIFT_ANSWER_PERFECT,
-    LIFT_ANSWER_HARD,
-  ];
-
-  static final $core.List<LiftAnswer?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 3);
-  static LiftAnswer? valueOf($core.int value) =>
-      value < 0 || value >= _byValue.length ? null : _byValue[value];
-
-  const LiftAnswer._(super.value, super.name);
 }
 
 /// What a lift's number counts.

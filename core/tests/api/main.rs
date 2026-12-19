@@ -17,7 +17,6 @@ mod changes;
 mod ending;
 mod heart_rate_fold;
 mod home_and_onboarding;
-mod how_it_went;
 mod imports;
 mod lifting;
 mod merges;

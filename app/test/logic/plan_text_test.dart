@@ -18,8 +18,12 @@ void main() {
   });
 
   test('a schemed lift reads by its runs, a timed one in seconds', () {
-    PlannedSet set(SetRole role, {int reps = 0, double f = 1}) =>
-        PlannedSet(role: role, reps: reps, fraction: f);
+    PlannedSet set(
+      SetRole role, {
+      int reps = 0,
+      double f = 1,
+      bool amrap = false,
+    }) => PlannedSet(role: role, reps: reps, fraction: f, amrap: amrap);
     final topBackoff = ExerciseDecision(
       sets: 3,
       reps: 5,
@@ -42,7 +46,7 @@ void main() {
       schemeSets: [
         set(SetRole.SET_ROLE_UNSPECIFIED, f: 0.9),
         set(SetRole.SET_ROLE_UNSPECIFIED, f: 0.9),
-        set(SetRole.SET_ROLE_AMRAP),
+        set(SetRole.SET_ROLE_UNSPECIFIED, amrap: true),
       ],
     );
     expect(planLine(plus, lb), '2×5 @ 90%, 1×5+ @ 100 lb');

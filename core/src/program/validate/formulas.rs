@@ -170,8 +170,6 @@ impl Sample {
         };
         let done = [
             ("has_last", 1.0),
-            ("last.answer", 1.0),
-            ("last.steps", 1.0),
             ("last.weight", 135.0),
             ("last.reps", 5.0),
             ("last.sets", 3.0),
@@ -191,26 +189,6 @@ impl Sample {
             with(
                 "a session with every rep hit",
                 &[("last.hit", 1.0), ("hits_in_row", 3.0)],
-            ),
-            with(
-                "a session they said was easy",
-                &[
-                    ("last.hit", 1.0),
-                    ("hits_in_row", 3.0),
-                    ("last.answer", 2.0),
-                    ("last.steps", 2.0),
-                    ("easies_in_row", 2.0),
-                ],
-            ),
-            with(
-                "a session they said was hard",
-                &[
-                    ("last.hit", 1.0),
-                    ("hits_in_row", 3.0),
-                    ("last.answer", 0.0),
-                    ("last.steps", 0.0),
-                    ("hards_in_row", 2.0),
-                ],
             ),
             with(
                 "a session with a rep missed",

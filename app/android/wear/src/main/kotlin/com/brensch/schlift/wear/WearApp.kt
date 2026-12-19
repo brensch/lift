@@ -228,17 +228,7 @@ private fun WorkoutScreens(
         taps.ringOver()
     }
 
-    // What the last answer made next time, in the weight's place until its
-    // time is up.
-    var toldOver by remember(data.told.untilMs) { mutableStateOf(data.told.untilMs <= PhoneClock.nowMs()) }
-    LaunchedEffect(data.told.untilMs) {
-        delay((data.told.untilMs - PhoneClock.nowMs()).coerceAtLeast(0L))
-        toldOver = true
-    }
-    val told = if (data.hasTold() && !toldOver && !isAmbientMode && question == null) data.told else null
-
-    val allDone = data.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE
-    if (allDone && question == null && justDone == null && told == null) {
+    if (data.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE && question == null && justDone == null) {
         DoneScreen(
             summary = if (data.hasCompletionSummary()) data.completionSummary else null,
             label = WearCopy.ALL_DONE,
@@ -340,8 +330,8 @@ private fun WorkoutScreens(
                     else -> WearPalette.OnDark
                 },
             bandFill = if (draining && !dim) drainingFill else FULL_BAND,
-            exercise = told?.title ?: card.exerciseName,
-            position = if (told != null) "" else card.setLine,
+            exercise = card.exerciseName,
+            position = card.setLine,
             weight = card.weightText.ifEmpty { card.setText },
             unit = card.unitText,
             // Asking: the reps the asked set logs, which a tap on the circle
@@ -368,7 +358,7 @@ private fun WorkoutScreens(
             // A question about the set just done comes first: its answers
             // in the weight row, even when the set up next waits on the
             // phone (an older phone sends that one's card).
-            firstTimeText = told?.text ?: if (question != null) "" else card.firstTimeText,
+            firstTimeText = if (question != null) "" else card.firstTimeText,
             answers = question?.answersList ?: emptyList(),
             ring = if (justDone != null) ringFill else null,
         )

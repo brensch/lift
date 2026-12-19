@@ -38,86 +38,58 @@ pub fn rung_question(workout_ref: &WorkoutRecord) -> Option<String> {
     nothing_pending.then_some(rung.id)
 }
 
-/// The reps left after a done set, as apps before 26.51.8 asked: recorded on
-/// the set if it was done in full and has no answer yet, and read as it was
-/// then (`plan::walk`). Anything else is a no-op.
-pub fn apply_answer_effort_to_active(workout_ref: &mut WorkoutRecord, req: &EffortAnswered) {
-    let answer = RepsLeft::try_from(req.reps_left).unwrap_or(RepsLeft::Unspecified);
-    let target = workout_ref
+/// The set an effort answer is for: the last set done, if it has an effort
+/// target, isn't a rung, has no answer yet, nothing is being lifted, and
+/// it's its lift's last set with a target. Apps before 26.51.8 asked it how
+/// many reps were left; nothing does now, but the answers they recorded
+/// fold as they did then.
+fn effort_answerable(workout_ref: &WorkoutRecord) -> Option<String> {
+    if !workout_ref.workout.lifting_set_id.is_empty() {
+        return None;
+    }
+    let last = workout_ref
+        .completed_sets
+        .iter()
+        .filter(|c| c.ended_at_ms != 0)
+        .max_by_key(|c| (c.ended_at_ms, c.id.clone()))?;
+    let set = workout_ref
         .proposed_sets
         .iter()
-        .find(|s| s.id == req.proposed_set_id && s.is_working() && !s.cancelled)
-        .map(|s| s.target_reps);
-    let done = workout_ref
+        .find(|s| s.id == last.proposed_set_id && !s.cancelled)?;
+    let later_target = workout_ref.proposed_sets.iter().any(|s| {
+        s.exercise == set.exercise
+            && !s.cancelled
+            && s.target_rir.is_some()
+            && s.workout_order > set.workout_order
+    });
+    // A miss already says how it went: only a set done in full asks.
+    (set.target_rir.is_some()
+        && last.actual_reps >= set.target_reps
+        && !later_target
+        && !set.calibration
+        && !set.warmup
+        && last.reps_left == RepsLeft::Unspecified as i32)
+        .then(|| set.id.clone())
+}
+
+/// The answer to a set's effort target (`effort_answerable`), recorded on
+/// the done set. An answer to any other set, or not one of the answers, is
+/// a no-op.
+pub fn apply_answer_effort_to_active(workout_ref: &mut WorkoutRecord, req: &EffortAnswered) {
+    let answer = RepsLeft::try_from(req.reps_left).unwrap_or(RepsLeft::Unspecified);
+    if answer == RepsLeft::Unspecified
+        || effort_answerable(workout_ref).as_deref() != Some(req.proposed_set_id.as_str())
+    {
+        return;
+    }
+    if let Some(done) = workout_ref
         .completed_sets
         .iter_mut()
         .filter(|c| c.proposed_set_id == req.proposed_set_id && c.ended_at_ms != 0)
-        .max_by_key(|c| c.ended_at_ms);
-    if let (Some(target), Some(done)) = (target, done) {
-        if done.actual_reps >= target && done.reps_left == RepsLeft::Unspecified as i32 {
-            done.reps_left = answer as i32;
-        }
+        .max_by_key(|c| c.ended_at_ms)
+    {
+        done.reps_left = answer as i32;
     }
-}
-
-/// Whether every set of `exercise` is done: at least one working set, and
-/// nothing of it left to do.
-pub fn lift_done(record: &WorkoutRecord, exercise: &str) -> bool {
-    let done = done_set_ids(&record.completed_sets);
-    let mut sets = record
-        .proposed_sets
-        .iter()
-        .filter(|s| s.exercise == exercise && !s.cancelled && s.is_working())
-        .peekable();
-    sets.peek().is_some() && sets.all(|s| done.contains(s.id.as_str()))
-}
-
-/// Whether the person can say how `exercise` went: the programme says what
-/// an answer does (its decision's `answers`), and its sets are all done
-/// with every rep hit. A miss already says how it went.
-pub fn lift_asks(record: &WorkoutRecord, exercise: &str) -> bool {
-    record
-        .decision(exercise)
-        .is_some_and(|d| d.answers.is_some())
-        && lift_done(record, exercise)
-        && crate::exercise_progress::session_outcomes(record)
-            .get(exercise)
-            .is_some_and(|o| o.all_hit())
-}
-
-/// The lift whose last set was the last thing done, when it asks how it
-/// went and has no answer, until another set starts.
-pub fn lift_question(record: &WorkoutRecord) -> Option<String> {
-    if record.workout.ended_at_ms > 0 || !record.workout.lifting_set_id.is_empty() {
-        return None;
-    }
-    let last = last_done_set(&record.completed_sets)?;
-    let set = record
-        .proposed_sets
-        .iter()
-        .find(|s| s.id == last.proposed_set_id)?;
-    (record.lift_answer(&set.exercise) == LiftAnswer::Unspecified
-        && lift_asks(record, &set.exercise))
-    .then(|| set.exercise.clone())
-}
-
-/// How a lift went, as the person says it: kept on its log, over any
-/// earlier answer, until the workout ends.
-pub fn apply_answer_lift_to_active(
-    record: &mut WorkoutRecord,
-    req: &LiftAnswered,
-) -> Result<(), WorkoutError> {
-    let answer = LiftAnswer::try_from(req.answer).unwrap_or_default();
-    if answer == LiftAnswer::Unspecified {
-        return Err(WorkoutError::FailedPrecondition("Not an answer"));
-    }
-    if record.workout.ended_at_ms > 0 || !lift_asks(record, &req.exercise) {
-        return Err(WorkoutError::FailedPrecondition(
-            "That lift isn't asking how it went",
-        ));
-    }
-    record.answer_lift(&req.exercise, answer);
-    Ok(())
 }
 
 /// The answer to an open rung question (`rung_question`): recorded on the

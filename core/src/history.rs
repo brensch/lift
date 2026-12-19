@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use crate::pb::{
-    CompletedSet, ExerciseDecision, ExerciseLog, LiftAnswer, ProposedSet, SetRole, WeightChange,
+    CompletedSet, ExerciseDecision, ExerciseLog, ProposedSet, SetRole, WeightChange,
     WeightChangeCause, Workout, WorkoutHeartRatePoint,
 };
 use crate::program::ProgramRef;
@@ -107,34 +107,17 @@ impl WorkoutRecord {
         })
     }
 
-    /// How the person said a lift went in this workout.
-    pub fn lift_answer(&self, exercise: &str) -> LiftAnswer {
-        self.log(exercise)
-            .map_or(LiftAnswer::Unspecified, |log| log.answer())
-    }
-
-    /// Keep how a lift went on its log (`Unspecified` takes it back).
-    pub fn answer_lift(&mut self, exercise: &str, answer: LiftAnswer) {
-        if let Some(log) = self.log_mut(exercise) {
-            log.answer = answer as i32;
-        }
-    }
-
-    fn log_mut(&mut self, exercise: &str) -> Option<&mut ExerciseLog> {
-        self.exercise_logs.iter_mut().rev().find(|log| {
-            log.decision
-                .as_ref()
-                .is_some_and(|d| d.exercise == exercise)
-        })
-    }
-
     /// Record a change to a lift's weight on its log. A change that leaves
     /// the weight where it was is not one.
     pub fn log_change(&mut self, exercise: &str, change: WeightChange) {
         if (change.after - change.before).abs() < 1e-3 {
             return;
         }
-        if let Some(log) = self.log_mut(exercise) {
+        if let Some(log) = self.exercise_logs.iter_mut().rev().find(|log| {
+            log.decision
+                .as_ref()
+                .is_some_and(|d| d.exercise == exercise)
+        }) {
             log.changes.push(change);
         }
     }

@@ -14,10 +14,10 @@ pub(super) fn shown(program: &Program) -> (Value, Value) {
 }
 
 /// A planned set in a few characters: `top 5 @ 100%`, `drop @ 64%`,
-/// `amrap 8+ @ 90%`, `working 5 every 60s`.
+/// `working 8+ @ 90% rir 2`, `working 5 every 60s`.
 fn planned_set(p: &schlift_core::pb::PlannedSet, lift_reps: i32) -> String {
-    let role = match SetRole::try_from(p.role) {
-        Ok(SetRole::Unspecified) | Err(_) => "working".to_string(),
+    let role = match schlift_core::pb::SetRole::try_from(p.role) {
+        Ok(schlift_core::pb::SetRole::Unspecified) | Err(_) => "working".to_string(),
         Ok(r) => r
             .as_str_name()
             .trim_start_matches("SET_ROLE_")
@@ -26,9 +26,12 @@ fn planned_set(p: &schlift_core::pb::PlannedSet, lift_reps: i32) -> String {
     let reps = if p.reps > 0 { p.reps } else { lift_reps };
     let mut out = format!(
         "{role} {reps}{} @ {}%",
-        if p.role() == SetRole::Amrap { "+" } else { "" },
+        if p.amrap { "+" } else { "" },
         (if p.fraction > 0.0 { p.fraction } else { 1.0 } * 100.0).round()
     );
+    if let Some(rir) = p.rir {
+        out.push_str(&format!(" rir {rir}"));
+    }
     if p.every_seconds > 0 {
         out.push_str(&format!(" every {}s", p.every_seconds));
     }
@@ -50,8 +53,6 @@ pub(super) fn plan(d: &ExerciseDecision) -> Value {
         "scheme": if d.scheme.is_empty() { "straight" } else { d.scheme.as_str() },
         "sets_one_by_one": d.scheme_sets.iter().map(|p| planned_set(p, d.reps)).collect::<Vec<_>>(),
         "group": d.group,
-        "hint": d.hint,
-        "answers": d.answers.map(|a| json!({ "easy": a.easy, "perfect": a.perfect, "hard": a.hard })),
         "weight_lb": round(d.weight),
         "rest_seconds": d.rest_seconds,
         "warmups": d.warmups,
@@ -371,8 +372,6 @@ pub(super) fn program_part(account: &Account, path: &str, now: i64) -> Result<Va
             "warmups": r.warmups,
             "progression": r.progression,
             "scheme": r.scheme,
-            "answers": r.answers.map_or(json!("none"), |a| json!(a)),
-            "hint": r.hint,
         })
     };
     let from = |workout| -> serde_json::Map<String, Value> {
@@ -551,8 +550,11 @@ pub(super) fn history(
                                 if s.cancelled {
                                     set["taken_out"] = json!(true);
                                 }
-                                if s.role() == SetRole::Amrap {
+                                if s.amrap {
                                     set["amrap"] = json!(true);
+                                }
+                                if let Some(rir) = s.target_rir {
+                                    set["rir"] = json!(rir);
                                 }
                                 if !s.tempo.is_empty() {
                                     set["tempo"] = json!(s.tempo);
@@ -561,14 +563,7 @@ pub(super) fn history(
                             set
                         })
                         .collect();
-                    let mut lift = json!({ "exercise": key, "plan": planned.map(plan), "sets": sets });
-                    match r.lift_answer(key) {
-                        LiftAnswer::Easy => lift["went"] = json!("easy"),
-                        LiftAnswer::Perfect => lift["went"] = json!("perfect"),
-                        LiftAnswer::Hard => lift["went"] = json!("hard"),
-                        LiftAnswer::Unspecified => {}
-                    }
-                    lift
+                    json!({ "exercise": key, "plan": planned.map(plan), "sets": sets })
                 }).collect::<Vec<_>>(),
             })
         })

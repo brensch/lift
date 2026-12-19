@@ -2,7 +2,7 @@
 //! ready, lifting, resting or done, the set up next, and the responses the
 //! app draws it from.
 
-use super::questions::{lift_question, rung_question};
+use super::questions::rung_question;
 use super::*;
 use crate::progress::compute_next_up_set;
 
@@ -153,8 +153,6 @@ pub fn get_workout_response_from_active(active: &WorkoutRecord, now_ms: i64) -> 
         template_offer: None,
         left: None,
         rest_if_done_ms: rest_if_done_ms(active, now_ms),
-        next_times: Vec::new(),
-        lift_question: lift_question(active).unwrap_or_default(),
     }
 }
 

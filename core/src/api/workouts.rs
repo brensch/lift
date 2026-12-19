@@ -318,11 +318,6 @@ pub(super) fn workout_fact(mutation: workout_mutation::Mutation, now_ms: i64) ->
             proposed_set_id: r.proposed_set_id,
             reps_left: r.reps_left,
         }),
-        M::AnswerLift(r) => Fact::LiftAnswered(LiftAnswered {
-            workout_id: r.workout_id,
-            exercise: r.exercise,
-            answer: r.answer,
-        }),
         M::SkipWarmups(r) => Fact::WarmupsSkipped(WarmupsSkipped {
             workout_id: r.workout_id,
             exercise: r.exercise,
@@ -360,6 +355,7 @@ pub(super) fn workout_fact(mutation: workout_mutation::Mutation, now_ms: i64) ->
                     target_reps: p.target_reps,
                     rest_seconds: p.rest_seconds,
                     amrap: p.amrap,
+                    target_rir: p.target_rir,
                     tempo: p.tempo,
                     skipped: p.skipped,
                     cancelled: p.cancelled,

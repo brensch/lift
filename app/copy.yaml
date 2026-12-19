@@ -599,13 +599,7 @@ workout:
   backoff_line: Back-off {n} of {m}
   drop_line: Drop {n} of {m}
   mini_line: Mini {n} of {m}
-  # An as-many-as-you-can set: its row's label, down its left edge; what it
-  # wants, beside its circle ({least} the fewest reps to get); and its line
-  # in the bar, alone or one of several.
-  amrap_label: Max
-  amrap_how: "As many as you can, at least {least}"
-  amrap_line: As many as you can
-  amrap_line_many: "As many as you can, {n} of {m}"
+  as_many_as_you_can: as many as you can
   each_side: each side
   tempo_line: "tempo {tempo}"
   superset_label: Superset
@@ -622,10 +616,7 @@ workout:
   first_time_status: First time!
   # The watch's status while that first set waits: the answer is on the phone.
   watch_first_time_status: Open phone!
-  # What a finished lift is given next time: {plan} is "160 lb × 5".
-  next_time: "Next time: {plan}"
-  # Asked in the banner (and on the watch) after a ramp set, or a lift's
-  # last set, done in full.
+  # Asked in the banner (and on the watch) after a ramp set done in full.
   # Under the lift, while a missed set has changed what comes next (the
   # program's on_miss).
   after_miss_lighter: "Lighter after a miss: {weight}"
@@ -661,7 +652,7 @@ workout:
     resting: Missed reps? Tap that circle once for each.
     yapping: Rest is over. Tap the next circle to start.
     all_done: That's everything. End the workout when you're ready.
-    answer: "Tap how that went: easy, perfect or hard."
+    answer: Tap Easy or Hard to load the next set.
 
 # What the watch apps (Wear OS and Apple Watch) say for themselves. The rest
 # of their words come from the phone: the watch_* lines above. `make copy`
@@ -748,8 +739,6 @@ plan:
     rushed: "You missed a set you didn't rest for"
     sets: "{sets} sets today, {last} last time"
     time_off: "{days} days off"
-    said_easy: "You said it was easy last time"
-    said_hard: "You said it was hard last time"
   # The sheet in the template editor: the user's own numbers for a lift.
   override:
     body: Your weight and reps. I carry on from here.
@@ -1922,10 +1911,6 @@ changes:
   rule_step_default: the smallest jump
   rule_deload: "{n} misses in a row takes it back to {pct}%"
   rule_scheme: "Sets laid out as {scheme}"
-  # What each answer to "How was that?" is worth: {answers} is "🍰 2 · 👌 1".
-  rule_answers: "How was that? {answers}"
-  rule_hint: "Hint: {hint}"
-  rule_hint_gone: No hint
 
 # Connecting an AI over MCP: the menu's page (the steps are setup's, under
 # onboarding.bot), and the line at the top of the screens that edit the
@@ -1998,15 +1983,6 @@ rules:
   line_warmups: Warmups
   line_progression: Progression
   line_scheme: Layout
-  line_answers: Answers
-  line_hint: Hint
-  # "How was that?", asked after a lift's last set.
-  answers_heading: How was that?
-  answers_ask: Ask after the last set
-  answers_note: How many steps to go up next time for each answer. 1 is the usual step, 0 stays the same.
-  answers_off: Not asked
-  hint_title: Hint
-  hint_example: e.g. Aim to leave 2 reps in the tank
   scheme_own: This lift's own layout
   scheme_edit: Edit the steps
   # The settings page, at any level.
@@ -2052,12 +2028,10 @@ rules:
   role_backoff: Back-off
   role_drop: Drop set
   role_mini: Mini set
-  role_amrap: As many as you can
   # A step that takes the rest of the sets, in the layout's summary.
   role_working_many: Working sets
   role_top_many: Top sets
   role_backoff_many: Back-offs
-  role_amrap_many: As many as you can
   scheme_straight: Straight sets
   # The built-in layouts' names; a program's own show their key.
   scheme_names:
@@ -2073,6 +2047,8 @@ rules:
   count_rest: The rest of the sets
   step_reps: Reps (0 = the rule's)
   fraction: "Weight (% of the working weight)"
+  amrap: As many as you can
+  rir: "Reps left in the tank (−1 = no target)"
   step_rest: Rest after (s, 0 = usual)
   every: EMOM, starts every (s, 0 = off)
   # Supersets, in the workout editor.

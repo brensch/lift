@@ -298,7 +298,6 @@ fn session(
             clock += 35_000 + i64::from(rest) * 1000;
         }
         logs.push(ExerciseLog {
-            answer: 0,
             decision: Some(ExerciseDecision {
                 exercise: ex.to_string(),
                 sets: SETS,
