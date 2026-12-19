@@ -77,7 +77,7 @@ fn sets_before(value: &mut Value) {
         Value::Object(object) => {
             let plain = match object.get("role") {
                 Some(Value::String(role)) if role == "amrap" => Some(Value::from("working")),
-                Some(role) if *role == Value::from(crate::pb::SetRole::Amrap as i32) => {
+                Some(role) if role.as_i64() == Some(crate::pb::SetRole::Amrap as i64) => {
                     Some(Value::from(crate::pb::SetRole::Unspecified as i32))
                 }
                 _ => None,
