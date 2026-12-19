@@ -73,12 +73,15 @@ pub fn apply_skip_warmups_to_active(workout_ref: &mut WorkoutRecord, req: &Warmu
     }
 }
 
-/// Begin a set: the workout is LIFTING it until its Done. Open questions
-/// resolve first, as for Done, so a rung's would-be next set exists to be
-/// started. Starting a set already being lifted keeps its first start;
+/// Begin a set: the workout is LIFTING it until its Done. An open question
+/// is passed over first (`ramp::pass_over_question`), as for Done. Starting a set already being lifted keeps its first start;
 /// starting another moves the start; a done, cancelled or unknown set is a
 /// no-op.
-pub fn apply_start_set_to_active(workout_ref: &mut WorkoutRecord, req: &SetStarted) {
+pub fn apply_start_set_to_active(
+    workout_ref: &mut WorkoutRecord,
+    req: &SetStarted,
+    unit: AppWeightUnit,
+) {
     let pending = workout_ref
         .proposed_sets
         .iter()
@@ -90,6 +93,7 @@ pub fn apply_start_set_to_active(workout_ref: &mut WorkoutRecord, req: &SetStart
     if !pending || workout_ref.workout.lifting_set_id == req.proposed_set_id {
         return;
     }
+    ramp::pass_over_question(workout_ref, unit, req.started_at_ms);
     workout_ref.workout.lifting_set_id = req.proposed_set_id.clone();
     workout_ref.workout.lifting_started_at_ms = req.started_at_ms;
 }
@@ -124,6 +128,7 @@ pub fn apply_complete_set_to_active(
         None => return,
     };
     let ended_at_ms = req.completed_at_ms;
+    ramp::pass_over_question(workout_ref, unit, ended_at_ms);
     let is_final_set_of_exercise = is_final_set_of_exercise_after_completion(
         &req.proposed_set_id,
         &workout_ref.proposed_sets,

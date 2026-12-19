@@ -24,7 +24,8 @@ enum AppPermission {
   /// Android 12+'s exact alarms: the rest alert on time while asleep.
   exactAlarms,
 
-  /// Health Connect / HealthKit: workouts saved, heart rate, body weight.
+  /// Health Connect / HealthKit: workouts saved, heart rate. The body
+  /// weight is asked for where it's used.
   health,
 }
 

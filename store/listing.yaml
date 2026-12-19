@@ -73,14 +73,15 @@ other_features:
   # app's widgets drawn alone by the capture: store/scenes.yaml's
   # `pieces`), `region` (a part of a store shot, measured there), `apps`
   # (the names of the apps it imports from) or `art` (a drawing in
-  # store/art/<art>.svg, for what the desktop app cannot show). At most 8: the slide's grid.
+  # store/art/<art>.svg or .png, for what the app cannot show, or not
+  # sharply: form_guide is the drawing the bench press's guide was made from). At most 8: the slide's grid.
   items:
+    - label: Form guides
+      text: 76 built in exercises and every one has an animated guide, plus 22 ready made workouts to steal. You can add your own exercises too
+      art: form_guide
     - label: Plate calculator
       text: works out what goes on each side of the bar so you don't have to do maths between sets
       piece: plates.plates
-    - label: Heart rate
-      text: heartrate monitoring and an accompanying watch app that works really well (it was really hard to get that to work tbh so please use the watch app)
-      piece: heart.chart
     - label: Import
       text: bring your history over from Hevy, Strong or StrongLifts
       apps: [Hevy, Strong, StrongLifts]
@@ -102,6 +103,7 @@ other_features:
   # And after those, more of it in words alone: the description's bullets
   # go on with these, and the website lists them under the pictures.
   more:
+    - Heartrate monitoring and an accompanying watch app that works really well (it was really hard to get that to work tbh so please use the watch app)
     - Save unlimited workouts (yes unlimited try me). Share them with friends.
     - History (the people yearn for progress charts)
     - Passkey auth, no more remembering passwords, plus it means i don't know anything about you like email etc. This is secure as bro.
@@ -143,18 +145,9 @@ website:
   # The /changes page: every release from changes/<version>.md.
   changes_heading: Changes
   changes_text: Everything that changed, release by release.
-  # The bot section on the home page, beside the mock chat (bot_demo
-  # below).
-  bot_heading: Let your bot help you get huge
-  bot_text: |
-    Everything in the app can be configured by any chat bot. Tell it what your goals are and it will use Schlift as the interface between you and getting huge.
-
-    This even works with free plans from Claude so you can literally have an entirely AI powered workout assistant setup for $0. This will save you hundreds of AUD dollars probably, i dunno. I just want people to be healthy and huge.
-  bot_claude: Connect Claude
-  bot_claude_free: Works on the Claude Free Plan!!! (Nice)
-  # Copies the connector's address, for any other AI.
-  bot_other: Connect MCP myself
-  bot_other_note: for other agents
+  # The bot section's words are the app's: onboarding.bot in app/copy.yaml.
+  # This paragraph goes under them, on the website only.
+  bot_more: This even works with free plans from Claude so you can literally have an entirely AI powered workout assistant setup for $0. This will save you hundreds of AUD dollars probably, i dunno. I just want people to be healthy and huge.
   cta_heading: Ready to schlift?
   cta_text: Download Schlift and start your first session in under a minute (I timed it).
 

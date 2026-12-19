@@ -266,7 +266,8 @@ the program that workout was planned under defines them). A key nothing
 names is shown made readable (`zercher_squat` → "Zercher Squat"). The
 picker's body-part filters come from the regions of the muscles each
 lift trains (its `weights`, by the program's muscle keys). A lift's guide,
-its rep animated (`widgets/lift_guide.dart`, `assets/guides/<key>/`), is
+its rep animated (`widgets/lift_guide.dart`, `assets/guides/<key>/`, with
+the women's body where `guide_f.webp` is and the account chose it), is
 keyed by the same string; a lift without one shows none.
 
 ### Plans on screen

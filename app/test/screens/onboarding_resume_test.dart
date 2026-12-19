@@ -159,6 +159,44 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('the weight the account has is in the box, in the unit picked', (
+    tester,
+  ) async {
+    await boot(tester);
+    await open(tester);
+    final body = tester
+        .element(find.byType(OnboardingScreen))
+        .read<BodyProvider>();
+    // Health's weight arrives once setup is open.
+    await tester.runAsync(
+      () => body.enter(
+        80,
+        atMs: DateTime.now().millisecondsSinceEpoch,
+        toProfile: false,
+      ),
+    );
+    await next(tester);
+    await next(tester);
+    await next(tester);
+    expect(find.text('176.4'), findsOneWidget);
+
+    await tester.tap(find.text(copy.onboarding.back));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text(copy.onboarding.back));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text(copy.onboarding.unit.kilograms));
+    await next(tester);
+    await next(tester);
+    expect(find.text('80.0'), findsOneWidget);
+
+    // Typed over: theirs stays.
+    await tester.enterText(find.byType(TextField), '82');
+    await tester.runAsync(body.load);
+    await tester.pump();
+    expect(find.text('82'), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets("the phone's back goes back a page", (tester) async {
     await boot(tester);
     await open(tester);

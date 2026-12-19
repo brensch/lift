@@ -183,7 +183,7 @@ class SettingsScreen extends StatelessWidget {
     WeightUnit unit,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final synced = await bodyWeight.syncFromHealth();
+    final synced = await bodyWeight.syncFromHealth(ask: true);
     if (!context.mounted) return;
     final message = switch (synced) {
       BodyWeightSynced(:final kg) => copy.settings.bodyWeightSynced.replaceAll(

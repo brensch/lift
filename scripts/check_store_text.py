@@ -136,8 +136,10 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
             problems.append(
                 f"other_features.items[{i}]: needs one picture, of {', '.join(FEATURE_PICTURES)}"
             )
-        elif "art" in item and not (ROOT / "store" / "art" / f"{item['art']}.svg").is_file():
-            problems.append(f"other_features.items[{i}]: no store/art/{item['art']}.svg")
+        elif "art" in item and not any(
+            (ROOT / "store" / "art" / f"{item['art']}.{kind}").is_file() for kind in ("svg", "png")
+        ):
+            problems.append(f"other_features.items[{i}]: no store/art/{item['art']}.svg or .png")
     description = compose_description(listing)
     if len(description) > DESCRIPTION_LIMIT:
         problems.append(

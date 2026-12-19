@@ -36,7 +36,6 @@ import 'package:schlift/widgets/workout_bar/workout_bottom_bar.dart';
 import 'package:schlift/screens/workout/workout_clock_page.dart';
 import 'package:schlift/screens/exercise_detail_screen.dart';
 import 'dart:ui' as ui;
-import 'package:schlift/widgets/heart_rate/heart_rate_chart.dart';
 import 'package:schlift/widgets/common/horizontal_shaker.dart';
 import 'package:schlift/logic/clock.dart';
 
@@ -246,19 +245,6 @@ final Map<String, Widget Function(BuildContext, YamlMap)> pieceWidgets = {
     topLine: false,
     onChanged: (_) {},
   ),
-  // The workout's heart rate, as its page shows it, `plot_height` tall.
-  'heart_rate_chart': (context, spec) {
-    final wp = context.read<WorkoutProvider>();
-    return HeartRateChart(
-      heartRateSamples: wp.wearHeartRateSamples,
-      completedSets: wp.completedSets,
-      workoutStartedAtMs: wp.workout!.startedAtMs,
-      now: wp.now,
-      stateSnapshot: wp.stateSnapshot,
-      inset: 16,
-      plotHeight: (spec['plot_height'] as num?)?.toDouble() ?? 320,
-    );
-  },
   // The lift's page (its estimated max and the chart), for `exercise`.
   'exercise_detail': (context, spec) =>
       ExerciseDetailScreen(exercise: spec['exercise'] as String),

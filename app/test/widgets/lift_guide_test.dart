@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/widgets/lift_guide.dart';
 
 /// A guide moves, unless the phone asks for no animation: then it holds
@@ -43,5 +44,17 @@ void main() {
   testWidgets('a lift without a guide shows nothing', (tester) async {
     await pump(tester, 'zercher_squat', still: false);
     expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('form cues on lines of their own are numbered', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.theme,
+        home: const LiftSteps('Brace.\nSit down.', style: TextStyle()),
+      ),
+    );
+    expect(find.text('1.'), findsOneWidget);
+    expect(find.text('2.'), findsOneWidget);
+    expect(find.text('Sit down.'), findsOneWidget);
   });
 }

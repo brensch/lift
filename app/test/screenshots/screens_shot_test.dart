@@ -388,10 +388,15 @@ void main() {
           controller: controller,
           onBack: () {},
           onNext: () {},
+          onFromHealth: () async => controller.text = '81.1',
+          healthName: copy.health.storeAndroid,
         ),
       ),
     );
     await shoot(tester, 'onboarding_weight');
+    await tester.tap(find.text('Get weight from Health Connect'));
+    await tester.pump();
+    expect(find.text('81.1'), findsOneWidget);
     expect(find.text(copy.onboarding.weight.body), findsOneWidget);
     expect(find.text('kg'), findsOneWidget);
   });

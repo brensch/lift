@@ -123,7 +123,9 @@ class BodyProvider extends ChangeNotifier {
   /// the latest the account has (so a reading that hasn't changed is
   /// never recorded again), and onto the profile by the profile's own
   /// rule. First, a weight the profile has that the account doesn't.
-  Future<BodyWeightSync> syncFromHealth() async {
+  /// [ask]: the person tapped for it, so the phone may ask them to allow it.
+  Future<BodyWeightSync> syncFromHealth({bool ask = false}) async {
+    if (ask) await HealthService.requestBodyWeightPermission();
     if (_syncing) return const BodyWeightSyncFailed();
     _syncing = true;
     try {

@@ -13,7 +13,7 @@
     ]
   },
   "store/screenshots/raw/store_home.png": {
-    "sha256": "49daa9a48bad4d7fcadb4eacbf8f8dccc9fd36e4dc766ed26831175b518a3d59",
+    "sha256": "49c147eeeb0532ece98f363493f3c12b0520df4ff14a060609417d4dd41cc4b2",
     "files": [
       {
         "file": "store_home-500.webp",
@@ -26,7 +26,7 @@
     ]
   },
   "store/screenshots/raw/store_progress.png": {
-    "sha256": "4023b0efc399cffffe67fb4942c8d6e88755e64b6b56c689144886ffbfcd5595",
+    "sha256": "1c9f8e2b061be8672d9956a201a191d722707e0e69598c07b104a95ccf9d4808",
     "files": [
       {
         "file": "store_progress-500.webp",
@@ -82,6 +82,19 @@
       }
     ]
   },
+  "store/screenshots/features/form_guides.png": {
+    "sha256": "33cbe97e5ce5f56a645efad8b63615ee208906cbe8a3680cbff0f94a8b53b763",
+    "files": [
+      {
+        "file": "form_guides-480.webp",
+        "width": 480
+      },
+      {
+        "file": "form_guides-960.webp",
+        "width": 960
+      }
+    ]
+  },
   "store/screenshots/features/group_workouts.png": {
     "sha256": "b40b8ab8ffb1fb80efdf99ae2687f68757039277065d2e5a543176143af32c15",
     "files": [
@@ -91,19 +104,6 @@
       },
       {
         "file": "group_workouts-960.webp",
-        "width": 960
-      }
-    ]
-  },
-  "store/screenshots/features/heart_rate.png": {
-    "sha256": "a8e32c354b6e69c51c5d3056efd64b1d4c8691c1b90aa85cfaec7db35f7075d4",
-    "files": [
-      {
-        "file": "heart_rate-480.webp",
-        "width": 480
-      },
-      {
-        "file": "heart_rate-960.webp",
         "width": 960
       }
     ]

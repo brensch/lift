@@ -465,8 +465,14 @@ def feature_picture_html(item: dict) -> str:
             f' src="data:image/png;base64,{base64.b64encode(raw.read_bytes()).decode()}">'
         )
     elif "art" in item:
-        svg = (ART / f"{item['art']}.svg").read_text(encoding="utf-8")
-        body = f'<div class="art">{svg}</div>'
+        drawn = ART / f"{item['art']}.png"
+        if drawn.is_file():
+            art = (
+                f'<img src="data:image/png;base64,{base64.b64encode(drawn.read_bytes()).decode()}">'
+            )
+        else:
+            art = (ART / f"{item['art']}.svg").read_text(encoding="utf-8")
+        body = f'<div class="art">{art}</div>'
     else:
         # `region` (`<shot>.<name>`, measured from the app as it was shot:
         # raw/store_<shot>.json), shown whole with nothing of the capture
@@ -500,7 +506,11 @@ body {{ display: flex; align-items: center; justify-content: center; background:
   color: {TEXT}; line-height: 1.15;
 }}
 .import {{ width: {int(84 * k)}px; height: {int(84 * k)}px; margin-top: {int(18 * k)}px; }}
-.art, .art svg {{ width: 100%; height: 100%; display: block; }}"""
+.art, .art svg {{ width: 100%; height: 100%; display: block; }}
+.art img {{
+  width: 100%; height: 100%; display: block; object-fit: contain;
+  padding: {int(18 * k)}px; box-sizing: border-box;
+}}"""
     return _head(w, h, css) + f"<body>{body}</body></html>"
 
 

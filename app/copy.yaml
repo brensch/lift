@@ -103,8 +103,34 @@ login:
   new_user_tab: New user
   sign_in_tab: Sign in
   username_prompt: What should we call you
-  # Shown in the empty username box, one at a time.
-  username_examples:
+  # Shown in the empty username box, one at a time: a real name, then a
+  # silly one, each list in a random order.
+  username_examples_real:
+    - gertrude
+    - ethel
+    - mildred_parsons
+    - harold
+    - doris
+    - herbert_walsh
+    - agnes
+    - eugene
+    - bernice
+    - walter_pemberton
+    - myrtle
+    - clarence
+    - edna_hargrove
+    - norman
+    - gladys
+    - irving
+    - beatrice_cole
+    - earl
+    - wilma
+    - chester_dunn
+    - hazel
+    - lloyd
+    - dolores
+    - vernon_pike
+  username_examples_silly:
     - squat_master_9000
     - bench_press_king
     - iron_addict
@@ -129,53 +155,29 @@ login:
     - failed_pr
     - broccoli_boy
     - deadlift_and_breakfast
-    - gertrude
     - calf_raise_casualty
-    - ethel
     - leg_day_dodger
-    - mildred_parsons
     - protein_pancake
-    - harold
     - rack_hogger
-    - doris
     - grunts_on_sets
-    - herbert_walsh
     - mirror_flexer_3000
-    - agnes
     - the_spotter_who_lifted
-    - eugene
     - shaker_bottle_stench
-    - bernice
     - skipped_cardio
-    - walter_pemberton
     - pump_chaser
-    - myrtle
     - wrist_wraps_for_fashion
-    - clarence
     - humble_plate_loader
-    - edna_hargrove
     - foam_roller_screamer
-    - norman
     - lats_like_a_manta_ray
-    - gladys
     - crunch_time_carl
-    - irving
     - bulking_since_2014
-    - beatrice_cole
     - rest_day_regular
-    - earl
     - chalk_bandit
-    - wilma
     - plate_math_failure
-    - chester_dunn
     - sweaty_bench_leaver
-    - hazel
     - forearm_farmer
-    - lloyd
     - one_more_rep_ron
-    - dolores
     - smith_machine_curler
-    - vernon_pike
   username_required: you gotta pick a username
   create_account: Create account
   sign_in_blurb: Use a passkey on your device to sign in securely.
@@ -209,7 +211,7 @@ permissions:
   exact_alarms: Alarms & reminders
   exact_alarms_sub: Rest alerts on time while the phone sleeps
   health: Health
-  health_sub: Workouts, heart rate and body weight saved and read
+  health_sub: Workouts and heart rate
   "on": "On"
   "off": Off, tap to turn on
   # Above the workout while notifications are off: why the lock screen
@@ -257,15 +259,19 @@ onboarding:
     title: Bodyweight
     body: Calories burned is calculated from body weight
     field: Bodyweight
+    # Above the field: asks the phone for its weight. {store} is its health
+    # store's name, as under `health`.
+    from_health: "Get weight from {store}"
     # Small, under the field.
     note: What's the point in working out if you aren't getting caloric credit for it.
     failed: "Setup failed. {error}"
   # Before the rotation: let an assistant (over MCP) write the program.
   # When the program arrives while this page is up, it lists the workouts
-  # and finishing keeps them.
+  # and finishing keeps them. The website's bot section says the same title,
+  # body, buttons and notes, read from here (web/scripts/sync-content.mjs).
   bot:
-    title: Tired of thinking?
-    body: Let Claude build your program. All that's left for you is lifting.
+    title: Let your bot help you get huge
+    body: Everything in the app can be configured by any chat bot. Tell it what your goals are and it will use Schlift as the interface between you and getting huge.
     # The button: opens Claude's add-a-connector page, filled in.
     add_to_claude: Connect Claude
     # Under the button.
@@ -437,8 +443,6 @@ lost_passkey:
   button: Lost passkey?
   title: Lost passkey
   body: This is so sad. Please double check if you saved the passkey in a random place. It could be in google chrome, the apple passwords app, your password manager - every app seems to include a password manager these days. If you looked really hard and still can't find it click below.
-  # Above the button.
-  note: Please note that by clicking below you admit you did not read the advice about making sure to not lose my passkey.
   # Opens the website's /recover in the browser.
   recover_button: Make a new passkey
 
@@ -747,7 +751,6 @@ plan:
 # One lift in depth: a lift tapped on Progress. Records over the span
 # picked, each with when it happened, and every session by month.
 exercise:
-  records: Records
   peak_max: Peak max
   heaviest_set: Heaviest set
   most_reps: Most reps
@@ -992,6 +995,8 @@ menu:
   version: "v{version} · {hash}"
   # The programme: every rule that plans your workouts.
   programme: Programme
+  # The body, each muscle as worked as its week's sets have it.
+  muscles: Muscles
   connect_ai: Connect AI
   import_export: Import/Export
   report_bug: Report a bug

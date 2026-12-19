@@ -439,7 +439,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
             ],
           ),
         ),
-        FlatHeading(copy.exercise.records),
         ExerciseRecords(
           sessions: inSpan,
           last: sessions.last,

@@ -2,6 +2,8 @@
 // site can never drift from the store listing. Nothing is parsed out of
 // prose: the YAML holds typed pieces and this passes them through.
 //   store/listing.yaml           -> src/generated/content.json
+//   app/copy.yaml                -> the same (the bot section's words, which
+//                                   are the app's setup's)
 //   changes/<version>.md         -> src/generated/latest.json (the newest
 //                                   release, for the home page) and
 //                                   changelog.json (all, for /changes)
@@ -25,6 +27,8 @@ const repo = resolve(here, "..", "..");
 const web = resolve(here, "..");
 
 const listing = parse(readFileSync(resolve(repo, "store/listing.yaml"), "utf8"));
+// The bot section says what the app's setup says.
+const bot = parse(readFileSync(resolve(repo, "app/copy.yaml"), "utf8")).onboarding.bot;
 
 // A feature's picture, as the store framer names it
 // (scripts/frame_store_screenshots.py, feature_slug).
@@ -111,7 +115,15 @@ const content = {
     })),
     more: (listing.other_features?.more ?? []).map(String),
   },
-  website: listing.website ?? {},
+  website: {
+    ...listing.website,
+    bot_heading: bot.title,
+    bot_text: `${bot.body}\n\n${listing.website.bot_more}`,
+    bot_claude: bot.add_to_claude,
+    bot_claude_free: bot.claude_free,
+    bot_other: bot.other_ai,
+    bot_other_note: bot.other_ai_note,
+  },
   botDemo: {
     title: String(listing.bot_demo?.title ?? ""),
     messages: (listing.bot_demo?.messages ?? []).map((m) =>

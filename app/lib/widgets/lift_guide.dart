@@ -1,13 +1,16 @@
 /// A lift's guide: one rep of it, drawn and looped as an animated image
-/// (`assets/guides/<key>/guide.webp`). Only lifts with one have a guide
-/// ([hasLiftGuide]). When the phone asks for less motion it holds still on
+/// (`assets/guides/<key>/guide.webp`, and `guide_f.webp` with the women's
+/// body), by the body chosen for the muscles page. Only lifts with one have
+/// a guide ([hasLiftGuide]). When the phone asks for less motion it holds still on
 /// its first frame.
 library;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
 import '../logic/exercises.dart';
+import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
@@ -92,10 +95,16 @@ const _guides = {
   'tricep_kickback',
 };
 
+/// The guides drawn with the women's body too; the rest show the men's
+/// to everyone.
+const _womensGuides = {'squat'};
+
 bool hasLiftGuide(String exercise) => _guides.contains(exercise);
 
-AssetImage _guide(String exercise) =>
-    AssetImage('assets/guides/$exercise/guide.webp');
+AssetImage _guide(String exercise, String? figure) {
+  final womens = figure == 'f' && _womensGuides.contains(exercise);
+  return AssetImage('assets/guides/$exercise/guide${womens ? '_f' : ''}.webp');
+}
 
 /// Reads [exercise]'s guide into the image cache, so the page that shows
 /// it opens with it moving rather than popping it in a moment later.
@@ -103,26 +112,39 @@ AssetImage _guide(String exercise) =>
 /// shows them; a lift without one is nothing to do.
 Future<void> precacheLiftGuide(BuildContext context, String exercise) =>
     hasLiftGuide(exercise)
-    ? precacheImage(_guide(exercise), context)
+    ? precacheImage(
+        _guide(exercise, context.read<SettingsProvider?>()?.bodyFigure),
+        context,
+      )
     : Future.value();
 
 class LiftGuide extends StatelessWidget {
   final String exercise;
-  final double size;
 
-  const LiftGuide({super.key, required this.exercise, this.size = 112});
+  /// The square it sits in, for a small one in a list. Null is the full
+  /// size one: as wide as it is given and always [height] tall, the same
+  /// space for every lift, the drawing as large as fits in it.
+  final double? size;
+
+  static const height = 340.0;
+
+  const LiftGuide({super.key, required this.exercise, this.size});
 
   @override
   Widget build(BuildContext context) {
     if (!hasLiftGuide(exercise)) return const SizedBox.shrink();
+    final figure = context.select<SettingsProvider?, String?>(
+      (s) => s?.bodyFigure,
+    );
     // An animated image plays only while its ticker runs: held off, it
     // shows its first frame.
-    return SizedBox.square(
-      dimension: size,
+    return SizedBox(
+      width: size ?? double.infinity,
+      height: size ?? height,
       child: TickerMode(
         enabled: !MediaQuery.of(context).disableAnimations,
         child: Image(
-          image: _guide(exercise),
+          image: _guide(exercise, figure),
           fit: BoxFit.contain,
           gaplessPlayback: true,
         ),
@@ -202,6 +224,11 @@ class LiftInfoBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final form = liftForm(exercise);
+    final words = TextStyle(
+      fontSize: t.size.bodyLg,
+      height: 1.4,
+      color: t.text,
+    );
     final shares =
         ExerciseCatalog.of(exercise)?.weights ?? const <MuscleShare>[];
     return Column(
@@ -247,17 +274,54 @@ class LiftInfoBody extends StatelessWidget {
         ],
         if (hasLiftGuide(exercise)) ...[
           const SizedBox(height: 12),
-          Center(child: LiftGuide(exercise: exercise, size: 220)),
+          LiftGuide(exercise: exercise),
         ],
         const SizedBox(height: 12),
-        Text(
-          form.isEmpty ? copy.liftInfo.none : form,
-          style: TextStyle(
-            fontSize: t.size.bodyLg,
-            height: 1.4,
-            color: form.isEmpty ? t.muted : t.text,
+        if (form.isEmpty)
+          Text(copy.liftInfo.none, style: words.copyWith(color: t.muted))
+        else
+          LiftSteps(form, style: words),
+      ],
+    );
+  }
+}
+
+/// Form cues, a step to a line, numbered when there is more than one.
+class LiftSteps extends StatelessWidget {
+  final String form;
+  final TextStyle style;
+
+  const LiftSteps(this.form, {super.key, required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = [
+      for (final line in form.split('\n'))
+        if (line.trim().isNotEmpty) line.trim(),
+    ];
+    if (steps.length < 2) return Text(form.trim(), style: style);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, step) in steps.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '${i + 1}.',
+                    style: style.copyWith(
+                      fontWeight: context.tokens.weight.bold,
+                    ),
+                  ),
+                ),
+                Expanded(child: Text(step, style: style)),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }

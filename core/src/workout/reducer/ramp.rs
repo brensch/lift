@@ -45,6 +45,24 @@ pub(super) fn settle_rung(
     planning::insert_sets_after(workout_ref, &rung.id, appended);
 }
 
+/// Another set is started or done while a rung's "how was that" is open:
+/// the question goes unanswered, so the usual next rung stands, and the
+/// lift can still be finished.
+pub(super) fn pass_over_question(workout_ref: &mut WorkoutRecord, unit: AppWeightUnit, at: i64) {
+    let Some(set_id) = super::questions::rung_question(workout_ref) else {
+        return;
+    };
+    let Some(done) = workout_ref
+        .completed_sets
+        .iter()
+        .find(|c| c.proposed_set_id == set_id && c.ended_at_ms != 0)
+        .map(|c| c.id.clone())
+    else {
+        return;
+    };
+    settle_rung(workout_ref, &done, unit, at);
+}
+
 /// Recompute what a calibration rung leads to, after its reps or its answer
 /// changed: take back what it appended and settle it afresh — unless it's a
 /// full rung still waiting for its "how was that" answer, which appends
@@ -84,17 +102,17 @@ pub(super) fn resettle_rung(
 }
 
 /// A full calibration rung with no answer yet: the ramp holds here (nothing
-/// appended) until the person says how it went — Easy or Hard.
+/// appended) until the person says how it went — Easy or Hard — or moves on
+/// to another set (`pass_over_question`): it is still the latest done set,
+/// with nothing being lifted.
 fn rung_awaits_answer(workout_ref: &WorkoutRecord, completed_set_id: &str) -> bool {
     let Some(rung) = rung_of(workout_ref, completed_set_id) else {
         return false;
     };
-    workout_ref
-        .completed_sets
-        .iter()
-        .find(|c| c.id == completed_set_id && c.ended_at_ms != 0)
-        .is_some_and(|done| {
-            done.actual_reps >= rung.target_reps
+    workout_ref.workout.lifting_set_id.is_empty()
+        && super::state::last_done_set(&workout_ref.completed_sets).is_some_and(|done| {
+            done.id == completed_set_id
+                && done.actual_reps >= rung.target_reps
                 && done.reps_left == RepsLeft::Unspecified as i32
                 && done.jump_lb == 0.0
         })

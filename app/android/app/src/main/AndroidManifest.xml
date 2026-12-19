@@ -5,8 +5,8 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
-    <!-- Health Connect: exactly what HealthService.requestWorkoutHealthPermissions
-         asks for, so its page lists nothing left unasked. Written: the workout,
+    <!-- Health Connect: exactly what HealthService asks for (the weight on
+         its own, where it's used), so its page lists nothing left unasked. Written: the workout,
          its heart rate and calories. Read: resting heart rate (the zones) and
          weight (calories). The phone never reads heart rate back (the watch's
          comes over the Data Layer) and asks for no history: Health Connect

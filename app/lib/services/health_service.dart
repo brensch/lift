@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:health/health.dart';
+import '../gen/copy.dart';
 import 'app_logger.dart';
 import '../logic/clock.dart';
 
@@ -90,8 +91,9 @@ class HealthService {
   static bool get available =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
-  /// Every Health type the app uses, with the access it wants to each:
-  /// what [requestWorkoutHealthPermissions] asks for.
+  /// Every Health type the app uses but the body weight, which is asked for
+  /// on its own ([requestBodyWeightPermission]), with the access it wants to
+  /// each: what [requestWorkoutHealthPermissions] asks for.
   static (List<HealthDataType>, List<HealthDataAccess>) _workoutTypes(
     Health health,
   ) {
@@ -120,8 +122,6 @@ class HealthService {
     want(HealthDataType.TOTAL_CALORIES_BURNED, HealthDataAccess.WRITE);
     // Heart-rate zone chart inputs.
     want(HealthDataType.RESTING_HEART_RATE, HealthDataAccess.READ);
-    // Body-weight import for calorie maths.
-    want(HealthDataType.WEIGHT, HealthDataAccess.READ);
 
     return (types, access);
   }
@@ -157,9 +157,51 @@ class HealthService {
     }
   }
 
-  /// Requests every Health permission the app uses, in a SINGLE system sheet.
+  /// What the phone calls its Health: "Health Connect", "Apple Health".
+  static String get storeName =>
+      Platform.isIOS ? copy.health.storeIos : copy.health.storeAndroid;
+
+  /// Whether the app may read the body weight. Null when the phone won't say:
+  /// iOS never does for a read. Never prompts.
+  static Future<bool?> bodyWeightAllowed() async {
+    if (!available) return null;
+    try {
+      final health = Health();
+      await health.configure();
+      return await health.hasPermissions(
+        [HealthDataType.WEIGHT],
+        permissions: [HealthDataAccess.READ],
+      );
+    } catch (e) {
+      debugPrint('Health: bodyWeightAllowed failed: $e');
+      return null;
+    }
+  }
+
+  /// Asks to read the body weight, if it hasn't been allowed: only ever from
+  /// a tap that asks for Health's weight (setup's bodyweight step, Settings).
+  /// The phone decides whether its sheet still shows.
+  static Future<void> requestBodyWeightPermission() async {
+    if (!available || _healthPermissionRequestInFlight) return;
+    _healthPermissionRequestInFlight = true;
+    try {
+      final health = Health();
+      await health.configure();
+      const types = [HealthDataType.WEIGHT];
+      const access = [HealthDataAccess.READ];
+      if (await bodyWeightAllowed() == true) return;
+      await health.requestAuthorization(types, permissions: access);
+    } catch (e, st) {
+      debugPrint('Health: requestBodyWeightPermission failed: $e\n$st');
+    } finally {
+      _healthPermissionRequestInFlight = false;
+    }
+  }
+
+  /// Requests every Health permission the app uses but the body weight, in a
+  /// SINGLE system sheet.
   ///
-  /// The ONLY Health prompt, and its only caller is PermissionsService: on
+  /// The only other Health prompt, and its only caller is PermissionsService: on
   /// the first-run screen, and when the person taps Health in Settings while
   /// it is off. Never before a read or write: iOS HealthKit hides read-permission status (`hasPermissions`
   /// returns null for reads), so checking it before each read/write makes the

@@ -294,6 +294,39 @@ fn a_miss_after_an_answer_still_settles_it() {
     assert_eq!(rung_question(&active), None);
 }
 
+/// The question passed over, another lift's set started or done: the usual
+/// next rung stands, so the lift can still be finished. Its reps corrected
+/// later settle it again, never back to waiting.
+#[test]
+fn an_unanswered_rung_goes_on_as_usual() {
+    let usual = {
+        let mut active = ramp_workout(100.0);
+        complete(&mut active, "c1", 5, 2_000);
+        assert_eq!(squat_plan(&active), vec![], "waiting on the answer");
+        complete(&mut active, "b1", 5, 2_100);
+        squat_plan(&active)
+    };
+    assert!(
+        usual.len() == 1 && usual[0].1 && usual[0].0 > 100.0,
+        "one rung up"
+    );
+
+    let mut active = ramp_workout(100.0);
+    complete(&mut active, "c1", 5, 2_000);
+    start(&mut active, "b1", 2_100);
+    assert_eq!(squat_plan(&active), usual, "started, the same as done");
+    assert_eq!(rung_question(&active), None);
+    complete(&mut active, "b1", 5, 2_200);
+    assert_eq!(squat_plan(&active), usual, "once only");
+    assert_eq!(
+        causes(&active),
+        vec![(WeightChangeCause::CalibrationStep, 100.0, usual[0].0)]
+    );
+    let rung2 = squat_sets(&active)[1].id.clone();
+    complete(&mut active, &rung2, 5, 2_300);
+    assert_eq!(rung_question(&active).as_deref(), Some(rung2.as_str()));
+}
+
 /// An answer only counts on the open question: not twice, not to a set
 /// before the latest, not once something is lifted, not on a miss.
 #[test]
