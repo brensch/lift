@@ -49,8 +49,8 @@ use crate::account::Account;
 use crate::exercise_progress::{session_outcomes, SessionOutcome, SetDone, Track};
 use crate::history::{workout_time, WorkoutRecord};
 use crate::pb::{
-    CompletedSet, ExerciseDecision, ExercisePlan, LiftAnswer, PlanChangeCause, PlanReason,
-    PlanReasonKind, PlannedSet, ProposedSet, RepsLeft, SetRole,
+    CompletedSet, ExerciseDecision, ExercisePlan, PlanChangeCause, PlanReason, PlanReasonKind,
+    PlannedSet, ProposedSet, RepsLeft, SetRole,
 };
 use crate::program::formula::{Evaluator, Scope};
 use crate::program::{
@@ -127,31 +127,13 @@ impl<'a> Planner<'a> {
         Self::with_program(account, &account.program, now_ms)
     }
 
-    /// Under the account's program, as if `record` (a workout under way) had
-    /// ended at `now_ms`: what its lifts would be given next time.
-    pub fn after(account: &'a Account, record: &WorkoutRecord, now_ms: i64) -> Self {
-        let mut ended = record.without_heart_rate();
-        ended.workout.ended_at_ms = now_ms;
-        Self::with(account, &account.program, now_ms, Some(&ended))
-    }
-
     /// Under `program`, whatever the account's is.
     pub fn with_program(account: &'a Account, program: &'a Program, now_ms: i64) -> Self {
-        Self::with(account, program, now_ms, None)
-    }
-
-    fn with(
-        account: &'a Account,
-        program: &'a Program,
-        now_ms: i64,
-        ended: Option<&WorkoutRecord>,
-    ) -> Self {
         let mut finished: Vec<&WorkoutRecord> = account
             .workouts
             .iter()
             .map(|r| &**r)
             .filter(|r| r.workout.ended_at_ms > 0)
-            .chain(ended)
             .collect();
         finished.sort_by_key(|r| (workout_time(r), r.workout.started_at_ms));
         let mut sessions: HashMap<String, Vec<SessionOutcome>> = HashMap::new();
@@ -207,7 +189,7 @@ impl<'a> Planner<'a> {
 
     fn planned(&self, ex: &str, workout: Option<&str>) -> Planned {
         let settings = self.settings(ex, workout);
-        let track = TrackView::of(self.sessions(ex), &settings.track());
+        let track = TrackView::of(self.program, self.sessions(ex), &settings.track());
         Planned {
             walk: self.walk(ex),
             settings,

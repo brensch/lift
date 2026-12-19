@@ -68,9 +68,6 @@ String _afterMiss(WorkoutProvider wp, ProposedSet set, WeightUnit unit) {
 String workoutNote(WorkoutProvider wp, int nowMs, WeightUnit unit) =>
     wp.isFirstWorkout
     ? _hint(wp, nowMs)
-    // A finished lift being asked about is the one in hand until then.
-    : wp.asksLift
-    ? ''
     : _liftReason(wp, wp.doneTargetSet, unit);
 
 /// [workoutNote] as a line of text, kept up with the stage (a rest runs

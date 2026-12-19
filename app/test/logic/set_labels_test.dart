@@ -16,6 +16,7 @@ void main() {
     bool warmup = false,
     int reps = 5,
     double weight = 100,
+    bool amrap = false,
     Measure measure = Measure.MEASURE_UNSPECIFIED,
     bool perSide = false,
     String tempo = '',
@@ -27,6 +28,7 @@ void main() {
     warmup: warmup,
     targetReps: reps,
     targetWeight: weight,
+    amrap: amrap,
     measure: measure,
     perSide: perSide,
     tempo: tempo,
@@ -34,15 +36,12 @@ void main() {
 
   test('a circle shows reps, a plus while it is open, seconds or metres', () {
     expect(repsLabel(set('a', 0), 8), '8');
-    expect(repsLabel(set('a', 0, role: SetRole.SET_ROLE_AMRAP), 8), '8+');
-    expect(
-      repsLabel(set('a', 0, role: SetRole.SET_ROLE_AMRAP), 11, done: true),
-      '11',
-    );
+    expect(repsLabel(set('a', 0, amrap: true), 8), '8+');
+    expect(repsLabel(set('a', 0, amrap: true), 11, done: true), '11');
     expect(repsLabel(set('a', 0, measure: Measure.MEASURE_SECONDS), 30), '30s');
     expect(repsLabel(set('a', 0, measure: Measure.MEASURE_METRES), 20), '20m');
     expect(needsLabel(set('a', 0)), isFalse);
-    expect(needsLabel(set('a', 0, role: SetRole.SET_ROLE_AMRAP)), isTrue);
+    expect(needsLabel(set('a', 0, amrap: true)), isTrue);
   });
 
   test('each kind of set names itself; the banner shortens only plain ones', () {
@@ -53,7 +52,7 @@ void main() {
       set('b2', 3, role: SetRole.SET_ROLE_BACKOFF),
       set('d1', 4, role: SetRole.SET_ROLE_DROP),
       set('m1', 5, role: SetRole.SET_ROLE_MINI, tempo: '3-1-1'),
-      set('p', 6, role: SetRole.SET_ROLE_AMRAP),
+      set('p', 6, amrap: true),
     ];
     String line(String id, {bool short = false}) =>
         setLineFor(plan.firstWhere((s) => s.id == id), plan, short: short);
@@ -71,9 +70,12 @@ void main() {
       '${w.miniLine.replaceAll('{n}', '1').replaceAll('{m}', '1')} · '
       '${w.tempoLine.replaceAll('{tempo}', '3-1-1')}',
     );
-    expect(line('p'), w.amrapLine);
-    // Under the lift's name: "Warm 1 of 1"; a drop keeps its name.
-    expect(line('p', short: true), w.amrapLine);
+    expect(
+      line('p'),
+      '${w.setLine.replaceAll('{n}', '1').replaceAll('{m}', '1')} · ${w.asManyAsYouCan}',
+    );
+    // Under the lift's name: "1 of 1", "Warm 1 of 1"; a drop keeps its name.
+    expect(line('p', short: true), '1 of 1 · ${w.asManyAsYouCan}');
     expect(line('w', short: true), w.warmShort.replaceAll('{count}', '1 of 1'));
     expect(line('d1', short: true), line('d1'));
   });

@@ -5,12 +5,6 @@ and [mcp-edits](mcp-edits.md). Keeps the hierarchy of
 [one-tap-sets](one-tap-sets.md) §8 and §13: one primary number, one primary
 action, everything else small and grey; a set is a circle you tap.
 
-**Since 26.51.8** there are no effort targets: `rir`, `target_rir` and
-`last.rir` are gone (what a lift should feel like is its `hint`, in words),
-and as many as you can is a role, `amrap`, not a flag on a step. What is
-below is the plan as it was made. The guide (`core/programs/GUIDE.md`) is how
-it is now.
-
 Two things, designed together because both are about *what a workout is
 and who decides it*:
 

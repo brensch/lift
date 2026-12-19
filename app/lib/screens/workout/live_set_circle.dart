@@ -109,9 +109,7 @@ class LiveSetCircle extends StatelessWidget {
     final at = atMs ?? Clock.nowMs();
     final done = w.doneFor(set.id);
     if (done != null) {
-      return isAmrap(set)
-          ? wp.addRepToDoneSet(done.id)
-          : wp.tapDoneSet(done.id);
+      return set.amrap ? wp.addRepToDoneSet(done.id) : wp.tapDoneSet(done.id);
     }
     if (w.liftingSetId == set.id) {
       return wp.completeSet(

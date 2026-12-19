@@ -64,12 +64,11 @@ CREATE TABLE IF NOT EXISTS session_roster (
 ) WITHOUT ROWID;
 "#;
 
-/// What `PRAGMA user_version` says a file is: 7 since programs say what an
-/// answer to how a lift went does (6 since built-in muscles' names stopped
-/// being stored, 5 was 2.0's). A file from before keeps only
+/// What `PRAGMA user_version` says a file is: 6 since built-in muscles'
+/// names stopped being stored (5 was 2.0's). A file from before keeps only
 /// who it's for and its events not yet sent, moved to today's shapes
 /// (`schlift_core::rewrite`); the server sends the rest again.
-pub(super) const FORMAT: i64 = 7;
+pub(super) const FORMAT: i64 = 6;
 
 /// A file from before [FORMAT] (or a new one): who it's for, its events not
 /// yet sent, moved to today's shapes, and the heart rate it keeps (the

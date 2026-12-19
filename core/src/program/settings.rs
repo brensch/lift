@@ -1,6 +1,6 @@
 //! A lift's settings, in layers. One bag of fields — sets, reps, rest,
-//! warmups, how it progresses, its set layout, what an answer to how it
-//! went does, a hint — that a programme sets at a few levels; each field comes from the first level that sets it:
+//! warmups, how it progresses, its set layout — that a programme sets at
+//! a few levels; each field comes from the first level that sets it:
 //!
 //! 1. the lift in the workout being planned (`workouts[x].lifts`),
 //! 2. the running phase, for this lift (`phases[p].lifts`),
@@ -33,25 +33,17 @@ pub struct Settings {
     /// A name in the programme's `schemes`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scheme: Option<String>,
-    /// What each answer to how the lift went does, or `"none"`: not asked.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub answers: Option<Answers>,
-    /// A line under the lift's name while it is done; "" for none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub hint: Option<String>,
 }
 
 impl Settings {
     /// Its fields, by their names in the programme.
-    pub const FIELDS: [&'static str; 8] = [
+    pub const FIELDS: [&'static str; 6] = [
         "sets",
         "reps",
         "rest_seconds",
         "warmups",
         "progression",
         "scheme",
-        "answers",
-        "hint",
     ];
 
     pub fn is_empty(&self) -> bool {
@@ -68,8 +60,6 @@ impl Settings {
             warmups: self.warmups.or(under.warmups),
             progression: self.progression.clone().or(under.progression.clone()),
             scheme: self.scheme.clone().or(under.scheme.clone()),
-            answers: self.answers.or(under.answers),
-            hint: self.hint.clone().or(under.hint.clone()),
         }
     }
 
@@ -82,65 +72,9 @@ impl Settings {
             "warmups" => self.warmups.is_some(),
             "progression" => self.progression.is_some(),
             "scheme" => self.scheme.is_some(),
-            "answers" => self.answers.is_some(),
-            "hint" => self.hint.is_some(),
             _ => false,
         }
     }
-}
-
-/// What the person saying how a lift went does to its next session: how
-/// many steps of its own progression it moves after every rep hit, by the
-/// answer. Nothing but the programme says what an answer does.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
-#[serde(
-    untagged,
-    expecting = "answers: steps for each, like {\"easy\": 2, \"perfect\": 1, \"hard\": 0}, or \"none\" to not ask"
-)]
-pub enum Answers {
-    Steps(AnswerSteps),
-    Word(NoAnswers),
-}
-
-/// The word that stops a lift asking.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum NoAnswers {
-    None,
-}
-
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-pub struct AnswerSteps {
-    pub easy: i32,
-    /// No answer counts as this one.
-    pub perfect: i32,
-    pub hard: i32,
-}
-
-impl Answers {
-    pub const NONE: Answers = Answers::Word(NoAnswers::None);
-
-    pub fn steps(self) -> Option<AnswerSteps> {
-        match self {
-            Answers::Steps(steps) => Some(steps),
-            Answers::Word(_) => None,
-        }
-    }
-}
-
-impl AnswerSteps {
-    pub fn to_proto(self) -> crate::pb::AnswerSteps {
-        crate::pb::AnswerSteps {
-            easy: self.easy,
-            perfect: self.perfect,
-            hard: self.hard,
-        }
-    }
-}
-
-fn no_answers() -> Answers {
-    Answers::NONE
 }
 
 /// A number of reps, or a range: `5`, `[6, 10]`.
@@ -177,12 +111,6 @@ pub struct Defaults {
     pub warmups: bool,
     pub progression: Progression,
     pub scheme: String,
-    /// Always written, so a programme stored before it (`rewrite`) is told
-    /// from one that doesn't ask.
-    #[serde(default = "no_answers")]
-    pub answers: Answers,
-    #[serde(default, skip_serializing_if = "crate::is_default")]
-    pub hint: String,
 }
 
 /// A stretch of training: run in order with the others, repeating, for
@@ -245,9 +173,6 @@ pub struct Resolved {
     pub warmups: bool,
     pub progression: Progression,
     pub scheme: String,
-    /// None: how it went isn't asked.
-    pub answers: Option<AnswerSteps>,
-    pub hint: String,
     /// The phase running, when there is one.
     pub phase: Option<String>,
     /// The phase's scale (1 outside phases).
@@ -295,8 +220,6 @@ impl Program {
             progression: pick(&layers, |s| s.progression.clone())
                 .unwrap_or_else(|| d.progression.clone()),
             scheme: pick(&layers, |s| s.scheme.clone()).unwrap_or_else(|| d.scheme.clone()),
-            answers: pick(&layers, |s| s.answers).unwrap_or(d.answers).steps(),
-            hint: pick(&layers, |s| s.hint.clone()).unwrap_or_else(|| d.hint.clone()),
             phase: at.phase.map(|p| p.id.clone()),
             scale: at.phase.map_or(1.0, |p| p.scale),
         }

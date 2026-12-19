@@ -24,9 +24,9 @@ import '../../gen/workout/v1/workout.pb.dart';
 import '../../gen/workout/v1/wearable.pb.dart' show QuickAnswer;
 import '../../logic/exercise_blocks.dart';
 import '../../logic/exercises.dart';
-import '../../logic/how_it_went.dart';
 import '../../theme/app_icons.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/workout_provider.dart';
 import '../../logic/set_labels.dart';
 import '../../theme/theme_spec.dart';
 import 'section_workout.dart';
@@ -85,10 +85,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
   /// A finished exercise unfolded to its circles again.
   bool _unfolded = false;
 
-  /// The finished lifts whose answer is being given again, from their
-  /// line.
-  final _answering = <String>{};
-
   @override
   void initState() {
     super.initState();
@@ -120,15 +116,11 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     ]..sort((a, b) => a.workoutOrder.compareTo(b.workoutOrder));
     final warmups = sets.where((s) => s.warmup).toList();
     // The main sets (plain, top, back-off, ramp) make the Working row and
-    // what the header says; as many as you can, drops and minis get rows
-    // of their own. A
+    // what the header says; drops and minis get rows of their own. A
     // group's are one row, in the order they're done.
     final working = sets
-        .where((s) => !s.warmup && (grouped || !(isPartial(s) || isAmrap(s))))
+        .where((s) => !s.warmup && (grouped || !isPartial(s)))
         .toList();
-    final amraps = grouped
-        ? const <ProposedSet>[]
-        : sets.where((s) => !s.warmup && isAmrap(s)).toList();
     final drops = grouped
         ? const <ProposedSet>[]
         : sets
@@ -183,8 +175,8 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     final targets = {for (final b in widget.blocks) b.exercise: targetOf(b)};
 
     // Under a circle, small: in a group its lift's code; then its weight
-    // (a back-off, a drop, a pyramid step),
-    // where it isn't the header's.
+    // where it isn't the header's (a back-off, a drop, a pyramid step) and
+    // its effort target ("@2").
     String? caption(ProposedSet set) {
       final under = circleCaption(set, targets[set.exercise], unit);
       final parts = [if (grouped) codeOf(set), ?under];
@@ -279,54 +271,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
               )),
             ),
         ],
-      );
-    }
-
-    // A ramp set's question is about that set: its answers are after it, in
-    // its row. A lift's are at the foot of its section, under the circles,
-    // so what was just tapped doesn't move.
-    final asksLift = wp != null && wp.asksLift;
-    Widget? answersIn(List<ProposedSet> row) =>
-        wp != null &&
-            !asksLift &&
-            askingId.isNotEmpty &&
-            row.any((s) => s.id == askingId)
-        ? _AnswerButtons(onAnswer: (a) => wp.answerQuick(askingId, a))
-        : null;
-
-    // Under a finished lift's name: what it's given next time, and the
-    // answer that made it so. A tap brings the three answers back.
-    Widget? nextTimeOf(ExerciseBlock m) {
-      final next = wp?.nextTimeFor(m.exercise);
-      if (wp == null || next == null) return null;
-      // Still being asked, at the section's foot.
-      if (asksLift && m.sets.any((s) => s.id == askingId)) return null;
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(_padding, 0, _padding, 4),
-        child: next.asks && _answering.contains(m.exercise)
-            ? Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: _AnswerButtons(
-                  onAnswer: (a) {
-                    setState(() => _answering.remove(m.exercise));
-                    wp.answerLift(m.exercise, switch (a) {
-                      QuickAnswer.QUICK_ANSWER_EASY =>
-                        LiftAnswer.LIFT_ANSWER_EASY,
-                      QuickAnswer.QUICK_ANSWER_PERFECT =>
-                        LiftAnswer.LIFT_ANSWER_PERFECT,
-                      _ => LiftAnswer.LIFT_ANSWER_HARD,
-                    });
-                  },
-                ),
-              )
-            : NextTimeLine(
-                next: next,
-                measure:
-                    targets[m.exercise]?.measure ?? Measure.MEASURE_UNSPECIFIED,
-                onTap: next.asks
-                    ? () => setState(() => _answering.add(m.exercise))
-                    : null,
-              ),
       );
     }
 
@@ -482,27 +426,8 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (i, m) in widget.blocks.indexed) ...[
+          for (final (i, m) in widget.blocks.indexed)
             headerFor(m, first: i == 0),
-            ?nextTimeOf(m),
-            // The programme's word on how to do it, while it's in hand.
-            if (wp?.logFor(m.exercise)?.decision.hint case final hint?
-                when hint.isNotEmpty)
-              _Reveal(
-                open: widget.focused && !finished,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(_padding, 0, _padding, 4),
-                  child: Text(
-                    hint,
-                    style: TextStyle(
-                      fontSize: t.size.body,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
-                    ),
-                  ),
-                ),
-              ),
-          ],
           // The lift in hand's words: why it has its numbers, then what
           // you wrote about it before. They slide in once it becomes the
           // lift in hand (dropped at the top, say) and out of the one that
@@ -561,21 +486,14 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                     follow: followIn(working),
                     ids: [for (final s in working) s.id],
                     after: tools,
-                    trailing: answersIn(working),
+                    trailing:
+                        wp != null &&
+                            askingId.isNotEmpty &&
+                            working.any((s) => s.id == askingId)
+                        ? _AnswerButtons(wp: wp, setId: askingId)
+                        : null,
                     children: captioned(working),
                   ),
-                  if (amraps.isNotEmpty)
-                    _CircleRow(
-                      label: copy.workout.amrapLabel,
-                      follow: followIn(amraps),
-                      ids: [for (final s in amraps) s.id],
-                      after: tools,
-                      // What the number means: the least, not the target.
-                      trailing: amraps.every((s) => w.isDone(s.id))
-                          ? null
-                          : _AmrapWords(amraps.first),
-                      children: captioned(amraps),
-                    ),
                   if (drops.isNotEmpty)
                     _CircleRow(
                       label: copy.workout.dropLabel,
@@ -591,18 +509,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       ids: [for (final s in minis) s.id],
                       after: tools,
                       children: captioned(minis),
-                    ),
-                  if (asksLift && sets.any((s) => s.id == askingId))
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        _padding + 10,
-                        _glow,
-                        _padding,
-                        _glow,
-                      ),
-                      child: _AnswerButtons(
-                        onAnswer: (a) => wp.answerQuick(askingId, a),
-                      ),
                     ),
                 ],
               ),
@@ -634,8 +540,7 @@ class _CircleRow extends StatefulWidget {
   /// The set to keep at the left, if it's in this row.
   final String? follow;
 
-  /// After the circles (the Easy/Perfect/Hard answer, or what an
-  /// as-many-as-you-can set wants).
+  /// After the circles (the Easy/Perfect/Hard answer).
   final Widget? trailing;
 
   /// At the end of the row, by the id of the set they belong to (one of
@@ -840,93 +745,15 @@ class _ToolIcon extends StatelessWidget {
   }
 }
 
-/// What an as-many-as-you-can set wants, beside its circles: "As many as
-/// you can, at least 5".
-class _AmrapWords extends StatelessWidget {
-  final ProposedSet set;
-
-  const _AmrapWords(this.set);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return SizedBox(
-      height: SetCircle.diameter,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          copy.workout.amrapHow.replaceAll(
-            '{least}',
-            repsLabel(set, set.targetReps, done: true),
-          ),
-          style: TextStyle(
-            fontSize: t.size.body,
-            fontWeight: t.weight.medium,
-            color: t.text,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A finished lift's line: "🍰 Next time: 160 lb × 5". With no answer it
-/// asks for one, quietly, at its end.
-class NextTimeLine extends StatelessWidget {
-  final NextTime next;
-  final Measure measure;
-
-  /// Brings the three answers back; null when it doesn't ask.
-  final VoidCallback? onTap;
-
-  const NextTimeLine({
-    super.key,
-    required this.next,
-    required this.measure,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final unit = context.watch<SettingsProvider>().weightUnit;
-    final face = answerFace(next.answer);
-    final style = TextStyle(
-      fontSize: t.size.body,
-      fontWeight: t.weight.medium,
-      color: t.text,
-    );
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Text.rich(
-          TextSpan(
-            children: [
-              if (face.isNotEmpty) TextSpan(text: '$face '),
-              t.figuresIn(nextTimeText(next, unit, measure), style),
-              if (face.isEmpty && onTap != null)
-                TextSpan(
-                  text: ' · ${copy.workout.quickQuestion}',
-                  style: style.copyWith(color: t.muted),
-                ),
-            ],
-          ),
-          style: style,
-        ),
-      ),
-    );
-  }
-}
-
-/// Easy / Perfect / Hard, the same answer the banner offers in reach of what
-/// it is about: at the end of the row of a ramp set that asks, under the
-/// circles of a lift that does, or in place of a finished lift's line.
+/// Easy / Perfect / Hard at the end of the row whose set just asked "how was that?":
+/// the same answer the banner offers, in reach of the set it is about so you
+/// needn't look down to the banner. A miss (a rep tapped off the circle) or
+/// the banner answer closes it just the same.
 class _AnswerButtons extends StatelessWidget {
-  final ValueChanged<QuickAnswer> onAnswer;
+  final WorkoutProvider wp;
+  final String setId;
 
-  const _AnswerButtons({required this.onAnswer});
+  const _AnswerButtons({required this.wp, required this.setId});
 
   @override
   Widget build(BuildContext context) {
@@ -934,7 +761,7 @@ class _AnswerButtons extends StatelessWidget {
     final w = copy.workout;
     Widget button(QuickAnswer answer, String label, String spoken) =>
         FilledButton(
-          onPressed: () => onAnswer(answer),
+          onPressed: () => wp.answerQuick(setId, answer),
           // Exactly a circle's height, so the row reads as one line.
           style: FilledButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 16),

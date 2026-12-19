@@ -13,12 +13,12 @@ use rand::{Rng, SeedableRng};
 use schlift_core::pb::workout_mutation::Mutation;
 use schlift_core::pb::{
     user_setting, AddExercisesRequest, AddLibraryTemplatesRequest, AdjustExerciseWeightRequest,
-    AnswerLiftRequest, AnswerRungRequest, AppendWorkoutHeartRateRequest,
-    AppendWorkoutMutationsRequest, AppendWorkoutMutationsResponse, ApplyLibraryPlanRequest,
-    CompleteOnboardingRequest, CompleteSetRequest, CompletedSet, DeleteCompletedSetRequest,
-    DeleteTemplateRequest, DiscardWorkoutRequest, EditCompletedSetRequest, EndWorkoutRequest,
-    ExerciseWeight, GetHomeRequest, GetHomeResponse, GetProgramRequest, GetProgramResponse,
-    GetWorkoutResponse, ImportHistory, ImportedWorkout, PlateColor, PlateColorsConfig, ProposedSet,
+    AnswerRungRequest, AppendWorkoutHeartRateRequest, AppendWorkoutMutationsRequest,
+    AppendWorkoutMutationsResponse, ApplyLibraryPlanRequest, CompleteOnboardingRequest,
+    CompleteSetRequest, CompletedSet, DeleteCompletedSetRequest, DeleteTemplateRequest,
+    DiscardWorkoutRequest, EditCompletedSetRequest, EndWorkoutRequest, ExerciseWeight,
+    GetHomeRequest, GetHomeResponse, GetProgramRequest, GetProgramResponse, GetWorkoutResponse,
+    ImportHistory, ImportedWorkout, PlateColor, PlateColorsConfig, ProposedSet,
     RemoveExerciseRequest, ReorderExercisesRequest, ReorderTemplatesRequest, SaveTemplateRequest,
     SetOverrideRequest, SetProgramRequest, SetWorkoutSessionRequest, SkipWarmupsRequest,
     StartSetRequest, StartWorkoutRequest, StartWorkoutResponse, UpdateSettingRequest, UserSetting,
@@ -42,8 +42,8 @@ pub struct Lifter {
 
 /// What the lifter does next in a workout under way.
 pub enum Move {
-    /// A ramp set, or a lift just finished, asked how it went.
-    Answer(Mutation),
+    /// The ramp asked how many more reps were left.
+    AnswerRung(AnswerRungRequest),
     /// The up-next set, started then done.
     Lift(StartSetRequest, CompleteSetRequest),
     /// Nothing left: end it.
@@ -60,20 +60,12 @@ impl Lifter {
     /// The next move, given the workout as the core answered it last.
     pub fn next_move(&mut self, workout_id: &str, state: &GetWorkoutResponse) -> Move {
         if !state.rung_question_set_id.is_empty() {
-            return Move::Answer(Mutation::AnswerRung(AnswerRungRequest {
+            return Move::AnswerRung(AnswerRungRequest {
                 workout_id: workout_id.to_string(),
                 proposed_set_id: state.rung_question_set_id.clone(),
                 reps_left: self.rng.gen_range(1..=3),
                 jump_lb: 0.0,
-            }));
-        }
-        // Three times in four: a question about a lift may go unanswered.
-        if !state.lift_question.is_empty() && self.rng.gen_bool(0.75) {
-            return Move::Answer(Mutation::AnswerLift(AnswerLiftRequest {
-                workout_id: workout_id.to_string(),
-                exercise: state.lift_question.clone(),
-                answer: self.rng.gen_range(1..=3),
-            }));
+            });
         }
         let Some(set) = &state.next_up_set else {
             return Move::End;
@@ -202,8 +194,8 @@ fn train(
 ) -> Result<(GetWorkoutResponse, i64)> {
     for _ in 0..moves {
         match lifter.next_move(id, &state) {
-            Move::Answer(answer) => {
-                state = mutate(store, answer, now)?;
+            Move::AnswerRung(answer) => {
+                state = mutate(store, Mutation::AnswerRung(answer), now)?;
             }
             Move::Lift(mut begin, mut done) => {
                 let rest = state
@@ -402,8 +394,9 @@ pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> 
         "progression": { "kind": "linear", "increment_lb": 0.0,
                          "deload_after_fails": 3, "deload_factor": 0.9 }
     });
-    // Overhead press by an as-many-as-you-can set and back-offs, and the first workout's first two lifts as a superset.
-    program["schemes"]["top_backoff"]["steps"][0]["role"] = "amrap".into();
+    // Overhead press by a top set and back-offs that ask how hard they
+    // were, and the first workout's first two lifts as a superset.
+    program["schemes"]["top_backoff"]["steps"][1]["rir"] = 2.into();
     for e in program["exercises"].as_array_mut().into_iter().flatten() {
         if e["key"] == "squat" {
             e["settings"] = linear.clone();

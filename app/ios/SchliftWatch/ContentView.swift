@@ -19,8 +19,6 @@ struct ContentView: View {
     @EnvironmentObject var connector: PhoneConnector
     /// The question put away here (skip); the phone closes it at the next set.
     @State private var skipped = ""
-    /// What an answer made next time, tapped away here, by when it ends.
-    @State private var toldAway: Int64 = 0
 
     /// When rest ends (or ended), on this watch's clock.
     private var restBoundaryDate: Date? {
@@ -105,10 +103,6 @@ struct ContentView: View {
                 },
                 onSkip: { skipped = snapshot.question.setID }
             )
-        } else if snapshot.hasTold, snapshot.told.untilMs != toldAway, !isLuminanceReduced,
-                  now < connector.clock.watchDate(ofPhoneMs: snapshot.told.untilMs)
-        {
-            ToldScreen(told: snapshot.told) { toldAway = snapshot.told.untilMs }
         } else {
             switch snapshot.state {
             case .allDone where snapshot.hasCompletionSummary:

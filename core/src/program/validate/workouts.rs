@@ -60,6 +60,8 @@ pub(super) fn check_schemes(p: &Program, c: &mut Checker) {
                     && step.count.is_rest()
                     && step.reps.is_none()
                     && step.fraction == 1.0
+                    && !step.amrap
+                    && step.rir.is_none()
                     && step.rest_seconds.is_none()
                     && step.every_seconds.is_none()
                     && step.on_miss.is_none()
@@ -73,7 +75,7 @@ pub(super) fn check_schemes(p: &Program, c: &mut Checker) {
         if scheme.steps.first().is_some_and(|s| !s.role.is_main()) {
             c.err(
                 format!("{at}.steps[0].role"),
-                "the first step is a main set (working, top, backoff or amrap): a drop or a mini follows one",
+                "the first step is a main set (working, top or backoff): a drop or a mini follows one",
             );
         }
         let mut rests = 0;
@@ -90,7 +92,7 @@ pub(super) fn check_schemes(p: &Program, c: &mut Checker) {
                     if !step.role.is_main() {
                         c.err(
                             format!("{s}.count"),
-                            "only a main step (working, top, backoff or amrap) takes the rest of the sets",
+                            "only a main step (working, top or backoff) takes the rest of the sets",
                         );
                     }
                 }
@@ -108,6 +110,9 @@ pub(super) fn check_schemes(p: &Program, c: &mut Checker) {
                 c.above(&format!("{s}.fraction"), step.fraction, 0.0, 0.99);
             } else {
                 c.above(&format!("{s}.fraction"), step.fraction, 0.0, 1.5);
+            }
+            if let Some(r) = step.rir {
+                c.int(&format!("{s}.rir"), r.into(), 0, 5);
             }
             if let Some(r) = step.rest_seconds {
                 c.int(&format!("{s}.rest_seconds"), r.into(), 0, 1800);
@@ -132,6 +137,12 @@ pub(super) fn check_schemes(p: &Program, c: &mut Checker) {
                         "stop drops the sets still to do: a fraction has nothing left to lighten",
                     );
                 }
+            }
+            if step.amrap && !step.role.is_main() {
+                c.err(
+                    format!("{s}.amrap"),
+                    "a drop or a mini already goes as far as it can",
+                );
             }
         }
         if rests > 1 {

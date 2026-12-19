@@ -1,5 +1,5 @@
-/// The banner's question after a ramp set or a lift's last set, which asks
-/// how it went, in the row the weight and reps take: Easy, Perfect, Hard, and the set's own circle ([JustDoneCircle]), which
+/// The banner's question after a ramp set, which asks how it went, in the row the weight and reps
+/// take: Easy, Perfect, Hard, and the set's own circle ([JustDoneCircle]), which
 /// takes a rep off per tap when they weren't all there. A rep off is a
 /// miss, which closes the question, and the banner shows the set as any
 /// set just done. No dialog, so the watch asks it the same way.
@@ -12,11 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/wearable.pb.dart' show QuickAnswer;
-import '../../gen/workout/v1/workout.pb.dart' show Measure, NextTime;
-import '../../logic/exercises.dart';
-import '../../logic/how_it_went.dart';
 import '../../logic/set_labels.dart';
-import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../screens/workout/live_set_circle.dart';
 import '../../screens/workout/section_workout.dart';
@@ -72,58 +68,6 @@ class QuickQuestion extends StatelessWidget {
   }
 }
 
-/// What the answer made next time, for a moment where the buttons were:
-/// "Squat 🍰" over "Next time: 160 lb × 5". A tap goes on at once.
-class ToldNextTime extends StatelessWidget {
-  final NextTime next;
-
-  const ToldNextTime({super.key, required this.next});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final wp = context.read<WorkoutProvider>();
-    final unit = context.watch<SettingsProvider>().weightUnit;
-    final measure =
-        wp.logFor(next.exercise)?.decision.measure ??
-        Measure.MEASURE_UNSPECIFIED;
-    final style = TextStyle(
-      fontSize: t.size.titleLg,
-      fontWeight: t.weight.bold,
-      color: t.text,
-      height: 1.2,
-    );
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: wp.endTelling,
-      child: SizedBox(
-        // As tall as the row it stands in for: nothing moves.
-        height: SetCircle.diameter,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${exerciseName(next.exercise)} ${answerFace(next.answer)}'
-                    .trimRight(),
-                style: style.copyWith(
-                  fontSize: t.size.subtitle,
-                  fontWeight: t.weight.medium,
-                  color: t.muted,
-                ),
-              ),
-              Text.rich(t.figuresIn(nextTimeText(next, unit, measure), style)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The banner's circle for a set just done: a tap takes a rep off (adds one
 /// to as many as you can) instead of starting the next set, and a ring
 /// counts down the seconds left before the banner goes on to it; each tap
@@ -147,7 +91,7 @@ class JustDoneCircle extends StatelessWidget {
       number: reps,
       state: LiveSetCircle.setCircleState(SectionWorkout.mine(wp), set),
       text: needsLabel(set) ? repsLabel(set, reps, done: true) : null,
-      onTap: reps > 0 || isAmrap(set)
+      onTap: reps > 0 || set.amrap
           ? () {
               // A rep off, felt as the watch's is.
               tapFelt();

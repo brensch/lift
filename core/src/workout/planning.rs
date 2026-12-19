@@ -9,7 +9,7 @@
 use super::*;
 use crate::history::done_set_ids;
 use crate::ids::Ids;
-use crate::pb::{ExerciseDecision, ExerciseLog, SetRole, WeightChange, WeightChangeCause};
+use crate::pb::{ExerciseDecision, ExerciseLog, WeightChange, WeightChangeCause};
 use crate::program::Program;
 use crate::weight_units::AppWeightUnit;
 use std::collections::HashSet;
@@ -70,7 +70,7 @@ pub fn apply_add_exercises(
         workout_ref.proposed_sets.extend(generated);
         workout_ref.exercise_logs.push(ExerciseLog {
             decision: Some(decision.clone()),
-            ..Default::default()
+            changes: Vec::new(),
         });
     }
     workout_ref.renumber_sets();
@@ -347,6 +347,7 @@ pub fn apply_plan_sets(
             || change
                 .rest_seconds
                 .is_some_and(|r| !(0..=3600).contains(&r))
+            || change.target_rir.is_some_and(|r| r > 10)
             || change.tempo.as_ref().is_some_and(|t| t.len() > 20)
         {
             return Err(WorkoutError::FailedPrecondition("Out of range"));
@@ -386,11 +387,10 @@ pub fn apply_plan_sets(
             set.target_reps = reps;
         }
         if let Some(amrap) = change.amrap {
-            set.role = match (amrap, set.role()) {
-                (true, _) => SetRole::Amrap as i32,
-                (false, SetRole::Amrap) => SetRole::Unspecified as i32,
-                (false, role) => role as i32,
-            };
+            set.amrap = amrap;
+        }
+        if let Some(rir) = change.target_rir {
+            set.target_rir = (rir >= 0).then_some(rir);
         }
         if let Some(tempo) = &change.tempo {
             set.tempo = tempo.clone();

@@ -747,7 +747,6 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     WearAfterTap? afterTap,
     $core.String? lastIntentId,
     $fixnum.Int64? sentAtMs,
-    WearTold? told,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
@@ -773,7 +772,6 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     if (afterTap != null) result.afterTap = afterTap;
     if (lastIntentId != null) result.lastIntentId = lastIntentId;
     if (sentAtMs != null) result.sentAtMs = sentAtMs;
-    if (told != null) result.told = told;
     return result;
   }
 
@@ -818,8 +816,6 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
         subBuilder: WearAfterTap.create)
     ..aOS(31, _omitFieldNames ? '' : 'lastIntentId')
     ..aInt64(32, _omitFieldNames ? '' : 'sentAtMs')
-    ..aOM<WearTold>(33, _omitFieldNames ? '' : 'told',
-        subBuilder: WearTold.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -933,7 +929,7 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
   @$pb.TagNumber(22)
   void clearUpNextEmoji() => $_clearField(22);
 
-  /// A ramp set, or a lift's last set, just done, which asks how it went: the three answers in the phone's words. The watch
+  /// A ramp set just done, which asks how it went: the three answers in the phone's words. The watch
   /// shows them as buttons and answers with AnswerQuestionIntent. Unset when
   /// nothing is asked.
   @$pb.TagNumber(23)
@@ -1050,97 +1046,6 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
   $core.bool hasSentAtMs() => $_has(19);
   @$pb.TagNumber(32)
   void clearSentAtMs() => $_clearField(32);
-
-  /// What the last answer made next time, for a few seconds. Unset otherwise.
-  @$pb.TagNumber(33)
-  WearTold get told => $_getN(20);
-  @$pb.TagNumber(33)
-  set told(WearTold value) => $_setField(33, value);
-  @$pb.TagNumber(33)
-  $core.bool hasTold() => $_has(20);
-  @$pb.TagNumber(33)
-  void clearTold() => $_clearField(33);
-  @$pb.TagNumber(33)
-  WearTold ensureTold() => $_ensure(20);
-}
-
-/// What an answer made next time, shown in place of the weight until
-/// `until_ms` (the phone's clock).
-class WearTold extends $pb.GeneratedMessage {
-  factory WearTold({
-    $core.String? title,
-    $core.String? text,
-    $fixnum.Int64? untilMs,
-  }) {
-    final result = create();
-    if (title != null) result.title = title;
-    if (text != null) result.text = text;
-    if (untilMs != null) result.untilMs = untilMs;
-    return result;
-  }
-
-  WearTold._();
-
-  factory WearTold.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory WearTold.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'WearTold',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..aOS(1, _omitFieldNames ? '' : 'title')
-    ..aOS(2, _omitFieldNames ? '' : 'text')
-    ..aInt64(3, _omitFieldNames ? '' : 'untilMs')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  WearTold clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  WearTold copyWith(void Function(WearTold) updates) =>
-      super.copyWith((message) => updates(message as WearTold)) as WearTold;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static WearTold create() => WearTold._();
-  @$core.override
-  WearTold createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static WearTold getDefault() =>
-      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<WearTold>(create);
-  static WearTold? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get title => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set title($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasTitle() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearTitle() => $_clearField(1);
-
-  @$pb.TagNumber(2)
-  $core.String get text => $_getSZ(1);
-  @$pb.TagNumber(2)
-  set text($core.String value) => $_setString(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasText() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearText() => $_clearField(2);
-
-  @$pb.TagNumber(3)
-  $fixnum.Int64 get untilMs => $_getI64(2);
-  @$pb.TagNumber(3)
-  set untilMs($fixnum.Int64 value) => $_setInt64(2, value);
-  @$pb.TagNumber(3)
-  $core.bool hasUntilMs() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearUntilMs() => $_clearField(3);
 }
 
 class WearQuestion extends $pb.GeneratedMessage {

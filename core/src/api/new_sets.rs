@@ -81,7 +81,6 @@ fn named_sets(m: &mut workout_mutation::Mutation) -> Vec<&mut String> {
         M::WriteNote(r) => vec![&mut r.set_id],
         M::PlanSets(r) => r.sets.iter_mut().map(|s| &mut s.proposed_set_id).collect(),
         M::AddExercises(_)
-        | M::AnswerLift(_)
         | M::AdjustExerciseWeight(_)
         | M::RemoveExercise(_)
         | M::ReorderExercises(_)

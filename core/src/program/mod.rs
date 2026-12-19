@@ -36,9 +36,7 @@ mod settings;
 mod validate;
 
 pub use adopt::{adopt, keep_lifts};
-pub use settings::{
-    AnswerSteps, Answers, Context, Defaults, Deload, Phase, Reps, Resolved, Settings,
-};
+pub use settings::{Context, Defaults, Deload, Phase, Reps, Resolved, Settings};
 
 pub use validate::{
     check, name_key, names_doubled, same_name, validate, validate_for_account, Problem,
@@ -225,6 +223,11 @@ pub struct Step {
     /// Of the working weight; for a drop, of the set before it.
     #[serde(default = "one", skip_serializing_if = "is_one")]
     pub fraction: f32,
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub amrap: bool,
+    /// Reps left in the tank to aim for: the set asks after it.
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub rir: Option<i32>,
     /// After each set; none: the lift's rest (a drop's: none).
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub rest_seconds: Option<i32>,
@@ -266,20 +269,15 @@ pub enum Role {
     Working,
     Top,
     Backoff,
-    /// As many reps as they can: its reps are the fewest that count as hit.
-    Amrap,
     Drop,
     Mini,
 }
 
 impl Role {
-    /// Working, top, back-off and as-many-as-you-can sets: what the rule's sets count, and what
+    /// Working, top and back-off sets: what the rule's sets count, and what
     /// says whether the session was hit.
     pub fn is_main(self) -> bool {
-        matches!(
-            self,
-            Role::Working | Role::Top | Role::Backoff | Role::Amrap
-        )
+        matches!(self, Role::Working | Role::Top | Role::Backoff)
     }
 
     pub fn to_proto(self) -> crate::pb::SetRole {
@@ -287,7 +285,6 @@ impl Role {
             Role::Working => crate::pb::SetRole::Unspecified,
             Role::Top => crate::pb::SetRole::Top,
             Role::Backoff => crate::pb::SetRole::Backoff,
-            Role::Amrap => crate::pb::SetRole::Amrap,
             Role::Drop => crate::pb::SetRole::Drop,
             Role::Mini => crate::pb::SetRole::Mini,
         }
@@ -340,9 +337,6 @@ pub struct WorkoutDef {
 
 /// The scheme every lift had before schemes: the rule's sets, identical.
 pub const STRAIGHT: &str = "straight";
-
-/// The longest hint, in characters: a line or two under the lift's name.
-pub const MAX_HINT: usize = 140;
 
 fn one_step() -> i32 {
     1

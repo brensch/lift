@@ -5,7 +5,6 @@ library;
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../gen/workout/v1/workout.pb.dart';
-import 'program_doc.dart' show answersText;
 import 'session_state.dart' show formatRestClock;
 import 'utils.dart' show dayDate;
 import 'weight_units.dart';
@@ -143,12 +142,6 @@ void _programRows(
         c.ruleRest
             .replaceAll('{before}', formatRestClock(l.before.restSeconds))
             .replaceAll('{after}', formatRestClock(l.after.restSeconds)),
-      if (l.before.answers != l.after.answers)
-        c.ruleAnswers.replaceAll('{answers}', _answers(l.after)),
-      if (l.before.hint != l.after.hint)
-        l.after.hint.isEmpty
-            ? c.ruleHintGone
-            : c.ruleHint.replaceAll('{hint}', l.after.hint),
     ];
     add(l.name, moved.isEmpty ? [c.ruleOther] : moved);
   }
@@ -160,17 +153,6 @@ void _programRows(
     ]);
   }
 }
-
-/// What each answer to "How was that?" is worth: "🍰 2 · 👌 1 · 🥵 0".
-String _answers(RuleSummary r) => answersText(
-  r.hasAnswers()
-      ? <String, dynamic>{
-          'easy': r.answers.easy,
-          'perfect': r.answers.perfect,
-          'hard': r.answers.hard,
-        }
-      : null,
-);
 
 /// A lift's sets and reps: "3 × 5", "3 × 8–12".
 String _sets(RuleSummary r) =>

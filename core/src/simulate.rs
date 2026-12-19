@@ -387,7 +387,7 @@ fn forward(
                 };
                 if short {
                     set.target_reps - 1
-                } else if set.role == SetRole::Amrap as i32 {
+                } else if set.amrap {
                     // As many as you can: a hit one goes a couple past it.
                     set.target_reps + 2
                 } else {

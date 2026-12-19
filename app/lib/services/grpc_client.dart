@@ -127,31 +127,6 @@ Future<T> retryReadAfterReconnect<T>({
   }
 }
 
-/// The same for a call that changes something only once: sent again on a
-/// fresh channel, it's `NOT_FOUND` when the first did reach the server and
-/// only its answer was lost. That is done, not failed: [done] then.
-Future<T> retryOnceDone<T>({
-  required String operation,
-  required Future<T> Function() rpc,
-  required void Function() resetChannel,
-  required T done,
-}) async {
-  var sent = 0;
-  try {
-    return await retryReadAfterReconnect(
-      operation: operation,
-      resetChannel: resetChannel,
-      rpc: () {
-        sent++;
-        return rpc();
-      },
-    );
-  } on GrpcError catch (error) {
-    if (sent > 1 && error.code == StatusCode.notFound) return done;
-    rethrow;
-  }
-}
-
 /// Logs every unary gRPC call with timing and error info.
 class LoggingInterceptor extends ClientInterceptor {
   static const _tag = 'gRPC';

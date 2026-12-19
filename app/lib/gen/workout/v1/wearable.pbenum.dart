@@ -77,8 +77,7 @@ class WearCircleState extends $pb.ProtobufEnum {
   const WearCircleState._(super.value, super.name);
 }
 
-/// How a set went, or a lift its last set ends: what the banner and the watch
-/// ask. What an answer does to a lift is its programme's (LiftAnswer).
+/// How a set went: what the banner and the watch ask.
 class QuickAnswer extends $pb.ProtobufEnum {
   static const QuickAnswer QUICK_ANSWER_UNSPECIFIED =
       QuickAnswer._(0, _omitEnumNames ? '' : 'QUICK_ANSWER_UNSPECIFIED');

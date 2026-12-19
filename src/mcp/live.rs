@@ -39,7 +39,6 @@ use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use futures_util::StreamExt;
 use schlift_core::events::{Event, Fact};
-use schlift_core::pb::LiftAnswer;
 use serde_json::{json, Map, Value};
 use tokio::sync::{broadcast, mpsc, watch, Notify};
 use tokio::time::Instant;
@@ -583,15 +582,6 @@ fn text(fact: &Fact) -> Option<String> {
         }
         Fact::RungAnswered(f) => format!("Ramp rung felt: {}", reps_left(f.reps_left)),
         Fact::EffortAnswered(f) => format!("Effort: {}", reps_left(f.reps_left)),
-        Fact::LiftAnswered(f) => format!(
-            "{} went: {}",
-            f.exercise,
-            match LiftAnswer::try_from(f.answer) {
-                Ok(LiftAnswer::Easy) => "easy",
-                Ok(LiftAnswer::Hard) => "hard",
-                _ => "perfect",
-            }
-        ),
         Fact::WarmupsSkipped(f) => format!("Warmups skipped: {}", f.exercise),
         Fact::ExercisesAdded(f) => format!("Lifts added: {}", plans(&f.decisions)),
         Fact::ExerciseAdjusted(f) => format!(

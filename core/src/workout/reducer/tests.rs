@@ -535,8 +535,8 @@ fn editing_an_unknown_set_is_a_no_op() {
 fn the_rest_told_before_done_is_the_rest_after_it() {
     let mut every = proposed("every", 3, false);
     every.every_seconds = 90;
-    let mut most = proposed("most", 4, false);
-    most.role = crate::pb::SetRole::Amrap as i32;
+    let mut effort = proposed("effort", 4, false);
+    effort.target_rir = Some(2);
     let mut other = proposed("other", 5, false);
     other.exercise = "deadlift".to_string();
     let mut active = active_with(vec![
@@ -544,7 +544,7 @@ fn the_rest_told_before_done_is_the_rest_after_it() {
         proposed("first", 1, false),
         proposed("second", 2, false),
         every,
-        most,
+        effort,
         other,
     ]);
     assert_eq!(
@@ -553,7 +553,7 @@ fn the_rest_told_before_done_is_the_rest_after_it() {
     );
     let mut at = 1_000_000;
     let mut told = Vec::new();
-    for id in ["warm", "first", "second", "every", "most", "other"] {
+    for id in ["warm", "first", "second", "every", "effort", "other"] {
         start(&mut active, id, at);
         at += 30_000;
         let rest = get_workout_response_from_active(&active, at).rest_if_done_ms;
@@ -567,5 +567,5 @@ fn the_rest_told_before_done_is_the_rest_after_it() {
         at += 300_000;
     }
     // Not the one on an interval, nor the last.
-    assert_eq!(told, ["warm", "first", "second", "most"]);
+    assert_eq!(told, ["warm", "first", "second", "effort"]);
 }

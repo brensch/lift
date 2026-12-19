@@ -26,8 +26,6 @@ const settingFields = [
   'warmups',
   'progression',
   'scheme',
-  'answers',
-  'hint',
 ];
 
 /// One level a lift's settings are set at (the guide's Settings): the
@@ -94,10 +92,7 @@ String keyFor(String name, bool Function(String key) taken) {
 const weekdayKeys = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 /// The scheme step roles, as the document names them.
-const stepRoles = ['working', 'top', 'backoff', 'amrap', 'drop', 'mini'];
-
-/// Those that can take the rest of a lift's sets.
-const mainRoles = ['working', 'top', 'backoff', 'amrap'];
+const stepRoles = ['working', 'top', 'backoff', 'drop', 'mini'];
 
 class ProgramDoc {
   final Json doc;
@@ -443,17 +438,6 @@ String ruleShort(Json rule, WeightUnit unit) {
   };
 }
 
-/// What each answer to "How was that?" is worth: "🍰 2 · 👌 1 · 🥵 0".
-String answersText(Object? answers) {
-  final w = copy.workout;
-  if (answers is! Json) return copy.rules.answersOff;
-  return [
-    '${w.quickEasy} ${answers['easy']}',
-    '${w.quickPerfect} ${answers['perfect']}',
-    '${w.quickHard} ${answers['hard']}',
-  ].join(' · ');
-}
-
 /// A layout in a few words: "1 top · back-offs @85% ×8".
 String schemeSentence(Json scheme) {
   final r = copy.rules;
@@ -472,13 +456,14 @@ String schemeSentence(Json scheme) {
       'backoff' => rest ? r.roleBackoffMany : r.roleBackoff,
       'drop' => r.roleDrop,
       'mini' => r.roleMini,
-      'amrap' => rest ? r.roleAmrapMany : r.roleAmrap,
       _ => rest ? r.roleWorkingMany : r.roleWorking,
     }.toLowerCase();
     var part = rest ? role : '${s['count']} $role';
     final f = s['fraction'] as num?;
     if (f != null && f != 1) part += ' @${_pct(f)}';
     if (s['reps'] != null) part += ' ×${s['reps']}';
+    if (s['amrap'] == true) part += ' AMRAP';
+    if (s['rir'] != null) part += ' RIR ${s['rir']}';
     if (s['every_seconds'] != null) part += ' EMOM ${s['every_seconds']}s';
     parts.add(part);
   }

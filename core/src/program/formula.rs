@@ -40,12 +40,8 @@ pub const VARIABLES: &[(&str, &str)] = &[
         "The reps done on the last session's as-many-as-you-can set; 0 when it had none",
     ),
     (
-        "last.answer",
-        "How they said the last session went: 2 easy, 1 perfect (or no answer), 0 hard",
-    ),
-    (
-        "last.steps",
-        "The steps the programme's `answers` gave that answer; 1 when it doesn't ask",
+        "last.rir",
+        "The reps left the last session's effort answers said, on average; -1 without any, as in every workout since the app stopped asking",
     ),
     ("last.hit", "1 when every working rep was hit last session"),
     (
@@ -70,14 +66,6 @@ pub const VARIABLES: &[(&str, &str)] = &[
         "Sessions in a row, to the last, with a rep missed",
     ),
     (
-        "easies_in_row",
-        "Sessions in a row, to the last, with every rep hit that they said were easy",
-    ),
-    (
-        "hards_in_row",
-        "Sessions in a row, to the last, with every rep hit that they said were hard",
-    ),
-    (
         "days_off",
         "Whole days since the lift was last done (0 when never)",
     ),
@@ -95,22 +83,6 @@ pub const VARIABLES: &[(&str, &str)] = &[
     ("rep_low", "The bottom of the lift's rep range"),
     ("rep_high", "The top of the lift's rep range"),
 ];
-
-/// The variables that read how the person said a session went.
-const ANSWER_VARIABLES: [&str; 4] = ["last.answer", "last.steps", "easies_in_row", "hards_in_row"];
-
-/// Whether `f` reads how the person said a session went: if not, asking
-/// would change nothing.
-pub fn reads_answers(f: &super::Formula) -> bool {
-    f.lets
-        .values()
-        .chain(&f.sets)
-        .chain([&f.reps, &f.weight])
-        .chain(&f.rest_seconds)
-        .filter_map(|src| parse(src).ok())
-        .flat_map(|e| e.names())
-        .any(|name| ANSWER_VARIABLES.contains(&name.as_str()))
-}
 
 /// Every function a formula can call: name, arity (None: two or more), and
 /// what it does.
