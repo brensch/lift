@@ -46,6 +46,8 @@ THERE = 0.15
 # The frame a clip starts from, when it does something else first: both push
 # presses sink far too deep, then pass the short dip again on the way up.
 STARTS = {"push_press": 33, "push_press_f": 32}
+# The frame a clip ends at, when it goes too far: the arm past the shoulder.
+ENDS = {"cable_lateral_raise": 43}
 
 
 def read(clip: pathlib.Path) -> list[np.ndarray]:
@@ -107,7 +109,7 @@ def keyed(frames: list[np.ndarray]) -> list[Image.Image]:
 
 def rep(clip: pathlib.Path) -> tuple[list[Image.Image], list[int]]:
     """One rep's frames, and how long each is shown."""
-    frames = read(clip)[STARTS.get(clip.stem, 0) :]
+    frames = read(clip)[STARTS.get(clip.stem, 0) : ENDS.get(clip.stem)]
     reach = max(change(frames[0], f) for f in frames)
     whole = change(frames[0], frames[-1]) < SAME * reach
     frames = moving(frames if whole else once(frames, reach), reach)
