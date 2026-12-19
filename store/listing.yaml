@@ -14,7 +14,7 @@
 name: Schlift - Gym Workout Log
 
 # website only — one line: the byline under the wordmark
-tagline: Free Gym Workout Log
+tagline: AI Gym Workout Log
 
 # App Store only — the subtitle under the name (30). Apple rejects any
 # price in it, "free" included (guideline 2.3.7); CI checks for price words.
@@ -33,9 +33,9 @@ keywords: gym,workout,lifting,strength,hypertrophy,bodybuilding,training,log,tra
 # The store description is composed from the three pieces below, in this
 # order: about, then the testimonials under their heading, then other_features.
 # CI checks the composed result against the stores' 4000. The website uses
-# each piece directly as its own section.
+# the last two directly as its own sections.
 
-# both — the opening paragraphs. Blank lines separate paragraphs.
+# stores only — the opening paragraphs. Blank lines separate paragraphs.
 about: |
   Track your workouts through this extremely nice app. A simple UI to track your workouts, see your history, and watch your numbers go up.
   
@@ -73,14 +73,15 @@ other_features:
   # app's widgets drawn alone by the capture: store/scenes.yaml's
   # `pieces`), `region` (a part of a store shot, measured there), `apps`
   # (the names of the apps it imports from) or `art` (a drawing in
-  # store/art/<art>.svg, for what the desktop app cannot show). At most 8: the slide's grid.
+  # store/art/<art>.svg or .png, for what the app cannot show, or not
+  # sharply: form_guide is the drawing the bench press's guide was made from). At most 8: the slide's grid.
   items:
+    - label: Form guides
+      text: 76 built in exercises and every one has an animated guide, plus 22 ready made workouts to steal. You can add your own exercises too
+      art: form_guide
     - label: Plate calculator
       text: works out what goes on each side of the bar so you don't have to do maths between sets
       piece: plates.plates
-    - label: Heart rate
-      text: heartrate monitoring and an accompanying watch app that works really well (it was really hard to get that to work tbh so please use the watch app)
-      piece: heart.chart
     - label: Import
       text: bring your history over from Hevy, Strong or StrongLifts
       apps: [Hevy, Strong, StrongLifts]
@@ -102,6 +103,7 @@ other_features:
   # And after those, more of it in words alone: the description's bullets
   # go on with these, and the website lists them under the pictures.
   more:
+    - Heartrate monitoring and an accompanying watch app that works really well (it was really hard to get that to work tbh so please use the watch app)
     - Save unlimited workouts (yes unlimited try me). Share them with friends.
     - History (the people yearn for progress charts)
     - Passkey auth, no more remembering passwords, plus it means i don't know anything about you like email etc. This is secure as bro.
@@ -115,15 +117,24 @@ other_features:
 
 # schlift.com — the only lines on the landing page that are not already a
 # store field above. The hero is the tagline with promotional_text under it;
-# everything else on the site (about, testimonials, other_features, the slides
+# everything else on the site (testimonials, other_features, the slides
 # and their captions, the latest release notes) is read from this file at
 # build time. Store links are functional labels.
 website:
-  under_buttons: Yes, really free.
+  under_buttons: Free, no ads
   app_store_button: App Store
   play_store_button: Google Play
-  # Over the store description's opening paragraphs.
+  # The site's own words here, not the store description's `about`.
   about_heading: Why Schlift?
+  about_text: |
+    Most apps hide features behind paywalls: no history/sweet charts, a limited number of saved workouts, a cap on how huge you are allowed to be, etc etc. My favourite workout app fell to this fate so I built one myself.
+
+    While building it I realised no matter how nice you make the UI for configuring workouts it will always be more annoying than just asking an LLM to build the workout for me. So now you can do that in Schlift, plus all the other stuff greedy capitalists put behind pay walls.
+
+    It's also great if you don't want to use an LLM, i put a bunch of my favourite workouts in there for you to enjoy (if you're into squatting since that's pretty much all I do).
+  free_heading: Why free?
+  free_text: |
+    I built this for myself and to impress my fiancée. It turns out she likes me for other reasons than my vibe coding skill so that was a waste of time. It costs me nothing to run if I have less than 700k active daily users, so I'm happy putting this out into the world to make people more huge. If you are the 700,001st user i may have to ask you to leave though.
   companion_heading: It has web too.
   companion_text: Your phone runs your workout, but you can view workout history online as well since dashboards on websites are cool.
   companion_demo_button: View sample dashboard
@@ -134,15 +145,9 @@ website:
   # The /changes page: every release from changes/<version>.md.
   changes_heading: Changes
   changes_text: Everything that changed, release by release.
-  # The bot section on the home page, beside the mock chat (bot_demo
-  # below): the app's words (app/copy.yaml onboarding.bot). Change both.
-  bot_heading: Tired of thinking?
-  bot_text: Let Claude build your program. All that's left for you is lifting.
-  bot_claude: Connect Claude
-  bot_claude_free: Works on the Claude Free Plan!!! (Nice)
-  # Copies the connector's address, for any other AI.
-  bot_other: Connect MCP myself
-  bot_other_note: for other agents
+  # The bot section's words are the app's: onboarding.bot in app/copy.yaml.
+  # This paragraph goes under them, on the website only.
+  bot_more: This even works with free plans from Claude so you can literally have an entirely AI powered workout assistant setup for $0. This will save you hundreds of AUD dollars probably, i dunno. I just want people to be healthy and huge.
   cta_heading: Ready to schlift?
   cta_text: Download Schlift and start your first session in under a minute (I timed it).
 
@@ -152,23 +157,24 @@ website:
 # name, then what it did). Shown in order, as if it were happening.
 bot_demo:
   title: HugeGPT
-  # From a real run against Schlift's tools, trimmed.
+  # Written as an assistant would answer, not a recorded run. A programme
+  # it sends waits for Accept on the phone.
   messages:
-    - you: Set up my programme. 4 days a week, about an hour. I want bigger shoulders and a stronger deadlift. Home gym with a barbell, rack, dumbbells, bench and a pull-up bar.
-    - tool: read_guide
-      text: How Schlift programs work
-    - tool: get_profile
-      text: "Est. maxes: deadlift 232, squat 246, OHP 143"
+    - you: I'm training to give the best hugs. I really want a thick back so that i can squeeze extra hard whilst hugging. Research the best workouts and set up a workout 3 days a week for me
     - tool: list_exercises
-      text: Only what your home gym can do
-    - tool: simulate_program
-      text: 4 days, 8 sessions ahead
-    - bot: "Week 1 deadlift comes out as 3×5 at 160, then a set of 5+ at 180. Speeding up the ramp on new lifts so your RDLs reach a real weight."
-    - tool: simulate_program
-      text: Checked every day comes up in the rotation
+      text: Finding the best lifts for hugging
     - tool: set_program
-      text: "Upper/Lower 4x: Shoulders & Deadlift"
-    - bot: "Done, it's on your phone. Upper A (press), Lower B (squat), Upper B (bench), Lower A (deadlift). Deadlift runs a 4-week wave off your 232 lb max with an AMRAP last set, and shoulders get pressed and raised twice a week. Most sessions land at 40–55 minutes."
+      text: "Hug Strength, 3 days a week"
+    - bot: |-
+        Rows and pulldowns build the thick back. Chest, biceps and forearms do the squeezing. So:
+
+        Day 1, Thick back: barbell rows, lat pulldowns, dumbbell bench, hammer curls
+        Day 2, Lift them off the ground: deadlifts, chest-supported rows, overhead press, farmer's carries
+        Day 3, The squeeze: pull-ups, cable rows, cable flyes, squats, barbell curls
+
+        3 sets of 8 to 12 on most lifts, 5s on deadlifts. The weight goes up when you hit all your reps.
+
+        It's on your phone. Tap Accept and get hugging.
 
 # Screenshot slides in STORE order. File numbers are capture order
 # (app/integration_test/store_shots_test.dart), so they need not be sequential.

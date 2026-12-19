@@ -308,7 +308,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     );
   }
 
+  /// The set waiting on its Easy/Hard answer; '' when none is. Until it's
+  /// answered (or another set is started) the workout hasn't moved on.
+  static String _openQuestion(WorkoutProvider wp) =>
+      wp.isWorkoutEnded ? '' : wp.questionSetId;
+
   static bool _isBlockCompleted(ExerciseBlock block, WorkoutProvider wp) {
+    // Asked about its last set: it stays open, with the buttons in its row.
+    final question = _openQuestion(wp);
+    if (question.isNotEmpty && block.sets.any((s) => s.id == question)) {
+      return false;
+    }
     final workingSets = block.workingSets;
     return workingSets.isNotEmpty &&
         workingSets.every((s) => wp.isSetDone(s.id));
@@ -318,7 +328,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     WorkoutProvider wp,
     List<ExerciseBlock> blocks,
   ) {
-    final focusedSet = wp.doneTargetSet;
+    // The lift being asked about, before the one up next.
+    final focusedSet =
+        wp.proposedSetById(_openQuestion(wp)) ?? wp.doneTargetSet;
     if (focusedSet == null) return null;
     // The would-be set a rung is waiting on is not in the plan yet; its
     // exercise's block is still the one in focus.

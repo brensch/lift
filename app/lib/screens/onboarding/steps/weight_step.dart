@@ -10,11 +10,18 @@ import '../../../theme/theme_spec.dart';
 import '../../../widgets/common/flat.dart';
 import '../widgets/onboarding_page.dart';
 
-class WeightStep extends StatelessWidget {
+class WeightStep extends StatefulWidget {
   final WeightUnit unit;
   final TextEditingController controller;
   final VoidCallback onBack;
   final VoidCallback onNext;
+
+  /// Health's weight into the box; null: no button (no Health on this
+  /// device, or the app may read it already).
+  final Future<void> Function()? onFromHealth;
+
+  /// The phone's name for its Health, on that button.
+  final String healthName;
 
   const WeightStep({
     super.key,
@@ -22,7 +29,22 @@ class WeightStep extends StatelessWidget {
     required this.controller,
     required this.onBack,
     required this.onNext,
+    this.onFromHealth,
+    this.healthName = '',
   });
+
+  @override
+  State<WeightStep> createState() => _WeightStepState();
+}
+
+class _WeightStepState extends State<WeightStep> {
+  bool _getting = false;
+
+  Future<void> _fromHealth() async {
+    setState(() => _getting = true);
+    await widget.onFromHealth!();
+    if (mounted) setState(() => _getting = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,19 +53,42 @@ class WeightStep extends StatelessWidget {
       title: t.title,
       body: t.body,
       bigBody: true,
-      onBack: onBack,
-      primary: OnboardingNext(label: copy.onboarding.next, onPressed: onNext),
+      onBack: widget.onBack,
+      primary: OnboardingNext(
+        label: copy.onboarding.next,
+        onPressed: widget.onNext,
+      ),
       children: [
         FlatSection(
-          child: TextField(
-            controller: controller,
-            style: context.tokens.mono(),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: t.field,
-              suffixText: weightUnitSuffix(unit),
-              border: const OutlineInputBorder(),
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.onFromHealth != null) ...[
+                SizedBox(
+                  height: 56,
+                  child: FilledButton(
+                    onPressed: _getting ? null : _fromHealth,
+                    child: Text(
+                      t.fromHealth.replaceAll('{store}', widget.healthName),
+                      style: TextStyle(fontWeight: context.tokens.weight.heavy),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              TextField(
+                controller: widget.controller,
+                style: context.tokens.mono(),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: t.field,
+                  suffixText: weightUnitSuffix(widget.unit),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
           ),
         ),
         Padding(

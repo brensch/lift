@@ -26,6 +26,7 @@ import '../../providers/body_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/grpc_client.dart';
+import '../../services/health_service.dart';
 import '../../services/user_service.dart';
 import '../../services/workout_service.dart';
 import '../../services/onboarding_draft.dart';
@@ -87,6 +88,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   final TextEditingController _bodyWeightController = TextEditingController();
+  late final BodyProvider _body;
+
+  /// What [_fillBodyWeight] put in the box: while it still says that, the
+  /// person hasn't typed over it.
+  String _filledBodyWeight = '';
   late List<String> _emojiChoices;
   List<LibraryTemplate>? _library;
   Object? _libraryError;
@@ -115,6 +121,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _unit = draft?.unit ?? WeightUnit.WEIGHT_UNIT_LB;
     _strength = draft?.strength ?? 0.5;
     _bodyWeightController.text = draft?.bodyWeight ?? '';
+    _body = context.read<BodyProvider>()..addListener(_fillBodyWeight);
+    if (_bodyWeightController.text == _knownBodyWeight()) {
+      _filledBodyWeight = _bodyWeightController.text;
+    }
+    _fillBodyWeight();
     final ticked = draft?.libraryIds;
     if (ticked != null) {
       _ticked = true;
@@ -129,6 +140,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _account = context.read<WorkoutProvider>()..addListener(_leaveIfDone);
     unawaited(_loadProfile());
     unawaited(_loadLibrary());
+    unawaited(_checkHealth());
   }
 
   /// The library, fetched up front so the last step is instant. Defaults
@@ -153,6 +165,51 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       });
     } catch (e) {
       if (mounted) setState(() => _libraryError = e);
+    }
+  }
+
+  /// The weight the account has already (Health's, usually), as typed.
+  String _knownBodyWeight() =>
+      _body.kg > 0 ? bodyWeightText(_body.kg, _unit).split(' ').first : '';
+
+  /// The weight the account has into the box, in the unit picked, unless
+  /// something else was typed there.
+  void _fillBodyWeight() {
+    final text = _bodyWeightController.text;
+    if (text != _filledBodyWeight) return;
+    _filledBodyWeight = _knownBodyWeight();
+    _bodyWeightController.text = _filledBodyWeight;
+  }
+
+  /// Whether the button that gets Health's weight shows: not once the app
+  /// may read it, when the box fills by itself. An iPhone never says, so
+  /// there it is until a weight has come from Health.
+  bool _offerHealth = false;
+
+  Future<void> _checkHealth() async {
+    if (!HealthService.available) return;
+    final allowed = await HealthService.bodyWeightAllowed();
+    if (mounted) setState(() => _offerHealth = allowed != true);
+  }
+
+  /// The button: Health's weight into the box, over whatever is there.
+  Future<void> _weightFromHealth() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final synced = await _body.syncFromHealth(ask: true);
+    if (!mounted) return;
+    unawaited(_checkHealth());
+    switch (synced) {
+      case BodyWeightSynced() || BodyWeightYoursIsNewer():
+        _filledBodyWeight = _knownBodyWeight();
+        _bodyWeightController.text = _filledBodyWeight;
+      case BodyWeightNotInHealth():
+        messenger.showSnackBar(
+          SnackBar(content: Text(copy.settings.bodyWeightNotFound)),
+        );
+      case BodyWeightSyncFailed():
+        messenger.showSnackBar(
+          SnackBar(content: Text(copy.settings.bodyWeightSyncFailed)),
+        );
     }
   }
 
@@ -199,6 +256,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void dispose() {
     _lifecycle.dispose();
     _account.removeListener(_leaveIfDone);
+    _body.removeListener(_fillBodyWeight);
     _bodyWeightController.dispose();
     super.dispose();
   }
@@ -234,7 +292,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  /// The weight typed, in kg; 0 when there is none, or when the box still
+  /// says what the account already has.
   double _parsedBodyWeightKg() {
+    if (_bodyWeightController.text == _filledBodyWeight) return 0;
     final value = parseDisplayWeight(_bodyWeightController.text);
     if (value == null || value <= 0) return 0;
     return isMetricUnit(_unit) ? value : poundsToKilograms(value);
@@ -357,7 +418,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       UnitStep(
         selectedUnit: _unit,
-        onSelect: (unit) async => setState(() => _unit = unit),
+        onSelect: (unit) async {
+          setState(() => _unit = unit);
+          _fillBodyWeight();
+        },
         onBack: () => _goTo(0),
         onNext: () {
           unawaited(_loadStartingWeights(_unit));
@@ -375,6 +439,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       WeightStep(
         unit: _unit,
         controller: _bodyWeightController,
+        onFromHealth: _offerHealth && !_body.readings.any((r) => r.fromHealth)
+            ? _weightFromHealth
+            : null,
+        healthName: HealthService.available ? HealthService.storeName : '',
         onBack: () => _goTo(2),
         onNext: () {
           if (_library == null && _libraryError == null) {

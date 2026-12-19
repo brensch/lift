@@ -1,2 +1,17 @@
 - On the website, connecting Claude or another bot is right there on the home page, and the privacy and delete-account pages are plain text.
 - Glutes are called "Ass" in every account now, unless you named them yourself.
+- The website's front page now reads "AI Gym Workout Log" under a livelier SCHLIFT, says it's free with no ads in bigger letters, and puts connecting your bot first, with new words and a simpler example chat.
+- The delete account page on the website is shorter and says it plainly.
+- On a phone, the website's menu fades in and out over the page instead of shoving it down.
+- The pictures of the app on the website and the stores are all new, and the home screen shows the women's body.
+- A lift's page goes straight from its totals to its records, without a Records heading between them.
+- The example names on the sign-in screen change a little faster, and go from a real one to a silly one and back.
+- The Lost passkey page no longer tells you off before you make a new one.
+- Setting up, the bodyweight page has a button that gets your weight from Health Connect or Apple Health, until you've allowed it. The app only asks to read it there, not with the other permissions at the start.
+- Setting up, the page for connecting your bot has the same words as the website, under "Let your bot help you get huge".
+- While it asks whether a set was easy or hard, the lift you just did stays highlighted instead of the next one.
+- Starting another lift without answering Easy or Hard no longer leaves the first one stuck: its next set loads as usual.
+- Form guides are much bigger when you open a lift's info.
+- How to do a lift is now numbered steps.
+- Form guides can show the women's body, following the one you picked for your muscles. Squat is the first.
+- Muscles is in the menu, under Programme.

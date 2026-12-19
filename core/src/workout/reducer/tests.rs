@@ -71,6 +71,7 @@ fn start(active: &mut WorkoutRecord, set_id: &str, at: i64) {
             proposed_set_id: set_id.to_string(),
             started_at_ms: at,
         },
+        AppWeightUnit::Lb,
     );
 }
 

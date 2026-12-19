@@ -603,7 +603,9 @@ impl Account {
                     ));
                 }
             }
-            Fact::SetStarted(started) => reducer::apply_start_set_to_active(&mut record, started),
+            Fact::SetStarted(started) => {
+                reducer::apply_start_set_to_active(&mut record, started, unit)
+            }
             Fact::WarmupsSkipped(skipped) => {
                 reducer::apply_skip_warmups_to_active(&mut record, skipped)
             }

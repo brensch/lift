@@ -14,6 +14,7 @@ accounts:
   # rotation and a few workouts in the reserves. Last trained a day ago,
   # so (two days' rest) the next is due tomorrow.
   - name: demo
+    body: f
     rotation: [butt_stuff, legs, push, pull]
     last_hours_ago: 24
     reserves: [arms, shoulders, chest, back, core]
@@ -97,7 +98,7 @@ shots:
     route: /
   - name: progress
     account: demo-progress
-    route: /lifts
+    route: /exercise/squat
   - name: one_rep_max
     account: demo-progress
     route: /exercise/squat
@@ -143,11 +144,6 @@ shots:
     pieces:
       # The three of you: the partners' cards and yours.
       bar: {widget: workout_bar, width: 412}
-  - name: heart
-    account: demo-group
-    route: /workout/heart
-    pieces:
-      chart: {widget: heart_rate_chart, width: 360, plot_height: 150}
   - name: timers
     account: demo-group
     route: /workout/clock

@@ -116,6 +116,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `personArmsSpread`: the muscles page.
+  static const muscles = IconData(
+    0xecfe,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `camera`.
   static const camera = IconData(
     0xe10e,

@@ -59,16 +59,9 @@ export function DeleteAccountPage() {
   return (
     <div className="max-w-2xl mx-auto px-5 py-12 flex flex-col items-start gap-5 leading-relaxed">
       <h1 className="m-0 text-2xl font-bold text-text">Delete account</h1>
-      {!deleted && (
-        <p className="m-0 text-text">
-          {user
-            ? `Signed in as ${user.username}. You'll confirm with your passkey, then your account is permanently deleted.`
-            : "You'll authenticate with a passkey to prove account ownership, then your data will be deleted."}
-        </p>
-      )}
       <p className="m-0 text-danger-text font-semibold">
-        This action permanently deletes your account, passkeys, workout history, heart-rate data,
-        and active sessions.
+        This action permanently deletes your account. All information about you will be removed
+        after 30 days. It will be like we never met.
       </p>
       <Button
         variant="primary"
@@ -97,9 +90,6 @@ export function DeleteAccountPage() {
           {status.text}
         </p>
       )}
-      <p className="m-0 text-sm text-muted">
-        If passkeys are unsupported, open this page in a modern browser with WebAuthn support.
-      </p>
 
       <ConfirmDialog
         open={confirming}

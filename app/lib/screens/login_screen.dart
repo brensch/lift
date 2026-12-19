@@ -28,10 +28,18 @@ class _LoginScreenState extends State<LoginScreen>
   final _usernameFocusNode = FocusNode();
   late TabController _tabController;
 
-  // A new order each time the page opens.
-  final List<String> _usernameExamples = List.of(copy.login.usernameExamples)
-    ..shuffle();
+  // Real names and silly ones by turns, each in a new order every time the
+  // page opens.
+  final _exampleLists = [
+    List.of(copy.login.usernameExamplesReal)..shuffle(),
+    List.of(copy.login.usernameExamplesSilly)..shuffle(),
+  ];
   int _exampleIndex = 0;
+  String get _example {
+    final names = _exampleLists[_exampleIndex % _exampleLists.length];
+    return names[_exampleIndex ~/ _exampleLists.length % names.length];
+  }
+
   Timer? _exampleTimer;
 
   @override
@@ -45,10 +53,10 @@ class _LoginScreenState extends State<LoginScreen>
       }
     });
 
-    _exampleTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+    _exampleTimer = Timer.periodic(const Duration(milliseconds: 2200), (timer) {
       if (mounted && _usernameController.text.isEmpty) {
         setState(() {
-          _exampleIndex = (_exampleIndex + 1) % _usernameExamples.length;
+          _exampleIndex++;
         });
       }
     });
@@ -261,7 +269,7 @@ class _LoginScreenState extends State<LoginScreen>
           controller: _usernameController,
           focusNode: _usernameFocusNode,
           decoration: InputDecoration(
-            hintText: _usernameExamples[_exampleIndex],
+            hintText: _example,
             hintStyle: TextStyle(
               color: colorScheme.tertiary.withValues(alpha: 0.4),
               fontWeight: context.tokens.weight.regular,

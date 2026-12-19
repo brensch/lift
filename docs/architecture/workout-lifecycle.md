@@ -508,7 +508,8 @@ the core's answer (`WorkoutProvider.answerQuick`):
   circle's tap: a miss, which settles or steps down as any miss does. The
   miss closes the question, and the banner shows the set as any set just
   done (below). It stops at zero;
-- no answer (the next set done) → the usual rung stands.
+- no answer (another set started or done) → the usual rung is appended
+  then (`ramp::pass_over_question`), so the lift can still be finished.
 
 The same question follows a lift's last set with an effort target
 (`effort_question_set_id`, done in full): Easy and Hard record

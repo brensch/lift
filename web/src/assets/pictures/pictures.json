@@ -1,6 +1,6 @@
 {
   "store/screenshots/raw/store_solo.png": {
-    "sha256": "59bcdd76e53fd4349fefbaf79d3381923270d147231cac1f3f9dd5af05484ecd",
+    "sha256": "fcd6bdc430758440821dc09cf4840a95408249fa7e0cb928764d5e9c7fbf69cb",
     "files": [
       {
         "file": "store_solo-500.webp",
@@ -13,7 +13,7 @@
     ]
   },
   "store/screenshots/raw/store_home.png": {
-    "sha256": "85394e77995fed85186c4cf386affc93be98b22d8488931efb7c696d2096e029",
+    "sha256": "49c147eeeb0532ece98f363493f3c12b0520df4ff14a060609417d4dd41cc4b2",
     "files": [
       {
         "file": "store_home-500.webp",
@@ -26,7 +26,7 @@
     ]
   },
   "store/screenshots/raw/store_progress.png": {
-    "sha256": "8f59f25c67ce40bb1ee7c3e9575b1fb0ec0f22c3d6d0a0ee7ab43093b08d34d7",
+    "sha256": "1c9f8e2b061be8672d9956a201a191d722707e0e69598c07b104a95ccf9d4808",
     "files": [
       {
         "file": "store_progress-500.webp",
@@ -39,7 +39,7 @@
     ]
   },
   "store/screenshots/raw/store_workouts.png": {
-    "sha256": "8c9d39b68f3f722799f5ed2be6f8210b3a3ce75ab624a1d54d21943121fe32fc",
+    "sha256": "dd802d11b34eb1b425c3c0ab3578e9c5d34704e1ef122f83a00899f7aa8b23a8",
     "files": [
       {
         "file": "store_workouts-500.webp",
@@ -52,7 +52,7 @@
     ]
   },
   "store/screenshots/raw/wear_01_active_set.png": {
-    "sha256": "14cff09b5afe0c8c0312b747c48c9cdfc33cefc0205ccdbae08c0b0ba253b3b7",
+    "sha256": "c49e912610db24200b139b9ff757dbccb44978933b35280fc36f55872ece79f6",
     "files": [
       {
         "file": "wear_01_active_set-454.webp",
@@ -61,7 +61,7 @@
     ]
   },
   "store/screenshots/raw/apple_watch_01_active_set.png": {
-    "sha256": "61c6c135df628aeeec214ed54a5732eb99579e82f5411957a36869ab923dba75",
+    "sha256": "94badc5406646b908b7efdeb0de91dd0d37a5a8dbeca9a3debfcdfe030a669e9",
     "files": [
       {
         "file": "apple_watch_01_active_set-396.webp",
@@ -82,8 +82,21 @@
       }
     ]
   },
+  "store/screenshots/features/form_guides.png": {
+    "sha256": "33cbe97e5ce5f56a645efad8b63615ee208906cbe8a3680cbff0f94a8b53b763",
+    "files": [
+      {
+        "file": "form_guides-480.webp",
+        "width": 480
+      },
+      {
+        "file": "form_guides-960.webp",
+        "width": 960
+      }
+    ]
+  },
   "store/screenshots/features/group_workouts.png": {
-    "sha256": "57eddcd6a98460ce3b5aee804c94832cb67072bef4ac8fee1a1599d30e1efccc",
+    "sha256": "b40b8ab8ffb1fb80efdf99ae2687f68757039277065d2e5a543176143af32c15",
     "files": [
       {
         "file": "group_workouts-480.webp",
@@ -91,19 +104,6 @@
       },
       {
         "file": "group_workouts-960.webp",
-        "width": 960
-      }
-    ]
-  },
-  "store/screenshots/features/heart_rate.png": {
-    "sha256": "ba95d66fad90579a6e96b70e479f36fb4a6d7b2608497dc3579e56a5dc6fb526",
-    "files": [
-      {
-        "file": "heart_rate-480.webp",
-        "width": 480
-      },
-      {
-        "file": "heart_rate-960.webp",
         "width": 960
       }
     ]
@@ -161,7 +161,7 @@
     ]
   },
   "store/screenshots/features/timers.png": {
-    "sha256": "f8b731fce8a08de2fc7141c000e7fb199b96e8146384e69bd811b887990db4ea",
+    "sha256": "2c8f045b45027eaa12c9f2c60c09b78119a66b54277e8017d76c82be67ae7b7b",
     "files": [
       {
         "file": "timers-480.webp",
@@ -174,7 +174,7 @@
     ]
   },
   "web/public/dashboard-preview.png": {
-    "sha256": "fcc538d48cf9a65c76df676bea2c063db924934ee839e5f94ffb4ea9dd43af4d",
+    "sha256": "d4b63080a92e1eb1b2555662704133d3ee63645fa8816a6df4c54d8b9884df37",
     "files": [
       {
         "file": "dashboard-preview-560.webp",

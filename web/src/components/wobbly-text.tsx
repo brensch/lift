@@ -12,10 +12,13 @@ export function WobblyText({
   text,
   seed = 42,
   className = "",
+  jumble = false,
 }: {
   text: string;
   seed?: number;
   className?: string;
+  /** Throw the letters about: tilts and hops you can see, for a big wordmark. */
+  jumble?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
 
@@ -27,12 +30,24 @@ export function WobblyText({
     for (const ch of text) {
       const span = document.createElement("span");
       span.style.display = "inline-block";
-      span.style.animation = `wobbly-move ${(10 + rng() * 8).toFixed(2)}s ease-in-out infinite`;
-      span.style.animationDelay = `${(rng() * -18).toFixed(2)}s`;
+      if (jumble) {
+        // Each letter its own way and distance, scaled to the text's size.
+        const either = (min: number, max: number) =>
+          (rng() < 0.5 ? -1 : 1) * (min + rng() * (max - min));
+        span.className = "wobbly-jumble";
+        span.style.setProperty("--jumble-x", `${either(0.004, 0.012).toFixed(3)}em`);
+        span.style.setProperty("--jumble-y", `${either(0.01, 0.025).toFixed(3)}em`);
+        span.style.setProperty("--jumble-turn", `${either(1.5, 3.5).toFixed(1)}deg`);
+        span.style.animationDuration = `${(10 + rng() * 6).toFixed(2)}s`;
+        span.style.animationDelay = `${(rng() * -16).toFixed(2)}s`;
+      } else {
+        span.style.animation = `wobbly-move ${(10 + rng() * 8).toFixed(2)}s ease-in-out infinite`;
+        span.style.animationDelay = `${(rng() * -18).toFixed(2)}s`;
+      }
       span.textContent = ch === " " ? "\u00A0" : ch;
       el.appendChild(span);
     }
-  }, [text, seed]);
+  }, [text, seed, jumble]);
 
   return <span ref={ref} className={className} />;
 }

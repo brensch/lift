@@ -34,18 +34,15 @@ class LostPasskeyScreen extends StatelessWidget {
               style: TextStyle(fontSize: context.tokens.size.giant),
             ),
             const SizedBox(height: 16),
-            for (final paragraph in [t.body, t.note]) ...[
-              Text(
-                paragraph,
-                style: TextStyle(
-                  fontSize: context.tokens.size.bodyLg,
-                  height: 1.5,
-                  color: cs.onSurface.withValues(alpha: 0.85),
-                ),
+            Text(
+              t.body,
+              style: TextStyle(
+                fontSize: context.tokens.size.bodyLg,
+                height: 1.5,
+                color: cs.onSurface.withValues(alpha: 0.85),
               ),
-              const SizedBox(height: 16),
-            ],
-            const SizedBox(height: 8),
+            ),
+            const SizedBox(height: 24),
             PrimaryButton(
               label: t.recoverButton,
               loading: false,

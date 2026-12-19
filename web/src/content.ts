@@ -36,8 +36,6 @@ export type Content = {
   name: string;
   tagline: string;
   promotionalText: string;
-  /** Opening paragraphs of the store description. */
-  about: string[];
   testimonialsHeading: string;
   testimonials: Testimonial[];
   otherFeatures: {

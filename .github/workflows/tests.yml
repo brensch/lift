@@ -123,6 +123,7 @@ jobs:
               - 'scripts/check_generated.sh'
               - 'scripts/install_tools.sh'
               - 'store/listing.yaml'
+              - 'app/copy.yaml'
               - 'templates/library.yaml'
               - 'release-notes/**'
               - 'changes/**'

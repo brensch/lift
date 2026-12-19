@@ -23,6 +23,7 @@ import '../screens/history_screen.dart';
 import '../screens/program_screen.dart';
 import '../screens/body_screen.dart';
 import '../screens/lifts_screen.dart';
+import '../screens/muscle_map_screen.dart';
 import '../screens/build_info_screen.dart';
 
 /// The shell every signed-in page sits in: the menu (a drawer from the
@@ -119,6 +120,15 @@ class MainLayout extends StatelessWidget {
                           onTap: () {
                             Navigator.pop(context);
                             openProgram(context);
+                          },
+                        ),
+                        FlatRow(
+                          icon: AppIcons.muscles,
+                          large: true,
+                          label: copy.menu.muscles,
+                          onTap: () {
+                            Navigator.pop(context);
+                            openMuscleMap(context);
                           },
                         ),
                         FlatRow(
