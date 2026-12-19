@@ -100,6 +100,9 @@ const _guides = {
   'bodyweight_squat',
   'rope_pushdown',
   'stiff_leg_deadlift',
+  'split_squat',
+  'dumbbell_shrug',
+  'push_press',
 };
 
 /// The guides drawn with the women's body too; the rest show the men's
@@ -113,6 +116,9 @@ const _womensGuides = {
   'bodyweight_squat',
   'rope_pushdown',
   'stiff_leg_deadlift',
+  'split_squat',
+  'dumbbell_shrug',
+  'push_press',
 };
 
 bool hasLiftGuide(String exercise) => _guides.contains(exercise);

@@ -47,3 +47,7 @@ An edit keeps the pose it is given: to change how far he bends, draw him
 afresh from his sheet. Flow's pickers list what was used last first, so look
 at both frames' thumbnails before paying, and search "Woman performing ..."
 for hers ("Man performing" finds both).
+
+When it won't draw a pose however it is asked (shoulders up in a shrug, the
+bar in front of the neck), cut and shift the picture into that pose roughly,
+upload it, and ask Flow to clean up the sketch without moving anything.
