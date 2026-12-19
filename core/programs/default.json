@@ -1138,6 +1138,2259 @@
         "rest_seconds": 90
       },
       "description": ""
+    },
+    {
+      "key": "box_squat",
+      "name": "Box Squat",
+      "short_name": "Box Sq",
+      "equipment": "barbell",
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "hamstrings": 0.25,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A squat down to a box behind you. The box sets the same depth every rep and makes you stop before you drive up."
+    },
+    {
+      "key": "pause_squat",
+      "name": "Pause Squat",
+      "short_name": "Pause Sq",
+      "equipment": "barbell",
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A squat with a stop at the bottom, which takes the bounce away and builds strength where the lift is hardest."
+    },
+    {
+      "key": "zercher_squat",
+      "name": "Zercher Squat",
+      "short_name": "Zercher",
+      "equipment": "barbell",
+      "weights": {
+        "adductors": 0.5,
+        "back": 0.25,
+        "core": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A squat with the bar held in the crooks of your elbows. It keeps you upright and works your core and upper back hard."
+    },
+    {
+      "key": "overhead_squat",
+      "name": "Overhead Squat",
+      "short_name": "OH Squat",
+      "equipment": "barbell",
+      "weights": {
+        "adductors": 0.5,
+        "core": 0.5,
+        "glutes": 0.5,
+        "quads": 1,
+        "shoulders": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A squat with the bar locked out overhead. It asks a lot of your shoulders, ankles and balance, so start with an empty bar."
+    },
+    {
+      "key": "safety_bar_squat",
+      "name": "Safety Bar Squat",
+      "short_name": "SSB Squat",
+      "equipment": "barbell",
+      "weights": {
+        "adductors": 0.5,
+        "back": 0.25,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A squat with a padded bar that has handles in front. It's kind to your shoulders and makes your upper back work."
+    },
+    {
+      "key": "smith_machine_squat",
+      "name": "Smith Machine Squat",
+      "short_name": "Smith Sq",
+      "equipment": "machine",
+      "weights": {
+        "adductors": 0.25,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "description": "A squat with the bar on rails, so you can put your balance aside and work your legs."
+    },
+    {
+      "key": "split_squat",
+      "name": "Split Squat",
+      "short_name": "Split Sq",
+      "equipment": "dumbbell",
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "description": "A lunge where your feet stay put. A good place to learn single-leg work before you raise the back foot.",
+      "per_side": true
+    },
+    {
+      "key": "reverse_lunge",
+      "name": "Reverse Lunge",
+      "short_name": "Rev Lunge",
+      "equipment": "dumbbell",
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "description": "A lunge stepping backwards, which is easier on your knees and simpler to balance than stepping forward.",
+      "per_side": true
+    },
+    {
+      "key": "barbell_lunge",
+      "name": "Barbell Lunge",
+      "short_name": "BB Lunge",
+      "equipment": "barbell",
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "description": "A forward lunge with the bar on your back, for when dumbbells get hard to hold.",
+      "per_side": true
+    },
+    {
+      "key": "lateral_lunge",
+      "name": "Lateral Lunge",
+      "short_name": "Side Lunge",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "adductors": 1,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "description": "A lunge out to the side. It trains your inner thighs and gets your hips moving in a way most lifts don't.",
+      "per_side": true
+    },
+    {
+      "key": "cossack_squat",
+      "name": "Cossack Squat",
+      "short_name": "Cossack",
+      "equipment": "bodyweight",
+      "weights": {
+        "adductors": 1,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A deep side-to-side squat. It stretches one inner thigh while the other leg does the work.",
+      "per_side": true
+    },
+    {
+      "key": "pistol_squat",
+      "name": "Pistol Squat",
+      "short_name": "Pistol",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 0.25,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A full squat on one leg with the other held out in front. Hold something for balance until you don't need to.",
+      "per_side": true
+    },
+    {
+      "key": "sissy_squat",
+      "name": "Sissy Squat",
+      "short_name": "Sissy Sq",
+      "equipment": "bodyweight",
+      "weights": {
+        "quads": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A bodyweight lift that works the front of your thighs at a long stretch. Hold on to something."
+    },
+    {
+      "key": "bodyweight_squat",
+      "name": "Bodyweight Squat",
+      "short_name": "BW Squat",
+      "equipment": "bodyweight",
+      "weights": {
+        "adductors": 0.25,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A squat with nothing but you. Good for learning the movement, warming up, or long sets anywhere."
+    },
+    {
+      "key": "jump_squat",
+      "name": "Jump Squat",
+      "short_name": "Jump Sq",
+      "equipment": "bodyweight",
+      "weights": {
+        "calves": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A squat that ends in a jump, for power. Stop the set when your jumps get lower."
+    },
+    {
+      "key": "box_jump",
+      "name": "Box Jump",
+      "short_name": "Box Jump",
+      "equipment": "bodyweight",
+      "weights": {
+        "calves": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A jump onto a box. It trains speed and power; pick a height you can land on without tucking your knees to your chin."
+    },
+    {
+      "key": "wall_sit",
+      "name": "Wall Sit",
+      "short_name": "Wall Sit",
+      "equipment": "bodyweight",
+      "weights": {
+        "glutes": 0.25,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [20, 60],
+        "rest_seconds": 90
+      },
+      "description": "A squat held still against a wall. It's simple, and it burns.",
+      "measure": "seconds"
+    },
+    {
+      "key": "belt_squat",
+      "name": "Belt Squat",
+      "short_name": "Belt Sq",
+      "equipment": "machine",
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "description": "A squat with the weight hung from a belt at your hips, so your back gets a rest while your legs work."
+    },
+    {
+      "key": "single_leg_press",
+      "name": "Single-Leg Press",
+      "short_name": "SL Press",
+      "equipment": "machine",
+      "weights": {
+        "adductors": 0.25,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "description": "A leg press one leg at a time, to even out your sides.",
+      "per_side": true
+    },
+    {
+      "key": "pendulum_squat",
+      "name": "Pendulum Squat",
+      "short_name": "Pendulum",
+      "equipment": "machine",
+      "weights": {
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "description": "A machine squat that swings in an arc, keeping the work on your thighs the whole way."
+    },
+    {
+      "key": "landmine_squat",
+      "name": "Landmine Squat",
+      "short_name": "Lmine Sq",
+      "equipment": "barbell",
+      "weights": {
+        "adductors": 0.5,
+        "core": 0.25,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "description": "A squat holding the end of a bar that's fixed to the floor. The angle keeps you upright."
+    },
+    {
+      "key": "heel_elevated_goblet_squat",
+      "name": "Heel-Elevated Goblet Squat",
+      "short_name": "Heel Gob Sq",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "adductors": 0.25,
+        "glutes": 0.25,
+        "quads": 1
+      },
+      "description": "A goblet squat with your heels raised, which lets your knees travel further and puts more on your quads."
+    },
+    {
+      "key": "trap_bar_deadlift",
+      "name": "Trap Bar Deadlift",
+      "short_name": "Trap Bar DL",
+      "equipment": "barbell",
+      "weights": {
+        "back": 0.5,
+        "forearms": 0.25,
+        "glutes": 1,
+        "hamstrings": 0.5,
+        "quads": 1,
+        "traps": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A deadlift standing inside the bar. The weight sits at your sides, so it's easier to learn and kinder to your back."
+    },
+    {
+      "key": "rack_pull",
+      "name": "Rack Pull",
+      "short_name": "Rack Pull",
+      "equipment": "barbell",
+      "weights": {
+        "back": 1,
+        "forearms": 0.25,
+        "glutes": 0.5,
+        "hamstrings": 0.5,
+        "traps": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "The top half of a deadlift, pulled from blocks or rack pins. It lets you hold more weight than you could lift from the floor."
+    },
+    {
+      "key": "deficit_deadlift",
+      "name": "Deficit Deadlift",
+      "short_name": "Deficit DL",
+      "equipment": "barbell",
+      "weights": {
+        "adductors": 0.5,
+        "back": 1,
+        "forearms": 0.25,
+        "glutes": 0.5,
+        "hamstrings": 0.5,
+        "quads": 0.25,
+        "traps": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A deadlift standing on a low platform, so the bar travels further. Use less weight than usual."
+    },
+    {
+      "key": "stiff_leg_deadlift",
+      "name": "Stiff-Leg Deadlift",
+      "short_name": "Stiff DL",
+      "equipment": "barbell",
+      "weights": {
+        "adductors": 0.25,
+        "back": 0.5,
+        "forearms": 0.25,
+        "glutes": 0.5,
+        "hamstrings": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A deadlift from the floor with your legs nearly straight, for your hamstrings and lower back."
+    },
+    {
+      "key": "dumbbell_romanian_deadlift",
+      "name": "Dumbbell Romanian Deadlift",
+      "short_name": "DB RDL",
+      "equipment": "dumbbell",
+      "weights": {
+        "adductors": 0.5,
+        "back": 0.25,
+        "forearms": 0.25,
+        "glutes": 0.5,
+        "hamstrings": 1
+      },
+      "description": "The Romanian deadlift with a dumbbell in each hand. Easy to set up, and gentler on your back."
+    },
+    {
+      "key": "single_leg_romanian_deadlift",
+      "name": "Single-Leg Romanian Deadlift",
+      "short_name": "SL RDL",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "adductors": 0.25,
+        "forearms": 0.25,
+        "glutes": 1,
+        "hamstrings": 1
+      },
+      "description": "A hinge on one leg. It trains your hamstrings, glutes and balance together.",
+      "per_side": true
+    },
+    {
+      "key": "kettlebell_swing",
+      "name": "Kettlebell Swing",
+      "short_name": "KB Swing",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "back": 0.25,
+        "core": 0.25,
+        "glutes": 1,
+        "hamstrings": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A fast hinge that throws the weight forward with your hips. Your arms only guide it."
+    },
+    {
+      "key": "single_leg_glute_bridge",
+      "name": "Single-Leg Glute Bridge",
+      "short_name": "SL Bridge",
+      "equipment": "bodyweight",
+      "weights": {
+        "glutes": 1,
+        "hamstrings": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A glute bridge on one leg. No kit needed.",
+      "per_side": true
+    },
+    {
+      "key": "machine_hip_thrust",
+      "name": "Machine Hip Thrust",
+      "short_name": "Mch Thrust",
+      "equipment": "machine",
+      "weights": {
+        "adductors": 0.25,
+        "glutes": 1,
+        "hamstrings": 0.25
+      },
+      "description": "A hip thrust with the pad and weight already set up for you."
+    },
+    {
+      "key": "smith_machine_hip_thrust",
+      "name": "Smith Machine Hip Thrust",
+      "short_name": "Smith HT",
+      "equipment": "machine",
+      "weights": {
+        "adductors": 0.25,
+        "glutes": 1,
+        "hamstrings": 0.25
+      },
+      "description": "A hip thrust with the bar on rails, so it can't roll."
+    },
+    {
+      "key": "cable_hip_abduction",
+      "name": "Cable Hip Abduction",
+      "short_name": "Cbl Abd",
+      "equipment": "cable",
+      "weights": {
+        "glutes": 1
+      },
+      "description": "Lifting your leg out to the side against a cable, for the side of your hip.",
+      "per_side": true
+    },
+    {
+      "key": "cable_hip_adduction",
+      "name": "Cable Hip Adduction",
+      "short_name": "Cbl Add",
+      "equipment": "cable",
+      "weights": {
+        "adductors": 1
+      },
+      "description": "Pulling your leg across your body against a cable, for your inner thigh.",
+      "per_side": true
+    },
+    {
+      "key": "side_lying_hip_raise",
+      "name": "Side-Lying Hip Raise",
+      "short_name": "Side Hip",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 0.25,
+        "glutes": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A side bridge from your knees, opening your top knee as you rise. Small movement, hard work.",
+      "per_side": true
+    },
+    {
+      "key": "banded_lateral_walk",
+      "name": "Banded Lateral Walk",
+      "short_name": "Band Walk",
+      "equipment": "bodyweight",
+      "weights": {
+        "glutes": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "Side steps with a band around your legs. A good warm-up for your hips."
+    },
+    {
+      "key": "reverse_hyperextension",
+      "name": "Reverse Hyperextension",
+      "short_name": "Rev Hyper",
+      "equipment": "machine",
+      "weights": {
+        "back": 0.5,
+        "glutes": 1,
+        "hamstrings": 0.5
+      },
+      "description": "Lying face down and lifting your legs behind you. It works your glutes and lower back without loading your spine."
+    },
+    {
+      "key": "glute_ham_raise",
+      "name": "Glute-Ham Raise",
+      "short_name": "GHR",
+      "equipment": "bodyweight",
+      "weights": {
+        "calves": 0.25,
+        "glutes": 0.5,
+        "hamstrings": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A leg curl with your own body as the weight, on a special bench."
+    },
+    {
+      "key": "seated_leg_curl",
+      "name": "Seated Leg Curl",
+      "short_name": "Seat Curl",
+      "equipment": "machine",
+      "weights": {
+        "hamstrings": 1
+      },
+      "description": "A leg curl sitting down. Sitting stretches your hamstrings, which makes it one of the best lifts for them."
+    },
+    {
+      "key": "standing_leg_curl",
+      "name": "Standing Leg Curl",
+      "short_name": "Stand Curl",
+      "equipment": "machine",
+      "weights": {
+        "hamstrings": 1
+      },
+      "description": "A leg curl one leg at a time, standing.",
+      "per_side": true
+    },
+    {
+      "key": "swiss_ball_leg_curl",
+      "name": "Swiss Ball Leg Curl",
+      "short_name": "Ball Curl",
+      "equipment": "bodyweight",
+      "weights": {
+        "glutes": 0.5,
+        "hamstrings": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A leg curl on an exercise ball. Keeping your hips up is half the work."
+    },
+    {
+      "key": "single_leg_extension",
+      "name": "Single-Leg Extension",
+      "short_name": "SL Ext",
+      "equipment": "machine",
+      "weights": {
+        "quads": 1
+      },
+      "description": "A leg extension one leg at a time, so your strong side can't help.",
+      "per_side": true
+    },
+    {
+      "key": "standing_calf_raise_machine",
+      "name": "Standing Calf Raise Machine",
+      "short_name": "Calf Mch",
+      "equipment": "machine",
+      "weights": {
+        "calves": 1
+      },
+      "description": "Calf raises under shoulder pads, so you can go heavy without holding anything."
+    },
+    {
+      "key": "leg_press_calf_raise",
+      "name": "Leg Press Calf Raise",
+      "short_name": "LP Calf",
+      "equipment": "machine",
+      "weights": {
+        "calves": 1
+      },
+      "description": "Calf raises on the leg press. Your back is supported and it's quick to set up."
+    },
+    {
+      "key": "single_leg_calf_raise",
+      "name": "Single-Leg Calf Raise",
+      "short_name": "SL Calf",
+      "equipment": "bodyweight",
+      "weights": {
+        "calves": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A calf raise on one leg. Your own weight is plenty for most people.",
+      "per_side": true
+    },
+    {
+      "key": "donkey_calf_raise",
+      "name": "Donkey Calf Raise",
+      "short_name": "Donkey Calf",
+      "equipment": "machine",
+      "weights": {
+        "calves": 1
+      },
+      "description": "Calf raises bent over at the hips, which puts your calves on a bigger stretch."
+    },
+    {
+      "key": "decline_bench_press",
+      "name": "Decline Bench Press",
+      "short_name": "Dec Bench",
+      "equipment": "barbell",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A bench press with your head lower than your hips, which puts more on the lower chest."
+    },
+    {
+      "key": "decline_dumbbell_press",
+      "name": "Decline Dumbbell Press",
+      "short_name": "Dec DB",
+      "equipment": "dumbbell",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25,
+        "triceps": 0.5
+      },
+      "description": "A decline press with dumbbells, which lets your hands move more freely than a bar."
+    },
+    {
+      "key": "floor_press",
+      "name": "Floor Press",
+      "short_name": "Floor Press",
+      "equipment": "barbell",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25,
+        "triceps": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A bench press lying on the floor. The floor stops your elbows, so it's easy on the shoulders and hard on the triceps."
+    },
+    {
+      "key": "dumbbell_floor_press",
+      "name": "Dumbbell Floor Press",
+      "short_name": "DB Floor",
+      "equipment": "dumbbell",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25,
+        "triceps": 0.5
+      },
+      "description": "A dumbbell press from the floor. No bench needed."
+    },
+    {
+      "key": "pause_bench_press",
+      "name": "Pause Bench Press",
+      "short_name": "Pause Bench",
+      "equipment": "barbell",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A bench press with a stop on your chest. It builds strength at the bottom and tidies up your form."
+    },
+    {
+      "key": "smith_machine_bench_press",
+      "name": "Smith Machine Bench Press",
+      "short_name": "Smith Bench",
+      "equipment": "machine",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
+      "description": "A bench press on rails, so you can push hard without a spotter."
+    },
+    {
+      "key": "smith_machine_incline_press",
+      "name": "Smith Machine Incline Press",
+      "short_name": "Smith Inc",
+      "equipment": "machine",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
+      "description": "An incline press on rails, for the upper chest."
+    },
+    {
+      "key": "incline_machine_press",
+      "name": "Incline Machine Press",
+      "short_name": "Inc Mch",
+      "equipment": "machine",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
+      "description": "A chest press angled upwards, for the upper chest, with the path set for you."
+    },
+    {
+      "key": "incline_dumbbell_fly",
+      "name": "Incline Dumbbell Fly",
+      "short_name": "Inc Fly",
+      "equipment": "dumbbell",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25
+      },
+      "description": "A fly on a sloped bench, for the upper chest. Go light and feel the stretch."
+    },
+    {
+      "key": "low_cable_fly",
+      "name": "Low Cable Fly",
+      "short_name": "Low Fly",
+      "equipment": "cable",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25
+      },
+      "description": "A fly that sweeps up from low pulleys, for the upper chest."
+    },
+    {
+      "key": "high_cable_fly",
+      "name": "High Cable Fly",
+      "short_name": "High Fly",
+      "equipment": "cable",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25
+      },
+      "description": "A fly that sweeps down from high pulleys, for the lower chest."
+    },
+    {
+      "key": "cable_chest_press",
+      "name": "Cable Chest Press",
+      "short_name": "Cbl Press",
+      "equipment": "cable",
+      "weights": {
+        "chest": 1,
+        "core": 0.25,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
+      "description": "A standing chest press with cables. Your core has to hold you still while you push."
+    },
+    {
+      "key": "dumbbell_pullover",
+      "name": "Dumbbell Pullover",
+      "short_name": "Pullover",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "back": 0.5,
+        "chest": 1,
+        "triceps": 0.25
+      },
+      "description": "Lowering one dumbbell behind your head and pulling it back over. It stretches your chest and the sides of your back."
+    },
+    {
+      "key": "svend_press",
+      "name": "Svend Press",
+      "short_name": "Svend",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25
+      },
+      "description": "Squeezing a plate between your hands while you push it away. Light weight, strong squeeze."
+    },
+    {
+      "key": "landmine_press",
+      "name": "Landmine Press",
+      "short_name": "Lmine Press",
+      "equipment": "barbell",
+      "weights": {
+        "chest": 0.5,
+        "core": 0.25,
+        "shoulders": 1,
+        "triceps": 0.5
+      },
+      "description": "A one-arm press with a bar fixed to the floor. The slanted path is gentle on sore shoulders.",
+      "per_side": true
+    },
+    {
+      "key": "incline_push_up",
+      "name": "Incline Push-Up",
+      "short_name": "Inc Push-Up",
+      "equipment": "bodyweight",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A push-up with your hands raised. The easier way in if floor push-ups are too hard."
+    },
+    {
+      "key": "decline_push_up",
+      "name": "Decline Push-Up",
+      "short_name": "Dec Push-Up",
+      "equipment": "bodyweight",
+      "weights": {
+        "chest": 1,
+        "core": 0.25,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A push-up with your feet raised, which makes it harder and works the upper chest."
+    },
+    {
+      "key": "diamond_push_up",
+      "name": "Diamond Push-Up",
+      "short_name": "Diamond",
+      "equipment": "bodyweight",
+      "weights": {
+        "chest": 0.5,
+        "shoulders": 0.25,
+        "triceps": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A push-up with your hands together, for your triceps."
+    },
+    {
+      "key": "pike_push_up",
+      "name": "Pike Push-Up",
+      "short_name": "Pike",
+      "equipment": "bodyweight",
+      "weights": {
+        "shoulders": 1,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A push-up with your hips in the air, so your shoulders do the pressing."
+    },
+    {
+      "key": "handstand_push_up",
+      "name": "Handstand Push-Up",
+      "short_name": "HSPU",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 0.25,
+        "shoulders": 1,
+        "traps": 0.5,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A shoulder press upside down with your whole body. Get strong at pike push-ups first."
+    },
+    {
+      "key": "sumo_deadlift_high_pull",
+      "name": "Sumo Deadlift High Pull",
+      "short_name": "Sumo HP",
+      "equipment": "barbell",
+      "weights": {
+        "glutes": 0.5,
+        "hamstrings": 0.5,
+        "quads": 0.25,
+        "shoulders": 0.5,
+        "traps": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A wide-stance pull from the floor up to your chest in one go. Keep it light and quick."
+    },
+    {
+      "key": "chest_supported_row",
+      "name": "Chest-Supported Row",
+      "short_name": "Chest Row",
+      "equipment": "dumbbell",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.5,
+        "traps": 0.5
+      },
+      "description": "A dumbbell row lying on a sloped bench, so your lower back can rest."
+    },
+    {
+      "key": "seal_row",
+      "name": "Seal Row",
+      "short_name": "Seal Row",
+      "equipment": "barbell",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.5,
+        "traps": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A barbell row lying flat on a high bench. Nothing can swing, so your back does all the work."
+    },
+    {
+      "key": "meadows_row",
+      "name": "Meadows Row",
+      "short_name": "Meadows",
+      "equipment": "barbell",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.5,
+        "traps": 0.25
+      },
+      "description": "A one-arm row with the end of a bar that's fixed to the floor, taken from the side.",
+      "per_side": true
+    },
+    {
+      "key": "machine_row",
+      "name": "Machine Row",
+      "short_name": "Mch Row",
+      "equipment": "machine",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.5,
+        "traps": 0.5
+      },
+      "description": "A seated row with a pad against your chest, so you can pull hard without swinging."
+    },
+    {
+      "key": "single_arm_cable_row",
+      "name": "Single-Arm Cable Row",
+      "short_name": "1-Arm Cbl",
+      "equipment": "cable",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.5,
+        "traps": 0.25
+      },
+      "description": "A cable row one arm at a time, with a longer stretch and pull.",
+      "per_side": true
+    },
+    {
+      "key": "inverted_row",
+      "name": "Inverted Row",
+      "short_name": "Inv Row",
+      "equipment": "bodyweight",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.5,
+        "traps": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A row with your own body, hanging under a bar. The lower the bar, the harder it is."
+    },
+    {
+      "key": "smith_machine_row",
+      "name": "Smith Machine Row",
+      "short_name": "Smith Row",
+      "equipment": "machine",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.5,
+        "traps": 0.5
+      },
+      "description": "A bent-over row on rails, which takes the balancing out of it."
+    },
+    {
+      "key": "close_grip_lat_pulldown",
+      "name": "Close-Grip Lat Pulldown",
+      "short_name": "CG Pulldown",
+      "equipment": "cable",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.25
+      },
+      "description": "A pulldown with a narrow handle, palms facing each other. It gives you a long pull and a good stretch."
+    },
+    {
+      "key": "reverse_grip_lat_pulldown",
+      "name": "Reverse-Grip Lat Pulldown",
+      "short_name": "RG Pulldown",
+      "equipment": "cable",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5
+      },
+      "description": "A pulldown with your palms facing you. Your biceps help more."
+    },
+    {
+      "key": "single_arm_lat_pulldown",
+      "name": "Single-Arm Lat Pulldown",
+      "short_name": "1-Arm PD",
+      "equipment": "cable",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.25
+      },
+      "description": "A pulldown one arm at a time, to even out your sides.",
+      "per_side": true
+    },
+    {
+      "key": "straight_arm_pulldown",
+      "name": "Straight-Arm Pulldown",
+      "short_name": "SA Pulldown",
+      "equipment": "cable",
+      "weights": {
+        "back": 1,
+        "triceps": 0.25
+      },
+      "description": "Pulling a cable bar down with straight arms. It works your back without your biceps giving out first."
+    },
+    {
+      "key": "neutral_grip_pull_up",
+      "name": "Neutral-Grip Pull-Up",
+      "short_name": "NG Pull-Up",
+      "equipment": "bodyweight",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "forearms": 0.25
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A pull-up with your palms facing each other, the friendliest grip for your shoulders and elbows."
+    },
+    {
+      "key": "wide_grip_pull_up",
+      "name": "Wide-Grip Pull-Up",
+      "short_name": "WG Pull-Up",
+      "equipment": "bodyweight",
+      "weights": {
+        "back": 1,
+        "biceps": 0.25,
+        "forearms": 0.25,
+        "rear_delts": 0.25
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A pull-up with your hands well outside your shoulders, which takes some of the work off your biceps."
+    },
+    {
+      "key": "assisted_pull_up",
+      "name": "Assisted Pull-Up",
+      "short_name": "Ast Pull-Up",
+      "equipment": "machine",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.25
+      },
+      "description": "A pull-up with a machine taking some of your weight. More weight on the stack makes it easier."
+    },
+    {
+      "key": "scapular_pull_up",
+      "name": "Scapular Pull-Up",
+      "short_name": "Scap Pull",
+      "equipment": "bodyweight",
+      "weights": {
+        "back": 1,
+        "forearms": 0.25,
+        "traps": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "The first few centimetres of a pull-up, with straight arms. It teaches your shoulder blades to start the pull."
+    },
+    {
+      "key": "muscle_up",
+      "name": "Muscle-Up",
+      "short_name": "Muscle-Up",
+      "equipment": "bodyweight",
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "chest": 0.5,
+        "forearms": 0.25,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A pull-up that carries on until you're above the bar. You'll want strong pull-ups and dips first."
+    },
+    {
+      "key": "dead_hang",
+      "name": "Dead Hang",
+      "short_name": "Dead Hang",
+      "equipment": "bodyweight",
+      "weights": {
+        "back": 0.25,
+        "forearms": 1
+      },
+      "settings": {
+        "reps": [20, 60],
+        "rest_seconds": 90
+      },
+      "description": "Hanging from a bar. It builds grip and gives your shoulders a good stretch.",
+      "measure": "seconds"
+    },
+    {
+      "key": "superman",
+      "name": "Superman",
+      "short_name": "Superman",
+      "equipment": "bodyweight",
+      "weights": {
+        "back": 1,
+        "glutes": 0.5,
+        "hamstrings": 0.25
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "Lifting your arms and legs while lying on your front. A gentle way to train your lower back."
+    },
+    {
+      "key": "bird_dog",
+      "name": "Bird Dog",
+      "short_name": "Bird Dog",
+      "equipment": "bodyweight",
+      "weights": {
+        "back": 0.5,
+        "core": 1,
+        "glutes": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "Reaching out the opposite arm and leg from all fours. It teaches your back to stay still.",
+      "per_side": true
+    },
+    {
+      "key": "dumbbell_shrug",
+      "name": "Dumbbell Shrug",
+      "short_name": "DB Shrug",
+      "equipment": "dumbbell",
+      "weights": {
+        "forearms": 0.25,
+        "traps": 1
+      },
+      "description": "A shrug with a dumbbell at each side, which lets your shoulders move more freely."
+    },
+    {
+      "key": "trap_bar_shrug",
+      "name": "Trap Bar Shrug",
+      "short_name": "TB Shrug",
+      "equipment": "barbell",
+      "weights": {
+        "forearms": 0.5,
+        "traps": 1
+      },
+      "description": "A shrug standing inside the bar, so it can't rub against your legs."
+    },
+    {
+      "key": "power_clean",
+      "name": "Power Clean",
+      "short_name": "Pwr Clean",
+      "equipment": "barbell",
+      "weights": {
+        "back": 0.5,
+        "forearms": 0.25,
+        "glutes": 0.5,
+        "hamstrings": 0.5,
+        "quads": 0.5,
+        "traps": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A fast pull from the floor to your shoulders. It builds power, so keep the reps low and quick."
+    },
+    {
+      "key": "hang_clean",
+      "name": "Hang Clean",
+      "short_name": "Hang Clean",
+      "equipment": "barbell",
+      "weights": {
+        "back": 0.5,
+        "glutes": 0.5,
+        "hamstrings": 0.5,
+        "quads": 0.5,
+        "traps": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A clean that starts from your thighs instead of the floor. It's a simpler way to learn the fast part."
+    },
+    {
+      "key": "power_snatch",
+      "name": "Power Snatch",
+      "short_name": "Pwr Snatch",
+      "equipment": "barbell",
+      "weights": {
+        "back": 0.5,
+        "glutes": 0.5,
+        "hamstrings": 0.5,
+        "quads": 0.5,
+        "shoulders": 0.5,
+        "traps": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "The bar from the floor to overhead in one movement. Learn it with an empty bar first."
+    },
+    {
+      "key": "push_press",
+      "name": "Push Press",
+      "short_name": "Push Press",
+      "equipment": "barbell",
+      "weights": {
+        "quads": 0.25,
+        "shoulders": 1,
+        "traps": 0.25,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "An overhead press with a push from your legs, so you can use more weight."
+    },
+    {
+      "key": "seated_barbell_press",
+      "name": "Seated Barbell Press",
+      "short_name": "Seat Press",
+      "equipment": "barbell",
+      "weights": {
+        "shoulders": 1,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "An overhead press sitting against a back rest, so only your shoulders and arms can help."
+    },
+    {
+      "key": "machine_shoulder_press",
+      "name": "Machine Shoulder Press",
+      "short_name": "Mch Shldr",
+      "equipment": "machine",
+      "weights": {
+        "shoulders": 1,
+        "triceps": 0.5
+      },
+      "description": "A shoulder press with the path set for you. Good for pushing close to your limit safely."
+    },
+    {
+      "key": "smith_machine_shoulder_press",
+      "name": "Smith Machine Shoulder Press",
+      "short_name": "Smith Shldr",
+      "equipment": "machine",
+      "weights": {
+        "shoulders": 1,
+        "triceps": 0.5
+      },
+      "description": "A seated shoulder press on rails."
+    },
+    {
+      "key": "single_arm_dumbbell_press",
+      "name": "Single-Arm Dumbbell Press",
+      "short_name": "1-Arm Press",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "core": 0.25,
+        "shoulders": 1,
+        "triceps": 0.5
+      },
+      "description": "An overhead press with one dumbbell, so your core has to stop you leaning.",
+      "per_side": true
+    },
+    {
+      "key": "z_press",
+      "name": "Z Press",
+      "short_name": "Z Press",
+      "equipment": "barbell",
+      "weights": {
+        "core": 0.5,
+        "shoulders": 1,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "An overhead press sitting on the floor with your legs out. There's nowhere to cheat."
+    },
+    {
+      "key": "cable_lateral_raise",
+      "name": "Cable Lateral Raise",
+      "short_name": "Cbl Lat",
+      "equipment": "cable",
+      "weights": {
+        "shoulders": 1,
+        "traps": 0.25
+      },
+      "description": "A lateral raise with a cable, which keeps pulling all the way through the lift.",
+      "per_side": true
+    },
+    {
+      "key": "machine_lateral_raise",
+      "name": "Machine Lateral Raise",
+      "short_name": "Mch Lat",
+      "equipment": "machine",
+      "weights": {
+        "shoulders": 1,
+        "traps": 0.25
+      },
+      "description": "A lateral raise on a machine, with the pads on your arms."
+    },
+    {
+      "key": "leaning_lateral_raise",
+      "name": "Leaning Lateral Raise",
+      "short_name": "Lean Lat",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "shoulders": 1,
+        "traps": 0.25
+      },
+      "description": "A lateral raise leaning away from a post, which makes the bottom half harder.",
+      "per_side": true
+    },
+    {
+      "key": "cable_front_raise",
+      "name": "Cable Front Raise",
+      "short_name": "Cbl Front",
+      "equipment": "cable",
+      "weights": {
+        "shoulders": 1
+      },
+      "description": "A front raise with a cable from a low pulley."
+    },
+    {
+      "key": "plate_front_raise",
+      "name": "Plate Front Raise",
+      "short_name": "Plate Raise",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "chest": 0.25,
+        "shoulders": 1
+      },
+      "description": "A front raise holding a single plate with both hands."
+    },
+    {
+      "key": "reverse_pec_deck",
+      "name": "Reverse Pec Deck",
+      "short_name": "Rev Deck",
+      "equipment": "machine",
+      "weights": {
+        "rear_delts": 1,
+        "traps": 0.25
+      },
+      "description": "A rear delt fly on the pec deck, sitting the other way round."
+    },
+    {
+      "key": "cable_rear_delt_fly",
+      "name": "Cable Rear Delt Fly",
+      "short_name": "Cbl Rear",
+      "equipment": "cable",
+      "weights": {
+        "rear_delts": 1,
+        "traps": 0.25
+      },
+      "description": "A rear delt fly with the cables crossed in front of you."
+    },
+    {
+      "key": "y_raise",
+      "name": "Y Raise",
+      "short_name": "Y Raise",
+      "equipment": "dumbbell",
+      "weights": {
+        "rear_delts": 0.5,
+        "shoulders": 0.5,
+        "traps": 1
+      },
+      "description": "Raising light dumbbells into a Y while lying on a sloped bench. It's great for the muscles that hold your shoulders back."
+    },
+    {
+      "key": "cable_external_rotation",
+      "name": "Cable External Rotation",
+      "short_name": "Ext Rot",
+      "equipment": "cable",
+      "weights": {
+        "rear_delts": 1,
+        "shoulders": 0.25
+      },
+      "description": "A small turning movement for the muscles that keep your shoulder healthy. Use very little weight.",
+      "per_side": true
+    },
+    {
+      "key": "ez_bar_curl",
+      "name": "EZ-Bar Curl",
+      "short_name": "EZ Curl",
+      "equipment": "barbell",
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
+      "description": "A curl with the bent bar, which is easier on your wrists than a straight one."
+    },
+    {
+      "key": "incline_dumbbell_curl",
+      "name": "Incline Dumbbell Curl",
+      "short_name": "Inc Curl",
+      "equipment": "dumbbell",
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
+      "description": "A curl lying back on a sloped bench. Your arms hang behind you, so your biceps start at a full stretch."
+    },
+    {
+      "key": "spider_curl",
+      "name": "Spider Curl",
+      "short_name": "Spider",
+      "equipment": "dumbbell",
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
+      "description": "A curl lying face down on a sloped bench. Nothing can swing, and the top is the hardest part."
+    },
+    {
+      "key": "machine_preacher_curl",
+      "name": "Machine Preacher Curl",
+      "short_name": "Mch Preach",
+      "equipment": "machine",
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
+      "description": "A preacher curl on a machine, which keeps the weight on your biceps the whole way."
+    },
+    {
+      "key": "reverse_curl",
+      "name": "Reverse Curl",
+      "short_name": "Rev Curl",
+      "equipment": "barbell",
+      "weights": {
+        "biceps": 0.5,
+        "forearms": 1
+      },
+      "description": "A curl with your palms facing down, for the top of your forearms."
+    },
+    {
+      "key": "zottman_curl",
+      "name": "Zottman Curl",
+      "short_name": "Zottman",
+      "equipment": "dumbbell",
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.5
+      },
+      "description": "Up with your palms facing up, down with them facing down. Biceps and forearms in one lift."
+    },
+    {
+      "key": "cross_body_hammer_curl",
+      "name": "Cross-Body Hammer Curl",
+      "short_name": "X Hammer",
+      "equipment": "dumbbell",
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.5
+      },
+      "description": "A hammer curl up towards the opposite shoulder, one arm at a time.",
+      "per_side": true
+    },
+    {
+      "key": "rope_hammer_curl",
+      "name": "Rope Hammer Curl",
+      "short_name": "Rope Curl",
+      "equipment": "cable",
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.5
+      },
+      "description": "A hammer curl with a rope on a low pulley."
+    },
+    {
+      "key": "bayesian_curl",
+      "name": "Bayesian Curl",
+      "short_name": "Bayesian",
+      "equipment": "cable",
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
+      "description": "A cable curl with the pulley behind you, so your biceps work from a deep stretch.",
+      "per_side": true
+    },
+    {
+      "key": "drag_curl",
+      "name": "Drag Curl",
+      "short_name": "Drag Curl",
+      "equipment": "barbell",
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
+      "description": "A curl where the bar slides up your body and your elbows go back."
+    },
+    {
+      "key": "rope_pushdown",
+      "name": "Rope Pushdown",
+      "short_name": "Rope Push",
+      "equipment": "cable",
+      "weights": {
+        "triceps": 1
+      },
+      "description": "A pushdown with a rope, which lets you pull your hands apart at the bottom."
+    },
+    {
+      "key": "single_arm_pushdown",
+      "name": "Single-Arm Pushdown",
+      "short_name": "1-Arm Push",
+      "equipment": "cable",
+      "weights": {
+        "triceps": 1
+      },
+      "description": "A pushdown one arm at a time.",
+      "per_side": true
+    },
+    {
+      "key": "overhead_cable_extension",
+      "name": "Overhead Cable Extension",
+      "short_name": "OH Cable",
+      "equipment": "cable",
+      "weights": {
+        "triceps": 1
+      },
+      "description": "Straightening your arms overhead against a cable. It works the triceps at a long stretch."
+    },
+    {
+      "key": "dumbbell_skull_crusher",
+      "name": "Dumbbell Skull Crusher",
+      "short_name": "DB Skull",
+      "equipment": "dumbbell",
+      "weights": {
+        "triceps": 1
+      },
+      "description": "A skull crusher with dumbbells, which is easier on your wrists and elbows."
+    },
+    {
+      "key": "jm_press",
+      "name": "JM Press",
+      "short_name": "JM Press",
+      "equipment": "barbell",
+      "weights": {
+        "chest": 0.25,
+        "shoulders": 0.25,
+        "triceps": 1
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "Halfway between a close-grip bench press and a skull crusher. Heavy work for your triceps."
+    },
+    {
+      "key": "bench_dip",
+      "name": "Bench Dip",
+      "short_name": "Bench Dip",
+      "equipment": "bodyweight",
+      "weights": {
+        "chest": 0.25,
+        "shoulders": 0.25,
+        "triceps": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A dip with your hands on a bench behind you. Stop if it pinches your shoulders."
+    },
+    {
+      "key": "machine_dip",
+      "name": "Machine Dip",
+      "short_name": "Mch Dip",
+      "equipment": "machine",
+      "weights": {
+        "chest": 0.5,
+        "shoulders": 0.25,
+        "triceps": 1
+      },
+      "description": "A seated dip on a machine, so you can start lighter than your own weight."
+    },
+    {
+      "key": "assisted_dip",
+      "name": "Assisted Dip",
+      "short_name": "Ast Dip",
+      "equipment": "machine",
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
+      "description": "A dip with a machine taking some of your weight. More weight on the stack makes it easier."
+    },
+    {
+      "key": "wrist_curl",
+      "name": "Wrist Curl",
+      "short_name": "Wrist Curl",
+      "equipment": "barbell",
+      "weights": {
+        "forearms": 1
+      },
+      "description": "Curling just your wrists, for the inside of your forearms."
+    },
+    {
+      "key": "reverse_wrist_curl",
+      "name": "Reverse Wrist Curl",
+      "short_name": "Rev Wrist",
+      "equipment": "barbell",
+      "weights": {
+        "forearms": 1
+      },
+      "description": "Lifting your wrists with your palms down, for the top of your forearms. Go light."
+    },
+    {
+      "key": "plate_pinch",
+      "name": "Plate Pinch",
+      "short_name": "Plate Pinch",
+      "equipment": "dumbbell",
+      "weights": {
+        "forearms": 1
+      },
+      "settings": {
+        "reps": [20, 60],
+        "rest_seconds": 90
+      },
+      "description": "Holding plates by your fingertips, to build a strong grip.",
+      "measure": "seconds"
+    },
+    {
+      "key": "side_plank",
+      "name": "Side Plank",
+      "short_name": "Side Plank",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1,
+        "glutes": 0.25
+      },
+      "settings": {
+        "reps": [20, 60],
+        "rest_seconds": 90
+      },
+      "description": "A plank on one side, for the muscles at your waist.",
+      "measure": "seconds",
+      "per_side": true
+    },
+    {
+      "key": "hollow_hold",
+      "name": "Hollow Hold",
+      "short_name": "Hollow",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1
+      },
+      "settings": {
+        "reps": [20, 60],
+        "rest_seconds": 90
+      },
+      "description": "Holding your body in a shallow curve. The gymnast's way to build a tight core.",
+      "measure": "seconds"
+    },
+    {
+      "key": "dead_bug",
+      "name": "Dead Bug",
+      "short_name": "Dead Bug",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "Lowering the opposite arm and leg while your back stays flat. Looks easy, isn't.",
+      "per_side": true
+    },
+    {
+      "key": "bicycle_crunch",
+      "name": "Bicycle Crunch",
+      "short_name": "Bicycle",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A crunch with a twist, one elbow to the opposite knee."
+    },
+    {
+      "key": "reverse_crunch",
+      "name": "Reverse Crunch",
+      "short_name": "Rev Crunch",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A crunch from the bottom up, curling your hips off the floor."
+    },
+    {
+      "key": "lying_leg_raise",
+      "name": "Lying Leg Raise",
+      "short_name": "Lying Raise",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "Raising straight legs while lying on your back."
+    },
+    {
+      "key": "hanging_knee_raise",
+      "name": "Hanging Knee Raise",
+      "short_name": "Knee Raise",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1,
+        "forearms": 0.25
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "The easier version of the hanging leg raise, with your knees bent."
+    },
+    {
+      "key": "captains_chair_knee_raise",
+      "name": "Captain's Chair Knee Raise",
+      "short_name": "Cpt Chair",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A knee raise resting on your forearms, so your grip doesn't give out first."
+    },
+    {
+      "key": "v_up",
+      "name": "V-Up",
+      "short_name": "V-Up",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "Folding in half from flat, hands to toes."
+    },
+    {
+      "key": "flutter_kicks",
+      "name": "Flutter Kicks",
+      "short_name": "Flutter",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1
+      },
+      "settings": {
+        "reps": [20, 60],
+        "rest_seconds": 90
+      },
+      "description": "Small quick kicks with your legs just off the floor.",
+      "measure": "seconds"
+    },
+    {
+      "key": "toe_touch",
+      "name": "Toe Touch",
+      "short_name": "Toe Touch",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A crunch reaching for your toes with your legs in the air."
+    },
+    {
+      "key": "decline_sit_up",
+      "name": "Decline Sit-Up",
+      "short_name": "Dec Sit-Up",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A sit-up on a downhill bench, which makes every rep harder."
+    },
+    {
+      "key": "machine_crunch",
+      "name": "Machine Crunch",
+      "short_name": "Mch Crunch",
+      "equipment": "machine",
+      "weights": {
+        "core": 1
+      },
+      "description": "A seated crunch you can add weight to."
+    },
+    {
+      "key": "pallof_press",
+      "name": "Pallof Press",
+      "short_name": "Pallof",
+      "equipment": "cable",
+      "weights": {
+        "core": 1
+      },
+      "description": "Pushing a cable straight out while it tries to turn you. Your core works by not moving.",
+      "per_side": true
+    },
+    {
+      "key": "cable_wood_chop",
+      "name": "Cable Wood Chop",
+      "short_name": "Wood Chop",
+      "equipment": "cable",
+      "weights": {
+        "core": 1,
+        "shoulders": 0.25
+      },
+      "description": "Pulling a cable down across your body, like swinging an axe.",
+      "per_side": true
+    },
+    {
+      "key": "side_bend",
+      "name": "Side Bend",
+      "short_name": "Side Bend",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "core": 1
+      },
+      "description": "Bending to the side with a dumbbell, for your waist.",
+      "per_side": true
+    },
+    {
+      "key": "reverse_plank",
+      "name": "Reverse Plank",
+      "short_name": "Rev Plank",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 0.5,
+        "glutes": 1,
+        "hamstrings": 0.5
+      },
+      "settings": {
+        "reps": [20, 60],
+        "rest_seconds": 90
+      },
+      "description": "A plank facing the ceiling, for the back of your body.",
+      "measure": "seconds"
+    },
+    {
+      "key": "plank_shoulder_tap",
+      "name": "Plank Shoulder Tap",
+      "short_name": "Plank Tap",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1,
+        "shoulders": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A high plank where you lift one hand at a time and try not to rock."
+    },
+    {
+      "key": "toes_to_bar",
+      "name": "Toes-to-Bar",
+      "short_name": "T2B",
+      "equipment": "bodyweight",
+      "weights": {
+        "back": 0.25,
+        "core": 1,
+        "forearms": 0.25
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A hanging leg raise all the way up, until your toes touch the bar."
+    },
+    {
+      "key": "l_sit",
+      "name": "L-Sit",
+      "short_name": "L-Sit",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1,
+        "quads": 0.25,
+        "triceps": 0.25
+      },
+      "settings": {
+        "reps": [20, 60],
+        "rest_seconds": 90
+      },
+      "description": "Holding yourself up on your hands with your legs straight out in front.",
+      "measure": "seconds"
+    },
+    {
+      "key": "farmers_carry",
+      "name": "Farmer's Carry",
+      "short_name": "Farmers",
+      "equipment": "dumbbell",
+      "weights": {
+        "core": 0.5,
+        "forearms": 1,
+        "traps": 0.5
+      },
+      "settings": {
+        "reps": [20, 40],
+        "rest_seconds": 90
+      },
+      "description": "Walking with heavy weights in your hands. It trains your grip, your upper back and your core.",
+      "measure": "metres"
+    },
+    {
+      "key": "suitcase_carry",
+      "name": "Suitcase Carry",
+      "short_name": "Suitcase",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "core": 1,
+        "forearms": 0.5,
+        "traps": 0.25
+      },
+      "settings": {
+        "reps": [20, 40],
+        "rest_seconds": 90
+      },
+      "description": "A carry with the weight on one side only. Your waist works to keep you upright.",
+      "measure": "metres",
+      "per_side": true
+    },
+    {
+      "key": "overhead_carry",
+      "name": "Overhead Carry",
+      "short_name": "OH Carry",
+      "equipment": "dumbbell",
+      "weights": {
+        "core": 0.5,
+        "shoulders": 1,
+        "traps": 0.5
+      },
+      "settings": {
+        "reps": [20, 40],
+        "rest_seconds": 90
+      },
+      "description": "Walking with dumbbells locked out overhead.",
+      "measure": "metres"
+    },
+    {
+      "key": "sled_push",
+      "name": "Sled Push",
+      "short_name": "Sled Push",
+      "equipment": "machine",
+      "weights": {
+        "calves": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [20, 40],
+        "rest_seconds": 90
+      },
+      "description": "Pushing a loaded sled. Hard work for your legs and lungs, and you won't be sore the way you are after squats.",
+      "measure": "metres"
+    },
+    {
+      "key": "sled_pull",
+      "name": "Sled Pull",
+      "short_name": "Sled Pull",
+      "equipment": "machine",
+      "weights": {
+        "back": 0.5,
+        "calves": 0.25,
+        "quads": 1
+      },
+      "settings": {
+        "reps": [20, 40],
+        "rest_seconds": 90
+      },
+      "description": "Walking backwards pulling a sled. It's very good for your knees and thighs.",
+      "measure": "metres"
+    },
+    {
+      "key": "bear_crawl",
+      "name": "Bear Crawl",
+      "short_name": "Bear Crawl",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 1,
+        "quads": 0.5,
+        "shoulders": 0.5
+      },
+      "settings": {
+        "reps": [20, 40],
+        "rest_seconds": 90
+      },
+      "description": "Crawling with your knees just off the floor.",
+      "measure": "metres"
+    },
+    {
+      "key": "burpee",
+      "name": "Burpee",
+      "short_name": "Burpee",
+      "equipment": "bodyweight",
+      "weights": {
+        "chest": 0.5,
+        "core": 0.5,
+        "quads": 1,
+        "shoulders": 0.25
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "Down to the floor, back up and jump. Everything works, including your lungs."
+    },
+    {
+      "key": "thruster",
+      "name": "Thruster",
+      "short_name": "Thruster",
+      "equipment": "barbell",
+      "weights": {
+        "adductors": 0.25,
+        "glutes": 0.5,
+        "quads": 1,
+        "shoulders": 1,
+        "triceps": 0.5
+      },
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
+      "description": "A front squat that runs straight into an overhead press."
+    },
+    {
+      "key": "turkish_get_up",
+      "name": "Turkish Get-Up",
+      "short_name": "Get-Up",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "core": 1,
+        "glutes": 0.5,
+        "quads": 0.5,
+        "shoulders": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "From lying down to standing with a weight held overhead. Slow and careful, one step at a time.",
+      "per_side": true
+    },
+    {
+      "key": "wall_ball",
+      "name": "Wall Ball",
+      "short_name": "Wall Ball",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "glutes": 0.5,
+        "quads": 1,
+        "shoulders": 0.5
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "A squat and throw with a heavy ball against a wall."
+    },
+    {
+      "key": "medicine_ball_slam",
+      "name": "Medicine Ball Slam",
+      "short_name": "Ball Slam",
+      "equipment": "dumbbell",
+      "one_dumbbell": true,
+      "weights": {
+        "back": 0.5,
+        "core": 1,
+        "shoulders": 0.25
+      },
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
+      "description": "Throwing a ball at the floor as hard as you can. Use one that doesn't bounce."
+    },
+    {
+      "key": "battle_ropes",
+      "name": "Battle Ropes",
+      "short_name": "Ropes",
+      "equipment": "bodyweight",
+      "weights": {
+        "core": 0.5,
+        "forearms": 0.5,
+        "shoulders": 1
+      },
+      "settings": {
+        "reps": [20, 60],
+        "rest_seconds": 90
+      },
+      "description": "Making waves with heavy ropes. Conditioning for your arms and shoulders.",
+      "measure": "seconds"
     }
   ],
   "workouts": [],
