@@ -1,6 +1,6 @@
 /// The banner's question after a set that asks how it went (a ramp set, or
 /// a lift's last set with an effort target), in the row the weight and reps
-/// take: Easy, Hard, and the set's own circle ([JustDoneCircle]), which
+/// take: Easy, Perfect, Hard, and the set's own circle ([JustDoneCircle]), which
 /// takes a rep off per tap when they weren't all there. A rep off is a
 /// miss, which closes the question, and the banner shows the set as any
 /// set just done. No dialog, so the watch asks it the same way.
@@ -54,6 +54,8 @@ class QuickQuestion extends StatelessWidget {
     return Row(
       children: [
         answer(QuickAnswer.QUICK_ANSWER_EASY, w.quickEasy),
+        const SizedBox(width: 6),
+        answer(QuickAnswer.QUICK_ANSWER_PERFECT, w.quickPerfect),
         const SizedBox(width: 6),
         answer(QuickAnswer.QUICK_ANSWER_HARD, w.quickHard),
         const SizedBox(width: 10),

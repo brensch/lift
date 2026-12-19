@@ -473,17 +473,18 @@ fn workout_change(
                         format!("no set `{id}` in this workout (get_history's id)"),
                     ));
                 };
-                let reps_left = match c.get("reps_left").and_then(Value::as_str) {
-                    Some("0-1") => RepsLeft::ZeroToOne,
-                    Some("2-4") => RepsLeft::TwoToFour,
-                    Some("5+") => RepsLeft::FivePlus,
-                    _ => {
-                        return Err(bad(
+                let reps_left =
+                    match c.get("reps_left").and_then(Value::as_str) {
+                        Some("0-1") => RepsLeft::ZeroToOne,
+                        Some("2-4") => RepsLeft::TwoToFour,
+                        Some("5+") => RepsLeft::FivePlus,
+                        Some("perfect") => RepsLeft::JustRight,
+                        _ => return Err(bad(
                             i,
-                            "`answer` needs `reps_left`: \"0-1\", \"2-4\" or \"5+\"".into(),
-                        ))
-                    }
-                } as i32;
+                            "`answer` needs `reps_left`: \"0-1\", \"2-4\", \"5+\" or \"perfect\""
+                                .into(),
+                        )),
+                    } as i32;
                 if set.calibration {
                     M::AnswerRung(AnswerRungRequest {
                         workout_id: workout_id.clone(),

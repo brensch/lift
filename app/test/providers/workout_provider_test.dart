@@ -284,6 +284,23 @@ void main() {
     expect(p.askingSetId, isEmpty);
   });
 
+  test('perfect ends the ramp with the working sets at that weight', () async {
+    await h.start(['deadlift']);
+    final p = h.provider;
+    final first = p.doneTargetSet!;
+    // Heavy enough that a step lighter would show.
+    await p.completeSet(first.id, first.targetReps, 225);
+    await p.answerQuick(first.id, QuickAnswer.QUICK_ANSWER_PERFECT);
+    expect(p.askingSetId, isEmpty);
+    expect(
+      p.completedSets.firstWhere((c) => c.proposedSetId == first.id).repsLeft,
+      RepsLeft.REPS_LEFT_JUST_RIGHT,
+    );
+    final after = h.working('deadlift').where((s) => !s.calibration);
+    expect(after, isNotEmpty);
+    expect(after.map((s) => s.targetWeight).toSet(), {225.0});
+  });
+
   test('easy or hard puts the question away', () async {
     await h.start(['deadlift']);
     final p = h.provider;

@@ -84,6 +84,7 @@ void main() {
     expect(asking.question.setId, first.id);
     expect(asking.question.answers.map((a) => a.answer), [
       QuickAnswer.QUICK_ANSWER_EASY,
+      QuickAnswer.QUICK_ANSWER_PERFECT,
       QuickAnswer.QUICK_ANSWER_HARD,
       QuickAnswer.QUICK_ANSWER_ONE_LESS,
     ]);

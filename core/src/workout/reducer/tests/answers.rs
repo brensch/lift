@@ -183,6 +183,29 @@ fn a_full_rung_asks_and_a_short_one_does_not() {
     assert_eq!(rung_question(&working), None, "a working set never asks");
 }
 
+/// Just right: the ramp ends at that set and the working sets go at the
+/// weight just lifted, whatever it is and in either unit.
+#[test]
+fn just_right_settles_the_ramp_at_the_weight_lifted() {
+    use crate::weight_units::kg_to_pounds;
+    let lb = (9..=100).map(|n| (n as f32 * 5.0, AppWeightUnit::Lb));
+    let kg = (8..=100).map(|n| (kg_to_pounds(n as f32 * 2.5), AppWeightUnit::Kg));
+    for (weight, unit) in lb.chain(kg) {
+        let mut active = ramp_workout(weight);
+        complete(&mut active, "c1", 5, 2_000);
+        send_answer(&mut active, "c1", RepsLeft::JustRight, 0.0, unit);
+        assert_eq!(rung_question(&active), None, "answered");
+        let plan = squat_plan(&active);
+        assert_eq!(plan.len(), 3, "{weight}");
+        for (planned, calibration) in plan {
+            assert!(
+                !calibration && (planned - weight).abs() < 0.01,
+                "{weight}: {planned}"
+            );
+        }
+    }
+}
+
 /// 0–1: the ramp ends at that set, its max counting half a rep in
 /// reserve, laid out as a miss's is.
 #[test]

@@ -126,6 +126,7 @@ pub(super) fn reps_left_name(reps_left: i32) -> &'static str {
         RepsLeft::ZeroToOne => "0–1",
         RepsLeft::TwoToFour => "2–4",
         RepsLeft::FivePlus => "5+",
+        RepsLeft::JustRight => "just right",
         RepsLeft::Unspecified => "",
     }
 }

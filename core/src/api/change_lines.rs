@@ -310,6 +310,7 @@ fn mutation_lines(
         Ok(RepsLeft::ZeroToOne) => "0–1 more in the tank",
         Ok(RepsLeft::TwoToFour) => "2–4 more in the tank",
         Ok(RepsLeft::FivePlus) => "5 or more in the tank",
+        Ok(RepsLeft::JustRight) => "just right",
         _ => "done",
     };
     let line = match m {

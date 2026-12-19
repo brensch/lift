@@ -49,7 +49,9 @@ class EquipmentKind extends $pb.ProtobufEnum {
 
 /// How many more reps a calibration rung done in full had left in it. Each
 /// answer counts as a reserve in the rung's shown max (core/src/plan.rs):
-/// 0–1 as 0.5, 2–4 as 3, 5+ as 8.
+/// 0–1 as 0.5, 2–4 as 3, 5+ as 8. Just right is no number: the weight is the
+/// right one, so the set counts as it would unanswered, and a ramp ends there
+/// with the working sets at the weight just lifted.
 class RepsLeft extends $pb.ProtobufEnum {
   static const RepsLeft REPS_LEFT_UNSPECIFIED =
       RepsLeft._(0, _omitEnumNames ? '' : 'REPS_LEFT_UNSPECIFIED');
@@ -59,16 +61,19 @@ class RepsLeft extends $pb.ProtobufEnum {
       RepsLeft._(2, _omitEnumNames ? '' : 'REPS_LEFT_TWO_TO_FOUR');
   static const RepsLeft REPS_LEFT_FIVE_PLUS =
       RepsLeft._(3, _omitEnumNames ? '' : 'REPS_LEFT_FIVE_PLUS');
+  static const RepsLeft REPS_LEFT_JUST_RIGHT =
+      RepsLeft._(4, _omitEnumNames ? '' : 'REPS_LEFT_JUST_RIGHT');
 
   static const $core.List<RepsLeft> values = <RepsLeft>[
     REPS_LEFT_UNSPECIFIED,
     REPS_LEFT_ZERO_TO_ONE,
     REPS_LEFT_TWO_TO_FOUR,
     REPS_LEFT_FIVE_PLUS,
+    REPS_LEFT_JUST_RIGHT,
   ];
 
   static final $core.List<RepsLeft?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 3);
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
   static RepsLeft? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

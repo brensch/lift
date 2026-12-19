@@ -208,7 +208,7 @@ class WearableSnapshotBuilder {
       snapshot.liftingTargetSeconds = stateSnapshot.displaySet.targetReps;
     }
     // A set just done, held as the banner holds it: its reps to tap down,
-    // and Easy and Hard while it asks how it went.
+    // and Easy, Perfect and Hard while it asks how it went.
     if (asking.isNotEmpty && !isEnded) {
       final q = copy.workout;
       snapshot.question = WearQuestion(
@@ -221,6 +221,10 @@ class WearableSnapshotBuilder {
             WearAnswer(
               answer: QuickAnswer.QUICK_ANSWER_EASY,
               label: q.quickEasy,
+            ),
+            WearAnswer(
+              answer: QuickAnswer.QUICK_ANSWER_PERFECT,
+              label: q.quickPerfect,
             ),
             WearAnswer(
               answer: QuickAnswer.QUICK_ANSWER_HARD,

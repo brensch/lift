@@ -1127,3 +1127,39 @@ fn a_lift_never_done_ramps_under_any_rule() {
         "the ramp settles at the rule's reps"
     );
 }
+
+/// Just right on a ramp's rung: the next plan is the lift's sets at that
+/// weight, though none of them was done.
+#[test]
+fn a_rung_just_right_gives_the_max_its_working_sets_take() {
+    let mut ramp = session("w1", 1, Vec::new());
+    ramp.planned_sets = 3;
+    ramp.rungs = vec![SetDone {
+        reps_left: RepsLeft::JustRight as i32,
+        ..set(100.0, 5, true)
+    }];
+    let w = walk("squat", &[ramp], None);
+    let takes = Program::builtin().estimate.max_needed(100.0, 5, 3, false);
+    assert!(close(w.max.unwrap(), takes));
+}
+
+/// A working set answered just right counts exactly as an unanswered one;
+/// hard moves the max less, easy more.
+#[test]
+fn a_set_just_right_moves_the_max_as_no_answer_does() {
+    let max_after = |reps_left: RepsLeft| {
+        let mut last = set(100.0, 5, true);
+        last.reps_left = reps_left as i32;
+        let before = session("w1", 1, vec![set(95.0, 5, true); 3]);
+        let after = session(
+            "w2",
+            2,
+            vec![set(100.0, 5, true), set(100.0, 5, true), last],
+        );
+        walk("squat", &[before, after], None).max.unwrap()
+    };
+    let unanswered = max_after(RepsLeft::Unspecified);
+    assert_eq!(max_after(RepsLeft::JustRight), unanswered);
+    assert!(max_after(RepsLeft::ZeroToOne) < unanswered);
+    assert!(max_after(RepsLeft::FivePlus) > unanswered);
+}

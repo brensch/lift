@@ -142,7 +142,7 @@ class _ExerciseSectionState extends State<ExerciseSection> {
 
     final nextId = w.nextSetId;
     final liftingId = w.liftingSetId;
-    // The just-done set waiting on its Easy/Hard answer: when it's one of
+    // The just-done set waiting on its Easy/Perfect/Hard answer: when it's one of
     // this exercise's, its row carries the inline answer buttons.
     final askingId = w.questionSetId;
 
@@ -540,7 +540,7 @@ class _CircleRow extends StatefulWidget {
   /// The set to keep at the left, if it's in this row.
   final String? follow;
 
-  /// After the circles (the Easy/Hard answer).
+  /// After the circles (the Easy/Perfect/Hard answer).
   final Widget? trailing;
 
   /// At the end of the row, by the id of the set they belong to (one of
@@ -745,7 +745,7 @@ class _ToolIcon extends StatelessWidget {
   }
 }
 
-/// Easy / Hard at the end of the row whose set just asked "how was that?":
+/// Easy / Perfect / Hard at the end of the row whose set just asked "how was that?":
 /// the same answer the banner offers, in reach of the set it is about so you
 /// needn't look down to the banner. A miss (a rep tapped off the circle) or
 /// the banner answer closes it just the same.
@@ -777,6 +777,8 @@ class _AnswerButtons extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         button(QuickAnswer.QUICK_ANSWER_EASY, w.quickEasy),
+        const SizedBox(width: _circleGap),
+        button(QuickAnswer.QUICK_ANSWER_PERFECT, w.quickPerfect),
         const SizedBox(width: _circleGap),
         button(QuickAnswer.QUICK_ANSWER_HARD, w.quickHard),
       ],

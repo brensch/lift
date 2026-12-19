@@ -166,12 +166,15 @@ message CompletedSet {
 
 // How many more reps a calibration rung done in full had left in it. Each
 // answer counts as a reserve in the rung's shown max (core/src/plan.rs):
-// 0–1 as 0.5, 2–4 as 3, 5+ as 8.
+// 0–1 as 0.5, 2–4 as 3, 5+ as 8. Just right is no number: the weight is the
+// right one, so the set counts as it would unanswered, and a ramp ends there
+// with the working sets at the weight just lifted.
 enum RepsLeft {
   REPS_LEFT_UNSPECIFIED = 0; // not answered
   REPS_LEFT_ZERO_TO_ONE = 1;
   REPS_LEFT_TWO_TO_FOUR = 2;
   REPS_LEFT_FIVE_PLUS = 3;
+  REPS_LEFT_JUST_RIGHT = 4;
 }
 
 // ── Plans: what each lift is given, and why ──
@@ -728,7 +731,8 @@ message SkipWarmupsRequest {
 
 // The answer to "how many more could you have done?" on a calibration rung
 // done in full. 0–1 ends the ramp there: the working sets are laid out from
-// the max the rung shows with that reserve. 2–4 and 5+ re-plan the next
+// the max the rung shows with that reserve. Just right ends it there too,
+// with the working sets at the rung's weight. 2–4 and 5+ re-plan the next
 // rung: the weight the max they imply leaves about one rep in reserve on a
 // 5-rep set, never less than the usual +10% rung. Or a specific jump
 // (jump_lb): the next rung is the rung's weight plus it, snapped to what
