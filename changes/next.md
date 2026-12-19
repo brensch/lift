@@ -1,2 +1,3 @@
 - 159 more exercises are built in, 235 in all: more machines, cables, kettlebells, bands, carries and bodyweight moves, each with a description and numbered steps.
 - Importing from Hevy or Strong recognises many more exercises by name.
+- EZ-Bar Curl and Reverse Lunge have animated guides in the new style, with a man's and a woman's version.
