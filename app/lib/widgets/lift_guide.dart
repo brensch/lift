@@ -93,11 +93,13 @@ const _guides = {
   'upright_row',
   'walking_lunge',
   'tricep_kickback',
+  'ez_bar_curl',
+  'reverse_lunge',
 };
 
 /// The guides drawn with the women's body too; the rest show the men's
 /// to everyone.
-const _womensGuides = {'squat'};
+const _womensGuides = {'squat', 'ez_bar_curl', 'reverse_lunge'};
 
 bool hasLiftGuide(String exercise) => _guides.contains(exercise);
 
