@@ -1,0 +1,1 @@
+- Romanian Deadlift, Pull-Up and Lat Pulldown have the new animated guides, with a man's and a woman's version.
