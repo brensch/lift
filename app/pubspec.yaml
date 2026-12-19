@@ -83,6 +83,7 @@ flutter:
     - assets/guides/box_squat/
     - assets/guides/cable_lateral_raise/
     - assets/guides/incline_dumbbell_curl/
+    - assets/guides/single_leg_romanian_deadlift/
     - assets/guides/reverse_lunge/
     - assets/guides/bench_press/
     - assets/guides/barbell_row/
