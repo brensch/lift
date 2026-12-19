@@ -3,3 +3,4 @@
 - The website's front page now reads "AI Gym Workout Log" under a livelier SCHLIFT, says it's free with no ads in bigger letters, and puts connecting your bot first, with new words and a simpler example chat.
 - The delete account page on the website is shorter and says it plainly.
 - On a phone, the website's menu fades in and out over the page instead of shoving it down.
+- The pictures of the app on the website and the stores are all new, and the home screen shows the women's body.

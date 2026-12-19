@@ -282,7 +282,7 @@ API, from two committed sources:
   `testimonials` (quote, name), `other_features` (heading, items). The
   stores get those composed into one description in that order
   (`compose_description` in `scripts/check_store_text.py`); the website
-  uses each piece as its own section. The same text goes to every language
+  uses the last two as sections of its own, and has its own words (`website:`) where the stores have `about`. The same text goes to every language
   the listing has. Screenshot captions live here too.
 - **`store/screenshots/raw/`** — raw captures: `store_NN.png` phone slides
   (1080×2337, dark mode), `wear_*.png` Wear OS captures (454×454, round),
@@ -320,7 +320,7 @@ should carry them.
 
 schlift.com's landing page has no copy of its own. At build time
 `web/scripts/sync-content.mjs` reads `store/listing.yaml` (tagline,
-promotional text, `about`, `testimonials`, `other_features`, the slides and
+promotional text, `testimonials`, `other_features`, the slides and
 their captions, the `website:` section for the few site-only lines), the
 latest `release-notes/<version>.md`, the raw
 screenshots, the store icon (apple-touch-icon) and the feature graphic (link
