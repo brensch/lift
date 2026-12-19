@@ -3958,7 +3958,7 @@
           {
             "builtin": true,
             "equipment": 1,
-            "form": "Bar on the upper back, feet shoulder-width. Brace, then sit down between your heels until the hips are below the knees, knees tracking over the toes. Drive up through the whole foot, chest up.",
+            "form": "Rest the bar on your upper back, hands just outside your shoulders, feet about shoulder-width with the toes turned out a little.\nTake a deep breath and brace your stomach.\nSit down between your heels, knees following your toes, until your hips are below your knees.\nKeep your back straight and the bar over the middle of your feet the whole way.\nDrive up through your whole foot until you're standing tall, then breathe out.",
             "key": "squat",
             "name": "Squat",
             "short_name": "Squat",
@@ -11286,7 +11286,7 @@
           {
             "builtin": true,
             "equipment": 2,
-            "form": "Slight bend in the elbows, lean a touch forward. Raise the dumbbells out to the sides to shoulder height, leading with the elbows, then lower slowly.",
+            "form": "Stand tall with a dumbbell in each hand at your sides, elbows slightly bent.\nRaise your arms out to the sides, leading with your elbows.\nStop when your arms are level with your shoulders.\nLower them slowly to your sides.\nKeep your body still. If you need to swing or shrug, use less weight.",
             "key": "lateral_raise",
             "name": "Lateral Raise",
             "short_name": "Lat Raise",
@@ -11300,7 +11300,7 @@
           {
             "builtin": true,
             "equipment": 1,
-            "form": "Bar on the upper back, feet shoulder-width. Brace, then sit down between your heels until the hips are below the knees, knees tracking over the toes. Drive up through the whole foot, chest up.",
+            "form": "Rest the bar on your upper back, hands just outside your shoulders, feet about shoulder-width with the toes turned out a little.\nTake a deep breath and brace your stomach.\nSit down between your heels, knees following your toes, until your hips are below your knees.\nKeep your back straight and the bar over the middle of your feet the whole way.\nDrive up through your whole foot until you're standing tall, then breathe out.",
             "key": "squat",
             "name": "Squat",
             "short_name": "Squat",
@@ -11318,7 +11318,7 @@
           {
             "builtin": true,
             "equipment": 1,
-            "form": "Shoulder blades pinched and down, feet planted. Lower the bar to the lower chest with elbows about 45° from the body, touch, then press back up over the shoulders.",
+            "form": "Lie with your eyes under the bar, feet flat on the floor, shoulder blades pulled back and down.\nGrip a little wider than your shoulders and hold the bar over them with straight arms.\nLower it under control to your lower chest, elbows about 45° from your body.\nTouch your chest without bouncing, forearms straight up and down.\nPress up and slightly back until the bar is over your shoulders again.",
             "key": "bench_press",
             "name": "Bench Press",
             "short_name": "Bench",
@@ -11340,7 +11340,7 @@
           {
             "builtin": true,
             "equipment": 1,
-            "form": "Hinge until the torso is near 45°, back flat. Pull the bar to the lower ribs, elbows back, squeeze the shoulder blades, then lower under control without standing up.",
+            "form": "Hold the bar with your palms facing you, hands just outside your knees.\nSoften your knees and push your hips back until you are leaning well forward. Keep your back flat and let the bar hang.\nPull the bar to your lower ribs, driving your elbows up and back.\nPause, then lower it until your arms are straight.\nKeep your back at the same angle. If you have to stand up to lift it, use less weight.",
             "key": "barbell_row",
             "name": "Barbell Row",
             "short_name": "Row",
@@ -11358,7 +11358,7 @@
           {
             "builtin": true,
             "equipment": 2,
-            "form": "Elbows pinned at the sides, palms forward. Curl the dumbbells to the shoulders, squeeze, then lower all the way down.",
+            "form": "Stand tall with a dumbbell in each hand, arms straight and palms facing forward.\nKeep your elbows by your sides and your wrists straight.\nCurl the dumbbells up towards your shoulders.\nSqueeze, then lower slowly until your arms are straight.\nDon't swing your body or let your elbows drift back.",
             "key": "dumbbell_curl",
             "name": "Dumbbell Curl",
             "short_name": "DB Curl",
@@ -18511,7 +18511,7 @@
           {
             "builtin": true,
             "equipment": 1,
-            "form": "Shoulder blades pinched and down, feet planted. Lower the bar to the lower chest with elbows about 45° from the body, touch, then press back up over the shoulders.",
+            "form": "Lie with your eyes under the bar, feet flat on the floor, shoulder blades pulled back and down.\nGrip a little wider than your shoulders and hold the bar over them with straight arms.\nLower it under control to your lower chest, elbows about 45° from your body.\nTouch your chest without bouncing, forearms straight up and down.\nPress up and slightly back until the bar is over your shoulders again.",
             "key": "bench_press",
             "name": "Bench Press",
             "short_name": "Bench",
@@ -18533,7 +18533,7 @@
           {
             "builtin": true,
             "equipment": 1,
-            "form": "Bar on the front shoulders, glutes and abs tight. Press straight up, moving the head back then through as the bar passes, and lock out over the mid-foot. No leaning back.",
+            "form": "Rest the bar on the front of your shoulders, hands just outside them, forearms straight up and down.\nSqueeze your glutes and brace your stomach. Keep your legs straight.\nMove your head back a little and press the bar straight up past your face.\nOnce it clears your head, move your head forward under the bar and lock your arms out over the middle of your feet.\nLower it the same way to your shoulders. Don't lean back to get it up.",
             "key": "overhead_press",
             "name": "Overhead Press",
             "short_name": "OHP",
@@ -18551,7 +18551,7 @@
           {
             "builtin": true,
             "equipment": 2,
-            "form": "Bench at 30–45°. Lower the dumbbells to the upper chest, elbows a little in, then press up and slightly together without banging them.",
+            "form": "Set the bench to 30 to 45 degrees. Sit back with the dumbbells at your shoulders and your feet flat.\nPull your shoulder blades back and down into the bench.\nPress the dumbbells up until your arms are straight over your shoulders.\nLower them slowly until they are level with your upper chest, elbows slightly tucked in.\nKeep your wrists straight and don't bang the weights together.",
             "key": "incline_dumbbell_press",
             "name": "Incline Dumbbell Press",
             "short_name": "Inc DB",
@@ -18573,7 +18573,7 @@
           {
             "builtin": true,
             "equipment": 2,
-            "form": "Slight bend in the elbows, lean a touch forward. Raise the dumbbells out to the sides to shoulder height, leading with the elbows, then lower slowly.",
+            "form": "Stand tall with a dumbbell in each hand at your sides, elbows slightly bent.\nRaise your arms out to the sides, leading with your elbows.\nStop when your arms are level with your shoulders.\nLower them slowly to your sides.\nKeep your body still. If you need to swing or shrug, use less weight.",
             "key": "lateral_raise",
             "name": "Lateral Raise",
             "short_name": "Lat Raise",
@@ -18587,7 +18587,7 @@
           {
             "builtin": true,
             "equipment": 1,
-            "form": "Lying down, arms straight over the shoulders. Bend only at the elbows to lower the bar toward the forehead, then straighten back up.",
+            "form": "Lie on a bench holding the bar over your shoulders with straight arms, hands close together.\nKeep your upper arms still and your elbows pointing up.\nBend your elbows to lower the bar slowly to your forehead or just behind the top of your head.\nStraighten your arms to bring it back up.\nKeep your elbows the same distance apart and the bar under control.",
             "key": "skull_crusher",
             "name": "Skull Crusher",
             "short_name": "Skullcr",
@@ -19001,7 +19001,7 @@
           {
             "builtin": true,
             "equipment": 1,
-            "form": "Bar on the upper back, feet shoulder-width. Brace, then sit down between your heels until the hips are below the knees, knees tracking over the toes. Drive up through the whole foot, chest up.",
+            "form": "Rest the bar on your upper back, hands just outside your shoulders, feet about shoulder-width with the toes turned out a little.\nTake a deep breath and brace your stomach.\nSit down between your heels, knees following your toes, until your hips are below your knees.\nKeep your back straight and the bar over the middle of your feet the whole way.\nDrive up through your whole foot until you're standing tall, then breathe out.",
             "key": "squat",
             "name": "Squat",
             "short_name": "Squat",
@@ -19019,7 +19019,7 @@
           {
             "builtin": true,
             "equipment": 1,
-            "form": "Shoulder blades pinched and down, feet planted. Lower the bar to the lower chest with elbows about 45° from the body, touch, then press back up over the shoulders.",
+            "form": "Lie with your eyes under the bar, feet flat on the floor, shoulder blades pulled back and down.\nGrip a little wider than your shoulders and hold the bar over them with straight arms.\nLower it under control to your lower chest, elbows about 45° from your body.\nTouch your chest without bouncing, forearms straight up and down.\nPress up and slightly back until the bar is over your shoulders again.",
             "key": "bench_press",
             "name": "Bench Press",
             "short_name": "Bench",
@@ -19041,7 +19041,7 @@
           {
             "builtin": true,
             "equipment": 1,
-            "form": "Hinge until the torso is near 45°, back flat. Pull the bar to the lower ribs, elbows back, squeeze the shoulder blades, then lower under control without standing up.",
+            "form": "Hold the bar with your palms facing you, hands just outside your knees.\nSoften your knees and push your hips back until you are leaning well forward. Keep your back flat and let the bar hang.\nPull the bar to your lower ribs, driving your elbows up and back.\nPause, then lower it until your arms are straight.\nKeep your back at the same angle. If you have to stand up to lift it, use less weight.",
             "key": "barbell_row",
             "name": "Barbell Row",
             "short_name": "Row",
