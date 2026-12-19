@@ -1,13 +1,19 @@
 //! Events on the wire: a JSON array, zstd-compressed. Both ends of the Sync
 //! stream pack and unpack with these.
+//!
+//! What travels is readable by the version before too, and what arrives in
+//! its shape is moved to today's (`rewrite`): a phone and the server are
+//! updated at different times, whichever first.
 
 use std::fmt;
 use std::io::Read;
 
 use serde::de::{Deserializer, SeqAccess, Visitor};
+use serde_json::Value;
 
 use crate::account::CoreError;
 use crate::events::Event;
+use crate::rewrite;
 
 /// zstd's default: a good ratio at a cost nobody notices for a few events.
 const LEVEL: i32 = 3;
@@ -28,7 +34,7 @@ pub const MAX_EVENTS_PER_PUSH: usize = 100_000;
 
 pub fn pack(events: &[Event]) -> Vec<u8> {
     // Serialising plain data to a buffer can't fail; nor can compressing it.
-    let json = serde_json::to_vec(events).unwrap_or_default();
+    let json = rewrite::readable_before(serde_json::to_vec(events).unwrap_or_default());
     // In one call, so zstd sizes its window to the input, not to a stream.
     zstd::bulk::compress(&json, LEVEL).unwrap_or_default()
 }
@@ -80,14 +86,14 @@ impl<'de> Visitor<'de> for AtMost {
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Vec<Event>, A::Error> {
         let mut events = Vec::new();
-        while let Some(event) = seq.next_element()? {
+        while let Some(stored) = seq.next_element::<Value>()? {
             if events.len() == self.0 {
                 return Err(serde::de::Error::custom(format!(
                     "more than {} events",
                     self.0
                 )));
             }
-            events.push(event);
+            events.push(rewrite::read(stored).map_err(serde::de::Error::custom)?);
         }
         Ok(events)
     }

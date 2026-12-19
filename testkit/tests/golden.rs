@@ -194,6 +194,9 @@ fn record_every_fact() -> Vec<Event> {
     let after = events.last().unwrap().at_ms + DAY;
     events.append(&mut record_changes(&mut account, after));
     events.append(&mut record_own_change(&mut account, after + DAY));
+    // The deload's week, where nothing is asked, then the week after it.
+    events.append(&mut record_squats(&mut account, after + 8 * DAY, false));
+    events.append(&mut record_squats(&mut account, after + 15 * DAY, true));
     for (n, event) in events.iter_mut().enumerate() {
         event.seq = n as i64 + 1;
     }
@@ -346,7 +349,6 @@ fn record_regrouped(account: &mut Account, at_ms: i64) -> Vec<Event> {
                     target_reps: Some(6),
                     rest_seconds: Some(120),
                     amrap: Some(true),
-                    target_rir: Some(2),
                     tempo: Some("3-1-1".into()),
                     ..Default::default()
                 },
@@ -420,6 +422,56 @@ fn record_measures(account: &mut Account, at_ms: i64) -> Vec<Event> {
     .unwrap();
     call.remove_body_measure(schlift_core::pb::RemoveBodyMeasureRequest { id: arm })
         .unwrap();
+    call.events
+}
+
+/// The squat done with every rep hit and, `said`, said to be easy.
+fn record_squats(account: &mut Account, at_ms: i64, said: bool) -> Vec<Event> {
+    use schlift_core::pb::{workout_mutation::Mutation, *};
+    let mut call = Call::new(account, at_ms, format!("golden-squats-{at_ms}"));
+    let started = call
+        .start_workout(StartWorkoutRequest {
+            exercises: vec!["squat".into()],
+            ..Default::default()
+        })
+        .unwrap();
+    let id = started.id.clone();
+    let sets: Vec<Mutation> = started
+        .proposed_sets
+        .iter()
+        .enumerate()
+        .map(|(n, set)| {
+            Mutation::CompleteSet(CompleteSetRequest {
+                workout_id: id.clone(),
+                proposed_set_id: set.id.clone(),
+                actual_reps: set.target_reps,
+                actual_weight: set.target_weight,
+                completed_at_ms: at_ms + (n as i64 + 1) * 400_000,
+            })
+        })
+        .collect();
+    let ended_at_ms = at_ms + (sets.len() as i64 + 1) * 400_000;
+    let answer = Mutation::AnswerLift(AnswerLiftRequest {
+        workout_id: id.clone(),
+        exercise: "squat".into(),
+        answer: LiftAnswer::Easy as i32,
+    });
+    for mutation in sets.into_iter().chain(said.then_some(answer)) {
+        let before = call.events.len();
+        call.append_workout_mutations(AppendWorkoutMutationsRequest {
+            mutations: vec![WorkoutMutation {
+                mutation: Some(mutation),
+            }],
+        })
+        .unwrap();
+        assert_eq!(call.events.len(), before + 1, "a change was refused");
+    }
+    call.end_workout(EndWorkoutRequest {
+        workout_id: id,
+        ended_at_ms,
+        rating: Some(3),
+    })
+    .unwrap();
     call.events
 }
 

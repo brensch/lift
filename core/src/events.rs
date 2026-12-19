@@ -47,8 +47,8 @@ pub use program::{
 };
 pub use workout::{
     EffortAnswered, ExerciseAdjusted, ExerciseRemoved, ExercisesAdded, ExercisesGrouped,
-    ExercisesReordered, ExercisesUngrouped, RungAnswered, SessionSet, SetCompleted, SetEdited,
-    SetPlanned, SetStarted, SetUndone, SetsPlanned, WarmupsSkipped, WorkoutDiscarded,
+    ExercisesReordered, ExercisesUngrouped, LiftAnswered, RungAnswered, SessionSet, SetCompleted,
+    SetEdited, SetPlanned, SetStarted, SetUndone, SetsPlanned, WarmupsSkipped, WorkoutDiscarded,
     WorkoutEndMoved, WorkoutEnded, WorkoutNoted, WorkoutStarted,
 };
 
@@ -213,6 +213,7 @@ pub enum Fact {
     SetUndone(SetUndone),
     RungAnswered(RungAnswered),
     EffortAnswered(EffortAnswered),
+    LiftAnswered(LiftAnswered),
     WarmupsSkipped(WarmupsSkipped),
     ExercisesAdded(ExercisesAdded),
     ExerciseAdjusted(ExerciseAdjusted),
@@ -256,6 +257,7 @@ impl Fact {
         "SetUndone",
         "RungAnswered",
         "EffortAnswered",
+        "LiftAnswered",
         "WarmupsSkipped",
         "ExercisesAdded",
         "ExerciseAdjusted",
@@ -296,6 +298,7 @@ impl Fact {
             Fact::SetUndone(_) => "SetUndone",
             Fact::RungAnswered(_) => "RungAnswered",
             Fact::EffortAnswered(_) => "EffortAnswered",
+            Fact::LiftAnswered(_) => "LiftAnswered",
             Fact::WarmupsSkipped(_) => "WarmupsSkipped",
             Fact::ExercisesAdded(_) => "ExercisesAdded",
             Fact::ExerciseAdjusted(_) => "ExerciseAdjusted",
@@ -337,6 +340,7 @@ impl Fact {
             Fact::SetUndone(f) => &f.workout_id,
             Fact::RungAnswered(f) => &f.workout_id,
             Fact::EffortAnswered(f) => &f.workout_id,
+            Fact::LiftAnswered(f) => &f.workout_id,
             Fact::WarmupsSkipped(f) => &f.workout_id,
             Fact::ExercisesAdded(f) => &f.workout_id,
             Fact::ExerciseAdjusted(f) => &f.workout_id,

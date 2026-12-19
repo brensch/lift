@@ -17,6 +17,20 @@ const STORED: &str = include_str!("testdata/stored_events.json");
 /// sent before it was a `ChangeProposed`, and its answer.
 const RETIRED: [&str; 2] = ["ProgramSuggested", "SuggestionAnswered"];
 
+/// Sent and received, every fact is the same event; and on the way it holds
+/// nothing the version before can't read (it refuses a role `amrap`).
+#[test]
+fn every_fact_travels_in_a_shape_the_version_before_reads() {
+    let events: Vec<Event> = serde_json::from_str(STORED).unwrap();
+    let packed = schlift_core::sync::pack(&events);
+    let sent = String::from_utf8(zstd::decode_all(packed.as_slice()).unwrap()).unwrap();
+    assert!(STORED.contains(r#""role": "amrap""#) && sent.contains(r#""amrap":true"#));
+    for unread in [r#""role":"amrap""#, r#""role":5"#] {
+        assert!(!sent.contains(unread), "{unread} was sent");
+    }
+    assert_eq!(schlift_core::sync::unpack(&packed).unwrap(), events);
+}
+
 /// Everything in `stored` is in `read`, the same: `read` may hold more.
 fn holds(read: &Value, stored: &Value, path: &str) -> Result<(), String> {
     match (read, stored) {

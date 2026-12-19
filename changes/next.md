@@ -1,5 +1,8 @@
 - Romanian Deadlift, Pull-Up and Lat Pulldown have the new animated guides, with a man's and a woman's version.
 - When a first-time lift's set asks how it went, you answer 🍰 easy, 👌 perfect or 🥵 hard. Perfect is new: the weight was right, so your sets go at that weight.
-- Lifts you already do no longer ask how a set went. A target for reps left still shows beside the set.
+- Finish a lift with every rep done and I ask how it was: 🍰, 👌 or 🥵. Your programme decides what each one does (easy goes up twice as far, hard stays put, unless you change it), and I show you what you'll lift next time.
+- Tapped the wrong one? Tap the line under the lift's name and pick again, until the workout ends.
+- A lift can have a hint, a line from your programme shown under its name, like "Aim to leave 2 reps in the tank". It replaces the reps-left numbers beside the sets.
+- Sets where you do as many as you can have a row of their own.
 - When the connection drops while the app is in the background, I notice as you come back instead of making you wait for an error.
 - Every animated guide is redrawn as a clear muscle map: plain outlines, with only the muscles the lift works coloured in.

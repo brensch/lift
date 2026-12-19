@@ -266,7 +266,9 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
         // workout has not moved on: nothing is up next, no first-time card, and
         // it is not "all done" even if this was the last set.
         final held = !ended && wp.askingSetId.isNotEmpty;
-        final allDone = you.proposedSet == null && !held;
+        // A finished lift's question holds nothing up: the last one's can be
+        // left, and the workout ended.
+        final allDone = you.proposedSet == null && (!held || wp.asksLift);
         // While the held set is being answered, the band asks the question
         // rather than showing the state: nothing is "Ready" until it's answered.
         final asking = !ended && wp.questionSetId.isNotEmpty;
@@ -274,6 +276,13 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
         // the answer always has a row — even on the last set, where there is no
         // next set to stand in for it.
         final questioned = asking ? wp.proposedSetById(wp.questionSetId) : null;
+        // Then what the answer made next time, for a moment, in its place.
+        final told = ended || held ? null : wp.told;
+        final toldSet = told == null
+            ? null
+            : wp.proposedSets
+                  .where((s) => s.exercise == told.exercise)
+                  .firstOrNull;
 
         return GestureDetector(
           // The banner is the way back to where you're up to: the workout
@@ -592,7 +601,11 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                             // A set just done stays a moment, its circle there to
                             // tap reps off before the next set comes up; a set being
                             // asked about anchors the row behind its question.
-                            set: justDone ?? questioned ?? you.proposedSet,
+                            set:
+                                justDone ??
+                                questioned ??
+                                toldSet ??
+                                you.proposedSet,
                             plan: wp.proposedSets,
                             circle: justDone != null
                                 ? JustDoneCircle(setId: justDone.id)
@@ -619,9 +632,11 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                 wp.firstTimeSetIds.contains(
                                   you.proposedSet!.id,
                                 ),
-                            question: wp.questionSetId.isEmpty || ended
+                            question: asking
+                                ? QuickQuestion(setId: wp.questionSetId)
+                                : told == null
                                 ? null
-                                : QuickQuestion(setId: wp.questionSetId),
+                                : ToldNextTime(next: told),
                           ),
                         ),
                         if (allDone && wp.workout?.endedAtMs == Int64.ZERO) ...[

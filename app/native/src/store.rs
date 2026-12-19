@@ -692,15 +692,21 @@ fn write_base(tx: &rusqlite::Transaction, seq: i64, state: &[u8]) -> StoreResult
 
 /// The events `sql` selects, one JSON event a row.
 fn read(conn: &Connection, sql: &str) -> StoreResult<Vec<Event>> {
+    rows(conn, sql)?
+        .iter()
+        .map(|json| serde_json::from_str(json).map_err(storage))
+        .collect()
+}
+
+/// The text `sql` selects, a row each.
+fn rows(conn: &Connection, sql: &str) -> StoreResult<Vec<String>> {
     let mut query = conn.prepare_cached(sql).map_err(storage)?;
     let rows = query
         .query_map([], |r| r.get::<_, String>(0))
         .map_err(storage)?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(storage)?;
-    rows.iter()
-        .map(|json| serde_json::from_str(json).map_err(storage))
-        .collect()
+        .map_err(storage);
+    rows
 }
 
 fn add_pending(tx: &rusqlite::Transaction, events: &[Event]) -> StoreResult<()> {

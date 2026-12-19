@@ -279,15 +279,13 @@ async fn an_assistant_controls_the_whole_workout() {
         .as_str()
         .unwrap()
         .to_string();
-    let one =
-        edit(json!([{ "set": id, "weight_lb": 175, "reps": 3, "amrap": true, "rir": 1 }])).await;
+    let one = edit(json!([{ "set": id, "weight_lb": 175, "reps": 3, "amrap": true }])).await;
     let set = sets(&one, 1)
         .into_iter()
         .find(|s| s["id"] == id.as_str())
         .unwrap();
     assert_eq!(set["target"], "3 × 175", "{one}");
     assert_eq!(set["amrap"], true);
-    assert_eq!(set["rir"], 1);
     let logged = edit(json!([{ "log_set": id, "reps": 4 }])).await;
     let set = sets(&logged, 1)
         .into_iter()
@@ -336,18 +334,14 @@ async fn an_assistant_starts_answers_and_discards() {
         .unwrap()
         .id
         .clone();
-    edited(
-        &mcp,
-        json!([{ "set": next, "rir": 2 }, { "start_set": next }]),
-    )
-    .await;
+    edited(&mcp, json!([{ "start_set": next }])).await;
     let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
     assert_eq!(
         account.active_workout().unwrap().workout.lifting_set_id,
         next
     );
     edited(&mcp, json!([{ "log_set": next }])).await;
-    // Only a ramp's set asks: one with an effort target has no question.
+    // Only a ramp's set takes reps left.
     let unasked = tool(
         &mcp,
         "edit_workout",

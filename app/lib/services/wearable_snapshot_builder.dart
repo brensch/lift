@@ -17,6 +17,7 @@ import '../gen/workout/v1/wearable.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
 import '../logic/exercises.dart';
+import '../logic/how_it_went.dart';
 import '../logic/plate_calculator.dart';
 import '../logic/session_state.dart';
 import '../logic/set_labels.dart';
@@ -239,6 +240,19 @@ class WearableSnapshotBuilder {
         skipLabel: q.quickSkip,
       );
     }
+    final told = isEnded || asking.isNotEmpty ? null : workoutProvider.told;
+    final toldUntil = workoutProvider.toldUntil;
+    if (told != null && toldUntil != null) {
+      final measure =
+          workoutProvider.logFor(told.exercise)?.decision.measure ??
+          Measure.MEASURE_UNSPECIFIED;
+      snapshot.told = WearTold(
+        title: '${exerciseName(told.exercise)} ${answerFace(told.answer)}'
+            .trimRight(),
+        text: nextTimeText(told, unit, measure),
+        untilMs: Int64(toldUntil.millisecondsSinceEpoch),
+      );
+    }
     if (target != null && !allDone && asked == null) {
       final after = _afterTap(workoutProvider, w, target, lifting: lifting);
       if (after != null) snapshot.afterTap = after;
@@ -353,7 +367,7 @@ class WearableSnapshotBuilder {
             text: _circleText(w, set),
             state: _wearState(LiveSetCircle.setCircleState(w, set)),
             warmup: set.warmup,
-            countsUp: set.amrap,
+            countsUp: isAmrap(set),
           ),
     ];
   }

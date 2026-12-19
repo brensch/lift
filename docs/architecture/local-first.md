@@ -90,6 +90,14 @@ reads `core/tests/testdata/stored_events.json`, one of every fact as the
 core writes it, and fails on a shape that no longer reads; a new fact goes
 there.
 
+The two are never updated at the same moment, so what travels between them
+is moved too (`core/src/sync.rs`): `pack` sends a shape the version before
+still reads (`rewrite::readable_before`), and `unpack` moves whatever arrives
+to today's. A shape an older core would refuse (a word its enum lacks) needs
+its way back there. What an older one merely doesn't know, it drops when it
+stores the event again: a hint set from a new app on a server before 26.51.8
+is lost.
+
 A new kind of fact is safe for older apps: one they don't know is kept as it
 came (`Fact::Unknown`) and folds as nothing, so they carry on syncing and
 fold it once updated. Before anything depends on the new kind — before the

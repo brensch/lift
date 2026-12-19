@@ -110,15 +110,13 @@ message ProposedSet {
   // the plan and on screen, nothing waits on it, and it can still be done.
   bool skipped = 16;
   // What kind of set it is within its lift (docs/plans/set-types.md): a
-  // plain working set, a top set, a back-off, a drop after the set before
-  // it, or a mini-set (rest-pause, myo-reps, clusters). Warmups and rungs
-  // keep their own flags and are WORKING here.
+  // plain working set, a top set, a back-off, one for as many reps as you
+  // can, a drop after the set before it, or a mini-set (rest-pause,
+  // myo-reps, clusters). Warmups and rungs keep their own flags and are
+  // WORKING here.
   SetRole role = 18;
-  // As many as you can: target_reps is the minimum.
-  bool amrap = 19;
-  // An effort target: reps left in the tank after the set. Unset: none,
-  // and nothing is asked.
-  optional int32 target_rir = 20;
+  reserved 19, 20;
+  reserved "amrap", "target_rir";
   // What target_reps (and a completed set's actual_reps) counts.
   Measure measure = 21;
   // Reps (or seconds, or metres) on each side.
@@ -246,6 +244,10 @@ enum PlanChangeCause {
   // Every working set done, but a miss came before the previous set's rest
   // was up: excused, the max held.
   PLAN_CHANGE_CAUSE_RUSHED = 6;
+  // Every rep hit last time, and they said it was easy (LiftAnswer).
+  PLAN_CHANGE_CAUSE_SAID_EASY = 7;
+  // Every rep hit last time, and they said it was hard.
+  PLAN_CHANGE_CAUSE_SAID_HARD = 8;
 }
 
 // One step of a decision, in the order the steps applied.
@@ -293,6 +295,25 @@ enum SetRole {
   SET_ROLE_DROP = 3;
   // A short set after a short rest: rest-pause, myo-reps, clusters.
   SET_ROLE_MINI = 4;
+  // As many as you can: target_reps is the fewest that count as hit.
+  SET_ROLE_AMRAP = 5;
+}
+
+// How a lift went, as the person says once its last set is done: what each
+// answer does to the next session is the program's (AnswerSteps).
+enum LiftAnswer {
+  LIFT_ANSWER_UNSPECIFIED = 0; // not answered: counts as PERFECT
+  LIFT_ANSWER_EASY = 1;
+  LIFT_ANSWER_PERFECT = 2;
+  LIFT_ANSWER_HARD = 3;
+}
+
+// How many steps of its own progression a lift moves after a session with
+// every rep hit, by how the person said it went.
+message AnswerSteps {
+  int32 easy = 1;
+  int32 perfect = 2;
+  int32 hard = 3;
 }
 
 // What a lift's number counts.
@@ -312,8 +333,8 @@ message PlannedSet {
   // Of the working weight; a drop's is already multiplied through the sets
   // before it.
   float fraction = 3;
-  bool amrap = 4;
-  optional int32 rir = 5;
+  reserved 4, 5;
+  reserved "amrap", "rir";
   int32 rest_seconds = 6;
   int32 every_seconds = 7;
   // What missing this set changes for the rest of its lift; unset: nothing.
@@ -377,6 +398,11 @@ message ExerciseDecision {
   // moves neither the max nor the lift's progression.
   string phase_id = 23;
   float scale = 24;
+  // What an answer to how it went does. Unset: the lift isn't asked about.
+  AnswerSteps answers = 25;
+  // A line shown under the lift's name while it is done ("Aim to leave 2
+  // reps in the tank on each set."), or "".
+  string hint = 26;
 }
 
 enum WeightChangeCause {
@@ -409,6 +435,22 @@ message WeightChange {
 message ExerciseLog {
   ExerciseDecision decision = 1;
   repeated WeightChange changes = 2;
+  // How the person said it went (AnswerLiftRequest).
+  LiftAnswer answer = 3;
+}
+
+// What a lift whose sets are all done would be given next time, in the same
+// workout, if this one ended now.
+message NextTime {
+  string exercise = 1;
+  float weight = 2; // lb
+  int32 reps = 3;
+  int32 sets = 4;
+  // The program lets the person say how it went: every rep was hit, and an
+  // answer moves the lift. It can be said, and said again, until the
+  // workout ends (AnswerLiftRequest).
+  bool asks = 5;
+  LiftAnswer answer = 6;
 }
 
 // The decision an exercise would get if a workout started now, as every
@@ -534,6 +576,12 @@ message GetWorkoutResponse {
   // from a template, when nothing was done, and when one of the person's
   // templates is already these lifts.
   TemplateOffer template_offer = 21;
+  // While it runs: each lift with every set done, in the workout's order,
+  // and what it would be given next time.
+  repeated NextTime next_times = 22;
+  // The lift just finished that asks how it went and has no answer, while
+  // nothing has been started since; "" when none.
+  string lift_question = 23;
 }
 
 // The time a workout under way still needs, counted as the planner counts
@@ -693,9 +741,10 @@ message SetPlan {
   optional float target_weight = 2; // lb
   optional int32 target_reps = 3;
   optional int32 rest_seconds = 4;
+  // As many reps as you can (SET_ROLE_AMRAP), or back to a plain set.
   optional bool amrap = 5;
-  // Reps left in the tank to aim for; a negative one clears it.
-  optional int32 target_rir = 6;
+  reserved 6;
+  reserved "target_rir";
   optional string tempo = 7;
   // A warmup skipped, or put back.
   optional bool skipped = 8;
@@ -743,6 +792,14 @@ message AnswerRungRequest {
   string proposed_set_id = 2;
   RepsLeft reps_left = 3;
   float jump_lb = 4; // pounds, like every stored weight; 0 = not a jump
+}
+
+// How a lift went, once its sets are all done with every rep hit: easy,
+// perfect or hard. Said again, the last one counts.
+message AnswerLiftRequest {
+  string workout_id = 1;
+  string exercise = 2;
+  LiftAnswer answer = 3;
 }
 
 // The answer to a set's effort target: reps left in the tank. Nothing asks
@@ -1387,6 +1444,7 @@ message WorkoutMutation {
     PlanSetsRequest plan_sets = 30;
     GroupExercisesRequest group_exercises = 31;
     UngroupExercisesRequest ungroup_exercises = 32;
+    AnswerLiftRequest answer_lift = 33;
   }
 }
 
@@ -1481,6 +1539,10 @@ message RuleSummary {
   // percent_of_max's share of the max.
   float fraction = 14;
   int32 rest_seconds = 15;
+  // What each answer to "How was that?" is worth; unset when it isn't asked.
+  AnswerSteps answers = 16;
+  // The line shown under its name while it's done.
+  string hint = 17;
 }
 
 message LiftRuleChange {

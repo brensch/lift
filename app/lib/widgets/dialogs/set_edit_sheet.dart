@@ -14,6 +14,7 @@ import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/clock.dart';
 import '../../logic/exercises.dart';
 import '../../logic/session_state.dart' show formatRestClock;
+import '../../logic/set_labels.dart' show isAmrap;
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_theme.dart';
@@ -74,7 +75,7 @@ class _SetEditSheetState extends State<_SetEditSheet> {
             0,
             3600,
           );
-    _amrap = set.amrap;
+    _amrap = isAmrap(set);
     _startWeight = _weight;
     _startReps = _reps;
     _startRest = _rest;

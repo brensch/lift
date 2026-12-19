@@ -13,6 +13,8 @@ pub(super) fn check_defaults(p: &Program, c: &mut Checker) {
         warmups: Some(d.warmups),
         progression: Some(d.progression.clone()),
         scheme: Some(d.scheme.clone()),
+        answers: Some(d.answers),
+        hint: Some(d.hint.clone()),
     };
     check_settings(p, "defaults", &as_settings, c);
     c.int("deload.weeks", p.deload.weeks.into(), 1, 4);
@@ -45,6 +47,24 @@ pub(super) fn check_settings(p: &Program, at: &str, s: &Settings, c: &mut Checke
         if !scheme_known(p, name) {
             c.err(format!("{at}.scheme"), format!("no scheme {name:?}"));
         }
+    }
+    if let Some(steps) = s.answers.and_then(Answers::steps) {
+        for (name, n) in [
+            ("easy", steps.easy),
+            ("perfect", steps.perfect),
+            ("hard", steps.hard),
+        ] {
+            c.int(&format!("{at}.answers.{name}"), n.into(), -5, 10);
+        }
+    }
+    if s.hint
+        .as_ref()
+        .is_some_and(|h| h.chars().count() > MAX_HINT)
+    {
+        c.err(
+            format!("{at}.hint"),
+            format!("at most {MAX_HINT} characters"),
+        );
     }
     if let Some(rule) = &s.progression {
         check_progression(&format!("{at}.progression"), rule, c);

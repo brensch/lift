@@ -50,6 +50,7 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
       'backoff' => r.roleBackoff,
       'drop' => r.roleDrop,
       'mini' => r.roleMini,
+      'amrap' => r.roleAmrap,
       _ => r.roleWorking,
     };
   }
@@ -111,7 +112,7 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
         s[k] = v;
       }
     });
-    final main = const ['working', 'top', 'backoff'].contains(s['role']);
+    final main = mainRoles.contains(s['role']);
     final rest = s['count'] == 'rest';
     return [
       FlatHeading(
@@ -129,8 +130,7 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
                 selected: s['role'] == role,
                 onSelected: (_) => setState(() {
                   s['role'] = role;
-                  if (!const ['working', 'top', 'backoff'].contains(role) &&
-                      s['count'] == 'rest') {
+                  if (!mainRoles.contains(role) && s['count'] == 'rest') {
                     s['count'] = 1;
                   }
                 }),
@@ -171,19 +171,6 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
         max: 150,
         step: 5,
         onChanged: (v) => set('fraction', v == 100 ? null : v / 100),
-      ),
-      SwitchRow(
-        label: r.amrap,
-        value: s['amrap'] == true,
-        onChanged: (v) => set('amrap', v ? true : null),
-      ),
-      NumberRow(
-        label: r.rir,
-        value: s['rir'] as num? ?? -1,
-        min: -1,
-        max: 5,
-        show: (v) => v < 0 ? '—' : '$v',
-        onChanged: (v) => set('rir', v < 0 ? null : v),
       ),
       NumberRow(
         label: r.stepRest,
