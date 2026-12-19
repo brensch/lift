@@ -129,6 +129,9 @@ const _womensGuides = {
   'single_leg_romanian_deadlift',
   'deadlift',
   'hammer_curl',
+  'overhead_press',
+  'bench_press',
+  'barbell_row',
 };
 
 bool hasLiftGuide(String exercise) => _guides.contains(exercise);
