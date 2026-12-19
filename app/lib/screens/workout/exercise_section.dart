@@ -759,28 +759,34 @@ class _AnswerButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final w = copy.workout;
-    Widget button(QuickAnswer answer, String label) => FilledButton(
-      onPressed: () => wp.answerQuick(setId, answer),
-      // Exactly a circle's height, so the row reads as one line.
-      style: FilledButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        minimumSize: const Size(0, SetCircle.diameter),
-        maximumSize: const Size(double.infinity, SetCircle.diameter),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: t.size.body, fontWeight: t.weight.heavy),
-      ),
-    );
+    Widget button(QuickAnswer answer, String label, String spoken) =>
+        FilledButton(
+          onPressed: () => wp.answerQuick(setId, answer),
+          // Exactly a circle's height, so the row reads as one line.
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            minimumSize: const Size(0, SetCircle.diameter),
+            maximumSize: const Size(double.infinity, SetCircle.diameter),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: Text(
+            label,
+            semanticsLabel: spoken,
+            style: TextStyle(fontSize: t.size.titleLg),
+          ),
+        );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        button(QuickAnswer.QUICK_ANSWER_EASY, w.quickEasy),
+        button(QuickAnswer.QUICK_ANSWER_EASY, w.quickEasy, w.quickEasySpoken),
         const SizedBox(width: _circleGap),
-        button(QuickAnswer.QUICK_ANSWER_PERFECT, w.quickPerfect),
+        button(
+          QuickAnswer.QUICK_ANSWER_PERFECT,
+          w.quickPerfect,
+          w.quickPerfectSpoken,
+        ),
         const SizedBox(width: _circleGap),
-        button(QuickAnswer.QUICK_ANSWER_HARD, w.quickHard),
+        button(QuickAnswer.QUICK_ANSWER_HARD, w.quickHard, w.quickHardSpoken),
       ],
     );
   }

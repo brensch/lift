@@ -623,9 +623,13 @@ workout:
   after_miss_rest: Extra rest after a miss
   after_miss_both: "Extra rest after a miss, then {weight}"
   quick_question: How was that?
-  quick_easy: Easy
-  quick_perfect: Perfect
-  quick_hard: Hard
+  quick_easy: "🍰"
+  quick_perfect: "👌"
+  quick_hard: "🥵"
+  # What a screen reader says for those three.
+  quick_easy_spoken: Easy
+  quick_perfect_spoken: Perfect
+  quick_hard_spoken: Hard
   # The watch's way back to its face without answering.
   quick_skip: Skip
   # Under the plates on the watch's plate screen: "45 · 25 each side".
