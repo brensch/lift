@@ -42,3 +42,8 @@ drawn on her blank face.
 
 The muscles page's charts (`tools/body_map/chart*.jpg`) are the same two
 bodies as the sheets: laid over each other, his overlap 99% and hers 98%.
+
+An edit keeps the pose it is given: to change how far he bends, draw him
+afresh from his sheet. Flow's pickers list what was used last first, so look
+at both frames' thumbnails before paying, and search "Woman performing ..."
+for hers ("Man performing" finds both).

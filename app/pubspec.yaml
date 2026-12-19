@@ -74,6 +74,9 @@ flutter:
     - assets/guides/ez_bar_curl/
     - assets/guides/trap_bar_deadlift/
     - assets/guides/dumbbell_romanian_deadlift/
+    - assets/guides/bodyweight_squat/
+    - assets/guides/rope_pushdown/
+    - assets/guides/stiff_leg_deadlift/
     - assets/guides/reverse_lunge/
     - assets/guides/bench_press/
     - assets/guides/barbell_row/
