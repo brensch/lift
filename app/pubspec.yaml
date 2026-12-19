@@ -72,6 +72,8 @@ flutter:
     # (`lib/widgets/lift_guide.dart` names the lifts that have one).
     - assets/guides/squat/
     - assets/guides/ez_bar_curl/
+    - assets/guides/trap_bar_deadlift/
+    - assets/guides/dumbbell_romanian_deadlift/
     - assets/guides/reverse_lunge/
     - assets/guides/bench_press/
     - assets/guides/barbell_row/
