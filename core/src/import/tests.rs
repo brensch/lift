@@ -16,7 +16,7 @@ Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,
 2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Bench Press (Barbell),2,185,5,0,0,\"felt \"\"good\"\"\",,
 2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Bench Press (Barbell),Rest Timer,0,0,0,90,,,
 2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Lateral Raise (Dumbbell),1,20,12,0,0,,,
-2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Landmine Press,1,70,10,0,0,,,
+2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Viking Press,1,70,10,0,0,,,
 2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Plank,1,0,0,0,60,,,
 2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Note,Note,0,0,0,0,,,
 2024-03-06 07:30:00,Legs,45m,Squat (Barbell),1,225,5,0,0,,,
@@ -304,8 +304,11 @@ fn names_match_the_builtin_lifts() {
     assert_eq!(m("Leg Press").as_deref(), Some("leg_press"));
     // Assisted, or loaded another way, isn't the lift.
     assert_eq!(m("Pull Up (Assisted)"), None);
-    assert_eq!(m("Squat (Smith Machine)"), None);
-    assert_eq!(m("Landmine Press"), None);
+    assert_eq!(
+        m("Squat (Smith Machine)").as_deref(),
+        Some("smith_machine_squat")
+    );
+    assert_eq!(m("Viking Press"), None);
     // A plank held for time is the plank only if the plank is timed.
     let plank = p.exercise("plank").unwrap().measure;
     assert_eq!(match_exercise(&p, "Plank", plank).as_deref(), Some("plank"));
@@ -351,15 +354,15 @@ fn a_draft_for_a_name_that_says_nothing() {
 fn a_draft_for_what_no_lift_is() {
     let p = Program::builtin();
     let row = Row {
-        exercise: "Landmine Press".into(),
+        exercise: "Viking Press".into(),
         kind: Kind::Working,
         weight_lb: 70.0,
         reps: 10,
         seconds: 0,
         metres: 0,
     };
-    let d = draft_for(&p, "Landmine Press", &[&row], &HashSet::new());
-    assert_eq!(d.key, "landmine_press");
+    let d = draft_for(&p, "Viking Press", &[&row], &HashSet::new());
+    assert_eq!(d.key, "viking_press");
     // Done by the programme's defaults; a heavy barbell lift like the squat.
     assert_eq!(d.like, "");
     let row_bar = Row {
@@ -373,10 +376,10 @@ fn a_draft_for_what_no_lift_is() {
         p.exercise("squat").unwrap().settings
     );
     assert_eq!(d.weights[0].muscle, "chest");
-    let taken: HashSet<String> = ["landmine_press".to_string()].into();
+    let taken: HashSet<String> = ["viking_press".to_string()].into();
     assert_eq!(
-        draft_for(&p, "Landmine Press", &[&row], &taken).key,
-        "landmine_press_2"
+        draft_for(&p, "Viking Press", &[&row], &taken).key,
+        "viking_press_2"
     );
     let d = draft_for(&p, "Squat (Smith Machine)", &[&row], &HashSet::new());
     assert_eq!(d.key, "squat_smith_machine");
@@ -421,7 +424,7 @@ fn import_through_the_api() {
         vec![
             ("Bench Press (Barbell)", "bench_press"),
             ("Lateral Raise (Dumbbell)", "lateral_raise"),
-            ("Landmine Press", ""),
+            ("Viking Press", ""),
             (
                 "Plank",
                 if Program::builtin().exercise("plank").unwrap().measure == LiftMeasure::Seconds {
@@ -433,29 +436,29 @@ fn import_through_the_api() {
             ("Squat (Barbell)", "squat"),
         ]
     );
-    // Take every match, add the landmine press as its own lift.
-    let landmine = preview.exercises[2].draft.clone().unwrap();
+    // Take every match, add the viking press as its own lift.
+    let viking = preview.exercises[2].draft.clone().unwrap();
     let mut chosen: HashMap<String, String> = preview
         .exercises
         .iter()
         .filter(|e| !e.exercise.is_empty())
         .map(|e| (e.name.clone(), e.exercise.clone()))
         .collect();
-    chosen.insert("Landmine Press".into(), landmine.key.clone());
+    chosen.insert("Viking Press".into(), viking.key.clone());
     let request = ImportFileRequest {
         csv: STRONG.into(),
         unit: WeightUnit::Lb as i32,
         utc_offset_seconds: 0,
         unit_chosen: false,
         exercises: chosen,
-        new_exercises: vec![landmine.clone()],
+        new_exercises: vec![viking.clone()],
     };
     let mut c = call(&mut account, 1);
     let done = c.import_file(request.clone()).unwrap();
     let events: Vec<Event> = std::mem::take(&mut c.events);
     assert_eq!(done.workouts, 2);
     assert_eq!(done.already_here, 0);
-    assert!(account.program.knows(&landmine.key));
+    assert!(account.program.knows(&viking.key));
     assert_eq!(account.workouts.len(), 2);
     let push = &account.workouts[0];
     assert_eq!(push.workout.name, "Push, heavy");
@@ -502,9 +505,9 @@ fn import_through_the_api() {
     assert_eq!(account.workouts.len(), 2);
 }
 
-/// The STRONG export brought in with the landmine press as a lift of its
+/// The STRONG export brought in with the viking press as a lift of its
 /// own: the account, and every event it took.
-fn with_landmine() -> (Account, Vec<Event>, String) {
+fn with_viking() -> (Account, Vec<Event>, String) {
     let mut account = Account::default();
     let preview = call(&mut account, 0)
         .view()
@@ -515,14 +518,14 @@ fn with_landmine() -> (Account, Vec<Event>, String) {
             unit_chosen: false,
         })
         .unwrap();
-    let landmine = preview.exercises[2].draft.clone().unwrap();
+    let viking = preview.exercises[2].draft.clone().unwrap();
     let mut chosen: HashMap<String, String> = preview
         .exercises
         .iter()
         .filter(|e| !e.exercise.is_empty())
         .map(|e| (e.name.clone(), e.exercise.clone()))
         .collect();
-    chosen.insert("Landmine Press".into(), landmine.key.clone());
+    chosen.insert("Viking Press".into(), viking.key.clone());
     let mut c = call(&mut account, 1);
     c.import_file(ImportFileRequest {
         csv: STRONG.into(),
@@ -530,11 +533,11 @@ fn with_landmine() -> (Account, Vec<Event>, String) {
         utc_offset_seconds: 0,
         unit_chosen: false,
         exercises: chosen,
-        new_exercises: vec![landmine.clone()],
+        new_exercises: vec![viking.clone()],
     })
     .unwrap();
     let events = std::mem::take(&mut c.events);
-    (account, events, landmine.key)
+    (account, events, viking.key)
 }
 
 fn fold(events: &[Event]) -> Account {
@@ -550,7 +553,7 @@ fn fold(events: &[Event]) -> Account {
 /// An import's own lift is held until sorted; kept, it is held no more.
 #[test]
 fn an_imported_lift_kept_as_its_own() {
-    let (mut account, mut events, key) = with_landmine();
+    let (mut account, mut events, key) = with_viking();
     assert!(account.program.exercise(&key).unwrap().unsorted);
     let listed = call(&mut account, 2).view().list_exercises();
     assert!(listed.exercises.iter().any(|e| e.key == key && e.unsorted));
@@ -575,7 +578,7 @@ fn an_imported_lift_kept_as_its_own() {
 /// phone that folds them, and it leaves the program.
 #[test]
 fn an_imported_lift_sorted_into_another() {
-    let (mut account, mut events, key) = with_landmine();
+    let (mut account, mut events, key) = with_viking();
     let before = account.workouts.len();
     let sets = account.workouts[0].completed_sets.len();
     let mut c = call(&mut account, 2);
@@ -591,9 +594,9 @@ fn an_imported_lift_sorted_into_another() {
         assert!(!account.program.knows(&key));
         // It remembers the import's name: the next import of it is it.
         let press = account.program.exercise("overhead_press").unwrap();
-        assert_eq!(press.also_called, ["Landmine Press"]);
+        assert_eq!(press.also_called, ["Viking Press"]);
         assert_eq!(
-            match_exercise(&account.program, "landmine press", LiftMeasure::Reps).as_deref(),
+            match_exercise(&account.program, "viking press", LiftMeasure::Reps).as_deref(),
             Some("overhead_press")
         );
         assert_eq!(account.workouts.len(), before);
@@ -611,7 +614,7 @@ fn an_imported_lift_sorted_into_another() {
         assert!(!account.exercises_used().contains(&key));
     }
     // A lift that counts something else isn't it; nor is one not there.
-    let (mut account, _, key) = with_landmine();
+    let (mut account, _, key) = with_viking();
     assert!(call(&mut account, 4)
         .sort_exercise(SortExerciseRequest {
             exercise: key.clone(),
@@ -626,9 +629,9 @@ fn a_new_lift_with_an_error_records_nothing() {
     let mut account = Account::default();
     let mut bad = draft_for(
         &Program::builtin(),
-        "Landmine Press",
+        "Viking Press",
         &[&Row {
-            exercise: "Landmine Press".into(),
+            exercise: "Viking Press".into(),
             kind: Kind::Working,
             weight_lb: 70.0,
             reps: 10,
@@ -647,7 +650,7 @@ fn a_new_lift_with_an_error_records_nothing() {
         unit: WeightUnit::Lb as i32,
         utc_offset_seconds: 0,
         unit_chosen: false,
-        exercises: [("Landmine Press".to_string(), bad.key.clone())].into(),
+        exercises: [("Viking Press".to_string(), bad.key.clone())].into(),
         new_exercises: vec![bad],
     });
     assert!(result.is_err());
@@ -784,11 +787,19 @@ fn names_people_type() {
         ("Chest Flyes (Cable)", "cable_fly"),
         ("Crunches", "crunch"),
         ("Bench Press", "bench_press"),
+        (
+            "Standing Calf Raise (Machine)",
+            "standing_calf_raise_machine",
+        ),
+        ("Decline Bench Press (Barbell)", "decline_bench_press"),
+        ("Seated Leg Curl (Machine)", "seated_leg_curl"),
+        ("Lateral Raise (Cable)", "cable_lateral_raise"),
+        ("Romanian Deadlift (Dumbbell)", "dumbbell_romanian_deadlift"),
+        ("Bicep Curl (EZ Bar)", "barbell_curl"),
     ] {
         assert_eq!(m(name).as_deref(), Some(key), "{name}");
     }
     for name in [
-        "Standing Calf Raise (Machine)",
         "Lat Pulldown (Machine)",
         "Squat (Dumbbell)",
         "Chin Up (Assisted)",
@@ -796,7 +807,6 @@ fn names_people_type() {
         "Curl",
         "Row",
         "Rotator cuff dumb Bell",
-        "Decline Bench Press (Barbell)",
         "prayo",
         "21",
     ] {
@@ -825,7 +835,7 @@ fn a_lift_picked_for_a_name_remembers_it() {
         .filter(|e| !e.exercise.is_empty())
         .map(|e| (e.name.clone(), e.exercise.clone()))
         .collect();
-    chosen.insert("Landmine Press".into(), "overhead_press".into());
+    chosen.insert("Viking Press".into(), "overhead_press".into());
     let mut c = call(&mut account, 1);
     c.import_file(ImportFileRequest {
         csv: STRONG.into(),
@@ -840,7 +850,7 @@ fn a_lift_picked_for_a_name_remembers_it() {
     drop(c);
     for account in [&account, &fold(&events)] {
         let press = account.program.exercise("overhead_press").unwrap();
-        assert_eq!(press.also_called, ["Landmine Press"]);
+        assert_eq!(press.also_called, ["Viking Press"]);
         assert!(account
             .program
             .exercise("squat")

@@ -104,7 +104,8 @@ fn the_built_in_program_moves_to_the_built_in_program() {
     let mut moved = Program::parse(&Value::Object(program).to_string()).unwrap();
     let builtin = Program::builtin();
     moved.notes = builtin.notes.clone();
-    assert_eq!(moved, *builtin);
+    // The lifts added since 1.x come from the account (`set_program`).
+    assert_eq!(moved.with_every_builtin(), *builtin);
 }
 
 /// A built-in muscle still named as the built-in program once named it is

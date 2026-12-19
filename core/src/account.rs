@@ -705,7 +705,9 @@ impl Account {
     /// checked when recorded (`api::Call::set_program`, and the server for
     /// a pushed one); the fold takes what was recorded.
     fn set_program(&mut self, set: &ProgramSet, id: &str, at: i64) {
-        self.program = set.program.clone();
+        // The history keeps the document as set; what the account lifts by
+        // has the built-in lifts added since, too.
+        self.program = ProgramRef::new((*set.program).clone().with_every_builtin());
         self.programs.push(ProgramVersion {
             id: id.to_string(),
             at_ms: at,

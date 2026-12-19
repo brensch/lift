@@ -27,11 +27,11 @@ fn errors(problems: &[ProgramProblem]) -> Vec<String> {
         .collect()
 }
 
-fn zercher() -> ExerciseDef {
+fn jefferson() -> ExerciseDef {
     ExerciseDef {
-        key: "zercher_squat".into(),
-        name: "Zercher Squat".into(),
-        short_name: "Zercher".into(),
+        key: "jefferson_squat".into(),
+        name: "Jefferson Squat".into(),
+        short_name: "Jefferson".into(),
         equipment: schlift_core::program::EquipmentStyle::Barbell,
         one_dumbbell: false,
         weights: [("quads".to_string(), 1.0), ("glutes".to_string(), 0.5)].into(),
@@ -41,7 +41,7 @@ fn zercher() -> ExerciseDef {
             warmups: Some(true),
             ..linear()
         },
-        description: "The bar in the crooks of the elbows.".into(),
+        description: "The bar between the legs.".into(),
         form: String::new(),
         measure: Default::default(),
         per_side: false,
@@ -187,11 +187,11 @@ fn a_custom_exercise_trains_end_to_end() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
     let mut p = current(&app);
-    p.exercises.push(zercher());
+    p.exercises.push(jefferson());
     p.workouts.push(schlift_core::program::WorkoutDef {
         id: "z".into(),
-        name: "Zercher day".into(),
-        exercises: vec!["zercher_squat".into(), "pull_up".into()],
+        name: "Jefferson day".into(),
+        exercises: vec!["jefferson_squat".into(), "pull_up".into()],
         rotation: true,
         notes: String::new(),
         groups: Vec::new(),
@@ -205,9 +205,9 @@ fn a_custom_exercise_trains_end_to_end() {
     let info = listed
         .exercises
         .iter()
-        .find(|e| e.key == "zercher_squat")
+        .find(|e| e.key == "jefferson_squat")
         .expect("listed");
-    assert_eq!(info.name, "Zercher Squat");
+    assert_eq!(info.name, "Jefferson Squat");
     assert_eq!(listed.lb.unwrap().bar, 45.0);
 
     // Never done: it ramps.
@@ -218,7 +218,7 @@ fn a_custom_exercise_trains_end_to_end() {
             ..Default::default()
         })
         .unwrap();
-    let d = decision(&first, "zercher_squat");
+    let d = decision(&first, "jefferson_squat");
     assert!(d.calibration);
     assert_eq!((d.rep_low, d.rep_high), (5, 5));
     app.call()
@@ -228,8 +228,8 @@ fn a_custom_exercise_trains_end_to_end() {
         .unwrap();
 
     // With a session behind it: linear, five more pounds.
-    import_session(&mut app, "zercher_squat", 135.0, 5, &[5, 5, 5], NOW - DAY);
-    let next = plan(&app, "zercher_squat");
+    import_session(&mut app, "jefferson_squat", 135.0, 5, &[5, 5, 5], NOW - DAY);
+    let next = plan(&app, "jefferson_squat");
     assert_eq!((next.weight, next.reps, next.sets), (140.0, 5, 3));
     let started = app
         .call()
@@ -238,12 +238,12 @@ fn a_custom_exercise_trains_end_to_end() {
             ..Default::default()
         })
         .unwrap();
-    assert_eq!(working(&started.proposed_sets, "zercher_squat").len(), 3);
+    assert_eq!(working(&started.proposed_sets, "jefferson_squat").len(), 3);
     assert!(
         started
             .proposed_sets
             .iter()
-            .any(|s| s.exercise == "zercher_squat" && s.warmup),
+            .any(|s| s.exercise == "jefferson_squat" && s.warmup),
         "heavy: a warmup ladder"
     );
 }
@@ -345,9 +345,9 @@ fn a_reset_keeps_the_workouts_and_custom_lifts() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
     let mut p = current(&app);
-    p.exercises.push(zercher());
+    p.exercises.push(jefferson());
     set(&mut app, &p, "mcp:test");
-    import_session(&mut app, "zercher_squat", 135.0, 5, &[5, 5, 5], NOW - DAY);
+    import_session(&mut app, "jefferson_squat", 135.0, 5, &[5, 5, 5], NOW - DAY);
     let workouts = app.account.program.workouts.clone();
     assert!(!app.view().program_summary().builtin_rules);
     let summary = app
@@ -360,10 +360,10 @@ fn a_reset_keeps_the_workouts_and_custom_lifts() {
     assert!(summary.builtin_rules, "nothing left to reset");
     let program = &app.account.program;
     assert_eq!(program.workouts, workouts);
-    let kept = program.exercise("zercher_squat").expect("kept");
+    let kept = program.exercise("jefferson_squat").expect("kept");
     assert!(kept.settings.is_empty(), "by the built-in rules again");
     assert_eq!(
-        plan(&app, "zercher_squat").progression_kind,
+        plan(&app, "jefferson_squat").progression_kind,
         "estimated_max"
     );
 }

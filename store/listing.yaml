@@ -77,7 +77,7 @@ other_features:
   # sharply: form_guide is the drawing the bench press's guide was made from). At most 8: the slide's grid.
   items:
     - label: Form guides
-      text: 76 built in exercises and every one has an animated guide, plus 22 ready made workouts to steal. You can add your own exercises too
+      text: 235 built in exercises with steps for each, animated guides for the big ones, plus 22 ready made workouts to steal. You can add your own exercises too
       art: form_guide
     - label: Plate calculator
       text: works out what goes on each side of the bar so you don't have to do maths between sets

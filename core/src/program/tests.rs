@@ -101,19 +101,19 @@ fn a_custom_exercise_checks_out() {
         .as_array_mut()
         .unwrap()
         .push(serde_json::json!({
-            "key": "zercher_squat", "name": "Zercher Squat", "short_name": "Zercher",
+            "key": "jefferson_squat", "name": "Jefferson Squat", "short_name": "Jefferson",
             "equipment": "barbell", "weights": {"quads": 1, "glutes": 0.5, "core": 0.5},
             "settings": {"reps": [5, 8], "rest_seconds": 180, "warmups": true},
-            "description": "The bar in the crooks of the elbows."
+            "description": "The bar between the legs."
         }));
     assert_eq!(errors(&problems_of(&v)), Vec::<String>::new());
     let mut dup = v.clone();
-    dup["exercises"][0]["key"] = "zercher_squat".into();
+    dup["exercises"][0]["key"] = "jefferson_squat".into();
     assert!(errors(&problems_of(&dup))
         .iter()
         .any(|e| e.contains("named twice")));
     let mut bad = v.clone();
-    bad["exercises"][0]["key"] = "Zercher Squat".into();
+    bad["exercises"][0]["key"] = "Jefferson Squat".into();
     assert!(errors(&problems_of(&bad))
         .iter()
         .any(|e| e.starts_with("exercises[0].key")));
@@ -157,10 +157,44 @@ fn formulas_are_checked_before_they_are_set() {
 fn a_program_keeps_what_the_account_used() {
     let p = Program::builtin();
     let used: std::collections::BTreeSet<String> =
-        ["squat".to_string(), "zercher_squat".to_string()].into();
+        ["squat".to_string(), "jefferson_squat".to_string()].into();
     let problems = validate_for_account(&p, &used);
     assert_eq!(problems.len(), 1);
-    assert!(problems[0].message.contains("zercher_squat"));
+    assert!(problems[0].message.contains("jefferson_squat"));
+}
+
+/// A program from before a built-in lift existed has it all the same, after
+/// its own lifts; not one it has under another key, nor a muscle it took out.
+#[test]
+fn a_program_gains_the_lifts_added_since() {
+    let mut old = (*Program::builtin()).clone();
+    old.exercises.truncate(2);
+    old.muscles
+        .retain(|m| m.key != "calves" && m.key != "adductors");
+    old.exercises[1].weights.remove("adductors");
+    old.exercises[0].weights.remove("adductors");
+    let mut mine = old.exercises[1].clone();
+    mine.key = "my_deads".into();
+    mine.name = "deadlift".into();
+    old.exercises.push(mine);
+    let now = old.clone().with_every_builtin();
+    assert_eq!(now.exercises[..3], old.exercises[..]);
+    assert!(now.knows("farmers_carry"));
+    assert!(!now.knows("deadlift"), "theirs is the deadlift");
+    assert!(!now.knows("calf_raise"), "it trains nothing they track");
+    assert!(now.exercise("lunge").is_some_and(|e| e.weights.len() == 2));
+    let errors = errors(&check(&now));
+    assert_eq!(errors, Vec::<String>::new());
+    assert_eq!(now.clone().with_every_builtin(), now);
+}
+
+/// Every built-in lift says what it is or how it's done.
+#[test]
+fn every_builtin_lift_has_steps() {
+    for e in &Program::builtin().exercises {
+        let steps = form(e).lines().count();
+        assert!((3..=6).contains(&steps), "{}: {steps} steps", e.key);
+    }
 }
 
 /// The guide describes the document: every field, kind, variable and
@@ -318,8 +352,8 @@ mod edits {
     fn set_adds_a_named_item_with_defaults() {
         let p = apply(json!([
             {"set": "workouts[upper_a]", "value": {"name": "Upper A", "exercises": ["bench_press", "barbell_row"]}},
-            {"set": "exercises[zercher_squat]", "value": {
-                "name": "Zercher Squat", "equipment": "barbell", "weights": {"quads": 1, "glutes": 0.5}}}
+            {"set": "exercises[jefferson_squat]", "value": {
+                "name": "Jefferson Squat", "equipment": "barbell", "weights": {"quads": 1, "glutes": 0.5}}}
         ]))
         .unwrap();
         let w = p.workouts.last().unwrap();
@@ -330,7 +364,7 @@ mod edits {
         let e = p.exercises.last().unwrap();
         assert_eq!(
             (e.key.as_str(), e.short_name.as_str()),
-            ("zercher_squat", "Zercher Squa")
+            ("jefferson_squat", "Jefferson Sq")
         );
         assert_eq!(errors(&check(&p)), Vec::<String>::new());
     }
@@ -511,8 +545,8 @@ mod edits {
 
         let changed = apply(json!([
             {"set": "exercises[squat].settings.rest_seconds", "value": 90},
-            {"set": "exercises[zercher_squat]", "value": {
-                "name": "Zercher Squat", "equipment": "barbell", "weights": {"quads": 1}}}
+            {"set": "exercises[jefferson_squat]", "value": {
+                "name": "Jefferson Squat", "equipment": "barbell", "weights": {"quads": 1}}}
         ]))
         .unwrap();
         let (doc, left_out) = edit::compact(&changed);
@@ -523,7 +557,7 @@ mod edits {
             .iter()
             .map(|e| e["key"].as_str().unwrap())
             .collect();
-        assert_eq!(keys, ["squat", "zercher_squat"]);
+        assert_eq!(keys, ["squat", "jefferson_squat"]);
         let back: Program = serde_json::from_value(edit::complete(doc)).unwrap();
         assert_eq!(back, changed);
         assert!(

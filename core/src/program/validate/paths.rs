@@ -4,7 +4,7 @@
 use super::*;
 
 /// Exercises and workouts named in a path by key and id, not position:
-/// `exercises[zercher_squat].settings`, `workouts[upper_a].exercises`, the
+/// `exercises[jefferson_squat].settings`, `workouts[upper_a].exercises`, the
 /// paths an assistant's edits use, so a problem points at the edit that
 /// fixes it. A position stays where the key or id is missing, malformed or
 /// used twice, since then it is the only way to say which one.

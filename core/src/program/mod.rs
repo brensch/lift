@@ -18,7 +18,7 @@
 //! [GUIDE] (`programs/GUIDE.md`) describes the document for whoever writes
 //! one; [validate] checks a draft and names the path of each problem.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::ops::Deref;
 use std::sync::{Arc, OnceLock};
@@ -882,6 +882,29 @@ impl Program {
                 ))
             })
             .clone()
+    }
+
+    /// This program with every built-in lift it lacks put in at the end: an
+    /// account's program is the document as it was set, and the app has
+    /// gained lifts since. One named as a lift it has is left out (theirs is
+    /// that lift), and so is a muscle it took out, with any lift that trains
+    /// nothing else.
+    pub fn with_every_builtin(mut self) -> Program {
+        let named: BTreeSet<String> = self.exercises.iter().map(|e| name_key(&e.name)).collect();
+        let missing: Vec<ExerciseDef> = Program::builtin()
+            .exercises
+            .iter()
+            .filter(|e| !self.knows(&e.key) && !named.contains(&name_key(&e.name)))
+            .cloned()
+            .map(|mut e| {
+                e.weights
+                    .retain(|muscle, _| self.muscles.iter().any(|m| &m.key == muscle));
+                e
+            })
+            .filter(|e| !e.weights.is_empty())
+            .collect();
+        self.exercises.extend(missing);
+        self
     }
 
     /// A document as JSON, read: the shape only (see [validate]).

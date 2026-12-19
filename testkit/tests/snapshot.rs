@@ -71,11 +71,12 @@ fn a_snapshot_reads_back_as_the_account() {
     let written = snapshot(&account, 9);
     assert!(restore(&written).unwrap() == (account.clone(), 9));
     // Each program once, not once per workout: no more than the account
-    // was ever set, and the built-in one.
+    // was ever set, the built-in one, and the last set with the lifts
+    // added since.
     let written_programs = schlift_core::snapshot::encode(&account, 9).programs.len();
     assert!(account.workouts.len() > 10);
     assert!(
-        written_programs <= account.programs.len() + 1,
+        written_programs <= account.programs.len() + 2,
         "{written_programs} programs written for {} set",
         account.programs.len()
     );

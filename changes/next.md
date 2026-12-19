@@ -1,0 +1,2 @@
+- 159 more exercises are built in, 235 in all: more machines, cables, kettlebells, bands, carries and bodyweight moves, each with a description and numbered steps.
+- Importing from Hevy or Strong recognises many more exercises by name.

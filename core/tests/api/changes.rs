@@ -439,13 +439,13 @@ fn adopting_a_programme_keeps_what_is_the_accounts_own() {
     let mut mine = (*target.account.program.0).clone();
     let squat = mine.exercise("squat").unwrap().clone();
     mine.exercises.push(schlift_core::program::ExerciseDef {
-        key: "zercher_squat".into(),
-        name: "Zercher Squat".into(),
+        key: "jefferson_squat".into(),
+        name: "Jefferson Squat".into(),
         ..squat.clone()
     });
     mine.exercises.push(schlift_core::program::ExerciseDef {
-        key: "belt_squat".into(),
-        name: "Belt Squat".into(),
+        key: "hatfield_squat".into(),
+        name: "Hatfield Squat".into(),
         ..squat.clone()
     });
     target
@@ -458,38 +458,45 @@ fn adopting_a_programme_keeps_what_is_the_accounts_own() {
     target
         .call()
         .set_override(SetOverrideRequest {
-            exercise: "zercher_squat".into(),
+            exercise: "jefferson_squat".into(),
             weight: 135.0,
             reps: 5,
             sets: None,
         })
         .unwrap();
-    import_session(&mut target, "belt_squat", 200.0, 5, &[5, 5, 5], NOW - DAY);
+    import_session(
+        &mut target,
+        "hatfield_squat",
+        200.0,
+        5,
+        &[5, 5, 5],
+        NOW - DAY,
+    );
 
     let mut source = App::new();
     onboard(&mut source, WeightUnit::Lb);
     let mut theirs = (*source.account.program.0).clone();
     theirs.name = "Theirs".into();
-    // Belt squat, by another key.
+    // Hatfield squat, by another key.
     theirs.exercises.push(schlift_core::program::ExerciseDef {
-        key: "belt_squat_machine".into(),
-        name: "belt squat".into(),
+        key: "hatfield_squat_machine".into(),
+        name: "hatfield squat".into(),
         ..squat
     });
     theirs.workouts[0]
         .exercises
-        .push("belt_squat_machine".into());
+        .push("hatfield_squat_machine".into());
     let adopted = schlift_core::program::adopt(&theirs, &target.account);
     assert_eq!(adopted.name, "Theirs");
-    assert!(adopted.knows("zercher_squat"), "a hand-set lift stays");
-    assert!(adopted.knows("belt_squat"));
+    assert!(adopted.knows("jefferson_squat"), "a hand-set lift stays");
+    assert!(adopted.knows("hatfield_squat"));
     assert!(
-        !adopted.knows("belt_squat_machine"),
+        !adopted.knows("hatfield_squat_machine"),
         "called by its key here"
     );
     assert!(adopted.workouts[0]
         .exercises
-        .contains(&"belt_squat".to_string()));
+        .contains(&"hatfield_squat".to_string()));
     for w in &adopted.workouts {
         let here = target
             .account
