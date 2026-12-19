@@ -1,3 +1,4 @@
 - Romanian Deadlift, Pull-Up and Lat Pulldown have the new animated guides, with a man's and a woman's version.
 - When a first-time lift's set asks how it went, you answer 🍰 easy, 👌 perfect or 🥵 hard. Perfect is new: the weight was right, so your sets go at that weight.
 - Lifts you already do no longer ask how a set went. A target for reps left still shows beside the set.
+- When the connection drops while the app is in the background, I notice as you come back instead of making you wait for an error.

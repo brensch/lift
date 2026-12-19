@@ -11,6 +11,10 @@ class MultiplayerServiceWrapper {
     timeout: Duration(seconds: 10),
   );
 
+  /// Someone is waiting on the answer: a dead connection is given up on
+  /// sooner, and the answer sent again on a new one.
+  static final _joinCallOptions = CallOptions(timeout: Duration(seconds: 5));
+
   MultiplayerServiceWrapper(this._client);
 
   Future<String> joinViaInvite(String inviteToken) async {
@@ -96,16 +100,21 @@ class MultiplayerServiceWrapper {
     return response.requestId;
   }
 
-  /// Approve or decline a join request. Returns the session id when accepted.
-  Future<String> respondJoinRequest(String requestId, bool accept) async {
-    final response = await _client.multiplayerService.respondJoinRequest(
-      RespondJoinRequestRequest()
-        ..requestId = requestId
-        ..accept = accept,
-      options: _defaultCallOptions,
-    );
-    return response.sessionId;
-  }
+  /// Approve or decline a join request. The session it makes comes down the
+  /// stream. Often the first call after a notification is tapped, when the
+  /// connection may have died in the background: tried again on a new one.
+  Future<void> respondJoinRequest(String requestId, bool accept) =>
+      retryOnceDone<void>(
+        operation: 'RespondJoinRequest',
+        resetChannel: _client.resetChannel,
+        done: null,
+        rpc: () => _client.multiplayerService.respondJoinRequest(
+          RespondJoinRequestRequest()
+            ..requestId = requestId
+            ..accept = accept,
+          options: _joinCallOptions,
+        ),
+      );
 
   /// Who else was in each of [sessionIds] the caller was in, in one call.
   Future<List<SessionRoster>> getSessionRosters(
