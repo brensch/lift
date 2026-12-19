@@ -485,20 +485,18 @@ fn workout_change(
                                 .into(),
                         )),
                     } as i32;
-                if set.calibration {
-                    M::AnswerRung(AnswerRungRequest {
-                        workout_id: workout_id.clone(),
-                        proposed_set_id: set.id.clone(),
-                        reps_left,
-                        jump_lb: number(c, "jump_lb").unwrap_or(0.0).max(0.0) as f32,
-                    })
-                } else {
-                    M::AnswerEffort(AnswerEffortRequest {
-                        workout_id: workout_id.clone(),
-                        proposed_set_id: set.id.clone(),
-                        reps_left,
-                    })
+                if !set.calibration {
+                    return Err(bad(
+                        i,
+                        "only a ramp's set asks how it went (get_history's kind `ramp`)".into(),
+                    ));
                 }
+                M::AnswerRung(AnswerRungRequest {
+                    workout_id: workout_id.clone(),
+                    proposed_set_id: set.id.clone(),
+                    reps_left,
+                    jump_lb: number(c, "jump_lb").unwrap_or(0.0).max(0.0) as f32,
+                })
             }
             "discard" => {
                 return Err(bad(

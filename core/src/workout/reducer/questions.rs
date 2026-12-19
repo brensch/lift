@@ -38,12 +38,12 @@ pub fn rung_question(workout_ref: &WorkoutRecord) -> Option<String> {
     nothing_pending.then_some(rung.id)
 }
 
-/// The set whose effort question is open: the last set done, if it has an
-/// effort target, isn't a rung, has no answer yet, nothing is being lifted,
-/// and it's its lift's last set with a target: one question a lift a
-/// workout, after its last such set (each set's target still shows). Doing
-/// another set closes it, answered or not.
-pub fn effort_question(workout_ref: &WorkoutRecord) -> Option<String> {
+/// The set an effort answer is for: the last set done, if it has an effort
+/// target, isn't a rung, has no answer yet, nothing is being lifted, and
+/// it's its lift's last set with a target. Apps before 26.51.8 asked it how
+/// many reps were left; nothing does now, but the answers they recorded
+/// fold as they did then.
+fn effort_answerable(workout_ref: &WorkoutRecord) -> Option<String> {
     if !workout_ref.workout.lifting_set_id.is_empty() {
         return None;
     }
@@ -72,13 +72,13 @@ pub fn effort_question(workout_ref: &WorkoutRecord) -> Option<String> {
         .then(|| set.id.clone())
 }
 
-/// The answer to an open effort question (`effort_question`), recorded on
+/// The answer to a set's effort target (`effort_answerable`), recorded on
 /// the done set. An answer to any other set, or not one of the answers, is
 /// a no-op.
 pub fn apply_answer_effort_to_active(workout_ref: &mut WorkoutRecord, req: &EffortAnswered) {
     let answer = RepsLeft::try_from(req.reps_left).unwrap_or(RepsLeft::Unspecified);
     if answer == RepsLeft::Unspecified
-        || effort_question(workout_ref).as_deref() != Some(req.proposed_set_id.as_str())
+        || effort_answerable(workout_ref).as_deref() != Some(req.proposed_set_id.as_str())
     {
         return;
     }

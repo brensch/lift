@@ -515,13 +515,10 @@ the core's answer (`WorkoutProvider.answerQuick`):
 - no answer (another set started or done) → the usual rung is appended
   then (`ramp::pass_over_question`), so the lift can still be finished.
 
-The same question follows a lift's last set with an effort target
-(`effort_question_set_id`, done in full): Easy, Perfect and
-Hard record `EffortAnswered` 5+, just right and 0–1, the circle a rep off per
-tap. Just right counts exactly as no answer does: the max moves the usual
-amount, and `last.rir` doesn't see it. The core still reads
-2–4 and `AnswerRung.jump_lb` (a specific jump) from accounts that recorded
-them; the app no longer sends them.
+Only a ramp asks. A set with an effort target (`rir`) shows it (`@2`) and
+asks nothing; apps before 26.51.8 did, so the core still folds the
+`EffortAnswered` they recorded, as it reads 2–4 and `AnswerRung.jump_lb` (a
+specific jump), which the app no longer sends.
 
 A scheme step's `on_miss` (`ProposedSet.on_miss`, from `PlannedSet`) acts
 when one of its sets is done short of its reps (not a warmup or a ramp

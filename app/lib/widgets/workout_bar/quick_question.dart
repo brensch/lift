@@ -1,5 +1,4 @@
-/// The banner's question after a set that asks how it went (a ramp set, or
-/// a lift's last set with an effort target), in the row the weight and reps
+/// The banner's question after a ramp set, which asks how it went, in the row the weight and reps
 /// take: Easy, Perfect, Hard, and the set's own circle ([JustDoneCircle]), which
 /// takes a rep off per tap when they weren't all there. A rep off is a
 /// miss, which closes the question, and the banner shows the set as any
@@ -31,7 +30,7 @@ class QuickQuestion extends StatelessWidget {
     final t = context.tokens;
     final w = copy.workout;
     final wp = context.read<WorkoutProvider>();
-    Widget answer(QuickAnswer answer, String label) => Expanded(
+    Widget answer(QuickAnswer answer, String label, String spoken) => Expanded(
       child: SizedBox(
         height: 48,
         child: FilledButton(
@@ -41,10 +40,8 @@ class QuickQuestion extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               label,
-              style: TextStyle(
-                fontSize: t.size.bodyLg,
-                fontWeight: t.weight.heavy,
-              ),
+              semanticsLabel: spoken,
+              style: TextStyle(fontSize: t.size.titleLg),
             ),
           ),
         ),
@@ -53,11 +50,15 @@ class QuickQuestion extends StatelessWidget {
     // The prompt itself is on the status band above; this row is the answer.
     return Row(
       children: [
-        answer(QuickAnswer.QUICK_ANSWER_EASY, w.quickEasy),
+        answer(QuickAnswer.QUICK_ANSWER_EASY, w.quickEasy, w.quickEasySpoken),
         const SizedBox(width: 6),
-        answer(QuickAnswer.QUICK_ANSWER_PERFECT, w.quickPerfect),
+        answer(
+          QuickAnswer.QUICK_ANSWER_PERFECT,
+          w.quickPerfect,
+          w.quickPerfectSpoken,
+        ),
         const SizedBox(width: 6),
-        answer(QuickAnswer.QUICK_ANSWER_HARD, w.quickHard),
+        answer(QuickAnswer.QUICK_ANSWER_HARD, w.quickHard, w.quickHardSpoken),
         const SizedBox(width: 10),
         // No countdown ring while the question is up: the circle stays tappable
         // to take a rep off until it's answered, so a ring would mislead.

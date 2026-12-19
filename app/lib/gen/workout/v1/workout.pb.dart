@@ -2846,7 +2846,6 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     $core.String? rungQuestionSetId,
     $core.Iterable<$core.String>? firstTimeSetIds,
     $core.Iterable<ExerciseInfo>? exercises,
-    $core.String? effortQuestionSetId,
     $core.Iterable<PastNote>? pastNotes,
     $core.Iterable<PersonalRecord>? records,
     WorkoutLeft? left,
@@ -2865,8 +2864,6 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     if (rungQuestionSetId != null) result.rungQuestionSetId = rungQuestionSetId;
     if (firstTimeSetIds != null) result.firstTimeSetIds.addAll(firstTimeSetIds);
     if (exercises != null) result.exercises.addAll(exercises);
-    if (effortQuestionSetId != null)
-      result.effortQuestionSetId = effortQuestionSetId;
     if (pastNotes != null) result.pastNotes.addAll(pastNotes);
     if (records != null) result.records.addAll(records);
     if (left != null) result.left = left;
@@ -2907,7 +2904,6 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     ..pPS(14, _omitFieldNames ? '' : 'firstTimeSetIds')
     ..pPM<ExerciseInfo>(15, _omitFieldNames ? '' : 'exercises',
         subBuilder: ExerciseInfo.create)
-    ..aOS(16, _omitFieldNames ? '' : 'effortQuestionSetId')
     ..pPM<PastNote>(17, _omitFieldNames ? '' : 'pastNotes',
         subBuilder: PastNote.create)
     ..pPM<PersonalRecord>(18, _omitFieldNames ? '' : 'records',
@@ -3021,52 +3017,39 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(15)
   $pb.PbList<ExerciseInfo> get exercises => $_getList(10);
 
-  /// A set with an effort target, just done and unanswered, whose "how many
-  /// more could you have done?" is open; empty when none. An
-  /// AnswerEffortRequest applies only to this set. Dismissing it leaves the
-  /// set unanswered.
-  @$pb.TagNumber(16)
-  $core.String get effortQuestionSetId => $_getSZ(11);
-  @$pb.TagNumber(16)
-  set effortQuestionSetId($core.String value) => $_setString(11, value);
-  @$pb.TagNumber(16)
-  $core.bool hasEffortQuestionSetId() => $_has(11);
-  @$pb.TagNumber(16)
-  void clearEffortQuestionSetId() => $_clearField(16);
-
   /// The last few notes from earlier workouts on each lift in this one,
   /// newest first, at most three a lift.
   @$pb.TagNumber(17)
-  $pb.PbList<PastNote> get pastNotes => $_getList(12);
+  $pb.PbList<PastNote> get pastNotes => $_getList(11);
 
   /// The records a finished workout set, each against every finished
   /// workout that began before it; the biggest news first (by kind, then
   /// the heaviest lift). None while it runs.
   @$pb.TagNumber(18)
-  $pb.PbList<PersonalRecord> get records => $_getList(13);
+  $pb.PbList<PersonalRecord> get records => $_getList(12);
 
   /// What is left of it, as the planner estimates a workout, while it runs;
   /// unset once it has ended.
   @$pb.TagNumber(19)
-  WorkoutLeft get left => $_getN(14);
+  WorkoutLeft get left => $_getN(13);
   @$pb.TagNumber(19)
   set left(WorkoutLeft value) => $_setField(19, value);
   @$pb.TagNumber(19)
-  $core.bool hasLeft() => $_has(14);
+  $core.bool hasLeft() => $_has(13);
   @$pb.TagNumber(19)
   void clearLeft() => $_clearField(19);
   @$pb.TagNumber(19)
-  WorkoutLeft ensureLeft() => $_ensure(14);
+  WorkoutLeft ensureLeft() => $_ensure(13);
 
   /// The set being lifted: how long the rest is if it is done with its target
   /// reps. 0 when nothing is being lifted, or that isn't known before it's
   /// done (it asks how it went, it is on an interval, or nothing follows).
   @$pb.TagNumber(20)
-  $fixnum.Int64 get restIfDoneMs => $_getI64(15);
+  $fixnum.Int64 get restIfDoneMs => $_getI64(14);
   @$pb.TagNumber(20)
-  set restIfDoneMs($fixnum.Int64 value) => $_setInt64(15, value);
+  set restIfDoneMs($fixnum.Int64 value) => $_setInt64(14, value);
   @$pb.TagNumber(20)
-  $core.bool hasRestIfDoneMs() => $_has(15);
+  $core.bool hasRestIfDoneMs() => $_has(14);
   @$pb.TagNumber(20)
   void clearRestIfDoneMs() => $_clearField(20);
 
@@ -3074,15 +3057,15 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
   /// from a template, when nothing was done, and when one of the person's
   /// templates is already these lifts.
   @$pb.TagNumber(21)
-  TemplateOffer get templateOffer => $_getN(16);
+  TemplateOffer get templateOffer => $_getN(15);
   @$pb.TagNumber(21)
   set templateOffer(TemplateOffer value) => $_setField(21, value);
   @$pb.TagNumber(21)
-  $core.bool hasTemplateOffer() => $_has(16);
+  $core.bool hasTemplateOffer() => $_has(15);
   @$pb.TagNumber(21)
   void clearTemplateOffer() => $_clearField(21);
   @$pb.TagNumber(21)
-  TemplateOffer ensureTemplateOffer() => $_ensure(16);
+  TemplateOffer ensureTemplateOffer() => $_ensure(15);
 }
 
 /// The time a workout under way still needs, counted as the planner counts
@@ -4732,8 +4715,9 @@ class AnswerRungRequest extends $pb.GeneratedMessage {
   void clearJumpLb() => $_clearField(4);
 }
 
-/// The answer to a set's effort target: reps left in the tank, the same
-/// three answers a rung asks. A set without a target refuses it.
+/// The answer to a set's effort target: reps left in the tank. Nothing asks
+/// any more (26.51.8); it stays because older apps and changes already sent
+/// hold it.
 class AnswerEffortRequest extends $pb.GeneratedMessage {
   factory AnswerEffortRequest({
     $core.String? workoutId,

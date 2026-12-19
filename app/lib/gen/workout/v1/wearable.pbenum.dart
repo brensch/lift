@@ -82,12 +82,11 @@ class QuickAnswer extends $pb.ProtobufEnum {
   static const QuickAnswer QUICK_ANSWER_UNSPECIFIED =
       QuickAnswer._(0, _omitEnumNames ? '' : 'QUICK_ANSWER_UNSPECIFIED');
 
-  /// Plenty left: a ramp jumps further; an effort target had room.
+  /// Plenty left: the ramp jumps further.
   static const QuickAnswer QUICK_ANSWER_EASY =
       QuickAnswer._(1, _omitEnumNames ? '' : 'QUICK_ANSWER_EASY');
 
-  /// Nearly all out: a ramp is done, a little lighter; an effort target
-  /// was only just made.
+  /// Nearly all out: the ramp is done, a little lighter.
   static const QuickAnswer QUICK_ANSWER_HARD =
       QuickAnswer._(2, _omitEnumNames ? '' : 'QUICK_ANSWER_HARD');
 
@@ -96,8 +95,7 @@ class QuickAnswer extends $pb.ProtobufEnum {
   static const QuickAnswer QUICK_ANSWER_ONE_LESS =
       QuickAnswer._(3, _omitEnumNames ? '' : 'QUICK_ANSWER_ONE_LESS');
 
-  /// The right weight: a ramp is done at it; an effort target was met, as
-  /// it counts when nothing is said.
+  /// The right weight: the ramp is done at it.
   static const QuickAnswer QUICK_ANSWER_PERFECT =
       QuickAnswer._(4, _omitEnumNames ? '' : 'QUICK_ANSWER_PERFECT');
 

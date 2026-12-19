@@ -460,8 +460,7 @@ export type WearWorkoutSnapshot = Message<"workout.v1.WearWorkoutSnapshot"> & {
   ambientCopy?: WearAmbientCopy | undefined;
 
   /**
-   * A set just done that asks how it went (a ramp set, or the last with
-   * an effort target): the three answers in the phone's words. The watch
+   * A ramp set just done, which asks how it went: the three answers in the phone's words. The watch
    * shows them as buttons and answers with AnswerQuestionIntent. Unset when
    * nothing is asked.
    *
@@ -990,15 +989,14 @@ export enum QuickAnswer {
   UNSPECIFIED = 0,
 
   /**
-   * Plenty left: a ramp jumps further; an effort target had room.
+   * Plenty left: the ramp jumps further.
    *
    * @generated from enum value: QUICK_ANSWER_EASY = 1;
    */
   EASY = 1,
 
   /**
-   * Nearly all out: a ramp is done, a little lighter; an effort target
-   * was only just made.
+   * Nearly all out: the ramp is done, a little lighter.
    *
    * @generated from enum value: QUICK_ANSWER_HARD = 2;
    */
@@ -1013,8 +1011,7 @@ export enum QuickAnswer {
   ONE_LESS = 3,
 
   /**
-   * The right weight: a ramp is done at it; an effort target was met, as
-   * it counts when nothing is said.
+   * The right weight: the ramp is done at it.
    *
    * @generated from enum value: QUICK_ANSWER_PERFECT = 4;
    */

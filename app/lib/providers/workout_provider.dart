@@ -78,7 +78,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   List<PastNote> _pastNotes = const [];
 
   String _rungQuestion = '';
-  String _effortQuestion = '';
   int _restIfDoneMs = 0;
   // The set just done: the banner keeps its circle until [_askedUntil], so
   // a tap there takes a rep off it instead of starting the next set; each
@@ -225,7 +224,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _left = response.hasLeft() ? response.left : null;
     _pastNotes = List.of(response.pastNotes);
     _rungQuestion = response.rungQuestionSetId;
-    _effortQuestion = response.effortQuestionSetId;
     _restIfDoneMs = response.restIfDoneMs.toInt();
     _nextUp = response.hasNextUpSet() ? response.nextUpSet : null;
     _applyStateSnapshot(
@@ -675,10 +673,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   List<PastNote> pastNotesFor(String exercise) =>
       _pastNotes.where((n) => n.exercise == exercise).toList();
 
-  /// The set just done that asks how it went (a ramp set, or a lift's last
-  /// set with an effort target), or empty: the banner and the watch ask it.
-  String get questionSetId =>
-      _rungQuestion.isNotEmpty ? _rungQuestion : _effortQuestion;
+  /// The ramp set just done, which asks how it went, or empty: the banner
+  /// and the watch ask it.
+  String get questionSetId => _rungQuestion;
 
   /// The set the banner shows done: the open question's, or the set just
   /// done until [askingUntil] (its reps tapped down there, a miss closing
@@ -910,7 +907,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _left = null;
     _pastNotes = const [];
     _rungQuestion = '';
-    _effortQuestion = '';
     _restIfDoneMs = 0;
     _endAsking();
     _nextUp = null;
@@ -1259,17 +1255,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       _ => RepsLeft.REPS_LEFT_ZERO_TO_ONE,
     };
     await _mutate(
-      setId == _rungQuestion
-          ? (WorkoutMutation()
-              ..answerRung = (AnswerRungRequest()
-                ..workoutId = _workoutId
-                ..proposedSetId = setId
-                ..repsLeft = repsLeft))
-          : (WorkoutMutation()
-              ..answerEffort = (AnswerEffortRequest()
-                ..workoutId = _workoutId
-                ..proposedSetId = setId
-                ..repsLeft = repsLeft)),
+      WorkoutMutation()
+        ..answerRung = (AnswerRungRequest()
+          ..workoutId = _workoutId
+          ..proposedSetId = setId
+          ..repsLeft = repsLeft),
     );
   }
 
