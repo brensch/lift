@@ -29,4 +29,5 @@ a limit on how many at a time), and a clip costs 9 credits.
    the lift in `app/pubspec.yaml` and `app/lib/widgets/lift_guide.dart`.
 
 The first 75 guides were made in Gemini (`farm.py`, `key_gif.py`) and are
-being replaced.
+being replaced. Gemini's own pictures for them are in `originals/`, all but
+hip abduction's, which was lost.
