@@ -688,8 +688,6 @@ class ProposedSet extends $pb.GeneratedMessage {
     $core.bool? skipped,
     $core.String? exercise,
     SetRole? role,
-    $core.bool? amrap,
-    $core.int? targetRir,
     Measure? measure,
     $core.bool? perSide,
     $core.String? tempo,
@@ -714,8 +712,6 @@ class ProposedSet extends $pb.GeneratedMessage {
     if (skipped != null) result.skipped = skipped;
     if (exercise != null) result.exercise = exercise;
     if (role != null) result.role = role;
-    if (amrap != null) result.amrap = amrap;
-    if (targetRir != null) result.targetRir = targetRir;
     if (measure != null) result.measure = measure;
     if (perSide != null) result.perSide = perSide;
     if (tempo != null) result.tempo = tempo;
@@ -755,8 +751,6 @@ class ProposedSet extends $pb.GeneratedMessage {
     ..aOB(16, _omitFieldNames ? '' : 'skipped')
     ..aOS(17, _omitFieldNames ? '' : 'exercise')
     ..aE<SetRole>(18, _omitFieldNames ? '' : 'role', enumValues: SetRole.values)
-    ..aOB(19, _omitFieldNames ? '' : 'amrap')
-    ..aI(20, _omitFieldNames ? '' : 'targetRir')
     ..aE<Measure>(21, _omitFieldNames ? '' : 'measure',
         enumValues: Measure.values)
     ..aOB(22, _omitFieldNames ? '' : 'perSide')
@@ -898,9 +892,10 @@ class ProposedSet extends $pb.GeneratedMessage {
   void clearExercise() => $_clearField(17);
 
   /// What kind of set it is within its lift (docs/plans/set-types.md): a
-  /// plain working set, a top set, a back-off, a drop after the set before
-  /// it, or a mini-set (rest-pause, myo-reps, clusters). Warmups and rungs
-  /// keep their own flags and are WORKING here.
+  /// plain working set, a top set, a back-off, one for as many reps as you
+  /// can, a drop after the set before it, or a mini-set (rest-pause,
+  /// myo-reps, clusters). Warmups and rungs keep their own flags and are
+  /// WORKING here.
   @$pb.TagNumber(18)
   SetRole get role => $_getN(11);
   @$pb.TagNumber(18)
@@ -910,129 +905,108 @@ class ProposedSet extends $pb.GeneratedMessage {
   @$pb.TagNumber(18)
   void clearRole() => $_clearField(18);
 
-  /// As many as you can: target_reps is the minimum.
-  @$pb.TagNumber(19)
-  $core.bool get amrap => $_getBF(12);
-  @$pb.TagNumber(19)
-  set amrap($core.bool value) => $_setBool(12, value);
-  @$pb.TagNumber(19)
-  $core.bool hasAmrap() => $_has(12);
-  @$pb.TagNumber(19)
-  void clearAmrap() => $_clearField(19);
-
-  /// An effort target: reps left in the tank after the set. Unset: none,
-  /// and nothing is asked.
-  @$pb.TagNumber(20)
-  $core.int get targetRir => $_getIZ(13);
-  @$pb.TagNumber(20)
-  set targetRir($core.int value) => $_setSignedInt32(13, value);
-  @$pb.TagNumber(20)
-  $core.bool hasTargetRir() => $_has(13);
-  @$pb.TagNumber(20)
-  void clearTargetRir() => $_clearField(20);
-
   /// What target_reps (and a completed set's actual_reps) counts.
   @$pb.TagNumber(21)
-  Measure get measure => $_getN(14);
+  Measure get measure => $_getN(12);
   @$pb.TagNumber(21)
   set measure(Measure value) => $_setField(21, value);
   @$pb.TagNumber(21)
-  $core.bool hasMeasure() => $_has(14);
+  $core.bool hasMeasure() => $_has(12);
   @$pb.TagNumber(21)
   void clearMeasure() => $_clearField(21);
 
   /// Reps (or seconds, or metres) on each side.
   @$pb.TagNumber(22)
-  $core.bool get perSide => $_getBF(15);
+  $core.bool get perSide => $_getBF(13);
   @$pb.TagNumber(22)
-  set perSide($core.bool value) => $_setBool(15, value);
+  set perSide($core.bool value) => $_setBool(13, value);
   @$pb.TagNumber(22)
-  $core.bool hasPerSide() => $_has(15);
+  $core.bool hasPerSide() => $_has(13);
   @$pb.TagNumber(22)
   void clearPerSide() => $_clearField(22);
 
   /// A cue shown with the set ("3-1-1"); never timed.
   @$pb.TagNumber(23)
-  $core.String get tempo => $_getSZ(16);
+  $core.String get tempo => $_getSZ(14);
   @$pb.TagNumber(23)
-  set tempo($core.String value) => $_setString(16, value);
+  set tempo($core.String value) => $_setString(14, value);
   @$pb.TagNumber(23)
-  $core.bool hasTempo() => $_has(16);
+  $core.bool hasTempo() => $_has(14);
   @$pb.TagNumber(23)
   void clearTempo() => $_clearField(23);
 
   /// The group (superset, circuit) its lift is in within this workout, or
   /// "": the group's sets alternate.
   @$pb.TagNumber(24)
-  $core.String get group => $_getSZ(17);
+  $core.String get group => $_getSZ(15);
   @$pb.TagNumber(24)
-  set group($core.String value) => $_setString(17, value);
+  set group($core.String value) => $_setString(15, value);
   @$pb.TagNumber(24)
-  $core.bool hasGroup() => $_has(17);
+  $core.bool hasGroup() => $_has(15);
   @$pb.TagNumber(24)
   void clearGroup() => $_clearField(24);
 
   /// EMOM: the next set starts this long after this one started. 0: none.
   @$pb.TagNumber(25)
-  $core.int get everySeconds => $_getIZ(18);
+  $core.int get everySeconds => $_getIZ(16);
   @$pb.TagNumber(25)
-  set everySeconds($core.int value) => $_setSignedInt32(18, value);
+  set everySeconds($core.int value) => $_setSignedInt32(16, value);
   @$pb.TagNumber(25)
-  $core.bool hasEverySeconds() => $_has(18);
+  $core.bool hasEverySeconds() => $_has(16);
   @$pb.TagNumber(25)
   void clearEverySeconds() => $_clearField(25);
 
   /// Its weight as a share of the lift's working weight (a back-off, a
   /// drop, a pyramid step): a new working weight scales it.
   @$pb.TagNumber(26)
-  $core.double get fraction => $_getN(19);
+  $core.double get fraction => $_getN(17);
   @$pb.TagNumber(26)
-  set fraction($core.double value) => $_setFloat(19, value);
+  set fraction($core.double value) => $_setFloat(17, value);
   @$pb.TagNumber(26)
-  $core.bool hasFraction() => $_has(19);
+  $core.bool hasFraction() => $_has(17);
   @$pb.TagNumber(26)
   void clearFraction() => $_clearField(26);
 
   /// What missing it changes for the rest of its lift (PlannedSet.on_miss).
   @$pb.TagNumber(27)
-  OnMiss get onMiss => $_getN(20);
+  OnMiss get onMiss => $_getN(18);
   @$pb.TagNumber(27)
   set onMiss(OnMiss value) => $_setField(27, value);
   @$pb.TagNumber(27)
-  $core.bool hasOnMiss() => $_has(20);
+  $core.bool hasOnMiss() => $_has(18);
   @$pb.TagNumber(27)
   void clearOnMiss() => $_clearField(27);
   @$pb.TagNumber(27)
-  OnMiss ensureOnMiss() => $_ensure(20);
+  OnMiss ensureOnMiss() => $_ensure(18);
 
   /// The set whose miss lightened or dropped this one, and its weight
   /// before; a set put back to every rep restores it.
   @$pb.TagNumber(28)
-  $core.String get missFrom => $_getSZ(21);
+  $core.String get missFrom => $_getSZ(19);
   @$pb.TagNumber(28)
-  set missFrom($core.String value) => $_setString(21, value);
+  set missFrom($core.String value) => $_setString(19, value);
   @$pb.TagNumber(28)
-  $core.bool hasMissFrom() => $_has(21);
+  $core.bool hasMissFrom() => $_has(19);
   @$pb.TagNumber(28)
   void clearMissFrom() => $_clearField(28);
 
   @$pb.TagNumber(29)
-  $core.double get weightBeforeMiss => $_getN(22);
+  $core.double get weightBeforeMiss => $_getN(20);
   @$pb.TagNumber(29)
-  set weightBeforeMiss($core.double value) => $_setFloat(22, value);
+  set weightBeforeMiss($core.double value) => $_setFloat(20, value);
   @$pb.TagNumber(29)
-  $core.bool hasWeightBeforeMiss() => $_has(22);
+  $core.bool hasWeightBeforeMiss() => $_has(20);
   @$pb.TagNumber(29)
   void clearWeightBeforeMiss() => $_clearField(29);
 
   /// Its rest was set by hand during the workout (PlanSetsRequest): it rests
   /// rest_seconds even as its lift's last set.
   @$pb.TagNumber(30)
-  $core.bool get restFixed => $_getBF(23);
+  $core.bool get restFixed => $_getBF(21);
   @$pb.TagNumber(30)
-  set restFixed($core.bool value) => $_setBool(23, value);
+  set restFixed($core.bool value) => $_setBool(21, value);
   @$pb.TagNumber(30)
-  $core.bool hasRestFixed() => $_has(23);
+  $core.bool hasRestFixed() => $_has(21);
   @$pb.TagNumber(30)
   void clearRestFixed() => $_clearField(30);
 }
@@ -1458,6 +1432,86 @@ class PlanReason extends $pb.GeneratedMessage {
   void clearOf() => $_clearField(19);
 }
 
+/// How many steps of its own progression a lift moves after a session with
+/// every rep hit, by how the person said it went.
+class AnswerSteps extends $pb.GeneratedMessage {
+  factory AnswerSteps({
+    $core.int? easy,
+    $core.int? perfect,
+    $core.int? hard,
+  }) {
+    final result = create();
+    if (easy != null) result.easy = easy;
+    if (perfect != null) result.perfect = perfect;
+    if (hard != null) result.hard = hard;
+    return result;
+  }
+
+  AnswerSteps._();
+
+  factory AnswerSteps.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AnswerSteps.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AnswerSteps',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'easy')
+    ..aI(2, _omitFieldNames ? '' : 'perfect')
+    ..aI(3, _omitFieldNames ? '' : 'hard')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerSteps clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerSteps copyWith(void Function(AnswerSteps) updates) =>
+      super.copyWith((message) => updates(message as AnswerSteps))
+          as AnswerSteps;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AnswerSteps create() => AnswerSteps._();
+  @$core.override
+  AnswerSteps createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AnswerSteps getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AnswerSteps>(create);
+  static AnswerSteps? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get easy => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set easy($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasEasy() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearEasy() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get perfect => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set perfect($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPerfect() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPerfect() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get hard => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set hard($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHard() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHard() => $_clearField(3);
+}
+
 /// One set of a lift's laid-out shape, relative to its working weight: what
 /// a program's scheme made of the rule's sets, reps and weight.
 class PlannedSet extends $pb.GeneratedMessage {
@@ -1465,8 +1519,6 @@ class PlannedSet extends $pb.GeneratedMessage {
     SetRole? role,
     $core.int? reps,
     $core.double? fraction,
-    $core.bool? amrap,
-    $core.int? rir,
     $core.int? restSeconds,
     $core.int? everySeconds,
     OnMiss? onMiss,
@@ -1475,8 +1527,6 @@ class PlannedSet extends $pb.GeneratedMessage {
     if (role != null) result.role = role;
     if (reps != null) result.reps = reps;
     if (fraction != null) result.fraction = fraction;
-    if (amrap != null) result.amrap = amrap;
-    if (rir != null) result.rir = rir;
     if (restSeconds != null) result.restSeconds = restSeconds;
     if (everySeconds != null) result.everySeconds = everySeconds;
     if (onMiss != null) result.onMiss = onMiss;
@@ -1499,8 +1549,6 @@ class PlannedSet extends $pb.GeneratedMessage {
     ..aE<SetRole>(1, _omitFieldNames ? '' : 'role', enumValues: SetRole.values)
     ..aI(2, _omitFieldNames ? '' : 'reps')
     ..aD(3, _omitFieldNames ? '' : 'fraction', fieldType: $pb.PbFieldType.OF)
-    ..aOB(4, _omitFieldNames ? '' : 'amrap')
-    ..aI(5, _omitFieldNames ? '' : 'rir')
     ..aI(6, _omitFieldNames ? '' : 'restSeconds')
     ..aI(7, _omitFieldNames ? '' : 'everySeconds')
     ..aOM<OnMiss>(8, _omitFieldNames ? '' : 'onMiss', subBuilder: OnMiss.create)
@@ -1554,53 +1602,35 @@ class PlannedSet extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearFraction() => $_clearField(3);
 
-  @$pb.TagNumber(4)
-  $core.bool get amrap => $_getBF(3);
-  @$pb.TagNumber(4)
-  set amrap($core.bool value) => $_setBool(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasAmrap() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearAmrap() => $_clearField(4);
-
-  @$pb.TagNumber(5)
-  $core.int get rir => $_getIZ(4);
-  @$pb.TagNumber(5)
-  set rir($core.int value) => $_setSignedInt32(4, value);
-  @$pb.TagNumber(5)
-  $core.bool hasRir() => $_has(4);
-  @$pb.TagNumber(5)
-  void clearRir() => $_clearField(5);
-
   @$pb.TagNumber(6)
-  $core.int get restSeconds => $_getIZ(5);
+  $core.int get restSeconds => $_getIZ(3);
   @$pb.TagNumber(6)
-  set restSeconds($core.int value) => $_setSignedInt32(5, value);
+  set restSeconds($core.int value) => $_setSignedInt32(3, value);
   @$pb.TagNumber(6)
-  $core.bool hasRestSeconds() => $_has(5);
+  $core.bool hasRestSeconds() => $_has(3);
   @$pb.TagNumber(6)
   void clearRestSeconds() => $_clearField(6);
 
   @$pb.TagNumber(7)
-  $core.int get everySeconds => $_getIZ(6);
+  $core.int get everySeconds => $_getIZ(4);
   @$pb.TagNumber(7)
-  set everySeconds($core.int value) => $_setSignedInt32(6, value);
+  set everySeconds($core.int value) => $_setSignedInt32(4, value);
   @$pb.TagNumber(7)
-  $core.bool hasEverySeconds() => $_has(6);
+  $core.bool hasEverySeconds() => $_has(4);
   @$pb.TagNumber(7)
   void clearEverySeconds() => $_clearField(7);
 
   /// What missing this set changes for the rest of its lift; unset: nothing.
   @$pb.TagNumber(8)
-  OnMiss get onMiss => $_getN(7);
+  OnMiss get onMiss => $_getN(5);
   @$pb.TagNumber(8)
   set onMiss(OnMiss value) => $_setField(8, value);
   @$pb.TagNumber(8)
-  $core.bool hasOnMiss() => $_has(7);
+  $core.bool hasOnMiss() => $_has(5);
   @$pb.TagNumber(8)
   void clearOnMiss() => $_clearField(8);
   @$pb.TagNumber(8)
-  OnMiss ensureOnMiss() => $_ensure(7);
+  OnMiss ensureOnMiss() => $_ensure(5);
 }
 
 /// What a set missed (logged short of its target) changes for the rest of
@@ -1711,6 +1741,8 @@ class ExerciseDecision extends $pb.GeneratedMessage {
     $core.String? scheme,
     $core.String? phaseId,
     $core.double? scale,
+    AnswerSteps? answers,
+    $core.String? hint,
   }) {
     final result = create();
     if (sets != null) result.sets = sets;
@@ -1734,6 +1766,8 @@ class ExerciseDecision extends $pb.GeneratedMessage {
     if (scheme != null) result.scheme = scheme;
     if (phaseId != null) result.phaseId = phaseId;
     if (scale != null) result.scale = scale;
+    if (answers != null) result.answers = answers;
+    if (hint != null) result.hint = hint;
     return result;
   }
 
@@ -1774,6 +1808,9 @@ class ExerciseDecision extends $pb.GeneratedMessage {
     ..aOS(22, _omitFieldNames ? '' : 'scheme')
     ..aOS(23, _omitFieldNames ? '' : 'phaseId')
     ..aD(24, _omitFieldNames ? '' : 'scale', fieldType: $pb.PbFieldType.OF)
+    ..aOM<AnswerSteps>(25, _omitFieldNames ? '' : 'answers',
+        subBuilder: AnswerSteps.create)
+    ..aOS(26, _omitFieldNames ? '' : 'hint')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1990,6 +2027,29 @@ class ExerciseDecision extends $pb.GeneratedMessage {
   $core.bool hasScale() => $_has(20);
   @$pb.TagNumber(24)
   void clearScale() => $_clearField(24);
+
+  /// What an answer to how it went does. Unset: the lift isn't asked about.
+  @$pb.TagNumber(25)
+  AnswerSteps get answers => $_getN(21);
+  @$pb.TagNumber(25)
+  set answers(AnswerSteps value) => $_setField(25, value);
+  @$pb.TagNumber(25)
+  $core.bool hasAnswers() => $_has(21);
+  @$pb.TagNumber(25)
+  void clearAnswers() => $_clearField(25);
+  @$pb.TagNumber(25)
+  AnswerSteps ensureAnswers() => $_ensure(21);
+
+  /// A line shown under the lift's name while it is done ("Aim to leave 2
+  /// reps in the tank on each set."), or "".
+  @$pb.TagNumber(26)
+  $core.String get hint => $_getSZ(22);
+  @$pb.TagNumber(26)
+  set hint($core.String value) => $_setString(22, value);
+  @$pb.TagNumber(26)
+  $core.bool hasHint() => $_has(22);
+  @$pb.TagNumber(26)
+  void clearHint() => $_clearField(26);
 }
 
 /// A weight changed during a workout, and why.
@@ -2103,10 +2163,12 @@ class ExerciseLog extends $pb.GeneratedMessage {
   factory ExerciseLog({
     ExerciseDecision? decision,
     $core.Iterable<WeightChange>? changes,
+    LiftAnswer? answer,
   }) {
     final result = create();
     if (decision != null) result.decision = decision;
     if (changes != null) result.changes.addAll(changes);
+    if (answer != null) result.answer = answer;
     return result;
   }
 
@@ -2127,6 +2189,8 @@ class ExerciseLog extends $pb.GeneratedMessage {
         subBuilder: ExerciseDecision.create)
     ..pPM<WeightChange>(2, _omitFieldNames ? '' : 'changes',
         subBuilder: WeightChange.create)
+    ..aE<LiftAnswer>(3, _omitFieldNames ? '' : 'answer',
+        enumValues: LiftAnswer.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2161,6 +2225,135 @@ class ExerciseLog extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(2)
   $pb.PbList<WeightChange> get changes => $_getList(1);
+
+  /// How the person said it went (AnswerLiftRequest).
+  @$pb.TagNumber(3)
+  LiftAnswer get answer => $_getN(2);
+  @$pb.TagNumber(3)
+  set answer(LiftAnswer value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasAnswer() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearAnswer() => $_clearField(3);
+}
+
+/// What a lift whose sets are all done would be given next time, in the same
+/// workout, if this one ended now.
+class NextTime extends $pb.GeneratedMessage {
+  factory NextTime({
+    $core.String? exercise,
+    $core.double? weight,
+    $core.int? reps,
+    $core.int? sets,
+    $core.bool? asks,
+    LiftAnswer? answer,
+  }) {
+    final result = create();
+    if (exercise != null) result.exercise = exercise;
+    if (weight != null) result.weight = weight;
+    if (reps != null) result.reps = reps;
+    if (sets != null) result.sets = sets;
+    if (asks != null) result.asks = asks;
+    if (answer != null) result.answer = answer;
+    return result;
+  }
+
+  NextTime._();
+
+  factory NextTime.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory NextTime.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'NextTime',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'exercise')
+    ..aD(2, _omitFieldNames ? '' : 'weight', fieldType: $pb.PbFieldType.OF)
+    ..aI(3, _omitFieldNames ? '' : 'reps')
+    ..aI(4, _omitFieldNames ? '' : 'sets')
+    ..aOB(5, _omitFieldNames ? '' : 'asks')
+    ..aE<LiftAnswer>(6, _omitFieldNames ? '' : 'answer',
+        enumValues: LiftAnswer.values)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NextTime clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NextTime copyWith(void Function(NextTime) updates) =>
+      super.copyWith((message) => updates(message as NextTime)) as NextTime;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static NextTime create() => NextTime._();
+  @$core.override
+  NextTime createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static NextTime getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<NextTime>(create);
+  static NextTime? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get exercise => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set exercise($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasExercise() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearExercise() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get weight => $_getN(1);
+  @$pb.TagNumber(2)
+  set weight($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasWeight() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearWeight() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get reps => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set reps($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasReps() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearReps() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get sets => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set sets($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSets() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSets() => $_clearField(4);
+
+  /// The program lets the person say how it went: every rep was hit, and an
+  /// answer moves the lift. It can be said, and said again, until the
+  /// workout ends (AnswerLiftRequest).
+  @$pb.TagNumber(5)
+  $core.bool get asks => $_getBF(4);
+  @$pb.TagNumber(5)
+  set asks($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasAsks() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearAsks() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  LiftAnswer get answer => $_getN(5);
+  @$pb.TagNumber(6)
+  set answer(LiftAnswer value) => $_setField(6, value);
+  @$pb.TagNumber(6)
+  $core.bool hasAnswer() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearAnswer() => $_clearField(6);
 }
 
 /// The decision an exercise would get if a workout started now, as every
@@ -2851,6 +3044,8 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     WorkoutLeft? left,
     $fixnum.Int64? restIfDoneMs,
     TemplateOffer? templateOffer,
+    $core.Iterable<NextTime>? nextTimes,
+    $core.String? liftQuestion,
   }) {
     final result = create();
     if (workout != null) result.workout = workout;
@@ -2869,6 +3064,8 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     if (left != null) result.left = left;
     if (restIfDoneMs != null) result.restIfDoneMs = restIfDoneMs;
     if (templateOffer != null) result.templateOffer = templateOffer;
+    if (nextTimes != null) result.nextTimes.addAll(nextTimes);
+    if (liftQuestion != null) result.liftQuestion = liftQuestion;
     return result;
   }
 
@@ -2913,6 +3110,9 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     ..aInt64(20, _omitFieldNames ? '' : 'restIfDoneMs')
     ..aOM<TemplateOffer>(21, _omitFieldNames ? '' : 'templateOffer',
         subBuilder: TemplateOffer.create)
+    ..pPM<NextTime>(22, _omitFieldNames ? '' : 'nextTimes',
+        subBuilder: NextTime.create)
+    ..aOS(23, _omitFieldNames ? '' : 'liftQuestion')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3066,6 +3266,22 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
   void clearTemplateOffer() => $_clearField(21);
   @$pb.TagNumber(21)
   TemplateOffer ensureTemplateOffer() => $_ensure(15);
+
+  /// While it runs: each lift with every set done, in the workout's order,
+  /// and what it would be given next time.
+  @$pb.TagNumber(22)
+  $pb.PbList<NextTime> get nextTimes => $_getList(16);
+
+  /// The lift just finished that asks how it went and has no answer, while
+  /// nothing has been started since; "" when none.
+  @$pb.TagNumber(23)
+  $core.String get liftQuestion => $_getSZ(17);
+  @$pb.TagNumber(23)
+  set liftQuestion($core.String value) => $_setString(17, value);
+  @$pb.TagNumber(23)
+  $core.bool hasLiftQuestion() => $_has(17);
+  @$pb.TagNumber(23)
+  void clearLiftQuestion() => $_clearField(23);
 }
 
 /// The time a workout under way still needs, counted as the planner counts
@@ -4248,7 +4464,6 @@ class SetPlan extends $pb.GeneratedMessage {
     $core.int? targetReps,
     $core.int? restSeconds,
     $core.bool? amrap,
-    $core.int? targetRir,
     $core.String? tempo,
     $core.bool? skipped,
     $core.bool? cancelled,
@@ -4259,7 +4474,6 @@ class SetPlan extends $pb.GeneratedMessage {
     if (targetReps != null) result.targetReps = targetReps;
     if (restSeconds != null) result.restSeconds = restSeconds;
     if (amrap != null) result.amrap = amrap;
-    if (targetRir != null) result.targetRir = targetRir;
     if (tempo != null) result.tempo = tempo;
     if (skipped != null) result.skipped = skipped;
     if (cancelled != null) result.cancelled = cancelled;
@@ -4285,7 +4499,6 @@ class SetPlan extends $pb.GeneratedMessage {
     ..aI(3, _omitFieldNames ? '' : 'targetReps')
     ..aI(4, _omitFieldNames ? '' : 'restSeconds')
     ..aOB(5, _omitFieldNames ? '' : 'amrap')
-    ..aI(6, _omitFieldNames ? '' : 'targetRir')
     ..aOS(7, _omitFieldNames ? '' : 'tempo')
     ..aOB(8, _omitFieldNames ? '' : 'skipped')
     ..aOB(9, _omitFieldNames ? '' : 'cancelled')
@@ -4345,6 +4558,7 @@ class SetPlan extends $pb.GeneratedMessage {
   @$pb.TagNumber(4)
   void clearRestSeconds() => $_clearField(4);
 
+  /// As many reps as you can (SET_ROLE_AMRAP), or back to a plain set.
   @$pb.TagNumber(5)
   $core.bool get amrap => $_getBF(4);
   @$pb.TagNumber(5)
@@ -4354,42 +4568,32 @@ class SetPlan extends $pb.GeneratedMessage {
   @$pb.TagNumber(5)
   void clearAmrap() => $_clearField(5);
 
-  /// Reps left in the tank to aim for; a negative one clears it.
-  @$pb.TagNumber(6)
-  $core.int get targetRir => $_getIZ(5);
-  @$pb.TagNumber(6)
-  set targetRir($core.int value) => $_setSignedInt32(5, value);
-  @$pb.TagNumber(6)
-  $core.bool hasTargetRir() => $_has(5);
-  @$pb.TagNumber(6)
-  void clearTargetRir() => $_clearField(6);
-
   @$pb.TagNumber(7)
-  $core.String get tempo => $_getSZ(6);
+  $core.String get tempo => $_getSZ(5);
   @$pb.TagNumber(7)
-  set tempo($core.String value) => $_setString(6, value);
+  set tempo($core.String value) => $_setString(5, value);
   @$pb.TagNumber(7)
-  $core.bool hasTempo() => $_has(6);
+  $core.bool hasTempo() => $_has(5);
   @$pb.TagNumber(7)
   void clearTempo() => $_clearField(7);
 
   /// A warmup skipped, or put back.
   @$pb.TagNumber(8)
-  $core.bool get skipped => $_getBF(7);
+  $core.bool get skipped => $_getBF(6);
   @$pb.TagNumber(8)
-  set skipped($core.bool value) => $_setBool(7, value);
+  set skipped($core.bool value) => $_setBool(6, value);
   @$pb.TagNumber(8)
-  $core.bool hasSkipped() => $_has(7);
+  $core.bool hasSkipped() => $_has(6);
   @$pb.TagNumber(8)
   void clearSkipped() => $_clearField(8);
 
   /// Taken out of the workout (a set not done only).
   @$pb.TagNumber(9)
-  $core.bool get cancelled => $_getBF(8);
+  $core.bool get cancelled => $_getBF(7);
   @$pb.TagNumber(9)
-  set cancelled($core.bool value) => $_setBool(8, value);
+  set cancelled($core.bool value) => $_setBool(7, value);
   @$pb.TagNumber(9)
-  $core.bool hasCancelled() => $_has(8);
+  $core.bool hasCancelled() => $_has(7);
   @$pb.TagNumber(9)
   void clearCancelled() => $_clearField(9);
 }
@@ -4713,6 +4917,87 @@ class AnswerRungRequest extends $pb.GeneratedMessage {
   $core.bool hasJumpLb() => $_has(3);
   @$pb.TagNumber(4)
   void clearJumpLb() => $_clearField(4);
+}
+
+/// How a lift went, once its sets are all done with every rep hit: easy,
+/// perfect or hard. Said again, the last one counts.
+class AnswerLiftRequest extends $pb.GeneratedMessage {
+  factory AnswerLiftRequest({
+    $core.String? workoutId,
+    $core.String? exercise,
+    LiftAnswer? answer,
+  }) {
+    final result = create();
+    if (workoutId != null) result.workoutId = workoutId;
+    if (exercise != null) result.exercise = exercise;
+    if (answer != null) result.answer = answer;
+    return result;
+  }
+
+  AnswerLiftRequest._();
+
+  factory AnswerLiftRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AnswerLiftRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AnswerLiftRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'workoutId')
+    ..aOS(2, _omitFieldNames ? '' : 'exercise')
+    ..aE<LiftAnswer>(3, _omitFieldNames ? '' : 'answer',
+        enumValues: LiftAnswer.values)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerLiftRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerLiftRequest copyWith(void Function(AnswerLiftRequest) updates) =>
+      super.copyWith((message) => updates(message as AnswerLiftRequest))
+          as AnswerLiftRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AnswerLiftRequest create() => AnswerLiftRequest._();
+  @$core.override
+  AnswerLiftRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AnswerLiftRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AnswerLiftRequest>(create);
+  static AnswerLiftRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get workoutId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set workoutId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get exercise => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set exercise($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasExercise() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearExercise() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  LiftAnswer get answer => $_getN(2);
+  @$pb.TagNumber(3)
+  set answer(LiftAnswer value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasAnswer() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearAnswer() => $_clearField(3);
 }
 
 /// The answer to a set's effort target: reps left in the tank. Nothing asks
@@ -10561,6 +10846,7 @@ enum WorkoutMutation_Mutation {
   planSets,
   groupExercises,
   ungroupExercises,
+  answerLift,
   notSet
 }
 
@@ -10583,6 +10869,7 @@ class WorkoutMutation extends $pb.GeneratedMessage {
     PlanSetsRequest? planSets,
     GroupExercisesRequest? groupExercises,
     UngroupExercisesRequest? ungroupExercises,
+    AnswerLiftRequest? answerLift,
   }) {
     final result = create();
     if (completeSet != null) result.completeSet = completeSet;
@@ -10604,6 +10891,7 @@ class WorkoutMutation extends $pb.GeneratedMessage {
     if (planSets != null) result.planSets = planSets;
     if (groupExercises != null) result.groupExercises = groupExercises;
     if (ungroupExercises != null) result.ungroupExercises = ungroupExercises;
+    if (answerLift != null) result.answerLift = answerLift;
     return result;
   }
 
@@ -10635,14 +10923,33 @@ class WorkoutMutation extends $pb.GeneratedMessage {
     30: WorkoutMutation_Mutation.planSets,
     31: WorkoutMutation_Mutation.groupExercises,
     32: WorkoutMutation_Mutation.ungroupExercises,
+    33: WorkoutMutation_Mutation.answerLift,
     0: WorkoutMutation_Mutation.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'WorkoutMutation',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..oo(
-        0, [11, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32])
+    ..oo(0, [
+      11,
+      13,
+      14,
+      17,
+      18,
+      19,
+      20,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33
+    ])
     ..aOM<CompleteSetRequest>(11, _omitFieldNames ? '' : 'completeSet',
         subBuilder: CompleteSetRequest.create)
     ..aOM<DeleteCompletedSetRequest>(
@@ -10682,6 +10989,8 @@ class WorkoutMutation extends $pb.GeneratedMessage {
     ..aOM<UngroupExercisesRequest>(
         32, _omitFieldNames ? '' : 'ungroupExercises',
         subBuilder: UngroupExercisesRequest.create)
+    ..aOM<AnswerLiftRequest>(33, _omitFieldNames ? '' : 'answerLift',
+        subBuilder: AnswerLiftRequest.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -10720,6 +11029,7 @@ class WorkoutMutation extends $pb.GeneratedMessage {
   @$pb.TagNumber(30)
   @$pb.TagNumber(31)
   @$pb.TagNumber(32)
+  @$pb.TagNumber(33)
   WorkoutMutation_Mutation whichMutation() =>
       _WorkoutMutation_MutationByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(11)
@@ -10739,6 +11049,7 @@ class WorkoutMutation extends $pb.GeneratedMessage {
   @$pb.TagNumber(30)
   @$pb.TagNumber(31)
   @$pb.TagNumber(32)
+  @$pb.TagNumber(33)
   void clearMutation() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(11)
@@ -10929,6 +11240,17 @@ class WorkoutMutation extends $pb.GeneratedMessage {
   void clearUngroupExercises() => $_clearField(32);
   @$pb.TagNumber(32)
   UngroupExercisesRequest ensureUngroupExercises() => $_ensure(16);
+
+  @$pb.TagNumber(33)
+  AnswerLiftRequest get answerLift => $_getN(17);
+  @$pb.TagNumber(33)
+  set answerLift(AnswerLiftRequest value) => $_setField(33, value);
+  @$pb.TagNumber(33)
+  $core.bool hasAnswerLift() => $_has(17);
+  @$pb.TagNumber(33)
+  void clearAnswerLift() => $_clearField(33);
+  @$pb.TagNumber(33)
+  AnswerLiftRequest ensureAnswerLift() => $_ensure(17);
 }
 
 class AppendWorkoutMutationsRequest extends $pb.GeneratedMessage {

@@ -353,7 +353,7 @@ class WearableSnapshotBuilder {
             text: _circleText(w, set),
             state: _wearState(LiveSetCircle.setCircleState(w, set)),
             warmup: set.warmup,
-            countsUp: set.amrap,
+            countsUp: isAmrap(set),
           ),
     ];
   }

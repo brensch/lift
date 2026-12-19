@@ -14,6 +14,9 @@ import 'weight_units.dart';
 bool isPartial(ProposedSet set) =>
     set.role == SetRole.SET_ROLE_DROP || set.role == SetRole.SET_ROLE_MINI;
 
+/// As many reps as they can: its target is the least to get.
+bool isAmrap(ProposedSet set) => set.role == SetRole.SET_ROLE_AMRAP;
+
 /// A set's number as its circle shows it: reps, or seconds ("30s") or
 /// metres ("20m"), with a "+" while an as-many-as-you-can set is still to
 /// do. A done set shows what was done.
@@ -23,17 +26,17 @@ String repsLabel(ProposedSet set, int reps, {bool done = false}) {
     Measure.MEASURE_METRES => 'm',
     _ => '',
   };
-  final plus = set.amrap && !done ? '+' : '';
+  final plus = isAmrap(set) && !done ? '+' : '';
   return '$reps$unit$plus';
 }
 
 /// Whether a circle needs [repsLabel] rather than a bare number.
 bool needsLabel(ProposedSet set) =>
-    set.amrap || set.measure != Measure.MEASURE_UNSPECIFIED;
+    isAmrap(set) || set.measure != Measure.MEASURE_UNSPECIFIED;
 
 /// The set's line: its position among its exercise's sets of the same
 /// kind (warmups, ramp sets, plain sets, top sets, back-offs, drops,
-/// minis), then what else it asks: as many as you can, each side, a tempo.
+/// minis, as many as you can), then what else it asks: each side, a tempo.
 /// [short] is the banner's, under the lift's name: a plain set says only
 /// "2 of 3" and a warmup "Warm 2 of 3"; any other kind keeps its name.
 String setLineFor(
@@ -64,6 +67,8 @@ String setLineFor(
       : switch (set.role) {
           SetRole.SET_ROLE_TOP when m == 1 => w.topLine,
           SetRole.SET_ROLE_BACKOFF => w.backoffLine,
+          SetRole.SET_ROLE_AMRAP when m == 1 => w.amrapLine,
+          SetRole.SET_ROLE_AMRAP => w.amrapLineMany,
           SetRole.SET_ROLE_DROP => w.dropLine,
           SetRole.SET_ROLE_MINI => w.miniLine,
           _ => w.setLine,
@@ -77,7 +82,6 @@ String setLineFor(
   }
   return [
     line,
-    if (set.amrap) w.asManyAsYouCan,
     if (set.perSide) w.eachSide,
     if (set.tempo.isNotEmpty) w.tempoLine.replaceAll('{tempo}', set.tempo),
   ].join(' · ');
@@ -94,14 +98,9 @@ String setTextFor(ProposedSet set, WeightUnit unit) {
 }
 
 /// Small, under a set's circle: its weight where it isn't the card's
-/// ([card]: a back-off, a drop, a pyramid step) and its effort target
-/// ("@2"). Null when it needs none.
+/// ([card]: a back-off, a drop, a pyramid step). Null when it needs none.
 String? circleCaption(ProposedSet set, ProposedSet? card, WeightUnit unit) {
-  if (set.warmup) return null;
-  final parts = [
-    if (card != null && (set.targetWeight - card.targetWeight).abs() > 0.01)
-      formatWeight(set.targetWeight.toDouble(), unit),
-    if (set.hasTargetRir()) '@${set.targetRir}',
-  ];
-  return parts.isEmpty ? null : parts.join(' ');
+  if (set.warmup || card == null) return null;
+  if ((set.targetWeight - card.targetWeight).abs() <= 0.01) return null;
+  return formatWeight(set.targetWeight.toDouble(), unit);
 }
