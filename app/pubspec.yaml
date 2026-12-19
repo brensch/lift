@@ -80,6 +80,9 @@ flutter:
     - assets/guides/split_squat/
     - assets/guides/dumbbell_shrug/
     - assets/guides/push_press/
+    - assets/guides/box_squat/
+    - assets/guides/cable_lateral_raise/
+    - assets/guides/incline_dumbbell_curl/
     - assets/guides/reverse_lunge/
     - assets/guides/bench_press/
     - assets/guides/barbell_row/
