@@ -31,3 +31,14 @@ a limit on how many at a time), and a clip costs 9 credits.
 The first 75 guides were made in Gemini (`farm.py`, `key_gif.py`) and are
 being replaced. Gemini's own pictures for them are in `originals/`, all but
 hip abduction's, which was lost.
+
+## Which drawing model
+
+Nano Banana 3 runs into a usage limit after a night's drawing; Nano Banana
+2.1 is free too, has its own, and holds an edit just as well ("change nothing
+else at all"). Drawings queue, so send all of a lift's at once. Look for a
+line round the hip in the bottom position as well as the top, and for an eye
+drawn on her blank face.
+
+The muscles page's charts (`tools/body_map/chart*.jpg`) are the same two
+bodies as the sheets: laid over each other, his overlap 99% and hers 98%.
