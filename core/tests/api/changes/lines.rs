@@ -283,19 +283,18 @@ fn a_change_to_one_set_names_it_and_all_that_changes() {
             SetPlan {
                 rest_seconds: Some(90),
                 amrap: Some(true),
-                target_rir: Some(2),
                 tempo: Some("3-1-1".into()),
                 ..bare.clone()
             },
-            "rest 90 s, as many as you can, 2 in the tank, tempo 3-1-1",
+            "rest 90 s, as many as you can, tempo 3-1-1",
         ),
         (
             SetPlan {
                 target_reps: Some(6),
-                target_rir: Some(-1),
+                amrap: Some(false),
                 ..bare.clone()
             },
-            "6 reps, no effort target",
+            "6 reps, a plain set",
         ),
         (
             SetPlan {

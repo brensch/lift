@@ -47,9 +47,10 @@ pub struct LastSession {
     /// The reps done on its as-many-as-you-can set (the most, with several);
     /// 0 when it had none.
     pub amrap_reps: i32,
-    /// The reps left its working sets' effort answers counted, on average
-    /// (the program's calibration reserves); None when none was answered.
-    pub rir: Option<f32>,
+    /// How the person said it went; no answer is perfect.
+    pub answer: LiftAnswer,
+    /// How many steps that answer moves it after every rep hit.
+    pub steps: i32,
 }
 
 /// Walk a lift's finished sessions (oldest first). The override takes its
@@ -135,8 +136,9 @@ impl Walker<'_> {
                     e.shown_max(
                         set.weight,
                         set.reps.saturating_add(extra),
-                        // A set with an effort answer counts the reserve it
-                        // said, as a rung's answer does; else the usual.
+                        // A set answered with reps left (before 26.51.8)
+                        // counts those, as a rung's answer does; else the
+                        // usual.
                         match self.program.calibration.answered_reserve(set.reps_left) {
                             Some(said) if set.hit => said,
                             _ if set.hit => e.reserve_when_hit,
@@ -234,7 +236,10 @@ impl Walker<'_> {
         } else if session.all_hit() {
             let shown = match session.percent {
                 Some(_) => self.beyond_asked(&session.sets),
-                None => self.most_shown(&session.sets, 1).map(|(m, _)| m),
+                // The max that covers `steps` more reps on every set.
+                None => self
+                    .most_shown(&session.sets, session.steps)
+                    .map(|(m, _)| m),
             };
             match (before, shown) {
                 (Some(b), Some(s)) if s > b + 1e-3 => (PlanReasonKind::MaxUp, Some(s), ""),
@@ -292,22 +297,17 @@ impl Walker<'_> {
         walk.last_at_ms = session.at_ms;
         walk.from_override = false;
         walk.points.push((session.workout_id.clone(), after));
-        walk.last = last_session(self.program, session);
+        walk.last = last_session(session);
     }
 }
 
 /// What a session lifted, as the next plan compares with it: its heaviest
 /// working set, the reps planned, the sets, and how it went.
-pub(super) fn last_session(program: &Program, session: &SessionOutcome) -> Option<LastSession> {
+pub(super) fn last_session(session: &SessionOutcome) -> Option<LastSession> {
     let heaviest = session
         .sets
         .iter()
         .reduce(|best, s| if s.weight > best.weight { s } else { best })?;
-    let said: Vec<f32> = session
-        .sets
-        .iter()
-        .filter_map(|s| program.calibration.answered_reserve(s.reps_left))
-        .collect();
     Some(LastSession {
         weight: heaviest.weight,
         reps: heaviest.target,
@@ -327,7 +327,8 @@ pub(super) fn last_session(program: &Program, session: &SessionOutcome) -> Optio
             .map(|s| s.reps)
             .max()
             .unwrap_or(0),
-        rir: (!said.is_empty()).then(|| said.iter().sum::<f32>() / said.len() as f32),
+        answer: session.answer,
+        steps: session.steps,
     })
 }
 
@@ -387,7 +388,11 @@ pub(super) fn versus_last(
     {
         PlanChangeCause::Sets
     } else {
-        last.outcome
+        match (last.outcome, last.answer) {
+            (PlanChangeCause::Hit, LiftAnswer::Easy) => PlanChangeCause::SaidEasy,
+            (PlanChangeCause::Hit, LiftAnswer::Hard) => PlanChangeCause::SaidHard,
+            (outcome, _) => outcome,
+        }
     };
     PlanReason {
         kind: kind as i32,

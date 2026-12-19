@@ -101,6 +101,8 @@ fn rule_summary(p: &Program, key: &str) -> RuleSummary {
         rep_low: s.rep_low,
         rep_high: s.rep_high,
         rest_seconds: s.rest_seconds,
+        answers: s.answers.map(|a| a.to_proto()),
+        hint: s.hint.clone(),
         ..Default::default()
     };
     match &s.progression {

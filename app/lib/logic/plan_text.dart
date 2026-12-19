@@ -42,8 +42,7 @@ String planLine(ExerciseDecision d, WeightUnit unit) {
     if (last != null &&
         last.$1.role == p.role &&
         last.$1.reps == p.reps &&
-        last.$1.fraction == p.fraction &&
-        last.$1.amrap == p.amrap) {
+        last.$1.fraction == p.fraction) {
       runs[runs.length - 1] = (last.$1, last.$2 + 1);
     } else {
       runs.add((p, 1));
@@ -56,7 +55,8 @@ String planLine(ExerciseDecision d, WeightUnit unit) {
       drops += n;
       continue;
     }
-    final reps = '${p.reps > 0 ? p.reps : d.reps}$suffix${p.amrap ? '+' : ''}';
+    final plus = p.role == SetRole.SET_ROLE_AMRAP ? '+' : '';
+    final reps = '${p.reps > 0 ? p.reps : d.reps}$suffix$plus';
     final share = p.fraction <= 0 ? 1.0 : p.fraction;
     final load = d.weight <= 0
         ? ''
@@ -144,6 +144,8 @@ String _versusWhy(PlanReason r) {
     PlanChangeCause.PLAN_CHANGE_CAUSE_RUSHED => c.rushed,
     PlanChangeCause.PLAN_CHANGE_CAUSE_SETS => c.sets,
     PlanChangeCause.PLAN_CHANGE_CAUSE_TIME_OFF => c.timeOff,
+    PlanChangeCause.PLAN_CHANGE_CAUSE_SAID_EASY => c.saidEasy,
+    PlanChangeCause.PLAN_CHANGE_CAUSE_SAID_HARD => c.saidHard,
     _ => '',
   };
   return why

@@ -7,7 +7,7 @@ use super::planning::scaled;
 use super::*;
 use crate::history::done_set_ids;
 use crate::ids::{derived_id, Ids};
-use crate::pb::{OnMiss, RepsLeft, WeightChange, WeightChangeCause, Workout};
+use crate::pb::{LiftAnswer, OnMiss, RepsLeft, WeightChange, WeightChangeCause, Workout};
 use crate::program::Program;
 use crate::progress::is_done;
 use crate::weight_units::AppWeightUnit;
@@ -18,7 +18,10 @@ mod state;
 #[cfg(test)]
 mod tests;
 
-pub use questions::{apply_answer_effort_to_active, apply_answer_rung_to_active};
+pub use questions::{
+    apply_answer_effort_to_active, apply_answer_lift_to_active, apply_answer_rung_to_active,
+    lift_asks, lift_done,
+};
 pub use ramp::rung_append_lifted;
 pub use state::{get_workout_response_from_active, start_workout_response_from_active};
 
@@ -445,6 +448,15 @@ pub fn apply_delete_completed_set_to_active(
     // Undone, it isn't a miss: what its miss changed goes back.
     if let Some(set_id) = undone_set {
         apply_on_miss(workout_ref, &set_id, unit, at);
+        // Its lift isn't over any more, so how it went is asked again.
+        let lift = workout_ref
+            .proposed_sets
+            .iter()
+            .find(|s| s.id == set_id && s.is_working())
+            .map(|s| s.exercise.clone());
+        if let Some(lift) = lift {
+            workout_ref.answer_lift(&lift, LiftAnswer::Unspecified);
+        }
     }
     // An undone rung takes back what it appended while none of it is
     // lifted: done again, it appends afresh, never a second time.

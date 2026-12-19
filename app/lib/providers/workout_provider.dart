@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io' show Platform;
-import 'dart:math' show min;
+import 'dart:math' show max, min;
 import 'package:flutter/foundation.dart'
     show ValueListenable, visibleForTesting;
 import 'package:material_ui/material_ui.dart';
@@ -78,6 +78,14 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   List<PastNote> _pastNotes = const [];
 
   String _rungQuestion = '';
+  // The lift just finished that asks how it went, and what each finished
+  // lift is given next time, as the core has them.
+  String _liftQuestion = '';
+  List<NextTime> _nextTimes = const [];
+  // The lift whose next time the banner is showing, until [_toldUntil].
+  String _told = '';
+  DateTime? _toldUntil;
+  Timer? _toldTimer;
   int _restIfDoneMs = 0;
   // The set just done: the banner keeps its circle until [_askedUntil], so
   // a tap there takes a rep off it instead of starting the next set; each
@@ -88,6 +96,13 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// How long the banner keeps a set just done, from the last tap on it.
   static const oneLessWindow = Duration(milliseconds: 1250);
+
+  /// How long the banner says what an answer made next time.
+  static const toldWindow = Duration(seconds: 5);
+
+  /// The least time a finished lift's question stays up: a rest that ends
+  /// sooner doesn't take it away.
+  static const liftQuestionWindow = Duration(seconds: 30);
 
   /// The timed set whose end has been cued, so it rings once.
   String? _timedSetCued;
@@ -224,6 +239,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _left = response.hasLeft() ? response.left : null;
     _pastNotes = List.of(response.pastNotes);
     _rungQuestion = response.rungQuestionSetId;
+    _liftQuestion = response.liftQuestion;
+    _nextTimes = List.of(response.nextTimes);
     _restIfDoneMs = response.restIfDoneMs.toInt();
     _nextUp = response.hasNextUpSet() ? response.nextUpSet : null;
     _applyStateSnapshot(
@@ -475,6 +492,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final ahead = [
       snapshot.restUntilMs.toInt(),
       ?timedSetEndMs(snapshot),
+      ?_liftQuestionUntilMs,
     ].where((at) => at > nowMs);
     if (ahead.isEmpty) return;
     final at = ahead.reduce(min);
@@ -673,9 +691,80 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   List<PastNote> pastNotesFor(String exercise) =>
       _pastNotes.where((n) => n.exercise == exercise).toList();
 
-  /// The ramp set just done, which asks how it went, or empty: the banner
-  /// and the watch ask it.
-  String get questionSetId => _rungQuestion;
+  /// The set just done that asks how it went, or empty: the banner and the
+  /// watch ask it. A ramp set's is about that set and waits for its answer;
+  /// a lift's last set asks about the lift, and may go unanswered.
+  String get questionSetId =>
+      _rungQuestion.isNotEmpty ? _rungQuestion : _liftQuestionSetId;
+
+  /// Whether the question open is about a whole lift, which holds nothing
+  /// up.
+  bool get asksLift => _rungQuestion.isEmpty && questionSetId.isNotEmpty;
+
+  /// The last set of the lift that asks how it went, while it does.
+  String get _liftQuestionSetId {
+    if (_liftQuestion.isEmpty) return '';
+    final until = _liftQuestionUntilMs;
+    if (until != null && Clock.nowMs() >= until) return '';
+    return _lastDoneOf(_liftQuestion)?.proposedSetId ?? '';
+  }
+
+  /// When a finished lift's question gives way to the next lift: once the
+  /// rest is over. Null while there is nothing next, when it stays.
+  int? get _liftQuestionUntilMs {
+    if (_liftQuestion.isEmpty || _nextUp == null) return null;
+    final ended = _lastDoneOf(_liftQuestion)?.endedAtMs.toInt() ?? 0;
+    return max(
+      ended + liftQuestionWindow.inMilliseconds,
+      _snapshot?.restUntilMs.toInt() ?? 0,
+    );
+  }
+
+  CompletedSet? _lastDoneOf(String exercise) {
+    CompletedSet? last;
+    for (final c in _completed) {
+      if (c.endedAtMs == Int64.ZERO) continue;
+      if (proposedSetById(c.proposedSetId)?.exercise != exercise) continue;
+      if (last == null || c.endedAtMs >= last.endedAtMs) last = c;
+    }
+    return last;
+  }
+
+  /// What [exercise], its sets all done, is given next time; null before.
+  NextTime? nextTimeFor(String exercise) =>
+      _nextTimes.where((n) => n.exercise == exercise).firstOrNull;
+
+  /// What the last answer made next time, while the banner says it.
+  NextTime? get told {
+    final until = _toldUntil;
+    if (_told.isEmpty || until == null) return null;
+    if (!Clock.now().isBefore(until)) return null;
+    if (_workout?.liftingSetId.isNotEmpty ?? true) return null;
+    return nextTimeFor(_told);
+  }
+
+  /// When [told] is over.
+  DateTime? get toldUntil => told == null ? null : _toldUntil;
+
+  void _tell(String exercise) {
+    _told = exercise;
+    _toldUntil = Clock.now().add(toldWindow);
+    _toldTimer?.cancel();
+    _toldTimer = Timer(toldWindow, endTelling);
+  }
+
+  void _endTelling() {
+    _toldTimer?.cancel();
+    _toldTimer = null;
+    _told = '';
+    _toldUntil = null;
+  }
+
+  /// The banner has said it (or was tapped): on to what is next.
+  void endTelling() {
+    _endTelling();
+    notifyListeners();
+  }
 
   /// The set the banner shows done: the open question's, or the set just
   /// done until [askingUntil] (its reps tapped down there, a miss closing
@@ -699,6 +788,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _askedUntil = Clock.now().add(oneLessWindow);
     _askedTimer?.cancel();
     _askedTimer = Timer(oneLessWindow, () {
+      // A miss closed the lift's question: what the programme does then.
+      final set = proposedSetById(_asked);
+      if (_askedAfterQuestion && set != null && !set.calibration) {
+        _tell(set.exercise);
+      }
       _endAsking();
       notifyListeners();
     });
@@ -907,8 +1001,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _left = null;
     _pastNotes = const [];
     _rungQuestion = '';
+    _liftQuestion = '';
+    _nextTimes = const [];
     _restIfDoneMs = 0;
     _endAsking();
+    _endTelling();
     _nextUp = null;
     _blocksCache.clear();
     _applyStateSnapshot(null);
@@ -1214,7 +1311,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  /// The answer to the question the banner and the watch ask after a set:
+  /// The answer to the question the banner and the watch ask after a set.
+  /// A lift's last set asks about the lift ([answerLift]); a ramp set's is
   /// Easy (plenty left: a ramp jumps further), Perfect (the right weight: a
   /// ramp is done at it), Hard (nearly all out: a ramp is done, a little
   /// lighter) or one less (the set's circle: a rep off per tap, a miss, and
@@ -1236,7 +1334,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       // As many as you can counts up; anything else down, to zero. The
       // time moves on before the edit lands, so the circle never drops out
       // between the miss closing a question and the edit.
-      if (set.amrap) {
+      if (isAmrap(set)) {
         _keepInBanner(setId);
         _askedAfterQuestion = fromQuestion;
         await addRepToDoneSet(done.id);
@@ -1249,6 +1347,14 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (setId != questionSetId) return;
     _endAsking();
+    if (asksLift) {
+      await answerLift(_liftQuestion, switch (answer) {
+        QuickAnswer.QUICK_ANSWER_EASY => LiftAnswer.LIFT_ANSWER_EASY,
+        QuickAnswer.QUICK_ANSWER_PERFECT => LiftAnswer.LIFT_ANSWER_PERFECT,
+        _ => LiftAnswer.LIFT_ANSWER_HARD,
+      });
+      return;
+    }
     final repsLeft = switch (answer) {
       QuickAnswer.QUICK_ANSWER_EASY => RepsLeft.REPS_LEFT_FIVE_PLUS,
       QuickAnswer.QUICK_ANSWER_PERFECT => RepsLeft.REPS_LEFT_JUST_RIGHT,
@@ -1260,6 +1366,20 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
           ..workoutId = _workoutId
           ..proposedSetId = setId
           ..repsLeft = repsLeft),
+    );
+  }
+
+  /// How a lift went, said or said again until the workout ends: the
+  /// programme decides what it does, and the banner says what it did.
+  Future<void> answerLift(String exercise, LiftAnswer answer) async {
+    if (_workout == null) return;
+    _tell(exercise);
+    await _mutate(
+      WorkoutMutation()
+        ..answerLift = (AnswerLiftRequest()
+          ..workoutId = _workoutId
+          ..exercise = exercise
+          ..answer = answer),
     );
   }
 
@@ -1740,6 +1860,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (!_sandbox) PermissionsService.instance.removeListener(_onPermissions);
     _stopMoments();
     _askedTimer?.cancel();
+    _toldTimer?.cancel();
     _latestBeat.dispose();
     _onboarded.dispose();
     super.dispose();

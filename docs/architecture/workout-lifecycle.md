@@ -515,10 +515,28 @@ the core's answer (`WorkoutProvider.answerQuick`):
 - no answer (another set started or done) → the usual rung is appended
   then (`ramp::pass_over_question`), so the lift can still be finished.
 
-Only a ramp asks. A set with an effort target (`rir`) shows it (`@2`) and
-asks nothing; apps before 26.51.8 did, so the core still folds the
-`EffortAnswered` they recorded, as it reads 2–4 and `AnswerRung.jump_lb` (a
-specific jump), which the app no longer sends.
+Apps before 26.51.8 also asked after a set with an effort target, so the
+core still folds the `EffortAnswered` they recorded, as it reads 2–4 and
+`AnswerRung.jump_lb` (a specific jump), which the app no longer sends.
+
+A lift's last set, when every rep of the lift was hit, asks how the lift
+went (`GetWorkoutResponse.lift_question`), with the same three words. What
+an answer does is the programme's alone: its `answers` setting gives each
+one a number of steps of the lift's own progression (the defaults are easy
+2, perfect 1, hard 0), or a formula reads `last.answer`. The setting is kept
+on the lift's decision as the workout starts, so a later change to the
+programme changes no session already done. A lift whose programme says
+`"none"`, or has nothing an answer could move (a deload, a fixed weight, a
+cycle), doesn't ask, and one with a missed rep doesn't either: the
+programme's own rule for a miss decides.
+
+`LiftAnswered` keeps the answer on the lift's log, and may be given again
+until the workout ends; no answer is perfect. `GetWorkoutResponse.next_times`
+is what each finished lift would be given if the workout ended now
+(`Planner::after`). The banner shows it for five seconds after an answer
+(`WorkoutProvider.told`), the watch does too (`WearTold`), and it stays under
+the lift's name, where a tap brings the answers back. The question holds
+nothing up: it goes once the rest is over, unless nothing is next.
 
 A scheme step's `on_miss` (`ProposedSet.on_miss`, from `PlannedSet`) acts
 when one of its sets is done short of its reps (not a warmup or a ramp
@@ -588,6 +606,7 @@ graph LR
     m --> t4["DeleteCompletedSet → apply_delete_completed_set_to_active"]
     m --> t6["SkipWarmups → apply_skip_warmups_to_active"]
     m --> t13["AnswerRung → apply_answer_rung_to_active<br/>(the rung settles again)"]
+    m --> t14["AnswerLift → apply_answer_lift_to_active<br/>(kept on the lift's log)"]
     m --> t7["AddExercises → apply_add_exercises<br/>(recorded decisions)"]
     m --> t8["AdjustExerciseWeight → apply_adjust_exercise_weight"]
     m --> t9["RemoveExercise → apply_remove_exercise"]

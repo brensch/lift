@@ -32,6 +32,10 @@ pub struct TrackView {
     pub hits_in_row: i32,
     /// A rep missed at the last one's weight, in a row, to the last.
     pub fails_in_row: i32,
+    /// Every rep hit and said to be easy, in a row, to the last.
+    pub easies_in_row: i32,
+    /// Every rep hit and said to be hard, in a row, to the last.
+    pub hards_in_row: i32,
     /// The lift was done another way since the last of them: the track
     /// resumes, and starts no lower than the max gives.
     pub resumed: bool,
@@ -39,7 +43,7 @@ pub struct TrackView {
 
 impl TrackView {
     /// `sessions` (a lift's, oldest first) done the way `track` says.
-    pub fn of(program: &Program, sessions: &[SessionOutcome], track: &Track) -> Self {
+    pub fn of(sessions: &[SessionOutcome], track: &Track) -> Self {
         let kept: Vec<&SessionOutcome> = sessions.iter().filter(|s| !s.deload()).collect();
         let mine: Vec<&SessionOutcome> = kept
             .iter()
@@ -47,11 +51,20 @@ impl TrackView {
             .filter(|s| s.track.counts_for(track))
             .collect();
         let (hits_in_row, fails_in_row) = runs(&mine);
+        let said = |answer: LiftAnswer| {
+            mine.iter()
+                .rev()
+                .filter(|s| !s.excused() && !s.sets.is_empty())
+                .take_while(|s| s.all_hit() && s.answer == answer)
+                .count() as i32
+        };
         Self {
-            last: mine.last().and_then(|s| last_session(program, s)),
+            last: mine.last().and_then(|s| last_session(s)),
             sessions: mine.iter().filter(|s| !s.sets.is_empty()).count(),
             hits_in_row,
             fails_in_row,
+            easies_in_row: said(LiftAnswer::Easy),
+            hards_in_row: said(LiftAnswer::Hard),
             resumed: matches!((mine.last(), kept.last()), (Some(a), Some(b)) if a.workout_id != b.workout_id),
         }
     }
@@ -103,9 +116,14 @@ impl<'a> LiftScope<'a> {
             ("last.best_reps", last.map_or(0.0, |l| l.best_reps as f64)),
             ("last.amrap_reps", last.map_or(0.0, |l| l.amrap_reps as f64)),
             (
-                "last.rir",
-                last.and_then(|l| l.rir).map_or(-1.0, |r| r as f64),
+                "last.answer",
+                last.map_or(1.0, |l| match l.answer {
+                    LiftAnswer::Easy => 2.0,
+                    LiftAnswer::Hard => 0.0,
+                    _ => 1.0,
+                }),
             ),
+            ("last.steps", last.map_or(1.0, |l| l.steps as f64)),
             (
                 "last.hit",
                 flag(last.is_some_and(|l| l.outcome == PlanChangeCause::Hit)),
@@ -127,6 +145,8 @@ impl<'a> LiftScope<'a> {
             ("sessions", track.sessions as f64),
             ("hits_in_row", track.hits_in_row as f64),
             ("fails_in_row", track.fails_in_row as f64),
+            ("easies_in_row", track.easies_in_row as f64),
+            ("hards_in_row", track.hards_in_row as f64),
             ("days_off", days_off as f64),
             ("max", walk.max.unwrap_or(0.0) as f64),
             ("start", inputs.start.unwrap_or(0.0) as f64),
@@ -237,6 +257,11 @@ fn ramps(inputs: &LiftInputs) -> bool {
 pub fn plan_lift(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
     let mut d = plan_unscaled(inputs, sets);
     let s = inputs.settings;
+    d.hint = s.hint.clone();
+    d.answers = s
+        .answers
+        .filter(|_| answers_move(inputs))
+        .map(|a| a.to_proto());
     d.phase_id = s.phase.clone().unwrap_or_default();
     d.scale = s.scale;
     if s.scale < 1.0 && d.weight > 0.0 && !inputs.program.is_bodyweight(inputs.exercise) {
@@ -252,6 +277,49 @@ pub fn plan_lift(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
         d.weight = lighter;
     }
     d
+}
+
+/// Whether an answer to how the lift went can move its next session: its
+/// rule has a step to take, and reads one (a formula only if it says so),
+/// and it isn't a deload, which nothing is read from.
+fn answers_move(inputs: &LiftInputs) -> bool {
+    let (p, ex, s) = (inputs.program, inputs.exercise, inputs.settings);
+    let loads = |increment_lb: f32| increment_lb > 0.0 || p.step_lb(ex, inputs.unit) > 0.0;
+    let ranges = s.rep_high > s.rep_low;
+    s.scale >= 1.0
+        && match &s.progression {
+            Progression::EstimatedMax => ranges || !p.is_bodyweight(ex),
+            Progression::Linear { increment_lb, .. } => loads(*increment_lb),
+            Progression::Double { increment_lb, .. } => ranges || loads(*increment_lb),
+            Progression::Formula(f) => crate::program::formula::reads_answers(f),
+            Progression::Fixed { .. }
+            | Progression::Cycle { .. }
+            | Progression::PercentOfMax { .. } => false,
+        }
+}
+
+/// `steps` steps of a double progression from `weight` × `reps`: reps climb
+/// to the top of the range, then the weight goes up and they start again at
+/// the bottom. Fewer than none goes back the way it came.
+fn double_steps(
+    from: (f32, i32),
+    steps: i32,
+    (step, rep_step): (f32, i32),
+    (rep_low, rep_high): (i32, i32),
+) -> (f32, i32) {
+    (0..steps.abs()).fold(from, |(weight, reps), _| {
+        if steps > 0 {
+            if reps >= rep_high && step > 0.0 {
+                (weight + step, rep_low)
+            } else {
+                (weight, (reps + rep_step).min(rep_high))
+            }
+        } else if reps <= rep_low && step > 0.0 && weight > step {
+            (weight - step, rep_high)
+        } else {
+            (weight, (reps - rep_step).max(rep_low))
+        }
+    })
 }
 
 fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
@@ -413,7 +481,10 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
             match (&track.last, off) {
                 (Some(last), None) => {
                     d.weight = match last.outcome {
-                        PlanChangeCause::Hit => p.snap_lb(ex, last.weight + step, unit),
+                        PlanChangeCause::Hit => {
+                            let steps = last.steps as f32;
+                            p.snap_lb(ex, (last.weight + step * steps).max(0.0), unit)
+                        }
                         PlanChangeCause::Missed
                             if *deload_after_fails > 0
                                 && track.fails_in_row >= *deload_after_fails =>
@@ -463,13 +534,15 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
                 (Some(last), None) => {
                     let reps = last.reps.clamp(rep_low, rep_high);
                     (d.weight, d.reps) = match last.outcome {
-                        PlanChangeCause::Hit if reps >= rep_high && step > 0.0 => {
-                            (p.snap_lb(ex, last.weight + step, unit), rep_low)
+                        PlanChangeCause::Hit => {
+                            let (weight, reps) = double_steps(
+                                (last.weight, reps),
+                                last.steps,
+                                (step, (*rep_step).max(1)),
+                                (rep_low, rep_high),
+                            );
+                            (p.snap_lb(ex, weight, unit), reps)
                         }
-                        PlanChangeCause::Hit => (
-                            p.snap_lb(ex, last.weight, unit),
-                            (reps + (*rep_step).max(1)).min(rep_high),
-                        ),
                         _ => (p.snap_lb(ex, last.weight, unit), reps),
                     };
                     d.weight = resume_floor(d.weight, d.reps);
@@ -598,7 +671,20 @@ fn estimated_max(
     if track.last.is_none() {
         last = None;
     }
-    (d.weight, d.reps) = p.choose(ex, max, last, Shape::of(d), unit);
+    // No steps is the same again, even when the max covers more than was
+    // asked (a first session, a weight set by hand).
+    let again = track.last.as_ref().filter(|l| {
+        l.outcome == PlanChangeCause::Hit
+            && l.steps == 0
+            && l.sets == d.sets
+            && factor >= 1.0
+            && !track.resumed
+            && (d.rep_low..=d.rep_high).contains(&l.reps)
+    });
+    (d.weight, d.reps) = match again {
+        Some(l) => (p.snap_lb(ex, l.weight, unit), l.reps),
+        None => p.choose(ex, max, last, Shape::of(d), unit),
+    };
     if let Some(previous) = track.last.as_ref().or(walk.last.as_ref()) {
         let kept = p.choose(
             ex,
@@ -655,8 +741,6 @@ pub fn shape_lift(inputs: &LiftInputs, d: &mut ExerciseDecision) {
                 role: step.role.to_proto() as i32,
                 reps: step.reps.unwrap_or(0),
                 fraction,
-                amrap: step.amrap,
-                rir: step.rir,
                 rest_seconds: step.rest_seconds.unwrap_or(if step.role == Role::Drop {
                     0
                 } else {

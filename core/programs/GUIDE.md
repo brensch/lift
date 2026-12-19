@@ -379,7 +379,9 @@ How a lift is done is one small set of settings, the same at every level:
 ```json
 { "sets": 3, "reps": [6, 10], "rest_seconds": 180, "warmups": true,
   "progression": { "kind": "double", "increment_lb": 0 },
-  "scheme": "straight" }
+  "scheme": "straight",
+  "answers": { "easy": 2, "perfect": 1, "hard": 0 },
+  "hint": "Aim to leave 2 reps in the tank on each set." }
 ```
 
 - `sets`: working sets, 1 to 20.
@@ -391,6 +393,13 @@ How a lift is done is one small set of settings, the same at every level:
   out in place.
 - `scheme`: a name in `schemes` that lays out its sets; `"straight"` is
   identical sets.
+- `answers`: what their answer to "How was that?" does (see Answers), or
+  `"none"` to not ask.
+- `hint`: one line shown under the lift's name while they do it, at most
+  140 characters: how hard to push, what to think about. Say effort here
+  ("Aim to leave 2 reps in the tank on each set."): the app has no target
+  for reps left, and reads nothing from a hint. `""` is none, which hides
+  one set at a wider level.
 
 Every field is optional at every level but `defaults`, and each comes from
 the first level that sets it:
@@ -411,11 +420,45 @@ gets its own settings in that phase. `get_program` with `part`
 `exercises[<key>]` shows a lift's settings resolved, and where each came
 from.
 
+### Answers
+
+When a lift's last set is done and every rep was hit, the app can ask "How
+was that?": easy, perfect or hard. What each answer does is entirely the
+programme's, in steps of that lift's own progression:
+
+```json
+"answers": { "easy": 2, "perfect": 1, "hard": 0 }
+```
+
+- A step is what the lift's `progression` does after a session with every
+  rep hit: `increment_lb` for `linear`; one `rep_step`, or over the top a
+  weight step and back to the bottom, for `double`; one more rep of the
+  estimated max for `estimated_max`. 0 is the same again. Under 0 goes back
+  (an estimated max stays). From -5 to 10, whole numbers.
+- So on those numbers, curls by `double` 8 to 12 go up two reps on easy,
+  one on perfect and none on hard; a `linear` squat adds 10 lb, 5 lb or
+  nothing.
+- No answer counts as `perfect`.
+- With a rep missed nothing is asked: the progression's own rule for a miss
+  applies. Nor is it asked in a deload, or of a lift no answer would move
+  (`fixed`, `cycle`, `percent_of_max`, a bodyweight lift with nothing to
+  climb, or a `formula` that reads no answer).
+- `"none"` stops it asking: for the whole programme in `defaults`, or for
+  one lift, workout or phase where that is set.
+- Anything cleverer is a `formula`, which can read `last.answer`,
+  `last.steps`, `easies_in_row` and `hards_in_row`. Hard holding the weight
+  only once:
+  `"weight": "last.weight + if(last.hit and hards_in_row != 1, step, 0)"`.
+
+As soon as they answer, the app shows what the lift will be next time, and
+they can change the answer until the workout ends.
+
 ### `defaults`
 
-The settings every lift starts from, each field given. The built-in
-programme's: 3 sets of 8 to 12, 120 seconds' rest, no warmups, by the
-estimated max, straight sets.
+The settings every lift starts from, each field given except `hint`
+(`answers` left out is `"none"`). The built-in programme's: 3 sets of 8 to
+12, 120 seconds' rest, no warmups, by the estimated max, straight sets,
+easy two steps, perfect one, hard none.
 
 ### `phases`
 
@@ -616,7 +659,8 @@ load).
 | `last.sets` | The working sets that session was planned for |
 | `last.best_reps` | The most reps done in one working set at that weight |
 | `last.amrap_reps` | The reps on its as-many-as-you-can set, 0 if it had none (see `schemes`) |
-| `last.rir` | The reps left its effort answers said, on average; -1 without any, as in every workout since the app stopped asking (26.51.8) |
+| `last.answer` | How they said it went: 2 easy, 1 perfect (or no answer), 0 hard (see Answers) |
+| `last.steps` | The steps `answers` gives that answer; 1 when it doesn't ask |
 | `last.hit` | 1 when every working rep was hit |
 | `last.missed` | 1 when a rep was missed (not stopped early or rushed) |
 | `last.stopped_early` | 1 when working sets were left undone, or a miss was rushed |
@@ -624,6 +668,8 @@ load).
 | `sessions` | Its finished sessions with working sets, done this way |
 | `hits_in_row` | Sessions in a row, to the last, with every rep hit |
 | `fails_in_row` | Sessions in a row, to the last, with a miss at the last weight |
+| `easies_in_row` | Sessions in a row, to the last, with every rep hit that they said were easy |
+| `hards_in_row` | Sessions in a row, to the last, with every rep hit that they said were hard |
 | `days_off` | Whole days since the lift was last done |
 | `max` | The walked estimated max (lb; reps for bodyweight); 0 when unknown |
 | `start` | The lift's starting weight (lb), or 0 |
@@ -652,11 +698,14 @@ settings name its scheme.
 
 A scheme is a list of `steps`, each some sets of one role, in order:
 
-- `role`: `working`, `top` or `backoff` (the **main** sets: they count as
-  the lift's sets and say whether the session was hit), or `drop` or `mini`
+- `role`: `working`, `top`, `backoff` or `amrap` (the **main** sets: they
+  count as the lift's sets and say whether the session was hit), or `drop` or `mini`
   (taken to failure by design: they don't judge the session or move the
   max, and count `volume.partial_credit` of a set toward a muscle's week).
-  The first step is a main one.
+  The first step is a main one. An `amrap` set is for as many reps as they
+  can do: the app says so instead of giving a number to stop at. Its reps
+  are the fewest that count as hit, and what was done feeds the rule
+  (`last.amrap_reps`, and the estimated max).
 - `count`: a number of sets (0 to 20), or `"rest"`: N less the numbered
   main sets, so the settings still set the volume. At most
   one step takes the rest, and only a main one.
@@ -665,12 +714,6 @@ A scheme is a list of `steps`, each some sets of one role, in order:
 - `fraction` (optional, default 1): of W. For a `drop`, of the set before
   it, so two drops of 0.8 are 80% then 64%. Every weight is snapped to
   what loads.
-- `amrap` (optional): as many as you can. R is the minimum; the set is hit
-  at R or more, and what was done feeds the rule (`last.amrap_reps`, and
-  the estimated max).
-- `rir` (optional): an effort target, 0 to 5 reps left in the tank, shown
-  with each of its sets (`@2`) for the person to aim at. The app doesn't
-  ask how many were left: what moves the lift is the reps done.
 - `rest_seconds` (optional): after each of its sets; for a `mini`, the
   short pause before each one. Without it, the lift's rest. A set before
   a drop rests none, and a lift's last drop or mini rests the lift's rest.

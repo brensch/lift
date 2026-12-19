@@ -310,6 +310,80 @@ void main() {
     expect(p.askingSetId, isEmpty);
   });
 
+  Future<ProposedSet> doAll(String exercise, {int short = 0}) async {
+    final sets = h.working(exercise);
+    for (final s in sets) {
+      final reps = s == sets.last ? s.targetReps - short : s.targetReps;
+      await h.provider.completeSet(s.id, reps, s.targetWeight);
+    }
+    return sets.last;
+  }
+
+  test("a lift's last set asks how it went, and says what that makes next "
+      'time', () async {
+    await h.start([raise, 'squat']);
+    final p = h.provider;
+    final last = await doAll(raise);
+    expect(p.questionSetId, last.id);
+    expect(p.asksLift, isTrue);
+    expect(p.nextTimeFor(raise)!.asks, isTrue);
+    final usual = p.nextTimeFor(raise)!;
+
+    await p.answerQuick(last.id, QuickAnswer.QUICK_ANSWER_HARD);
+    expect(p.questionSetId, isEmpty);
+    expect(p.told!.answer, LiftAnswer.LIFT_ANSWER_HARD);
+    expect(p.told!.exercise, raise);
+    final held = p.nextTimeFor(raise)!;
+    expect((held.weight, held.reps), isNot((usual.weight, usual.reps)));
+
+    // Said wrong: said again from its line.
+    await p.answerLift(raise, LiftAnswer.LIFT_ANSWER_PERFECT);
+    final again = p.nextTimeFor(raise)!;
+    expect(again.answer, LiftAnswer.LIFT_ANSWER_PERFECT);
+    expect((again.weight, again.reps), (usual.weight, usual.reps));
+
+    // The next set takes the banner back.
+    await p.startSet(p.doneTargetSet!.id);
+    expect(p.told, isNull);
+  });
+
+  test('a missed rep answers for the lift: nothing is asked', () async {
+    await h.start([raise]);
+    final last = await doAll(raise);
+    final p = h.provider;
+    await p.answerQuick(last.id, QuickAnswer.QUICK_ANSWER_ONE_LESS);
+    expect(p.questionSetId, isEmpty);
+    expect(p.nextTimeFor(raise)!.asks, isFalse);
+  });
+
+  test('left alone, the question goes when the rest does, unless it is the '
+      'last lift', () async {
+    await h.start([raise, 'squat']);
+    final p = h.provider;
+    final ago = DateTime.now()
+        .subtract(const Duration(hours: 1))
+        .millisecondsSinceEpoch;
+    for (final s in h.working(raise)) {
+      await p.completeSet(
+        s.id,
+        s.targetReps,
+        s.targetWeight,
+        completedAtMs: ago,
+      );
+    }
+    expect(p.questionSetId, isEmpty);
+    expect(p.nextTimeFor(raise)!.asks, isTrue, reason: 'its line still does');
+    for (final s in h.working('squat')) {
+      await p.completeSet(
+        s.id,
+        s.targetReps,
+        s.targetWeight,
+        completedAtMs: ago,
+      );
+    }
+    expect(p.asksLift, isTrue, reason: 'nothing next to make way for');
+  });
+
   test('a session is recorded once while the first is in flight', () async {
     await h.start([raise]);
     final before = await h.core.pendingCount();

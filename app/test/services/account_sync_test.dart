@@ -575,6 +575,22 @@ void main() {
     await sync.signOut();
   });
 
+  test('away and back again before the first answer is judged, the link is '
+      'asked again', () async {
+    final service = _Scripted();
+    final sync = await connected(service);
+
+    awayAndBack(sync);
+    await _until(() => service.heartbeats == 1);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    // Answered that time; gone by the next, moments later.
+    service.answerHeartbeats = false;
+    awayAndBack(sync);
+    await _until(() => service.streams.length == 2);
+
+    await sync.signOut();
+  });
+
   test(
     'a stream that ended while the app was away is dialled again at once',
     () async {

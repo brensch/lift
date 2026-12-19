@@ -19,6 +19,7 @@ pub(super) fn mutation_workout(m: &workout_mutation::Mutation) -> &str {
         M::SetSession(r) => &r.workout_id,
         M::AnswerRung(r) => &r.workout_id,
         M::AnswerEffort(r) => &r.workout_id,
+        M::AnswerLift(r) => &r.workout_id,
         M::WriteNote(r) => &r.workout_id,
         M::PlanSets(r) => &r.workout_id,
         M::GroupExercises(r) => &r.workout_id,
@@ -145,6 +146,8 @@ pub(super) fn moment_passed(
             Some(_) => None,
             None => Some("That set isn't done any more".into()),
         },
+        M::AnswerLift(r) => (!lift_asks(record, &r.exercise))
+            .then(|| format!("{} isn't asking how it went", lift(&r.exercise))),
         M::AddExercises(r) => r
             .exercises
             .iter()

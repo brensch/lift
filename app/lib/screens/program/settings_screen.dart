@@ -322,6 +322,15 @@ class _SettingsScreenState extends State<SettingsScreen>
         (v) => _schemeLabel(v as String? ?? 'straight'),
         () => _schemes(doc, here()['scheme'] as String? ?? 'straight'),
       ),
+      _field(
+        doc,
+        below,
+        'answers',
+        r.answersHeading,
+        answersText,
+        () => _answers(here()['answers']),
+      ),
+      _hintLine(doc, below),
     ];
   }
 
@@ -333,6 +342,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     'warmups': copy.rules.lineWarmups,
     'progression': copy.rules.lineProgression,
     'scheme': copy.rules.lineScheme,
+    'answers': copy.rules.lineAnswers,
   };
 
   /// One setting on a line: what, and its value (grey when borrowed, with
@@ -422,6 +432,74 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   void _set(String field, Object value) =>
       setState(() => _doc!.settingsFor(_level)[field] = value);
+
+  /// Whether it asks how a lift went once every rep was hit, and how many
+  /// steps of its progression each answer is worth next time.
+  List<Widget> _answers(Object? value) {
+    final r = copy.rules;
+    final w = copy.workout;
+    final steps = value is Json ? value : null;
+    return [
+      SwitchRow(
+        label: r.answersAsk,
+        value: steps != null,
+        onChanged: (v) => _set(
+          'answers',
+          v ? <String, dynamic>{'easy': 2, 'perfect': 1, 'hard': 0} : 'none',
+        ),
+      ),
+      if (steps != null) ...[
+        FlatSection(child: Text(r.answersNote)),
+        for (final (key, label) in [
+          ('easy', '${w.quickEasy}  ${w.quickEasySpoken}'),
+          ('perfect', '${w.quickPerfect}  ${w.quickPerfectSpoken}'),
+          ('hard', '${w.quickHard}  ${w.quickHardSpoken}'),
+        ])
+          NumberRow(
+            label: label,
+            value: steps[key] as num,
+            min: -5,
+            max: 10,
+            onChanged: (v) => setState(() => steps[key] = v.toInt()),
+          ),
+      ],
+    ];
+  }
+
+  /// The one line shown under the lift's name while it's done.
+  Widget _hintLine(ProgramDoc doc, List<SettingsLevel> below) {
+    final r = copy.rules;
+    final here = doc.settingsAt(_level)?['hint'] as String?;
+    final (value, from) = doc.from('hint', below);
+    final inherited = value as String? ?? '';
+    final shown = here ?? inherited;
+    final borrowed = here == null && !_level.isDefaults;
+    return ProgramLine(
+      label: r.lineHint,
+      value: shown.isEmpty ? r.none : shown,
+      quiet: borrowed || shown.isEmpty,
+      detail: borrowed && inherited.isNotEmpty ? levelName(doc, from) : null,
+      onTap: () async {
+        final typed = await askText(
+          context,
+          title: r.hintTitle,
+          initial: shown,
+          hint: r.hintExample,
+        );
+        if (!mounted) return;
+        final hint = typed.trim();
+        if (hint == shown) return;
+        setState(() {
+          // Nothing, or what the level under says: its own goes.
+          if (hint == inherited && !_level.isDefaults) {
+            doc.unset(_level, 'hint');
+          } else {
+            doc.settingsFor(_level)['hint'] = hint;
+          }
+        });
+      },
+    );
+  }
 
   static String _clock(int seconds) =>
       '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
