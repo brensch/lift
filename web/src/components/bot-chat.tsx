@@ -47,7 +47,7 @@ function Line({ message }: { message: BotMessage }) {
     );
   }
   return (
-    <p className="m-0 max-w-[92%] break-words text-[0.95rem] leading-relaxed text-text animate-reveal-up motion-reduce:animate-none">
+    <p className="m-0 max-w-[92%] break-words whitespace-pre-line text-[0.95rem] leading-relaxed text-text animate-reveal-up motion-reduce:animate-none">
       {message.text}
     </p>
   );

@@ -97,11 +97,6 @@ const content = {
   promotionalText: listing.promotional_text,
   // Typed pieces, straight from the YAML. The stores get them composed into
   // one description (scripts/check_store_text.py); the site gets them as is.
-  about: String(listing.about ?? "")
-    .trim()
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean),
   testimonialsHeading: listing.testimonials_heading ?? "",
   testimonials: (listing.testimonials ?? []).map((t) => ({
     quote: String(t.quote),

@@ -65,6 +65,33 @@
   }
 }
 
+/* The home page's wordmark: each letter's own --jumble-* (wobbly-text.tsx). */
+@keyframes wobbly-jumble {
+  0%,
+  100% {
+    transform: translate(var(--jumble-x), var(--jumble-y)) rotate(var(--jumble-turn));
+  }
+  35% {
+    transform: translate(calc(var(--jumble-x) * -1), calc(var(--jumble-y) * -0.8))
+      rotate(calc(var(--jumble-turn) * -0.7));
+  }
+  70% {
+    transform: translate(calc(var(--jumble-x) * 0.5), calc(var(--jumble-y) * -0.3))
+      rotate(calc(var(--jumble-turn) * 0.4));
+  }
+}
+
+.wobbly-jumble {
+  transform: translate(var(--jumble-x), var(--jumble-y)) rotate(var(--jumble-turn));
+  animation: wobbly-jumble 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wobbly-jumble {
+    animation: none;
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;

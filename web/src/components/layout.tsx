@@ -73,33 +73,37 @@ export function Layout() {
           </button>
         </div>
 
-        {/* Mobile menu */}
-        {menuOpen && (
-          <nav className="md:hidden border-t border-border/50 px-5 py-4 flex flex-col gap-2 bg-background">
-            {navItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setMenuOpen(false)}
-                className={cn(
-                  "px-3 py-2 rounded-lg text-sm font-medium no-underline transition-colors",
-                  location.pathname === item.to
-                    ? "text-text bg-surface"
-                    : "text-muted hover:text-text",
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
+        {/* Mobile menu: over the page, not pushing it down, and always there
+            (hidden) so it fades both in and out. */}
+        <nav
+          className={cn(
+            "md:hidden absolute inset-x-0 top-full border-y border-border/50 px-5 py-4 flex flex-col gap-2 bg-background transition-[opacity,translate,visibility] duration-250 ease-out motion-reduce:transition-none",
+            menuOpen ? "visible opacity-100 translate-y-0" : "invisible opacity-0 -translate-y-2",
+          )}
+        >
+          {navItems.map((item) => (
             <Link
-              to={authLink.to}
+              key={item.to}
+              to={item.to}
               onClick={() => setMenuOpen(false)}
-              className="px-4 py-2 rounded-md text-sm font-semibold bg-primary text-on-primary no-underline text-center"
+              className={cn(
+                "px-3 py-2 rounded-lg text-sm font-medium no-underline transition-colors",
+                location.pathname === item.to
+                  ? "text-text bg-surface"
+                  : "text-muted hover:text-text",
+              )}
             >
-              {authLink.label}
+              {item.label}
             </Link>
-          </nav>
-        )}
+          ))}
+          <Link
+            to={authLink.to}
+            onClick={() => setMenuOpen(false)}
+            className="px-4 py-2 rounded-md text-sm font-semibold bg-primary text-on-primary no-underline text-center"
+          >
+            {authLink.label}
+          </Link>
+        </nav>
       </header>
 
       <main className="flex-1">

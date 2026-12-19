@@ -97,11 +97,10 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 
 export function HomePage() {
   const { testimonials, otherFeatures, screenshots, botDemo } = CONTENT;
-  // The store description's opening, whole: the about section says it.
-  const about = CONTENT.about;
 
   return (
     <div className="flex flex-col overflow-hidden">
+      {/* Every other section is tinted, from the screenshots down. */}
       {/* Hero */}
       <section className="relative flex flex-col items-center justify-center text-center px-5 min-h-[calc(100vh-4rem)]">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -111,7 +110,7 @@ export function HomePage() {
         <div className="relative z-10 flex flex-col items-center">
           <div className="opacity-0" style={{ animation: "fade-in 0.8s ease-out 0.1s forwards" }}>
             <h1 className="font-wordmark text-[clamp(3.5rem,11vw,8rem)] font-bold tracking-[-0.02em] leading-[0.85] m-0">
-              <WobblyText text="SCHLIFT" seed={42} />
+              <WobblyText text="SCHLIFT" seed={42} jumble />
             </h1>
           </div>
 
@@ -137,7 +136,7 @@ export function HomePage() {
           </div>
 
           <p
-            className="mt-4 text-xs tracking-wide uppercase text-muted/50 opacity-0"
+            className="mt-5 text-lg md:text-xl font-bold tracking-wide uppercase text-muted opacity-0"
             style={{ animation: "fade-in 0.8s ease-out 0.8s forwards" }}
           >
             {site("under_buttons")}
@@ -154,12 +153,12 @@ export function HomePage() {
 
       {/* Screenshots — the store slides, same captions */}
       {screenshots.length > 0 && (
-        <section className="mt-16 border-y border-border/50 bg-surface/30 pt-20">
+        <section className="mt-16 border-y border-border/50 bg-surface/30 pt-8">
           <Reveal delay={100}>
             <ScrollStrip
-              // Room below for the pictures' shadows, which the scroller
-              // would otherwise clip; the section's rule is where they end.
-              className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-20"
+              // Room above for the pictures' shadows, which the scroller
+              // would otherwise clip in a hard line; the titles are below.
+              className="flex gap-6 overflow-x-auto snap-x snap-mandatory pt-12 pb-10"
               style={{
                 scrollbarWidth: "none",
                 // Line the first slide up with the heading's left edge (the
@@ -173,19 +172,6 @@ export function HomePage() {
                   key={s.title}
                   className="snap-start shrink-0 w-[260px] sm:w-[300px] m-0 flex flex-col"
                 >
-                  {/* Room for a title on two lines and a subtitle under it, the
-                      same under every slide, so a longer caption doesn't push
-                      its picture lower than the rest. */}
-                  <figcaption className="mb-5 min-h-[6rem] md:min-h-[6.5rem]">
-                    <h3 className="font-display font-bold text-2xl md:text-3xl tracking-tight m-0">
-                      {s.title}
-                    </h3>
-                    {s.subtitle && (
-                      <p className="text-base text-muted leading-relaxed mt-1.5 mb-0">
-                        {s.subtitle}
-                      </p>
-                    )}
-                  </figcaption>
                   {s.device === "watch" ? (
                     // The watches one over the other, no frames: the round
                     // Wear OS capture, then the Apple Watch's rounded square.
@@ -230,6 +216,18 @@ export function HomePage() {
                       </div>
                     </div>
                   )}
+                  {/* Under the picture. Room for a title on two lines and a subtitle,
+                      the same under every slide, so the titles line up. */}
+                  <figcaption className="mt-6 min-h-[6rem] md:min-h-[6.5rem]">
+                    <h3 className="font-display font-bold text-2xl md:text-3xl tracking-tight m-0">
+                      {s.title}
+                    </h3>
+                    {s.subtitle && (
+                      <p className="text-base text-muted leading-relaxed mt-1.5 mb-0">
+                        {s.subtitle}
+                      </p>
+                    )}
+                  </figcaption>
                 </figure>
               ))}
             </ScrollStrip>
@@ -237,43 +235,15 @@ export function HomePage() {
         </section>
       )}
 
-      {/* About — the opening of the store description */}
-      <section className="max-w-3xl mx-auto px-5 py-24 w-full">
-        <Reveal>
-          <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight m-0 mb-8">
-            {site("about_heading")}
-          </h2>
-          {about.map((p, i) => {
-            // A paragraph of "- " lines is a list, as the stores show it.
-            const lines = p.split("\n").map((l) => l.trim());
-            if (lines.every((l) => l.startsWith("- "))) {
-              return (
-                <ul key={i} className="mt-6 mb-0 pl-5 text-lg leading-relaxed list-disc">
-                  {lines.map((l) => (
-                    <li key={l} className="mt-2">
-                      {l.slice(2)}
-                    </li>
-                  ))}
-                </ul>
-              );
-            }
-            return (
-              <p key={i} className={cn("text-lg leading-relaxed m-0", i > 0 && "mt-6")}>
-                {p}
-              </p>
-            );
-          })}
-        </Reveal>
-      </section>
-
       {/* The bot: connect it, and it writes the programme */}
-      <div className="border-t border-border/50" />
       <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_1.15fr] gap-12 items-center">
         <Reveal>
           <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight m-0">
             {site("bot_heading")}
           </h2>
-          <p className="mt-5 mb-8 text-lg text-muted leading-relaxed">{site("bot_text")}</p>
+          <p className="mt-5 mb-8 text-lg text-muted leading-relaxed whitespace-pre-line">
+            {site("bot_text").trim()}
+          </p>
           <ConnectBot />
         </Reveal>
         <Reveal delay={120}>
@@ -281,9 +251,25 @@ export function HomePage() {
         </Reveal>
       </section>
 
+      {/* Why it exists, and why it's free */}
+      <section className="border-t border-border/50 bg-surface/30 py-24 px-5">
+        <div className="max-w-3xl mx-auto flex flex-col gap-16">
+          {["about", "free"].map((part) => (
+            <Reveal key={part}>
+              <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight m-0 mb-8">
+                {site(`${part}_heading`)}
+              </h2>
+              <p className="text-lg leading-relaxed whitespace-pre-line m-0">
+                {site(`${part}_text`).trim()}
+              </p>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
       {/* Testimonials */}
       {testimonials.length > 0 && (
-        <section className="border-t border-border/50 bg-surface/30 py-24 px-5">
+        <section className="border-t border-border/50 py-24 px-5">
           <div className="max-w-5xl mx-auto">
             <Reveal>
               <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight m-0 mb-10">
@@ -308,10 +294,10 @@ export function HomePage() {
 
       {/* Other features — its own section */}
       {otherFeatures.items.length > 0 && (
-        <section className="border-t border-border/50 py-24 px-5">
+        <section className="border-t border-border/50 bg-surface/30 py-24 px-5">
           <div className="max-w-5xl mx-auto">
             <Reveal>
-              <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight m-0 mb-10 max-w-2xl">
+              <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight m-0 mb-10">
                 {otherFeatures.heading}
               </h2>
             </Reveal>
