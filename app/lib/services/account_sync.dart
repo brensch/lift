@@ -754,6 +754,10 @@ class AccountSync extends ChangeNotifier
       _dial();
       return;
     }
+    // Asked afresh: an answer from before it went away this time says
+    // nothing of a connection dropped since.
+    _probing?.cancel();
+    _probing = null;
     _probe();
   }
 
