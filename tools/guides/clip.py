@@ -11,6 +11,7 @@ back. `shots.md` says how the clips are made.
 """
 
 import argparse
+import itertools
 import pathlib
 import subprocess
 import tempfile
@@ -60,7 +61,7 @@ def change(a: np.ndarray, b: np.ndarray) -> float:
 
 def moving(frames: list[np.ndarray]) -> list[np.ndarray]:
     """The frames without the stillness at either end."""
-    steps = [change(a, b) for a, b in zip(frames, frames[1:])]
+    steps = [change(a, b) for a, b in itertools.pairwise(frames)]
     busy = [i for i, s in enumerate(steps) if s > STILL]
     return frames[busy[0] : busy[-1] + 2]
 
