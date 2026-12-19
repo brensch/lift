@@ -492,8 +492,8 @@ A rung done with every rep (not the sixth) asks how it went:
 `GetWorkoutResponse.rung_question_set_id` names it while the question is
 open (it is the latest done set, unanswered, nothing pending for its lift
 but the rung it appended, nothing being lifted). The phone asks in the
-banner, in place of weight × reps (`QuickQuestion`: Easy, Hard, and the
-set's own circle), and the watch shows the same as buttons (`WearQuestion`,
+banner, in place of weight × reps (`QuickQuestion`: Easy, Perfect, Hard,
+and the set's own circle), and the watch shows the same as buttons (`WearQuestion`,
 answered with `AnswerQuestionIntent`); there is no dialog. The phone turns the word into
 the core's answer (`WorkoutProvider.answerQuick`):
 
@@ -501,6 +501,10 @@ the core's answer (`WorkoutProvider.answerQuick`):
   8): the pending rung is re-planned, the heaviest loadable weight `w` with
   `w × (1 + 6/30) ≤ shown_max(weight, 5, reserve)` (a rep in reserve on
   five), never under the usual rung, `CALIBRATION_STEP`;
+- Perfect → `AnswerRung` just right: the ramp ends there with the working
+  sets at the weight just lifted (its max is the one they take,
+  `Estimate::max_needed`; more reps than the rung's make it lighter),
+  `CALIBRATION_SETTLED`;
 - Hard → `AnswerRung` 0–1 (a reserve of 0.5): the ramp ends there, the
   working sets from `shown_max(weight, 5, 0.5)`, as a miss's,
   `CALIBRATION_SETTLED`;
@@ -512,8 +516,10 @@ the core's answer (`WorkoutProvider.answerQuick`):
   then (`ramp::pass_over_question`), so the lift can still be finished.
 
 The same question follows a lift's last set with an effort target
-(`effort_question_set_id`, done in full): Easy and Hard record
-`EffortAnswered` 5+ and 0–1, the circle a rep off per tap. The core still reads
+(`effort_question_set_id`, done in full): Easy, Perfect and
+Hard record `EffortAnswered` 5+, just right and 0–1, the circle a rep off per
+tap. Just right counts exactly as no answer does: the max moves the usual
+amount, and `last.rir` doesn't see it. The core still reads
 2–4 and `AnswerRung.jump_lb` (a specific jump) from accounts that recorded
 them; the app no longer sends them.
 

@@ -547,6 +547,7 @@ fn reps_left(reps_left: i32) -> &'static str {
         1 => "0–1 reps left",
         2 => "2–4 reps left",
         3 => "5+ reps left",
+        4 => "just right",
         _ => "not answered",
     }
 }

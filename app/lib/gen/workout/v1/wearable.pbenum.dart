@@ -86,7 +86,8 @@ class QuickAnswer extends $pb.ProtobufEnum {
   static const QuickAnswer QUICK_ANSWER_EASY =
       QuickAnswer._(1, _omitEnumNames ? '' : 'QUICK_ANSWER_EASY');
 
-  /// Nearly all out: a ramp is done; an effort target was about right.
+  /// Nearly all out: a ramp is done, a little lighter; an effort target
+  /// was only just made.
   static const QuickAnswer QUICK_ANSWER_HARD =
       QuickAnswer._(2, _omitEnumNames ? '' : 'QUICK_ANSWER_HARD');
 
@@ -95,15 +96,21 @@ class QuickAnswer extends $pb.ProtobufEnum {
   static const QuickAnswer QUICK_ANSWER_ONE_LESS =
       QuickAnswer._(3, _omitEnumNames ? '' : 'QUICK_ANSWER_ONE_LESS');
 
+  /// The right weight: a ramp is done at it; an effort target was met, as
+  /// it counts when nothing is said.
+  static const QuickAnswer QUICK_ANSWER_PERFECT =
+      QuickAnswer._(4, _omitEnumNames ? '' : 'QUICK_ANSWER_PERFECT');
+
   static const $core.List<QuickAnswer> values = <QuickAnswer>[
     QUICK_ANSWER_UNSPECIFIED,
     QUICK_ANSWER_EASY,
     QUICK_ANSWER_HARD,
     QUICK_ANSWER_ONE_LESS,
+    QUICK_ANSWER_PERFECT,
   ];
 
   static final $core.List<QuickAnswer?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 3);
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
   static QuickAnswer? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

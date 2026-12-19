@@ -625,6 +625,7 @@ workout:
   after_miss_both: "Extra rest after a miss, then {weight}"
   quick_question: How was that?
   quick_easy: Easy
+  quick_perfect: Perfect
   quick_hard: Hard
   # The watch's way back to its face without answering.
   quick_skip: Skip

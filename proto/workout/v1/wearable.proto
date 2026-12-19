@@ -186,11 +186,15 @@ enum QuickAnswer {
   QUICK_ANSWER_UNSPECIFIED = 0;
   // Plenty left: a ramp jumps further; an effort target had room.
   QUICK_ANSWER_EASY = 1;
-  // Nearly all out: a ramp is done; an effort target was about right.
+  // Nearly all out: a ramp is done, a little lighter; an effort target
+  // was only just made.
   QUICK_ANSWER_HARD = 2;
   // A rep off the set, a tap on its circle: its label is the reps logged,
   // and it stays to be tapped again.
   QUICK_ANSWER_ONE_LESS = 3;
+  // The right weight: a ramp is done at it; an effort target was met, as
+  // it counts when nothing is said.
+  QUICK_ANSWER_PERFECT = 4;
 }
 
 message WearCompletionSummary {

@@ -1,1 +1,2 @@
 - Romanian Deadlift, Pull-Up and Lat Pulldown have the new animated guides, with a man's and a woman's version.
+- When a set asks how it went you can now say Perfect: the weight was right, so a first-time lift's sets go at that weight, and you still move up next time.

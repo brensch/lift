@@ -4631,7 +4631,8 @@ class SkipWarmupsRequest extends $pb.GeneratedMessage {
 
 /// The answer to "how many more could you have done?" on a calibration rung
 /// done in full. 0–1 ends the ramp there: the working sets are laid out from
-/// the max the rung shows with that reserve. 2–4 and 5+ re-plan the next
+/// the max the rung shows with that reserve. Just right ends it there too,
+/// with the working sets at the rung's weight. 2–4 and 5+ re-plan the next
 /// rung: the weight the max they imply leaves about one rep in reserve on a
 /// 5-rep set, never less than the usual +10% rung. Or a specific jump
 /// (jump_lb): the next rung is the rung's weight plus it, snapped to what

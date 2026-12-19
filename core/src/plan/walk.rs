@@ -180,11 +180,12 @@ impl Walker<'_> {
     /// reducer's `would_append`): the first rung missed with at least
     /// `too_heavy_reps` reps (a set to failure, no reserve), or else the
     /// last rung that was not too heavy, counting the reserve its answer
-    /// gave (the usual reserve when unanswered). A too-heavy rung only
+    /// gave (the usual reserve when unanswered; just right, the reserve the
+    /// lift's `sets` working sets at that weight take). A too-heavy rung only
     /// stepped the ramp down and gives nothing — except when it is the last
     /// rung and the ramp could go no further or left nothing else: then it
     /// is read as best it can be, a set to failure with at least one rep.
-    fn ramp_max<'s>(&self, rungs: &'s [SetDone]) -> Option<(f32, &'s str)> {
+    fn ramp_max<'s>(&self, rungs: &'s [SetDone], sets: i32) -> Option<(f32, &'s str)> {
         let c = &self.program.calibration;
         let e = self.estimate();
         let too_heavy = |r: &SetDone| !r.hit && r.reps < c.too_heavy_reps;
@@ -196,8 +197,12 @@ impl Walker<'_> {
             (None, Some(fair)) if rungs.len() < c.max_rungs || !too_heavy(last) => (
                 fair,
                 fair.reps,
-                c.answered_reserve(fair.reps_left)
-                    .unwrap_or(e.reserve_when_hit),
+                if fair.reps_left == RepsLeft::JustRight as i32 {
+                    e.reserve(sets)
+                } else {
+                    c.answered_reserve(fair.reps_left)
+                        .unwrap_or(e.reserve_when_hit)
+                },
             ),
             _ => (last, last.reps.max(1), 0.0),
         };
@@ -217,7 +222,7 @@ impl Walker<'_> {
 
     fn step(&self, walk: &mut Walk, session: &SessionOutcome) {
         let ramp = if walk.max.is_none() {
-            self.ramp_max(&session.rungs)
+            self.ramp_max(&session.rungs, session.planned_sets)
         } else {
             None
         };

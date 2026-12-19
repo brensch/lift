@@ -444,13 +444,14 @@ private fun WeightRow(
                 .padding(end = inset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Asking how the set went: its Easy and Hard where the weight is.
-        val easyHard =
+        // Asking how the set went: Easy, Perfect and Hard where the weight is.
+        val words =
             face.answers.filter {
                 it.answer == Wearable.QuickAnswer.QUICK_ANSWER_EASY ||
+                    it.answer == Wearable.QuickAnswer.QUICK_ANSWER_PERFECT ||
                     it.answer == Wearable.QuickAnswer.QUICK_ANSWER_HARD
             }
-        if (easyHard.isNotEmpty()) {
+        if (words.isNotEmpty()) {
             Row(
                 modifier =
                     Modifier
@@ -460,7 +461,7 @@ private fun WeightRow(
                 horizontalArrangement = Arrangement.spacedBy(d * 0.025f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                for (answer in easyHard) {
+                for (answer in words) {
                     Box(
                         modifier =
                             Modifier

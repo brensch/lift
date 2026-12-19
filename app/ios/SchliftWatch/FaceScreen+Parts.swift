@@ -143,7 +143,7 @@ func watchHalfBar(plates: [Workout_V1_WearPlate], height: CGFloat, lead: CGFloat
 }
 
 /// The banner's question after a set that asks how it went: the phone's words, easy /
-/// hard / fail as buttons, and a quiet skip that puts it away.
+/// perfect / hard and the reps as buttons, and a quiet skip that puts it away.
 struct QuestionScreen: View {
     let question: Workout_V1_WearQuestion
     /// The asked set as it was done: its reps button takes its colour, short

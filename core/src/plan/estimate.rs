@@ -36,7 +36,7 @@ impl Estimate {
     }
 
     /// The reps in reserve the last of `sets` sets keeps.
-    fn reserve(&self, sets: i32) -> f32 {
+    pub fn reserve(&self, sets: i32) -> f32 {
         self.reserve_when_hit + self.fatigue_per_set * (sets.max(1) - 1) as f32
     }
 
@@ -61,14 +61,15 @@ impl Estimate {
 
 impl Calibration {
     /// The reps in reserve a ramp rung's answer to "how many more could you
-    /// have done?" counts (`RepsLeft`). None when unanswered or answered
-    /// with a specific jump: a full rung then counts the usual reserve.
+    /// have done?" counts (`RepsLeft`). None when unanswered, answered
+    /// with a specific jump, or just right: a set then counts the usual
+    /// reserve.
     pub fn answered_reserve(&self, reps_left: i32) -> Option<f32> {
         match RepsLeft::try_from(reps_left).ok()? {
             RepsLeft::ZeroToOne => Some(self.reserve_zero_to_one),
             RepsLeft::TwoToFour => Some(self.reserve_two_to_four),
             RepsLeft::FivePlus => Some(self.reserve_five_plus),
-            RepsLeft::Unspecified => None,
+            RepsLeft::JustRight | RepsLeft::Unspecified => None,
         }
     }
 }

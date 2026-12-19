@@ -1219,8 +1219,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// The answer to the question the banner and the watch ask after a set:
-  /// Easy (plenty left: a ramp jumps further), Hard (nearly all out: a ramp
-  /// is done) or one less (the set's circle: a rep off per tap, a miss, and
+  /// Easy (plenty left: a ramp jumps further), Perfect (the right weight: a
+  /// ramp is done at it), Hard (nearly all out: a ramp is done, a little
+  /// lighter) or one less (the set's circle: a rep off per tap, a miss, and
   /// the core goes on from that). Anything but the set asked about is
   /// ignored.
   Future<void> answerQuick(String setId, QuickAnswer answer) async {
@@ -1252,9 +1253,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (setId != questionSetId) return;
     _endAsking();
-    final repsLeft = answer == QuickAnswer.QUICK_ANSWER_EASY
-        ? RepsLeft.REPS_LEFT_FIVE_PLUS
-        : RepsLeft.REPS_LEFT_ZERO_TO_ONE;
+    final repsLeft = switch (answer) {
+      QuickAnswer.QUICK_ANSWER_EASY => RepsLeft.REPS_LEFT_FIVE_PLUS,
+      QuickAnswer.QUICK_ANSWER_PERFECT => RepsLeft.REPS_LEFT_JUST_RIGHT,
+      _ => RepsLeft.REPS_LEFT_ZERO_TO_ONE,
+    };
     await _mutate(
       setId == _rungQuestion
           ? (WorkoutMutation()

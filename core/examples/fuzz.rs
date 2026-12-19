@@ -466,9 +466,12 @@ fn run_user(
                                 .rev()
                                 .find(|c| c.proposed_set_id == target)
                                 .map_or(0.0, |c| c.actual_weight);
-                            let range =
-                                [RepsLeft::ZeroToOne, RepsLeft::TwoToFour, RepsLeft::FivePlus]
-                                    [rng.gen_range(0..3)] as i32;
+                            let range = [
+                                RepsLeft::ZeroToOne,
+                                RepsLeft::TwoToFour,
+                                RepsLeft::FivePlus,
+                                RepsLeft::JustRight,
+                            ][rng.gen_range(0..4)] as i32;
                             let (reps_left, jump_lb, valid) = match rng.gen_range(0..10) {
                                 0..=5 => (range, 0.0, true),
                                 6..=8 if lifted > 1.0 => {

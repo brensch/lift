@@ -102,7 +102,7 @@ pub(super) fn resettle_rung(
 }
 
 /// A full calibration rung with no answer yet: the ramp holds here (nothing
-/// appended) until the person says how it went — Easy or Hard — or moves on
+/// appended) until the person says how it went — Easy, Perfect or Hard — or moves on
 /// to another set (`pass_over_question`): it is still the latest done set,
 /// with nothing being lifted.
 fn rung_awaits_answer(workout_ref: &WorkoutRecord, completed_set_id: &str) -> bool {
@@ -154,9 +154,10 @@ enum Next {
 /// (`planning::answered_calibration_weight`), never less, or with a
 /// specific jump the rung plus it (`planning::jumped_calibration_weight`).
 /// A miss short of the reps but not too heavy — a set to failure —, an
-/// answer of 0–1, or the last rung → the decision's working sets, planned
+/// answer of 0–1 or just right, or the last rung → the decision's working sets, planned
 /// from the max the rung shows (`Estimate::shown_max`: no reserve on a
-/// miss, the answer's on an answered rung, the usual on a full rung
+/// miss, the answer's on an answered rung, what the working sets need on
+/// one just right, so they land on its weight, the usual on a full rung
 /// otherwise). A too-heavy last rung, or one already at the lightest
 /// load, settles as a miss of at least one rep. Ids are
 /// `uuid5(NAMESPACE_OID, "{completed_set_id}:{n}")`, whatever was appended.
@@ -185,7 +186,10 @@ pub fn would_append(
     let usual = program.estimate.reserve_when_hit;
     let full = done.actual_reps >= rung.target_reps;
     let answer = full.then(|| c.answered_reserve(done.reps_left)).flatten();
-    let settled_by_answer = full && done.reps_left == RepsLeft::ZeroToOne as i32;
+    // The right weight: the working sets go at it, so its max is the one
+    // they take (`Estimate::max_needed`).
+    let just_right = full && done.reps_left == RepsLeft::JustRight as i32;
+    let settled_by_answer = just_right || (full && done.reps_left == RepsLeft::ZeroToOne as i32);
     let lifted = if done.actual_weight > 0.0 {
         done.actual_weight
     } else {
@@ -254,6 +258,7 @@ pub fn would_append(
                 reps: done.actual_reps.max(1),
                 reserve: match (full, answer) {
                     (false, _) => 0.0,
+                    _ if just_right => program.estimate.reserve(decision.sets),
                     (true, Some(reserve)) => reserve,
                     (true, None) => usual,
                 },
