@@ -27,8 +27,8 @@ import 'passkeys_screen.dart';
 
 /// The pages Settings opens, each a group of its rows.
 enum SettingsGroup {
-  /// Making it yours: how the plates, the icon and the rest's end look and
-  /// sound.
+  /// Making it yours: the weight unit, and how the plates, the icon and
+  /// the rest's end look and sound.
   personalise,
 
   /// What the phone lets the app do.
@@ -59,28 +59,19 @@ enum SettingsGroup {
   };
 }
 
-/// Settings, from the menu: the weight unit, and a row for each group of
-/// the rest, opening its page.
+/// Settings, from the menu: the reminder, and a row for each group of the
+/// rest, opening its page.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsProvider>();
-    final c = copy.settings;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(c.title)),
+      appBar: AppBar(title: PageTitle(copy.settings.title)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          FlatRow(
-            icon: AppIcons.weightUnit,
-            label: c.weightUnit,
-            subtitle: isMetricUnit(settings.weightUnit)
-                ? c.kilograms
-                : c.pounds,
-            onTap: () => _showWeightUnitPicker(context, settings),
-          ),
+          const _ReminderRow(),
           for (final group in SettingsGroup.values)
             FlatRow(
               icon: group.icon,
@@ -91,52 +82,6 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
-
-  Future<void> _showWeightUnitPicker(
-    BuildContext context,
-    SettingsProvider settings,
-  ) async {
-    final choice = await showModalBottomSheet<WeightUnit>(
-      context: context,
-      routeSettings: const RouteSettings(name: 'sheet/weight-unit'),
-      useRootNavigator: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppTheme.sheetHandle(context),
-              ListTile(
-                title: Text(copy.settings.pounds),
-                subtitle: Text(copy.settings.poundsSub),
-                trailing: settings.weightUnit == WeightUnit.WEIGHT_UNIT_LB
-                    ? const Icon(AppIcons.check)
-                    : null,
-                onTap: () => Navigator.pop(context, WeightUnit.WEIGHT_UNIT_LB),
-              ),
-              ListTile(
-                title: Text(copy.settings.kilograms),
-                subtitle: Text(copy.settings.kilogramsSub),
-                trailing: settings.weightUnit == WeightUnit.WEIGHT_UNIT_KG
-                    ? const Icon(AppIcons.check)
-                    : null,
-                onTap: () => Navigator.pop(context, WeightUnit.WEIGHT_UNIT_KG),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (choice != null) {
-      await settings.updateWeightUnit(choice);
-      // The core plans in the account's unit: replan home in the new one.
-      if (context.mounted) await context.read<WorkoutProvider>().refreshHome();
-    }
-  }
 }
 
 /// One group's page ([SettingsGroup]).
@@ -146,6 +91,7 @@ class SettingsGroupScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
     final c = copy.settings;
     return Scaffold(
       appBar: AppBar(title: PageTitle(group.title)),
@@ -153,6 +99,14 @@ class SettingsGroupScreen extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 24),
         children: switch (group) {
           SettingsGroup.personalise => [
+            FlatRow(
+              icon: AppIcons.weightUnit,
+              label: c.weightUnit,
+              subtitle: isMetricUnit(settings.weightUnit)
+                  ? c.kilograms
+                  : c.pounds,
+              onTap: () => _showWeightUnitPicker(context, settings),
+            ),
             FlatRow(
               icon: AppIcons.palette,
               label: c.plateColours,
@@ -177,7 +131,6 @@ class SettingsGroupScreen extends StatelessWidget {
               subtitle: c.tapFeelSub,
               onTap: () => openTapFeel(context),
             ),
-            const _ReminderRow(),
           ],
           SettingsGroup.permissions => const [_PermissionRows()],
           SettingsGroup.learn => [
@@ -237,6 +190,52 @@ class SettingsGroupScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _showWeightUnitPicker(
+    BuildContext context,
+    SettingsProvider settings,
+  ) async {
+    final choice = await showModalBottomSheet<WeightUnit>(
+      context: context,
+      routeSettings: const RouteSettings(name: 'sheet/weight-unit'),
+      useRootNavigator: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppTheme.sheetHandle(context),
+              ListTile(
+                title: Text(copy.settings.pounds),
+                subtitle: Text(copy.settings.poundsSub),
+                trailing: settings.weightUnit == WeightUnit.WEIGHT_UNIT_LB
+                    ? const Icon(AppIcons.check)
+                    : null,
+                onTap: () => Navigator.pop(context, WeightUnit.WEIGHT_UNIT_LB),
+              ),
+              ListTile(
+                title: Text(copy.settings.kilograms),
+                subtitle: Text(copy.settings.kilogramsSub),
+                trailing: settings.weightUnit == WeightUnit.WEIGHT_UNIT_KG
+                    ? const Icon(AppIcons.check)
+                    : null,
+                onTap: () => Navigator.pop(context, WeightUnit.WEIGHT_UNIT_KG),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (choice != null) {
+      await settings.updateWeightUnit(choice);
+      // The core plans in the account's unit: replan home in the new one.
+      if (context.mounted) await context.read<WorkoutProvider>().refreshHome();
+    }
   }
 
   /// [page] over everything, named [name] for the page tracker.

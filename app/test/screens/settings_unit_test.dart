@@ -44,7 +44,10 @@ void main() {
           ChangeNotifierProvider.value(value: auth),
           ChangeNotifierProvider(create: (_) => BodyProvider(h.service, auth)),
         ],
-        child: MaterialApp(theme: AppTheme.theme, home: const SettingsScreen()),
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          home: const SettingsGroupScreen(group: SettingsGroup.personalise),
+        ),
       ),
     );
     await tester.pump();
