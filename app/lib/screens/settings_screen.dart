@@ -15,6 +15,7 @@ import '../services/permissions_service.dart';
 import '../theme/app_theme.dart';
 import 'tap_feel_screen.dart';
 import '../theme/theme_spec.dart';
+import '../widgets/body/body_figure_picker.dart';
 import '../widgets/common/flat.dart';
 import 'maths_screen.dart';
 import 'tutorial_screen.dart';
@@ -153,6 +154,13 @@ class SettingsGroupScreen extends StatelessWidget {
                   ? c.kilograms
                   : c.pounds,
               onTap: () => _showWeightUnitPicker(context, settings),
+            ),
+            FlatRow(
+              icon: AppIcons.bodyWeight,
+              label: c.body,
+              subtitle: c.bodySub,
+              chevron: false,
+              trailing: const BodyFigurePicker(),
             ),
             FlatRow(
               icon: AppIcons.palette,

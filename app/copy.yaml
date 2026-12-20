@@ -1658,6 +1658,9 @@ settings:
   pounds_sub: Standard US gym loading
   kilograms: Kilograms (🌍)
   kilograms_sub: Standard international gym loading
+  # Beside its M and F buttons.
+  body: Body
+  body_sub: Who you see in your muscles and exercise guides
   plate_colours: Plate colours
   plate_colours_sub: Assign colours to plate weights
   sync: Sync
@@ -2244,7 +2247,8 @@ workouts:
 # one's weekly target and recovery, and muscles of your own.
 muscles:
   row: Muscles
-  # Which body the muscle map draws: the buttons in its corner.
+  # Which body the muscle map draws: the buttons in its corner, and
+  # in Settings.
   figure_m: M
   figure_f: F
   row_sub: Which muscles count, their weekly targets and recovery

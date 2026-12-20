@@ -14,6 +14,7 @@ import '../providers/workout_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/body/body_figure.dart';
+import '../widgets/body/body_figure_picker.dart';
 import '../widgets/common/flat.dart';
 import 'home/volume_card.dart';
 import 'program/muscles_screen.dart' show editMuscles;
@@ -81,7 +82,7 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
                       const BodyLegend(),
                     ],
                   ),
-                  const Positioned(top: 0, right: 0, child: _FigurePicker()),
+                  const Positioned(top: 0, right: 0, child: BodyFigurePicker()),
                 ],
               ),
             ),
@@ -98,31 +99,6 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
           ],
         ],
       ),
-    );
-  }
-}
-
-/// Which body is drawn, M or F, kept with the account.
-class _FigurePicker extends StatelessWidget {
-  const _FigurePicker();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = copy.muscles;
-    final settings = context.watch<SettingsProvider>();
-    return SegmentedButton<String>(
-      showSelectedIcon: false,
-      style: const ButtonStyle(
-        visualDensity: VisualDensity.compact,
-        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
-        minimumSize: WidgetStatePropertyAll(Size(36, 36)),
-      ),
-      segments: [
-        ButtonSegment(value: 'm', label: Text(c.figureM)),
-        ButtonSegment(value: 'f', label: Text(c.figureF)),
-      ],
-      selected: {settings.bodyFigure},
-      onSelectionChanged: (picked) => settings.chooseBodyFigure(picked.single),
     );
   }
 }
