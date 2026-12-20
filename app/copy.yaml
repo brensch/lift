@@ -201,8 +201,9 @@ login:
 permissions:
   title: Studies show that people who give this app the permissions it needs get 23% more huge
   button: Grant permissions
-  # Settings' Permissions section: each permission, whether it's on, and a
+  # Settings' Permissions page: each permission, whether it's on, and a
   # tap to turn it on (the phone's prompt, or its settings page).
+  heading: Permissions
   notifications: Notifications
   notifications_sub: Your workout on the lock screen, and when rest is up
   live_updates: Live updates
@@ -1384,6 +1385,15 @@ body:
   # it), or that it hasn't been yet.
   measured: "measured {date}"
   not_measured: Not measured yet
+  # The button on the weight's page, and what came of it. {weight} with its
+  # unit.
+  sync: Sync from health data
+  synced: "Synced body weight to {weight}"
+  not_in_health: No body weight found in health data
+  # Health had a weight but it couldn't be saved (offline, say).
+  sync_failed: Could not sync body weight
+  # Health's weight was measured before the one recorded here, which stays.
+  yours_newer: "Kept {weight}: it's newer than Health's"
   # Under the weight, when nothing else is measured yet.
   add_hint: Waist, arms, body fat? Add your own when you record.
   # Tapping a measure of their own: change its name or unit, or stop
@@ -1579,21 +1589,10 @@ summary:
 # Settings, and the sheets it opens. {…} are substituted by the code.
 settings:
   title: Settings
-  body_weight: Body weight
-  body_weight_not_set: Not set
-  body_weight_sync: Sync from health data
-  # {weight} with its unit.
-  body_weight_synced: "Synced body weight to {weight}"
-  body_weight_not_found: No body weight found in health data
-  # Health had a weight but it couldn't be saved (offline, say).
-  body_weight_sync_failed: Could not sync body weight
-  body_weight_save_failed: Failed to save body weight
-  # Health's weight was measured before the one entered here, which stays.
-  body_weight_yours_newer: "Kept {weight}: it's newer than Health's"
-  # The body-weight sheet.
-  body_weight_body: Used to estimate calories burned. Stored on your profile.
-  body_weight_field: Weight
-  save: Save
+  # The pages its rows open, with permissions.heading and learn.heading.
+  personalise: Personalise
+  account: Account
+  behind: Behind the scenes
   weight_unit: Weight unit
   pounds: Pounds (🦅)
   pounds_sub: Standard US gym loading
@@ -1742,6 +1741,7 @@ plate_colours:
 
 # Settings → How it works: the walkthrough again, and the calorie maths.
 learn:
+  heading: How it works
   tutorial: Tutorial
   tutorial_sub: The walkthrough again
   maths: Calorie maths
@@ -1768,7 +1768,7 @@ maths:
   example_result: "≈ {kcal} kcal"
   # Under the example: what's saved to Health is the part over resting.
   active_note: "Saved to Health as {kcal} kcal active: the 1 MET you'd burn at rest anyway isn't counted twice."
-  no_weight: Set your bodyweight in Settings → Body weight to get a personalised calorie estimate.
+  no_weight: Record your weight in Measure to get a personalised calorie estimate.
   tonnage_label: What about tonnage?
   tonnage_title: Volume and calorie burn
   tonnage_body: "Tonnage (sets × reps × weight lifted) does predict calorie expenditure during strength training. A 2006 study by Haddock & Wilkin (Int J Sports Med 27(2):143–8) found that 3-set protocols burned ~2.8× more calories than 1-set protocols of the same exercise.\n\nHowever, when normalised per minute of actual exercise time, calorie rate is roughly constant, meaning total duration already captures most of the tonnage effect. More volume → longer sessions → more calories, which the MET × duration formula handles automatically.\n\nA 2020 regression study found that session time and volume load together explained ~61% of energy expenditure variance (R² = 0.61). The remaining 39% is individual variation in rest periods, exercise selection, and body composition that no formula can capture without direct measurement."

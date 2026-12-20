@@ -340,6 +340,11 @@ GoRouter appRouter({
               BuildInfoScreen(loaded: loadedAs<BuildInfo>(state)),
         ),
         _route(path: '/settings', builder: (_, __) => const SettingsScreen()),
+        for (final group in SettingsGroup.values)
+          _route(
+            path: group.path,
+            builder: (_, __) => SettingsGroupScreen(group: group),
+          ),
         _route(
           path: '/settings/profile-marker',
           builder: (_, __) => const ProfileMarkerScreen(),

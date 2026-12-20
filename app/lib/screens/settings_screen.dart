@@ -7,8 +7,6 @@ import 'package:provider/provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../logic/weight_units.dart';
-import '../providers/auth_provider.dart';
-import '../providers/body_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 
@@ -18,7 +16,6 @@ import '../services/permissions_service.dart';
 import '../theme/app_theme.dart';
 import 'tap_feel_screen.dart';
 import '../widgets/common/flat.dart';
-import '../widgets/dialogs/body_weight_sheet.dart';
 import 'maths_screen.dart';
 import 'tutorial_screen.dart';
 import '../theme/app_icons.dart';
@@ -28,171 +25,71 @@ import 'debug_logs_screen.dart';
 import 'debug_notifications_screen.dart';
 import 'passkeys_screen.dart';
 
+/// The pages Settings opens, each a group of its rows.
+enum SettingsGroup {
+  /// Making it yours: how the plates, the icon and the rest's end look and
+  /// sound.
+  personalise,
+
+  /// What the phone lets the app do.
+  permissions,
+
+  /// How the app works: the walkthrough again, and how a workout's
+  /// calories are counted.
+  learn,
+  account,
+  behind;
+
+  String get path => '/settings/$name';
+
+  String get title => switch (this) {
+    personalise => copy.settings.personalise,
+    permissions => copy.permissions.heading,
+    learn => copy.learn.heading,
+    account => copy.settings.account,
+    behind => copy.settings.behind,
+  };
+
+  IconData get icon => switch (this) {
+    personalise => AppIcons.palette,
+    permissions => AppIcons.notifications,
+    learn => AppIcons.tutorial,
+    account => AppIcons.key,
+    behind => AppIcons.debug,
+  };
+}
+
+/// Settings, from the menu: the weight unit, and a row for each group of
+/// the rest, opening its page.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
-    final bodyWeight = context.watch<BodyProvider>();
     final c = copy.settings;
-    final unitLabel = isMetricUnit(settings.weightUnit)
-        ? c.kilograms
-        : c.pounds;
-    final bodyWeightLabel = bodyWeight.kg > 0
-        ? bodyWeightText(bodyWeight.kg, settings.weightUnit)
-        : c.bodyWeightNotSet;
     return Scaffold(
       appBar: AppBar(title: PageTitle(c.title)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           FlatRow(
-            icon: AppIcons.bodyWeight,
-            label: c.bodyWeight,
-            subtitle: bodyWeightLabel,
-            trailing: IconButton(
-              icon: const Icon(AppIcons.refresh),
-              tooltip: c.bodyWeightSync,
-              onPressed: () => _syncBodyWeightFromHealth(
-                context,
-                bodyWeight,
-                settings.weightUnit,
-              ),
-            ),
-            onTap: () => enterBodyWeight(context),
-          ),
-          FlatRow(
             icon: AppIcons.weightUnit,
             label: c.weightUnit,
-            subtitle: unitLabel,
+            subtitle: isMetricUnit(settings.weightUnit)
+                ? c.kilograms
+                : c.pounds,
             onTap: () => _showWeightUnitPicker(context, settings),
           ),
-          // Making it yours: how the plates, the icon and the rest's end
-          // look and sound.
-          FlatRow(
-            icon: AppIcons.palette,
-            label: c.plateColours,
-            subtitle: c.plateColoursSub,
-            onTap: () => context.push('/settings/plate-colors'),
-          ),
-          FlatRow(
-            icon: AppIcons.appIcon,
-            label: copy.appIcon.title,
-            subtitle: copy.appIcon.settingsSub,
-            onTap: () => openAppIcon(context),
-          ),
-          FlatRow(
-            icon: AppIcons.notifications,
-            label: c.sound,
-            subtitle: c.soundSub,
-            onTap: () => context.push('/sound-settings'),
-          ),
-          FlatRow(
-            icon: AppIcons.lightning,
-            label: c.tapFeel,
-            subtitle: c.tapFeelSub,
-            onTap: () => openTapFeel(context),
-          ),
-          const _ReminderRow(),
-          const _PermissionRows(),
-          // How the app works: the walkthrough again, and how a workout's
-          // calories are counted.
-          FlatRow(
-            icon: AppIcons.tutorial,
-            label: copy.learn.tutorial,
-            subtitle: copy.learn.tutorialSub,
-            onTap: () => openTutorial(context),
-          ),
-          FlatRow(
-            icon: AppIcons.maths,
-            label: copy.learn.maths,
-            subtitle: copy.learn.mathsSub,
-            onTap: () => _push(context, 'maths', const MathsScreen()),
-          ),
-          FlatRow(
-            icon: AppIcons.cloud,
-            label: c.sync,
-            subtitle: _syncLabel(context.watch<AccountSync>()),
-          ),
-          FlatRow(
-            icon: AppIcons.key,
-            label: c.passkeys,
-            subtitle: c.passkeysSub,
-            onTap: () => openPasskeys(context),
-          ),
-          // The same page as the menu's Import/Export row.
-          FlatRow(
-            icon: AppIcons.download,
-            label: copy.menu.importExport,
-            subtitle: c.importExportSub,
-            onTap: () => context.push('/data'),
-          ),
-          FlatRow(
-            icon: AppIcons.debug,
-            label: c.debug,
-            subtitle: c.debugSub,
-            onTap: () => openDebugNotifications(context),
-          ),
-          FlatRow(
-            icon: AppIcons.article,
-            label: c.logs,
-            subtitle: c.logsSub,
-            onTap: () => openDebugLogs(context),
-          ),
-          FlatRow(
-            icon: AppIcons.info,
-            label: c.buildInfo,
-            subtitle: c.buildInfoSub,
-            onTap: () => openBuildInfo(context),
-          ),
+          for (final group in SettingsGroup.values)
+            FlatRow(
+              icon: group.icon,
+              label: group.title,
+              onTap: () => context.push(group.path),
+            ),
         ],
       ),
     );
-  }
-
-  /// [page] over everything, named [name] for the page tracker.
-  static void _push(BuildContext context, String name, Widget page) {
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        settings: RouteSettings(name: name),
-        builder: (_) => page,
-      ),
-    );
-  }
-
-  /// Where the server's copy of the account is up to.
-  static String _syncLabel(AccountSync sync) {
-    final c = copy.settings;
-    final waiting = sync.unsynced;
-    final label = sync.connected
-        ? (waiting == 0 ? c.syncUpToDate : c.syncSending)
-        : (waiting == 0 ? c.syncOffline : c.syncOfflineWaiting);
-    return label.replaceAll('{n}', '$waiting');
-  }
-
-  Future<void> _syncBodyWeightFromHealth(
-    BuildContext context,
-    BodyProvider bodyWeight,
-    WeightUnit unit,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final synced = await bodyWeight.syncFromHealth(ask: true);
-    if (!context.mounted) return;
-    final message = switch (synced) {
-      BodyWeightSynced(:final kg) => copy.settings.bodyWeightSynced.replaceAll(
-        '{weight}',
-        bodyWeightText(kg, unit),
-      ),
-      BodyWeightYoursIsNewer(:final kg) =>
-        copy.settings.bodyWeightYoursNewer.replaceAll(
-          '{weight}',
-          bodyWeightText(kg, unit),
-        ),
-      BodyWeightNotInHealth() => copy.settings.bodyWeightNotFound,
-      BodyWeightSyncFailed() => copy.settings.bodyWeightSyncFailed,
-    };
-    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _showWeightUnitPicker(
@@ -239,6 +136,127 @@ class SettingsScreen extends StatelessWidget {
       // The core plans in the account's unit: replan home in the new one.
       if (context.mounted) await context.read<WorkoutProvider>().refreshHome();
     }
+  }
+}
+
+/// One group's page ([SettingsGroup]).
+class SettingsGroupScreen extends StatelessWidget {
+  final SettingsGroup group;
+  const SettingsGroupScreen({super.key, required this.group});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = copy.settings;
+    return Scaffold(
+      appBar: AppBar(title: PageTitle(group.title)),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: switch (group) {
+          SettingsGroup.personalise => [
+            FlatRow(
+              icon: AppIcons.palette,
+              label: c.plateColours,
+              subtitle: c.plateColoursSub,
+              onTap: () => context.push('/settings/plate-colors'),
+            ),
+            FlatRow(
+              icon: AppIcons.appIcon,
+              label: copy.appIcon.title,
+              subtitle: copy.appIcon.settingsSub,
+              onTap: () => openAppIcon(context),
+            ),
+            FlatRow(
+              icon: AppIcons.notifications,
+              label: c.sound,
+              subtitle: c.soundSub,
+              onTap: () => context.push('/sound-settings'),
+            ),
+            FlatRow(
+              icon: AppIcons.lightning,
+              label: c.tapFeel,
+              subtitle: c.tapFeelSub,
+              onTap: () => openTapFeel(context),
+            ),
+            const _ReminderRow(),
+          ],
+          SettingsGroup.permissions => const [_PermissionRows()],
+          SettingsGroup.learn => [
+            FlatRow(
+              icon: AppIcons.tutorial,
+              label: copy.learn.tutorial,
+              subtitle: copy.learn.tutorialSub,
+              onTap: () => openTutorial(context),
+            ),
+            FlatRow(
+              icon: AppIcons.maths,
+              label: copy.learn.maths,
+              subtitle: copy.learn.mathsSub,
+              onTap: () => _push(context, 'maths', const MathsScreen()),
+            ),
+          ],
+          SettingsGroup.account => [
+            FlatRow(
+              icon: AppIcons.cloud,
+              label: c.sync,
+              subtitle: _syncLabel(context.watch<AccountSync>()),
+            ),
+            FlatRow(
+              icon: AppIcons.key,
+              label: c.passkeys,
+              subtitle: c.passkeysSub,
+              onTap: () => openPasskeys(context),
+            ),
+            // The same page as the menu's Import/Export row.
+            FlatRow(
+              icon: AppIcons.download,
+              label: copy.menu.importExport,
+              subtitle: c.importExportSub,
+              onTap: () => context.push('/data'),
+            ),
+          ],
+          SettingsGroup.behind => [
+            FlatRow(
+              icon: AppIcons.debug,
+              label: c.debug,
+              subtitle: c.debugSub,
+              onTap: () => openDebugNotifications(context),
+            ),
+            FlatRow(
+              icon: AppIcons.article,
+              label: c.logs,
+              subtitle: c.logsSub,
+              onTap: () => openDebugLogs(context),
+            ),
+            FlatRow(
+              icon: AppIcons.info,
+              label: c.buildInfo,
+              subtitle: c.buildInfoSub,
+              onTap: () => openBuildInfo(context),
+            ),
+          ],
+        },
+      ),
+    );
+  }
+
+  /// [page] over everything, named [name] for the page tracker.
+  static void _push(BuildContext context, String name, Widget page) {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: name),
+        builder: (_) => page,
+      ),
+    );
+  }
+
+  /// Where the server's copy of the account is up to.
+  static String _syncLabel(AccountSync sync) {
+    final c = copy.settings;
+    final waiting = sync.unsynced;
+    final label = sync.connected
+        ? (waiting == 0 ? c.syncUpToDate : c.syncSending)
+        : (waiting == 0 ? c.syncOffline : c.syncOfflineWaiting);
+    return label.replaceAll('{n}', '$waiting');
   }
 }
 

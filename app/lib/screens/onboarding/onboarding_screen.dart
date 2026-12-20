@@ -203,13 +203,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _filledBodyWeight = _knownBodyWeight();
         _bodyWeightController.text = _filledBodyWeight;
       case BodyWeightNotInHealth():
-        messenger.showSnackBar(
-          SnackBar(content: Text(copy.settings.bodyWeightNotFound)),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(copy.body.notInHealth)));
       case BodyWeightSyncFailed():
-        messenger.showSnackBar(
-          SnackBar(content: Text(copy.settings.bodyWeightSyncFailed)),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(copy.body.syncFailed)));
     }
   }
 

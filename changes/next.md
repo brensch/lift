@@ -1,3 +1,3 @@
 - A sticker you save, copy or share is now only as big as the sticker, so it's easier to move and resize in your story.
 - On Lifts, the line under All, 1Y, 6M, 3M and 1M is as thin as the others.
-- Settings is one plain list, without the grey headings.
+- Settings is shorter: Personalise, Permissions, How it works, Account and Behind the scenes each have their own page. Your body weight is in Measure, and tapping Weight there lets you sync it from Health.
