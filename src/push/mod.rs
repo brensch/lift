@@ -147,6 +147,12 @@ pub enum Notification {
         body: String,
         closed: bool,
     },
+    /// The motivational quote they suggested was accepted, or wasn't.
+    QuoteDecided {
+        quote_id: i64,
+        text: String,
+        accepted: bool,
+    },
     /// Take these notifications away (answered, or over): a silent
     /// message, which only the app hears.
     Dismiss { groups: Vec<String> },
@@ -313,6 +319,31 @@ impl Notification {
                         // An app without the list of tickets opens the page
                         // that sends one.
                         "open": format!("/report-bug?ticket={ticket_id}"),
+                    }),
+                    group,
+                }
+            }
+            Notification::QuoteDecided {
+                quote_id,
+                text,
+                accepted,
+            } => {
+                let group = format!("quote-{quote_id}");
+                Message {
+                    title: if *accepted {
+                        "This is so motivational".into()
+                    } else {
+                        "This is not motivational enough, denied.".into()
+                    },
+                    body: text.clone(),
+                    channel: "friends",
+                    silent: false,
+                    quiet: false,
+                    payload: serde_json::json!({
+                        "v": 1,
+                        "kind": "quote_decided",
+                        "group": group,
+                        "open": "/quotes",
                     }),
                     group,
                 }
@@ -545,8 +576,9 @@ pub fn changes_sent(db: &ServerDb, user_id: &str, events: &[Event]) {
     });
 }
 
-/// A ticket was answered or closed: whoever sent it is told.
-pub fn ticket_answered(db: &ServerDb, user_id: &str, answered: Notification) {
+/// The owner answered something they sent (a ticket, a quote): they are
+/// told.
+pub fn answered(db: &ServerDb, user_id: &str, answered: Notification) {
     let Some(notifier) = NOTIFIER.get().filter(|n| !n.channels.is_empty()) else {
         return;
     };

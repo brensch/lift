@@ -25,6 +25,9 @@ pub struct WorkoutStarted {
     /// The workout's motivational quote, as picked at the start.
     #[serde(skip_serializing_if = "crate::is_default")]
     pub motivation: String,
+    /// Who came up with it, by username.
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub motivation_by: String,
     /// What laying its sets out reads, as that program had it; None for the
     /// built-in rules.
     #[serde(skip_serializing_if = "crate::is_default")]

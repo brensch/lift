@@ -28,6 +28,8 @@ import 'services/multiplayer_service.dart';
 import 'services/error_modal_service.dart';
 import 'services/platform_wearable_bridge_service.dart';
 import 'services/push_service.dart';
+import 'services/quote_book.dart';
+import 'services/user_service.dart';
 import 'widgets/push_prompt.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
@@ -126,6 +128,14 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   /// The account open on this phone, and whether the server knows us.
   String? _openUserId;
   bool _hadServerSession = false;
+
+  /// Everyone's motivational quotes, read again if the phone's are old.
+  void _refreshQuotes() {
+    if (_authProvider.userId == null) return;
+    unawaited(
+      QuoteBook.instance.refresh(UserServiceWrapper(_grpcClient).quotes),
+    );
+  }
 
   /// The body weight from Health, when it was measured after the latest
   /// the account has: on opening the account, on signing in to the server
@@ -293,8 +303,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
 
     // Listen to auth changes: clear state on logout, load settings on login.
     // This covers mid-session signups/logins (not just app startup).
-    _workoutProvider.onWorkoutStarted = () =>
-        unawaited(_syncBodyWeightFromHealth());
+    _workoutProvider.onWorkoutStarted = () {
+      unawaited(_syncBodyWeightFromHealth());
+      _refreshQuotes();
+    };
     _authProvider.addListener(() {
       final userId = _authProvider.userId;
       if (userId != _openUserId) {
@@ -316,6 +328,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         if (userId != null) {
           _soundProvider.load();
           TapFeel.load();
+          _refreshQuotes();
           unawaited(_openAccount(userId));
         }
         _hadServerSession = false;
@@ -330,6 +343,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         _accountSync.redial();
         unawaited(_syncBodyWeightFromHealth());
         _multiplayerProvider.startSync();
+        _refreshQuotes();
         unawaited(PushService.register(_grpcClient));
         // Complete a join from a link tapped before this login/signup.
         if (_pendingJoinToken != null) {

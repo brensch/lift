@@ -17,6 +17,7 @@ pub mod bug_reports;
 mod changes;
 pub mod ledger;
 mod migrate;
+mod quotes;
 mod reader;
 mod recovery;
 mod tickets;

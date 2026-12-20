@@ -32,6 +32,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `quotes`: the motivational quotes.
+  static const quotes = IconData(
+    0xe660,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `link`: lifts joined in a superset.
   static const link = IconData(
     0xe2e2,

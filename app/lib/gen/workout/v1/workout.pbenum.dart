@@ -565,6 +565,33 @@ class SimulatedEffort extends $pb.ProtobufEnum {
   const SimulatedEffort._(super.value, super.name);
 }
 
+class QuoteStatus extends $pb.ProtobufEnum {
+  static const QuoteStatus QUOTE_STATUS_UNSPECIFIED =
+      QuoteStatus._(0, _omitEnumNames ? '' : 'QUOTE_STATUS_UNSPECIFIED');
+  static const QuoteStatus QUOTE_STATUS_WAITING =
+      QuoteStatus._(1, _omitEnumNames ? '' : 'QUOTE_STATUS_WAITING');
+
+  /// Everyone may be given it at the start of a workout.
+  static const QuoteStatus QUOTE_STATUS_ACCEPTED =
+      QuoteStatus._(2, _omitEnumNames ? '' : 'QUOTE_STATUS_ACCEPTED');
+  static const QuoteStatus QUOTE_STATUS_DECLINED =
+      QuoteStatus._(3, _omitEnumNames ? '' : 'QUOTE_STATUS_DECLINED');
+
+  static const $core.List<QuoteStatus> values = <QuoteStatus>[
+    QUOTE_STATUS_UNSPECIFIED,
+    QUOTE_STATUS_WAITING,
+    QUOTE_STATUS_ACCEPTED,
+    QUOTE_STATUS_DECLINED,
+  ];
+
+  static final $core.List<QuoteStatus?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
+  static QuoteStatus? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const QuoteStatus._(super.value, super.name);
+}
+
 /// A platform's push service, which a phone's token is from.
 class PushPlatform extends $pb.ProtobufEnum {
   static const PushPlatform PUSH_PLATFORM_UNSPECIFIED =

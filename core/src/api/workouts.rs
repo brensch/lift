@@ -5,6 +5,9 @@ use super::*;
 /// The longest motivational quote a workout keeps.
 const MAX_MOTIVATION_CHARS: usize = 500;
 
+/// The longest name of who a quote is by that a workout keeps.
+const MAX_USERNAME_CHARS: usize = 100;
+
 /// The longest workout note, in characters.
 const MAX_WORKOUT_NOTE_CHARS: usize = 2000;
 
@@ -44,6 +47,7 @@ impl<'a> Call<'a> {
             template_id: req.template_id,
             decisions,
             motivation: req.motivation.chars().take(MAX_MOTIVATION_CHARS).collect(),
+            motivation_by: req.motivation_by.chars().take(MAX_USERNAME_CHARS).collect(),
             rules,
         }))?;
         Ok(start_workout_response_from_active(

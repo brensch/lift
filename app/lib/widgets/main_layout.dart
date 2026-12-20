@@ -17,6 +17,7 @@ import 'menu_button.dart';
 import 'workout_bar/workout_bottom_bar.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
+import '../screens/quotes_screen.dart';
 import '../screens/tickets_screen.dart';
 import '../screens/your_data_screen.dart' show precacheYourData;
 import '../screens/food_screen.dart';
@@ -153,58 +154,58 @@ class MainLayout extends StatelessWidget {
                             openTickets(context);
                           },
                         ),
+                        FlatRow(
+                          icon: AppIcons.quotes,
+                          large: true,
+                          label: copy.menu.motivation,
+                          onTap: () {
+                            Navigator.pop(context);
+                            openQuotes(context);
+                          },
+                        ),
                       ],
                     ),
-                    // Settings as one more row along the bottom, and logging out
-                    // in the corner beside it: red, and it asks before it does it.
+                    // Settings, the version and logging out in one small row
+                    // along the bottom. Logging out is red, and asks before
+                    // it does it.
                     DecoratedBox(
                       decoration: BoxDecoration(
                         border: Border(
                           top: BorderSide(color: context.tokens.hairline),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                      child: Row(
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: FlatRow(
-                                  icon: AppIcons.settings,
-                                  large: true,
-                                  label: copy.menu.settings,
-                                  onTap: () => open('/settings'),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: copy.menu.logout,
-                                onPressed: () async {
-                                  final sure = await confirmDialog(
-                                    context,
-                                    title: copy.menu.logoutTitle,
-                                    body: copy.menu.logoutBody,
-                                    confirm: copy.menu.logout,
-                                    cancel: copy.menu.logoutCancel,
-                                    destructive: true,
-                                  );
-                                  if (!sure || !context.mounted) return;
-                                  Navigator.pop(context);
-                                  authProvider.logout();
-                                  context.go('/login');
-                                },
-                                icon: Icon(
-                                  AppIcons.logout,
-                                  size: context.tokens.size.titleLg,
-                                  color: colorScheme.error,
-                                ),
-                              ),
-                            ],
+                          _SettingsLink(onTap: () => open('/settings')),
+                          Expanded(
+                            child: _VersionLine(
+                              onTap: () {
+                                Navigator.pop(context);
+                                openBuildInfo(context);
+                              },
+                            ),
                           ),
-                          _VersionLine(
-                            onTap: () {
+                          IconButton(
+                            tooltip: copy.menu.logout,
+                            onPressed: () async {
+                              final sure = await confirmDialog(
+                                context,
+                                title: copy.menu.logoutTitle,
+                                body: copy.menu.logoutBody,
+                                confirm: copy.menu.logout,
+                                cancel: copy.menu.logoutCancel,
+                                destructive: true,
+                              );
+                              if (!sure || !context.mounted) return;
                               Navigator.pop(context);
-                              openBuildInfo(context);
+                              authProvider.logout();
+                              context.go('/login');
                             },
+                            icon: Icon(
+                              AppIcons.logout,
+                              size: context.tokens.size.title,
+                              color: colorScheme.error,
+                            ),
                           ),
                         ],
                       ),
@@ -302,6 +303,35 @@ class _KeyboardOverBarState extends State<_KeyboardOverBar> {
   }
 }
 
+/// The menu's way to Settings, smaller than its pages.
+class _SettingsLink extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _SettingsLink({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(AppIcons.settings, size: t.size.title, color: t.text),
+            const SizedBox(width: 10),
+            Text(
+              copy.menu.settings,
+              style: TextStyle(fontSize: t.size.bodyLg, color: t.text),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The app's version and the commit it was built from, small, over
 /// Settings. Tap for the build info.
 class _VersionLine extends StatelessWidget {
@@ -309,10 +339,6 @@ class _VersionLine extends StatelessWidget {
 
   const _VersionLine({required this.onTap});
 
-  static const _gitHash = String.fromEnvironment(
-    'GIT_HASH',
-    defaultValue: 'dev',
-  );
   static final _info = PackageInfo.fromPlatform()..then((i) => _read = i);
 
   /// The version once read: each opening of the menu shows it at once.
@@ -329,12 +355,13 @@ class _VersionLine extends StatelessWidget {
         return InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
             child: Text(
-              copy.menu.version
-                  .replaceAll('{version}', version)
-                  .replaceAll('{hash}', _gitHash),
-              style: t.mono(TextStyle(fontSize: t.size.small, color: t.muted)),
+              copy.menu.version.replaceAll('{version}', version),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: t.mono(TextStyle(fontSize: t.size.body, color: t.muted)),
             ),
           ),
         );
