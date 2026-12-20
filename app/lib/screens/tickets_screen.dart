@@ -226,7 +226,7 @@ class _TicketScreenState extends State<TicketScreen> {
             if (photo != null)
               ClipRRect(borderRadius: t.brMd, child: Image.memory(photo))
             else if (_photoFailed)
-              Text(c.photoFailed, style: quiet)
+              Text(c.photoNotLoaded, style: quiet)
             else
               const Center(child: CircularProgressIndicator()),
           ],
