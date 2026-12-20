@@ -1823,15 +1823,17 @@ message UpdateMyProfileResponse {
   User user = 1;
 }
 
-// A bug report from the app's Report a bug page. The app's version and
+// A bug or a feature request from the app's Bug/feature page. The app's version and
 // platform come from its headers.
 message ReportBugRequest {
-  // What went wrong, in a line: at most 50 characters.
+  // What is broken or wanted, in a line: at most 50 characters.
   string title = 1;
   // More about it: at most 250 characters.
   string body = 2;
   // The app's log of the last five minutes, one entry a line.
   string logs = 3;
+  // A photo of it, if one was added: a JPEG the app made small, at most 1 MB.
+  bytes photo = 4;
 }
 
 message ReportBugResponse {}

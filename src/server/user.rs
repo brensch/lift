@@ -9,9 +9,8 @@ pub const BUG_BODY_CHARS: usize = 250;
 /// The most log a report keeps: its newest end, past this.
 const BUG_LOG_BYTES: usize = 2 << 20;
 
-/// Reports one person may send: a few at once, then one every ten minutes.
-static BUG_REPORTS: std::sync::LazyLock<crate::rate::Limiter> =
-    std::sync::LazyLock::new(|| crate::rate::Limiter::new(5, std::time::Duration::from_secs(600)));
+/// The biggest photo a report keeps: the app makes them smaller first.
+const BUG_PHOTO_BYTES: usize = 1 << 20;
 
 /// The last `max` bytes of `text`, cut where a character starts.
 fn tail(text: &str, max: usize) -> &str {
@@ -160,12 +159,12 @@ impl UserService for ServerUserService {
                 "a report is at most {BUG_TITLE_CHARS} characters, then {BUG_BODY_CHARS}"
             )));
         }
-        if !BUG_REPORTS.allow(&user_id) {
-            return Err(refused(
-                Code::ResourceExhausted,
-                "too_many_reports",
-                "too many reports",
-            ));
+        if req.photo.len() > BUG_PHOTO_BYTES
+            || !(req.photo.is_empty() || req.photo.starts_with(b"\xff\xd8\xff"))
+        {
+            return Err(Status::invalid_argument(format!(
+                "a report's photo is a JPEG of at most {BUG_PHOTO_BYTES} bytes"
+            )));
         }
         let logs = tail(&req.logs, BUG_LOG_BYTES);
         let id = self
@@ -177,9 +176,17 @@ impl UserService for ServerUserService {
                 logs,
                 app_version: &app_version,
                 platform: &platform,
+                photo: &req.photo,
             })
             .await
-            .map_err(internal_error)?;
+            .map_err(internal_error)?
+            .ok_or_else(|| {
+                refused(
+                    Code::ResourceExhausted,
+                    "too_many_reports",
+                    "too many reports",
+                )
+            })?;
         let username = self
             .db
             .get_user(&user_id)
@@ -195,6 +202,7 @@ impl UserService for ServerUserService {
             app_version,
             platform,
             logs: logs.to_string(),
+            photo: !req.photo.is_empty(),
         });
         Ok(Response::new(ReportBugResponse {}))
     }

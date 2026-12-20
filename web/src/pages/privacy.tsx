@@ -46,6 +46,11 @@ export function PrivacyPage() {
         reason (for example, that it was cancelled).
       </Kind>
 
+      <Kind name="Bugs and feature requests">
+        What you write, the photo if you add one, and the app's log of the last five minutes. They
+        are deleted when you delete your account.
+      </Kind>
+
       <Heading>How we use data</Heading>
       <p>
         Provide core functionality (saving workouts, syncing sessions, and powering progress/history

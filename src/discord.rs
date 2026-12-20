@@ -131,6 +131,8 @@ pub struct Report {
     pub app_version: String,
     pub platform: String,
     pub logs: String,
+    /// A photo came with it: kept on the server, not sent here.
+    pub photo: bool,
 }
 
 pub fn bug_report(report: Report) {
@@ -186,6 +188,9 @@ fn report_text(report: &Report) -> String {
         "\nReport #{}; the app's last 5 minutes attached.",
         report.id
     ));
+    if report.photo {
+        text.push_str(" It has a photo, on the server.");
+    }
     text
 }
 
@@ -292,10 +297,11 @@ mod tests {
             app_version: "1.0.0".into(),
             platform: "android".into(),
             logs: String::new(),
+            photo: true,
         });
         assert_eq!(
             text,
-            "🐛 **Timer stuck** — from **ann** (android 1.0.0)\n> It stopped.\n> Then it went.\nReport #7; the app's last 5 minutes attached."
+            "🐛 **Timer stuck** — from **ann** (android 1.0.0)\n> It stopped.\n> Then it went.\nReport #7; the app's last 5 minutes attached. It has a photo, on the server."
         );
     }
 }
