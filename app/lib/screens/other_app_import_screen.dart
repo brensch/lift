@@ -286,6 +286,38 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
         .replaceAll('{reps}', '${p.heaviestReps}');
   }
 
+  static String _unitName(WeightUnit unit) => unit == WeightUnit.WEIGHT_UNIT_KG
+      ? copy.appImport.unitKg
+      : copy.appImport.unitLb;
+
+  Future<void> _pickUnit(PreviewImportResponse p) async {
+    final c = copy.appImport;
+    final picked = await askChoice(
+      context,
+      c.unitTitle,
+      selected: p.unit,
+      options: [
+        for (final unit in [
+          WeightUnit.WEIGHT_UNIT_LB,
+          WeightUnit.WEIGHT_UNIT_KG,
+        ])
+          (
+            unit,
+            unit == _stated
+                ? c.unitStated.replaceAll('{unit}', _unitName(unit))
+                : _unitName(unit),
+            _heaviestAs(p, unit),
+          ),
+      ],
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _unit = picked;
+      _unitChosen = true;
+    });
+    await _read();
+  }
+
   List<Widget> _previewRows(PreviewImportResponse p) {
     final c = copy.appImport;
     final t = context.tokens;
@@ -313,27 +345,11 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
         _Note(c.already.replaceAll('{n}', '${p.alreadyHere}')),
       // Every file: what it says can be wrong (StrongLifts' always says
       // kilograms), and the heaviest set under each shows which is.
-      FlatHeading(c.unitHeading),
-      for (final (unit, label) in [
-        (WeightUnit.WEIGHT_UNIT_LB, c.unitLb),
-        (WeightUnit.WEIGHT_UNIT_KG, c.unitKg),
-      ])
-        PickRow(
-          label: unit == _stated
-              ? c.unitStated.replaceAll('{unit}', label)
-              : label,
-          sub: _heaviestAs(p, unit),
-          selected: p.unit == unit,
-          onTap: _busy
-              ? null
-              : () {
-                  setState(() {
-                    _unit = unit;
-                    _unitChosen = true;
-                  });
-                  _read();
-                },
-        ),
+      FlatRow(
+        label: c.unitHeading.replaceAll('{unit}', _unitName(p.unit)),
+        subtitle: _heaviestAs(p, p.unit),
+        onTap: _busy ? null : () => _pickUnit(p),
+      ),
       if (p.exercises.isNotEmpty) ...[
         FlatHeading(c.exercisesHeading),
         Padding(

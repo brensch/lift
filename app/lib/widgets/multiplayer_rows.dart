@@ -58,23 +58,13 @@ class CardChip extends StatelessWidget {
 class MultiplayerRows extends StatelessWidget {
   final List<Widget> children;
 
-  /// A line over the first row; false straight under a heading, which
-  /// ends in one.
-  final bool topLine;
-
-  const MultiplayerRows({
-    super.key,
-    required this.children,
-    this.topLine = true,
-  });
+  const MultiplayerRows({super.key, required this.children});
 
   @override
   Widget build(BuildContext context) {
     final line = context.tokens.hairline;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: topLine ? RowLines(line, under: false) : null,
-      ),
+      decoration: BoxDecoration(border: RowLines(line, under: false)),
       child: Column(
         children: [
           for (final c in children)

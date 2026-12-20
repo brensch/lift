@@ -20,3 +20,4 @@
 - The M or F body is picked on the last 7 day load page, in the corner beside it, or in Settings under Personalise.
 - Motivational things is now Suggest Motivations.
 - A muscle's page is one plain list: tap a line to change it.
+- No more grey bars: editing an exercise, a set layout, your phases and an import are plain lines, and tapping one opens what to change.

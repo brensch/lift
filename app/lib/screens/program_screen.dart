@@ -173,10 +173,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
           : ListView(
               children: [
                 // What waits for an answer, first.
-                if (changeCards.isNotEmpty) ...[
-                  FlatHeading(copy.changes.programHeading),
-                  ...changeCards,
-                ],
+                ...changeCards,
                 const LetAiDoIt(),
                 _currentRow(program),
                 // The cycle at a glance, when it has phases.

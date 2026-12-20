@@ -33,9 +33,6 @@ class WeightSelector extends StatefulWidget {
   /// grid the weight snaps to. 0 (bodyweight) steps a plate pair.
   final double stepLb;
 
-  /// A line over it; false straight under a heading, which ends in one.
-  final bool topLine;
-
   const WeightSelector({
     super.key,
     required this.weightLb,
@@ -43,7 +40,6 @@ class WeightSelector extends StatefulWidget {
     required this.stepLb,
     this.barbell = true,
     this.dumbbells = Dumbbells.none,
-    this.topLine = true,
   });
 
   @override
@@ -150,12 +146,10 @@ class _WeightSelectorState extends State<WeightSelector> {
       ),
     );
 
-    // A section like any other: the full width, a line over it (unless
-    // what is above ends in one) and its last row's line under it.
+    // A section like any other: the full width, a line over it and its
+    // last row's line under it.
     return Container(
-      decoration: BoxDecoration(
-        border: RowLines(t.hairline, over: widget.topLine),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

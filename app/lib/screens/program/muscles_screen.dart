@@ -325,9 +325,9 @@ class _MuscleScreenState extends State<MuscleScreen>
       context,
       title: title,
       initial: field.text,
+      maxLength: most,
     )).trim();
-    if (!mounted || text.isEmpty) return;
-    field.text = text.length > most ? text.substring(0, most).trim() : text;
+    if (mounted && text.isNotEmpty) field.text = text;
   }
 
   Future<void> _pickRegion() async {
@@ -354,33 +354,23 @@ class _MuscleScreenState extends State<MuscleScreen>
     String field,
     String Function() usual,
     List<Widget> Function(void Function(VoidCallback) set) rows,
-  ) => showModalBottomSheet<void>(
-    context: context,
-    builder: (sheet) => StatefulBuilder(
-      builder: (_, redraw) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetTop(title: title),
-            ...rows((change) {
-              setState(change);
-              redraw(() {});
-            }),
-            if (_m[field] != null)
-              FlatRow(
-                icon: AppIcons.refresh,
-                label: copy.muscles.useProgramme.replaceAll('{value}', usual()),
-                chevron: false,
-                onTap: () {
-                  setState(() => _m.remove(field));
-                  Navigator.pop(sheet);
-                },
-              ),
-          ],
+  ) => editRows(
+    context,
+    title,
+    change: setState,
+    rows: (sheet, set) => [
+      ...rows(set),
+      if (_m[field] != null)
+        FlatRow(
+          icon: AppIcons.refresh,
+          label: copy.muscles.useProgramme.replaceAll('{value}', usual()),
+          chevron: false,
+          onTap: () {
+            setState(() => _m.remove(field));
+            Navigator.pop(sheet);
+          },
         ),
-      ),
-    ),
+    ],
   );
 
   Future<void> _editTarget(ProgramDoc doc) {
@@ -457,7 +447,7 @@ class _MuscleScreenState extends State<MuscleScreen>
         label: c.tracked,
         labelWidth: _label,
         value: tracked ? copy.rules.on : copy.rules.off,
-        detail: c.trackedDetail,
+        detail: tracked ? c.trackedDetail : null,
         quiet: !tracked,
         // Tapped, it flips: nothing opens.
         trailing: const SizedBox.shrink(),
@@ -505,90 +495,36 @@ class _MuscleScreenState extends State<MuscleScreen>
   Future<void> _showLifts(ProgramDoc doc, List<String> lifts) {
     final c = copy.muscles;
     final key = _m['key'] as String;
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheet) {
-        final t = sheet.tokens;
-        return SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
-            ),
-            child: SheetScroll(
-              top: SheetTop(title: c.liftsHeading),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (lifts.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(FlatSection.margin),
-                      child: Text(
-                        c.liftsNone,
-                        style: TextStyle(fontSize: t.size.body, color: t.muted),
-                      ),
-                    ),
-                  for (final lift in lifts)
-                    FlatRow(
-                      label: doc.exercise(lift)!['name'] as String,
-                      trailing: Text(
-                        c.liftShare.replaceAll(
-                          '{sets}',
-                          shareText(
-                            ((doc.exercise(lift)!['weights'] as Json)[key]
-                                    as num)
-                                .toDouble(),
-                          ),
-                        ),
-                        style: TextStyle(
-                          fontSize: t.size.small,
-                          color: t.muted,
-                        ),
-                      ),
-                      chevron: false,
-                    ),
-                ],
-              ),
+    final t = context.tokens;
+    return editRows(
+      context,
+      c.liftsHeading,
+      change: setState,
+      rows: (_, _) => [
+        if (lifts.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(FlatSection.margin),
+            child: Text(
+              c.liftsNone,
+              style: TextStyle(fontSize: t.size.body, color: t.muted),
             ),
           ),
-        );
-      },
-    );
-  }
-}
-
-/// A text field as a full-width row.
-class TextFieldRow extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  final int? maxLength;
-  final int maxLines;
-
-  const TextFieldRow({
-    super.key,
-    required this.controller,
-    required this.label,
-    this.maxLength,
-    this.maxLines = 1,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        FlatSection.margin,
-        8,
-        FlatSection.margin,
-        8,
-      ),
-      decoration: BoxDecoration(border: RowLines(t.hairline)),
-      child: TextField(
-        controller: controller,
-        maxLength: maxLength,
-        maxLines: maxLines,
-        decoration: InputDecoration(labelText: label, counterText: ''),
-      ),
+        for (final lift in lifts)
+          FlatRow(
+            label: doc.exercise(lift)!['name'] as String,
+            trailing: Text(
+              c.liftShare.replaceAll(
+                '{sets}',
+                shareText(
+                  ((doc.exercise(lift)!['weights'] as Json)[key] as num)
+                      .toDouble(),
+                ),
+              ),
+              style: TextStyle(fontSize: t.size.small, color: t.muted),
+            ),
+            chevron: false,
+          ),
+      ],
     );
   }
 }

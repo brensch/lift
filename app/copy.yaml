@@ -1411,7 +1411,6 @@ body:
   col_last: Last
   # A measure's own page: its readings, newest first, under this heading,
   # and the buttons that change it or stop measuring it.
-  readings: Readings
   edit: Edit
   # Under a measure's latest: when it was taken ({date} as the charts say
   # it), or that it hasn't been yet.
@@ -1711,7 +1710,6 @@ program:
   reset_confirm: Reset
   reset_failed: Couldn't reset the programme.
   # One program, opened: its note and the document itself.
-  document_heading: The document
   copy: Copy
   current: In use now
   # An earlier one: its rules again, the workouts as they are now.
@@ -1741,7 +1739,6 @@ profile_marker:
 # Settings → Passkeys: the list, and deleting one.
 passkeys:
   title: Passkeys
-  heading: Your passkeys
   none: No passkeys found
   add: Add passkey
   # A passkey with no name. {n} is its place in the list.
@@ -1962,7 +1959,6 @@ changes:
   more_line: " + {n} more"
   # A change to the programme, when it has no title of its own.
   program_changed: Programme changes
-  program_heading: Waiting changes
   page_title: Waiting changes
   # A card's title: what kind of change it is.
   heading_workout: Workout update suggestion
@@ -2123,6 +2119,8 @@ rules:
   none: None
   # Scheme step editor.
   steps_title: Set layout
+  # What sort of set a step is: working, top set, back-off.
+  step_kind: Kind
   role_working: Working
   role_top: Top set
   role_backoff: Back-off
@@ -2193,7 +2191,6 @@ phases:
   row_none: "None: every week the same"
   title: Phases
   none: "No phases. Add some to change your training every few weeks, like four weeks of volume, three of strength, then a lighter week."
-  heading: In order, then round again
   add: Add a phase
   new_name: New phase
   # {n} weeks; one week.
@@ -2203,7 +2200,6 @@ phases:
   # Where you are: "Strength · week 2 of 3".
   line: "{phase} · week {week} of {weeks}"
   line_then: "{line}, then {next}"
-  deload_heading: Lighter for a while
   deload_now: Deload now
   deload_now_sub: "{weeks} week at {pct}%, then back where you were"
   name: Name
@@ -2271,12 +2267,12 @@ muscles:
     legs: Legs
     glutes: Ass
     core: Core
-  # Whether it counts: "On  For Home and your next workout".
+  # Whether it counts: "On  For Home and planning".
   tracked: Counts
-  tracked_detail: For Home and your next workout
+  tracked_detail: For Home and planning
   weekly_sets: Weekly sets
   # Beside a number that is the programme's, and the row that goes back to it.
-  programme_default: Programme default
+  programme_default: Default
   use_programme: "Use the programme's: {value}"
   target_low: Fewest sets a week
   target_high: Most sets a week
@@ -2301,9 +2297,9 @@ exercise_editor:
   edit_button: Edit
   name: Name
   short_name: Short name
-  description: How to do it (optional)
+  description: How to do it
   # Its form cues: what its info sheet says.
-  form: Good form (optional)
+  form: Good form
   equipment: Equipment
   equipment_names:
     barbell: Barbell
@@ -2311,17 +2307,21 @@ exercise_editor:
     machine: Machine
     cable: Cable
     bodyweight: Bodyweight
-  measure: What you count
+  # What its number is: reps, seconds or metres.
+  measure: Counted in
   measure_names:
     reps: Reps
     seconds: Seconds
     metres: Metres
-  per_side: The number is per side
+  # "On  The number is for each side".
+  per_side: Per side
+  per_side_detail: The number is for each side
   # Shown for a dumbbell lift: on, it is done with one dumbbell, not a pair.
-  one_dumbbell: Done with one dumbbell
+  one_dumbbell: One dumbbell
   # A new lift's sets, reps and rest, from a lift it's done like.
   like_heading: Done like
-  like_lift: "Like {lift}"
+  muscles: Muscles
+  # The sheet that line opens.
   muscles_heading: What one set counts
   muscles_hint: A whole set for the muscle it's for, a share for the ones that help. At most 1 each.
   add_muscle: Add a muscle
@@ -2338,7 +2338,9 @@ app_import:
   summary: "{source}: {workouts} workouts and {sets} sets, {from} to {to}"
   already: "{n} workouts you have already are left out."
   nothing_new: Every workout in this file is here already.
-  unit_heading: Its weights are in
+  # The row, and the title of the sheet it opens.
+  unit_heading: "Weights: {unit}"
+  unit_title: The file's weights
   unit_lb: Pounds
   unit_kg: Kilograms
   # The unit the file says its weights are in.

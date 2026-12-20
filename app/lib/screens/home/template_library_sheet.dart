@@ -235,27 +235,6 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
     );
   }
 
-  /// The name over each of the two, plain.
-  Widget _label(String text) {
-    final t = context.tokens;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        FlatSection.margin,
-        24,
-        FlatSection.margin,
-        10,
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: t.size.title,
-          fontWeight: t.weight.bold,
-          color: t.text,
-        ),
-      ),
-    );
-  }
-
   /// Where a workout can be dropped, while there are none there.
   Widget _dropHere() {
     final t = context.tokens;
@@ -317,7 +296,7 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
                       ),
                     ),
                   ),
-                  _label(l.favourites),
+                  FlatHeading(l.favourites),
                   if (shown.favourites.isEmpty) _dropHere(),
                 ],
               ),
@@ -330,7 +309,7 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
                       key: const ValueKey('line'),
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _label(l.others),
+                        FlatHeading(l.others),
                         if (shown.others.isEmpty) _dropHere(),
                       ],
                     )

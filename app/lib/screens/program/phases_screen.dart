@@ -155,7 +155,6 @@ class _PhasesScreenState extends State<PhasesScreen> {
                       ),
                     ),
                   ),
-                FlatHeading(p.heading),
                 // Dragged by the grip into the order they run in.
                 ReorderableListView(
                   shrinkWrap: true,
@@ -193,7 +192,6 @@ class _PhasesScreenState extends State<PhasesScreen> {
                   label: p.add,
                   onTap: _busy ? null : _add,
                 ),
-                FlatHeading(p.deloadHeading),
                 FlatRow(
                   icon: AppIcons.refresh,
                   label: p.deloadNow,

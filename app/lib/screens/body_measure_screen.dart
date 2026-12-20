@@ -221,7 +221,6 @@ class _BodyMeasureScreenState extends State<BodyMeasureScreen> {
                   ),
                 ),
               ),
-            FlatHeading(c.readings),
             for (final r in readings.reversed)
               Container(
                 padding: const EdgeInsets.symmetric(

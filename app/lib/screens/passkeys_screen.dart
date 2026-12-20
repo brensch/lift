@@ -226,7 +226,6 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
           : RefreshIndicator(
               onRefresh: _loadPasskeys,
               child: ListView(
-                // A pixel on top: room for the heading band's top line.
                 padding: const EdgeInsets.only(bottom: 24),
                 children: [
                   if (_error != null)
@@ -246,7 +245,6 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
                         ),
                       ),
                     ),
-                  FlatHeading(copy.passkeys.heading),
                   if (_passkeys == null || _passkeys!.isEmpty)
                     Container(
                       padding: const EdgeInsets.all(32),
