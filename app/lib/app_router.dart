@@ -317,8 +317,11 @@ GoRouter appRouter({
         ),
         _route(
           path: '/report-bug/ticket',
-          builder: (_, state) =>
-              TicketScreen(ticket: loadedAs<Ticket>(state) ?? Ticket()),
+          builder: (_, state) => TicketScreen(
+            loaded:
+                loadedAs<TicketLoaded>(state) ??
+                (ticket: Ticket(), photo: null),
+          ),
         ),
         _route(
           path: '/build-info',

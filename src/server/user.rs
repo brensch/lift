@@ -216,6 +216,22 @@ impl UserService for ServerUserService {
         let tickets = self.db.tickets_of(&user_id).await.map_err(internal_error)?;
         Ok(Response::new(ListMyTicketsResponse { tickets }))
     }
+
+    async fn get_my_ticket_photo(
+        &self,
+        request: Request<GetMyTicketPhotoRequest>,
+    ) -> Result<Response<GetMyTicketPhotoResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        let id = request.into_inner().ticket_id;
+        info!(rpc = "GetMyTicketPhoto", %user_id, id, "request");
+        let photo = self
+            .db
+            .ticket_photo_of(&user_id, id)
+            .await
+            .map_err(internal_error)?
+            .unwrap_or_default();
+        Ok(Response::new(GetMyTicketPhotoResponse { photo }))
+    }
 }
 
 #[cfg(test)]

@@ -87,6 +87,19 @@ impl ServerDb {
         Ok(tickets)
     }
 
+    /// The photo on a person's own ticket; None for no photo, or a ticket
+    /// that isn't theirs.
+    pub async fn ticket_photo_of(&self, user_id: &str, id: i64) -> DbResult<Option<Vec<u8>>> {
+        Ok(sqlx::query_scalar(
+            "SELECT p.jpeg FROM bug_photos p JOIN bug_reports r ON r.id = p.report_id
+             WHERE r.id = ? AND r.user_id = ?",
+        )
+        .bind(id)
+        .bind(user_id)
+        .fetch_optional(&self.read_pool)
+        .await?)
+    }
+
     /// A ticket's photo (empty for none) and log; None for no such ticket.
     pub async fn ticket_files(&self, id: i64) -> DbResult<Option<(Vec<u8>, String)>> {
         let row = sqlx::query(

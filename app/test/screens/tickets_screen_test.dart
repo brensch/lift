@@ -1,5 +1,6 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
@@ -44,11 +45,24 @@ void main() {
   });
 
   testWidgets('a ticket shows what was said both ways', (tester) async {
-    await show(tester, TicketScreen(ticket: ticket(replies: ['On it'])));
+    final photo = img.encodePng(img.Image(width: 30, height: 60));
+    await show(
+      tester,
+      TicketScreen(
+        loaded: (
+          ticket: ticket(replies: ['On it'])..hasPhoto = true,
+          photo: photo,
+        ),
+      ),
+    );
     expect(find.text('For planks'), findsOneWidget);
     expect(find.text('On it'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
     expect(find.text(c.noReply), findsNothing);
-    await show(tester, TicketScreen(ticket: ticket()));
+    await show(
+      tester,
+      TicketScreen(loaded: (ticket: ticket(), photo: null), key: UniqueKey()),
+    );
     expect(find.text(c.noReply), findsOneWidget);
   });
 
