@@ -996,7 +996,7 @@ menu:
   # Every workout's estimated calories added up (the Calorie maths page's
   # formula) are counted in a food, burgers until you pick another: its
   # label is the food's name in `foods`.
-  # The app's version, above Settings; tap for the build info.
+  # The app's version, beside Settings; tap for the build info.
   version: "v{version} · {hash}"
   # The programme: every rule that plans your workouts.
   programme: Programme
@@ -1005,6 +1005,7 @@ menu:
   connect_ai: Connect AI
   import_export: Import/Export
   report_bug: Bug/feature
+  motivation: Motivation
   # The tooltip of the multiplayer button (home and the workout's top row).
   multiplayer: Multiplayer
 
