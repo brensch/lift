@@ -67,9 +67,8 @@ library:
 # saved workouts, on Home behind the Other chip and never suggested. {…} are
 # substituted by the code.
 rotation:
-  # The template editor's switch, and the line under it.
+  # The workout editor's switch.
   switch_label: Favourite
-  switch_hint: The app picks your next workout from your favourites.
   # Home, under the suggested workout's name: the (at most two) muscles
   # most behind. {muscles} is "chest 2/10" or "chest 2/10 and back 0/10".
   rested_one: "{muscles} this week, rested"
@@ -1313,9 +1312,9 @@ template_editor:
   edit_title: Edit workout
   name_hint: Name, e.g. Push, Legs, Tuesday
   # The empty exercise list.
-  empty: Add exercises. The pencil on each sets how it progresses, its sets and rest, or your own weight. They follow the exercise everywhere.
-  # The pencil on a lift's row: opens its settings.
-  edit_lift: Edit this lift
+  empty: Nothing in here yet. Add some exercises, then tap one to change how it's done.
+  # The bin on a lift's row.
+  remove_lift: Take this lift out
   add_exercises: Add exercises
   save: Save
   # Also the override sheet's failure. {error} is the reason.

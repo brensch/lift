@@ -1,15 +1,12 @@
-/// The template editor, a page of its own: a name, whether it is in the
-/// rotation the suggestion picks from, and an ordered exercise list. That
-/// is the whole thing — sets, reps and weight are planned, each
-/// row shows its next plan (the list planned as one workout, so it reads
-/// what Home's card reads), and its edit button opens
-/// the lift's settings (how it progresses, its group's reps and rest, its set
-/// layout, and your own numbers for it, an override), which apply in every
-/// template that contains it. A saved workout's supersets are a page of
+/// The workout editor, a page of its own: the name, whether it's a
+/// favourite, and its lifts in order, as rows like Your workouts'. That is
+/// the whole thing: sets, reps and weight are planned, not written here,
+/// and the page shows none, so it opens whole. Tapping a lift opens its
+/// settings in this workout (how it progresses, its sets, reps and rest,
+/// your own numbers for it). A saved workout's supersets are a page of
 /// their own. Nothing here is recorded until Save.
 library;
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -26,6 +23,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
 import '../../logic/program_doc.dart' show SettingsLevel;
+import '../program/rule_fields.dart' show SwitchRow;
 import '../program/settings_screen.dart';
 import '../program/supersets_screen.dart';
 import '../../theme/theme_spec.dart';
@@ -64,9 +62,6 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   // A new workout starts as a reserve.
   late bool _inRotation;
   bool _isSaving = false;
-  // The list on screen planned as one workout; null until the first plan.
-  TemplatePlan? _plan;
-  late final WorkoutProvider _provider;
 
   bool get _isNew => widget.template == null;
 
@@ -76,51 +71,12 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
     _nameController = TextEditingController(text: widget.template?.name ?? '');
     _exercises = List.of(widget.template?.exercises ?? const <String>[]);
     _inRotation = widget.template?.inRotation ?? false;
-    // An override or a finished workout changes the plan.
-    _provider = context.read<WorkoutProvider>()..addListener(_replan);
-    _replan();
   }
 
   @override
   void dispose() {
-    _provider.removeListener(_replan);
     _nameController.dispose();
     super.dispose();
-  }
-
-  /// Plan the list on screen, keeping the answer only if the list has not
-  /// changed since.
-  Future<void> _replan() async {
-    final exercises = List.of(_exercises);
-    if (exercises.isEmpty) {
-      if (mounted) setState(() => _plan = null);
-      return;
-    }
-    try {
-      final plan = await _provider.planTemplate(
-        exercises,
-        templateId: _isNew ? '' : widget.template!.id,
-      );
-      if (mounted && listEquals(exercises, _exercises)) {
-        setState(() => _plan = plan);
-      }
-    } catch (e) {
-      debugPrint('Template plan failed: $e');
-    }
-  }
-
-  /// [exercise]'s plan in this list; null until the list is planned.
-  ExercisePlan? _planFor(String exercise) {
-    for (final plan in _plan?.plans ?? const <ExercisePlan>[]) {
-      if (plan.decision.exercise == exercise) return plan;
-    }
-    return null;
-  }
-
-  /// Change the list and plan it again.
-  void _setExercises(List<String> exercises) {
-    setState(() => _exercises = exercises);
-    _replan();
   }
 
   /// Another workout is called [name] (case and spaces aside): each has
@@ -205,272 +161,261 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
       onSave: (selected) {
         // Keep the existing order for retained exercises; append the newly
         // picked ones in catalog order.
-        _setExercises([
-          ..._exercises.where(selected.contains),
-          for (final info in exerciseCatalog)
-            if (selected.contains(info.key) && !_exercises.contains(info.key))
-              info.key,
-        ]);
+        setState(
+          () => _exercises = [
+            ..._exercises.where(selected.contains),
+            for (final info in exerciseCatalog)
+              if (selected.contains(info.key) && !_exercises.contains(info.key))
+                info.key,
+          ],
+        );
       },
+    );
+  }
+
+  /// How [exercise] is done in this workout; a workout not saved yet has
+  /// the lift's usual settings.
+  Future<void> _openLift(String exercise) => showSettings(
+    context,
+    _isNew
+        ? SettingsLevel.lift(exercise)
+        : SettingsLevel.inWorkout(widget.template!.id, exercise),
+    onOverride: () => _editOverride(exercise),
+  );
+
+  Future<void> _editOverride(String exercise) async {
+    final wp = context.read<WorkoutProvider>();
+    final unit = context.read<SettingsProvider>().weightUnit;
+    ExercisePlan? plan;
+    try {
+      // As this workout does it, in the list on screen.
+      final planned = await wp.planTemplate(
+        _exercises,
+        templateId: widget.template?.id ?? '',
+      );
+      plan = planned.plans
+          .where((p) => p.decision.exercise == exercise)
+          .firstOrNull;
+    } catch (e) {
+      debugPrint('Template plan failed: $e');
+    }
+    plan ??= wp.planFor(exercise);
+    if (plan == null || !mounted) return;
+    await showOverrideSheet(context, plan: plan, unit: unit, provider: wp);
+  }
+
+  Widget _name(BuildContext context) {
+    final t = context.tokens;
+    final style = TextStyle(
+      fontSize: t.size.titleLg,
+      fontWeight: t.weight.bold,
+      color: t.text,
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
+      child: TextField(
+        controller: _nameController,
+        textCapitalization: TextCapitalization.words,
+        style: style,
+        decoration: InputDecoration(
+          hintText: copy.templateEditor.nameHint,
+          hintStyle: style.copyWith(
+            color: t.hint,
+            fontWeight: t.weight.regular,
+          ),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: FlatSection.margin,
+            vertical: 14,
+          ),
+        ),
+        onChanged: (_) => setState(() {}),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final unit = context.watch<SettingsProvider>().weightUnit;
-
+    final t = context.tokens;
+    final c = copy.templateEditor;
+    final canSave =
+        _nameController.text.trim().isNotEmpty && _exercises.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
-        title: PageTitle(
-          _isNew ? copy.templateEditor.newTitle : copy.templateEditor.editTitle,
-        ),
+        title: PageTitle(_isNew ? c.newTitle : c.editTitle),
         actions: [
           if (!_isNew)
             IconButton(
-              tooltip: copy.templateEditor.copy,
+              tooltip: c.copy,
               onPressed: _isSaving ? null : _copy,
               icon: const Icon(AppIcons.copy),
             ),
           const AiButton(),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const LetAiDoIt(),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: _nameController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        hintText: copy.templateEditor.nameHint,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: context.tokens.brSm,
-                        ),
-                      ),
-                      style: TextStyle(
-                        fontSize: context.tokens.size.body,
-                        fontWeight: context.tokens.weight.bold,
-                      ),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        copy.rotation.switchLabel,
-                        style: TextStyle(
-                          fontSize: context.tokens.size.body,
-                          fontWeight: context.tokens.weight.bold,
-                        ),
-                      ),
-                      subtitle: Text(
-                        copy.rotation.switchHint,
-                        style: TextStyle(
-                          fontSize: context.tokens.size.small,
-                          color: cs.onSurface.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      value: _inRotation,
-                      onChanged: (v) => setState(() => _inRotation = v),
-                    ),
-                    const SizedBox(height: 6),
-                    Expanded(
-                      child: _exercises.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 20),
-                              child: Text(
-                                copy.templateEditor.empty,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: cs.onSurface.withValues(alpha: 0.55),
-                                ),
-                              ),
-                            )
-                          : ReorderableListView.builder(
-                              buildDefaultDragHandles: false,
-                              itemCount: _exercises.length,
-                              onReorderItem: (oldIndex, newIndex) {
-                                // onReorderItem's newIndex is already adjusted
-                                // for the removed item: no `newIndex -= 1`.
-                                final next = List.of(_exercises);
-                                final moved = next.removeAt(oldIndex);
-                                next.insert(newIndex, moved);
-                                _setExercises(next);
-                              },
-                              itemBuilder: (context, index) {
-                                final exercise = _exercises[index];
-                                return _ExerciseRow(
-                                  key: ValueKey(exercise),
-                                  index: index,
-                                  exercise: exercise,
-                                  plan: _planFor(exercise),
-                                  unit: unit,
-                                  onRemove: () => _setExercises(
-                                    List.of(_exercises)..removeAt(index),
-                                  ),
-                                  // How it's done in this workout; a
-                                  // workout not saved yet has the lift's
-                                  // usual settings.
-                                  onEdit: () async {
-                                    await showSettings(
-                                      context,
-                                      _isNew
-                                          ? SettingsLevel.lift(exercise)
-                                          : SettingsLevel.inWorkout(
-                                              widget.template!.id,
-                                              exercise,
-                                            ),
-                                      onOverride: () => _editOverride(exercise),
-                                    );
-                                    await _replan();
-                                  },
-                                );
-                              },
-                            ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (!_isNew && _exercises.length > 1) ...[
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            showSupersets(context, widget.template!.id),
-                        icon: const Icon(AppIcons.multiplayer, size: 18),
-                        label: Text(copy.rules.groupsHeading),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    OutlinedButton.icon(
-                      onPressed: _addExercises,
-                      icon: const Icon(AppIcons.add, size: 18),
-                      label: Text(
-                        copy.templateEditor.addExercises,
-                        style: TextStyle(
-                          fontWeight: context.tokens.weight.heavy,
-                        ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const LetAiDoIt(),
+          Expanded(
+            child: ReorderableListView.builder(
+              buildDefaultDragHandles: false,
+              padding: const EdgeInsets.only(bottom: 24),
+              header: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _name(context),
+                  SwitchRow(
+                    label: copy.rotation.switchLabel,
+                    value: _inRotation,
+                    onChanged: (v) => setState(() => _inRotation = v),
+                  ),
+                  if (_exercises.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(FlatSection.margin),
+                      child: Text(
+                        c.empty,
+                        style: TextStyle(fontSize: t.size.body, color: t.muted),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 54,
-                      child: FilledButton(
-                        onPressed:
-                            _nameController.text.trim().isEmpty ||
-                                _exercises.isEmpty
-                            ? null
-                            : _save,
-                        child: _isSaving
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(
-                                copy.templateEditor.save,
-                                style: TextStyle(
-                                  fontWeight: context.tokens.weight.heavy,
-                                  fontSize: context.tokens.size.bodyLg,
-                                ),
-                              ),
-                      ),
+                ],
+              ),
+              footer: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FlatRow(
+                    icon: AppIcons.add,
+                    label: c.addExercises,
+                    onTap: _addExercises,
+                  ),
+                  if (!_isNew && _exercises.length > 1)
+                    FlatRow(
+                      icon: AppIcons.multiplayer,
+                      label: copy.rules.groupsHeading,
+                      onTap: () => showSupersets(context, widget.template!.id),
                     ),
-                  ],
-                ),
+                ],
+              ),
+              itemCount: _exercises.length,
+              // newIndex is already adjusted for the removed item.
+              onReorderItem: (from, to) => setState(() {
+                final next = List.of(_exercises);
+                next.insert(to, next.removeAt(from));
+                _exercises = next;
+              }),
+              itemBuilder: (context, index) {
+                final exercise = _exercises[index];
+                return _ExerciseRow(
+                  key: ValueKey(exercise),
+                  index: index,
+                  exercise: exercise,
+                  onTap: () => _openLift(exercise),
+                  onRemove: () => setState(
+                    () => _exercises = List.of(_exercises)..remove(exercise),
+                  ),
+                );
+              },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.only(bottom: 16),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                FlatSection.margin,
+                8,
+                FlatSection.margin,
+                0,
+              ),
+              child: FilledButton(
+                onPressed: canSave && !_isSaving ? _save : null,
+                child: Text(c.save),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
-
-  Future<void> _editOverride(String exercise) async {
-    final wp = context.read<WorkoutProvider>();
-    final unit = context.read<SettingsProvider>().weightUnit;
-    final plan = _planFor(exercise) ?? wp.planFor(exercise);
-    if (plan == null) return;
-    // The override refreshes Home, and the provider's notice plans again.
-    await showOverrideSheet(context, plan: plan, unit: unit, provider: wp);
-  }
 }
 
+/// A lift of the workout: its drag handle, its name and what it trains,
+/// and a bin that takes it out. Tap for its settings.
 class _ExerciseRow extends StatelessWidget {
   final int index;
   final String exercise;
-  final ExercisePlan? plan;
-  final WeightUnit unit;
+  final VoidCallback onTap;
   final VoidCallback onRemove;
-
-  /// Opens the lift's settings (its progression, sets and your weight).
-  final VoidCallback onEdit;
 
   const _ExerciseRow({
     super.key,
     required this.index,
     required this.exercise,
-    required this.plan,
-    required this.unit,
+    required this.onTap,
     required this.onRemove,
-    required this.onEdit,
   });
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final p = plan;
-    final detail = p == null
-        ? ''
-        : [
-            planLine(p.decision, unit),
-            if (p.overridden) copy.plan.override.custom,
-            reasonShort(p.decision, unit),
-          ].where((part) => part.isNotEmpty).join('  · ');
-    return ListTile(
-      contentPadding: const EdgeInsets.only(left: 4, right: 0),
-      dense: true,
-      leading: ReorderableDragStartListener(
-        index: index,
-        child: Icon(AppIcons.drag, color: cs.onSurface.withValues(alpha: 0.4)),
-      ),
-      title: Text(
-        exerciseName(exercise),
-        style: TextStyle(
-          fontSize: context.tokens.size.body,
-          fontWeight: context.tokens.weight.bold,
-        ),
-      ),
-      subtitle: detail.isEmpty
-          ? null
-          : Text.rich(
-              context.tokens.figuresIn(
-                detail,
-                TextStyle(fontSize: context.tokens.size.small),
+    final t = context.tokens;
+    final parts = ExerciseCatalog.of(exercise)?.bodyParts ?? const [];
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.fromLTRB(
+            FlatSection.margin,
+            6,
+            FlatSection.margin - 8,
+            6,
+          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
+          child: Row(
+            children: [
+              ReorderableDragStartListener(
+                index: index,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: Icon(AppIcons.drag, color: t.muted),
+                ),
               ),
-            ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: copy.templateEditor.editLift,
-            icon: const Icon(AppIcons.edit, size: 20),
-            onPressed: onEdit,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      exerciseName(exercise),
+                      style: TextStyle(
+                        fontSize: t.size.bodyLg,
+                        fontWeight: t.weight.heavy,
+                        color: t.text,
+                      ),
+                    ),
+                    if (parts.isNotEmpty)
+                      Text(
+                        [for (final p in parts) bodyPartLabels[p]!].join(' · '),
+                        style: TextStyle(
+                          fontSize: t.size.small,
+                          color: t.muted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: copy.templateEditor.removeLift,
+                visualDensity: VisualDensity.compact,
+                onPressed: onRemove,
+                icon: Icon(AppIcons.delete, size: 20, color: t.error),
+              ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(AppIcons.removeCircle, size: 20),
-            onPressed: onRemove,
-          ),
-        ],
+        ),
       ),
     );
   }
