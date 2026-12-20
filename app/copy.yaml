@@ -203,7 +203,6 @@ permissions:
   button: Grant permissions
   # Settings' Permissions section: each permission, whether it's on, and a
   # tap to turn it on (the phone's prompt, or its settings page).
-  heading: Permissions
   notifications: Notifications
   notifications_sub: Your workout on the lock screen, and when rest is up
   live_updates: Live updates
@@ -1580,7 +1579,6 @@ summary:
 # Settings, and the sheets it opens. {…} are substituted by the code.
 settings:
   title: Settings
-  you_heading: You
   body_weight: Body weight
   body_weight_not_set: Not set
   body_weight_sync: Sync from health data
@@ -1603,7 +1601,6 @@ settings:
   kilograms_sub: Standard international gym loading
   plate_colours: Plate colours
   plate_colours_sub: Assign colours to plate weights
-  account_heading: Account
   sync: Sync
   # Where the server's copy is up to. {n} is the changes not sent yet.
   sync_up_to_date: Up to date
@@ -1614,13 +1611,11 @@ settings:
   passkeys_sub: Manage your login credentials
   # Under Account: opens Import/Export.
   import_export_sub: Your training in and out, as a file or from another app
-  personalise_heading: Personalise
   sound: Pick sound
   sound_sub: Choose notification sound
   # The buzz a set's tap gives, as the watch's does.
   tap_feel: Tap feel
   tap_feel_sub: The buzz when you tap a set
-  behind_heading: Behind the scenes
   debug: Debug
   debug_sub: Notification debugging
   logs: App Logs
@@ -1747,7 +1742,6 @@ plate_colours:
 
 # Settings → How it works: the walkthrough again, and the calorie maths.
 learn:
-  heading: How it works
   tutorial: Tutorial
   tutorial_sub: The walkthrough again
   maths: Calorie maths

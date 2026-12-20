@@ -45,10 +45,8 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: PageTitle(c.title)),
       body: ListView(
-        // A pixel on top: room for the first heading band's top line.
-        padding: const EdgeInsets.only(top: 1, bottom: 24),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          FlatHeading(c.youHeading),
           FlatRow(
             icon: AppIcons.bodyWeight,
             label: c.bodyWeight,
@@ -72,7 +70,6 @@ class SettingsScreen extends StatelessWidget {
           ),
           // Making it yours: how the plates, the icon and the rest's end
           // look and sound.
-          FlatHeading(c.personaliseHeading),
           FlatRow(
             icon: AppIcons.palette,
             label: c.plateColours,
@@ -101,7 +98,6 @@ class SettingsScreen extends StatelessWidget {
           const _PermissionRows(),
           // How the app works: the walkthrough again, and how a workout's
           // calories are counted.
-          FlatHeading(copy.learn.heading),
           FlatRow(
             icon: AppIcons.tutorial,
             label: copy.learn.tutorial,
@@ -114,7 +110,6 @@ class SettingsScreen extends StatelessWidget {
             subtitle: copy.learn.mathsSub,
             onTap: () => _push(context, 'maths', const MathsScreen()),
           ),
-          FlatHeading(c.accountHeading),
           FlatRow(
             icon: AppIcons.cloud,
             label: c.sync,
@@ -133,7 +128,6 @@ class SettingsScreen extends StatelessWidget {
             subtitle: c.importExportSub,
             onTap: () => context.push('/data'),
           ),
-          FlatHeading(c.behindHeading),
           FlatRow(
             icon: AppIcons.debug,
             label: c.debug,
@@ -298,7 +292,7 @@ class _PermissionRows extends StatelessWidget {
         if (rows.isEmpty) return const SizedBox.shrink();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [FlatHeading(c.heading), ...rows],
+          children: rows,
         );
       },
     );
