@@ -156,6 +156,35 @@ Future<void> precacheLiftGuide(BuildContext context, String exercise) =>
       )
     : Future.value();
 
+/// The drawings are black lines with orange muscles, on nothing. On a dark
+/// page, the same in its colours: black drawn as its ink, white as its
+/// ground, the drawings' orange as its orange.
+Widget _inInk(ThemeSpec t, Widget drawing) {
+  if (t.brightness == Brightness.light) return drawing;
+  // The drawings' orange.
+  const o = [0.86, 0.29, 0.125];
+  final sum = o[0] + o[1] + o[2];
+  final square = o[0] * o[0] + o[1] * o[1] + o[2] * o[2];
+  // A channel of what is drawn, from the drawing's three: a mix of its
+  // lightness (p) and its orangeness (q), solved to meet those colours.
+  List<double> row(double ink, double ground, double orange) {
+    final q =
+        (3 * (orange - ink) - sum * (ground - ink)) / (3 * square - sum * sum);
+    final p = (ground - ink - q * sum) / 3;
+    return [for (final c in o) p + q * c, 0, ink * 255];
+  }
+
+  return ColorFiltered(
+    colorFilter: ColorFilter.matrix([
+      ...row(t.text.r, t.background.r, t.primary.r),
+      ...row(t.text.g, t.background.g, t.primary.g),
+      ...row(t.text.b, t.background.b, t.primary.b),
+      0, 0, 0, 1, 0, //
+    ]),
+    child: drawing,
+  );
+}
+
 class LiftGuide extends StatelessWidget {
   final String exercise;
 
@@ -181,10 +210,13 @@ class LiftGuide extends StatelessWidget {
       height: size ?? height,
       child: TickerMode(
         enabled: !MediaQuery.of(context).disableAnimations,
-        child: Image(
-          image: _guide(exercise, figure),
-          fit: BoxFit.contain,
-          gaplessPlayback: true,
+        child: _inInk(
+          context.tokens,
+          Image(
+            image: _guide(exercise, figure),
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+          ),
         ),
       ),
     );

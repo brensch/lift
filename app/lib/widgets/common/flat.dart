@@ -26,14 +26,14 @@ class SectionLabel extends StatelessWidget {
   }
 }
 
-/// One full-width block of a page: an optional [label] as a heading band,
+/// One full-width block of a page: an optional [label] as its heading,
 /// the [child] in the page margins, and a hairline under it that runs edge
 /// to edge.
 class FlatSection extends StatelessWidget {
   final String? label;
   final Widget child;
 
-  /// The child runs edge to edge, from right under the [label]'s band to
+  /// The child runs edge to edge, from right under the [label] to
   /// the divider (a chart, a grid whose vertical lines must meet both),
   /// instead of sitting in the margins.
   final bool flush;
@@ -89,9 +89,7 @@ class FlatTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
@@ -153,9 +151,7 @@ class FlatScrollTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -233,9 +229,7 @@ class FlatRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            border: large
-                ? null
-                : Border(bottom: BorderSide(color: t.hairline)),
+            border: large ? null : RowLines(t.hairline),
           ),
           child: Row(
             children: [
@@ -285,9 +279,8 @@ class FlatRow extends StatelessWidget {
   }
 }
 
-/// A section heading over full-width rows: the label in the margin, on a
-/// darker band than the rows with a hairline above and below, so headings
-/// and content tell apart.
+/// The name of a group of rows, where a page has more than one group: big
+/// plain words in the margin, no band, over the first row's line.
 class FlatHeading extends StatelessWidget {
   final String text;
 
@@ -296,28 +289,21 @@ class FlatHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 9),
-          decoration: BoxDecoration(
-            color: t.headingBand,
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
-          child: SectionLabel(text),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        FlatSection.margin,
+        22,
+        FlatSection.margin,
+        10,
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: t.size.title,
+          fontWeight: t.weight.bold,
+          color: t.text,
         ),
-        // The top line a pixel up, over the hairline that ends the row
-        // above, so the two read as one line rather than a doubled one.
-        Positioned(
-          top: -1,
-          left: 0,
-          right: 0,
-          height: 1,
-          child: ColoredBox(color: t.hairline),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -450,13 +436,10 @@ class FlatMetricGrid extends StatelessWidget {
       rows.add(
         Container(
           decoration: BoxDecoration(
-            border: Border(
-              top: i == 0 && !topLine
-                  ? BorderSide.none
-                  : BorderSide(color: t.hairline),
-              bottom: i + columns >= metrics.length && bottomLine
-                  ? BorderSide(color: t.hairline)
-                  : BorderSide.none,
+            border: RowLines(
+              t.hairline,
+              over: i > 0 || topLine,
+              under: i + columns >= metrics.length && bottomLine,
             ),
           ),
           child: IntrinsicHeight(
@@ -540,13 +523,52 @@ class SheetTop extends StatelessWidget {
   }
 }
 
+/// Rows changed in a sheet. [rows] is given what to change them with: it
+/// makes the change on the page ([change]) and draws both again; and the
+/// sheet's own context, to close it.
+Future<void> editRows(
+  BuildContext context,
+  String title, {
+  required void Function(VoidCallback) change,
+  required List<Widget> Function(
+    BuildContext sheet,
+    void Function(VoidCallback) set,
+  )
+  rows,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  builder: (sheet) => StatefulBuilder(
+    builder: (_, redraw) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheet).height * 0.85,
+        ),
+        child: SheetScroll(
+          top: SheetTop(title: title),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: rows(sheet, (made) {
+              change(made);
+              redraw(() {});
+            }),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
 /// A line of text typed in a sheet, opening on [initial]: what it holds
-/// when the sheet closes, however it closes.
+/// when the sheet closes, however it closes. With [lines] over 1 it is room
+/// for that many, and Enter starts a new one.
 Future<String> askText(
   BuildContext context, {
   required String title,
   required String initial,
   String? hint,
+  int? maxLength,
+  int lines = 1,
 }) async {
   var text = initial;
   await showModalBottomSheet<void>(
@@ -556,6 +578,8 @@ Future<String> askText(
       title: title,
       initial: initial,
       hint: hint,
+      maxLength: maxLength,
+      lines: lines,
       onChanged: (t) => text = t,
     ),
   );
@@ -568,12 +592,16 @@ class _TextSheet extends StatefulWidget {
   final String title;
   final String initial;
   final String? hint;
+  final int? maxLength;
+  final int lines;
   final ValueChanged<String> onChanged;
 
   const _TextSheet({
     required this.title,
     required this.initial,
     required this.hint,
+    required this.maxLength,
+    required this.lines,
     required this.onChanged,
   });
 
@@ -604,8 +632,13 @@ class _TextSheetState extends State<_TextSheet> {
               child: TextField(
                 controller: _field,
                 autofocus: true,
+                minLines: widget.lines,
+                maxLines: widget.lines,
+                maxLength: widget.maxLength,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
                   hintText: widget.hint,
+                  counterText: '',
                   border: const OutlineInputBorder(),
                 ),
                 onChanged: widget.onChanged,

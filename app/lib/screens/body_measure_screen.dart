@@ -1,6 +1,6 @@
 /// One thing measured, from Body: its latest, its chart over the span
 /// picked and every reading, newest first. One of the person's own can be
-/// renamed or stopped here.
+/// renamed or stopped here; the weight can be read from Health.
 library;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -11,9 +11,12 @@ import 'package:provider/provider.dart';
 import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../logic/utils.dart';
+import '../logic/weight_units.dart';
+import '../providers/auth_provider.dart';
 import '../providers/body_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/error_modal_service.dart';
+import '../services/health_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
@@ -58,6 +61,28 @@ class _BodyMeasureScreenState extends State<BodyMeasureScreen> {
         copy.bodyRecord.failed.replaceAll('{error}', sayError(e)),
       );
     }
+  }
+
+  /// The weight from Health, saying what came of it.
+  Future<void> _syncWeight() async {
+    final c = copy.body;
+    final messenger = ScaffoldMessenger.of(context);
+    final unit = context.read<SettingsProvider>().weightUnit;
+    final synced = await context.read<BodyProvider>().syncFromHealth(ask: true);
+    if (!mounted) return;
+    final said = switch (synced) {
+      BodyWeightSynced(:final kg) => c.synced.replaceAll(
+        '{weight}',
+        bodyWeightText(kg, unit),
+      ),
+      BodyWeightYoursIsNewer(:final kg) => c.yoursNewer.replaceAll(
+        '{weight}',
+        bodyWeightText(kg, unit),
+      ),
+      BodyWeightNotInHealth() => c.notInHealth,
+      BodyWeightSyncFailed() => c.syncFailed,
+    };
+    messenger.showSnackBar(SnackBar(content: Text(said)));
   }
 
   /// Stop measuring it, once asked: its readings go too.
@@ -130,7 +155,13 @@ class _BodyMeasureScreenState extends State<BodyMeasureScreen> {
               tooltip: c.remove,
               onPressed: () => _remove(s),
             ),
-          ],
+          ] else if (HealthService.available)
+            IconButton(
+              key: const ValueKey('body-weight-sync'),
+              icon: const Icon(AppIcons.refresh),
+              tooltip: c.sync,
+              onPressed: _syncWeight,
+            ),
         ],
       ),
       body: ListView(
@@ -190,16 +221,13 @@ class _BodyMeasureScreenState extends State<BodyMeasureScreen> {
                   ),
                 ),
               ),
-            FlatHeading(c.readings),
             for (final r in readings.reversed)
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 10,
                 ),
-                decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: t.hairline)),
-                ),
+                decoration: BoxDecoration(border: RowLines(t.hairline)),
                 child: Row(
                   children: [
                     Expanded(

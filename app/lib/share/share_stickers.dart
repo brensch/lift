@@ -7,6 +7,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import 'share_workout.dart';
 import 'sticker_kinds.dart';
@@ -17,6 +18,8 @@ import 'lift_stickers.dart';
 import 'summary_stickers.dart';
 import 'title_stickers.dart';
 import 'heart_stickers.dart';
+import 'drawn_stickers.dart';
+import 'paper_stickers.dart';
 import 'receipt_sticker.dart';
 import 'split_stickers.dart';
 
@@ -59,8 +62,11 @@ class Sticker extends StatelessWidget {
     this.figures = true,
   });
 
+  // It leaves the app: the same whatever the app's page is in.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => InLight(child: Builder(builder: _draw));
+
+  Widget _draw(BuildContext context) {
     final t = context.tokens;
     final i = InkColors.of(t, ink);
     // The edge's switch is its line along the top: its average stays.
@@ -76,6 +82,10 @@ class Sticker extends StatelessWidget {
       StickerKind.edge => edgeSticker(t, i, w, weights, heart),
       StickerKind.bestSet => bestSetSticker(t, i, w, weights),
       StickerKind.barbell => barbellSticker(t, i, w, weights, plates),
+      StickerKind.cars => carsSticker(t, i, w, weights),
+      StickerKind.boarding => BoardingPassSticker(w, weights),
+      StickerKind.facts => FactsSticker(w, weights),
+      StickerKind.strip => stripSticker(t, i, w),
       StickerKind.stats => statsSticker(t, i, w, weights),
       StickerKind.title => titleSticker(t, i, w),
       StickerKind.record => recordSticker(t, i, w, weights),

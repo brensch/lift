@@ -10,9 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../gen/copy.dart';
 import '../../logic/program_doc.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
+import '../../widgets/program_lines.dart';
 import 'rule_fields.dart';
 
 /// Edit a copy of [steps]; the new steps, or null when backed out of.
@@ -59,7 +59,6 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
 
   Widget _page(BuildContext context) {
     final r = copy.rules;
-    final t = context.tokens;
     return Scaffold(
       appBar: AppBar(
         title: PageTitle(r.stepsTitle),
@@ -73,19 +72,22 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
               padding: EdgeInsets.zero,
               children: [
                 const LetAiDoIt(),
-                FlatSection(
-                  child: Text(
-                    schemeSentence({'steps': _steps}),
-                    style: t.mono(TextStyle(fontSize: t.size.small)),
+                for (final (i, s) in _steps.indexed)
+                  ProgramLine(
+                    label: r.cycleStep.replaceAll('{n}', '${i + 1}'),
+                    labelWidth: 72,
+                    value: schemeSentence({
+                      'steps': [s],
+                    }),
+                    onTap: () => _edit(i),
                   ),
-                ),
-                for (var i = 0; i < _steps.length; i++) ..._step(i),
                 FlatRow(
                   icon: AppIcons.addCircle,
                   label: r.addStep,
-                  onTap: () => setState(
-                    () => _steps.add({'role': 'working', 'count': 1}),
-                  ),
+                  onTap: () {
+                    setState(() => _steps.add({'role': 'working', 'count': 1}));
+                    _edit(_steps.length - 1);
+                  },
                 ),
               ],
             ),
@@ -101,10 +103,41 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
     );
   }
 
-  List<Widget> _step(int i) {
+  /// A step, changed in a sheet.
+  Future<void> _edit(int i) => editRows(
+    context,
+    copy.rules.cycleStep.replaceAll('{n}', '${i + 1}'),
+    change: setState,
+    rows: (sheet, redraw) =>
+        // Taken out, the sheet is on its way down.
+        i < _steps.length ? _step(i, sheet, redraw) : const [],
+  );
+
+  Future<void> _pickRole(Json s, void Function(VoidCallback) redraw) async {
+    final role = await askChoice(
+      context,
+      copy.rules.stepKind,
+      selected: s['role'] as String,
+      options: [for (final role in stepRoles) (role, _role(role), '')],
+    );
+    if (role == null || !mounted) return;
+    redraw(() {
+      s['role'] = role;
+      if (!const ['working', 'top', 'backoff'].contains(role) &&
+          s['count'] == 'rest') {
+        s['count'] = 1;
+      }
+    });
+  }
+
+  List<Widget> _step(
+    int i,
+    BuildContext sheet,
+    void Function(VoidCallback) redraw,
+  ) {
     final r = copy.rules;
     final s = _steps[i];
-    void set(String k, Object? v) => setState(() {
+    void set(String k, Object? v) => redraw(() {
       if (v == null) {
         s.remove(k);
       } else {
@@ -114,34 +147,10 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
     final main = const ['working', 'top', 'backoff'].contains(s['role']);
     final rest = s['count'] == 'rest';
     return [
-      FlatHeading(
-        '${r.cycleStep.replaceAll('{n}', '${i + 1}')} · ${_role(s['role'] as String)}',
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(FlatSection.margin, 8, 8, 8),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final role in stepRoles)
-              ChoiceChip(
-                label: Text(_role(role)),
-                selected: s['role'] == role,
-                onSelected: (_) => setState(() {
-                  s['role'] = role;
-                  if (!const ['working', 'top', 'backoff'].contains(role) &&
-                      s['count'] == 'rest') {
-                    s['count'] = 1;
-                  }
-                }),
-              ),
-            if (_steps.length > 1)
-              ActionChip(
-                label: Text(r.removeStep),
-                onPressed: () => setState(() => _steps.removeAt(i)),
-              ),
-          ],
-        ),
+      ProgramLine(
+        label: r.stepKind,
+        value: _role(s['role'] as String),
+        onTap: () => _pickRole(s, redraw),
       ),
       if (main && (rest || !_restTaken))
         SwitchRow(
@@ -203,6 +212,16 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
         onChanged: (v) =>
             set('every_seconds', v == 0 ? null : (v < 10 ? 10 : v)),
       ),
+      if (_steps.length > 1)
+        FlatRow(
+          icon: AppIcons.delete,
+          label: r.removeStep,
+          chevron: false,
+          onTap: () {
+            Navigator.pop(sheet);
+            setState(() => _steps.removeAt(i));
+          },
+        ),
     ];
   }
 }

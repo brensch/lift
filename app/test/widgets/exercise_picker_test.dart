@@ -1,5 +1,5 @@
-/// The exercise picker is a staged selection: closing it with picks that
-/// weren't saved asks first, however it's closed, a drag down included.
+/// Add exercises: what's picked is added by its button, in the order picked;
+/// going back with some picked asks first.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -37,15 +37,15 @@ void main() {
   });
 
   // The exercise drawings animate for ever, so there is no settling: pump
-  // past the sheet's and the dialog's transitions instead.
+  // past the page's and the dialog's transitions instead.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
 
-  Future<List<Set<String>>> open(WidgetTester tester) async {
-    final saved = <Set<String>>[];
+  Future<List<List<String>>> open(WidgetTester tester) async {
+    final added = <List<String>>[];
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.theme,
@@ -54,8 +54,8 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () => showExercisePicker(
                 context: context,
-                initialSelected: const {},
-                onSave: saved.add,
+                already: const {'zercher_squat'},
+                onAdd: added.add,
               ),
               child: const Text('open'),
             ),
@@ -66,83 +66,61 @@ void main() {
     await tester.tap(find.text('open'));
     await settle(tester);
     expect(find.text(copy.exercisePicker.searchHint), findsOneWidget);
-    return saved;
+    return added;
   }
 
-  /// Drag the list down, far enough to take the sheet to its smallest size.
-  Future<void> dragDown(WidgetTester tester) async {
-    await tester.drag(
-      find.text(exerciseCatalog[1].name),
-      const Offset(0, 500),
-      warnIfMissed: false,
-    );
+  Future<void> back(WidgetTester tester) async {
+    await tester.pageBack();
     await settle(tester);
   }
 
-  testWidgets('dragging it down with a pick unsaved asks first', (
+  final c = copy.exercisePicker;
+
+  testWidgets('picks are added in the order tapped, and it closes', (
     tester,
   ) async {
-    final saved = await open(tester);
-    await tester.tap(find.text(exerciseCatalog.first.name));
+    final added = await open(tester);
+    // One the workout has already isn't offered.
+    expect(find.text('Zercher Squat'), findsNothing);
+    final button = find.byType(FilledButton);
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+
+    await tester.tap(find.text('Squat'));
     await tester.pump();
-
-    await dragDown(tester);
-    expect(find.text(copy.exercisePicker.discardTitle), findsOneWidget);
-
-    // Keep editing: the sheet and the pick are still there.
-    await tester.tap(find.text(copy.exercisePicker.discardCancel));
+    expect(find.text(c.addOne), findsOneWidget);
+    await tester.tap(find.text('Bench Press'));
+    await tester.pump();
+    await tester.tap(find.text(c.addMany.replaceAll('{n}', '2')));
     await settle(tester);
-    expect(find.text(copy.exercisePicker.discardTitle), findsNothing);
-    expect(find.text(copy.exercisePicker.searchHint), findsOneWidget);
-
-    await tester.tap(find.text(copy.exercisePicker.save));
-    await settle(tester);
-    expect(saved, [
-      {exerciseCatalog.first.key},
+    expect(added, [
+      ['squat', 'bench_press'],
     ]);
-    expect(find.text(copy.exercisePicker.searchHint), findsNothing);
+    expect(find.text(c.searchHint), findsNothing);
   });
 
-  testWidgets('discarding from the prompt closes it without saving', (
-    tester,
-  ) async {
-    final saved = await open(tester);
-    await tester.tap(find.text(exerciseCatalog.first.name));
+  testWidgets('going back with some picked asks first', (tester) async {
+    final added = await open(tester);
+    await tester.tap(find.text('Squat'));
     await tester.pump();
+    await back(tester);
+    expect(find.text(c.discardTitle), findsOneWidget);
 
-    await dragDown(tester);
-    await tester.tap(find.text(copy.exercisePicker.discardConfirm));
+    // Keep picking: the page and the pick are still there.
+    await tester.tap(find.text(c.discardCancel));
     await settle(tester);
-    expect(find.text(copy.exercisePicker.searchHint), findsNothing);
-    expect(saved, isEmpty);
+    expect(find.text(c.addOne), findsOneWidget);
+
+    await back(tester);
+    await tester.tap(find.text(c.discardConfirm));
+    await settle(tester);
+    expect(find.text(c.searchHint), findsNothing);
+    expect(added, isEmpty);
   });
 
-  testWidgets('dragging it down with nothing changed just closes it', (
-    tester,
-  ) async {
+  testWidgets('going back with nothing picked just closes it', (tester) async {
     await open(tester);
-    await dragDown(tester);
-    expect(find.text(copy.exercisePicker.discardTitle), findsNothing);
-    expect(find.text(copy.exercisePicker.searchHint), findsNothing);
-  });
-
-  testWidgets('dragging the search line down with a pick unsaved asks first', (
-    tester,
-  ) async {
-    final saved = await open(tester);
-    await tester.tap(find.text(exerciseCatalog.first.name));
-    await tester.pump();
-
-    await tester.drag(
-      find.text(copy.exercisePicker.searchHint),
-      const Offset(0, 500),
-    );
-    await settle(tester);
-    expect(find.text(copy.exercisePicker.discardTitle), findsOneWidget);
-
-    await tester.tap(find.text(copy.exercisePicker.discardConfirm));
-    await settle(tester);
-    expect(find.text(copy.exercisePicker.searchHint), findsNothing);
-    expect(saved, isEmpty);
+    await back(tester);
+    expect(find.text(c.discardTitle), findsNothing);
+    expect(find.text(c.searchHint), findsNothing);
   });
 }

@@ -11,12 +11,12 @@ import '../../gen/copy.dart';
 import '../../logic/exercises.dart' show shareText;
 import '../../logic/program_doc.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
+import '../../widgets/program_lines.dart';
 import 'rule_fields.dart';
 
 /// A region's name, from its key.
@@ -107,7 +107,6 @@ class _MusclesScreenState extends State<MusclesScreen> {
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 const LetAiDoIt(),
-                const _BodyFigureRow(),
                 for (final m in doc.muscles)
                   FlatRow(
                     label: m['name'] as String,
@@ -135,31 +134,6 @@ class _MusclesScreenState extends State<MusclesScreen> {
         .replaceAll('{low}', '${band.$1}')
         .replaceAll('{high}', '${band.$2}')
         .replaceAll('{hours}', hours);
-  }
-}
-
-/// Which body the muscle map draws, M or F, kept with the account.
-class _BodyFigureRow extends StatelessWidget {
-  const _BodyFigureRow();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = copy.muscles;
-    final settings = context.watch<SettingsProvider>();
-    return FlatRow(
-      label: c.figure,
-      chevron: false,
-      trailing: SegmentedButton<String>(
-        showSelectedIcon: false,
-        segments: [
-          ButtonSegment(value: 'm', label: Text(c.figureM)),
-          ButtonSegment(value: 'f', label: Text(c.figureF)),
-        ],
-        selected: {settings.bodyFigure},
-        onSelectionChanged: (picked) =>
-            settings.chooseBodyFigure(picked.single),
-      ),
-    );
   }
 }
 
@@ -324,145 +298,233 @@ class _MuscleScreenState extends State<MuscleScreen>
     );
   }
 
-  List<Widget> _fields(ProgramDoc doc) {
+  static const _label = 110.0;
+
+  /// A line of the muscle, its value changed in a sheet.
+  Widget _line(
+    String label,
+    String value, {
+    String? detail,
+    bool quiet = false,
+    required VoidCallback onTap,
+  }) => ProgramLine(
+    label: label,
+    labelWidth: _label,
+    value: value,
+    detail: detail,
+    quiet: quiet,
+    onTap: onTap,
+  );
+
+  Future<void> _type(
+    String title,
+    TextEditingController field,
+    int most,
+  ) async {
+    final text = (await askText(
+      context,
+      title: title,
+      initial: field.text,
+      maxLength: most,
+    )).trim();
+    if (mounted && text.isNotEmpty) field.text = text;
+  }
+
+  Future<void> _pickRegion() async {
+    final picked = await askChoice(
+      context,
+      copy.muscles.region,
+      selected: _m['region'] as String,
+      options: [for (final key in regionKeys) (key, regionName(key), '')],
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _m['region'] = picked);
+  }
+
+  static String _hours(int hours) =>
+      copy.rules.restHoursValue.replaceAll('{hours}', '$hours');
+  static String _sets((int, int) band) => copy.rules.targetsRow
+      .replaceAll('{low}', '${band.$1}')
+      .replaceAll('{high}', '${band.$2}');
+
+  /// The numbers of [field], which are the programme's until one is
+  /// changed; then a row to go back to the programme's, [usual].
+  Future<void> _numbers(
+    String title,
+    String field,
+    String Function() usual,
+    List<Widget> Function(void Function(VoidCallback) set) rows,
+  ) => editRows(
+    context,
+    title,
+    change: setState,
+    rows: (sheet, set) => [
+      ...rows(set),
+      if (_m[field] != null)
+        FlatRow(
+          icon: AppIcons.refresh,
+          label: copy.muscles.useProgramme.replaceAll('{value}', usual()),
+          chevron: false,
+          onTap: () {
+            setState(() => _m.remove(field));
+            Navigator.pop(sheet);
+          },
+        ),
+    ],
+  );
+
+  Future<void> _editTarget(ProgramDoc doc) {
     final c = copy.muscles;
-    final band = muscleBand(doc, _m);
-    final ownTarget = _m['target'] != null;
-    final ownHours = _m['recovery_hours'] != null;
-    return [
-      TextFieldRow(controller: _name, label: c.name, maxLength: 40),
-      TextFieldRow(controller: _short, label: c.shortName, maxLength: 12),
-      FlatHeading(c.region),
-      for (final region in regionKeys)
-        PickRow(
-          label: regionName(region),
-          sub: '',
-          selected: _m['region'] == region,
-          onTap: () => setState(() => _m['region'] = region),
-        ),
-      SwitchRow(
-        label: c.tracked,
-        value: _m['tracked'] != false,
-        onChanged: (v) => setState(() => _m['tracked'] = v),
-      ),
-      SwitchRow(
-        label: c.ownTarget,
-        value: ownTarget,
-        onChanged: (v) => setState(() {
-          if (v) {
-            _m['target'] = {'low': band.$1, 'high': band.$2};
-          } else {
-            _m.remove('target');
-          }
-        }),
-      ),
-      if (ownTarget) ...[
-        NumberRow(
-          label: c.targetLow,
-          value: band.$1,
-          min: 0,
-          max: band.$2,
-          onChanged: (v) =>
-              setState(() => (_m['target'] as Json)['low'] = v.toInt()),
-        ),
-        NumberRow(
-          label: c.targetHigh,
-          value: band.$2,
-          min: band.$1,
-          max: 100,
-          onChanged: (v) =>
-              setState(() => (_m['target'] as Json)['high'] = v.toInt()),
-        ),
-      ],
-      SwitchRow(
-        label: c.ownRecovery,
-        value: ownHours,
-        onChanged: (v) => setState(() {
-          if (v) {
-            _m['recovery_hours'] = muscleHours(doc, _m);
-          } else {
-            _m.remove('recovery_hours');
-          }
-        }),
-      ),
-      if (ownHours)
+    return _numbers(
+      c.weeklySets,
+      'target',
+      () => _sets(muscleBand(doc, const {})),
+      (set) {
+        final (low, high) = muscleBand(doc, _m);
+        return [
+          NumberRow(
+            label: c.targetLow,
+            value: low,
+            min: 0,
+            max: high,
+            onChanged: (v) =>
+                set(() => _m['target'] = {'low': v.toInt(), 'high': high}),
+          ),
+          NumberRow(
+            label: c.targetHigh,
+            value: high,
+            min: low,
+            max: 100,
+            onChanged: (v) =>
+                set(() => _m['target'] = {'low': low, 'high': v.toInt()}),
+          ),
+        ];
+      },
+    );
+  }
+
+  Future<void> _editRecovery(ProgramDoc doc) {
+    final c = copy.muscles;
+    return _numbers(
+      c.recovery,
+      'recovery_hours',
+      () => _hours(muscleHours(doc, const {})),
+      (set) => [
         NumberRow(
           label: c.recoveryHours,
           value: muscleHours(doc, _m),
           min: 0,
           max: 240,
           step: 6,
-          onChanged: (v) => setState(() => _m['recovery_hours'] = v.toInt()),
+          onChanged: (v) => set(() => _m['recovery_hours'] = v.toInt()),
         ),
+      ],
+    );
+  }
+
+  List<Widget> _fields(ProgramDoc doc) {
+    final c = copy.muscles;
+    final tracked = _m['tracked'] != false;
+    final ownTarget = _m['target'] != null;
+    final ownHours = _m['recovery_hours'] != null;
+    final name = _name.text.trim();
+    final short = _short.text.trim();
+    return [
+      _line(
+        c.name,
+        name.isEmpty ? copy.rules.none : name,
+        quiet: name.isEmpty,
+        onTap: () => _type(c.name, _name, 40),
+      ),
+      _line(
+        c.shortName,
+        short.isEmpty ? name : short,
+        quiet: short.isEmpty,
+        onTap: () => _type(c.shortName, _short, 12),
+      ),
+      _line(c.region, regionName(_m['region'] as String), onTap: _pickRegion),
+      ProgramLine(
+        label: c.tracked,
+        labelWidth: _label,
+        value: tracked ? copy.rules.on : copy.rules.off,
+        detail: tracked ? c.trackedDetail : null,
+        quiet: !tracked,
+        // Tapped, it flips: nothing opens.
+        trailing: const SizedBox.shrink(),
+        onTap: () => setState(() => _m['tracked'] = !tracked),
+      ),
+      _line(
+        c.weeklySets,
+        _sets(muscleBand(doc, _m)),
+        detail: ownTarget ? null : c.programmeDefault,
+        quiet: !ownTarget,
+        onTap: () => _editTarget(doc),
+      ),
+      _line(
+        c.recovery,
+        _hours(muscleHours(doc, _m)),
+        detail: ownHours ? null : c.programmeDefault,
+        quiet: !ownHours,
+        onTap: () => _editRecovery(doc),
+      ),
     ];
   }
 
   List<Widget> _lifts(ProgramDoc doc) {
     if (_isNew) return const [];
     final c = copy.muscles;
-    final t = context.tokens;
-    final key = _m['key'] as String;
-    final lifts = doc.liftsOf(key);
+    final lifts = doc.liftsOf(_m['key'] as String);
     return [
-      FlatHeading(c.liftsHeading),
+      _line(
+        c.lifts,
+        lifts.isEmpty ? copy.rules.none : '${lifts.length}',
+        quiet: lifts.isEmpty,
+        onTap: () => _showLifts(doc, lifts),
+      ),
       if (lifts.isEmpty)
-        Padding(
-          padding: const EdgeInsets.all(FlatSection.margin),
-          child: Text(
-            c.liftsNone,
-            style: TextStyle(fontSize: t.size.body, color: t.muted),
-          ),
-        ),
-      for (final lift in lifts)
         FlatRow(
-          label: doc.exercise(lift)!['name'] as String,
-          subtitle: c.liftShare.replaceAll(
-            '{sets}',
-            shareText(
-              ((doc.exercise(lift)!['weights'] as Json)[key] as num).toDouble(),
-            ),
-          ),
+          icon: AppIcons.delete,
+          label: c.remove,
+          chevron: false,
+          onTap: _remove,
         ),
-      if (lifts.isEmpty)
-        FlatRow(icon: AppIcons.delete, label: c.remove, onTap: _remove),
     ];
   }
-}
 
-/// A text field as a full-width row.
-class TextFieldRow extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  final int? maxLength;
-  final int maxLines;
-
-  const TextFieldRow({
-    super.key,
-    required this.controller,
-    required this.label,
-    this.maxLength,
-    this.maxLines = 1,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  /// The lifts that train it, and what a set of each counts.
+  Future<void> _showLifts(ProgramDoc doc, List<String> lifts) {
+    final c = copy.muscles;
+    final key = _m['key'] as String;
     final t = context.tokens;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        FlatSection.margin,
-        8,
-        FlatSection.margin,
-        8,
-      ),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
-      child: TextField(
-        controller: controller,
-        maxLength: maxLength,
-        maxLines: maxLines,
-        decoration: InputDecoration(labelText: label, counterText: ''),
-      ),
+    return editRows(
+      context,
+      c.liftsHeading,
+      change: setState,
+      rows: (_, _) => [
+        if (lifts.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(FlatSection.margin),
+            child: Text(
+              c.liftsNone,
+              style: TextStyle(fontSize: t.size.body, color: t.muted),
+            ),
+          ),
+        for (final lift in lifts)
+          FlatRow(
+            label: doc.exercise(lift)!['name'] as String,
+            trailing: Text(
+              c.liftShare.replaceAll(
+                '{sets}',
+                shareText(
+                  ((doc.exercise(lift)!['weights'] as Json)[key] as num)
+                      .toDouble(),
+                ),
+              ),
+              style: TextStyle(fontSize: t.size.small, color: t.muted),
+            ),
+            chevron: false,
+          ),
+      ],
     );
   }
 }

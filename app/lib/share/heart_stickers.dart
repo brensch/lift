@@ -136,6 +136,35 @@ class HeartChart extends StatelessWidget {
   }
 }
 
+/// A heart rate's readings, each how far along it is and its bpm, as points
+/// of a line [height] tall. Readings closer together than the eye can part
+/// are one point, their average: drawn each on its own, an hour's are a
+/// thick smear.
+List<Offset> heartPoints(List<(double, double)> readings, double height) {
+  const apart = 1.5;
+  final points = <(double, double)>[];
+  var from = 0;
+  while (from < readings.length) {
+    var to = from;
+    var x = 0.0;
+    var bpm = 0.0;
+    while (to < readings.length &&
+        readings[to].$1 - readings[from].$1 < apart) {
+      x += readings[to].$1;
+      bpm += readings[to].$2;
+      to++;
+    }
+    points.add((x / (to - from), bpm / (to - from)));
+    from = to;
+  }
+  if (points.isEmpty) return const [];
+  final lo = points.map((p) => p.$2).reduce(math.min);
+  final span = math.max(points.map((p) => p.$2).reduce(math.max) - lo, 10);
+  return [
+    for (final (x, b) in points) Offset(x, height - (b - lo) / span * height),
+  ];
+}
+
 /// The heart rate as one line across its box.
 class HeartLine extends CustomPainter {
   final List<int> bpm;
@@ -146,34 +175,32 @@ class HeartLine extends CustomPainter {
 
   HeartLine(this.bpm, this.color, {this.times});
 
-  /// Every reading, none skipped or smoothed: the line is as fine as the
-  /// watch read it (and the card is drawn at three times its size).
   @override
   void paint(Canvas canvas, Size size) {
     final n = bpm.length;
     if (n < 2) return;
-    final lo = bpm.reduce(math.min).toDouble();
-    final hi = bpm.reduce(math.max).toDouble();
-    final span = math.max(hi - lo, 10);
     final at = times;
     final t0 = at?.first ?? 0;
     final tSpan = at == null ? 1 : math.max(at.last - t0, 1);
-    final path = Path();
-    for (var k = 0; k < n; k++) {
-      final x = at == null
-          ? size.width * k / (n - 1)
-          : size.width * (at[k] - t0) / tSpan;
-      final y = size.height - (bpm[k] - lo) / span * size.height;
-      k == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
-    }
+    final line = heartPoints([
+      for (var k = 0; k < n; k++)
+        (
+          at == null
+              ? size.width * k / (n - 1)
+              : size.width * (at[k] - t0) / tSpan,
+          bpm[k].toDouble(),
+        ),
+    ], size.height);
+    final path = Path()..addPolygon(line, false);
     canvas.drawPath(
       path,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..isAntiAlias = true
-        // As bold as Strava's route line: it has to read over a photo.
-        ..strokeWidth = 4.5
+        // Bold enough to read over a photo, thin enough that beats close
+        // together stay apart.
+        ..strokeWidth = 2.5
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );

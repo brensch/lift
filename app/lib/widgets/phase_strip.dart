@@ -60,9 +60,7 @@ class PhaseStrip extends StatelessWidget {
     final now = _now();
     // A block of its own, ending in a hairline as the rows under it do.
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
         child: Column(

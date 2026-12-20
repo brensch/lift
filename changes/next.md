@@ -1,1 +1,26 @@
 - A sticker you save, copy or share is now only as big as the sticker, so it's easier to move and resize in your story.
+- On Lifts, the line under All, 1Y, 6M, 3M and 1M is as thin as the others.
+- Settings is shorter: Personalise, Permissions, How it works, Account and Behind the scenes each have their own page. Your body weight is in Measure, and tapping Weight there lets you sync it from Health.
+- Notifications in Settings opens your phone's own settings for them, the workout reminder included. On Android each kind is listed there with its own switch and sound.
+- Permissions in Settings has an orange dot and says how many are missing, when any are.
+- The app has a Changelog, every release and what changed in it: tap the version in the menu, or find it in Behind the scenes. You can search it, and drag the bar at the side to get through it.
+- Bug/feature is the last thing on the menu.
+- The pages to send a bug, a feature or a quote open still: the keyboard waits until you tap a box.
+- A workout's log starts with its sets, without the grey bar that counted them.
+- Every list has a line over its first row, and every page a line under its title.
+- Your workouts is one simple list: your favourites, then the rest greyed out. Drag one to move it. The app picks your next workout from your favourites, which used to be called the rotation.
+- Adding a workout is one button: start a new one, pick from the library, or use a ready-made plan.
+- Editing a workout looks like the rest of the app and opens straight away: its name and its lifts. Tap a lift to change how it's done.
+- Adding exercises is a page of its own, the same one whether you're editing a workout or in the middle of it. Its button says how many you're adding.
+- A workout's supersets are on its edit page: tick the lifts to join, and a line down the side shows they go together, as on Home.
+- Four new share stickers: what you lifted in cars, a boarding pass, a workout facts label, and the whole workout as a strip of time with your heart rate above it.
+- On the lifting, resting and yapping sticker, the words are white like the rest of it.
+- Programme rules is one plain list: tap a rule to change it.
+- On the Programme page, Configuration is now called Exercise rules, and Programme rules and Muscles sit beside it.
+- The M or F body is picked on the last 7 day load page, in the corner beside it, or in Settings under Personalise.
+- Motivational things is now Suggest Motivations.
+- A muscle's page is one plain list: tap a line to change it.
+- No more grey bars: editing an exercise, a set layout, your phases and an import are plain lines, and tapping one opens what to change.
+- The share sticker of your sets is laid out like the finished workout: a line for each lift. The heart rate on stickers is a cleaner, thinner line.
+- You can import another Schlift account's export: its workouts, lifts, body weight and measurements are added to yours.
+- Share stickers are saved much sharper, so they hold up when you make them bigger in a story.

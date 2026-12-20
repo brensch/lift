@@ -5,92 +5,61 @@ import 'package:material_ui/material_ui.dart';
 import '../gen/copy.dart';
 import '../screens/program/exercise_edit_screen.dart';
 import '../logic/exercises.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import 'dialogs/confirm_dialog.dart';
 import 'common/flat.dart';
 import 'lift_guide.dart';
 import '../theme/app_icons.dart';
 
-/// Opens the full-height exercise picker as a staged selection: the user
-/// picks freely, nothing applies until SAVE (the big button at the
-/// bottom), and dismissing it (swipe, tap outside, back) with changes asks
-/// first. Presented on the root navigator so it covers the workout
-/// bottom bar. [onSave] receives the final selection.
+/// Add exercises, a page: the one way to add lifts, to a workout being
+/// edited and to one under way. Search and the body parts narrow the list;
+/// tap to pick as many as wanted; nothing is added until the button at the
+/// bottom, which says how many. Going back with some picked asks first. On
+/// the root navigator, so it covers the workout's bottom bar.
+///
+/// [already] are the lifts in the workout: not offered (a lift is in a
+/// workout once). [onAdd] gets the picks, in the order they were tapped.
 Future<void> showExercisePicker({
   required BuildContext context,
-  required Set<String> initialSelected,
-  required void Function(Set<String> selected) onSave,
-  Set<String> excluded = const {},
-}) {
-  return showModalBottomSheet(
-    context: context,
-    routeSettings: const RouteSettings(name: 'sheet/exercise-picker'),
-    isScrollControlled: true,
-    useRootNavigator: true,
-    // The sheet's own drag would pop without asking, so it is off: dragging
-    // the list, handle or header down to the sheet's smallest size closes it
-    // instead, through _close, which asks first when there are changes.
-    isDismissible: true,
-    enableDrag: false,
-    backgroundColor: Colors.transparent,
-    builder: (ctx) => _ExercisePickerSheet(
-      initialSelected: initialSelected,
-      onSave: onSave,
-      excluded: excluded,
-    ),
-  );
-}
+  required Set<String> already,
+  required void Function(List<String> picked) onAdd,
+}) => Navigator.of(context, rootNavigator: true).push(
+  MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'page/add-exercises'),
+    builder: (_) => _AddExercisesPage(already: already, onAdd: onAdd),
+  ),
+);
 
-class _ExercisePickerSheet extends StatefulWidget {
-  final Set<String> initialSelected;
-  final void Function(Set<String> selected) onSave;
+class _AddExercisesPage extends StatefulWidget {
+  final Set<String> already;
+  final void Function(List<String> picked) onAdd;
 
-  /// Not offered at all: in a workout, the exercises already in it (one
-  /// exercise appears once).
-  final Set<String> excluded;
-
-  const _ExercisePickerSheet({
-    required this.initialSelected,
-    required this.onSave,
-    required this.excluded,
-  });
+  const _AddExercisesPage({required this.already, required this.onAdd});
 
   @override
-  State<_ExercisePickerSheet> createState() => _ExercisePickerSheetState();
+  State<_AddExercisesPage> createState() => _AddExercisesPageState();
 }
 
-class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
-  final TextEditingController _searchController = TextEditingController();
-  final Set<String> _selected = {};
-  String _query = '';
+class _AddExercisesPageState extends State<_AddExercisesPage> {
+  final _search = TextEditingController();
+
+  /// In the order tapped.
+  final _picked = <String>{};
   BodyPart? _filter; // null = All
 
   @override
-  void initState() {
-    super.initState();
-    _selected.addAll(widget.initialSelected);
-    _searchController.addListener(() {
-      if (_query != _searchController.text) {
-        setState(() => _query = _searchController.text);
-      }
-    });
-  }
-
-  @override
   void dispose() {
-    _searchController.dispose();
-    _sheet.dispose();
+    _search.dispose();
     super.dispose();
   }
 
-  /// What the search and the muscle tab leave, A to Z.
+  /// What the search and the body part leave, A to Z.
   List<CatalogExercise> get _filtered {
-    final q = _query.trim().toLowerCase();
+    final q = _search.text.trim().toLowerCase();
     return exerciseCatalog
         .where(
           (info) =>
-              !widget.excluded.contains(info.key) &&
+              !widget.already.contains(info.key) &&
               (_filter == null || info.bodyParts.contains(_filter)) &&
               (q.isEmpty || info.name.toLowerCase().contains(q)),
         )
@@ -98,202 +67,143 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
-  void _toggle(String exercise) {
-    setState(() {
-      if (!_selected.remove(exercise)) {
-        _selected.add(exercise);
-      }
-    });
-  }
+  void _toggle(String exercise) => setState(() {
+    if (!_picked.remove(exercise)) _picked.add(exercise);
+  });
 
-  bool get _dirty =>
-      _selected.length != widget.initialSelected.length ||
-      !_selected.containsAll(widget.initialSelected);
-
-  void _save() {
-    widget.onSave(Set.of(_selected));
+  void _add() {
+    widget.onAdd(List.of(_picked));
     Navigator.pop(context);
   }
 
-  Future<void> _close() async {
-    if (!_dirty) {
-      Navigator.pop(context);
-      return;
-    }
+  /// Back with lifts picked: asks first.
+  Future<void> _askToLeave() async {
+    final c = copy.exercisePicker;
     final discard = await confirmDialog(
       context,
-      title: copy.exercisePicker.discardTitle,
-      body: copy.exercisePicker.discardBody,
-      confirm: copy.exercisePicker.discardConfirm,
-      cancel: copy.exercisePicker.discardCancel,
+      title: c.discardTitle,
+      body: c.discardBody,
+      confirm: c.discardConfirm,
+      cancel: c.discardCancel,
     );
     if (discard && mounted) Navigator.pop(context);
-  }
-
-  final _sheet = DraggableScrollableController();
-
-  /// The handle and header move the sheet as the list does, so a drag on
-  /// them down to the smallest size closes it through [_onExtent] too.
-  void _dragSheet(BuildContext context, DragUpdateDetails details) {
-    final height = MediaQuery.sizeOf(context).height;
-    _sheet.jumpTo(
-      (_sheet.size - details.primaryDelta! / height).clamp(0.5, 0.95),
-    );
-  }
-
-  /// Whether the sheet is held at its smallest size, so a drag that keeps
-  /// it there asks once rather than on every frame.
-  bool _atMinExtent = false;
-
-  bool _onExtent(DraggableScrollableNotification n) {
-    final atMin = n.extent <= n.minExtent + 0.001;
-    if (atMin && !_atMinExtent) unawaited(_close());
-    _atMinExtent = atMin;
-    return false;
   }
 
   /// A lift of the person's own, made in the editor and picked.
   Future<void> _newExercise() async {
     final key = await editExercise(context);
     if (key == null || !mounted) return;
-    setState(() => _selected.add(key));
+    setState(() => _picked.add(key));
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final t = context.tokens;
+    final c = copy.exercisePicker;
     final filtered = _filtered;
-
-    // Leaving with changes asks first, however it's left.
     return PopScope(
-      canPop: !_dirty,
+      canPop: _picked.isEmpty,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _close();
+        if (!didPop) unawaited(_askToLeave());
       },
-      child: NotificationListener<DraggableScrollableNotification>(
-        onNotification: _onExtent,
-        child: DraggableScrollableSheet(
-          controller: _sheet,
-          initialChildSize: 0.9,
-          minChildSize: 0.5,
-          maxChildSize: 0.95,
-          expand: false,
-          shouldCloseOnMinExtent: false,
-          builder: (context, scrollController) {
-            return Container(
-              decoration: BoxDecoration(color: AppTheme.sheetColor(context)),
-              child: Column(
-                children: [
-                  // grab handle: dragging it moves the sheet
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onVerticalDragUpdate: (d) => _dragSheet(context, d),
-                    child: Column(children: [AppTheme.sheetHandle(context)]),
-                  ),
-                  // search: right under the handle, a hairline under it;
-                  // dragging it moves the sheet as the handle does
-                  GestureDetector(
-                    onVerticalDragUpdate: (d) => _dragSheet(context, d),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: context.tokens.hairline),
+      child: Scaffold(
+        appBar: AppBar(title: PageTitle(c.title)),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(border: RowLines(t.hairline)),
+              child: TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: c.searchHint,
+                  prefixIcon: const Icon(AppIcons.search, size: 20),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(AppIcons.close, size: 18),
+                          onPressed: () => setState(_search.clear),
                         ),
-                      ),
-                      child: TextField(
-                        controller: _searchController,
-                        decoration: InputDecoration(
-                          hintText: copy.exercisePicker.searchHint,
-                          prefixIcon: const Icon(AppIcons.search, size: 20),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          filled: false,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // body-part filters: tabs, the chosen one in its colour
-                  FlatScrollTabs(
-                    labels: [
-                      copy.exercisePicker.all,
-                      for (final part in BodyPart.values) bodyPartLabels[part]!,
-                    ],
-                    colors: [
-                      for (var i = 0; i <= BodyPart.values.length; i++)
-                        context.tokens.text,
-                    ],
-                    selected: _filter == null ? 0 : _filter!.index + 1,
-                    onSelect: (i) => setState(
-                      () => _filter = i == null || i == 0
-                          ? null
-                          : BodyPart.values[i - 1],
-                    ),
-                    toggles: true,
-                  ),
-                  // list: a row to make a new lift first, then the lifts
-                  // A to Z, edge to edge, a hairline under each
-                  Expanded(
-                    child: ListView.builder(
-                      controller: scrollController,
-                      padding: const EdgeInsets.only(bottom: 24),
-                      itemCount: 1 + max(filtered.length, 1),
-                      itemBuilder: (context, i) {
-                        if (i == 0) {
-                          return FlatRow(
-                            key: const Key('picker-new-exercise'),
-                            icon: AppIcons.add,
-                            label: copy.exerciseEditor.newButton,
-                            onTap: _newExercise,
-                          );
-                        }
-                        if (filtered.isEmpty) {
-                          return Padding(
-                            padding: const EdgeInsets.all(32),
-                            child: Center(
-                              child: Text(
-                                copy.exercisePicker.empty,
-                                style: TextStyle(color: colorScheme.outline),
-                              ),
-                            ),
-                          );
-                        }
-                        final info = filtered[i - 1];
-                        return _ExerciseRow(
-                          info: info,
-                          selected: _selected.contains(info.key),
-                          onTap: () => _toggle(info.key),
-                        );
-                      },
-                    ),
-                  ),
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: FilledButton(
-                          onPressed: _dirty ? _save : null,
-                          child: Text(
-                            copy.exercisePicker.save,
-                            style: TextStyle(
-                              fontSize: context.tokens.size.bodyLg,
-                              fontWeight: context.tokens.weight.heavy,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                ),
               ),
-            );
-          },
+            ),
+            FlatScrollTabs(
+              labels: [
+                c.all,
+                for (final part in BodyPart.values) bodyPartLabels[part]!,
+              ],
+              colors: [
+                for (var i = 0; i <= BodyPart.values.length; i++) t.text,
+              ],
+              selected: _filter == null ? 0 : _filter!.index + 1,
+              onSelect: (i) => setState(
+                () => _filter = i == null || i == 0
+                    ? null
+                    : BodyPart.values[i - 1],
+              ),
+              toggles: true,
+            ),
+            // A row to make a new lift first, then the lifts A to Z.
+            Expanded(
+              child: ListView.builder(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.only(bottom: 24),
+                itemCount: 1 + max(filtered.length, 1),
+                itemBuilder: (context, i) {
+                  if (i == 0) {
+                    return FlatRow(
+                      key: const Key('picker-new-exercise'),
+                      icon: AppIcons.add,
+                      label: copy.exerciseEditor.newButton,
+                      onTap: _newExercise,
+                    );
+                  }
+                  if (filtered.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Center(
+                        child: Text(c.empty, style: TextStyle(color: t.muted)),
+                      ),
+                    );
+                  }
+                  final info = filtered[i - 1];
+                  return _ExerciseRow(
+                    info: info,
+                    selected: _picked.contains(info.key),
+                    onTap: () => _toggle(info.key),
+                  );
+                },
+              ),
+            ),
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: 16),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  FlatSection.margin,
+                  8,
+                  FlatSection.margin,
+                  0,
+                ),
+                child: FilledButton(
+                  onPressed: _picked.isEmpty ? null : _add,
+                  child: Text(switch (_picked.length) {
+                    0 => c.title,
+                    1 => c.addOne,
+                    final n => c.addMany.replaceAll('{n}', '$n'),
+                  }),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -323,9 +233,7 @@ class _ExerciseRow extends StatelessWidget {
             horizontal: FlatSection.margin,
             vertical: 8,
           ),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           // Every row as tall as one with a guide.
           constraints: const BoxConstraints(minHeight: 56 + 16),
           child: Row(

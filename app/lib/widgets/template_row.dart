@@ -36,6 +36,9 @@ class TemplateRow extends StatefulWidget {
   /// A muted line under the name and lifts; none when empty.
   final String note;
 
+  /// What's in the row greyed out; its lines stay as the others'.
+  final bool faded;
+
   /// Room at the row's sides, inside its line: the page's margin for a row
   /// whose line runs edge to edge.
   final double inset;
@@ -52,6 +55,7 @@ class TemplateRow extends StatefulWidget {
     this.leading,
     this.expandable = true,
     this.note = '',
+    this.faded = false,
     this.inset = 2,
   });
 
@@ -75,13 +79,7 @@ class _TemplateRowState extends State<TemplateRow> {
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: widget.inset > 2
-                      ? context.tokens.hairline
-                      : cs.outline.withValues(alpha: 0.3),
-                ),
-              ),
+              border: RowLines(context.tokens.hairline),
             ),
             padding: EdgeInsets.fromLTRB(
               widget.inset,
@@ -89,63 +87,66 @@ class _TemplateRowState extends State<TemplateRow> {
               widget.inset > 2 ? widget.inset - 8 : 0,
               0,
             ),
-            child: Row(
-              children: [
-                ?widget.leading,
-                if (selected != null) ...[
-                  SelectBox(selected: selected),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.name,
-                          style: TextStyle(
-                            fontSize: context.tokens.size.bodyLg,
-                            fontWeight: selected ?? true
-                                ? context.tokens.weight.heavy
-                                : context.tokens.weight.bold,
-                          ),
-                        ),
-                        if (widget.showLifts)
+            child: Opacity(
+              opacity: widget.faded ? 0.5 : 1,
+              child: Row(
+                children: [
+                  ?widget.leading,
+                  if (selected != null) ...[
+                    SelectBox(selected: selected),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            names,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            widget.name,
                             style: TextStyle(
-                              fontSize: context.tokens.size.small,
-                              color: context.tokens.muted,
+                              fontSize: context.tokens.size.bodyLg,
+                              fontWeight: selected ?? true
+                                  ? context.tokens.weight.heavy
+                                  : context.tokens.weight.bold,
                             ),
                           ),
-                        if (widget.note.isNotEmpty)
-                          Text(
-                            widget.note,
-                            style: TextStyle(
-                              fontSize: context.tokens.size.small,
-                              fontStyle: FontStyle.italic,
-                              color: context.tokens.muted,
+                          if (widget.showLifts)
+                            Text(
+                              names,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: context.tokens.size.small,
+                                color: context.tokens.muted,
+                              ),
                             ),
-                          ),
-                      ],
+                          if (widget.note.isNotEmpty)
+                            Text(
+                              widget.note,
+                              style: TextStyle(
+                                fontSize: context.tokens.size.small,
+                                fontStyle: FontStyle.italic,
+                                color: context.tokens.muted,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                ...widget.actions,
-                if (widget.expandable)
-                  IconButton(
-                    onPressed: () => setState(() => _open = !_open),
-                    // What's in it: lit while it shows.
-                    icon: const Icon(AppIcons.info),
-                    color: _open
-                        ? cs.primary
-                        : cs.onSurface.withValues(alpha: 0.6),
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
+                  ...widget.actions,
+                  if (widget.expandable)
+                    IconButton(
+                      onPressed: () => setState(() => _open = !_open),
+                      // What's in it: lit while it shows.
+                      icon: const Icon(AppIcons.info),
+                      color: _open
+                          ? cs.primary
+                          : cs.onSurface.withValues(alpha: 0.6),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -153,11 +154,7 @@ class _TemplateRowState extends State<TemplateRow> {
           // Lined up with the name, and its own line under it like a row's.
           Container(
             decoration: widget.inset > 2
-                ? BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: context.tokens.hairline),
-                    ),
-                  )
+                ? BoxDecoration(border: RowLines(context.tokens.hairline))
                 : null,
             padding: EdgeInsets.fromLTRB(
               (selected != null ? 34 : 0) + widget.inset,

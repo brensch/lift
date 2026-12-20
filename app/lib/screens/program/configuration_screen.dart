@@ -3,8 +3,7 @@
 /// tab the phase itself first (its name, weeks and weight, starting it,
 /// removing it); then every lift and each lift on a line, dark where this
 /// version sets something, grey where it borrows. A lift opens its own
-/// page on this version, with a tab for each workout it is in. Then the
-/// programme's rules and its muscles.
+/// page on this version, with a tab for each workout it is in.
 library;
 
 import 'dart:convert';
@@ -24,8 +23,6 @@ import '../../widgets/connect_ai.dart';
 import '../../widgets/dialogs/confirm_dialog.dart';
 import '../../widgets/phase_strip.dart' show weeksText;
 import '../../widgets/program_lines.dart';
-import 'muscles_screen.dart';
-import 'program_rules_screen.dart';
 import 'rule_fields.dart';
 import 'settings_screen.dart';
 
@@ -86,19 +83,6 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!ok) await _load();
-  }
-
-  Future<void> _open(Widget Function(Json? loaded) page) async {
-    final wp = context.read<WorkoutProvider>();
-    final loaded = await documentForEditor(context);
-    if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            ChangeNotifierProvider.value(value: wp, child: page(loaded)),
-      ),
-    );
-    await _load();
   }
 
   Future<void> _openSettings(SettingsLevel level) async {
@@ -207,19 +191,6 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
                     label: copy.phases.remove,
                     onTap: _busy ? null : () => _remove(id),
                   ),
-                FlatHeading(r.moreHeading),
-                FlatRow(
-                  icon: AppIcons.edit,
-                  label: r.homeRow,
-                  subtitle: r.homeRowSub,
-                  onTap: () => _open((doc) => ProgramRulesScreen(loaded: doc)),
-                ),
-                FlatRow(
-                  icon: AppIcons.bodyWeight,
-                  label: copy.muscles.row,
-                  subtitle: copy.muscles.rowSub,
-                  onTap: () => _open((doc) => MusclesScreen(loaded: doc)),
-                ),
               ],
             ),
     );
@@ -296,29 +267,14 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
     required String Function(int) show,
     required void Function(int) set,
   }) async {
-    var picked = value;
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetTop(title: label),
-              NumberRow(
-                label: label,
-                value: picked,
-                min: min,
-                max: max,
-                step: step,
-                show: (v) => show(v.toInt()),
-                onChanged: (v) => setSheet(() => picked = v.toInt()),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final picked = await askNumber(
+      context,
+      label,
+      value,
+      min: min,
+      max: max,
+      step: step,
+      show: show,
     );
     if (picked == value || !mounted) return;
     setState(() => set(picked));

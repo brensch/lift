@@ -124,7 +124,7 @@ class _DebugNotificationsScreenState extends State<DebugNotificationsScreen> {
           ),
           body: ListView(
             // A pixel on top: room for the first heading band's top line.
-            padding: const EdgeInsets.only(top: 1, bottom: 24),
+            padding: const EdgeInsets.only(bottom: 24),
             children: [
               _section('Bottom bar', [
                 _row('state', () {
@@ -259,9 +259,7 @@ class _DebugNotificationsScreenState extends State<DebugNotificationsScreen> {
     final t = context.tokens;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -295,9 +293,7 @@ class _DebugNotificationsScreenState extends State<DebugNotificationsScreen> {
     final t = context.tokens;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Text(
         text,
         style: TextStyle(fontSize: t.size.small, color: t.muted),
@@ -355,9 +351,7 @@ class _DebugNotificationsScreenState extends State<DebugNotificationsScreen> {
     );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Row(children: [cell(time, 3), cell(ageSec, 2), cell(bpm, 2)]),
     );
   }

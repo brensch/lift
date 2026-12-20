@@ -200,12 +200,13 @@ graph TD
     body -->|"Record new"| bodyRecord["BodyRecordScreen"]
     body -->|"a row"| bodyMeasure["BodyMeasureScreen<br/>its chart and readings"]
     shell --> settings["SettingsScreen"]
+    settings -->|"a group"| settingsGroup["SettingsGroupScreen"]
 
     home -->|"Start"| workout
     workout -->|"End"| completed["CompletedWorkoutScreen"]
-    settings --> plates["PlateColorsScreen"]
-    settings --> data["YourDataScreen<br/>export, import"]
-    settings --> passkeys["PasskeysScreen"]
+    settingsGroup --> plates["PlateColorsScreen"]
+    settingsGroup --> data["YourDataScreen<br/>export, import"]
+    settingsGroup --> passkeys["PasskeysScreen"]
     settings --> program["ProgramScreen<br/>the program, connected assistants"]
 ```
 
@@ -278,8 +279,8 @@ Every screen shows the core's decisions, never its own numbers:
 |---|---|---|
 | Home | Next workout: when it's due as a day (Due now, Tomorrow, Thu, a date; never a time), the workout, and this week Monday to Sunday with the days trained and the next ones due marked; its arrow opens Schedule. Then the rotation's chips (☆ on the suggestion) and Other, a sheet of the saved workouts and the Blank workout; under the suggested template's name, why (its rested muscles behind, what is still recovering, or that every workout opens on something recovering); the workout's estimated length — or, when a lift in it is never done, the calibration line in its place; each template's lifts as sets × reps @ weight with the reason (the plan against last time: "Down to 107.5 kg: 4 sets today, 3 last time.") | `GetHome`: `suggestion_reason` (`due_at_ms`), `upcoming`, `recent_started_at_ms`, `template_plans` |
 | Schedule | why the next workout, the next week's workouts each with its day, and the muscles' week (sets against targets, recovery) | `GetHome`: `suggestion_reason`, `upcoming`, `volume`, `recovery` |
-| Manage sheet | the rotation check: a line saying what it is ("Here's what an average rotation would work. …") above Home's bars drawn as shares of one lap (`VolumeCard(proportional: true)`: each muscle against the most-trained one, no target, no numbers), then a line for an overlap; then one `ReorderableListView` of the rotation and the reserves under their headings (an empty section shows a line to drop on), each row a drag handle, the name with its lifts, and delete, a reserve's with a muted line under its lifts of the muscles it would add that the rotation trains none of ("Trains calves and core, which you don't have."); a drag reorders within a section or moves a workout across; tapping a row opens the editor. Below it, Add: the ready-made plans first, each its name, workouts and line with + to make it the rotation (or Current when the rotation is those workouts already), then the library entries the user does not have, by group, each with its lifts, what it would add, and + into the rotation | `GetHome`: `rotation_check` (`volume`, `warnings`, `additions`); `ListTemplateLibrary` (`plans`); `ApplyLibraryPlan`; `ReorderTemplates(rotation_count)`; `AddLibraryTemplates(in_rotation)`; `DeleteTemplate` |
-| Template editor | the name, the lifts and the In the rotation switch, saved as an edit to the program's workouts | `SaveTemplate` |
+| Your workouts (`template_library_sheet.dart`) | one `ReorderableListView`: the favourites (the program's rotation, which the app picks the next workout from), then The rest, greyed. Each row a drag handle, the name with its lifts, and a bin; a drag reorders or moves a workout across, a tap opens the editor. One button adds: a new one, one from the library, or a ready-made plan as the favourites | `GetHome`; `ListTemplateLibrary` (`plans`); `ApplyLibraryPlan`; `ReorderTemplates(rotation_count)`; `AddLibraryTemplates(in_rotation)`; `DeleteTemplate` |
+| Template editor | a page: the name and the lifts, a line down the side joining those in a superset, which are made by ticking lifts right there; no plans, so it opens whole. Adding lifts is the picker page a live workout uses. Saved as an edit to the program's workouts | `SaveTemplate` |
 | Template editor | each lift's next plan, the list on screen planned as one workout (so a saved template reads as Home's card does); the sheet that sets or removes an override | `GetTemplatePlan(exercises)`, `SetOverride` |
 | Live workout, watch | the set's weight and reps; the lift's reason when it comes up; weight changes | the workout's `exercise_logs` |
 | Workout summary | per lift: what was planned and why, the changes, the max after | the log, the walk |
@@ -294,7 +295,12 @@ template editor.
 Settings → Your data (`YourDataScreen`) has both ways a copy moves: Export
 shares the account file whole, gzipped (`schlift-<name>-<day>.sqlite.gz`),
 and Import a file adds to this phone's copy whatever an export of the same
-account (gzipped or not) has that it lacks, removing nothing. Each shows what it's doing while it does it. On the login screen, "Open an account file" opens an export with
+account (gzipped or not) has that it lacks, removing nothing. Another
+account's export is asked about first, then adds its training: its finished
+workouts with their heart rate, the lifts they need, body weight and
+measurements, recorded here as this account's own (`Call::import_account`).
+Its events are never replayed, as its programme and settings would take this
+account's place. Each shows what it's doing while it does it. On the login screen, "Open an account file" opens an export with
 no server at all; signing in later lets it sync again (see
 [auth.md](auth.md#the-account-and-the-server-session)).
 
@@ -387,7 +393,7 @@ spec as a `ThemeExtension`, so widgets read `context.tokens`:
 | `tokens.resting`, `tokens.primary`, … | Colours beyond the colour scheme |
 | `tokens.brXs` … `tokens.brXl` / `tokens.radiusXs` … `tokens.radiusXl` | Corners (a five-step scale) |
 | `tokens.mono(style)` / `tokens.wordmark(style)` | Counting numbers; the SCHLIFT wordmark |
-| `tokens.label()` | A section heading or a figure's label: small, bold, quiet |
+| `tokens.label()` | A figure's label: small, bold, quiet |
 
 **Type rules.** Words are always DM Sans: text, headings, labels, buttons.
 DM Mono is for figures only (a weight, a count, a clock, a code) through
@@ -401,6 +407,17 @@ mentions a number ("Weight down to 175 lb") stays in words. The
 wordmark is Space Mono, the logo's face. Nothing is written in capitals
 except the wordmark, and no widget sets `letterSpacing`. `heavy` and `bold`
 are the same weight (DM Sans's bold).
+
+**Plain pages.** A page is a title and lines (`FlatRow`, `flat.dart`), a
+hairline between them. Where a page needs a heading it is `FlatHeading`,
+plain bold text, never a filled bar. Something with a value to set is one
+line saying what it is now, and a tap opens a sheet to change it
+(`editRows` for a few together).
+
+**Another palette** is `ThemeSpec.copyWith` of the spec with other colours:
+whether it is light or dark follows from its background, and `inkOn` picks
+the text that reads on a fill. What is drawn for a light ground whatever the
+theme (stickers, plates) sits in `InLight`.
 
 > Never hard-code a colour, font family, text size, weight or radius in a
 > widget; if a token is missing, add it to `ThemeSpec`. Code without a

@@ -160,7 +160,7 @@ class NextWorkoutSection extends StatelessWidget {
           // muscles.
           Container(
             decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: t.hairline)),
+              border: RowLines(t.hairline, under: false),
             ),
             child: IntrinsicHeight(
               child: Row(

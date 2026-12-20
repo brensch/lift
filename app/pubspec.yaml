@@ -70,6 +70,9 @@ flutter:
     # The app's icon, where the app shows it (scripts/replace_app_icons.py
     # writes it with the rest).
     - assets/brand/
+    # Every release and its changes (scripts/changes.py writes it from
+    # changes/<version>.md when a release is cut).
+    - assets/changelog/
     # Each lift's guide: its rep as a looping guide.webp
     # (`lib/widgets/lift_guide.dart` names the lifts that have one).
     - assets/guides/squat/

@@ -22,42 +22,16 @@ impl Store {
     /// may wait again: the next stream opens from nothing (`opens_after`),
     /// and the server answers which of them it holds. Meanwhile a workout
     /// the account has isn't started a second time.
-    pub fn import(&mut self, path: &Path) -> StoreResult<usize> {
+    ///
+    /// Another account's export adds its training instead (`import_other`):
+    /// the app asks the person first.
+    pub fn import(&mut self, path: &Path, now_ms: i64) -> StoreResult<usize> {
         let (owner, _) = file_owner(path)?;
         if owner != self.user_id {
-            return Err("file_other_account: that file is a different account".to_string());
+            return self.import_other(path, now_ms);
         }
-        let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(storage)?;
-        // A damaged file is turned away whole, wherever the damage is.
-        let check: String = conn
-            .query_row("PRAGMA quick_check", [], |r| r.get(0))
-            .map_err(storage)?;
-        if check != "ok" {
-            return Err(format!("file_damaged: that file is damaged ({check})"));
-        }
-        let format: i64 = conn
-            .query_row("PRAGMA user_version", [], |r| r.get(0))
-            .map_err(storage)?;
-        // One from 2.0 on (5) reads, its events moved to today's shapes
-        // (`schlift_core::rewrite`); its places aren't taken (below).
-        if !(MOVABLE..=FORMAT).contains(&format) {
-            return Err("file_old: that file is from an older app".to_string());
-        }
-        let moved = |sql| -> StoreResult<Vec<Event>> {
-            let events = read(&conn, sql)?;
-            if format == FORMAT {
-                return Ok(events);
-            }
-            events
-                .iter()
-                .map(|e| {
-                    let value = serde_json::to_value(e).map_err(storage)?;
-                    schlift_core::rewrite::event(&value)
-                        .ok_or_else(|| storage("an event that no longer reads"))
-                })
-                .collect()
-        };
+        let (conn, format) = open_export(path)?;
+        let moved = |sql| events_in(&conn, format, sql);
         let placed = moved("SELECT event FROM placed ORDER BY seq")?;
         let waiting = moved("SELECT event FROM pending ORDER BY n")?;
         let heart_rate: Vec<(String, i64, f64)> = {
@@ -184,6 +158,28 @@ impl Store {
         Ok(added.len() + kept.len())
     }
 
+    /// Add the training in another account's export to this account
+    /// (`Call::import_account`). Its events aren't taken: they would set this
+    /// account's programme and settings to the other's. What it holds is
+    /// recorded here as this account's. Returns how many events that took.
+    fn import_other(&mut self, path: &Path, now_ms: i64) -> StoreResult<usize> {
+        let other = exported_account(path)?;
+        let event_id = uuid::Uuid::new_v4().to_string();
+        let mut call = Call::new(&mut self.account, now_ms, event_id);
+        let done = call.import_account(&other);
+        let events = std::mem::take(&mut call.events);
+        // All of it is written, or none: what went into memory comes out.
+        let written = match done {
+            Ok(()) => self.add_pending(&events),
+            Err(error) => Err(core_error(error)),
+        };
+        if let Err(error) = written {
+            self.refold()?;
+            return Err(error);
+        }
+        Ok(events.len())
+    }
+
     /// A copy of the whole file at `dest`, with the readable tables
     /// written in: the export.
     pub fn export(&self, dest: &Path) -> StoreResult<()> {
@@ -207,6 +203,94 @@ impl Store {
         }
         tx.commit().map_err(storage)
     }
+}
+
+/// An export, opened to be read, and its format. A damaged file is turned
+/// away whole, wherever the damage is, and so is one from before 2.0.
+fn open_export(path: &Path) -> StoreResult<(Connection, i64)> {
+    let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(storage)?;
+    let check: String = conn
+        .query_row("PRAGMA quick_check", [], |r| r.get(0))
+        .map_err(storage)?;
+    if check != "ok" {
+        return Err(format!("file_damaged: that file is damaged ({check})"));
+    }
+    let format: i64 = conn
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .map_err(storage)?;
+    if !(MOVABLE..=FORMAT).contains(&format) {
+        return Err("file_old: that file is from an older app".to_string());
+    }
+    Ok((conn, format))
+}
+
+/// The events `sql` reads from an export of `format`, an older one's moved
+/// to today's shapes (`schlift_core::rewrite`).
+fn events_in(conn: &Connection, format: i64, sql: &str) -> StoreResult<Vec<Event>> {
+    let events = read(conn, sql)?;
+    if format == FORMAT {
+        return Ok(events);
+    }
+    events
+        .iter()
+        .map(|e| {
+            let value = serde_json::to_value(e).map_err(storage)?;
+            schlift_core::rewrite::event(&value)
+                .ok_or_else(|| storage("an event that no longer reads"))
+        })
+        .collect()
+}
+
+/// The account in an export, with its heart rate, from the file alone: its
+/// base as best it reads (an older app folded it by other rules, and there
+/// is no server to send it again), then its events. `Store::open` won't do:
+/// it empties an older file, for the server to fill. A base that doesn't
+/// read is an error, never an empty account.
+fn exported_account(path: &Path) -> StoreResult<Account> {
+    let (conn, format) = open_export(path)?;
+    let base: Option<Vec<u8>> = conn
+        .query_row("SELECT state FROM base", [], |r| r.get(0))
+        .optional()
+        .map_err(storage)?;
+    let mut account = match base {
+        Some(state) => {
+            schlift_core::snapshot::restore_by_any_rules(&state)
+                .map_err(|e| format!("file_old: its account doesn't read ({e})"))?
+                .0
+        }
+        None => Account::default(),
+    };
+    for sql in [
+        "SELECT event FROM placed ORDER BY seq",
+        "SELECT event FROM pending ORDER BY n",
+    ] {
+        for event in events_in(&conn, format, sql)? {
+            account.replay(&event);
+        }
+    }
+    let mut kept = conn
+        .prepare("SELECT start_ms, packed FROM workout_heart_rate WHERE workout_id = ?")
+        .map_err(storage)?;
+    for record in &mut account.workouts {
+        let workout_id = record.workout.id.clone();
+        let recorded = kept
+            .query_row([&workout_id], |r| {
+                Ok(HeartRateRecorded {
+                    workout_id: workout_id.clone(),
+                    start_ms: r.get(0)?,
+                    packed: r.get(1)?,
+                })
+            })
+            .optional()
+            .map_err(storage)?;
+        if let Some(samples) = recorded.and_then(|r| r.samples()) {
+            if !samples.is_empty() {
+                Arc::make_mut(record).heart_rate = samples;
+            }
+        }
+    }
+    Ok(account)
 }
 
 /// Whose account an exported file holds — the user's id and name —

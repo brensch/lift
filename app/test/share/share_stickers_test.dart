@@ -5,7 +5,6 @@ library;
 
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:fixnum/fixnum.dart';
@@ -32,6 +31,25 @@ import 'package:schlift/theme/app_theme.dart';
 import '../support/provider_harness.dart';
 
 const _start = 1796680000000;
+
+/// The sheet as drawn here against the one kept. Processors round the edge
+/// of a slanted or shrunk shape differently (86 pixels of the sheet's 1.3
+/// million between this repo's machines), so up to 1 in 2000 may differ;
+/// anything moved, missing or recoloured is many times that.
+class _SheetComparator extends LocalFileComparator {
+  _SheetComparator(LocalFileComparator within)
+    : super(within.basedir.resolve('share_stickers_test.dart'));
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      await getGoldenBytes(golden),
+    );
+    if (result.passed || result.diffPercent <= 1 / 2000) return true;
+    throw FlutterError(await generateFailureOutput(result, golden, basedir));
+  }
+}
 
 void _catalog() {
   MuscleCatalog.set([
@@ -398,6 +416,11 @@ void main() {
             ),
           );
           if (weights && ink == StickerInk.dark) {
+            final usual = goldenFileComparator;
+            if (usual is LocalFileComparator && !autoUpdateGoldenFiles) {
+              goldenFileComparator = _SheetComparator(usual);
+              addTearDown(() => goldenFileComparator = usual);
+            }
             await expectLater(
               find.byKey(const Key('sheet')),
               matchesGoldenFile('goldens/stickers.png'),
@@ -618,9 +641,10 @@ void main() {
         final codec = await ui.instantiateImageCodec(bytes);
         return (await codec.getNextFrame()).image;
       });
-      // As big as the sticker and no bigger: drawn on up to every side.
-      expect(image!.width, lessThanOrEqualTo(1080));
-      expect(image.height, lessThan(1920));
+      // Large, for a story to blow up, but no larger than a phone can draw;
+      // and no more than the sticker: drawn on up to every side.
+      expect(image!.width, greaterThan(1080));
+      expect(math.max(image.width, image.height), lessThanOrEqualTo(4096));
       final pixels = await tester.runAsync(image.toByteData);
       expect(
         drawnBounds(pixels!.buffer.asUint8List(), image.width, image.height),

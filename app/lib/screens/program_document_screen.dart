@@ -178,7 +178,6 @@ class _ProgramDocumentScreenState extends State<ProgramDocumentScreen> {
               padding: const EdgeInsets.all(16),
               child: Text(_error!, style: TextStyle(color: cs.error)),
             ),
-          FlatHeading(t.documentHeading),
           if (_json == null && _error == null)
             const Padding(
               padding: EdgeInsets.all(16),

@@ -132,7 +132,7 @@ class SortTableHeader extends SliverPersistentHeaderDelegate {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: background,
-        border: Border(bottom: BorderSide(color: t.hairline)),
+        border: RowLines(t.hairline),
       ),
       child: Row(
         children: [
@@ -179,9 +179,7 @@ class SortTableRow extends StatelessWidget {
         child: Container(
           height: _rowHeight,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             children: [
               for (final c in columns)

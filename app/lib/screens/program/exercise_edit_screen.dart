@@ -15,6 +15,7 @@ import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/program_lines.dart';
 import 'muscles_screen.dart';
 import 'rule_fields.dart';
 import '../../logic/exercises.dart';
@@ -253,61 +254,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
                 Expanded(
                   child: ListView(
                     padding: EdgeInsets.zero,
-                    children: [
-                      TextFieldRow(
-                        controller: _name,
-                        label: c.name,
-                        maxLength: 60,
-                      ),
-                      TextFieldRow(
-                        controller: _short,
-                        label: c.shortName,
-                        maxLength: 12,
-                      ),
-                      ..._muscles(doc),
-                      ..._choices(
-                        c.equipment,
-                        equipmentKeys,
-                        'equipment',
-                        equipmentName,
-                      ),
-                      ..._choices(
-                        c.measure,
-                        measureKeys,
-                        'measure',
-                        measureName,
-                      ),
-                      SwitchRow(
-                        label: c.perSide,
-                        value: _e['per_side'] == true,
-                        onChanged: (v) => setState(() => _e['per_side'] = v),
-                      ),
-                      if (_e['equipment'] == 'dumbbell')
-                        SwitchRow(
-                          label: c.oneDumbbell,
-                          value: _e['one_dumbbell'] == true,
-                          onChanged: (v) => setState(() {
-                            if (v) {
-                              _e['one_dumbbell'] = true;
-                            } else {
-                              _e.remove('one_dumbbell');
-                            }
-                          }),
-                        ),
-                      if (widget.exerciseKey == null) ..._likes(doc),
-                      TextFieldRow(
-                        controller: _description,
-                        label: c.description,
-                        maxLines: 4,
-                        maxLength: 500,
-                      ),
-                      TextFieldRow(
-                        controller: _form,
-                        label: c.form,
-                        maxLines: 5,
-                        maxLength: 500,
-                      ),
-                    ],
+                    children: _lines(doc),
                   ),
                 ),
                 SaveBar(onSave: _save, busy: _busy, edited: edited),
@@ -316,46 +263,139 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
     );
   }
 
-  List<Widget> _choices(
-    String heading,
+  /// Each thing about the lift on a line, changed in a sheet.
+  List<Widget> _lines(ProgramDoc doc) {
+    final c = copy.exerciseEditor;
+    return [
+      _text(c.name, _name, 60),
+      _text(c.shortName, _short, 12, unset: _name.text.trim()),
+      _line(
+        c.muscles,
+        [
+          for (final (m, sets) in _weights)
+            '${_muscleName(doc, m)} ${shareText(sets)}',
+        ].join(' · '),
+        () => _editMuscles(doc),
+      ),
+      _choice(c.equipment, equipmentKeys, 'equipment', equipmentName),
+      _choice(c.measure, measureKeys, 'measure', measureName),
+      _flip(c.perSide, 'per_side', c.perSideDetail),
+      if (_e['equipment'] == 'dumbbell') _flip(c.oneDumbbell, 'one_dumbbell'),
+      if (_isNew) ?_like(doc),
+      _text(c.description, _description, 500, lines: 4),
+      _text(c.form, _form, 500, lines: 5),
+    ];
+  }
+
+  static String _muscleName(ProgramDoc doc, String key) =>
+      doc.muscle(key)?['name'] as String? ?? key;
+
+  /// One line: [value], or that there is none yet.
+  Widget _line(
+    String label,
+    String value,
+    VoidCallback onTap, {
+    bool quiet = false,
+  }) => ProgramLine(
+    label: label,
+    labelWidth: 120,
+    value: value.isEmpty ? copy.rules.none : value,
+    quiet: quiet || value.isEmpty,
+    onTap: onTap,
+  );
+
+  /// Words typed in a sheet; [unset] is what stands in for none.
+  Widget _text(
+    String label,
+    TextEditingController field,
+    int most, {
+    int lines = 1,
+    String unset = '',
+  }) {
+    final text = field.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    return _line(label, text.isEmpty ? unset : text, () async {
+      final typed = await askText(
+        context,
+        title: label,
+        initial: field.text,
+        maxLength: most,
+        lines: lines,
+      );
+      if (mounted) field.text = typed;
+    }, quiet: text.isEmpty);
+  }
+
+  Widget _choice(
+    String label,
     List<String> keys,
     String field,
     String Function(String) name,
-  ) => [
-    FlatHeading(heading),
-    for (final k in keys)
-      PickRow(
-        label: name(k),
-        sub: '',
-        selected: (_e[field] ?? keys.first) == k,
-        onTap: () => setState(() => _e[field] = k),
-      ),
-  ];
+  ) {
+    final now = _e[field] as String? ?? keys.first;
+    return _line(label, name(now), () async {
+      final picked = await askChoice(
+        context,
+        label,
+        selected: now,
+        options: [for (final k in keys) (k, name(k), '')],
+      );
+      if (picked != null && mounted) setState(() => _e[field] = picked);
+    });
+  }
+
+  /// On or off: tapped, it flips, and nothing opens.
+  Widget _flip(String label, String field, [String? detail]) {
+    final on = _e[field] == true;
+    return ProgramLine(
+      label: label,
+      labelWidth: 120,
+      value: on ? copy.rules.on : copy.rules.off,
+      detail: on ? detail : null,
+      quiet: !on,
+      trailing: const SizedBox.shrink(),
+      onTap: () => setState(() {
+        if (on) {
+          _e.remove(field);
+        } else {
+          _e[field] = true;
+        }
+      }),
+    );
+  }
 
   /// A new lift's settings, from a lift it's done like: a heavy barbell
   /// lift, an accessory (the programme's), or a bodyweight lift.
-  List<Widget> _likes(ProgramDoc doc) {
+  Widget? _like(ProgramDoc doc) {
     final c = copy.exerciseEditor;
-    final own = _e['settings'];
-    return [
-      FlatHeading(c.likeHeading),
+    final likes = [
       for (final key in const ['squat', 'barbell_curl', 'pull_up'])
-        if (doc.exercise(key) != null)
-          PickRow(
-            label: c.likeLift.replaceAll('{lift}', exerciseName(key)),
-            sub: _settingsLine(doc.resolved(key)),
-            selected:
-                jsonEncode(own) == jsonEncode(doc.exercise(key)!['settings']),
-            onTap: () => setState(() {
-              final settings = doc.exercise(key)!['settings'];
-              if (settings == null) {
-                _e.remove('settings');
-              } else {
-                _e['settings'] = jsonCopy(settings);
-              }
-            }),
-          ),
+        if (doc.exercise(key) != null) key,
     ];
+    if (likes.isEmpty) return null;
+    final own = jsonEncode(_e['settings']);
+    final now = likes
+        .where((k) => jsonEncode(doc.exercise(k)!['settings']) == own)
+        .firstOrNull;
+    return _line(c.likeHeading, now == null ? '' : exerciseName(now), () async {
+      final picked = await askChoice(
+        context,
+        c.likeHeading,
+        selected: now,
+        options: [
+          for (final key in likes)
+            (key, exerciseName(key), _settingsLine(doc.resolved(key))),
+        ],
+      );
+      if (picked == null || !mounted) return;
+      setState(() {
+        final settings = doc.exercise(picked)!['settings'];
+        if (settings == null) {
+          _e.remove('settings');
+        } else {
+          _e['settings'] = jsonCopy(settings);
+        }
+      });
+    });
   }
 
   static String _settingsLine(Json s) {
@@ -369,33 +409,44 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
         );
   }
 
-  List<Widget> _muscles(ProgramDoc doc) {
+  /// What one set counts for each muscle, and adding one.
+  Future<void> _editMuscles(ProgramDoc doc) {
     final c = copy.exerciseEditor;
     final t = context.tokens;
-    return [
-      FlatHeading(c.musclesHeading),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          FlatSection.margin,
-          10,
-          FlatSection.margin,
-          4,
+    return editRows(
+      context,
+      c.musclesHeading,
+      change: setState,
+      rows: (_, set) => [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            FlatSection.margin,
+            0,
+            FlatSection.margin,
+            12,
+          ),
+          child: Text(
+            c.musclesHint,
+            style: TextStyle(fontSize: t.size.small, color: t.muted),
+          ),
         ),
-        child: Text(
-          c.musclesHint,
-          style: TextStyle(fontSize: t.size.small, color: t.muted),
+        for (final (i, (m, sets)) in _weights.indexed)
+          _ShareRow(
+            name: _muscleName(doc, m),
+            sets: sets,
+            onChanged: (v) => set(() => _weights[i] = (m, v)),
+            onRemove: () => set(() => _weights.removeAt(i)),
+          ),
+        FlatRow(
+          icon: AppIcons.add,
+          label: c.addMuscle,
+          onTap: () async {
+            await _addMuscle();
+            if (mounted) set(() {});
+          },
         ),
-      ),
-      for (var i = 0; i < _weights.length; i++)
-        _ShareRow(
-          name:
-              doc.muscle(_weights[i].$1)?['name'] as String? ?? _weights[i].$1,
-          sets: _weights[i].$2,
-          onChanged: (v) => setState(() => _weights[i] = (_weights[i].$1, v)),
-          onRemove: () => setState(() => _weights.removeAt(i)),
-        ),
-      FlatRow(icon: AppIcons.add, label: c.addMuscle, onTap: _addMuscle),
-    ];
+      ],
+    );
   }
 }
 
@@ -418,9 +469,7 @@ class _ShareRow extends StatelessWidget {
     final t = context.tokens;
     return Container(
       padding: const EdgeInsets.fromLTRB(FlatSection.margin, 6, 4, 2),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Column(
         children: [
           Row(

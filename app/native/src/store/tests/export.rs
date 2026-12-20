@@ -111,17 +111,17 @@ fn an_import_only_adds_and_never_twice() {
     let recorded = before.0 .0.len() + before.0 .1.len();
 
     for file in [&newer, &newer, &older] {
-        assert_eq!(phone.import(file).unwrap(), 0, "it has them all");
+        assert_eq!(phone.import(file, 9_000_000).unwrap(), 0, "it has them all");
     }
     assert_eq!((state(&phone), phone.account.clone()), before);
 
     // A phone that lost its copy: the older export, then the newer, then
     // the newer again.
     let mut fresh = Store::open(&temp("import-fresh"), U1, "").unwrap();
-    assert_eq!(fresh.import(&older).unwrap(), 3);
-    assert_eq!(fresh.import(&newer).unwrap(), recorded - 3);
-    assert_eq!(fresh.import(&newer).unwrap(), 0);
-    assert_eq!(fresh.import(&older).unwrap(), 0);
+    assert_eq!(fresh.import(&older, 9_000_000).unwrap(), 3);
+    assert_eq!(fresh.import(&newer, 9_000_000).unwrap(), recorded - 3);
+    assert_eq!(fresh.import(&newer, 9_000_000).unwrap(), 0);
+    assert_eq!(fresh.import(&older, 9_000_000).unwrap(), 0);
     assert_eq!(fresh.account, phone.account);
 
     sync(&mut fresh, &mut server);
@@ -135,11 +135,6 @@ fn an_import_only_adds_and_never_twice() {
         assert!(store.pending().unwrap().is_empty());
         assert_eq!(store.account, Account::fold_without_heart_rate(&server));
     }
-
-    // Another account's export brings in nothing.
-    let mut theirs = Store::open(&temp("import-theirs"), U2, "").unwrap();
-    assert!(theirs.import(&newer).is_err());
-    assert!(theirs.pending().unwrap().is_empty());
 }
 
 /// An older export brought in once its events are folded into the base
@@ -166,7 +161,7 @@ fn an_import_after_the_base_folded_brings_no_workout_twice() {
     let recorded = server.len();
 
     for export in [&waiting, &placed] {
-        phone.import(export).unwrap();
+        phone.import(export, 9_000_000).unwrap();
         assert_eq!(phone.account.workouts.len(), 1);
         assert!(phone.account.active_workout().is_none());
         assert_eq!(phone.opens_after().unwrap(), 0);
@@ -179,7 +174,7 @@ fn an_import_after_the_base_folded_brings_no_workout_twice() {
 
     // By the account whole.
     let mut by_account = Store::open(&temp("import-folded-whole"), U1, "").unwrap();
-    by_account.import(&placed).unwrap();
+    by_account.import(&placed, 9_000_000).unwrap();
     let held: Vec<String> = phone.pending_ids().unwrap();
     let whole = schlift_core::snapshot::snapshot(
         &Account::fold_without_heart_rate(&server),
@@ -215,9 +210,9 @@ fn an_import_brings_the_heart_rate_of_a_workout_under_way() {
     phone.export(&export).unwrap();
 
     let mut fresh = Store::open(&temp("hr-fresh"), U1, "").unwrap();
-    fresh.import(&export).unwrap();
+    fresh.import(&export, 9_000_000).unwrap();
     // Brought in again, nothing is gathered twice.
-    fresh.import(&export).unwrap();
+    fresh.import(&export, 9_000_000).unwrap();
     heart_rate(&mut fresh, &started.id, &[5_000], 2_002_000);
     end(&mut fresh, &started.id, 2_010_000);
     assert_eq!(
@@ -287,7 +282,7 @@ fn an_export_from_2_0_comes_in_moved() {
     drop(conn);
 
     let mut fresh = Store::open(&temp("import-2-0-fresh"), U1, "").unwrap();
-    assert_eq!(fresh.import(&path).unwrap(), recorded + 1);
+    assert_eq!(fresh.import(&path, 9_000_000).unwrap(), recorded + 1);
     let glutes = fresh.account.program.muscle("glutes").unwrap();
     let now = Program::builtin().muscle("glutes").unwrap();
     assert_ne!(now.name, "Glutes");
@@ -296,4 +291,82 @@ fn an_export_from_2_0_comes_in_moved() {
     let written =
         serde_json::to_string(sent.iter().find(|e| e.id == "old-program").unwrap()).unwrap();
     assert!(!written.contains("\"Glutes\""), "{written}");
+}
+
+/// Another account's export adds its training, and only that: its finished
+/// workouts with their sets and heart rate, and its body weight. The
+/// programme's workouts and settings stay as they were, the same file again
+/// adds nothing, and the server folds it all the same. From an older app's
+/// export too, most of it in a base by that app's rules.
+#[test]
+fn another_accounts_export_adds_its_training() {
+    let mut other = Store::open(&temp("other-theirs"), U2, "sam").unwrap();
+    let home = onboard(&mut other);
+    let done = start(&mut other, &home.templates[0].id);
+    heart_rate(&mut other, &done.id, &[1_000, 2_000, 3_000], 2_005_000);
+    end(&mut other, &done.id, 2_006_000);
+    let under_way = start(&mut other, &home.templates[0].id);
+    let mut call = Call::new(&mut other.account, 3_000_000, "weighed".to_string());
+    call.record_body_weight(schlift_core::pb::RecordBodyWeightRequest {
+        weight_kg: 80.0,
+        measured_at_ms: 2_500_000,
+        from_health: false,
+        if_newer: false,
+    })
+    .unwrap();
+    let events = std::mem::take(&mut call.events);
+    other.add_pending(&events).unwrap();
+    let export = temp("other-export");
+    other.export(&export).unwrap();
+    let older = temp("other-older");
+    std::fs::copy(&export, &older).unwrap();
+    let mut conn = Connection::open(&older).unwrap();
+    let tx = conn.transaction().unwrap();
+    write_base(&tx, 9, &schlift_core::snapshot::snapshot(&other.account, 9)).unwrap();
+    tx.execute_batch("DELETE FROM pending; PRAGMA user_version = 5;")
+        .unwrap();
+    tx.commit().unwrap();
+    drop(conn);
+    for file in [&export, &older] {
+        brings_the_training(file, &mut other, &done.id, &under_way.id);
+    }
+
+    // A base that doesn't read is said, never taken for an empty account.
+    let conn = Connection::open(&older).unwrap();
+    conn.execute("UPDATE base SET state = x'00'", []).unwrap();
+    drop(conn);
+    let mut mine = Store::open(&temp("other-unread"), U1, "").unwrap();
+    assert!(mine.import(&older, 9_000_000).is_err());
+    assert!(mine.pending().unwrap().is_empty());
+}
+
+fn brings_the_training(export: &Path, other: &mut Store, done: &str, under_way: &str) {
+    let mut mine = Store::open(&temp("other-mine"), U1, "una").unwrap();
+    onboard(&mut mine);
+    let before = mine.account.clone();
+    assert!(mine.import(export, 9_000_000).unwrap() > 0);
+
+    let theirs = other.account.workout(done).unwrap().clone();
+    let brought = mine.account.workout(done).unwrap();
+    assert_eq!(brought.completed_sets, theirs.completed_sets);
+    assert_eq!(brought.proposed_sets, theirs.proposed_sets);
+    assert!(mine.account.workout(under_way).is_none(), "not finished");
+    assert_eq!(shown_heart_rate(&mut mine, done), [1_000, 2_000, 3_000]);
+    assert_eq!(
+        mine.account.body_weights.len(),
+        before.body_weights.len() + 1
+    );
+    assert_eq!(mine.account.program.workouts, before.program.workouts);
+    assert_eq!(mine.account.settings, before.settings);
+    assert_eq!(mine.account.starting_weights, before.starting_weights);
+    assert_eq!(mine.account.active_workout_id, before.active_workout_id);
+
+    assert_eq!(
+        mine.import(export, 9_000_000).unwrap(),
+        0,
+        "twice adds nothing"
+    );
+    let mut server = Vec::new();
+    sync(&mut mine, &mut server);
+    assert_eq!(mine.account, Account::fold_without_heart_rate(&server));
 }

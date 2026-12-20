@@ -123,16 +123,11 @@ class _SentListState<T> extends State<SentList<T>> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: t.hairline)),
-              ),
-              child: FlatRow(
-                label: widget.newLabel,
-                trailing: Icon(AppIcons.add, color: t.muted),
-                chevron: false,
-                onTap: widget.onNew,
-              ),
+            FlatRow(
+              label: widget.newLabel,
+              trailing: Icon(AppIcons.add, color: t.muted),
+              chevron: false,
+              onTap: widget.onNew,
             ),
             for (final one in sent ?? <T>[]) widget.row(one),
             if (sent == null && !_failed)

@@ -153,7 +153,6 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
         children: [
           TextField(
             controller: _what,
-            autofocus: true,
             maxLength: reportTitleChars,
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.next,

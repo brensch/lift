@@ -18,6 +18,7 @@ import 'package:flutter/services.dart';
 
 import '../gen/copy.dart';
 import 'app_logger.dart';
+import 'notification_kinds.dart';
 
 /// The workout at one stage: its words, its colours and its clock.
 class LiveStatusPhase {
@@ -85,7 +86,7 @@ class LiveStatus {
     LiveStatusPhase? then,
     int? thenAtMs,
   }) => _bestEffort('show', {
-    'channel': copy.workoutStatus.channel,
+    'channel': NotificationKind.status.label,
     'now': now._toMap(),
     if (then != null && thenAtMs != null) ...{
       'then': then._toMap(),

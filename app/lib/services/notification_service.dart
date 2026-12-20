@@ -1,12 +1,11 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../gen/copy.dart';
-import '../gen/sounds.dart';
 import 'package:flutter/services.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'app_logger.dart';
 import 'live_status.dart';
+import 'notification_kinds.dart';
 
 class NotificationService {
   static final _plugin = FlutterLocalNotificationsPlugin();
@@ -137,19 +136,15 @@ class NotificationService {
     // Don't schedule if already in the past
     if (scheduledTime.isBefore(tz.TZDateTime.now(tz.local))) return;
 
-    // Android fixes a channel's sound when the channel is created, so the
-    // id carries the preset and the bundled sounds' revision: a changed
-    // file gets a fresh channel, and the stale ones are removed.
-    final channelId = 'rest_timer_${soundPresetId}_$soundsRevision';
-    await _dropStaleRestChannels();
+    const kind = NotificationKind.rest;
     final androidSound = RawResourceAndroidNotificationSound(
       'sound_$soundPresetId',
     );
 
     final androidDetails = AndroidNotificationDetails(
-      channelId,
-      copy.restNotification.channel,
-      channelDescription: copy.restNotification.channelDescription,
+      kind.channel(soundPresetId),
+      kind.label,
+      channelDescription: kind.description,
       importance: Importance.high,
       priority: Priority.high,
       sound: androidSound,
@@ -193,13 +188,13 @@ class NotificationService {
 
   /// A Time page timer's notification: like the rest timer's (its sound,
   /// an alarm), one for each timer by its id.
-  static Future<NotificationDetails> _timerDetails(String soundPresetId) async {
-    await _dropStaleRestChannels();
+  static NotificationDetails _timerDetails(String soundPresetId) {
+    const kind = NotificationKind.timer;
     return NotificationDetails(
       android: AndroidNotificationDetails(
-        'workout_timer_${soundPresetId}_$soundsRevision',
-        copy.timerNotification.channel,
-        channelDescription: copy.timerNotification.channelDescription,
+        kind.channel(soundPresetId),
+        kind.label,
+        channelDescription: kind.description,
         importance: Importance.high,
         priority: Priority.high,
         sound: RawResourceAndroidNotificationSound('sound_$soundPresetId'),
@@ -229,7 +224,7 @@ class NotificationService {
       id: _timerNotificationIds + timerId,
       title: copy.timerNotification.title,
       body: copy.timerNotification.body,
-      notificationDetails: await _timerDetails(soundPresetId),
+      notificationDetails: _timerDetails(soundPresetId),
     );
   });
 
@@ -246,7 +241,7 @@ class NotificationService {
     await _plugin.cancel(id: id);
     final when = tz.TZDateTime.fromMillisecondsSinceEpoch(tz.local, atMs);
     if (when.isBefore(tz.TZDateTime.now(tz.local))) return;
-    final details = await _timerDetails(soundPresetId);
+    final details = _timerDetails(soundPresetId);
     Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
       id: id,
       title: copy.timerNotification.title,
@@ -283,9 +278,9 @@ class NotificationService {
     if (when.isBefore(tz.TZDateTime.now(tz.local))) return;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
-        'workout_due',
-        copy.next.channel,
-        channelDescription: copy.next.channelDescription,
+        NotificationKind.due.channel(''),
+        NotificationKind.due.label,
+        channelDescription: NotificationKind.due.description,
         importance: Importance.defaultImportance,
         priority: Priority.defaultPriority,
         category: AndroidNotificationCategory.reminder,
@@ -323,31 +318,6 @@ class NotificationService {
         'error': e.toString(),
       });
     }
-  }
-
-  static const _channelRevisionKey = 'rest_channel_revision';
-
-  /// Deletes the rest and timer channels made for the previous sounds
-  /// revision, once per revision.
-  static Future<void> _dropStaleRestChannels() async {
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    if (android == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    final previous = prefs.getString(_channelRevisionKey);
-    if (previous == soundsRevision) return;
-    if (previous != null) {
-      for (final id in copy.sounds.map((s) => s.id)) {
-        for (final kind in ['rest_timer', 'workout_timer']) {
-          await android.deleteNotificationChannel(
-            channelId: '${kind}_${id}_$previous',
-          );
-        }
-      }
-    }
-    await prefs.setString(_channelRevisionKey, soundsRevision);
   }
 
   /// Cancels any pending or active rest notifications.

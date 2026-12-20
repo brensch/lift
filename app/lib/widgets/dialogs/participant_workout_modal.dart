@@ -87,9 +87,7 @@ class _ParticipantWorkoutSheet extends StatelessWidget {
             // Who: their emoji on their colour, their name, where they are.
             Container(
               height: 64,
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: t.hairline)),
-              ),
+              decoration: BoxDecoration(border: RowLines(t.hairline)),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -146,9 +144,7 @@ class _ParticipantWorkoutSheet extends StatelessWidget {
                             // was covering the line under it.
                             position: DecorationPosition.foreground,
                             decoration: BoxDecoration(
-                              border: Border(
-                                bottom: BorderSide(color: t.hairline),
-                              ),
+                              border: RowLines(t.hairline),
                             ),
                             child: ExerciseSection(
                               blocks: section,

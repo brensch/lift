@@ -415,7 +415,7 @@ class _TemplateChips extends StatelessWidget {
                     decoration: BoxDecoration(
                       border: i == suggested.length - 1
                           ? null
-                          : Border(bottom: BorderSide(color: t.hairline)),
+                          : RowLines(t.hairline),
                     ),
                     child: row,
                   ),
@@ -458,9 +458,7 @@ class _EmptyWorkoutCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       // The same section as the workout it stands in for.
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.tokens.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(context.tokens.hairline)),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -570,9 +568,7 @@ class _EmptyState extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.tokens.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(context.tokens.hairline)),
       child: Column(
         children: [
           Text('🏗️', style: TextStyle(fontSize: context.tokens.size.display)),

@@ -330,7 +330,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
         // put together under this page before it goes.
         body: ListView(
           // A pixel on top: room for the Session band's top line.
-          padding: const EdgeInsets.only(top: 1, bottom: 24),
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
             // The time and where it went: opens the log of every set.
             FlatSection(
@@ -379,9 +379,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
               onTap: _openLog,
               child: Container(
                 decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: context.tokens.hairline),
-                  ),
+                  border: RowLines(context.tokens.hairline),
                 ),
                 padding: const EdgeInsets.fromLTRB(
                   FlatSection.margin,
@@ -656,9 +654,7 @@ class _Records extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       padding: const EdgeInsets.fromLTRB(FlatSection.margin, 10, 4, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

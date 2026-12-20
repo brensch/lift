@@ -17,6 +17,7 @@ import '../logic/exercises.dart';
 import '../logic/set_labels.dart';
 import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
+import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import '../screens/workout/set_circle.dart';
 import 'participant_ticker.dart';
@@ -130,7 +131,8 @@ class StatusBox extends StatelessWidget {
           TextStyle(
             fontSize: weightSize,
             fontWeight: t.weight.bold,
-            color: t.text,
+            // Yours is on the light button; a partner's on the page.
+            color: compact ? t.text : t.inkOn(t.lightBackdrop),
             height: 1.1,
           ),
         ),
@@ -373,7 +375,12 @@ class StatusBox extends StatelessWidget {
             ColoredBox(
               color: status.left == null
                   ? status.stateColor
-                  : Color.lerp(status.stateColor, t.panel, 0.45)!,
+                  : Color.lerp(
+                      status.stateColor,
+                      t.panel,
+                      // Dark words on it at night: kept lighter.
+                      t.brightness == Brightness.light ? 0.45 : 0.25,
+                    )!,
             ),
             if (status.left != null)
               Positioned.fill(
@@ -496,11 +503,13 @@ class _LoadButton extends StatelessWidget {
                 children: [
                   if (weight > 0 && !below) ...[
                     // Always this tall: a heavy bar is wider, not smaller.
-                    HalfBarbell(
-                      weightLb: weight,
-                      height: 44,
-                      mirrored: true,
-                      squeeze: true,
+                    InLight(
+                      child: HalfBarbell(
+                        weightLb: weight,
+                        height: 44,
+                        mirrored: true,
+                        squeeze: true,
+                      ),
                     ),
                     const SizedBox(width: 10),
                   ] else

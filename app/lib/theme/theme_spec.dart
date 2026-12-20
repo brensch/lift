@@ -76,7 +76,6 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     required this.background,
     required this.panel,
     required this.surfaceHigh,
-    required this.headingBand,
     required this.text,
     required this.muted,
     required this.primary,
@@ -139,9 +138,6 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   /// Filled controls and wells on the ground (surfaceContainerHighest).
   final Color surfaceHigh;
 
-  /// The band behind a section heading over full-width rows: darker than
-  /// the ground the rows sit on, so a heading reads as one at a glance.
-  final Color headingBand;
   final Color text;
 
   /// Secondary text (the colour scheme's tertiary).
@@ -284,11 +280,17 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   BorderRadius get brLg => BorderRadius.circular(radiusLg);
   BorderRadius get brXl => BorderRadius.circular(radiusXl);
 
-  /// Text that reads on [fill]: white on a dark fill, [text] on a light one.
-  Color inkOn(Color fill) =>
-      ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
-      ? Colors.white
-      : text;
+  /// Whether the ground is light or dark, from its colour.
+  Brightness get brightness => ThemeData.estimateBrightnessForColor(background);
+
+  /// Text that reads on [fill]: white on a dark fill; on a light one, the
+  /// darker of the page's ink and its ground.
+  Color inkOn(Color fill) {
+    if (ThemeData.estimateBrightnessForColor(fill) == Brightness.dark) {
+      return Colors.white;
+    }
+    return brightness == Brightness.light ? text : background;
+  }
 
   /// [base] in the wordmark's font, weight and size.
   TextStyle wordmark([TextStyle base = const TextStyle()]) =>
@@ -345,9 +347,99 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     color: color ?? muted,
   );
 
-  // ThemeExtension plumbing. There is one spec, so nothing blends.
+  /// This look in other colours: the type, shape and sizes stay.
   @override
-  ThemeSpec copyWith() => this;
+  ThemeSpec copyWith({
+    Color? background,
+    Color? panel,
+    Color? surfaceHigh,
+    Color? text,
+    Color? muted,
+    Color? primary,
+    Color? onPrimary,
+    Color? secondary,
+    Color? hairline,
+    Color? outline,
+    Color? hint,
+    Color? switchThumbOff,
+    Color? error,
+    Color? onError,
+    Color? success,
+    Color? ready,
+    Color? overdue,
+    Color? resting,
+    Color? yapping,
+    Color? lifting,
+    Color? short,
+    Color? heart,
+    List<Color>? heartZones,
+    Color? lightBackdrop,
+    Color? clearDark,
+    Color? clearLight,
+    Color? barSteel,
+    Color? sleeveSteel,
+    Color? collarSteel,
+    Color? plateEdge,
+    Color? dumbbellPlate,
+    Color? dumbbellHandle,
+    Color? scrim,
+    List<Color>? series,
+    List<Color>? pride,
+  }) => ThemeSpec(
+    background: background ?? this.background,
+    panel: panel ?? this.panel,
+    surfaceHigh: surfaceHigh ?? this.surfaceHigh,
+    text: text ?? this.text,
+    muted: muted ?? this.muted,
+    primary: primary ?? this.primary,
+    onPrimary: onPrimary ?? this.onPrimary,
+    secondary: secondary ?? this.secondary,
+    hairline: hairline ?? this.hairline,
+    outline: outline ?? this.outline,
+    hint: hint ?? this.hint,
+    switchThumbOff: switchThumbOff ?? this.switchThumbOff,
+    error: error ?? this.error,
+    onError: onError ?? this.onError,
+    success: success ?? this.success,
+    ready: ready ?? this.ready,
+    overdue: overdue ?? this.overdue,
+    resting: resting ?? this.resting,
+    yapping: yapping ?? this.yapping,
+    lifting: lifting ?? this.lifting,
+    short: short ?? this.short,
+    heart: heart ?? this.heart,
+    heartZones: heartZones ?? this.heartZones,
+    lightBackdrop: lightBackdrop ?? this.lightBackdrop,
+    clearDark: clearDark ?? this.clearDark,
+    clearLight: clearLight ?? this.clearLight,
+    barSteel: barSteel ?? this.barSteel,
+    sleeveSteel: sleeveSteel ?? this.sleeveSteel,
+    collarSteel: collarSteel ?? this.collarSteel,
+    plateEdge: plateEdge ?? this.plateEdge,
+    dumbbellPlate: dumbbellPlate ?? this.dumbbellPlate,
+    dumbbellHandle: dumbbellHandle ?? this.dumbbellHandle,
+    scrim: scrim ?? this.scrim,
+    series: series ?? this.series,
+    pride: pride ?? this.pride,
+    bodyFont: bodyFont,
+    headingFont: headingFont,
+    buttonFont: buttonFont,
+    monoFont: monoFont,
+    wordmarkFont: wordmarkFont,
+    wordmarkWeight: wordmarkWeight,
+    monoHeaviest: monoHeaviest,
+    wordmarkScale: wordmarkScale,
+    wordmarkWobble: wordmarkWobble,
+    fontScale: fontScale,
+    size: size,
+    weight: weight,
+    radiusXs: radiusXs,
+    radiusSm: radiusSm,
+    radiusMd: radiusMd,
+    radiusLg: radiusLg,
+    radiusXl: radiusXl,
+    drawerRadius: drawerRadius,
+  );
 
   @override
   ThemeSpec lerp(ThemeSpec? other, double t) =>
@@ -357,4 +449,50 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
 extension ThemeSpecContext on BuildContext {
   /// The active [ThemeSpec]: every colour, font and radius to draw with.
   ThemeSpec get tokens => Theme.of(this).extension<ThemeSpec>()!;
+}
+
+/// The lines of a row in a list: one under it, and one over it a pixel up,
+/// where the row above draws its own. So a list's first row has its top
+/// line whatever is above it (a page's title draws one too), and no two
+/// lines that meet are doubled. Every full-width row and block uses this,
+/// never a [Border] or Divider of its own; one with a line on one side only
+/// turns off the [over] or the [under].
+class RowLines extends Border {
+  final Color color;
+  final bool over;
+
+  RowLines(this.color, {this.over = true, bool under = true})
+    : super(bottom: under ? BorderSide(color: color) : BorderSide.none);
+
+  @override
+  bool operator ==(Object other) =>
+      super == other &&
+      other is RowLines &&
+      other.color == color &&
+      other.over == over;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, color, over);
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    TextDirection? textDirection,
+    BoxShape shape = BoxShape.rectangle,
+    BorderRadius? borderRadius,
+  }) {
+    super.paint(
+      canvas,
+      rect,
+      textDirection: textDirection,
+      shape: shape,
+      borderRadius: borderRadius,
+    );
+    if (!over) return;
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, rect.top - 1, rect.width, 1),
+      Paint()..color = color,
+    );
+  }
 }

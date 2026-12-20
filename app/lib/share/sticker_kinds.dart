@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
 import 'share_workout.dart';
+import 'drawn_stickers.dart' show weighsSomething;
 
 class StoryCanvas {
   /// The story every sticker is placed on.
@@ -22,6 +23,10 @@ enum StickerKind {
   edge,
   bestSet,
   barbell,
+  cars,
+  boarding,
+  facts,
+  strip,
   stats,
   title,
   record,
@@ -47,6 +52,10 @@ extension StickerKindName on StickerKind {
     StickerKind.edge => copy.share.edge,
     StickerKind.bestSet => copy.share.bestSet,
     StickerKind.barbell => copy.share.barbell,
+    StickerKind.cars => copy.share.cars,
+    StickerKind.boarding => copy.share.boarding,
+    StickerKind.facts => copy.share.facts,
+    StickerKind.strip => copy.share.strip,
     StickerKind.stats => copy.share.stats,
     StickerKind.title => copy.share.workout,
     StickerKind.record => copy.share.recordChip,
@@ -71,6 +80,9 @@ extension StickerKindName on StickerKind {
     StickerKind.edge ||
     StickerKind.bestSet ||
     StickerKind.barbell ||
+    StickerKind.cars ||
+    StickerKind.boarding ||
+    StickerKind.facts ||
     StickerKind.stats ||
     StickerKind.record ||
     StickerKind.numbers ||
@@ -87,14 +99,18 @@ extension StickerKindName on StickerKind {
     StickerKind.edge ||
     StickerKind.stats ||
     StickerKind.numbers ||
+    StickerKind.strip ||
     StickerKind.receipt => true,
     _ => false,
   };
 
-  /// Whether it can be drawn in each [StickerInk]: the receipt is its own
-  /// paper. (The barbell's bar takes the ink only when its plates aren't
+  /// Whether it can be drawn in each [StickerInk]: the receipt, the boarding
+  /// pass and the facts are their own paper. (The barbell's bar takes the ink only when its plates aren't
   /// in their own colours.)
-  bool get inked => this != StickerKind.receipt;
+  bool get inked =>
+      this != StickerKind.receipt &&
+      this != StickerKind.boarding &&
+      this != StickerKind.facts;
 }
 
 /// The stickers [w] has something for, as the page offers them: its
@@ -110,6 +126,9 @@ List<StickerKind> stickersFor(ShareWorkout w) => [
       StickerKind.sets => w.lifts.any((l) => l.done.isNotEmpty),
       StickerKind.badge => w.records.isNotEmpty,
       StickerKind.barbell => liftsFor(StickerKind.barbell, w).isNotEmpty,
+      StickerKind.cars => weighsSomething(w),
+      StickerKind.boarding || StickerKind.facts => w.lifts.isNotEmpty,
+      StickerKind.strip => w.hasSplit && w.phases.isNotEmpty,
       StickerKind.record => w.highlight != null,
       StickerKind.together => w.friends.isNotEmpty,
       StickerKind.heart => w.bpm.length > 1,
@@ -204,6 +223,7 @@ extension StickerChoices on StickerKind {
   bool get markBelow => switch (this) {
     StickerKind.badge ||
     StickerKind.barbell ||
+    StickerKind.cars ||
     StickerKind.record ||
     StickerKind.heart ||
     StickerKind.muscles ||
@@ -217,6 +237,8 @@ extension StickerChoices on StickerKind {
   /// Whether the sticker carries the mark itself, so its card needs none.
   bool get marked =>
       this == StickerKind.receipt ||
+      this == StickerKind.boarding ||
+      this == StickerKind.facts ||
       this == StickerKind.pills ||
       this == StickerKind.stamp ||
       this == StickerKind.edge;

@@ -7,6 +7,7 @@ import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../logic/plate_calculator.dart';
 import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
+import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 
 /// Each plate size once, heaviest first; one loaded more than once says how
@@ -185,11 +186,13 @@ class PlateBand extends StatelessWidget {
             color: t.lightBackdrop,
             border: Border.symmetric(horizontal: BorderSide(color: t.outline)),
           ),
-          child: FittedBox(
-            child: BigBarbell(
-              plates: plates,
-              colorOf: settings.plateColor,
-              heaviest: standardPlates(unit).first,
+          child: InLight(
+            child: FittedBox(
+              child: BigBarbell(
+                plates: plates,
+                colorOf: settings.plateColor,
+                heaviest: standardPlates(unit).first,
+              ),
             ),
           ),
         ),

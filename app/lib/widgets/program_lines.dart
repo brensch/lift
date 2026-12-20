@@ -68,9 +68,7 @@ class VersionTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(
@@ -163,9 +161,7 @@ class ColumnHeads extends StatelessWidget {
       color: t.muted,
     );
     return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       padding: const EdgeInsets.fromLTRB(
         FlatSection.margin,
         14,
@@ -223,9 +219,7 @@ class ProgramLine extends StatelessWidget {
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 48),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: t.hairline)),
-        ),
+        decoration: BoxDecoration(border: RowLines(t.hairline)),
         padding: const EdgeInsets.only(
           left: FlatSection.margin,
           right: FlatSection.margin - 4,

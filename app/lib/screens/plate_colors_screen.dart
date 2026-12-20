@@ -5,6 +5,7 @@ import '../gen/copy.dart';
 import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/plate_visualization.dart';
+import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 
 final List<MapEntry<String, Color>> _colorOptions = [
@@ -60,20 +61,20 @@ class PlateColorsScreen extends StatelessWidget {
               color: t.lightBackdrop,
               border: Border(bottom: BorderSide(color: t.outline)),
             ),
-            child: FittedBox(
-              child: BigBarbell(
-                plates: plates,
-                colorOf: settings.plateColor,
-                heaviest: plates.first,
+            child: InLight(
+              child: FittedBox(
+                child: BigBarbell(
+                  plates: plates,
+                  colorOf: settings.plateColor,
+                  heaviest: plates.first,
+                ),
               ),
             ),
           ),
           for (final plate in plates)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: t.hairline)),
-              ),
+              decoration: BoxDecoration(border: RowLines(t.hairline)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

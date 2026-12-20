@@ -80,16 +80,18 @@ class AppTheme {
       side: BorderSide(color: s.outline),
       borderRadius: s.brLg,
     );
-    final typography = Typography.material2021().black;
+    final typography = s.brightness == Brightness.light
+        ? Typography.material2021().black
+        : Typography.material2021().white;
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: s.brightness,
       extensions: [s],
       scaffoldBackgroundColor: s.background,
       textTheme: _textTheme(typography, s),
       colorScheme: ColorScheme(
-        brightness: Brightness.light,
+        brightness: s.brightness,
         surface: s.background,
         onSurface: s.text,
         primary: s.primary,
@@ -129,6 +131,9 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
+        // Every page's title ends in a line: the top line of what is under
+        // it.
+        shape: Border(bottom: BorderSide(color: s.hairline)),
         // Page titles in the buttons' face, regular weight.
         titleTextStyle: GoogleFonts.getFont(
           s.buttonFont,
@@ -347,6 +352,18 @@ class AppTheme {
       labelSmall: scaled(bodyText.labelSmall),
     );
   }
+}
+
+/// [child] in the light look whatever the page is in: what is drawn on
+/// [ThemeSpec.lightBackdrop], and what leaves the app (the stickers).
+class InLight extends StatelessWidget {
+  final Widget child;
+
+  const InLight({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) =>
+      Theme(data: AppTheme.theme, child: child);
 }
 
 /// Every face the app draws in, read from the bundled files before the

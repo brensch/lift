@@ -128,9 +128,7 @@ class ExerciseRecords extends StatelessWidget {
         for (final (label, value, color, date) in records)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: t.hairline)),
-            ),
+            decoration: BoxDecoration(border: RowLines(t.hairline)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,

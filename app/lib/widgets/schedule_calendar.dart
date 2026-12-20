@@ -159,9 +159,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         // The day picked, a line under it: what was done, and what is
         // coming.
         Container(
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           padding: const EdgeInsets.fromLTRB(
             FlatSection.margin,
             12,

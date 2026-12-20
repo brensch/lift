@@ -90,9 +90,7 @@ class OnboardingPage extends StatelessWidget {
                 ),
         ),
         DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline, under: false)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               FlatSection.margin,
@@ -194,9 +192,7 @@ class ChoiceRow extends StatelessWidget {
             horizontal: FlatSection.margin,
             vertical: 14,
           ),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             children: [
               Text(

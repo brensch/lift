@@ -316,13 +316,9 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
 
   /// The search line: full width, hairlines above and below, a cross to
   /// empty it once something is typed.
+  // No line over it: the tabs above end in theirs.
   Widget _searchLine(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      border: Border(
-        top: BorderSide(color: context.tokens.hairline),
-        bottom: BorderSide(color: context.tokens.hairline),
-      ),
-    ),
+    decoration: BoxDecoration(border: RowLines(context.tokens.hairline)),
     child: TextField(
       key: const ValueKey('lifts-search'),
       controller: _search,
