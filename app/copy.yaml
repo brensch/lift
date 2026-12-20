@@ -1067,6 +1067,25 @@ report_bug:
   what_hint: eg. I have a skill issue
   more_label: More about it
   more_hint: eg. What you were doing, or what it should do
+  # The first page: what this person sent, under a row to send another.
+  new_ticket: New
+  yours: Yours
+  none: Nothing yet. Found a bug, or want something? Tap New.
+  load_failed: Couldn't load your tickets. Pull down to try again.
+  # Under a ticket in the list, and at the top of its page: its number, the
+  # day it was sent, and where it's at.
+  ticket: "Ticket #{id}"
+  about: "#{id} · {date} · {state}"
+  open: Open
+  answered: Answered
+  closed: Closed
+  you_said: You said
+  i_said: "I said · {date}"
+  has_photo: With a photo
+  no_reply: No reply yet.
+  # After sending one.
+  thanks: "Thankyou for contributing to Schlift. If what you've said is a good idea or an actual bug I will get to it. If it's neither I will judge you."
+  done: Done
   add_photo: Add a photo
   remove_photo: Remove the photo
   photo_failed: Couldn't read that photo. Try another.

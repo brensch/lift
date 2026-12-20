@@ -539,3 +539,91 @@ async fn admin_follows_the_account_not_the_name() {
     assert!(!db.is_admin(&squatter.id).await.unwrap());
     assert!(db.list_admins().await.unwrap().is_empty());
 }
+
+/// A report is a ticket: an admin alone reads everyone's, says something on
+/// one and closes it, and whoever sent it sees that on theirs.
+#[tokio::test]
+async fn a_ticket_is_answered_and_closed() {
+    use crate::server::ServerUserService;
+    use schlift::workout::v1::user_service_server::UserService;
+
+    let db = temp_db().await;
+    let mut tokens = Vec::new();
+    for name in ["boss", "ann", "bob"] {
+        let (_, token) = db.get_or_create_user_with_auth_session(name).await.unwrap();
+        tokens.push(token);
+    }
+    let [boss, ann, bob] = &tokens[..] else {
+        unreachable!()
+    };
+    db.grant_admin("boss").await.unwrap();
+    let users = ServerUserService::new(db.clone());
+    let admin = ServerAdminService { db: db.clone() };
+    let photo = b"\xff\xd8\xff photo".to_vec();
+    let id = users
+        .report_bug(authed(
+            ReportBugRequest {
+                title: "Add a timer".into(),
+                logs: "a log".into(),
+                photo: photo.clone(),
+                ..Default::default()
+            },
+            ann,
+        ))
+        .await
+        .unwrap()
+        .into_inner()
+        .ticket_id;
+
+    let answer = |token: &str, body: &str, close: bool| {
+        authed(
+            AnswerTicketRequest {
+                ticket_id: id,
+                body: body.into(),
+                close,
+            },
+            token,
+        )
+    };
+    let open = |token: &str, closed: bool| authed(ListTicketsRequest { closed }, token);
+    assert!(admin.list_tickets(open(ann, true)).await.is_err());
+    assert!(admin.answer_ticket(answer(ann, "hi", true)).await.is_err());
+    let files = |token: &str| authed(GetTicketFilesRequest { ticket_id: id }, token);
+    assert!(admin.get_ticket_files(files(ann)).await.is_err());
+
+    let listed = admin.list_tickets(open(boss, false)).await.unwrap();
+    let listed = listed.into_inner().tickets;
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].username, "ann");
+    assert!(listed[0].ticket.as_ref().unwrap().has_photo);
+    let kept = admin.get_ticket_files(files(boss)).await.unwrap();
+    assert_eq!(kept.into_inner().photo, photo);
+
+    admin
+        .answer_ticket(answer(boss, " On it. ", false))
+        .await
+        .unwrap();
+    admin.answer_ticket(answer(boss, "", true)).await.unwrap();
+    let none = admin.list_tickets(open(boss, false)).await.unwrap();
+    assert!(none.into_inner().tickets.is_empty());
+    let all = admin.list_tickets(open(boss, true)).await.unwrap();
+    assert_eq!(all.into_inner().tickets.len(), 1);
+
+    let mine = |token: &str| users.list_my_tickets(authed(ListMyTicketsRequest {}, token));
+    let hers = mine(ann).await.unwrap().into_inner().tickets;
+    assert_eq!(hers[0].id, id);
+    assert!(hers[0].closed_at_ms > 0);
+    assert_eq!(hers[0].replies.len(), 1);
+    assert_eq!(hers[0].replies[0].body, "On it.");
+    assert!(mine(bob).await.unwrap().into_inner().tickets.is_empty());
+
+    // Opened again.
+    admin.answer_ticket(answer(boss, "", false)).await.unwrap();
+    let hers = mine(ann).await.unwrap().into_inner().tickets;
+    assert_eq!(hers[0].closed_at_ms, 0);
+    let missing = AnswerTicketRequest {
+        ticket_id: 999,
+        ..Default::default()
+    };
+    assert!(admin.answer_ticket(authed(missing, boss)).await.is_err());
+}

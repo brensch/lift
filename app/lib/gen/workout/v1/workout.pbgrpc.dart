@@ -240,6 +240,14 @@ class UserServiceClient extends $grpc.Client {
     return $createUnaryCall(_$reportBug, request, options: options);
   }
 
+  /// What the authenticated user sent with ReportBug, and what came back.
+  $grpc.ResponseFuture<$0.ListMyTicketsResponse> listMyTickets(
+    $0.ListMyTicketsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$listMyTickets, request, options: options);
+  }
+
   /// This phone can be sent notifications, with this token: sent on each
   /// sign-in and launch (a token can change), kept until it stops working.
   $grpc.ResponseFuture<$0.RegisterPushTokenResponse> registerPushToken(
@@ -274,6 +282,11 @@ class UserServiceClient extends $grpc.Client {
           '/workout.v1.UserService/ReportBug',
           ($0.ReportBugRequest value) => value.writeToBuffer(),
           $0.ReportBugResponse.fromBuffer);
+  static final _$listMyTickets =
+      $grpc.ClientMethod<$0.ListMyTicketsRequest, $0.ListMyTicketsResponse>(
+          '/workout.v1.UserService/ListMyTickets',
+          ($0.ListMyTicketsRequest value) => value.writeToBuffer(),
+          $0.ListMyTicketsResponse.fromBuffer);
   static final _$registerPushToken = $grpc.ClientMethod<
           $0.RegisterPushTokenRequest, $0.RegisterPushTokenResponse>(
       '/workout.v1.UserService/RegisterPushToken',
@@ -314,6 +327,15 @@ abstract class UserServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.ReportBugRequest.fromBuffer(value),
         ($0.ReportBugResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.ListMyTicketsRequest, $0.ListMyTicketsResponse>(
+            'ListMyTickets',
+            listMyTickets_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.ListMyTicketsRequest.fromBuffer(value),
+            ($0.ListMyTicketsResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.RegisterPushTokenRequest,
             $0.RegisterPushTokenResponse>(
         'RegisterPushToken',
@@ -358,6 +380,15 @@ abstract class UserServiceBase extends $grpc.Service {
 
   $async.Future<$0.ReportBugResponse> reportBug(
       $grpc.ServiceCall call, $0.ReportBugRequest request);
+
+  $async.Future<$0.ListMyTicketsResponse> listMyTickets_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.ListMyTicketsRequest> $request) async {
+    return listMyTickets($call, await $request);
+  }
+
+  $async.Future<$0.ListMyTicketsResponse> listMyTickets(
+      $grpc.ServiceCall call, $0.ListMyTicketsRequest request);
 
   $async.Future<$0.RegisterPushTokenResponse> registerPushToken_Pre(
       $grpc.ServiceCall $call,

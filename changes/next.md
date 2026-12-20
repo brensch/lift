@@ -3,4 +3,5 @@
 - Lifts you already do no longer ask how a set went. A target for reps left still shows beside the set.
 - When the connection drops while the app is in the background, I notice as you come back instead of making you wait for an error.
 - Every animated guide is redrawn as a clear muscle map: plain outlines, with only the muscles the lift works coloured in.
-- Report a bug is now Bug/feature: tell me what's broken or what you want, and add a photo if it helps. I shrink the photo before sending it. Three an hour, tops.
+- Report a bug is now Bug/feature: tell me what's broken or what you want, and add a photo if it helps. Three an hour, tops.
+- Each one gets a ticket number, and the page lists yours with what I said back. You get a notification when I reply or close it.

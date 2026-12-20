@@ -15,6 +15,8 @@ import 'dart:core' as $core;
 import 'package:fixnum/fixnum.dart' as $fixnum;
 import 'package:protobuf/protobuf.dart' as $pb;
 
+import 'workout.pb.dart' as $1;
+
 export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
 
 /// One screen visit. `page` is a stable slug — a go_router path template
@@ -2174,6 +2176,465 @@ class AssistantFeedback extends $pb.GeneratedMessage {
   $core.bool hasCreatedAt() => $_has(3);
   @$pb.TagNumber(4)
   void clearCreatedAt() => $_clearField(4);
+}
+
+/// A ticket as an admin sees it.
+class AdminTicket extends $pb.GeneratedMessage {
+  factory AdminTicket({
+    $1.Ticket? ticket,
+    $core.String? username,
+    $core.String? appVersion,
+    $core.String? platform,
+  }) {
+    final result = create();
+    if (ticket != null) result.ticket = ticket;
+    if (username != null) result.username = username;
+    if (appVersion != null) result.appVersion = appVersion;
+    if (platform != null) result.platform = platform;
+    return result;
+  }
+
+  AdminTicket._();
+
+  factory AdminTicket.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AdminTicket.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AdminTicket',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOM<$1.Ticket>(1, _omitFieldNames ? '' : 'ticket',
+        subBuilder: $1.Ticket.create)
+    ..aOS(2, _omitFieldNames ? '' : 'username')
+    ..aOS(3, _omitFieldNames ? '' : 'appVersion')
+    ..aOS(4, _omitFieldNames ? '' : 'platform')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AdminTicket clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AdminTicket copyWith(void Function(AdminTicket) updates) =>
+      super.copyWith((message) => updates(message as AdminTicket))
+          as AdminTicket;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AdminTicket create() => AdminTicket._();
+  @$core.override
+  AdminTicket createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AdminTicket getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AdminTicket>(create);
+  static AdminTicket? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $1.Ticket get ticket => $_getN(0);
+  @$pb.TagNumber(1)
+  set ticket($1.Ticket value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTicket() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTicket() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $1.Ticket ensureTicket() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  $core.String get username => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set username($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasUsername() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearUsername() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get appVersion => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set appVersion($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasAppVersion() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearAppVersion() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get platform => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set platform($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPlatform() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPlatform() => $_clearField(4);
+}
+
+class ListTicketsRequest extends $pb.GeneratedMessage {
+  factory ListTicketsRequest({
+    $core.bool? closed,
+  }) {
+    final result = create();
+    if (closed != null) result.closed = closed;
+    return result;
+  }
+
+  ListTicketsRequest._();
+
+  factory ListTicketsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListTicketsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListTicketsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOB(1, _omitFieldNames ? '' : 'closed')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListTicketsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListTicketsRequest copyWith(void Function(ListTicketsRequest) updates) =>
+      super.copyWith((message) => updates(message as ListTicketsRequest))
+          as ListTicketsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListTicketsRequest create() => ListTicketsRequest._();
+  @$core.override
+  ListTicketsRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListTicketsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListTicketsRequest>(create);
+  static ListTicketsRequest? _defaultInstance;
+
+  /// Closed ones too.
+  @$pb.TagNumber(1)
+  $core.bool get closed => $_getBF(0);
+  @$pb.TagNumber(1)
+  set closed($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasClosed() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearClosed() => $_clearField(1);
+}
+
+class ListTicketsResponse extends $pb.GeneratedMessage {
+  factory ListTicketsResponse({
+    $core.Iterable<AdminTicket>? tickets,
+  }) {
+    final result = create();
+    if (tickets != null) result.tickets.addAll(tickets);
+    return result;
+  }
+
+  ListTicketsResponse._();
+
+  factory ListTicketsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListTicketsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListTicketsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<AdminTicket>(1, _omitFieldNames ? '' : 'tickets',
+        subBuilder: AdminTicket.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListTicketsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListTicketsResponse copyWith(void Function(ListTicketsResponse) updates) =>
+      super.copyWith((message) => updates(message as ListTicketsResponse))
+          as ListTicketsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListTicketsResponse create() => ListTicketsResponse._();
+  @$core.override
+  ListTicketsResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListTicketsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListTicketsResponse>(create);
+  static ListTicketsResponse? _defaultInstance;
+
+  /// Newest first, at most 200.
+  @$pb.TagNumber(1)
+  $pb.PbList<AdminTicket> get tickets => $_getList(0);
+}
+
+class GetTicketFilesRequest extends $pb.GeneratedMessage {
+  factory GetTicketFilesRequest({
+    $fixnum.Int64? ticketId,
+  }) {
+    final result = create();
+    if (ticketId != null) result.ticketId = ticketId;
+    return result;
+  }
+
+  GetTicketFilesRequest._();
+
+  factory GetTicketFilesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetTicketFilesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetTicketFilesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'ticketId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetTicketFilesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetTicketFilesRequest copyWith(
+          void Function(GetTicketFilesRequest) updates) =>
+      super.copyWith((message) => updates(message as GetTicketFilesRequest))
+          as GetTicketFilesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetTicketFilesRequest create() => GetTicketFilesRequest._();
+  @$core.override
+  GetTicketFilesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetTicketFilesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetTicketFilesRequest>(create);
+  static GetTicketFilesRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get ticketId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set ticketId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTicketId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTicketId() => $_clearField(1);
+}
+
+class GetTicketFilesResponse extends $pb.GeneratedMessage {
+  factory GetTicketFilesResponse({
+    $core.List<$core.int>? photo,
+    $core.String? logs,
+  }) {
+    final result = create();
+    if (photo != null) result.photo = photo;
+    if (logs != null) result.logs = logs;
+    return result;
+  }
+
+  GetTicketFilesResponse._();
+
+  factory GetTicketFilesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetTicketFilesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetTicketFilesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..a<$core.List<$core.int>>(
+        1, _omitFieldNames ? '' : 'photo', $pb.PbFieldType.OY)
+    ..aOS(2, _omitFieldNames ? '' : 'logs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetTicketFilesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetTicketFilesResponse copyWith(
+          void Function(GetTicketFilesResponse) updates) =>
+      super.copyWith((message) => updates(message as GetTicketFilesResponse))
+          as GetTicketFilesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetTicketFilesResponse create() => GetTicketFilesResponse._();
+  @$core.override
+  GetTicketFilesResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetTicketFilesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetTicketFilesResponse>(create);
+  static GetTicketFilesResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.List<$core.int> get photo => $_getN(0);
+  @$pb.TagNumber(1)
+  set photo($core.List<$core.int> value) => $_setBytes(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPhoto() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPhoto() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get logs => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set logs($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasLogs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearLogs() => $_clearField(2);
+}
+
+class AnswerTicketRequest extends $pb.GeneratedMessage {
+  factory AnswerTicketRequest({
+    $fixnum.Int64? ticketId,
+    $core.String? body,
+    $core.bool? close,
+  }) {
+    final result = create();
+    if (ticketId != null) result.ticketId = ticketId;
+    if (body != null) result.body = body;
+    if (close != null) result.close = close;
+    return result;
+  }
+
+  AnswerTicketRequest._();
+
+  factory AnswerTicketRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AnswerTicketRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AnswerTicketRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'ticketId')
+    ..aOS(2, _omitFieldNames ? '' : 'body')
+    ..aOB(3, _omitFieldNames ? '' : 'close')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerTicketRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerTicketRequest copyWith(void Function(AnswerTicketRequest) updates) =>
+      super.copyWith((message) => updates(message as AnswerTicketRequest))
+          as AnswerTicketRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AnswerTicketRequest create() => AnswerTicketRequest._();
+  @$core.override
+  AnswerTicketRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AnswerTicketRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AnswerTicketRequest>(create);
+  static AnswerTicketRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get ticketId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set ticketId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTicketId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTicketId() => $_clearField(1);
+
+  /// Said to whoever sent it: at most 1,000 characters, or "" for nothing.
+  @$pb.TagNumber(2)
+  $core.String get body => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set body($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasBody() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearBody() => $_clearField(2);
+
+  /// Closed after this, or open (again).
+  @$pb.TagNumber(3)
+  $core.bool get close => $_getBF(2);
+  @$pb.TagNumber(3)
+  set close($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasClose() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearClose() => $_clearField(3);
+}
+
+class AnswerTicketResponse extends $pb.GeneratedMessage {
+  factory AnswerTicketResponse({
+    AdminTicket? ticket,
+  }) {
+    final result = create();
+    if (ticket != null) result.ticket = ticket;
+    return result;
+  }
+
+  AnswerTicketResponse._();
+
+  factory AnswerTicketResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AnswerTicketResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AnswerTicketResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOM<AdminTicket>(1, _omitFieldNames ? '' : 'ticket',
+        subBuilder: AdminTicket.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerTicketResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerTicketResponse copyWith(void Function(AnswerTicketResponse) updates) =>
+      super.copyWith((message) => updates(message as AnswerTicketResponse))
+          as AnswerTicketResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AnswerTicketResponse create() => AnswerTicketResponse._();
+  @$core.override
+  AnswerTicketResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AnswerTicketResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AnswerTicketResponse>(create);
+  static AnswerTicketResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  AdminTicket get ticket => $_getN(0);
+  @$pb.TagNumber(1)
+  set ticket(AdminTicket value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTicket() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTicket() => $_clearField(1);
+  @$pb.TagNumber(1)
+  AdminTicket ensureTicket() => $_ensure(0);
 }
 
 class GetRecoveryRequest extends $pb.GeneratedMessage {

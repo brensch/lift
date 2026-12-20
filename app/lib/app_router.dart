@@ -10,6 +10,7 @@ import 'gen/workout/v1/workout.pb.dart'
         ExercisePlan,
         GetExerciseProgressResponse,
         GetProgramResponse,
+        Ticket,
         WorkoutTemplate,
         WorkoutWithSummary;
 import 'services/app_icon.dart' show AppIconChoice;
@@ -58,6 +59,7 @@ import 'screens/profile_marker_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/build_info_screen.dart';
 import 'screens/report_bug_screen.dart';
+import 'screens/tickets_screen.dart';
 import 'screens/connect_ai_screen.dart';
 import 'widgets/exit_guard.dart';
 import 'widgets/main_layout.dart';
@@ -304,7 +306,19 @@ GoRouter appRouter({
         ),
         _route(
           path: '/report-bug',
+          builder: (_, state) => TicketsScreen(
+            loaded: loadedAs<List<Ticket>>(state),
+            open: int.tryParse(state.uri.queryParameters['ticket'] ?? ''),
+          ),
+        ),
+        _route(
+          path: '/report-bug/new',
           builder: (_, __) => const ReportBugScreen(),
+        ),
+        _route(
+          path: '/report-bug/ticket',
+          builder: (_, state) =>
+              TicketScreen(ticket: loadedAs<Ticket>(state) ?? Ticket()),
         ),
         _route(
           path: '/build-info',

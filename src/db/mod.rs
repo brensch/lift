@@ -19,6 +19,7 @@ pub mod ledger;
 mod migrate;
 mod reader;
 mod recovery;
+mod tickets;
 mod training;
 pub use changes::{Change, Topic};
 mod push;

@@ -139,6 +139,14 @@ pub enum Notification {
         owner_id: String,
         owner: String,
     },
+    /// The owner answered a bug or feature request they sent, or closed it.
+    TicketAnswered {
+        ticket_id: i64,
+        title: String,
+        /// What was said; "" when it was only closed.
+        body: String,
+        closed: bool,
+    },
     /// Take these notifications away (answered, or over): a silent
     /// message, which only the app hears.
     Dismiss { groups: Vec<String> },
@@ -272,6 +280,39 @@ impl Notification {
                         "group": group,
                         "change_id": change_id,
                         "owner_id": owner_id,
+                    }),
+                    group,
+                }
+            }
+            Notification::TicketAnswered {
+                ticket_id,
+                title,
+                body,
+                closed,
+            } => {
+                let group = format!("ticket-{ticket_id}");
+                Message {
+                    title: if *closed {
+                        format!("Ticket #{ticket_id} is closed")
+                    } else {
+                        format!("A reply on ticket #{ticket_id}")
+                    },
+                    // Its start: a push holds 4 KB, and a phone shows a few
+                    // lines. The page has it all.
+                    body: if body.is_empty() { title } else { body }
+                        .chars()
+                        .take(240)
+                        .collect(),
+                    channel: "friends",
+                    silent: false,
+                    quiet: false,
+                    payload: serde_json::json!({
+                        "v": 1,
+                        "kind": "ticket_answered",
+                        "group": group,
+                        // An app without the list of tickets opens the page
+                        // that sends one.
+                        "open": format!("/report-bug?ticket={ticket_id}"),
                     }),
                     group,
                 }
@@ -502,6 +543,15 @@ pub fn changes_sent(db: &ServerDb, user_id: &str, events: &[Event]) {
     tokio::spawn(async move {
         tell_changes_sent(&db, &notifier, &user_id, &events).await;
     });
+}
+
+/// A ticket was answered or closed: whoever sent it is told.
+pub fn ticket_answered(db: &ServerDb, user_id: &str, answered: Notification) {
+    let Some(notifier) = NOTIFIER.get().filter(|n| !n.channels.is_empty()) else {
+        return;
+    };
+    let (db, notifier, user_id) = (db.clone(), notifier.clone(), user_id.to_string());
+    tokio::spawn(async move { notifier.tell(&db, &user_id, &answered).await });
 }
 
 pub async fn tell_changes_sent(

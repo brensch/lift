@@ -692,3 +692,23 @@ async fn your_own_assistants_change_is_told_as_yours() {
         assert!(sent.last().unwrap().1.silent);
     }
 }
+
+#[test]
+fn a_ticket_answered_says_what_was_said_and_opens_it() {
+    let answered = |body: &str, closed| {
+        Notification::TicketAnswered {
+            ticket_id: 12,
+            title: "Add a timer".into(),
+            body: body.into(),
+            closed,
+        }
+        .message()
+    };
+    let closed = answered("", true);
+    assert_eq!(closed.title, "Ticket #12 is closed");
+    assert_eq!(closed.body, "Add a timer");
+    assert_eq!(closed.payload["open"], "/report-bug?ticket=12");
+    let reply = answered(&"é".repeat(1_000), false);
+    assert_eq!(reply.title, "A reply on ticket #12");
+    assert_eq!(reply.body.chars().count(), 240);
+}
