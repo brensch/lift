@@ -115,23 +115,23 @@ const schliftSpec = ThemeSpec(
   ),
 );
 
-/// The same look at night: the warm grey turned down to charcoal. Only
+/// The same look at night: true black, its greys still warm. Only
 /// colours differ; what isn't named here (the orange, the flag, the share
 /// card's checks) is the light look's.
 final schliftDarkSpec = schliftSpec.copyWith(
-  background: const Color(0xFF1C1B18),
-  panel: const Color(0xFF282722),
-  surfaceHigh: const Color(0xFF383730),
-  secondary: const Color(0xFF383730),
-  text: const Color(0xFFEDECE5),
-  muted: const Color(0xFFB3B2A8),
-  hairline: const Color(0xFF3F3E37),
-  outline: const Color(0xFF85847B),
-  hint: const Color(0xFF76756C),
-  switchThumbOff: const Color(0xFF85847B),
-  // Lighter than by day, to stand off the charcoal as far.
+  background: const Color(0xFF000000),
+  panel: const Color(0xFF141413),
+  surfaceHigh: const Color(0xFF262623),
+  secondary: const Color(0xFF262623),
+  text: const Color(0xFFF4F3EE),
+  muted: const Color(0xFFA9A8A0),
+  hairline: const Color(0xFF2C2C29),
+  outline: const Color(0xFF77766F),
+  hint: const Color(0xFF6B6A64),
+  switchThumbOff: const Color(0xFF77766F),
+  // Lighter than by day, to stand off the black as far.
   error: const Color(0xFFFF6250),
-  onError: const Color(0xFF1C1B18),
+  onError: const Color(0xFF000000),
   success: const Color(0xFF5FB96E),
   lifting: const Color(0xFF5FB96E),
   short: const Color(0xFFF0B83A),
