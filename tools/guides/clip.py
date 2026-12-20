@@ -44,10 +44,11 @@ SAME = 0.3
 STILL = 0.04
 THERE = 0.15
 # The frame a clip starts from, when it does something else first: both push
-# presses sink far too deep, then pass the short dip again on the way up.
-STARTS = {"push_press": 33, "push_press_f": 32}
-# The frame a clip ends at, when it goes too far: the arm past the shoulder.
-ENDS = {"cable_lateral_raise": 43}
+# presses sink deeper first, then pass the short dip again on the way up.
+STARTS = {"push_press": 22, "push_press_f": 21}
+# The frame a clip ends at, when it goes on after the movement: the arm or
+# the dumbbells sink a little again at the top.
+ENDS = {"incline_dumbbell_curl_f": 62, "cable_lateral_raise": 36, "dumbbell_shrug": 36}
 
 
 def read(clip: pathlib.Path) -> list[np.ndarray]:
