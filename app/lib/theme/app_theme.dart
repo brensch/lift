@@ -14,9 +14,6 @@ class AppTheme {
   /// The app's theme, built from [schliftSpec].
   static final theme = build(schliftSpec);
 
-  /// The same in the dark, from [schliftDarkSpec].
-  static final dark = build(schliftDarkSpec);
-
   /// The top of every bottom sheet: a flat 36×4 grab bar, and under it a
   /// line across the sheet's full width. A sheet that pads its content in
   /// passes that padding as [inset], so the line still meets the edges.

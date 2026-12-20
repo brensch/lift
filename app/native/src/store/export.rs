@@ -22,10 +22,13 @@ impl Store {
     /// may wait again: the next stream opens from nothing (`opens_after`),
     /// and the server answers which of them it holds. Meanwhile a workout
     /// the account has isn't started a second time.
-    pub fn import(&mut self, path: &Path) -> StoreResult<usize> {
+    ///
+    /// Another account's export adds its training instead (`import_other`):
+    /// the app asks the person first.
+    pub fn import(&mut self, path: &Path, now_ms: i64) -> StoreResult<usize> {
         let (owner, _) = file_owner(path)?;
         if owner != self.user_id {
-            return Err("file_other_account: that file is a different account".to_string());
+            return self.import_other(path, &owner, now_ms);
         }
         let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
             .map_err(storage)?;
@@ -182,6 +185,37 @@ impl Store {
             self.refold()?;
         }
         Ok(added.len() + kept.len())
+    }
+
+    /// Add the training in another account's export to this account
+    /// (`Call::import_account`). Its events aren't taken: they would set this
+    /// account's programme and settings to the other's. It is opened as an
+    /// account, from a copy (opening may write to it), and what it holds is
+    /// recorded here as this account's. Returns how many events that took.
+    fn import_other(&mut self, path: &Path, owner: &str, now_ms: i64) -> StoreResult<usize> {
+        let copy = path.with_extension("other");
+        std::fs::copy(path, &copy).map_err(storage)?;
+        let opened = Store::open(&copy, owner, "").and_then(|store| {
+            let mut other = store.account.clone();
+            store.put_heart_rate(&mut other, None)?;
+            Ok(other)
+        });
+        let _ = std::fs::remove_file(&copy);
+        let other = opened?;
+        let event_id = uuid::Uuid::new_v4().to_string();
+        let mut call = Call::new(&mut self.account, now_ms, event_id);
+        let done = call.import_account(&other);
+        let events = std::mem::take(&mut call.events);
+        // All of it is written, or none: what went into memory comes out.
+        let written = match done {
+            Ok(()) => self.add_pending(&events),
+            Err(error) => Err(core_error(error)),
+        };
+        if let Err(error) = written {
+            self.refold()?;
+            return Err(error);
+        }
+        Ok(events.len())
     }
 
     /// A copy of the whole file at `dest`, with the readable tables

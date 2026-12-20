@@ -260,6 +260,62 @@ class _Pile extends CustomPainter {
       old.n != n || old.car != car || old.ink != ink || old.accent != accent;
 }
 
+/// The heart rate across the strip, each reading over the moment it was
+/// read: its x, and how high in the workout's own range (0–1).
+List<(double, double)> _heartAlong(
+  ShareWorkout w,
+  double Function(double) at,
+  double startSec,
+) {
+  final n = w.bpm.length;
+  if (n < 2) return const [];
+  final lo = w.bpm.reduce(math.min);
+  final span = math.max(w.bpm.reduce(math.max) - lo, 10);
+  final timed = w.bpmAtMs.length == n;
+  return [
+    for (var k = 0; k < n; k++)
+      (
+        timed
+            ? at(w.bpmAtMs[k] / 1000 - startSec)
+            // Not known when: spread evenly.
+            : _width * k / (n - 1),
+        (w.bpm[k] - lo) / span,
+      ),
+  ];
+}
+
+/// The heart rate's line over the strip: white, as the colours under it are
+/// all deep ones.
+class _StripHeart extends CustomPainter {
+  final List<(double, double)> line;
+  final Color color;
+
+  const _StripHeart(this.line, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (line.length < 2) return;
+    const pad = 8.0;
+    final path = Path();
+    for (final (k, (x, up)) in line.indexed) {
+      final y = size.height - pad - up * (size.height - pad * 2);
+      k == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_StripHeart old) => old.line != line;
+}
+
 /// The workout from its first set to its last, every stretch of it where
 /// it fell, its lifts marked off under it, and what it all came to.
 Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
@@ -325,6 +381,10 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
           borderRadius: t.brXs,
           child: CustomPaint(
             size: const Size(_width, 72),
+            foregroundPainter: _StripHeart(
+              _heartAlong(w, at, startSec),
+              t.onPrimary,
+            ),
             painter: _Strip([
               for (final p in w.phases)
                 (

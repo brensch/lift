@@ -528,11 +528,4 @@ abstract final class AppIcons {
     fontFamily: _family,
     fontPackage: _package,
   );
-
-  /// Phosphor `moon`.
-  static const moon = IconData(
-    0xe330,
-    fontFamily: _family,
-    fontPackage: _package,
-  );
 }

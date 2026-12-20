@@ -811,6 +811,12 @@ your_data:
   import_button: Import
   importing: Bringing it back…
   imported: Done. Anything this phone was missing from the file is added.
+  # Asked when the file picked is another account's; {name} is whose.
+  other_title: Add {name}'s training?
+  other_title_no_name: Add another account's training?
+  other_body: Their workouts, lifts, body weight and measurements get added to yours, and count towards what you lift next. Your programme and settings stay as they are.
+  other_add: Add it
+  other_cancel: No thanks
   # {error} is what went wrong.
   export_failed: "Export failed: {error}"
   import_failed: "Import failed: {error}"
@@ -1655,10 +1661,6 @@ settings:
   pounds_sub: Standard US gym loading
   kilograms: Kilograms (🌍)
   kilograms_sub: Standard international gym loading
-  dark_mode: Dark mode
-  dark_mode_phone: Same as your phone
-  dark_mode_on: "On"
-  dark_mode_off: "Off"
   # Beside its M and F buttons.
   body: Body
   body_sub: Who you see in your muscles and exercise guides

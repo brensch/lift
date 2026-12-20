@@ -43,7 +43,6 @@ import 'providers/settings_provider.dart';
 import 'providers/sound_provider.dart';
 import 'logic/tap_felt.dart';
 import 'theme/app_theme.dart';
-import 'theme/dark_mode.dart';
 import 'screens/completed_workout_screen.dart';
 import 'screens/workout/workout_pages.dart' show closeWorkoutPages;
 import 'widgets/connect_ai.dart' show AiHint;
@@ -78,7 +77,6 @@ void main() async {
   // The pages that edit the programme open knowing whether the AI line
   // was put away.
   await AiHint.load();
-  await DarkMode.load();
   // The faces, so the first frame is laid out in them.
   try {
     await loadFonts();
@@ -531,27 +529,15 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         ),
         ChangeNotifierProvider<SoundProvider>.value(value: _soundProvider),
       ],
-      child: ValueListenableBuilder(
-        valueListenable: DarkMode.chosen,
-        builder: (context, mode, _) => MaterialApp.router(
-          title: 'Schlift',
-          debugShowCheckedModeBanner: false,
-          // Short messages (services/toast.dart) are shown through this.
-          scaffoldMessengerKey: appMessengerKey,
-          theme: AppTheme.theme,
-          darkTheme: AppTheme.dark,
-          themeMode: mode,
-          routerConfig: _router,
-          // The status bar's clock reads on the page, title bar or none.
-          builder: (context, child) => AnnotatedRegion(
-            value: Theme.of(context).brightness == Brightness.dark
-                ? SystemUiOverlayStyle.light
-                : SystemUiOverlayStyle.dark,
-            child: UpdateRequiredBanner(
-              child: child ?? const SizedBox.shrink(),
-            ),
-          ),
-        ),
+      child: MaterialApp.router(
+        title: 'Schlift',
+        debugShowCheckedModeBanner: false,
+        // Short messages (services/toast.dart) are shown through this.
+        scaffoldMessengerKey: appMessengerKey,
+        theme: AppTheme.theme,
+        routerConfig: _router,
+        builder: (context, child) =>
+            UpdateRequiredBanner(child: child ?? const SizedBox.shrink()),
       ),
     );
   }
