@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 25;
+const LATEST: i64 = 26;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -82,6 +82,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
+    if version < 26 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V26).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 26")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
     Ok(())
 }
 
@@ -131,6 +139,21 @@ const V25: &str = r#"
 CREATE TABLE bug_photos (
     report_id INTEGER PRIMARY KEY REFERENCES bug_reports(id) ON DELETE CASCADE,
     jpeg BLOB NOT NULL
+);
+"#;
+
+/// What the owner says back on a report, and whether it is closed.
+const V26: &str = r#"
+CREATE TABLE ticket_replies (
+    id INTEGER PRIMARY KEY,
+    report_id INTEGER NOT NULL REFERENCES bug_reports(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    at_ms INTEGER NOT NULL
+);
+CREATE INDEX ticket_replies_report ON ticket_replies(report_id);
+CREATE TABLE closed_tickets (
+    report_id INTEGER PRIMARY KEY REFERENCES bug_reports(id) ON DELETE CASCADE,
+    closed_at_ms INTEGER NOT NULL
 );
 "#;
 
@@ -382,6 +405,20 @@ CREATE TABLE bug_photos (
     jpeg BLOB NOT NULL
 );
 
+-- What the owner said back on a report, and the reports that are closed.
+-- Both go with their report, as its photo does.
+CREATE TABLE ticket_replies (
+    id INTEGER PRIMARY KEY,
+    report_id INTEGER NOT NULL REFERENCES bug_reports(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    at_ms INTEGER NOT NULL
+);
+CREATE INDEX ticket_replies_report ON ticket_replies(report_id);
+CREATE TABLE closed_tickets (
+    report_id INTEGER PRIMARY KEY REFERENCES bug_reports(id) ON DELETE CASCADE,
+    closed_at_ms INTEGER NOT NULL
+);
+
 -- The phones a person is sent notifications on: each one's token from its
 -- platform's push service (`push`), and which service: 'apns', 'apns-sandbox'
 -- (a development build) or 'fcm'. A token the service says is gone is dropped.
@@ -436,8 +473,11 @@ mod tests {
             assert!(schema.contains(index), "{index}");
             schema = schema.replace(index, "");
         }
-        assert!(schema.contains(super::V25.trim()));
-        schema.replace(super::V25.trim(), "")
+        for step in [super::V25, super::V26] {
+            assert!(schema.contains(step.trim()));
+            schema = schema.replace(step.trim(), "");
+        }
+        schema
     }
 
     async fn version(pool: &sqlx::SqlitePool) -> i64 {

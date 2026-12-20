@@ -204,7 +204,33 @@ impl UserService for ServerUserService {
             logs: logs.to_string(),
             photo: !req.photo.is_empty(),
         });
-        Ok(Response::new(ReportBugResponse {}))
+        Ok(Response::new(ReportBugResponse { ticket_id: id }))
+    }
+
+    async fn list_my_tickets(
+        &self,
+        request: Request<ListMyTicketsRequest>,
+    ) -> Result<Response<ListMyTicketsResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        info!(rpc = "ListMyTickets", %user_id, "request");
+        let tickets = self.db.tickets_of(&user_id).await.map_err(internal_error)?;
+        Ok(Response::new(ListMyTicketsResponse { tickets }))
+    }
+
+    async fn get_my_ticket_photo(
+        &self,
+        request: Request<GetMyTicketPhotoRequest>,
+    ) -> Result<Response<GetMyTicketPhotoResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        let id = request.into_inner().ticket_id;
+        info!(rpc = "GetMyTicketPhoto", %user_id, id, "request");
+        let photo = self
+            .db
+            .ticket_photo_of(&user_id, id)
+            .await
+            .map_err(internal_error)?
+            .unwrap_or_default();
+        Ok(Response::new(GetMyTicketPhotoResponse { photo }))
     }
 }
 

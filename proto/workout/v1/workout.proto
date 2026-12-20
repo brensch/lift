@@ -1836,7 +1836,44 @@ message ReportBugRequest {
   bytes photo = 4;
 }
 
-message ReportBugResponse {}
+message ReportBugResponse {
+  // The ticket it became.
+  int64 ticket_id = 1;
+}
+
+// A bug or a feature request someone sent, and what the owner said back.
+message Ticket {
+  int64 id = 1;
+  string title = 2;
+  string body = 3;
+  int64 created_at_ms = 4;
+  bool has_photo = 5;
+  // When the owner closed it; 0 while it is open.
+  int64 closed_at_ms = 6;
+  // Oldest first.
+  repeated TicketReply replies = 7;
+}
+
+// Something the owner said on a ticket.
+message TicketReply {
+  string body = 1;
+  int64 at_ms = 2;
+}
+
+message GetMyTicketPhotoRequest {
+  int64 ticket_id = 1;
+}
+
+message GetMyTicketPhotoResponse {
+  bytes photo = 1; // a JPEG, or empty
+}
+
+message ListMyTicketsRequest {}
+
+message ListMyTicketsResponse {
+  // Newest first, at most 100.
+  repeated Ticket tickets = 1;
+}
 
 // A platform's push service, which a phone's token is from.
 enum PushPlatform {
@@ -1868,6 +1905,10 @@ service UserService {
   rpc UpdateMyProfile(UpdateMyProfileRequest) returns (UpdateMyProfileResponse);
   // Report a bug, with the app's recent log: kept, and sent to the owner.
   rpc ReportBug(ReportBugRequest) returns (ReportBugResponse);
+  // What the authenticated user sent with ReportBug, and what came back.
+  rpc ListMyTickets(ListMyTicketsRequest) returns (ListMyTicketsResponse);
+  // The photo sent with one of their own.
+  rpc GetMyTicketPhoto(GetMyTicketPhotoRequest) returns (GetMyTicketPhotoResponse);
   // This phone can be sent notifications, with this token: sent on each
   // sign-in and launch (a token can change), kept until it stops working.
   rpc RegisterPushToken(RegisterPushTokenRequest) returns (RegisterPushTokenResponse);

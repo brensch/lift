@@ -9,6 +9,8 @@ use futures_util::StreamExt;
 const TRAIL_LIMIT: i64 = 500;
 /// The workouts shown of the account a recovery asks for.
 const RECENT_WORKOUTS_SHOWN: usize = 8;
+/// The longest thing said on a ticket, in characters.
+const TICKET_REPLY_CHARS: usize = 1_000;
 /// Accounts folded at once for a training answer.
 const FOLDS_AT_ONCE: usize = 8;
 
@@ -206,6 +208,69 @@ impl AdminService for ServerAdminService {
             })
             .collect();
         Ok(Response::new(ListAssistantFeedbackResponse { feedback }))
+    }
+
+    async fn list_tickets(
+        &self,
+        request: Request<ListTicketsRequest>,
+    ) -> Result<Response<ListTicketsResponse>, Status> {
+        let admin_id = authed_admin_id(&request, &self.db).await?;
+        info!(rpc = "ListTickets", %admin_id, "request");
+        let closed = request.into_inner().closed;
+        let tickets = self.db.tickets(closed).await.map_err(internal_error)?;
+        Ok(Response::new(ListTicketsResponse { tickets }))
+    }
+
+    async fn get_ticket_files(
+        &self,
+        request: Request<GetTicketFilesRequest>,
+    ) -> Result<Response<GetTicketFilesResponse>, Status> {
+        let admin_id = authed_admin_id(&request, &self.db).await?;
+        let id = request.into_inner().ticket_id;
+        info!(rpc = "GetTicketFiles", %admin_id, id, "request");
+        let (photo, logs) = self
+            .db
+            .ticket_files(id)
+            .await
+            .map_err(internal_error)?
+            .ok_or_else(|| Status::not_found("no such ticket"))?;
+        Ok(Response::new(GetTicketFilesResponse { photo, logs }))
+    }
+
+    async fn answer_ticket(
+        &self,
+        request: Request<AnswerTicketRequest>,
+    ) -> Result<Response<AnswerTicketResponse>, Status> {
+        let admin_id = authed_admin_id(&request, &self.db).await?;
+        let req = request.into_inner();
+        let body = req.body.trim();
+        info!(rpc = "AnswerTicket", %admin_id, id = req.ticket_id, close = req.close, "request");
+        if body.chars().count() > TICKET_REPLY_CHARS {
+            return Err(Status::invalid_argument(format!(
+                "a reply is at most {TICKET_REPLY_CHARS} characters"
+            )));
+        }
+        let (ticket, user_id, closed) = self
+            .db
+            .answer_ticket(req.ticket_id, body, req.close)
+            .await
+            .map_err(internal_error)?
+            .ok_or_else(|| Status::not_found("no such ticket"))?;
+        if closed || !body.is_empty() {
+            crate::push::ticket_answered(
+                &self.db,
+                &user_id,
+                crate::push::Notification::TicketAnswered {
+                    ticket_id: req.ticket_id,
+                    title: ticket.ticket.clone().unwrap_or_default().title,
+                    body: body.to_string(),
+                    closed,
+                },
+            );
+        }
+        Ok(Response::new(AnswerTicketResponse {
+            ticket: Some(ticket),
+        }))
     }
 
     /// The waiting request a code belongs to, with the account it asks

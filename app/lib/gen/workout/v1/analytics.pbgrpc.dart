@@ -148,6 +148,30 @@ class AdminServiceClient extends $grpc.Client {
     return $createUnaryCall(_$listAssistantFeedback, request, options: options);
   }
 
+  /// Admin only. The bugs and feature requests people sent.
+  $grpc.ResponseFuture<$0.ListTicketsResponse> listTickets(
+    $0.ListTicketsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$listTickets, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.GetTicketFilesResponse> getTicketFiles(
+    $0.GetTicketFilesRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getTicketFiles, request, options: options);
+  }
+
+  /// Say something on a ticket, close it or open it again. Whoever sent it
+  /// is sent a notification, unless nothing was said and it wasn't closed.
+  $grpc.ResponseFuture<$0.AnswerTicketResponse> answerTicket(
+    $0.AnswerTicketRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$answerTicket, request, options: options);
+  }
+
   // method descriptors
 
   static final _$getAdminStatus =
@@ -185,6 +209,21 @@ class AdminServiceClient extends $grpc.Client {
       '/workout.v1.AdminService/ListAssistantFeedback',
       ($0.ListAssistantFeedbackRequest value) => value.writeToBuffer(),
       $0.ListAssistantFeedbackResponse.fromBuffer);
+  static final _$listTickets =
+      $grpc.ClientMethod<$0.ListTicketsRequest, $0.ListTicketsResponse>(
+          '/workout.v1.AdminService/ListTickets',
+          ($0.ListTicketsRequest value) => value.writeToBuffer(),
+          $0.ListTicketsResponse.fromBuffer);
+  static final _$getTicketFiles =
+      $grpc.ClientMethod<$0.GetTicketFilesRequest, $0.GetTicketFilesResponse>(
+          '/workout.v1.AdminService/GetTicketFiles',
+          ($0.GetTicketFilesRequest value) => value.writeToBuffer(),
+          $0.GetTicketFilesResponse.fromBuffer);
+  static final _$answerTicket =
+      $grpc.ClientMethod<$0.AnswerTicketRequest, $0.AnswerTicketResponse>(
+          '/workout.v1.AdminService/AnswerTicket',
+          ($0.AnswerTicketRequest value) => value.writeToBuffer(),
+          $0.AnswerTicketResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('workout.v1.AdminService')
@@ -253,6 +292,33 @@ abstract class AdminServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.ListAssistantFeedbackRequest.fromBuffer(value),
         ($0.ListAssistantFeedbackResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.ListTicketsRequest, $0.ListTicketsResponse>(
+            'ListTickets',
+            listTickets_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.ListTicketsRequest.fromBuffer(value),
+            ($0.ListTicketsResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.GetTicketFilesRequest,
+            $0.GetTicketFilesResponse>(
+        'GetTicketFiles',
+        getTicketFiles_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.GetTicketFilesRequest.fromBuffer(value),
+        ($0.GetTicketFilesResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.AnswerTicketRequest, $0.AnswerTicketResponse>(
+            'AnswerTicket',
+            answerTicket_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.AnswerTicketRequest.fromBuffer(value),
+            ($0.AnswerTicketResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.GetAdminStatusResponse> getAdminStatus_Pre(
@@ -315,4 +381,30 @@ abstract class AdminServiceBase extends $grpc.Service {
 
   $async.Future<$0.ListAssistantFeedbackResponse> listAssistantFeedback(
       $grpc.ServiceCall call, $0.ListAssistantFeedbackRequest request);
+
+  $async.Future<$0.ListTicketsResponse> listTickets_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.ListTicketsRequest> $request) async {
+    return listTickets($call, await $request);
+  }
+
+  $async.Future<$0.ListTicketsResponse> listTickets(
+      $grpc.ServiceCall call, $0.ListTicketsRequest request);
+
+  $async.Future<$0.GetTicketFilesResponse> getTicketFiles_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetTicketFilesRequest> $request) async {
+    return getTicketFiles($call, await $request);
+  }
+
+  $async.Future<$0.GetTicketFilesResponse> getTicketFiles(
+      $grpc.ServiceCall call, $0.GetTicketFilesRequest request);
+
+  $async.Future<$0.AnswerTicketResponse> answerTicket_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.AnswerTicketRequest> $request) async {
+    return answerTicket($call, await $request);
+  }
+
+  $async.Future<$0.AnswerTicketResponse> answerTicket(
+      $grpc.ServiceCall call, $0.AnswerTicketRequest request);
 }
