@@ -5,6 +5,7 @@ library;
 
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:fixnum/fixnum.dart';
@@ -18,6 +19,7 @@ import 'package:schlift/logic/exercises.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/providers/settings_provider.dart';
 import 'package:schlift/share/share_screen.dart';
+import 'package:schlift/share/trim_image.dart';
 import 'package:schlift/share/share_stickers.dart';
 import 'package:schlift/share/record_stickers.dart';
 import 'package:schlift/share/sticker_kinds.dart';
@@ -292,6 +294,15 @@ void main() {
     await tester.pumpWidget(app);
     await tester.pumpAndSettle();
   }
+
+  test('a picture is cut down to what is drawn, faint edges and all', () {
+    final rgba = Uint8List(6 * 5 * 4);
+    expect(drawnBounds(rgba, 6, 5), null);
+    void dot(int x, int y, int alpha) => rgba[(y * 6 + x) * 4 + 3] = alpha;
+    dot(2, 1, 255);
+    dot(4, 3, 1);
+    expect(drawnBounds(rgba, 6, 5), const Rect.fromLTRB(2, 1, 5, 4));
+  });
 
   testWidgets('each lift is a pill with its name', (tester) async {
     final w = ShareWorkout(
@@ -607,7 +618,14 @@ void main() {
         final codec = await ui.instantiateImageCodec(bytes);
         return (await codec.getNextFrame()).image;
       });
-      expect((image!.width, image.height), (1080, 1920));
+      // As big as the sticker and no bigger: drawn on up to every side.
+      expect(image!.width, lessThanOrEqualTo(1080));
+      expect(image.height, lessThan(1920));
+      final pixels = await tester.runAsync(image.toByteData);
+      expect(
+        drawnBounds(pixels!.buffer.asUint8List(), image.width, image.height),
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      );
     });
   });
 }

@@ -1,1 +1,2 @@
 - If your programme said how many reps to leave, it now says so as a hint under the lift's name.
+- A sticker you save, copy or share is now only as big as the sticker, so it's easier to move and resize in your story.
