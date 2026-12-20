@@ -377,7 +377,7 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
         ClipRRect(
           borderRadius: t.brXs,
           child: CustomPaint(
-            size: const Size(_width, 36),
+            size: const Size(_width, 18),
             painter: _Strip([
               for (final p in w.phases)
                 (
