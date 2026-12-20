@@ -1,0 +1,1 @@
+- A sticker you save, copy or share is now only as big as the sticker, so it's easier to move and resize in your story.
