@@ -1088,10 +1088,10 @@ report_bug:
   # day it was sent, and where it's at.
   ticket: "Ticket #{id}"
   about: "#{id} · {date} · {state}"
-  open: Open
+  open: Waiting to be judged
   answered: Answered
   closed: Closed
-  i_said: "I said · {date}"
+  reply: "Reply · {date}"
   photo_not_loaded: Couldn't load the photo.
   no_reply: No reply yet.
   # After sending one.
@@ -1836,7 +1836,7 @@ quotes:
   none: Nothing yet. Say something motivational? Tap New.
   load_failed: Couldn't load your motivational things. Pull down to try again.
   about: "{date} · {state}"
-  waiting: Waiting for me to read it
+  waiting: Waiting to be judged
   accepted: It's in
   declined: Didn't make it
   label: Something motivational
