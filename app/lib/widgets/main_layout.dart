@@ -339,10 +339,6 @@ class _VersionLine extends StatelessWidget {
 
   const _VersionLine({required this.onTap});
 
-  static const _gitHash = String.fromEnvironment(
-    'GIT_HASH',
-    defaultValue: 'dev',
-  );
   static final _info = PackageInfo.fromPlatform()..then((i) => _read = i);
 
   /// The version once read: each opening of the menu shows it at once.
@@ -361,13 +357,11 @@ class _VersionLine extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
             child: Text(
-              copy.menu.version
-                  .replaceAll('{version}', version)
-                  .replaceAll('{hash}', _gitHash),
+              copy.menu.version.replaceAll('{version}', version),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
-              style: t.mono(TextStyle(fontSize: t.size.small, color: t.muted)),
+              style: t.mono(TextStyle(fontSize: t.size.body, color: t.muted)),
             ),
           ),
         );
