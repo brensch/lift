@@ -1655,6 +1655,10 @@ settings:
   pounds_sub: Standard US gym loading
   kilograms: Kilograms (🌍)
   kilograms_sub: Standard international gym loading
+  dark_mode: Dark mode
+  dark_mode_phone: Same as your phone
+  dark_mode_on: "On"
+  dark_mode_off: "Off"
   # Beside its M and F buttons.
   body: Body
   body_sub: Who you see in your muscles and exercise guides

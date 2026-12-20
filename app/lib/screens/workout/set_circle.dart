@@ -82,9 +82,9 @@ class SetCircle extends StatelessWidget {
         nextColor ?? t.primary,
         nextColor ?? t.primary,
       ),
-      SetCircleState.lifting => (t.lifting, t.lifting, t.onPrimary),
+      SetCircleState.lifting => (t.lifting, t.lifting, t.inkOn(t.lifting)),
       SetCircleState.full => (t.text, t.text, t.background),
-      SetCircleState.short => (t.short, t.short, t.text),
+      SetCircleState.short => (t.short, t.short, t.inkOn(t.short)),
       SetCircleState.zero => (Colors.transparent, t.short, t.short),
       SetCircleState.skipped => (Colors.transparent, t.hairline, t.muted),
     };

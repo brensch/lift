@@ -13,6 +13,8 @@ import '../providers/workout_provider.dart';
 import '../services/account_sync.dart';
 import '../services/permissions_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/dark_mode.dart';
+import 'program/rule_fields.dart';
 import 'tap_feel_screen.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/body/body_figure_picker.dart';
@@ -155,6 +157,15 @@ class SettingsGroupScreen extends StatelessWidget {
                   : c.pounds,
               onTap: () => _showWeightUnitPicker(context, settings),
             ),
+            ValueListenableBuilder(
+              valueListenable: DarkMode.chosen,
+              builder: (context, mode, _) => FlatRow(
+                icon: AppIcons.moon,
+                label: c.darkMode,
+                subtitle: _modeName(mode),
+                onTap: () => _pickDarkMode(context, mode),
+              ),
+            ),
             FlatRow(
               icon: AppIcons.bodyWeight,
               label: c.body,
@@ -251,6 +262,25 @@ class SettingsGroupScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  static String _modeName(ThemeMode mode) => switch (mode) {
+    ThemeMode.system => copy.settings.darkModePhone,
+    ThemeMode.dark => copy.settings.darkModeOn,
+    ThemeMode.light => copy.settings.darkModeOff,
+  };
+
+  static Future<void> _pickDarkMode(BuildContext context, ThemeMode now) async {
+    final picked = await askChoice(
+      context,
+      copy.settings.darkMode,
+      selected: now,
+      options: [
+        for (final mode in [ThemeMode.system, ThemeMode.dark, ThemeMode.light])
+          (mode, _modeName(mode), ''),
+      ],
+    );
+    if (picked != null) await DarkMode.choose(picked);
   }
 
   Future<void> _showWeightUnitPicker(

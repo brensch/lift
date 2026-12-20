@@ -114,3 +114,41 @@ const schliftSpec = ThemeSpec(
     heavy: FontWeight.w700,
   ),
 );
+
+/// The same look at night: the warm grey turned down to charcoal. Only
+/// colours differ; what isn't named here (the orange, the flag, the share
+/// card's checks) is the light look's.
+final schliftDarkSpec = schliftSpec.copyWith(
+  background: const Color(0xFF1C1B18),
+  panel: const Color(0xFF282722),
+  surfaceHigh: const Color(0xFF383730),
+  secondary: const Color(0xFF383730),
+  text: const Color(0xFFEDECE5),
+  muted: const Color(0xFFB3B2A8),
+  hairline: const Color(0xFF3F3E37),
+  outline: const Color(0xFF85847B),
+  hint: const Color(0xFF76756C),
+  switchThumbOff: const Color(0xFF85847B),
+  // Lighter than by day, to stand off the charcoal as far.
+  error: const Color(0xFFFF6250),
+  onError: const Color(0xFF1C1B18),
+  success: const Color(0xFF5FB96E),
+  lifting: const Color(0xFF5FB96E),
+  short: const Color(0xFFF0B83A),
+  overdue: const Color(0xFFE39A3B),
+  resting: const Color(0xFF7E9DEB),
+  yapping: const Color(0xFFF07DB0),
+  heart: const Color(0xFFFF5A7A),
+  // Still light: the plates are read against it. White would glare.
+  lightBackdrop: const Color(0xFFEDECE5),
+  dumbbellHandle: const Color(0xFF9CA3AF),
+  series: const [
+    Color(0xFF7C9CFF), // blue
+    Color(0xFFFF8A4C), // orange
+    Color(0xFF5FC97A), // green
+    Color(0xFFFF7FB2), // pink
+    Color(0xFFB196FF), // violet
+    Color(0xFF45C7B8), // teal
+    Color(0xFFDDB04A), // ochre
+  ],
+);

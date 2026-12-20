@@ -14,6 +14,9 @@ class AppTheme {
   /// The app's theme, built from [schliftSpec].
   static final theme = build(schliftSpec);
 
+  /// The same in the dark, from [schliftDarkSpec].
+  static final dark = build(schliftDarkSpec);
+
   /// The top of every bottom sheet: a flat 36×4 grab bar, and under it a
   /// line across the sheet's full width. A sheet that pads its content in
   /// passes that padding as [inset], so the line still meets the edges.
@@ -352,6 +355,18 @@ class AppTheme {
       labelSmall: scaled(bodyText.labelSmall),
     );
   }
+}
+
+/// [child] in the light look whatever the page is in: what is drawn on
+/// [ThemeSpec.lightBackdrop], and what leaves the app (the stickers).
+class InLight extends StatelessWidget {
+  final Widget child;
+
+  const InLight({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) =>
+      Theme(data: AppTheme.theme, child: child);
 }
 
 /// Every face the app draws in, read from the bundled files before the
