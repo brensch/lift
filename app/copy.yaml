@@ -1090,7 +1090,7 @@ report_bug:
   answered: Answered
   closed: Closed
   i_said: "I said · {date}"
-  photo_failed: Couldn't load the photo.
+  photo_not_loaded: Couldn't load the photo.
   no_reply: No reply yet.
   # After sending one.
   thanks: "Thankyou for contributing to Schlift. If what you've said is a good idea or an actual bug I will get to it. If it's neither I will judge you."
