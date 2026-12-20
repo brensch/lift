@@ -184,19 +184,27 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
                       style: TextStyle(fontSize: t.size.body, color: t.muted),
                     ),
                   )
-                : ListView.builder(
+                // Always there and draggable: it's a long way down.
+                : Scrollbar(
                     controller: _scroll,
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.only(bottom: 24),
-                    itemCount: _shown.length,
-                    itemBuilder: (_, i) {
-                      final line = _shown[i];
-                      final change = line.change;
-                      return change == null
-                          ? _ReleaseHeading(line.release, first: i == 0)
-                          : _ChangeRow(change);
-                    },
+                    thumbVisibility: true,
+                    interactive: true,
+                    thickness: 6,
+                    radius: Radius.circular(t.radiusXs),
+                    child: ListView.builder(
+                      controller: _scroll,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.only(bottom: 24),
+                      itemCount: _shown.length,
+                      itemBuilder: (_, i) {
+                        final line = _shown[i];
+                        final change = line.change;
+                        return change == null
+                            ? _ReleaseHeading(line.release, first: i == 0)
+                            : _ChangeRow(change);
+                      },
+                    ),
                   ),
           ),
         ],

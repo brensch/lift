@@ -3,4 +3,4 @@
 - Settings is shorter: Personalise, Permissions, How it works, Account and Behind the scenes each have their own page. Your body weight is in Measure, and tapping Weight there lets you sync it from Health.
 - Notifications in Settings opens your phone's own settings for them, the workout reminder included. On Android each kind is listed there with its own switch and sound.
 - Permissions in Settings has an orange dot and says how many are missing, when any are.
-- The app has a Changelog, every release and what changed in it: tap the version in the menu, or find it in Behind the scenes. You can search it.
+- The app has a Changelog, every release and what changed in it: tap the version in the menu, or find it in Behind the scenes. You can search it, and drag the bar at the side to get through it.
