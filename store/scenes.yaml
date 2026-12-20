@@ -66,8 +66,8 @@ accounts:
       sets_done: 6
 
 # Each shot: the account it is signed in as, then where it goes:
-# `route` (one of the app's routes), or `open` (workouts: the rotation's
-# pencil on Home; import: a Strong export shared to the app; plates: the
+# `route` (one of the app's routes), or `open` (workouts: Your
+# workouts, by the pencil on Home; import: a Strong export shared to the app; plates: the
 # lift in hand's weight sheet; motivation: the workout's quote). `scroll_to` scrolls the list item holding
 # the first text that says it (a section, a month, a block) to the top
 # (`align`: 0 top, 0.5 middle; `nudge`: points more, less to back up);
@@ -79,7 +79,8 @@ accounts:
 # height (else as tall as it is), `scroll_to` a text a page is scrolled to,
 # `below` a widget (`{widget: <class>}`) or the list item holding a text that
 # everything above is cut off at (a page's title bar), `above` one that
-# everything from its top down is cut off at. The "Much more" tiles are these.
+# everything from its top down is cut off at (`trim`: points more off, for
+# the line between the two). The "Much more" tiles are these.
 # `widths` also saves the screen drawn at those pixel widths, as
 # store_<name>_w<width>.png: drawn, not scaled, so its text stays sharp
 # small (the feature graphic's phone, scripts/render_brand.py).
@@ -117,7 +118,6 @@ shots:
   - name: workouts
     account: demo
     open: workouts
-    scroll_to: Rotation
   - name: import
     account: demo
     open: import
@@ -126,7 +126,7 @@ shots:
     open: plates
     pieces:
       # The weight and its plates: the picker's top line, over its steps.
-      plates: {widget: weight_selector, weight_lb: 255, width: 338, above: "−45"}
+      plates: {widget: weight_selector, weight_lb: 255, width: 338, above: "−45", trim: 2}
   - name: motivation
     account: demo-solo
     route: /
