@@ -1,5 +1,5 @@
-/// Report a bug, from the menu: a line saying what went wrong, a few more
-/// words if wanted, and the app's log of the last five minutes, sent to the
+/// A bug or a feature request, from the menu: a line saying what is broken
+/// or wanted, a few more words if wanted, and the app's log of the last five minutes, sent to the
 /// owner.
 library;
 
@@ -39,7 +39,7 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
   @override
   void initState() {
     super.initState();
-    // Send waits for a line saying what went wrong.
+    // Send waits for a line saying what it is.
     _what.addListener(() => setState(() {}));
   }
 
