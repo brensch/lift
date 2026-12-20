@@ -152,24 +152,11 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
     }
   }
 
-  void _addExercises() {
-    showExercisePicker(
-      context: context,
-      initialSelected: _exercises.toSet(),
-      onSave: (selected) {
-        // Keep the existing order for retained exercises; append the newly
-        // picked ones in catalog order.
-        setState(
-          () => _exercises = [
-            ..._exercises.where(selected.contains),
-            for (final info in exerciseCatalog)
-              if (selected.contains(info.key) && !_exercises.contains(info.key))
-                info.key,
-          ],
-        );
-      },
-    );
-  }
+  void _addExercises() => showExercisePicker(
+    context: context,
+    already: _exercises.toSet(),
+    onAdd: (picked) => setState(() => _exercises = [..._exercises, ...picked]),
+  );
 
   /// How [exercise] is done in this workout; a workout not saved yet has
   /// the lift's usual settings.
