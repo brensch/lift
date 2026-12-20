@@ -57,9 +57,11 @@ String ticketAbout(Ticket t) {
 }
 
 class TicketsScreen extends StatefulWidget {
-  const TicketsScreen({super.key, this.loaded, this.open});
+  const TicketsScreen({super.key, this.loaded, this.open, this.read = _read});
 
   final List<Ticket>? loaded;
+
+  final Future<List<Ticket>> Function(BuildContext) read;
 
   /// The number of the ticket to open on, from its notification.
   final int? open;
@@ -72,10 +74,39 @@ class _TicketsScreenState extends State<TicketsScreen> {
   late List<Ticket>? _tickets = widget.loaded;
   bool _failed = false;
 
+  /// The read under way, which a second ask waits for rather than sending
+  /// its own.
+  Future<void>? _reading;
+
+  /// In view: on top, not under a ticket, the form or another list.
+  bool? _inView;
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
     if (_tickets == null) unawaited(_first());
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_inView ?? false) unawaited(_load());
+      },
+    );
+  }
+
+  /// Back in view, whatever was over it: read again, as a ticket may have
+  /// been answered or sent meanwhile.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final inView = ModalRoute.isCurrentOf(context) ?? true;
+    if (inView && _inView == false) unawaited(_load());
+    _inView = inView;
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   Future<void> _first() async {
@@ -85,9 +116,12 @@ class _TicketsScreenState extends State<TicketsScreen> {
     if (found != null && mounted) await _openTicket(found);
   }
 
-  Future<void> _load() async {
+  Future<void> _load() =>
+      _reading ??= _readAgain().whenComplete(() => _reading = null);
+
+  Future<void> _readAgain() async {
     try {
-      final tickets = await _read(context);
+      final tickets = await widget.read(context);
       if (mounted) {
         setState(() {
           _tickets = tickets;
@@ -114,11 +148,6 @@ class _TicketsScreenState extends State<TicketsScreen> {
     await context.push('/report-bug/ticket', extra: (ticket: t, photo: photo));
   }
 
-  Future<void> _new() async {
-    await context.push('/report-bug/new');
-    if (mounted) await _load();
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = copy.reportBug;
@@ -137,7 +166,17 @@ class _TicketsScreenState extends State<TicketsScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            FlatRow(icon: AppIcons.add, label: c.newTicket, onTap: _new),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: t.hairline)),
+              ),
+              child: FlatRow(
+                label: c.newTicket,
+                trailing: Icon(AppIcons.add, color: t.muted),
+                chevron: false,
+                onTap: () => unawaited(context.push('/report-bug/new')),
+              ),
+            ),
             for (final ticket in tickets ?? const <Ticket>[])
               FlatRow(
                 icon: ticket.closedAtMs > 0

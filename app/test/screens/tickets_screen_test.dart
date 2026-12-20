@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -36,6 +38,31 @@ void main() {
       ticketAbout(ticket(closed: 5, replies: ['Done'])),
       contains(c.closed),
     );
+  });
+
+  testWidgets('back in view, it reads again', (tester) async {
+    var reads = 0;
+    await show(
+      tester,
+      TicketsScreen(
+        loaded: [ticket()],
+        read: (_) async {
+          reads++;
+          return [ticket(closed: 5)];
+        },
+      ),
+    );
+    expect(reads, 0);
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      nav.push(MaterialPageRoute<void>(builder: (_) => const SizedBox())),
+    );
+    await tester.pumpAndSettle();
+    expect(reads, 0);
+    nav.pop();
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+    expect(find.textContaining(c.closed), findsOneWidget);
   });
 
   testWidgets('none sent says so', (tester) async {
