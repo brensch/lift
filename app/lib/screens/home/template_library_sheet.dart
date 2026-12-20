@@ -1,6 +1,7 @@
 /// Your workouts, opened by the pencils on Home's workouts: one list of
-/// them all, each with its drag handle, name and lifts, a switch for
-/// whether it's a favourite, and delete. Home suggests the next workout
+/// them all, the favourites first and the rest greyed under them, each with
+/// its drag handle, name and lifts, a heart that makes it a favourite or
+/// not, and delete. A drag past the line between them does the same. Home suggests the next workout
 /// from the favourites; the others wait behind its More. Tapping a workout
 /// opens it in the editor. Add workout, at the bottom, offers a new one,
 /// the library's and the ready-made plans ([AddWorkoutPage]).
@@ -35,6 +36,12 @@ Future<void> showTemplateLibrary(
   );
 }
 
+/// The workouts as the page shows them: the favourites, then the rest.
+typedef _Split = ({
+  List<WorkoutTemplate> favourites,
+  List<WorkoutTemplate> others,
+});
+
 class TemplateLibraryPage extends StatefulWidget {
   const TemplateLibraryPage({super.key});
 
@@ -45,9 +52,9 @@ class TemplateLibraryPage extends StatefulWidget {
 class _LibrarySheetState extends State<TemplateLibraryPage> {
   final Set<String> _busy = {};
 
-  /// A drag's or a switch's result, shown until the core's answer
-  /// replaces it.
-  List<WorkoutTemplate>? _changed;
+  /// What was dragged or hearted, shown until the core's answer replaces
+  /// it.
+  _Split? _changed;
 
   @override
   void initState() {
@@ -78,41 +85,44 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
     showTemplateEditor(context, template: template, provider: wp);
   }
 
-  /// Show [next] at once, and have [save] make it so.
-  Future<void> _change(
-    String id,
-    List<WorkoutTemplate> next,
-    Future<void> Function() save,
-  ) async {
-    if (_busy.contains(id)) return;
+  /// Show [next] at once, and save it: the order, and how many of the
+  /// first are favourites.
+  Future<void> _change(_Split next) async {
+    if (_busy.contains('__order__')) return;
     setState(() => _changed = next);
-    await _run(id, save);
+    final wp = context.read<WorkoutProvider>();
+    await _run(
+      '__order__',
+      () => wp.reorderTemplates([
+        for (final t in [...next.favourites, ...next.others]) t.id,
+      ], rotationCount: next.favourites.length),
+    );
     if (mounted) setState(() => _changed = null);
   }
 
-  /// A workout dragged elsewhere in the list; which are favourites stays.
-  Future<void> _reorder(List<WorkoutTemplate> shown, int from, int to) {
-    final next = List.of(shown);
-    next.insert(to, next.removeAt(from));
-    final wp = context.read<WorkoutProvider>();
-    return _change(
-      '__order__',
-      next,
-      () => wp.reorderTemplates([for (final t in next) t.id]),
-    );
+  /// A row dragged elsewhere: above the line between the two it's a
+  /// favourite, below it not.
+  Future<void> _reorder(_Split shown, int from, int to) async {
+    final rows = <WorkoutTemplate?>[...shown.favourites, null, ...shown.others];
+    final moved = rows.removeAt(from);
+    if (moved == null) return;
+    rows.insert(to, moved);
+    final line = rows.indexOf(null);
+    await _change((
+      favourites: rows.sublist(0, line).nonNulls.toList(),
+      others: rows.sublist(line + 1).nonNulls.toList(),
+    ));
   }
 
-  /// A favourite or not: it stays where it is in the list.
-  Future<void> _setFavourite(
-    List<WorkoutTemplate> shown,
-    WorkoutTemplate template,
-    bool favourite,
-  ) {
-    final changed = template.deepCopy()..inRotation = favourite;
-    final wp = context.read<WorkoutProvider>();
-    return _change(template.id, [
-      for (final t in shown) t.id == template.id ? changed : t,
-    ], () => wp.saveTemplate(changed));
+  /// [template]'s heart: in with the favourites, last, or out of them, at
+  /// the top of the rest.
+  Future<void> _heart(_Split shown, WorkoutTemplate template) {
+    bool other(WorkoutTemplate t) => t.id != template.id;
+    final favourite = shown.favourites.contains(template);
+    return _change((
+      favourites: [...shown.favourites.where(other), if (!favourite) template],
+      others: [if (favourite) template, ...shown.others.where(other)],
+    ));
   }
 
   /// Where the next workout comes from: your own from nothing, the
@@ -204,87 +214,62 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
     await _run(template.id, () => wp.deleteTemplate(template.id));
   }
 
-  Widget _row(List<WorkoutTemplate> shown, int index) {
-    final template = shown[index];
+  Widget _row(_Split shown, WorkoutTemplate template, int index) {
+    final l = copy.library;
     final busy = _busy.contains(template.id);
-    return TemplateRow(
+    final favourite = index < shown.favourites.length;
+    final cs = Theme.of(context).colorScheme;
+    return Opacity(
       key: ValueKey(template.id),
-      name: template.name,
-      exercises: template.exercises,
-      showLifts: true,
-      expandable: false,
-      inset: FlatSection.margin,
-      onTap: busy ? null : () => _edit(template),
-      leading: ReorderableDragStartListener(
-        index: index,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 10),
-          child: Icon(AppIcons.drag, color: context.tokens.muted),
-        ),
-      ),
-      actions: [
-        SizedBox(
-          width: _switchWidth,
-          child: Semantics(
-            label: copy.library.favourite,
-            child: Switch(
-              value: template.inRotation,
-              onChanged: (on) => _setFavourite(shown, template, on),
-            ),
+      opacity: favourite ? 1 : 0.5,
+      child: TemplateRow(
+        name: template.name,
+        exercises: template.exercises,
+        showLifts: true,
+        expandable: false,
+        inset: FlatSection.margin,
+        onTap: busy ? null : () => _edit(template),
+        leading: ReorderableDragStartListener(
+          index: index,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Icon(AppIcons.drag, color: context.tokens.muted),
           ),
         ),
-        SizedBox(
-          width: _binWidth,
-          child: IconButton(
-            tooltip: copy.library.delete,
+        actions: [
+          IconButton(
+            tooltip: favourite ? l.unfavourite : l.makeFavourite,
+            onPressed: () => _heart(shown, template),
+            icon: Icon(
+              favourite ? AppIcons.favourite : AppIcons.heart,
+              color: favourite ? cs.primary : null,
+            ),
+          ),
+          IconButton(
+            tooltip: l.delete,
             visualDensity: VisualDensity.compact,
             onPressed: busy ? null : () => _remove(template),
-            icon: Icon(
-              AppIcons.delete,
-              size: 20,
-              color: Theme.of(context).colorScheme.error,
-            ),
+            icon: Icon(AppIcons.delete, size: 20, color: cs.error),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  /// The columns at a row's end, for the switches' name over them.
-  static const _switchWidth = 76.0;
-  static const _binWidth = 40.0;
-
-  /// Over the list: what a favourite is, and the switches' name.
-  Widget _hint(BuildContext context) {
+  /// A small plain line of text in the list's margin.
+  Widget _label(String text, {Key? key, double top = 20}) {
     final t = context.tokens;
-    final small = TextStyle(fontSize: t.size.small, color: t.muted);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
+    return Padding(
+      key: key,
+      padding: EdgeInsets.fromLTRB(
         FlatSection.margin,
-        0,
-        FlatSection.margin - 8,
-        10,
+        top,
+        FlatSection.margin,
+        6,
       ),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(child: Text(copy.library.favouriteHint, style: small)),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: _switchWidth,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                copy.library.favourite,
-                style: small.copyWith(color: t.text, fontWeight: t.weight.bold),
-              ),
-            ),
-          ),
-          const SizedBox(width: _binWidth),
-        ],
+      child: Text(
+        text,
+        style: TextStyle(fontSize: t.size.small, color: t.muted),
       ),
     );
   }
@@ -292,7 +277,13 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
   @override
   Widget build(BuildContext context) {
     final wp = context.watch<WorkoutProvider>();
-    final shown = _changed ?? wp.templates;
+    final shown =
+        _changed ??
+        (
+          favourites: wp.templates.where((t) => t.inRotation).toList(),
+          others: wp.templates.where((t) => !t.inRotation).toList(),
+        );
+    final line = shown.favourites.length;
     final l = copy.library;
     return Scaffold(
       appBar: AppBar(
@@ -305,15 +296,45 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (shown.isNotEmpty) _hint(context),
           Expanded(
             child: ReorderableListView.builder(
               buildDefaultDragHandles: false,
               padding: const EdgeInsets.only(bottom: 24),
-              itemCount: shown.length,
+              header: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: FlatSection.margin,
+                    ),
+                    child: Text(
+                      l.favouriteHint,
+                      style: TextStyle(
+                        fontSize: context.tokens.size.body,
+                        color: context.tokens.text,
+                      ),
+                    ),
+                  ),
+                  _label(l.favourites),
+                  if (shown.favourites.isEmpty)
+                    _label(l.favouritesEmpty, top: 4),
+                ],
+              ),
+              // The favourites, the line between, then the rest.
+              itemCount: line + 1 + shown.others.length,
               // newIndex is already adjusted for the removed item.
               onReorderItem: (from, to) => _reorder(shown, from, to),
-              itemBuilder: (context, index) => _row(shown, index),
+              itemBuilder: (context, i) => i == line
+                  ? shown.others.isEmpty
+                        ? const SizedBox(key: ValueKey('line'), height: 24)
+                        : _label(l.others, key: const ValueKey('line'))
+                  : _row(
+                      shown,
+                      i < line
+                          ? shown.favourites[i]
+                          : shown.others[i - line - 1],
+                      i,
+                    ),
             ),
           ),
           SafeArea(

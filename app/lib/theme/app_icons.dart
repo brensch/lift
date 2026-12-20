@@ -263,6 +263,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `heart`, filled: a favourite.
+  static const favourite = IconData(
+    0xe2a8,
+    fontFamily: 'PhosphorFill',
+    fontPackage: _package,
+  );
+
   /// Phosphor `clock`.
   static const clock = IconData(
     0xe19a,
