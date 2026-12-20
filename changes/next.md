@@ -2,3 +2,4 @@
 - When a first-time lift's set asks how it went, you answer 🍰 easy, 👌 perfect or 🥵 hard. Perfect is new: the weight was right, so your sets go at that weight.
 - Lifts you already do no longer ask how a set went. A target for reps left still shows beside the set.
 - When the connection drops while the app is in the background, I notice as you come back instead of making you wait for an error.
+- The guides for Squat, Bench Press, Deadlift, Barbell Row, Overhead Press, Romanian Deadlift, Pull-Up, Lat Pulldown, Hammer Curl, EZ-Bar Curl and Rope Pushdown are redrawn as a clear muscle map: plain outlines, with only the muscles the lift works coloured in.
