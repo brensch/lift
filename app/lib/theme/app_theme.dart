@@ -129,6 +129,9 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
+        // Every page's title ends in a line: the top line of what is under
+        // it.
+        shape: Border(bottom: BorderSide(color: s.hairline)),
         // Page titles in the buttons' face, regular weight.
         titleTextStyle: GoogleFonts.getFont(
           s.buttonFont,

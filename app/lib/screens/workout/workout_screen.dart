@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../logic/exercise_blocks.dart';
-import '../../logic/exercises.dart';
 import '../../providers/workout_provider.dart';
 import '../../widgets/common/quiet_link.dart';
 import 'save_workout_page.dart';
@@ -344,24 +343,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         );
   }
 
-  void _showAddExercise(BuildContext context, WorkoutProvider wp) {
-    // Pick movements only — the core plans weight, sets, reps, rest and
-    // warmups for each one, same as a start.
-    // Nothing lands until SAVE; adjusting numbers is a separate flow.
-    showExercisePicker(
-      context: context,
-      initialSelected: const {},
-      // An exercise already in the workout can't be added again.
-      excluded: {for (final b in wp.exerciseBlocks) b.exercise},
-      onSave: (selected) {
-        if (selected.isEmpty) return;
-        // Catalog order keeps the additions deterministic.
-        final ordered = [
-          for (final info in exerciseCatalog)
-            if (selected.contains(info.key)) info.key,
-        ];
-        unawaited(wp.addPrescribedExercises(ordered));
-      },
-    );
-  }
+  /// The same page as the workout editor's. Only lifts are picked: the core
+  /// plans weight, sets, reps, rest and warmups for each, as at a start.
+  void _showAddExercise(BuildContext context, WorkoutProvider wp) =>
+      showExercisePicker(
+        context: context,
+        already: {for (final b in wp.exerciseBlocks) b.exercise},
+        onAdd: (picked) => unawaited(wp.addPrescribedExercises(picked)),
+      );
 }

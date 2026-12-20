@@ -169,12 +169,7 @@ class LetAiDoIt extends StatelessWidget {
         onTap: () => _openConnectAi(context),
         child: Container(
           padding: const EdgeInsets.fromLTRB(FlatSection.margin, 12, 4, 12),
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: tk.hairline),
-              bottom: BorderSide(color: tk.hairline),
-            ),
-          ),
+          decoration: BoxDecoration(border: RowLines(tk.hairline)),
           child: Row(
             children: [
               Icon(AppIcons.bot, size: tk.size.title, color: tk.primary),

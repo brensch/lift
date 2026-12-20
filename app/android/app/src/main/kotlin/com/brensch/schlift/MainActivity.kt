@@ -240,11 +240,6 @@ class MainActivity : FlutterFragmentActivity() {
                 }
 
                 "token" -> {
-                    Push.ensureChannel(
-                        this,
-                        call.argument<String>("channelName").orEmpty(),
-                        call.argument<String>("channelDescription").orEmpty(),
-                    )
                     Push.token(this) { token, error ->
                         if (error != null) result.error("push", error, null) else result.success(token)
                     }

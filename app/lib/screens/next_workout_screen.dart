@@ -115,7 +115,7 @@ class NextWorkoutScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: PageTitle(template.name)),
       body: ListView(
-        padding: const EdgeInsets.only(top: 1, bottom: 24),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
           // When, by what rule, and why this one of the rotation: a line
           // each, its name in front.

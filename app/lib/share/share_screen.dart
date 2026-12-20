@@ -278,7 +278,7 @@ class _ShareScreenState extends State<ShareScreen> {
           DecoratedBox(
             decoration: BoxDecoration(
               color: t.background,
-              border: Border(top: BorderSide(color: t.hairline)),
+              border: RowLines(t.hairline, under: false),
             ),
             child: Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, bottom + 12),

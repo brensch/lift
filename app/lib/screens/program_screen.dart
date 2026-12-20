@@ -21,7 +21,9 @@ import '../widgets/phase_strip.dart';
 import '../widgets/waiting_changes.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/connect_ai.dart';
+import 'program/muscles_screen.dart';
 import 'program/phases_screen.dart';
+import 'program/program_rules_screen.dart';
 import 'program/configuration_screen.dart';
 import 'program/workouts_screen.dart';
 import 'program/rule_fields.dart' show documentForEditor;
@@ -171,10 +173,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
           : ListView(
               children: [
                 // What waits for an answer, first.
-                if (changeCards.isNotEmpty) ...[
-                  FlatHeading(copy.changes.programHeading),
-                  ...changeCards,
-                ],
+                ...changeCards,
                 const LetAiDoIt(),
                 _currentRow(program),
                 // The cycle at a glance, when it has phases.
@@ -183,8 +182,9 @@ class _ProgramScreenState extends State<ProgramScreen> {
                     phases: phases,
                     status: context.watch<WorkoutProvider>().phase,
                   ),
-                // Three views: the phases' order, what the programme sets,
-                // and the workouts it makes of that.
+                // The phases' order, what the programme sets (each lift,
+                // then its own rules and muscles), and the workouts it
+                // makes of that.
                 FlatRow(
                   icon: AppIcons.clock,
                   label: copy.phases.row,
@@ -201,6 +201,18 @@ class _ProgramScreenState extends State<ProgramScreen> {
                   label: copy.rules.programRow,
                   subtitle: copy.rules.programRowSub,
                   onTap: () => _open((doc) => ConfigurationScreen(loaded: doc)),
+                ),
+                FlatRow(
+                  icon: AppIcons.settings,
+                  label: copy.rules.homeRow,
+                  subtitle: copy.rules.homeRowSub,
+                  onTap: () => _open((doc) => ProgramRulesScreen(loaded: doc)),
+                ),
+                FlatRow(
+                  icon: AppIcons.bodyWeight,
+                  label: copy.muscles.row,
+                  subtitle: copy.muscles.rowSub,
+                  onTap: () => _open((doc) => MusclesScreen(loaded: doc)),
                 ),
                 FlatRow(
                   icon: AppIcons.progress,

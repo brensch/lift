@@ -86,7 +86,7 @@ class ScheduleScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: PageTitle(n.scheduleTitle)),
       body: ListView(
-        padding: const EdgeInsets.only(top: 1, bottom: 24),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
           // No heading: the page is the calendar.
           FlatSection(

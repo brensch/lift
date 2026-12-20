@@ -326,7 +326,6 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
               ),
               barbell: _barbell,
               dumbbells: _dumbbells,
-              topLine: warmupNow == null,
               onChanged: _setWeight,
             ),
             // Straight under the selector, whose last line is the one over

@@ -26,7 +26,7 @@ import '../screens/program_screen.dart';
 import '../screens/body_screen.dart';
 import '../screens/lifts_screen.dart';
 import '../screens/muscle_map_screen.dart';
-import '../screens/build_info_screen.dart';
+import '../screens/changelog_screen.dart';
 
 /// The shell every signed-in page sits in: the menu (a drawer from the
 /// right), the banner for a join request, and the workout's status box along
@@ -146,21 +146,21 @@ class MainLayout extends StatelessWidget {
                           onTap: () => open('/data'),
                         ),
                         FlatRow(
-                          icon: AppIcons.debug,
-                          large: true,
-                          label: copy.menu.reportBug,
-                          onTap: () {
-                            Navigator.pop(context);
-                            openTickets(context);
-                          },
-                        ),
-                        FlatRow(
                           icon: AppIcons.quotes,
                           large: true,
                           label: copy.menu.motivation,
                           onTap: () {
                             Navigator.pop(context);
                             openQuotes(context);
+                          },
+                        ),
+                        FlatRow(
+                          icon: AppIcons.debug,
+                          large: true,
+                          label: copy.menu.reportBug,
+                          onTap: () {
+                            Navigator.pop(context);
+                            openTickets(context);
                           },
                         ),
                       ],
@@ -181,7 +181,7 @@ class MainLayout extends StatelessWidget {
                             child: _VersionLine(
                               onTap: () {
                                 Navigator.pop(context);
-                                openBuildInfo(context);
+                                openChangelog(context);
                               },
                             ),
                           ),
@@ -333,7 +333,7 @@ class _SettingsLink extends StatelessWidget {
 }
 
 /// The app's version and the commit it was built from, small, over
-/// Settings. Tap for the build info.
+/// Settings. Tap for the changelog.
 class _VersionLine extends StatelessWidget {
   final VoidCallback onTap;
 

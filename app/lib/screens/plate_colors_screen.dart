@@ -71,9 +71,7 @@ class PlateColorsScreen extends StatelessWidget {
           for (final plate in plates)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: t.hairline)),
-              ),
+              decoration: BoxDecoration(border: RowLines(t.hairline)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

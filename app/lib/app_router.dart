@@ -59,6 +59,7 @@ import 'screens/plate_colors_screen.dart';
 import 'screens/profile_marker_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/build_info_screen.dart';
+import 'screens/changelog_screen.dart';
 import 'screens/quotes_screen.dart';
 import 'screens/report_bug_screen.dart';
 import 'screens/tickets_screen.dart';
@@ -335,11 +336,21 @@ GoRouter appRouter({
           ),
         ),
         _route(
+          path: '/changelog',
+          builder: (_, state) =>
+              ChangelogScreen(loaded: loadedAs<List<Release>>(state)),
+        ),
+        _route(
           path: '/build-info',
           builder: (_, state) =>
               BuildInfoScreen(loaded: loadedAs<BuildInfo>(state)),
         ),
         _route(path: '/settings', builder: (_, __) => const SettingsScreen()),
+        for (final group in SettingsGroup.values)
+          _route(
+            path: group.path,
+            builder: (_, __) => SettingsGroupScreen(group: group),
+          ),
         _route(
           path: '/settings/profile-marker',
           builder: (_, __) => const ProfileMarkerScreen(),

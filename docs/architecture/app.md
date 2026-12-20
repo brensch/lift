@@ -200,12 +200,13 @@ graph TD
     body -->|"Record new"| bodyRecord["BodyRecordScreen"]
     body -->|"a row"| bodyMeasure["BodyMeasureScreen<br/>its chart and readings"]
     shell --> settings["SettingsScreen"]
+    settings -->|"a group"| settingsGroup["SettingsGroupScreen"]
 
     home -->|"Start"| workout
     workout -->|"End"| completed["CompletedWorkoutScreen"]
-    settings --> plates["PlateColorsScreen"]
-    settings --> data["YourDataScreen<br/>export, import"]
-    settings --> passkeys["PasskeysScreen"]
+    settingsGroup --> plates["PlateColorsScreen"]
+    settingsGroup --> data["YourDataScreen<br/>export, import"]
+    settingsGroup --> passkeys["PasskeysScreen"]
     settings --> program["ProgramScreen<br/>the program, connected assistants"]
 ```
 

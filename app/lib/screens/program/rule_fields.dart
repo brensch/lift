@@ -45,9 +45,7 @@ class NumberRow extends StatelessWidget {
     final text = show?.call(value) ?? _plain(value);
     return Container(
       padding: const EdgeInsets.fromLTRB(FlatSection.margin, 4, 4, 4),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Row(
         children: [
           Expanded(
@@ -118,9 +116,7 @@ class PickRow extends StatelessWidget {
             horizontal: FlatSection.margin,
             vertical: 12,
           ),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             children: [
               Expanded(
@@ -165,6 +161,78 @@ class PickRow extends StatelessWidget {
   }
 }
 
+/// A number changed in a sheet; what it was left at.
+Future<int> askNumber(
+  BuildContext context,
+  String label,
+  int value, {
+  required int min,
+  required int max,
+  int step = 1,
+  required String Function(int) show,
+}) async {
+  var picked = value;
+  await showModalBottomSheet<void>(
+    context: context,
+    builder: (_) => StatefulBuilder(
+      builder: (_, redraw) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetTop(title: label),
+            NumberRow(
+              label: label,
+              value: picked,
+              min: min,
+              max: max,
+              step: step,
+              show: (v) => show(v.toInt()),
+              onChanged: (v) => redraw(() => picked = v.toInt()),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return picked;
+}
+
+/// One of a few, picked in a sheet that closes on it; null when it's put
+/// away. Each of [options] is its value, its name and what it does ("" for
+/// nothing to say).
+Future<T?> askChoice<T>(
+  BuildContext context,
+  String title, {
+  required T selected,
+  required List<(T, String, String)> options,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  builder: (sheet) => SafeArea(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
+      ),
+      child: SheetScroll(
+        top: SheetTop(title: title),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (value, label, sub) in options)
+              PickRow(
+                label: label,
+                sub: sub,
+                selected: value == selected,
+                onTap: () => Navigator.pop(sheet, value),
+              ),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
+
 /// A yes-or-no as a full-width row.
 class SwitchRow extends StatelessWidget {
   final String label;
@@ -183,9 +251,7 @@ class SwitchRow extends StatelessWidget {
     final t = context.tokens;
     return Container(
       padding: const EdgeInsets.fromLTRB(FlatSection.margin, 2, 8, 2),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Row(
         children: [
           Expanded(
@@ -274,9 +340,7 @@ class SaveBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline, under: false)),
       child: SafeArea(
         top: false,
         child: Padding(

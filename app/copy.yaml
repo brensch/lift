@@ -32,30 +32,30 @@ tutorial:
 library:
   # The Manage page's first row: a blank workout of your own.
   new_workout: New workout
-  # A row on the Manage page, and the title of the page it opens: the library's
-  # plans and workouts.
+  # The button on Your workouts, and the sheet it opens: a new workout, one
+  # from the library, or a ready-made plan.
   add_workout: Add workout
+  from_library: From the library
   sheet_title: Your workouts
-  # The groups, on Home's chips and in the sheet: the rotation (what the
-  # suggestion picks from) and the saved workouts (never suggested).
-  rotation_heading: Rotation
+  # Home's More: the workouts that aren't favourites.
   reserves_heading: Saved workouts
-  # Under each heading in the Manage sheet.
-  rotation_description: Current workouts that the app will cycle through according to your programme
-  reserves_description: In case you want to sneak a cheeky butt sesh, keep it here ready to choose.
-  # Home, when nothing is in the rotation.
-  rotation_empty_home: Nothing in the rotation. The pencil puts some in.
-  # An empty section in the sheet, where a workout can be dropped.
+  # Your workouts: the line at the top, the favourites' label and the
+  # others', and the line in either while it has none.
+  favourite_hint: Everybody has favourites. The app chooses from those when deciding what to do next.
+  favourites: Favourites
+  others: The rest
   drop_here: Drag a workout here
-  # The sheet's library rows: + adds it to the rotation.
-  add_to_plan: Add to the rotation
+  # Home, when there are no favourites.
+  rotation_empty_home: No favourites yet. The pencil lets you pick some.
+  # The library's rows: + adds it to the favourites.
+  add_to_plan: Add to your favourites
   # A row on the Manage page and the title of its page: ready-made
-  # rotations. Using one makes its workouts the rotation and moves the rest
-  # to the saved workouts.
+  # sets of workouts. Using one makes its workouts the favourites and moves
+  # the rest to the saved workouts.
   plans_heading: Ready-made plans
-  # A ready-made plan whose workouts are the rotation already.
+  # A ready-made plan whose workouts are the favourites already.
   plan_current: Current
-  # The button beside each ready-made plan: makes it the rotation.
+  # The button beside each ready-made plan: makes it the favourites.
   use_plan: Use
   delete: Delete
   # The Manage sheet's delete prompt.
@@ -63,13 +63,10 @@ library:
   loading_failed: Couldn't load the library. Check your connection.
   empty: The library is empty. Someone deleted the internet.
 
-# The rotation: the workouts the suggestion picks from. The rest are
+# The favourites (the code's rotation): what the suggestion picks from. The rest are
 # saved workouts, on Home behind the Other chip and never suggested. {…} are
 # substituted by the code.
 rotation:
-  # The template editor's switch, and the line under it.
-  switch_label: In the rotation
-  switch_hint: The suggestion picks from these. Off, it's a saved workout.
   # Home, under the suggested workout's name: the (at most two) muscles
   # most behind. {muscles} is "chest 2/10" or "chest 2/10 and back 0/10".
   rested_one: "{muscles} this week, rested"
@@ -88,10 +85,7 @@ rotation:
   scheduled_today: On your programme for today
   scheduled_tomorrow: On your programme for tomorrow. Today's a rest day.
   scheduled_in: "On your programme in {days} days. Rest up."
-  # The rotation check, at the top of the sheet: this line, the bars of
-  # one lap of the rotation's sets per muscle, then any warnings.
-  # Its heading.
-  coverage: Rotation coverage
+  # Two favourites that are nearly the same.
   overlap: "{a} and {b} share {shared} of {of} lifts."
   # Under a reserve's or a library workout's lifts, when it trains muscles
   # the rotation trains none of. {muscles} is "calves" or "calves and
@@ -201,7 +195,7 @@ login:
 permissions:
   title: Studies show that people who give this app the permissions it needs get 23% more huge
   button: Grant permissions
-  # Settings' Permissions section: each permission, whether it's on, and a
+  # Settings' Permissions page: each permission, whether it's on, and a
   # tap to turn it on (the phone's prompt, or its settings page).
   heading: Permissions
   notifications: Notifications
@@ -214,6 +208,8 @@ permissions:
   health_sub: Workouts and heart rate
   "on": "On"
   "off": Off, tap to turn on
+  # On Settings' Permissions row, after an orange dot, while any are off.
+  missing: "{count} missing"
   # Above the workout while notifications are off: why the lock screen
   # shows nothing.
   workout_notice: Notifications are off, so your workout can't show on the lock screen or tell you when rest is up.
@@ -321,7 +317,7 @@ onboarding:
     done_after: Go get em tiger.
     finish: Start lifting
   templates:
-    title: Pick your rotation
+    title: Pick your favourites
     body: You can add, remove, or edit them later. Pretty cool.
     none_selected: Pick at least one. Or one hundred.
     finish: Start lifting
@@ -897,12 +893,16 @@ exercise_picker:
   # The first filter chip: every body part.
   all: All
   empty: No exercises found
-  save: Save
-  # Asked when the sheet is closed with picks that weren't saved.
-  discard_title: Discard changes?
-  discard_body: Your selection has not been saved.
-  discard_confirm: Discard
-  discard_cancel: Keep editing
+  # The page's title, and its button while nothing is picked; then the
+  # button says how many.
+  title: Add exercises
+  add_one: Add 1 exercise
+  add_many: Add {n} exercises
+  # Asked on the way back with some picked and not added.
+  discard_title: Leave without adding them?
+  discard_body: The exercises you picked won't be added.
+  discard_confirm: Leave
+  discard_cancel: Keep picking
 
 # The live heart-rate chart on the workout screen.
 heart_rate:
@@ -981,9 +981,6 @@ multiplayer:
   remove_body: "They come off your gym bros, can't suggest workouts to you, and you stop hearing when they train. Train together again and they're back."
   remove_confirm: Remove
   remove_cancel: Keep
-  # Android's name for the notifications of friends, in its settings.
-  push_channel: Friends
-  push_channel_body: When a friend you follow starts a workout
   # On a friend's panel: let them (and their AI) send you changes, and send
   # them one of your workouts.
   can_suggest: Can send me changes
@@ -1016,7 +1013,7 @@ menu:
   connect_ai: Connect AI
   import_export: Import/Export
   report_bug: Bug/feature
-  motivation: Motivation
+  motivation: Suggest Motivations
   # The tooltip of the multiplayer button (home and the workout's top row).
   multiplayer: Multiplayer
 
@@ -1106,7 +1103,6 @@ report_bug:
 
 # The log of done sets on the workout screen. {…} are substituted.
 set_log:
-  heading: "Completed sets · {n}"
   empty_title: No sets yet
   empty_body: Get schlifting mate
   delete_title: Delete Completed Set?
@@ -1256,20 +1252,47 @@ health:
   uploaded: "Successfully uploaded to {store}"
   upload_failed: "Failed to sync workout to {store}"
 
+# Every release and what changed in it: from Behind the scenes, and the
+# version in the menu.
+changelog:
+  title: Changelog
+  sub: Everything that changed, release by release
+  search_hint: Search changes
+  none_found: Nothing like that has changed. Yet.
+
+# Each kind of notification and what it's for, as Android's own settings
+# list them, under the groups. The title is the row in Settings that opens
+# the phone's settings for them.
+notifications:
+  title: Notifications
+  group_workout: Your workouts
+  group_people: Gym bros
+  group_schlift: Schlift
+  status: Workout status
+  status_sub: Your set and rest on the lock screen
+  rest: Rest timer
+  rest_sub: When your rest is up
+  timer: Timers
+  timer_sub: When a timer you added runs out
+  due: Workout reminders
+  due_sub: When your next workout is due, never before 7am or after 9pm
+  friends: Friends training
+  friends_sub: When a friend you follow starts a workout
+  requests: Requests to train
+  requests_sub: When someone wants to train with you
+  changes: Programme changes
+  changes_sub: When a friend or your AI sends you changes, or uses yours
+  replies: Tickets and quotes
+  replies_sub: When something you sent me has been judged
+
 # The notification when a timer added on the Time page runs out, whether
 # the app is open or not.
 timer_notification:
-  # The notification channel, as Android's settings list it.
-  channel: Timers
-  channel_description: When a timer you added runs out
   title: Timer went off mate
   body: Time's up.
 
 # The notification when a rest runs out.
 rest_notification:
-  # The notification channel, as Android's settings list it.
-  channel: Rest Timer
-  channel_description: Rest timer completion alert
   title: Rest Complete
   # The body: the next set. {exercise} is its name, {set} like "135 lb × 5".
   next_up: "Next up: {exercise}, {set}"
@@ -1302,17 +1325,26 @@ template_editor:
   edit_title: Edit workout
   name_hint: Name, e.g. Push, Legs, Tuesday
   # The empty exercise list.
-  empty: Add exercises. The pencil on each sets how it progresses, its sets and rest, or your own weight. They follow the exercise everywhere.
-  # The pencil on a lift's row: opens its settings.
-  edit_lift: Edit this lift
+  empty: Nothing in here yet. Add some exercises, then tap one to change how it's done.
+  # The bin on a lift's row.
+  remove_lift: Take this lift out
   add_exercises: Add exercises
   save: Save
   # Also the override sheet's failure. {error} is the reason.
   save_failed: "Could not save: {error}"
   # Saving under another workout's name.
   name_taken: "There's a workout called {name} already"
-  # The copy button at the top: saves a copy of the workout.
-  copy: Copy this workout
+  # Under the lifts: starts ticking those to do as a superset, then the two
+  # buttons at the bottom while ticking.
+  superset: Make a superset
+  superset_sub: Lifts you do back to back, a set of each
+  superset_join: Join them
+  superset_cancel: Cancel
+  # Under a superset's lifts; tapped, its rest and splitting it up.
+  superset_line: Superset
+  superset_line_rest: Superset · {rest}s rest after each round
+  superset_rest: Rest after each round (s)
+  superset_split: Split them up
 
 # History: past workouts by month.
 history:
@@ -1390,12 +1422,20 @@ body:
   col_last: Last
   # A measure's own page: its readings, newest first, under this heading,
   # and the buttons that change it or stop measuring it.
-  readings: Readings
   edit: Edit
   # Under a measure's latest: when it was taken ({date} as the charts say
   # it), or that it hasn't been yet.
   measured: "measured {date}"
   not_measured: Not measured yet
+  # The button on the weight's page, and what came of it. {weight} with its
+  # unit.
+  sync: Sync from health data
+  synced: "Synced body weight to {weight}"
+  not_in_health: No body weight found in health data
+  # Health had a weight but it couldn't be saved (offline, say).
+  sync_failed: Could not sync body weight
+  # Health's weight was measured before the one recorded here, which stays.
+  yours_newer: "Kept {weight}: it's newer than Health's"
   # Under the weight, when nothing else is measured yet.
   add_hint: Waist, arms, body fat? Add your own when you record.
   # Tapping a measure of their own: change its name or unit, or stop
@@ -1500,6 +1540,32 @@ share:
   # The yapping sticker, under how much of it was yapping.
   yap_line: of {name} was yapping
   yap_sub: "{lifting} lifting, {yapping} yapping"
+  # What the whole workout weighed, as cars: "I lifted / 4 small cars / 12,015
+  # lb, one set at a time"; pianos when it's less than a car's worth.
+  cars: Cars
+  cars_lead: I lifted
+  cars_one: 1 small car
+  cars_many: "{n} small cars"
+  pianos_one: 1 grand piano
+  pianos_many: "{n} grand pianos"
+  cars_total: "{weight}, one set at a time"
+  # The boarding pass, from the first lift to the last.
+  boarding: Boarding pass
+  pass_warmup: Warm-up
+  pass_flight: Flight
+  pass_date: Date
+  pass_boards: Boards
+  pass_baggage: Baggage
+  # The label off the back of a packet.
+  facts: Workout facts
+  facts_servings: sets per workout
+  facts_serving: Serving size
+  facts_amount: Amount per serving
+  facts_share: "% of workout"
+  facts_excuses: Excuses
+  facts_note: Not a significant source of excuses. May contain traces of yapping.
+  # The whole workout end to end, lifting, resting and yapping where they fell.
+  strip: Time strip
   # A card's heart rate choices: shown at all, and its line marked by lift.
   show_heart: Heart rate
   bpm_unit: BPM
@@ -1591,30 +1657,20 @@ summary:
 # Settings, and the sheets it opens. {…} are substituted by the code.
 settings:
   title: Settings
-  you_heading: You
-  body_weight: Body weight
-  body_weight_not_set: Not set
-  body_weight_sync: Sync from health data
-  # {weight} with its unit.
-  body_weight_synced: "Synced body weight to {weight}"
-  body_weight_not_found: No body weight found in health data
-  # Health had a weight but it couldn't be saved (offline, say).
-  body_weight_sync_failed: Could not sync body weight
-  body_weight_save_failed: Failed to save body weight
-  # Health's weight was measured before the one entered here, which stays.
-  body_weight_yours_newer: "Kept {weight}: it's newer than Health's"
-  # The body-weight sheet.
-  body_weight_body: Used to estimate calories burned. Stored on your profile.
-  body_weight_field: Weight
-  save: Save
+  # The pages its rows open, with permissions.heading and learn.heading.
+  personalise: Personalise
+  account: Account
+  behind: Behind the scenes
   weight_unit: Weight unit
   pounds: Pounds (🦅)
   pounds_sub: Standard US gym loading
   kilograms: Kilograms (🌍)
   kilograms_sub: Standard international gym loading
+  # Beside its M and F buttons.
+  body: Body
+  body_sub: Who you see in your muscles and exercise guides
   plate_colours: Plate colours
   plate_colours_sub: Assign colours to plate weights
-  account_heading: Account
   sync: Sync
   # Where the server's copy is up to. {n} is the changes not sent yet.
   sync_up_to_date: Up to date
@@ -1625,13 +1681,11 @@ settings:
   passkeys_sub: Manage your login credentials
   # Under Account: opens Import/Export.
   import_export_sub: Your training in and out, as a file or from another app
-  personalise_heading: Personalise
   sound: Pick sound
   sound_sub: Choose notification sound
   # The buzz a set's tap gives, as the watch's does.
   tap_feel: Tap feel
   tap_feel_sub: The buzz when you tap a set
-  behind_heading: Behind the scenes
   debug: Debug
   debug_sub: Notification debugging
   logs: App Logs
@@ -1667,7 +1721,6 @@ program:
   reset_confirm: Reset
   reset_failed: Couldn't reset the programme.
   # One program, opened: its note and the document itself.
-  document_heading: The document
   copy: Copy
   current: In use now
   # An earlier one: its rules again, the workouts as they are now.
@@ -1697,7 +1750,6 @@ profile_marker:
 # Settings → Passkeys: the list, and deleting one.
 passkeys:
   title: Passkeys
-  heading: Your passkeys
   none: No passkeys found
   add: Add passkey
   # A passkey with no name. {n} is its place in the list.
@@ -1785,7 +1837,7 @@ maths:
   example_result: "≈ {kcal} kcal"
   # Under the example: what's saved to Health is the part over resting.
   active_note: "Saved to Health as {kcal} kcal active: the 1 MET you'd burn at rest anyway isn't counted twice."
-  no_weight: Set your bodyweight in Settings → Body weight to get a personalised calorie estimate.
+  no_weight: Record your weight in Measure to get a personalised calorie estimate.
   tonnage_label: What about tonnage?
   tonnage_title: Volume and calorie burn
   tonnage_body: "Tonnage (sets × reps × weight lifted) does predict calorie expenditure during strength training. A 2006 study by Haddock & Wilkin (Int J Sports Med 27(2):143–8) found that 3-set protocols burned ~2.8× more calories than 1-set protocols of the same exercise.\n\nHowever, when normalised per minute of actual exercise time, calorie rate is roughly constant, meaning total duration already captures most of the tonnage effect. More volume → longer sessions → more calories, which the MET × duration formula handles automatically.\n\nA 2020 regression study found that session time and volume load together explained ~61% of energy expenditure variance (R² = 0.61). The remaining 39% is individual variation in rest periods, exercise selection, and body composition that no formula can capture without direct measurement."
@@ -1831,17 +1883,19 @@ motivation:
 # Motivational quotes people suggest: what they sent and what became of
 # each, the page to send another, and the thanks after.
 quotes:
-  title: Motivational things
-  new_quote: New
-  none: Nothing yet. Say something motivational? Tap New.
-  load_failed: Couldn't load your motivational things. Pull down to try again.
+  title: Suggest Motivations
+  # The button that opens the page to write one, and that page's title.
+  new_quote: Suggest
+  new_title: What you got
+  none: Nothing yet. Say something motivational? Tap Suggest.
+  load_failed: Couldn't load your motivations. Pull down to try again.
   about: "{date} · {state}"
   waiting: Waiting to be judged
   accepted: It's in
   declined: Didn't make it
   label: Something motivational
   hint: eg. lift more weight and you will become more huge.
-  note: If it gets in, everyone can get it when they lift, with your username under it.
+  note: If I think this is motivational it will be shown to people during their workouts, with your username under it. You will be famous.
   send: Suggest it
   failed: "Couldn't send it: {error}"
   thanks: Thankyou for the motivation. If it's good it goes in, with your name on it. If it isn't I will judge you.
@@ -1852,8 +1906,6 @@ quotes:
 # screen and Dynamic Island). {stage} is Ready / Lifting / Resting /
 # Yapping, {set} like "135 lb × 5", {position} like "Set 2 of 5".
 workout_status:
-  # Android's name for the notification channel, in its settings.
-  channel: Workout status
   # Android's heading.
   title: "{stage} · {exercise}"
   body: "{set} · {position}"
@@ -1918,7 +1970,6 @@ changes:
   more_line: " + {n} more"
   # A change to the programme, when it has no title of its own.
   program_changed: Programme changes
-  program_heading: Waiting changes
   page_title: Waiting changes
   # A card's title: what kind of change it is.
   heading_workout: Workout update suggestion
@@ -1997,10 +2048,10 @@ connect_ai:
 # progression, reps and rest, and set layout; the workouts' supersets;
 # how Home picks, the schedule, each muscle's weekly target and recovery.
 rules:
-  program_row: Configuration
-  program_row_sub: What every lift does, usually and in each phase; the rules and muscles
+  program_row: Exercise rules
+  program_row_sub: Sets, reps, rest and how each exercise progresses
   home_row: Programme rules
-  home_row_sub: How Home picks, your schedule, your deload, weekly targets, recovery
+  home_row_sub: Picking your next workout, your week, deloads, weekly sets, recovery
   save: Save
   failed: "Couldn't save: {error}"
   problem: "{path}: {message}"
@@ -2078,23 +2129,22 @@ rules:
   # {workout} like "StrongLifts B".
   level_workout: "{lift} in {workout}"
   version_usual: Default
-  config_title: Configuration
-  more_heading: More
+  config_title: Exercise rules
   head_lift: Lift
   "on": "On"
   "off": "Off"
   # A lift's settings in a line: {sets}×{reps} with {rest} like 2:00.
   # The programme's own deload, in Programme rules.
-  deload_heading: Deload
-  deload_weeks: Weeks it lasts
-  deload_scale: Weights at
-  other_heading: Other
+  deload_weeks: Deload lasts
+  deload_scale: Deload weights
   tempo: e.g. 3-1-1
   line_tempo: Tempo
   line_per_side: Per side
   none: None
   # Scheme step editor.
   steps_title: Set layout
+  # What sort of set a step is: working, top set, back-off.
+  step_kind: Kind
   role_working: Working
   role_top: Top set
   role_backoff: Back-off
@@ -2124,35 +2174,30 @@ rules:
   step_rest: Rest after (s, 0 = usual)
   every: EMOM, starts every (s, 0 = off)
   # Supersets, in the workout editor.
-  groups_heading: Supersets
-  groups_hint: Lifts in a superset alternate sets.
-  group_add: Add a superset
-  group_pick: Pick the lifts to alternate
-  group_row: "{lifts}"
-  group_rest: Rest after each round (s)
-  group_remove: Remove
   # Programme rules.
-  next_heading: How Home picks your workout
+  # The row, and the title of the sheet it opens.
+  next_heading: Next workout
+  next_title: How Home picks your workout
   next_volume: What your muscles need most
   next_volume_sub: The workout whose rested muscles are furthest behind this week
   next_sequence: In order
-  next_sequence_sub: The rotation in its order, round and round
+  next_sequence_sub: Your favourites in order, round and round
   next_schedule: By day of the week
   next_schedule_sub: The workout set for today
   # The least time from starting one workout to the next being due (when
   # Home says it's due, and the reminder).
-  rest_hours: Rest between workouts
+  rest_hours: Between workouts
   # {hours} like 48.
   rest_hours_value: "{hours}h"
-  schedule_heading: Your week
   schedule_rest: Rest
-  targets_heading: Weekly sets per muscle
-  targets_default: Every muscle
-  targets_row: "{low}–{high} sets"
+  # The row, and the title of the sheet it opens.
+  targets_heading: Sets per muscle
+  targets_title: Weekly sets per muscle
+  targets_row: "{low}–{high} a week"
   target_low: Fewest sets a week
   target_high: Most sets a week
-  recovery_heading: Hours to recover
-  recovery_default: Any muscle not set
+  # For any muscle with no hours of its own.
+  recovery_default: Muscle recovery
   days:
     - Monday
     - Tuesday
@@ -2170,7 +2215,6 @@ phases:
   row_none: "None: every week the same"
   title: Phases
   none: "No phases. Add some to change your training every few weeks, like four weeks of volume, three of strength, then a lighter week."
-  heading: In order, then round again
   add: Add a phase
   new_name: New phase
   # {n} weeks; one week.
@@ -2180,7 +2224,6 @@ phases:
   # Where you are: "Strength · week 2 of 3".
   line: "{phase} · week {week} of {weeks}"
   line_then: "{line}, then {next}"
-  deload_heading: Lighter for a while
   deload_now: Deload now
   deload_now_sub: "{weeks} week at {pct}%, then back where you were"
   name: Name
@@ -2209,7 +2252,7 @@ workouts:
   row: Workouts
   row_sub: Each workout as it runs now, and where every number comes from
   title: Workouts
-  not_in_rotation: not in rotation
+  not_in_rotation: not a favourite
   minutes: "About {n} min"
   # A value's sheet: where it comes from ({source} like "Strength
   # default"), and the way there.
@@ -2224,8 +2267,8 @@ workouts:
 # one's weekly target and recovery, and muscles of your own.
 muscles:
   row: Muscles
-  # Which body the muscle map draws.
-  figure: Body
+  # Which body the muscle map draws: the buttons in its corner, and
+  # in Settings.
   figure_m: M
   figure_f: F
   row_sub: Which muscles count, their weekly targets and recovery
@@ -2236,8 +2279,10 @@ muscles:
   add: Add a muscle
   new_title: New muscle
   name: Name
-  short_name: Short name (on Home's bars)
-  region: Where its lifts sit in the picker
+  # On Home's bars.
+  short_name: Short name
+  # Where its lifts are when adding exercises.
+  region: Body part
   regions:
     chest: Chest
     back: Back
@@ -2246,14 +2291,21 @@ muscles:
     legs: Legs
     glutes: Ass
     core: Core
-  tracked: Count it on Home and when picking workouts
-  own_target: Its own weekly target
+  # Whether it counts: "On  For Home and planning".
+  tracked: Counts
+  tracked_detail: For Home and planning
+  weekly_sets: Weekly sets
+  # Beside a number that is the programme's, and the row that goes back to it.
+  programme_default: Default
+  use_programme: "Use the programme's: {value}"
   target_low: Fewest sets a week
   target_high: Most sets a week
-  own_recovery: Its own recovery time
+  recovery: Recovery
   recovery_hours: Hours to recover
-  lifts_heading: Lifts that train it
-  lifts_none: No lift trains it yet. Give a lift some of it from the lift's page.
+  # The row, and the title of the sheet it opens.
+  lifts: Exercises
+  lifts_heading: Exercises that train it
+  lifts_none: No exercise trains it yet. Edit an exercise to have it count here.
   # {sets} is what a set counts, like "0.5".
   lift_share: "{sets} of a set"
   remove: Remove this muscle
@@ -2269,9 +2321,9 @@ exercise_editor:
   edit_button: Edit
   name: Name
   short_name: Short name
-  description: How to do it (optional)
+  description: How to do it
   # Its form cues: what its info sheet says.
-  form: Good form (optional)
+  form: Good form
   equipment: Equipment
   equipment_names:
     barbell: Barbell
@@ -2279,17 +2331,21 @@ exercise_editor:
     machine: Machine
     cable: Cable
     bodyweight: Bodyweight
-  measure: What you count
+  # What its number is: reps, seconds or metres.
+  measure: Counted in
   measure_names:
     reps: Reps
     seconds: Seconds
     metres: Metres
-  per_side: The number is per side
+  # "On  The number is for each side".
+  per_side: Per side
+  per_side_detail: The number is for each side
   # Shown for a dumbbell lift: on, it is done with one dumbbell, not a pair.
-  one_dumbbell: Done with one dumbbell
+  one_dumbbell: One dumbbell
   # A new lift's sets, reps and rest, from a lift it's done like.
   like_heading: Done like
-  like_lift: "Like {lift}"
+  muscles: Muscles
+  # The sheet that line opens.
   muscles_heading: What one set counts
   muscles_hint: A whole set for the muscle it's for, a share for the ones that help. At most 1 each.
   add_muscle: Add a muscle
@@ -2306,7 +2362,9 @@ app_import:
   summary: "{source}: {workouts} workouts and {sets} sets, {from} to {to}"
   already: "{n} workouts you have already are left out."
   nothing_new: Every workout in this file is here already.
-  unit_heading: Its weights are in
+  # The row, and the title of the sheet it opens.
+  unit_heading: "Weights: {unit}"
+  unit_title: The file's weights
   unit_lb: Pounds
   unit_kg: Kilograms
   # The unit the file says its weights are in.
@@ -2342,7 +2400,7 @@ next:
   why:
     when_heading: When
     due_by_volume: Due once the muscles its first lift trains have recovered, and no sooner than your rest between workouts.
-    due_in_order: Next in your rotation's order, due a rest after your last workout started.
+    due_in_order: Next in your favourites' order, due a rest after your last workout started.
     due_by_day: Due on its day of the week.
     picked_heading: Why
     behind_heading: Behind
@@ -2393,7 +2451,7 @@ next:
   due_now: Due now
   tomorrow: Tomorrow
   # Nothing in the rotation to suggest.
-  nothing: Nothing in your rotation yet
+  nothing: No favourites yet
   days_short:
     - Mon
     - Tue
@@ -2405,9 +2463,3 @@ next:
   # The reminder. {workout} is its name.
   reminder_title: "{workout} is due"
   reminder_body: Time to schlift.
-  # The notification channel, as Android's settings list it.
-  channel: Workout reminders
-  channel_description: When the next workout is due
-  # Settings.
-  remind: Remind me when a workout is due
-  remind_sub: Never before 7am or after 9pm

@@ -183,9 +183,7 @@ class _ExerciseLogScreenState extends State<ExerciseLogScreen>
           children: [
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: t.hairline)),
-              ),
+              decoration: BoxDecoration(border: RowLines(t.hairline)),
               child: Row(
                 children: [
                   pill('lifts', c.lifts, _lifts, () => _toggle(lifts: true)),
@@ -222,9 +220,7 @@ class _SessionRow extends StatelessWidget {
             : () => openPastWorkout(context, session.workoutId),
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             children: [
               Text(
@@ -294,9 +290,7 @@ class _NoteRow extends StatelessWidget {
         onTap: finished ? () => openPastWorkout(context, note.workoutId) : null,
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

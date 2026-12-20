@@ -10,9 +10,10 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../logic/program_doc.dart';
 import '../../providers/workout_provider.dart';
-import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
+import '../../widgets/phase_strip.dart' show weeksText;
+import '../../widgets/program_lines.dart';
 import 'rule_fields.dart';
 
 class ProgramRulesScreen extends StatefulWidget {
@@ -73,12 +74,43 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
     }
   }
 
-  Widget _choice(String value, String label, String sub) => PickRow(
+  List<(String, String, String)> get _ways {
+    final r = copy.rules;
+    return [
+      ('volume', r.nextVolume, r.nextVolumeSub),
+      ('sequence', r.nextSequence, r.nextSequenceSub),
+      ('schedule', r.nextSchedule, r.nextScheduleSub),
+    ];
+  }
+
+  /// A row that opens its number in a sheet.
+  Widget _number(
+    String label,
+    num value, {
+    required int min,
+    required int max,
+    int step = 1,
+    required String Function(int) show,
+    required void Function(int) set,
+  }) => ProgramLine(
     label: label,
-    sub: sub,
-    selected: (_d['next'] ?? 'volume') == value,
-    onTap: () => setState(() => _d['next'] = value),
+    labelWidth: _label,
+    value: show(value.round()),
+    onTap: () async {
+      final picked = await askNumber(
+        context,
+        label,
+        value.round(),
+        min: min,
+        max: max,
+        step: step,
+        show: show,
+      );
+      if (mounted && picked != value.round()) setState(() => set(picked));
+    },
   );
+
+  static const _label = 150.0;
 
   @override
   Widget build(BuildContext context) => guardUnsaved(_page(context));
@@ -97,49 +129,69 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
                     padding: EdgeInsets.zero,
                     children: [
                       const LetAiDoIt(),
-                      FlatHeading(r.nextHeading),
-                      _choice('volume', r.nextVolume, r.nextVolumeSub),
-                      _choice('sequence', r.nextSequence, r.nextSequenceSub),
-                      _choice('schedule', r.nextSchedule, r.nextScheduleSub),
-                      if (_d['next'] == 'schedule') ..._week(),
+                      ProgramLine(
+                        label: r.nextHeading,
+                        labelWidth: _label,
+                        value: _ways.firstWhere((w) => w.$1 == _next).$2,
+                        onTap: () async {
+                          final picked = await askChoice(
+                            context,
+                            r.nextTitle,
+                            selected: _next,
+                            options: _ways,
+                          );
+                          if (picked == null || !mounted) return;
+                          setState(() => _d['next'] = picked);
+                        },
+                      ),
+                      if (_next == 'schedule') ..._week(),
                       // When the next is due (by schedule, on a day with
                       // nothing set: the volume rule's fallback).
-                      NumberRow(
-                        label: r.restHours,
-                        value: _d['rest_hours'] as num? ?? 48,
+                      _number(
+                        r.restHours,
+                        _d['rest_hours'] as num? ?? 48,
                         min: 0,
                         max: 336,
                         step: 12,
-                        show: (v) => r.restHoursValue.replaceAll(
-                          '{hours}',
-                          '${v.round()}',
-                        ),
-                        onChanged: (v) =>
-                            setState(() => _d['rest_hours'] = v.round()),
+                        show: _hours,
+                        set: (v) => _d['rest_hours'] = v,
+                      ),
+                      ProgramLine(
+                        label: r.targetsHeading,
+                        labelWidth: _label,
+                        value: r.targetsRow
+                            .replaceAll('{low}', '${_volume['target_low']}')
+                            .replaceAll('{high}', '${_volume['target_high']}'),
+                        onTap: _editTargets,
+                      ),
+                      _number(
+                        r.recoveryDefault,
+                        _recovery['default_hours'] as num,
+                        min: 0,
+                        max: 240,
+                        step: 6,
+                        show: _hours,
+                        set: (v) => _recovery['default_hours'] = v,
                       ),
                       // What "deload now" runs without a phase that
                       // deloads.
-                      FlatHeading(r.deloadHeading),
-                      NumberRow(
-                        label: r.deloadWeeks,
-                        value: _deload['weeks'] as num,
+                      _number(
+                        r.deloadWeeks,
+                        _deload['weeks'] as num,
                         min: 1,
                         max: 4,
-                        onChanged: (v) =>
-                            setState(() => _deload['weeks'] = v.toInt()),
+                        show: weeksText,
+                        set: (v) => _deload['weeks'] = v,
                       ),
-                      NumberRow(
-                        label: r.deloadScale,
-                        value: ((_deload['scale'] as num) * 100).round(),
+                      _number(
+                        r.deloadScale,
+                        (_deload['scale'] as num) * 100,
                         min: 30,
                         max: 95,
                         step: 5,
                         show: (v) => '$v%',
-                        onChanged: (v) =>
-                            setState(() => _deload['scale'] = v / 100),
+                        set: (v) => _deload['scale'] = v / 100,
                       ),
-                      ..._targetRows(),
-                      ..._recoveryRows(),
                     ],
                   ),
                 ),
@@ -149,108 +201,82 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
     );
   }
 
+  String get _next => _d['next'] as String? ?? 'volume';
+
+  static String _hours(int hours) =>
+      copy.rules.restHoursValue.replaceAll('{hours}', '$hours');
+
+  /// Each day and its workout, picked in a sheet.
   List<Widget> _week() {
     final r = copy.rules;
-    final workouts = _doc!.workouts;
+    final days = [
+      ('', r.scheduleRest, ''),
+      for (final w in _doc!.workouts)
+        (w['id'] as String, w['name'] as String, ''),
+    ];
     return [
-      FlatHeading(r.scheduleHeading),
-      for (var i = 0; i < 7; i++)
-        Container(
-          padding: const EdgeInsets.fromLTRB(FlatSection.margin, 4, 8, 4),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: context.tokens.hairline)),
+      for (final (i, key) in weekdayKeys.indexed)
+        if (_schedule[key] as String? ?? '' case final id)
+          ProgramLine(
+            label: r.days[i],
+            labelWidth: _label,
+            value: days.where((d) => d.$1 == id).firstOrNull?.$2 ?? '',
+            quiet: id.isEmpty,
+            onTap: () async {
+              final picked = await askChoice(
+                context,
+                r.days[i],
+                selected: id,
+                options: days,
+              );
+              if (picked == null || !mounted) return;
+              setState(
+                () => picked.isEmpty
+                    ? _schedule.remove(key)
+                    : _schedule[key] = picked,
+              );
+            },
           ),
-          child: Row(
+    ];
+  }
+
+  /// The fewest and most sets a muscle should get in a week.
+  Future<void> _editTargets() => showModalBottomSheet<void>(
+    context: context,
+    builder: (_) => StatefulBuilder(
+      builder: (_, redraw) {
+        final r = copy.rules;
+        final low = (_volume['target_low'] as num).toInt();
+        final high = (_volume['target_high'] as num).toInt();
+        void set(String field, num v) {
+          setState(() => _volume[field] = v.toInt());
+          redraw(() {});
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: Text(r.days[i])),
-              DropdownButton<String>(
-                value: _schedule[weekdayKeys[i]] as String? ?? '',
-                underline: const SizedBox.shrink(),
-                items: [
-                  DropdownMenuItem(value: '', child: Text(r.scheduleRest)),
-                  for (final w in workouts)
-                    DropdownMenuItem(
-                      value: w['id'] as String,
-                      child: Text(w['name'] as String),
-                    ),
-                ],
-                onChanged: (id) => setState(() {
-                  if (id == null || id.isEmpty) {
-                    _schedule.remove(weekdayKeys[i]);
-                  } else {
-                    _schedule[weekdayKeys[i]] = id;
-                  }
-                }),
+              SheetTop(title: r.targetsTitle),
+              NumberRow(
+                label: r.targetLow,
+                value: low,
+                min: 0,
+                max: high,
+                onChanged: (v) => set('target_low', v),
+              ),
+              NumberRow(
+                label: r.targetHigh,
+                value: high,
+                min: low,
+                max: 100,
+                onChanged: (v) => set('target_high', v),
               ),
             ],
           ),
-        ),
-    ];
-  }
-
-  /// A band as two rows, fewest and most.
-  List<Widget> _band(
-    String label,
-    int low,
-    int high,
-    void Function(int low, int high) set,
-  ) {
-    final r = copy.rules;
-    return [
-      FlatRow(
-        label: label,
-        subtitle: r.targetsRow
-            .replaceAll('{low}', '$low')
-            .replaceAll('{high}', '$high'),
-      ),
-      NumberRow(
-        label: r.targetLow,
-        value: low,
-        min: 0,
-        max: high,
-        onChanged: (v) => set(v.toInt(), high),
-      ),
-      NumberRow(
-        label: r.targetHigh,
-        value: high,
-        min: low,
-        max: 100,
-        onChanged: (v) => set(low, v.toInt()),
-      ),
-    ];
-  }
-
-  List<Widget> _targetRows() {
-    final r = copy.rules;
-    final low = (_volume['target_low'] as num).toInt();
-    final high = (_volume['target_high'] as num).toInt();
-    return [
-      FlatHeading(r.targetsHeading),
-      ..._band(
-        r.targetsDefault,
-        low,
-        high,
-        (l, h) => setState(() {
-          _volume['target_low'] = l;
-          _volume['target_high'] = h;
-        }),
-      ),
-    ];
-  }
-
-  List<Widget> _recoveryRows() {
-    final r = copy.rules;
-    final fallback = (_recovery['default_hours'] as num).toInt();
-    return [
-      FlatHeading(r.recoveryHeading),
-      NumberRow(
-        label: r.recoveryDefault,
-        value: fallback,
-        min: 0,
-        max: 240,
-        step: 6,
-        onChanged: (v) => setState(() => _recovery['default_hours'] = v),
-      ),
-    ];
-  }
+        );
+      },
+    ),
+  );
 }

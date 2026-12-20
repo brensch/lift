@@ -179,7 +179,7 @@ class _NotePageState extends State<NotePage> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               decoration: BoxDecoration(
                 color: t.panel,
-                border: Border(bottom: BorderSide(color: t.hairline)),
+                border: RowLines(t.hairline),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

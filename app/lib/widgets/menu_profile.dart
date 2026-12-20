@@ -37,9 +37,7 @@ class MenuProfile extends StatelessWidget {
         onTap: onEditProfile,
         child: Container(
           height: 56,
-          decoration: BoxDecoration(
-            border: Border.symmetric(horizontal: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

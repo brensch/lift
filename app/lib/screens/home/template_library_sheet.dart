@@ -1,15 +1,10 @@
-/// The Manage page ("Your workouts"), opened by the pencils on Home's
-/// rotation and reserves: New workout at the top; the rotation check at the top (a
-/// line, the bars of one lap of the rotation as each muscle's share of
-/// the most-trained one, and what is wrong with it); then one draggable
-/// list of the rotation and the reserves, each row a drag handle, the name
-/// and lifts, and delete; a drag reorders
-/// within a section or moves a workout across into the other. Below it,
-/// Add: the ready-made plans, one tap each, then the library workouts the
-/// user does not have yet, each added to the rotation with +. A reserve or
-/// a library row says which muscles it would add that the rotation
-/// trains none of. Tapping one of the user's workouts opens it in the
-/// editor.
+/// Your workouts, opened by the pencils on Home's workouts: one list of
+/// them all, the favourites first and the rest greyed under them, each with
+/// its drag handle, name and lifts, and delete. A drag past the line
+/// between them makes it a favourite, or not. Home suggests the next workout
+/// from the favourites; the others wait behind its More. Tapping a workout
+/// opens it in the editor. Add workout, at the bottom, offers a new one,
+/// the library's and the ready-made plans ([AddWorkoutPage]).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +17,6 @@ import '../../logic/rotation_text.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
-import 'volume_card.dart';
 import 'template_editor.dart';
 import '../../widgets/template_row.dart';
 import '../../theme/app_icons.dart';
@@ -42,6 +36,12 @@ Future<void> showTemplateLibrary(
   );
 }
 
+/// The workouts as the page shows them: the favourites, then the rest.
+typedef _Split = ({
+  List<WorkoutTemplate> favourites,
+  List<WorkoutTemplate> others,
+});
+
 class TemplateLibraryPage extends StatefulWidget {
   const TemplateLibraryPage({super.key});
 
@@ -49,75 +49,12 @@ class TemplateLibraryPage extends StatefulWidget {
   State<TemplateLibraryPage> createState() => _LibrarySheetState();
 }
 
-/// One entry of the sheet's draggable list: a section's heading, a
-/// workout of the user's, or the line an empty section shows to drop on.
-sealed class _Item {
-  const _Item();
-  Key get key;
-}
-
-class _SectionItem extends _Item {
-  final bool rotation;
-  const _SectionItem(this.rotation);
-  @override
-  Key get key => ValueKey('section-$rotation');
-}
-
-class _EmptyItem extends _Item {
-  final bool rotation;
-  const _EmptyItem(this.rotation);
-  @override
-  Key get key => ValueKey('empty-$rotation');
-}
-
-class _MineItem extends _Item {
-  final WorkoutTemplate template;
-  const _MineItem(this.template);
-  @override
-  Key get key => ValueKey(template.id);
-}
-
-/// The draggable list: the rotation's heading, its workouts (or the drop
-/// line), then the reserves' heading and theirs.
-List<_Item> _sheetItems(
-  List<WorkoutTemplate> rotation,
-  List<WorkoutTemplate> reserves,
-) => [
-  const _SectionItem(true),
-  if (rotation.isEmpty) const _EmptyItem(true),
-  for (final t in rotation) _MineItem(t),
-  const _SectionItem(false),
-  if (reserves.isEmpty) const _EmptyItem(false),
-  for (final t in reserves) _MineItem(t),
-];
-
-/// The list after a drag: every workout above the reserves' heading is in
-/// the rotation (one dropped above the rotation's heading too), the rest
-/// are reserves, each in the order shown.
-({List<WorkoutTemplate> rotation, List<WorkoutTemplate> reserves}) _splitItems(
-  List<_Item> items,
-) {
-  final rotation = <WorkoutTemplate>[];
-  final reserves = <WorkoutTemplate>[];
-  var inReserves = false;
-  for (final item in items) {
-    switch (item) {
-      case _SectionItem(rotation: false):
-        inReserves = true;
-      case _MineItem(:final template):
-        (inReserves ? reserves : rotation).add(template);
-      default:
-        break;
-    }
-  }
-  return (rotation: rotation, reserves: reserves);
-}
-
 class _LibrarySheetState extends State<TemplateLibraryPage> {
   final Set<String> _busy = {};
 
-  /// A drag's result, shown until the core's answer replaces it.
-  ({List<WorkoutTemplate> rotation, List<WorkoutTemplate> reserves})? _dragged;
+  /// What was dragged, shown until the core's answer replaces
+  /// it.
+  _Split? _changed;
 
   @override
   void initState() {
@@ -148,23 +85,74 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
     showTemplateEditor(context, template: template, provider: wp);
   }
 
-  /// A drag in the list: one reorder that also says where the rotation
-  /// ends.
-  Future<void> _reorder(List<_Item> items, int from, int to) async {
-    final next = List.of(items);
-    final moved = next.removeAt(from);
-    if (moved is! _MineItem) return;
-    next.insert(to, moved);
-    final split = _splitItems(next);
-    setState(() => _dragged = split);
+  /// Show [next] at once, and save it: the order, and how many of the
+  /// first are favourites.
+  Future<void> _change(_Split next) async {
+    if (_busy.contains('__order__')) return;
+    setState(() => _changed = next);
     final wp = context.read<WorkoutProvider>();
     await _run(
       '__order__',
       () => wp.reorderTemplates([
-        for (final t in [...split.rotation, ...split.reserves]) t.id,
-      ], rotationCount: split.rotation.length),
+        for (final t in [...next.favourites, ...next.others]) t.id,
+      ], rotationCount: next.favourites.length),
     );
-    if (mounted) setState(() => _dragged = null);
+    if (mounted) setState(() => _changed = null);
+  }
+
+  /// A row dragged elsewhere: above the line between the two it's a
+  /// favourite, below it not.
+  Future<void> _reorder(_Split shown, int from, int to) async {
+    final rows = <WorkoutTemplate?>[...shown.favourites, null, ...shown.others];
+    final moved = rows.removeAt(from);
+    if (moved == null) return;
+    rows.insert(to, moved);
+    final line = rows.indexOf(null);
+    await _change((
+      favourites: rows.sublist(0, line).nonNulls.toList(),
+      others: rows.sublist(line + 1).nonNulls.toList(),
+    ));
+  }
+
+  /// Where the next workout comes from: your own from nothing, the
+  /// library, or a ready-made plan.
+  Future<void> _add() async {
+    final wp = context.read<WorkoutProvider>();
+    final l = copy.library;
+    final pick = await showModalBottomSheet<VoidCallback>(
+      context: context,
+      routeSettings: const RouteSettings(name: 'sheet/add-workout'),
+      builder: (sheet) {
+        Widget row(IconData icon, String label, VoidCallback open) => FlatRow(
+          icon: icon,
+          label: label,
+          onTap: () => Navigator.pop(sheet, open),
+        );
+        return SafeArea(
+          child: SheetScroll(
+            top: SheetTop(title: l.addWorkout),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                row(
+                  AppIcons.add,
+                  l.newWorkout,
+                  () =>
+                      showTemplateEditor(context, template: null, provider: wp),
+                ),
+                row(AppIcons.addCircle, l.fromLibrary, () => _openAddPage(wp)),
+                row(
+                  AppIcons.manage,
+                  l.plansHeading,
+                  () => _openAddPage(wp, plans: true),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (mounted) pick?.call();
   }
 
   /// The library's workouts, or its plans, to add from; back here once
@@ -215,69 +203,73 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
     await _run(template.id, () => wp.deleteTemplate(template.id));
   }
 
-  /// One entry of the draggable list. Only a workout has a handle; a
-  /// reserve says what it would add.
-  Widget _item(_Item item, int index, Map<String, List<String>> adds) {
+  Widget _row(_Split shown, WorkoutTemplate template, int index) {
     final l = copy.library;
+    final busy = _busy.contains(template.id);
+    final favourite = index < shown.favourites.length;
     final cs = Theme.of(context).colorScheme;
-    return switch (item) {
-      _SectionItem(:final rotation) => _Heading(
-        key: item.key,
-        rotation ? l.rotationHeading : l.reservesHeading,
-        description: rotation ? l.rotationDescription : l.reservesDescription,
-      ),
-      _EmptyItem() => _EmptyLine(key: item.key, l.dropHere),
-      _MineItem(:final template) => TemplateRow(
-        key: item.key,
-        name: template.name,
-        exercises: template.exercises,
-        showLifts: true,
-        expandable: false,
-        inset: FlatSection.margin,
-        note: additionLine(adds[template.id] ?? const []),
-        onTap: _busy.contains(template.id) ? null : () => _edit(template),
-        leading: ReorderableDragStartListener(
-          index: index,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: Icon(AppIcons.drag, color: context.tokens.muted),
-          ),
+    return TemplateRow(
+      key: ValueKey(template.id),
+      faded: !favourite,
+      name: template.name,
+      exercises: template.exercises,
+      showLifts: true,
+      expandable: false,
+      inset: FlatSection.margin,
+      onTap: busy ? null : () => _edit(template),
+      leading: ReorderableDragStartListener(
+        index: index,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 10),
+          child: Icon(AppIcons.drag, color: context.tokens.muted),
         ),
-        actions: [
-          IconButton(
-            tooltip: l.delete,
-            visualDensity: VisualDensity.compact,
-            onPressed: _busy.contains(template.id)
-                ? null
-                : () => _remove(template),
-            icon: Icon(AppIcons.delete, size: 20, color: cs.error),
-          ),
-        ],
       ),
-    };
+      actions: [
+        IconButton(
+          tooltip: l.delete,
+          visualDensity: VisualDensity.compact,
+          onPressed: busy ? null : () => _remove(template),
+          icon: Icon(AppIcons.delete, size: 20, color: cs.error),
+        ),
+      ],
+    );
+  }
+
+  /// Where a workout can be dropped, while there are none there.
+  Widget _dropHere() {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        FlatSection.margin,
+        0,
+        FlatSection.margin,
+        12,
+      ),
+      child: Text(
+        copy.library.dropHere,
+        style: TextStyle(fontSize: t.size.body, color: t.muted),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final wp = context.watch<WorkoutProvider>();
-    final templates = wp.templates;
-    final split =
-        _dragged ??
+    final shown =
+        _changed ??
         (
-          rotation: templates.where((t) => t.inRotation).toList(),
-          reserves: templates.where((t) => !t.inRotation).toList(),
+          favourites: wp.templates.where((t) => t.inRotation).toList(),
+          others: wp.templates.where((t) => !t.inRotation).toList(),
         );
-    final items = _sheetItems(split.rotation, split.reserves);
-    final t = copy.library;
-    final adds = additionsOf(wp.rotationCheck);
-
+    final line = shown.favourites.length;
+    final l = copy.library;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(AppIcons.back),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: PageTitle(t.sheetTitle),
+        title: PageTitle(l.sheetTitle),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,57 +277,62 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
           Expanded(
             child: ReorderableListView.builder(
               buildDefaultDragHandles: false,
-              // Edge to edge: headings are bands and rows' lines run the
-              // full width, the words at the page's margin.
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom + 24,
-              ),
-              header: switch (wp.rotationCheck) {
-                final check? => RotationCheckSection(
-                  check: check,
-                  names: {for (final t in templates) t.id: t.name},
-                ),
-                null => null,
-              },
-              // More workouts: one of your own from nothing, or from
-              // the library. Each comes back here when it's in.
-              footer: Column(
+              padding: const EdgeInsets.only(bottom: 24),
+              header: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 24),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: context.tokens.hairline),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      FlatSection.margin,
+                      14,
+                      FlatSection.margin,
+                      0,
+                    ),
+                    child: Text(
+                      l.favouriteHint,
+                      style: TextStyle(
+                        fontSize: context.tokens.size.body,
+                        color: context.tokens.text,
                       ),
                     ),
-                    child: FlatRow(
-                      icon: AppIcons.add,
-                      label: t.newWorkout,
-                      onTap: () => showTemplateEditor(
-                        context,
-                        template: null,
-                        provider: wp,
-                      ),
-                    ),
                   ),
-                  FlatRow(
-                    icon: AppIcons.addCircle,
-                    label: t.addWorkout,
-                    onTap: () => _openAddPage(wp),
-                  ),
-                  FlatRow(
-                    icon: AppIcons.manage,
-                    label: t.plansHeading,
-                    onTap: () => _openAddPage(wp, plans: true),
-                  ),
+                  FlatHeading(l.favourites),
+                  if (shown.favourites.isEmpty) _dropHere(),
                 ],
               ),
-              itemCount: items.length,
+              // The favourites, the line between, then the rest.
+              itemCount: line + 1 + shown.others.length,
               // newIndex is already adjusted for the removed item.
-              onReorderItem: (from, to) => _reorder(items, from, to),
-              itemBuilder: (context, index) =>
-                  _item(items[index], index, adds.templates),
+              onReorderItem: (from, to) => _reorder(shown, from, to),
+              itemBuilder: (context, i) => i == line
+                  ? Column(
+                      key: const ValueKey('line'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FlatHeading(l.others),
+                        if (shown.others.isEmpty) _dropHere(),
+                      ],
+                    )
+                  : _row(
+                      shown,
+                      i < line
+                          ? shown.favourites[i]
+                          : shown.others[i - line - 1],
+                      i,
+                    ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.only(bottom: 16),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                FlatSection.margin,
+                8,
+                FlatSection.margin,
+                0,
+              ),
+              child: FilledButton(onPressed: _add, child: Text(l.addWorkout)),
             ),
           ),
         ],
@@ -491,7 +488,7 @@ class _AddWorkoutPageState extends State<AddWorkoutPage> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: PageTitle(
-          widget.plans ? copy.library.plansHeading : copy.library.addWorkout,
+          widget.plans ? copy.library.plansHeading : copy.library.fromLibrary,
         ),
       ),
       body: ListView(
@@ -510,66 +507,6 @@ class _AddWorkoutPageState extends State<AddWorkoutPage> {
   }
 }
 
-/// One lap of the rotation: the line that says what it is, each
-/// muscle's share of the most-trained one's sets on Home's bars (no
-/// target, no numbers: a lap is not a week), and a plain line for each thing wrong with it (none
-/// when nothing is).
-class RotationCheckSection extends StatelessWidget {
-  final RotationCheck check;
-
-  /// Template id → name, for the overlap warning.
-  final Map<String, String> names;
-
-  const RotationCheckSection({
-    super.key,
-    required this.check,
-    required this.names,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final warnings = rotationWarningLines(check, names);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FlatHeading(copy.rotation.coverage),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            FlatSection.margin,
-            12,
-            FlatSection.margin,
-            12,
-          ),
-          child: VolumeCard(
-            volume: check.volume,
-            recovery: const [],
-            proportional: true,
-            boxed: false,
-          ),
-        ),
-        for (final warning in warnings)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              FlatSection.margin,
-              0,
-              FlatSection.margin,
-              10,
-            ),
-            child: Text(
-              warning,
-              style: TextStyle(
-                fontSize: t.size.body,
-                fontWeight: t.weight.bold,
-                color: t.error,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 /// Entries by group label, in library order.
 Map<String, List<LibraryTemplate>> _grouped(List<LibraryTemplate> entries) {
   final out = <String, List<LibraryTemplate>>{};
@@ -577,42 +514,6 @@ Map<String, List<LibraryTemplate>> _grouped(List<LibraryTemplate> entries) {
     out.putIfAbsent(e.groupLabel, () => []).add(e);
   }
   return out;
-}
-
-/// A section of the sheet: the rotation, the reserves, Add.
-class _Heading extends StatelessWidget {
-  final String label;
-
-  /// What the section is for, under its label.
-  final String? description;
-  const _Heading(this.label, {this.description, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FlatHeading(label),
-        if (description case final text?)
-          Container(
-            padding: const EdgeInsets.fromLTRB(
-              FlatSection.margin,
-              10,
-              FlatSection.margin,
-              10,
-            ),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: t.hairline)),
-            ),
-            child: Text(
-              text,
-              style: TextStyle(fontSize: t.size.small, color: t.muted),
-            ),
-          ),
-      ],
-    );
-  }
 }
 
 /// A ready-made plan under Add: its name, its blurb and workouts, and
@@ -637,9 +538,7 @@ class _PlanRow extends StatelessWidget {
     final l = copy.library;
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       padding: const EdgeInsets.fromLTRB(
         FlatSection.margin,
         6,
@@ -695,29 +594,6 @@ class _PlanRow extends StatelessWidget {
               child: OutlinedButton(onPressed: onApply, child: Text(l.usePlan)),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// A section with nothing in it: the line to drop a workout on.
-class _EmptyLine extends StatelessWidget {
-  final String text;
-  const _EmptyLine(this.text, {super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        FlatSection.margin,
-        12,
-        FlatSection.margin,
-        12,
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: t.size.body, color: t.muted),
       ),
     );
   }

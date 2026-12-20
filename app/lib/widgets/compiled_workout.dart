@@ -99,7 +99,6 @@ class _CompiledWorkoutState extends State<CompiledWorkout> {
           ),
         ),
         const SizedBox(height: 8),
-        Divider(height: 1, color: t.hairline),
         for (final p in _plan.plans)
           _LiftPlan(
             lift: _Lift(p, _doc, widget.workoutId, phase, unit),
@@ -375,9 +374,7 @@ class _LiftPlan extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       padding: const EdgeInsets.fromLTRB(
         FlatSection.margin,
         12,

@@ -7,6 +7,7 @@ import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
 import '../logic/exercises.dart';
+import '../widgets/heart_rate/models.dart' show PhaseBand, phaseBands;
 
 /// One working set as done: its weight (lb; 0 for bodyweight), its reps,
 /// and whether it got the reps it was after.
@@ -166,6 +167,10 @@ class ShareWorkout {
   final int restingMs;
   final int yappingMs;
 
+  /// Every stretch of it in order, warmups and all: lifting, resting or
+  /// yapping.
+  final List<PhaseBand> phases;
+
   /// The workout's motivational quote.
   final Motivation motivation;
 
@@ -189,6 +194,7 @@ class ShareWorkout {
     this.liftingMs = 0,
     this.restingMs = 0,
     this.yappingMs = 0,
+    this.phases = const [],
     this.motivation = (text: '', by: ''),
   });
 
@@ -217,6 +223,7 @@ class ShareWorkout {
     liftingMs: liftingMs,
     restingMs: restingMs,
     yappingMs: yappingMs,
+    phases: phases,
     motivation: motivation,
   );
 
@@ -387,6 +394,10 @@ class ShareWorkout {
       liftingMs: response.summary.liftingMs.toInt(),
       restingMs: response.summary.restingMs.toInt(),
       yappingMs: response.summary.yappingMs.toInt(),
+      phases: phaseBands([
+        for (final c in response.completedSets)
+          if (c.workoutId == workout.id) c,
+      ], startMs: workout.startedAtMs.toInt()),
       motivation: motivationFor(workout),
       unit: unit,
       lifts: lifts,

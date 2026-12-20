@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
@@ -43,7 +44,10 @@ void main() {
           ChangeNotifierProvider.value(value: auth),
           ChangeNotifierProvider(create: (_) => BodyProvider(h.service, auth)),
         ],
-        child: MaterialApp(theme: AppTheme.theme, home: const SettingsScreen()),
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          home: const SettingsGroupScreen(group: SettingsGroup.personalise),
+        ),
       ),
     );
     await tester.pump();
@@ -63,5 +67,52 @@ void main() {
       h.provider.weightStepOf(squat) / poundsPerKilogram,
       closeTo(2.5, 0.01),
     );
+  });
+
+  testWidgets('each group opens its page, with the rows it used to head', (
+    tester,
+  ) async {
+    final h = (await tester.runAsync(ProviderHarness.boot))!;
+    addTearDown(h.dispose);
+    final router = GoRouter(
+      initialLocation: '/settings',
+      routes: [
+        GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
+        for (final group in SettingsGroup.values)
+          GoRoute(
+            path: group.path,
+            builder: (_, __) => SettingsGroupScreen(group: group),
+          ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: h.provider),
+          ChangeNotifierProvider.value(value: h.settings),
+          ChangeNotifierProvider(
+            create: (_) => AccountSync(GrpcClient(host: '127.0.0.1', port: 1)),
+          ),
+        ],
+        child: MaterialApp.router(theme: AppTheme.theme, routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final c = copy.settings;
+    for (final (group, row) in [
+      (SettingsGroup.personalise, c.plateColours),
+      (SettingsGroup.learn, copy.learn.tutorial),
+      (SettingsGroup.account, c.passkeys),
+      (SettingsGroup.behind, c.logs),
+    ]) {
+      expect(find.text(row), findsNothing);
+      await tester.tap(find.text(group.title));
+      await tester.pumpAndSettle();
+      expect(find.text(row), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+    }
   });
 }

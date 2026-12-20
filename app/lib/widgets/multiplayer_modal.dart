@@ -12,6 +12,7 @@ import '../services/toast.dart';
 import '../providers/workout_provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
+import '../gen/workout/v1/workout.pb.dart' show WorkoutTemplate;
 import '../logic/exercises.dart';
 import '../logic/set_labels.dart';
 import '../providers/settings_provider.dart';
@@ -164,11 +165,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FlatHeading(copy.multiplayer.inSession),
-        // Full-width rows: their emoji on their colour, name, stage. The
-        // heading's own line is the one over the first row, and the last
-        // row's is the one the next heading sits on: no second line, no gap.
+        // Full-width rows: their emoji on their colour, name, stage.
         MultiplayerRows(
-          topLine: false,
           children: [
             for (final p in participants)
               // Its stage turns over when their rest runs out.
@@ -249,9 +247,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: context.tokens.hairline),
-              ),
+              border: RowLines(context.tokens.hairline),
             ),
             child: Text(
               copy.multiplayer.friendsEmpty,
@@ -264,10 +260,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             ),
           )
         else
-          MultiplayerRows(
-            topLine: false,
-            children: [for (final p in partners) _friendRow(p)],
-          ),
+          MultiplayerRows(children: [for (final p in partners) _friendRow(p)]),
       ],
     );
   }
@@ -325,7 +318,9 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             .where((p) => p.user.id == userId)
             .firstOrNull;
         if (p == null) return const SizedBox.shrink();
-        final mine = sheet.watch<WorkoutProvider>().home?.templates ?? const [];
+        final mine =
+            sheet.watch<WorkoutProvider>().home?.templates ??
+            const <WorkoutTemplate>[];
         final pending = mp.isAskPending(p.user.id);
         // Training with you now: nothing to ask them.
         final together = mp.participants.any((m) => m.user.id == userId);
@@ -404,44 +399,12 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                     onChanged: (allowed) =>
                         mp.setCanSuggest(p.user.id, allowed),
                   ),
-                  if (p.letsMeSuggest && mine.isNotEmpty) ...[
-                    FlatHeading(copy.multiplayer.suggestWorkout),
-                    // Sent, a row's arrow turns to a tick: only a
-                    // failure is told.
-                    StatefulBuilder(
-                      builder: (sheet, setSheet) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final template in mine)
-                            FlatRow(
-                              icon: AppIcons.workout,
-                              label: template.name,
-                              trailing: Icon(
-                                _sent.contains('${p.user.id}/${template.id}')
-                                    ? AppIcons.check
-                                    : AppIcons.share,
-                                color: t.muted,
-                              ),
-                              onTap: () async {
-                                final error = await mp.suggestWorkout(
-                                  p.user.id,
-                                  template.id,
-                                );
-                                if (error != null) {
-                                  showToast(msg: error);
-                                } else if (sheet.mounted) {
-                                  setSheet(
-                                    () => _sent.add(
-                                      '${p.user.id}/${template.id}',
-                                    ),
-                                  );
-                                }
-                              },
-                            ),
-                        ],
-                      ),
+                  if (p.letsMeSuggest && mine.isNotEmpty)
+                    FlatRow(
+                      icon: AppIcons.workout,
+                      label: c.suggestWorkout,
+                      onTap: () => _suggestWorkout(sheet, p, mine),
                     ),
-                  ],
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
                     child: OutlinedButton.icon(
@@ -460,6 +423,41 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
           ),
         );
       },
+    );
+  }
+
+  /// One of [mine] sent to [p]. Sent, a row's arrow turns to a tick: only a
+  /// failure is told.
+  Future<void> _suggestWorkout(
+    BuildContext context,
+    TrainingPartner p,
+    List<WorkoutTemplate> mine,
+  ) {
+    final mp = context.read<MultiplayerProvider>();
+    return editRows(
+      context,
+      copy.multiplayer.suggestWorkout,
+      change: (made) => made(),
+      rows: (sheet, set) => [
+        for (final template in mine)
+          FlatRow(
+            label: template.name,
+            trailing: Icon(
+              _sent.contains('${p.user.id}/${template.id}')
+                  ? AppIcons.check
+                  : AppIcons.share,
+              color: sheet.tokens.muted,
+            ),
+            onTap: () async {
+              final error = await mp.suggestWorkout(p.user.id, template.id);
+              if (error != null) {
+                showToast(msg: error);
+              } else if (sheet.mounted) {
+                set(() => _sent.add('${p.user.id}/${template.id}'));
+              }
+            },
+          ),
+      ],
     );
   }
 

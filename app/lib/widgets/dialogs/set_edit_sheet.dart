@@ -153,7 +153,6 @@ class _SetEditSheetState extends State<_SetEditSheet> {
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
               child: PageTitle('${exerciseName(set.exercise)} · $kind'),
             ),
-            FlatHeading(c.weight),
             WeightSelector(
               weightLb: _weight,
               stepLb: wp.weightStepOf(set.exercise),

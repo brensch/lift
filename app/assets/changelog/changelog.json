@@ -1,0 +1,1178 @@
+[
+ {
+  "version": "26.51.8",
+  "date": "2026-12-19",
+  "changes": [
+   "When a first-time lift's set asks how it went, you answer 🍰 easy, 👌 perfect or 🥵 hard. Perfect is new: the weight was right, so your sets go at that weight.",
+   "Finish a lift with every rep done and I ask how it was: 🍰, 👌 or 🥵. Your programme decides what each one does (easy goes up twice as far, hard stays put, unless you change it), and I show you what you'll lift next time.",
+   "Tapped the wrong one? Tap the line under the lift's name and pick again, until the workout ends.",
+   "A lift can have a hint, a line from your programme shown under its name, like \"Aim to leave 2 reps in the tank\". It replaces the reps-left numbers beside the sets.",
+   "Sets where you do as many as you can have a row of their own.",
+   "When the connection drops while the app is in the background, I notice as you come back instead of making you wait for an error.",
+   "Every animated guide is redrawn as a clear muscle map: plain outlines, with only the muscles the lift works coloured in.",
+   "Report a bug is now Bug/feature: tell me what's broken or what you want, and add a photo if it helps. Three an hour, tops.",
+   "Each one gets a ticket number, and the page lists yours with what I said back. You get a notification when I reply or close it.",
+   "Every motivational quote says who came up with it. Tap Motivation during a workout, or in the menu, to suggest your own: if it's good, everyone gets it with your name on it, and you get a notification when I decide."
+  ]
+ },
+ {
+  "version": "26.51.7",
+  "date": "2026-12-19",
+  "changes": [
+   "159 more exercises are built in, 235 in all: more machines, cables, kettlebells, bands, carries and bodyweight moves, each with a description and numbered steps.",
+   "Importing from Hevy or Strong recognises many more exercises by name.",
+   "EZ-Bar Curl, Reverse Lunge, Trap Bar Deadlift, Dumbbell Romanian Deadlift, Stiff-Leg Deadlift, Bodyweight Squat, Rope Pushdown, Split Squat, Dumbbell Shrug, Push Press, Box Squat, Cable Lateral Raise, Incline Dumbbell Curl, Single-Leg Romanian Deadlift, Deadlift, Hammer Curl, Overhead Press, Bench Press and Barbell Row have animated guides in the new style, with a man's and a woman's version."
+  ]
+ },
+ {
+  "version": "26.51.6",
+  "date": "2026-12-19",
+  "changes": [
+   "On the website, connecting Claude or another bot is right there on the home page, and the privacy and delete-account pages are plain text.",
+   "Glutes are called \"Ass\" in every account now, unless you named them yourself.",
+   "The website's front page now reads \"AI Gym Workout Log\" under a livelier SCHLIFT, says it's free with no ads in bigger letters, and puts connecting your bot first, with new words and a simpler example chat.",
+   "The delete account page on the website is shorter and says it plainly.",
+   "On a phone, the website's menu fades in and out over the page instead of shoving it down.",
+   "The pictures of the app on the website and the stores are all new, and the home screen shows the women's body.",
+   "A lift's page goes straight from its totals to its records, without a Records heading between them.",
+   "The example names on the sign-in screen change a little faster, and go from a real one to a silly one and back.",
+   "The Lost passkey page no longer tells you off before you make a new one.",
+   "Setting up, the bodyweight page has a button that gets your weight from Health Connect or Apple Health, until you've allowed it. The app only asks to read it there, not with the other permissions at the start.",
+   "Setting up, the page for connecting your bot has the same words as the website, under \"Let your bot help you get huge\".",
+   "While it asks whether a set was easy or hard, the lift you just did stays highlighted instead of the next one.",
+   "Starting another lift without answering Easy or Hard no longer leaves the first one stuck: its next set loads as usual.",
+   "Form guides are much bigger when you open a lift's info.",
+   "How to do a lift is now numbered steps.",
+   "Form guides can show the women's body, following the one you picked for your muscles. Squat is the first.",
+   "Muscles is in the menu, under Programme."
+  ]
+ },
+ {
+  "version": "26.51.5",
+  "date": "2026-12-18",
+  "changes": [
+   "Splitting up a superset mid-workout no longer leaves its first lift stuck until you restart the app.",
+   "Adding a set, or splitting a superset, while you rest now restarts the rest at that lift's own length instead of keeping the short one.",
+   "A link to schlift.com now reads \"Schlift - Free Gym Workout Log\", instead of saying \"Gym Workout Log\" twice.",
+   "Finishing a workout closes every page it had open, like the clock or a timer, so leaving the summary takes you home.",
+   "Setup's \"connect a bot\" page shows the bots you've connected as soon as they connect, then anything they suggest.",
+   "Connecting Claude says it works on the free plan.",
+   "A workout's card on Home joins a superset's lifts with a line down the left.",
+   "In the walkthrough after sign-up, tapping the lit-up Start on its last step finishes it, the same as Let's schlift.",
+   "The muscle map has a women's body too: pick M or F at the top of Your muscles, and your choice is kept with your account.",
+   "The muscle map page is tidier: it's titled \"Last 7 day load\", the body is smaller so more fits on screen, and the pencil to edit your muscles sits beside the title.",
+   "Both bodies on the muscle map are barefoot now, and the men's glutes are drawn as two muscles instead of one shape.",
+   "On the muscle map, tap a muscle's bar to see it picked out on the body; tap it again to see them all.",
+   "Glutes are called \"Ass\" in the built-in program.",
+   "Build info shows which version your watch app is on.",
+   "Connecting an AI is simpler: Connect Claude in one tap, or connect any other agent yourself; once it's connected, setup shows you what to say to it, then what it built.",
+   "Import/Export is down to two rows: Export, which says what you're getting first, and Import, which takes a Schlift export or another app's.",
+   "Starting a workout is a touch quicker.",
+   "Tapping a set gives a double knock you can feel, the same on your phone and Wear watch; pick another feel, or none, in Settings → Tap feel.",
+   "A timed set, like a plank, drains the Lifting bar as it counts down, on your phone and your watch, the way a rest does.",
+   "On your watch, tapping a set you just did takes a rep off each time you tap, not only the first, and the set turns yellow once it falls short.",
+   "On an Apple Watch, tap a set you just did to take a rep off, as on Wear: each tap takes one, and the set turns yellow once it's short.",
+   "Schlift no longer asks Health for your date of birth; heart-rate zones count from a maximum of 200 on every phone.",
+   "Save workout has a box with your latest weight; type over it to record today's.",
+   "A workout you started blank, or imported, can be saved as a template from the bottom of its summary whenever you open it: name it and save.",
+   "Your resting heart rate shows up on the heart-rate chart as soon as Health has it, without restarting the app.",
+   "On iPhone, the camera permission says what it's for: scanning a friend's code so you can train together."
+  ]
+ },
+ {
+  "version": "26.51.4",
+  "date": "2026-12-17",
+  "changes": [
+   "Changes from your own assistant now wait for your Accept or Deny, so nothing about your training changes until you say yes.",
+   "Deleting your account now erases your training from our files even if some of it was still being saved at that moment.",
+   "The setup question about pounds or kilograms now reads \"i.e. are you in America\".",
+   "The sign-up page cycles through more example names, some of them funny and some your nan would recognise.",
+   "The example names on the sign-up page now come in a random order."
+  ]
+ },
+ {
+  "version": "26.51.3",
+  "date": "2026-12-17",
+  "changes": [
+   "Signing in no longer tells you to delete your passkeys when it times out.",
+   "Closing the app part way through setup no longer sends you back to the start: it opens where you were, with your answers.",
+   "Android's back button goes back a page during setup instead of closing the app.",
+   "When the server is slow or out of reach, signing in and opening pages now give up and offer to try again, instead of spinning forever.",
+   "The first tip in the walkthrough no longer ends with the word \"Placeholder\".",
+   "When signing in on the website fails in your browser, we now hear that it failed and why (cancelled, no passkey support and so on), and nothing about you.",
+   "When something goes wrong, the app now says so in plain words instead of showing technical errors.",
+   "The watch apps' words now come from the same place as the phone's. They read the same for now.",
+   "Fixed: in the moment the server was saving a workout, an assistant could be told no workout was under way, and a set your phone sent again just then could be saved twice.",
+   "Choosing the food your calories are counted in now works before the app has reached the server.",
+   "After an update to the server, your workouts are saved without waiting for everyone else's accounts to catch up.",
+   "Fixed: right after an update to the server, a phone could be sent your account with your newest sets missing.",
+   "Assistants asking for very long simulations are now told what fits, so they can't slow the app down for everyone.",
+   "Sets tapped on an Apple Watch while it was out of reach of your phone now keep the time you tapped them, and none are lost when they arrive together.",
+   "Old usage records and bug reports now move to compact, backed-up storage instead of piling up or being dropped, and still go when you delete your account.",
+   "Importing an older export of your account no longer shows or saves any workout twice.",
+   "Fixed: sets saved just as your phone lost its connection could be saved twice.",
+   "The website opens much faster on a phone: it downloads about a quarter of what it did.",
+   "A big tidy behind the scenes: code, pictures and text nothing used are gone. Nothing should look or work differently for it.",
+   "On your watch, a tap shows straight away: start a set and it's lifting, finish one and your rest is counting. You feel a tick for each tap too.",
+   "Fixed: a late tap on your watch could take a rep off a set you'd just finished on your phone.",
+   "Fixed: the first tap after opening the watch app could be logged a few seconds early.",
+   "A change suggested to you by a friend, or by an assistant, now looks the same everywhere: who it's from, a row for each thing it changes, then Accept or Deny. During a workout it waits in the bar at the bottom, in easy reach."
+  ]
+ },
+ {
+  "version": "26.51.2",
+  "date": "2026-12-16",
+  "changes": [
+   "Training together, you see your partner's workout from its first set again after the server restarts or their AI changes something mid-workout, instead of nothing.",
+   "Tap the calories total in the menu to count them in something other than burgers: pickles, Tim Tams, beers and more.",
+   "The Time page's bar now shows the whole workout as it looks: what's left after the time so far, a mark where it was planned to end, and a line with the planned time, the time it's on course for and the time left.",
+   "The app no longer drops its connection now and then while the server tidies its stored history in the background.",
+   "New passkeys made on Android can always be found when you sign in, and if yours was one that couldn't be, the app asks you to add a new one, without making you sign in with the old one first.",
+   "If you have an old passkey that can't sign you in, you can't delete your last one that can."
+  ]
+ },
+ {
+  "version": "26.51.1",
+  "date": "2026-12-15",
+  "changes": [
+   "On schlift.com, the store buttons open the App Store and Google Play in a new tab, and the screenshots line up however long their captions are.",
+   "The body on Home draws its outline at once and sharp at any size, rather than a picture that came in a moment late and blurred.",
+   "Weights on Home's next workout no longer run into their \"lb\" the first time the app opens.",
+   "An AI assistant a friend uses can now send you changes to your programme, weights and workouts when you let that friend in, and nothing changes until you say yes.",
+   "Changes a friend or their AI sends you wait on Home and the Programme screen, one line per person that opens to everything they sent, to use or turn down; a change to the workout you're doing shows on the lift it changes.",
+   "Using a friend's changes applies all of them or none, and a change they took back can't be used later from a phone that hadn't heard yet."
+  ]
+ },
+ {
+  "version": "26.51.0",
+  "date": "2026-12-14",
+  "changes": [
+   "The store listing's pictures now show the app as it is: the new Home, Lifts, Time page and watch screens.",
+   "The body map is the same on both sides, and the abs end in a clean line.",
+   "Everything about a workout can be changed while you do it, in the app and by your AI assistant: make lifts a superset from a lift's sheet, set the rest for one lift or every lift, long-press any set to change its weight, reps, rest or take it out, and tap the band while resting to rest longer or end the rest.",
+   "Every lift's sets, reps, rest, warmups and how it progresses are now one set of settings you can change for every lift, one lift, or one lift in one workout, and each setting shows where it comes from.",
+   "Phases: give your programme blocks of weeks (heavier, lighter, different reps) and Home shows which one you're in; \"Deload now\" runs a lighter week or two whenever you need it.",
+   "How long a workout will take is learned from how long you actually rest, across every lift.",
+   "Your AI assistant can now add phases and start one, set or clear a lift's next numbers, put you on a ready-made plan, log your body weight, write and fix notes on a set, and throw away a finished workout you ask it to; a workout it ends for you is still saved to Apple Health or Health Connect.",
+   "Removing a phase asks first, and when it's the one you're in, says which phase you carry on from.",
+   "Earlier programmes show the time they were set, so a day's changes are told apart.",
+   "The Programme page keeps earlier programmes behind a History row, and your connected AI assistants are now on the Connect AI page."
+  ]
+ },
+ {
+  "version": "1.5.0",
+  "date": "2026-12-11",
+  "changes": [
+   "Behind the scenes, every part of the app now reads the time from one clock, so a workout's timers and dates always agree.",
+   "Behind the scenes, the app's automated tests now run in about a minute instead of ten, so fixes reach you sooner.",
+   "An assistant connected to your account can now change the workout you're doing as you do it: add, drop or reorder lifts, change a lift's weight, reps or sets, skip warmups or fix a set, and your phone and watch update straight away.",
+   "Whether a friend can suggest workouts to you is now a switch right on their row in Friends, and long names fit.",
+   "Tap a friend to open their panel: what you've done together, asking them to train, being told when they start, letting them suggest workouts, sending them one of yours, and removing them as a friend.",
+   "Friends is simpler: each friend is their name, a paper-plane button to ask them to train, and a tap through to everything else.",
+   "Friends is just the list now, with no explanation above it.",
+   "Multiplayer is now a full page: your code, Scan and Share link in one card at the top, who's in your session, then your gym bros.",
+   "Behind the scenes, a new test makes sure that joining someone in another group moves only you, and leaves the people you were with where they were.",
+   "You can now leave the werkout you're in from Multiplayer: you keep your workout and carry on solo. Its heading now reads In current werkout.",
+   "Your gym bros are there the moment you open Multiplayer, instead of appearing a beat later, each with their emoji square beside their name.",
+   "Scanning a friend's code now keeps you on the Multiplayer page, where they show up in your werkout.",
+   "Scanning one friend's code after another now brings them all into your werkout, instead of moving you from each one to the next.",
+   "If you're in a werkout and scan someone who's in another one, you're told two groups can't be joined; leave yours first to join theirs.",
+   "The clock is now the Time page: the workout's split at the top, and buttons to add timers and stopwatches, which sit in the bar under every screen with start, stop, reset, fullscreen and remove; they wait to be started, and a timer that runs out rings and puts up a notification. A timer starts at a minute; its pencil lets you type a new time right in the bar.",
+   "The paper plane next to each gym bro is just the icon now, without the circle behind it.",
+   "A lift's info sheet shows the muscles it trains as pills right under its name, without the \"Each set counts for\" heading.",
+   "The SCHLIFT lettering on the share cards wobbles like the app's, a fresh wobble each time you open them.",
+   "Schedule has a calendar: swipe or step through the months to see every workout you've done, and the ones coming up for the next six weeks.",
+   "Rest, reminder and timer notifications show the Schlift mark in the status bar, like the others, instead of a blank circle.",
+   "When a gym bro or your AI suggests you a workout or a change, your phone gets a notification.",
+   "A workout a gym bro suggests that has the same name as one of yours arrives as \"Push 2\", so you can accept it; and if accepting ever fails, the app now says why.",
+   "Tap someone in your session to open their gym bro settings, and whoever you just trained with stays in your gym bros after you leave.",
+   "Far fewer pop-up messages: the app no longer toasts to confirm things you can already see (a switch flipped, a friend asked, something copied); errors still show.",
+   "Home's next workout is one line, \"Sat: Push\", that opens a page saying when it's due, why it's this one, and how each lift is set.",
+   "Under it, the next two weeks and a body showing each muscle's last 7 days of training in orange, striped while it recovers; each opens its own page.",
+   "Each lift on Home's workout is just its name and its sets, reps and weight; tap it for a page with today's plan, why, its progression and how it's done.",
+   "Two workouts can't have the same name any more, and the workout editor has a button to copy a workout.",
+   "The \"Personalised\" marker on workouts is gone.",
+   "Importing from Strong, Hevy or StrongLifts matches lifts you named your own way, like \"Incline press dumb bells\" or \"Seated Leg Press\", and once you've sorted an imported lift into one of yours, the next import remembers it.",
+   "The Body page is now Measure, with a ruler beside it in the menu; Lifts has a barbell and Programme a clipboard.",
+   "Tapping a suggestion's notification opens that suggestion, and its page opens straight away with everything on it.",
+   "Suggestions on Home sit in their own section, one line each: who it's from, with their square, and what it is.",
+   "On Home's workout, a long lift name gets room up to its own numbers and never cuts off, and the weights line up.",
+   "Every lift now has its moving guide, and the guides take a third of the space they did.",
+   "The hip abduction guide now swings the whole leg out, feet and all, as the machine does."
+  ]
+ },
+ {
+  "version": "1.4.0",
+  "date": "2026-12-09",
+  "changes": [
+   "Progress is now Lifts: each lift is one compact row in a table, with when you last did it. Tap a column to sort by it, and narrow the list with the search, the body parts, the equipment and whether a lift is going up.",
+   "A new Body page in the menu holds your weight and anything else you measure, in a table like Lifts. Add your own (waist, arms, body fat), record them all at once with Record new, and tap one for its chart and every reading.",
+   "The menu's lifetime stats now sit on one line, with the calories you've burned counted in burgers.",
+   "On the Programme page the top row is now a Current header with an Export button that shares your programme as a file.",
+   "A lift's page is easier to read: the chart shows each session's heaviest set as a dot under one smooth 1RM trend line, your latest and estimated 1 rep max sit side by side over it, and the records are one line each.",
+   "A lift's Log, just under its records, puts every session and note on that lift in one timeline, with pills to show sessions, notes or both.",
+   "Every lift has short notes on good form: tap the (i) by a lift in a workout, or at the top of its page, for its animation, how to do it well and what one set counts for each muscle. You can write your own in the exercise editor.",
+   "History dates every workout in full, like 2026/12/09, beside its name, with all its figures on the line below.",
+   "Messages that pop up at the bottom are a flat full-width bar in the app's colours and font, a little higher and in bigger text.",
+   "Imported workouts count each set as a minute of lifting and the time between sets as rest, instead of as yapping (import them again to update ones already in).",
+   "Settings → App icon has a rainbow Pride icon.",
+   "Saving a workout asks you to rate it first; the best rating now says Cool, every tap on a face rains its emoji, and the shower runs smoothly on slower phones.",
+   "The note when saving a workout now says \"I want to hear what you have to say\".",
+   "The add-exercise sheet opens straight onto its search; the list is A to Z with plain muscle pills and each lift's animation beside its plus, New exercise is its first row, and the Show machines switch is gone."
+  ]
+ },
+ {
+  "version": "1.3.0",
+  "date": "2026-12-09",
+  "changes": [
+   "The old stick drawings are gone; seven lifts (squat, bench, row, Romanian deadlift, overhead press, lat pulldown and incline dumbbell press) now show an animated form guide in the exercise list and on the weight sheet, with more to come.",
+   "Thirteen more lifts have an animated form guide, among them deadlift, Bulgarian split squats, curls and the common cable lifts.",
+   "Eight more lifts have an animated form guide: chin-ups, lunges, hip thrusts, front squats, incline bench press and the leg curl, extension and press machines."
+  ]
+ },
+ {
+  "version": "1.2.0",
+  "date": "2026-12-09",
+  "changes": [
+   "After a workout, tapping the time, the heart rate or a lift on its summary opens that page on top, instead of behind the summary.",
+   "A workout's heart rate recorded again after it ended (late readings from the watch) now shows the newest readings everywhere.",
+   "A past workout opens with its heart rate and who you trained with already there, instead of filling in a moment later, and an app update no longer makes the heart rate download again.",
+   "With training partners in your workout, the count of who's training at the bottom left is now the same size as the boxes beside it.",
+   "A workout's summary shows who you trained with right under the heart rate, without a \"Trained with\" heading.",
+   "Notes have their own page: tap the note icon at the end of the row you're on, see exactly which set it's about, and Submit to see it in the log. A note you leave without submitting is kept as a draft to finish later.",
+   "Skipping warmups is a skip icon at the end of the warmup row, and typing on a page during a workout no longer makes the bar at the bottom jump: the keyboard comes up over it.",
+   "In the log, swipe one of your sets right to write a note on it or left to delete it; tap a note to edit it. The Note box is gone from the bottom bar, and your rows in the log are no taller than your partners'.",
+   "Ending a workout opens a save page: rate how it went (and watch it rain), write a last note, then Save or Discard; back takes you back to the workout. Your rating shows on the workout's summary.",
+   "A finished workout's totals (weight, sets, calories) always fit on one line.",
+   "The skip icon shows only while a warmup is the set you're on.",
+   "Dragging a lift to the top no longer makes the page jump: its notes slide in smoothly once it lands.",
+   "When every set is done the band says Nice, and the End workout button under it is just as big.",
+   "A workout that went differently from its plan no longer ends by asking to change the plan to match.",
+   "A finished workout's summary lists the records it set at the time, each with a button that shares just that record.",
+   "A lift's weight sheet shows an animated guide to its rep (squat, bench press, overhead press and barbell row so far), in place of the line about what it changes."
+  ]
+ },
+ {
+  "version": "1.1.0",
+  "date": "2026-12-08",
+  "changes": [
+   "Asking a friend to train now reaches their phone even when Schlift is closed: tapping the notification asks whether to join, and it disappears once they've answered or the ask runs out. You can ask each friend once every half hour.",
+   "A finished workout has a Share button: pick a see-through sticker of your workout (your new records and a medal for the best of them, the whole workout set by set, pills, numbers up the edge, a receipt, your best set, the bar you lifted, your heart rate marked by lift, muscles worked, who you trained with, how long you spent lifting, resting and yapping as a bar, a ring or one big number, a round stamp), set its colour, lift, which records it shows and whether it shows weights and heart rate, then save it to your photos or copy it and paste it over a photo in your Instagram story.",
+   "A finished workout's Share page can save it as a workout file for Garmin Connect or any other app.",
+   "A finished workout's summary is simpler: how long it took and where the time went in one bar, then the heart rate, then each lift as a line of its sets at its weight.",
+   "Lifting, resting and yapping are labelled from the left, in order, over their bar, with the total at the right.",
+   "On a workout's summary, tap the time or the totals to see every set and note, the heart rate to open its full chart, or a lift to see its progress.",
+   "The full workout share card can leave the warmups off, and its circles grow a little to use the room.",
+   "The set log is tighter: each set is one line, the lift and which set it was together, with its circle at the far right.",
+   "On the share page, the pills card can line up left, centre or right, and the numbers-up-the-edge card's heart rate switch now draws your heart rate along the top, with Schlift under it.",
+   "The heart rate share card can hide its numbers, leaving just the line; the edge card no longer picks out one lift; the receipt ends with a thank you under its barcode.",
+   "The menu's lifting, resting and yapping times read as hours and minutes (37:50h) and always fit on one line.",
+   "Home shows your rotation, with an Other chip at the end that opens your saved workouts and a blank one. Reserves are now called saved workouts.",
+   "History rows are two lines: the workout's name, then its time, weight and sets.",
+   "An arrow on Home's Next workout opens Schedule: why that workout, the ones coming up and when, and your muscles' sets and recovery.",
+   "A finished workout's summary ends with its motivational quote.",
+   "A new share card: just the workout's motivational quote, with SCHLIFT under it.",
+   "Home's workout card loses its menu (manage workouts from the Rotation pencil); the saved-workouts sheet has a handle.",
+   "Home says which day your next workout is due (Due now, Tomorrow, Thu) with this week's training days and the next ones marked, and your phone reminds you at 7am that day (switch it off in Settings). Your programme sets the rest between workouts."
+  ]
+ },
+ {
+  "version": "1.0.5",
+  "date": "2026-12-07",
+  "changes": [
+   "Connections to Schlift use TLS 1.3 only, and the app connects with post-quantum key exchange (X25519MLKEM768) only.",
+   "On newer Android phones, swiping back from a page opened over another (Connect AI from Programme) goes back one page, not all the way home.",
+   "Opening a past workout (from History, or a lift's sessions or notes) is instant: the page comes in already filled, and a heart-rate chart the phone has to fetch joins it when it arrives.",
+   "Every page opens already filled, with no spinner: Progress, History, a lift and its notes, Programme and each of its editors, the template library, the tutorial, and the Settings pages. Passkeys and connected assistants show what they showed last time while the server answers.",
+   "Ring the bell beside a friend on the Multiplayer page and your phone tells you when they start a workout. Scanning, your code and the share link now sit in one row, so more of your friends fit on the page.",
+   "A friend's start notification buzzes when your phone is set to vibrate, and on a watch it's passed to.",
+   "iPhones are told when a friend starts too, the same as Android phones."
+  ]
+ },
+ {
+  "version": "1.0.4",
+  "date": "2026-12-06",
+  "changes": [
+   "A lift you set by hand now says \"You set this on\" the day, instead of \"Your numbers, from\".",
+   "The website's feature list matches the store: eight features, each with a picture from the app.",
+   "The motivation pop-up is just the quote now, with a \"Thanks\" button to close it.",
+   "In the menu, your lifetime workouts, time (now as hours:minutes, like 385:53h) and calories are all the same size and a little lighter.",
+   "New typefaces: DM Sans for words and DM Mono for numbers, in the app, on both watches and on the website, and every weight, rep count and time is now in the numbers face.",
+   "The website has no Routines page any more, and its privacy and delete-account pages are laid out like the rest of the site and the app."
+  ]
+ },
+ {
+  "version": "1.0.3",
+  "date": "2026-12-06",
+  "changes": [
+   "Programme has moved from Settings to the main menu, and the app now says \"programme\" throughout.",
+   "Your workouts explains the rotation in plainer words.",
+   "The website's front page has its one-line promise back under the tagline."
+  ]
+ },
+ {
+  "version": "1.0.2",
+  "date": "2026-12-06",
+  "changes": [
+   "After reinstalling the app, or moving to a new phone, it asks for notifications, Health and alarms again instead of assuming it already had them, so the workout shows on the lock screen again.",
+   "Settings has a Permissions section showing whether notifications, Live updates, alarms and Health are on, with a tap to turn each back on.",
+   "While notifications are off, the workout says so and offers to turn them on; once on, the lock screen shows the workout straight away.",
+   "Health Connect now lists only what the app asks for and uses: it no longer declares a heart-rate read or a data-history permission that were never used.",
+   "Import/Export moved from Settings to the menu.",
+   "Schlift shows up when you share a CSV from another app: share a Hevy or Strong export straight to it and the import opens with that file.",
+   "iPhone: the Health permission sheet now says what Schlift reads (resting heart rate, body weight and date of birth).",
+   "Strong's newer CSV exports import: they had been turned away as not a Strong export.",
+   "An import no longer fails on an exercise whose name doesn't say what it trains; it counts as core until you change it.",
+   "After an import, each exercise that isn't one of your lifts waits on a new Sort lifts page (also under Import/Export): say it's one of your lifts, and its workouts count for that lift, or keep it as its own and check what it trains.",
+   "Your AI assistant can sort those lifts for you too, through Connect AI.",
+   "Strong's \"Strict Military Press\" and \"Seated Overhead Press (Dumbbell)\" now import as Overhead Press and Dumbbell Shoulder Press.",
+   "A workout ended before any lift was done reaches Health under the workout's name, not nameless.",
+   "A finished workout's summary shows the calories it burned, and the menu shows your lifetime calories, both worked out as Settings → How it works → Calorie maths explains.",
+   "Learn has left the menu: the Tutorial and Calorie maths are in Settings, under How it works.",
+   "StrongLifts 5×5 exports import too, alongside Strong and Hevy.",
+   "Imports now recognise plural exercise names like \"Pull Ups\", \"Dips\" and \"Calf Raises\" as your lifts.",
+   "A StrongLifts import asks what unit its weights are in: StrongLifts labels them kilograms even when they're pounds.",
+   "Slide a finger along a lift's chart to see each session's estimated max and heaviest set; move it with two fingers, pinching to zoom.",
+   "When an import asks what unit its weights are in, each choice shows what your heaviest set would come in as.",
+   "Every import now asks what unit its weights are in, set to what the file says, with your heaviest set under each choice: a file can say the wrong one."
+  ]
+ },
+ {
+  "version": "1.0.1",
+  "date": "2026-12-05",
+  "changes": [
+   "ChatGPT can now connect to your Schlift account; signing in from ChatGPT used to fail with an error.",
+   "On Android, the menu shows which build you have under Settings; it was blank.",
+   "Connecting to the server costs it about a third of what it did, so it keeps up when lots of phones connect at once, like right after an update.",
+   "Coming back to the app (unlocking your phone between sets, switching apps, pulling down notifications) carries on with the connection it had instead of making a new one, so it's up to date at once; a connection that did drop is noticed within seconds and replaced.",
+   "The train-together sheet can always be dragged closed: by its handle, or by pulling its content down from the top, even when it's taller than the screen (as on a smaller iPhone), and it no longer reaches up under the status bar.",
+   "Workouts reach Apple Health and Health Connect whole: the session, its calories and every heartbeat in one save, with the calories as active energy so Health shows them on the workout. Each workout also takes your weight from Health when Health's is newer than the one you entered, and a weight you enter always counts.",
+   "Right after an update, setting up your training on a new device is quick again: the server rebuilds your account's saved copy once and keeps it, instead of rebuilding it from your whole history every time.",
+   "Signing in on a new phone no longer gets stuck on a spinner before your account appears.",
+   "History shows how long each workout took; it showed a thousand times too long.",
+   "With \"Remove animations\" on in your phone's accessibility settings, the exercise drawings hold still too.",
+   "A watch and a phone on different versions of Schlift no longer show wrong rest, set or workout times: until both are updated, the watch asks you to update the one that's behind.",
+   "A workout still reaches Apple Health or Health Connect, heart rate and all, if you close the app right after ending it: the app saves it the next time it opens, without making a second copy. Heart rate from your watch is kept on the phone as it arrives, so closing the app mid-workout loses none of it.",
+   "Assistants connected to Schlift can follow your workout live as you train.",
+   "The heart rate line is coloured by the right zone again; it showed red for zone 2.",
+   "On the Heart page the watch button is its icon alone beside your heart rate, and the number shrinks to fit rather than run under the zone on a narrow phone or with large text.",
+   "Dumbbell weights step by 2.5 lb instead of 5, and the weight picker says the number is for each dumbbell and shows the pair's total; lifts done with one dumbbell, like a goblet squat or a one-arm row, say so instead.",
+   "Progress opens with your bodyweight: the latest, when you weighed in and how it has moved over the span you pick; tap it to enter today's. Each weight you enter, and each new one from Health, is kept, not only the last.",
+   "Behind the scenes: the phone and Wear OS apps are now tested together on a computer, heart rate and Health Connect included, so problems between them are caught before a release.",
+   "A watch no longer stays in a workout you already finished on your phone (if the app closed before it could tell the watch): opening the app again ends it there, and the watch checks with your phone every so often too.",
+   "On your first workout, the watch asks \"How was that?\" with Easy and Hard after the first set of a lift that is new to you, instead of telling you to open your phone because the next lift is new too.",
+   "Heart rate no longer starts at 0: readings no heart gives are left out of the chart, its lowest and average, and what goes to Apple Health and Health Connect.",
+   "Apple Health and Health Connect name a workout after the lifts you did, not every lift that was planned.",
+   "Progress's bodyweight chart reads right with only a reading or two: the latest dot is drawn whole, no date shows twice along the bottom, and \"weighed\" sits beside the dots instead of among the dates.",
+   "A short workout's lifting, resting and yapping times show seconds (\"55s\", \"2m 48s\") instead of 0m.",
+   "Editing a lift that is still ramping (your first time with it) no longer shows reps the ramp would ignore: the ramp sets them once it finds your weight."
+  ]
+ },
+ {
+  "version": "1.0.0",
+  "date": "2026-12-03",
+  "changes": [
+   "The menu shows your lifetime stats up top: workouts, total time, and how it splits into lifting, resting and yapping on the same bar as the timer page, with the app's version under Settings.",
+   "Home's muscles are now \"Muscles worked, last 7 days\", three to a row with each one's recovery countdown, and a pencil on each section takes you to change it.",
+   "Your workouts is a full page: rotation coverage at a glance, then your rotation and reserves, with New workout, Add workout and Ready-made plans each on a page of their own.",
+   "The walkthrough is shorter and highlights exactly what it's talking about, and the papers page is gone.",
+   "The app no longer starts a second copy of itself when opened from a link or another screen, and animates less while idle, so it runs lighter on older phones.",
+   "Every timer starts from the moment you tap, to the millisecond, on the phone and on the watch, and each one ticks over exactly on its own second instead of on the clock's.",
+   "The watch keeps time with your phone by itself, so its rest countdown, set timer and workout clock match the phone's.",
+   "This is 1.0: the app, the watches and the website all need this version, and your history moves over to the new format on its own the first time you open it.",
+   "An assistant editing your program names muscles and what each lift trains by weight; the old muscle lists and per-muscle tables are gone.",
+   "The log, clock and heart pages open in place of each other, so back always takes you to the workout, and the workout bar redraws only its clocks each second, so the app does far less work through a workout.",
+   "A tap on the watch can no longer be recorded minutes early when the watch app starts mid-workout, which could cut a rest short.",
+   "The set you're lifting no longer pulses, and the rest bar on the phone and the watch steps down once a second with its clock instead of sliding, so the screen sits still between ticks and uses less battery.",
+   "Ending a workout slides up a sheet for a last note, and the summary then slides in already filled, and back takes you home from it; the offer to update your template is on the summary now instead of a popup, and the heart chart there is shorter.",
+   "Back on the home page asks before closing the app again.",
+   "The SCHLIFT wordmark's drift no longer keeps the screen redrawing at full speed, and stops while a page covers it.",
+   "The home page ends at its Start button, without the empty space that used to sit under it.",
+   "The log no longer opens with a row for a note about the whole workout; write one from the Note box or when you end.",
+   "Report a bug from the menu: say what went wrong, and the app sends it with its log of the last five minutes.",
+   "The example words in a text box are a lighter grey, so they never look typed."
+  ]
+ },
+ {
+  "version": "0.26.0",
+  "date": "2026-12-02",
+  "changes": [
+   "Muscles are now yours to set: there are fourteen to start with (traps, rear delts, forearms and adductors join the original ten), every lift says how much of a set it counts for each muscle it trains, and an AI assistant can add muscles of your own, change those numbers or stop tracking a muscle.",
+   "Home's suggestion now picks the workout that closes the most of this week's gaps, counting every muscle a workout trains rather than only each lift's main one.",
+   "You can make exercises of your own: give one a name, its equipment, whether you count reps, seconds or metres, its class, and how much of a set it counts for each muscle. Change any lift the same way from its page, which now shows what each set counts for.",
+   "Settings → Program → Muscles lists every muscle the programme counts: change one's weekly target or recovery time, stop counting it on Home, or add a muscle of your own.",
+   "Bring your history in from Strong or Hevy: export a CSV there, then Your data → Import from Strong or Hevy. Each of its exercises becomes one of your lifts or a new one of your own, and importing the same file twice adds nothing.",
+   "A new version of the app no longer stops the one you have from syncing: while an update waits in the stores, the app you have keeps working, and the iPhone and Android updates now come out together.",
+   "Signing in to another account no longer flashes the walkthrough before setup.",
+   "Setup's emoji step asks \"How do you identify\".",
+   "The \"Tired of thinking?\" page, in the app and on the website, now says everything in the app can be configured by an LLM, so the only thing left for you to do is lift.",
+   "You can write notes during a workout, about a set or the whole workout: from the Note box over the status bar (it stays open as you move around), from any set or note in the log (the box opens on that set, saying exactly which one), or when you end the workout (a finished workout's notes can be read, not added to). They're kept with the time you wrote them and the exact set they're about; the log shows them among your sets in the order you wrote them, each saying which set (or that it's a workout note), and your latest note on a lift shows on one line under it next time you do it; tap it, or All notes on this lift on its Progress page, for every note you've written on that lift.",
+   "The Log has its own box over the status bar, and the workout clock opens a new Clock page with three tabs: the time you're on with where the workout's time went (lifting, resting and yapping, as one bar adding up to 100%), a stopwatch, and a countdown you type straight into. Each fills the screen, and can go fullscreen, sideways, with the set you're on and its buttons, to read from across the gym.",
+   "StrongLifts is now StrongLifts as written: five sets of five, deadlift one set of five, a step heavier every session you hit every rep.",
+   "The exercise picker matches the rest of the app: full-width rows and lines, and tabs instead of pills for body parts.",
+   "On a lift's Progress page, tap any session to open the workout it was in."
+  ]
+ },
+ {
+  "version": "0.25.0",
+  "date": "2026-11-26",
+  "changes": [
+   "Screens slide in again when you open them, and on iPhone you can swipe back from the edge; the library upgrade had quietly turned that off.",
+   "Your programme decides which workout Home suggests: by what your muscles need most (as before), strictly in order (Upper A, Lower A, Upper B…), or by day of the week. An AI assistant can set this up for you.",
+   "An AI assistant can give each muscle its own weekly target, say more shoulders and less chest, and Home's \"This week\" bars show each muscle's own target.",
+   "Setup is restyled to match the rest of the app, and the bot page has everything you need to connect an AI right there.",
+   "The website's connect page, where you allow an AI assistant, is clearer: what it can and can't do, each in its own section.",
+   "The menu has a Connect AI page with the steps to hook up Claude, ChatGPT or any AI that speaks MCP, and the screens where you edit workouts by hand point you to it.",
+   "Edit your programme by hand as fully as an AI can: each lift's progression (estimated max, linear, double, cycle or fixed, with every number), its reps, rest and warmups, its set layout step by step (top sets, back-offs, AMRAP, drops, myo-reps, clusters, EMOM), supersets, how Home picks your next workout, a weekly schedule, each muscle's weekly target and recovery hours. Find them under Settings → Program.",
+   "Home no longer asks how long you've got. Every lift gets three working sets unless your programme says otherwise; short on time, just do fewer or ask your AI. Each workout still shows roughly how long it takes.",
+   "On the watch, \"How was that?\" is asked on the workout face itself: the band asks it, Easy and Hard sit where the weight was, and the rep circle stays (tap it for a rep off). There's no separate screen and no skip.",
+   "In a workout, a lift whose name is too long for its row scrolls through it now and then while it's the one you're on.",
+   "The website's connect-your-bot page says exactly what the app's does: the address to add to your AI, Claude and ChatGPT buttons, and what to tell it.",
+   "On the website, the bot chat example fits a phone screen, and the home page's bot section says what the app does."
+  ]
+ },
+ {
+  "version": "0.24.0",
+  "date": "2026-11-25",
+  "changes": [
+   "Your training history loads faster on the website and for AI assistants, however long you've been training.",
+   "The app syncs straight to the server, not through the web proxy: faster to connect, and the server handles far more people at once. An older app is asked to update.",
+   "Your AI assistant can see the workout you're doing right now, up to the set you just finished.",
+   "On a new phone, your past workouts' heart rate charts show again.",
+   "Usernames can't hold invisible characters, so nobody can pose as someone else with a name that looks the same, and a burst of failed sign-ins from one place is slowed down.",
+   "Security tune-up across the app, watch and server: patched the building blocks they are made of and closed off ways the service could be abused. Nothing changes in how you use them.",
+   "The app and watch work on the latest Android devices (the ones with larger memory pages); older builds could crash on them.",
+   "Deleting your account now scrubs your workouts and heart-rate data from the server for good, not just from view.",
+   "A sign-in that was already under way when a passkey is removed no longer goes through; the removed key stops working right away.",
+   "Importing an account copy is safer: a tampered file that would balloon in size is refused, and switching accounts never shows the previous account's data by mistake.",
+   "On the watch: signing out clears the workout the phone had shared, so a watch can never show the previous account's session, and the phone bounds what it holds from the watch so a flood of messages can't exhaust it.",
+   "If an AI assistant's refresh token is used after it was already replaced (a sign it leaked), its access is cut off and it has to be reconnected.",
+   "Behind the scenes, the app, watch, website and server moved to the latest build tools and libraries, so everything stays current, fast and secure. Nothing changes in how you use them.",
+   "When a new lift is finding your starting weight, each ramp set now waits for you to say how it went: the next set doesn't load until you tap Easy or Hard. Easy takes a bigger jump up and a short 30-second rest; Hard gives you your normal rest before the next try.",
+   "After a set, the countdown ring on its circle runs down much faster, so the banner moves on to the next set sooner, and it no longer shows while the \"how was that?\" question is up — the circle is still tappable there to take a rep off, so a ring would have been misleading.",
+   "Deleting your account or adding a passkey now asks you to confirm with your passkey first, so an old session left open on its own isn't enough to do either.",
+   "An AI assistant setting up your program is quicker and more accurate: it can set the version it just tried without typing it all out again, see how long each workout will take, and preview new lifts at the strength you actually have.",
+   "AI assistants like Claude can connect to your account without registering first; the connect page shows the assistant's name and the site that vouches for it.",
+   "Schlift is now a free programmable workout tracker: connect your AI bot (Claude, ChatGPT or anything that speaks MCP) and it sets up your programme for you. Setup has a new \"Tired of thinking?\" page with a button to connect one, and the website has a page that walks you through it.",
+   "If your bot sets up your programme while you're still in setup, finishing setup keeps its workouts and still uses the starting weights you picked."
+  ]
+ },
+ {
+  "version": "0.22.0",
+  "date": "2026-11-23",
+  "changes": [
+   "Updating the server no longer cuts off something you were in the middle of.",
+   "Your program is now one document that plans every workout: how each lift progresses, warm-ups, rest, sets, plates, and your workouts. Settings → Program shows who set it and when, the ones before it, and a way back to the built-in rules.",
+   "An AI assistant can set your program for you. Connect one at schlift.com/connect; it can read your training, try a program against your history, and set it. Revoke it any time from the same page or Settings → Program.",
+   "Programs can add their own exercises, and progress lifts on fixed, linear, double, cycle or custom-formula rules as well as Schlift's own.",
+   "Library workouts are now your own copies when you add them, so you can edit them freely.",
+   "An assistant can try a program on any lifts you name, even before you've saved a workout.",
+   "The developer sign-in turns down the same usernames that making an account does.",
+   "An assistant changes your program with small edits instead of rewriting it, so it's much faster, and it can look up exercises and ready-made workouts.",
+   "An assistant can give a lift its own numbers inside a shared progression (say, bigger jumps for legs), and can see how each lift has progressed over time.",
+   "Programs can now prescribe top sets and back-offs, pyramids, AMRAP sets, drop sets, myo-reps, clusters, EMOM, effort targets, timed and distance lifts, per-side work and tempo, and workouts can pair lifts into supersets and circuits.",
+   "Friends you've trained with, and their assistants, can be allowed to suggest changes to your program. A pending suggestion shows on Home with who sent it; open it to see your week before and after and how each lift will progress, then use it or not.",
+   "After a ramp set or a lift's last set, the bar at the bottom (and your watch) asks how it went: Easy, Hard, or tap the reps down if you didn't get them all, instead of a pop-up.",
+   "Programs can say what a missed set changes for the rest of that lift: more rest, lighter sets, or stopping there.",
+   "A set you just finished stays in the bar for a few seconds, so a tap takes a rep off it instead of starting the next set.",
+   "Supersets and circuits are one section in the workout: their lifts' names together, one row of circles in the order you do them, and they move as one when dragged.",
+   "This week on Home no longer marks a muscle that's over its range with a triangle."
+  ]
+ },
+ {
+  "version": "0.21.0",
+  "date": "2026-11-14",
+  "changes": [
+   "The login-expired banner says so in plainer words.",
+   "The bottom of the workout is tidier: the plates and the weight are one button that opens the edit, with the exercise and the set beside it.",
+   "The plates are drawn as one end of the bar, like the app's icon.",
+   "Editing during a warmup shows what that warmup becomes as you move the working weight.",
+   "The weight slider follows your finger.",
+   "Pick the app icon's colour in Settings: one for each stage.",
+   "Settings has a Personalise section for plate colours, the app icon and sounds.",
+   "On Android the live status shows the stage as a letter beside the clock.",
+   "The Heart page shows your heart rate big, with a chart that runs edge to edge and a Latest button.",
+   "A button on the Heart page opens the watch app when there's no heart rate yet.",
+   "Logging out is a red button in the corner of the menu, and it asks first.",
+   "The menu is simpler: you at the top, your stage totals, then the pages in big rows.",
+   "Messages from the app show at the bottom of the app instead of as a system pop-up.",
+   "In the group sheet you can see what workout each friend is doing, and an ask you've sent shows as pending.",
+   "Partners' boxes look like your own, only smaller, with the exercise and set on one line.",
+   "Up next has rounded corners and sits beside the timer.",
+   "The Heart page has an Open on watch button beside your heart rate.",
+   "On the watch the plates are drawn beside the weight, and the plate view lists the count of each plate.",
+   "On the watch, the set line says who lifts next with their emoji, and the Lifting text is white.",
+   "Your profile page is just your emoji on your colour, a grid of emojis and a colour slider.",
+   "Pick any colour along a slider for your profile, each as bright as the next.",
+   "Leaving your profile page with changes not saved asks first.",
+   "A set you've never done shows the exercise and the set like any other, beside First time."
+  ]
+ },
+ {
+  "version": "0.20.0",
+  "date": "2026-11-13",
+  "changes": [
+   "Skip on the warmup row skips one warmup at a time, not all of them.",
+   "The weight sheet in a workout has a Sets stepper: add sets to an exercise or take away ones you haven't done.",
+   "The workout's progress bar reaches the end when you finish, even if you skipped warmups.",
+   "The rest countdown bar runs out exactly when the rest does.",
+   "A Motivation button in a workout shows that workout's motivational quote; a finished workout shows the one it was done under.",
+   "Every page opened from the menu has just a title and a back arrow; Log and Heart open as pages with the workout's status still showing underneath.",
+   "Text is no longer written in all capitals.",
+   "One typeface for words throughout; the mono face is kept for numbers and clocks.",
+   "The time estimate no longer learns from sets tapped through in a second or two.",
+   "A new look: no banner on the workout, sections that run the full width, rounded buttons and boxes, and a workout screen that fits more on a small phone.",
+   "Lifting is green, on the phone and the watches.",
+   "A new app icon: a barbell's plates.",
+   "Multiplayer is a button at the top of home and the workout; heart rate, time and the log open from boxes above your status.",
+   "Editing a ready-made workout says Edit, and makes it yours when you save.",
+   "Your workout shows as a live status while the app is out of sight, with its clock: on Android in your notifications, lock screen and status bar, on iPhone on the lock screen and in the Dynamic Island.",
+   "The website lists live status and motivation, and its pictures and the store screenshots show the new look."
+  ]
+ },
+ {
+  "version": "0.19.0",
+  "date": "2026-11-12",
+  "changes": [
+   "iPhone: signing in with a passkey kept in 1Password (or another third-party password manager) no longer fails with \"user verified bit is not set\".",
+   "Lost your passkey? The Lost passkey screen opens a page where you make a new one for your account; it starts working once Brendan approves the code you send him. Signing in on the website with it before then takes you back to your code.",
+   "If someone asks to recover your account while you're still signed in, the app shows a banner that lets you stop it.",
+   "Sign-in errors are a plain sentence instead of a wall of technical detail.",
+   "Signing in with a replacement passkey that hasn't been approved yet says so.",
+   "A passkey that no longer belongs to an account is cleaned out of your password manager, on phones that support it.",
+   "The passkey prompt can stay open two minutes, so unlocking a password manager no longer times out.",
+   "iPhone: with no passkey on the phone, sign-in offers one on another device.",
+   "Adding a passkey to a password manager that already has one for your account says that, instead of \"already registered\".",
+   "The Passkeys screen suggests adding a second passkey when you have only one.",
+   "Website: a Lost passkey page (/recover), a page listing every change in every release (/changes), and feature boxes with pictures on the home page.",
+   "Admin: the stats page lists every account and finished workout, who is lifting now, the lifts done, builds in use and why sign-ins were refused; a lost-passkey code opens the account it asks for, to check the person against before approving.",
+   "The sign-in screen no longer offers \"Open an account file\". Importing an export is still in Settings, under Your data.",
+   "Debug builds can sign in with a passkey."
+  ]
+ },
+ {
+  "version": "0.18.3",
+  "date": "2026-11-04",
+  "changes": [
+   "Setup: if your emoji, colour and bodyweight don't save, the app now says to pick them from the menu.",
+   "Training together: a join request that ran out says so in its own words.",
+   "The update prompt, shown when this version can no longer sync, is reworded."
+  ]
+ },
+ {
+  "version": "0.18.2",
+  "date": "2026-11-04",
+  "changes": [
+   "web: bucket weekly volume by calendar week across DST, add web tests",
+   "web: fix stale state on /demo and the session check",
+   "web: admin trail waits for its user; share Select, trim dead options",
+   "Deploy: keep dev APK on web rsync; poll /api/health after restart",
+   "Tooling: CI path filters, e2e JOBS floor, watch-build pipefail, agent backend port check, docs",
+   "Lint tools: install pinned buf; let macOS use brew-installed tools",
+   "Settings: fill plate colours from the unit's defaults, load without a reset",
+   "CI: pin Flutter 3.44.8 in the iOS/watch workflows and install-deps; node 24 for the deploy web build",
+   "Keep watch heart rate heard before the workout loads; test the intent path",
+   "Write heart rate heard during an in-flight save before the end",
+   "Android phone bridge: ack heart rate only once Dart has it; lock the sinks",
+   "Wear: steady rest clock, no leaked collector, end a starting exercise",
+   "watchOS: stop re-queueing outstanding HR transfers; remove dead code",
+   "Server: harden sync sign-out, account deletion and passkey ceremonies",
+   "Widgets and theme: fix review findings, add tests",
+   "Settings: read plate colours with a null-aware map entry",
+   "Sync: handle stream messages in order, close the file before reuse",
+   "App state: sign-out, retries, session recording, startup errors, copy",
+   "Tests docs: list what each Dart test directory covers; drop unused peer helper",
+   "Settings test: formatted",
+   "app screens: fix review findings, move screen text to copy.yaml",
+   "core: refuse bad writes when deciding them, share rung and volume helpers",
+   "core tests: pin how every fact folds",
+   "Docs: sync tests as they are, the server folds nothing on push, what web/ serves",
+   "web: exercise names as the app writes them",
+   "App: stop dialling and ask for an update when the server turns the version away; tell a failed body-weight sync from nothing in Health",
+   "App: a typed weight is given out snapped and in range; audio and first-workout flag are services",
+   "Native: the bridge says whether a call stored events, and the sync pushes on that",
+   "Native: drop the stale gen/native/store.dart",
+   "Native: the log store takes and gives the bridge's own log lines",
+   "Native: test the server's library kept across a restart and a gap in the server's events refused",
+   "Core/server round 2: simplify reducer checks, harden refusals, faster reads",
+   "app: drop the unused leaveCurrentSession wrappers",
+   "Export drops the readable tables before writing them again",
+   "CI: drop the unused buf-action step; buf comes from install_lint_tools.sh",
+   "Wear bridge: queue one copy of each sensor batch while Dart is away",
+   "Plate sheet reads its own 'each side' copy, not the watch's",
+   "Onboarding says the profile was not saved when there is no session; poll in the heart-rate reload test",
+   "Startup Retry opens the account again; AccountSync stream tests",
+   "Exercise picker: the handle and header drag the sheet again",
+   "Sync under stress: a quadratic push, a signed-out stream, many devices",
+   "Core: hand-made events fold in bounded time and memory",
+   "Server: fold accounts on the blocking pool",
+   "Sync: a sign-out mid-push raises nothing; update prompt is a banner",
+   "Rung outcomes preview in the workout's unit, as the answer folds",
+   "Say that deleting a passkey signs out the other logins",
+   "Tests that test what they name",
+   "Round-4 review fixes",
+   "Log search escapes the backslash it uses as LIKE's escape",
+   "web: a trail whose fetch failed says so instead of Loading forever",
+   "app: a restore in many pieces reloads the account at most twice",
+   "app: home drops an unreachable catch and reuses confirmDialog",
+   "web: a new admin fetch clears the last one's error",
+   "web: the trail says it failed only for the trail whose fetch failed",
+   "sync: a server behind the phone ends the stream after telling its head",
+   "app: a lapsed session shows a way back to sign in; opening a file goes in",
+   "Import opens the file before it replaces the account",
+   "app: end on the phone the watch's way; keep templates whole; quieter rest cue; unit reaches the watch",
+   "Join-request banner goes when the request expires; a failed accept says so",
+   "Refuse events holding a number that can't be stored",
+   "Server refuses a pushed plan no app makes",
+   "Test: answer a stream only once the phone has said what it holds",
+   "AccountSync tells no one after dispose",
+   "app: clear the workout before settings on an account switch",
+   "web: take the dashboard's now at load, show bodyweight maxes as reps",
+   "app: end the watch's workout when the shown one goes away unfinished",
+   "server: an unknown trail username is an empty trail, not NOT_FOUND",
+   "app: one rest-end cue, owned by the lifecycle",
+   "app: replan home after a weight-unit change in Settings",
+   "app: record only the plate colours the user chose",
+   "Rest cue: the app owns it while on screen; a rest running out keeps the notification",
+   "app: on iOS, schedule the rest notification as soon as the app leaves resumed",
+   "Logins slide: a login in use stays signed in",
+   "Admin stats: count active users past the 200-row list",
+   "Progress: the core says which lifts are bodyweight",
+   "Sync: phones check event ids where the logs meet; an import only adds",
+   "Multiplayer: a member's part in a session is one workout",
+   "Drop workout_events' unused latest-workout mode",
+   "Multiplayer: a stale workout is not claimed; rejoining after idle is fresh",
+   "Import keeps an export's places and its gathered heart rate",
+   "e2e: turn down the template offer after ending a workout"
+  ]
+ },
+ {
+  "version": "0.18.1",
+  "date": "2026-11-04",
+  "changes": [
+   "Records in a grid, a plate calculator slide, watch shots from the real apps",
+   "Watch fonts registered by their bundle path; Wear shots from the capture script",
+   "Apple Watch shots from the simulator, plates included",
+   "Watch plate screen: the white meets the lines",
+   "Watch face and plate screen run edge to edge",
+   "Apple Watch shots: edge to edge, plates band meeting its lines",
+   "Watch face: the same hairline either side of the band, as on Wear",
+   "Apple Watch shots: one hairline colour around the band"
+  ]
+ },
+ {
+  "version": "0.18.0",
+  "date": "2026-11-04",
+  "changes": [
+   "Progress to scale, a log that lasts, a cleaner app"
+  ]
+ },
+ {
+  "version": "0.17.0",
+  "date": "2026-11-03",
+  "changes": [
+   "A workout ends where its training did"
+  ]
+ },
+ {
+  "version": "0.16.0",
+  "date": "2026-11-03",
+  "changes": [
+   "Discard a workout; older apps keep facts they don't know"
+  ]
+ },
+ {
+  "version": "0.15.0",
+  "date": "2026-11-03",
+  "changes": [
+   "AGENTS.md: the repo's agent rules, audited; CLAUDE.md imports it (#89)",
+   "CI: pin the lint job to Ubuntu 24.04 (#90)",
+   "Load test: phone-core clients sign up, train and sync at scale (#91)",
+   "Server storage follows authority (#92)",
+   "Events as facts, placed by the server; heart rate once per workout",
+   "e2e: build once for Linux, run the scenarios side by side",
+   "CI e2e: install the OpenGL libraries the Linux app draws with",
+   "Sessions route partners' workout events; no account cache; test kit",
+   "CI: build the load harness; generated copy as the generator writes it",
+   "Load baselines on the final code; long profile's numbers"
+  ]
+ },
+ {
+  "version": "0.14.1",
+  "date": "2026-11-02",
+  "changes": [
+   "Tidy-up: security, performance, dead code (10 review rounds) (#87)"
+  ]
+ },
+ {
+  "version": "0.14.0",
+  "date": "2026-11-02",
+  "changes": [
+   "Trim the 0.13.2 notes to Play's 500 (#82)",
+   "StrongLifts A: bench press last (#83)",
+   "Value prop: simple, planned lifting (#85)",
+   "Workouts planned at the start (#86)"
+  ]
+ },
+ {
+  "version": "0.13.2",
+  "date": "2026-10-31",
+  "changes": [
+   "App Store subtitle without a price (#79)",
+   "promote: resubmit a rejected review of the version being fixed (#80)",
+   "Heart-rate chart: labels that fit, every period shaded (#81)"
+  ]
+ },
+ {
+  "version": "0.13.1",
+  "date": "2026-10-31",
+  "changes": [
+   "Rebrand: warm grey and orange; drop unneeded permissions (#78)"
+  ]
+ },
+ {
+  "version": "0.13.0",
+  "date": "2026-10-31",
+  "changes": [
+   "0.13: library coupling, status box, watch face F, review fixes (#77)"
+  ]
+ },
+ {
+  "version": "0.12.2",
+  "date": "2026-10-30",
+  "changes": [
+   "Progression from the reps alone: 5×5, 3×8–12, no ratings (#76)"
+  ]
+ },
+ {
+  "version": "0.12.1",
+  "date": "2026-10-30",
+  "changes": [
+   "Fix: home spinner after closing a summary; session grid lines; Rust for Android builds (#75)"
+  ]
+ },
+ {
+  "version": "0.12.0",
+  "date": "2026-10-30",
+  "changes": [
+   "Caddy: HTTP/1.1 and 2 only, so it doesn't fight snek-server for UDP 443 (#72)",
+   "Caddy: import the box's other sites, so deploys stop dropping them (#73)",
+   "Local-first: the Rust core on the phone (#74)"
+  ]
+ },
+ {
+  "version": "0.11.0",
+  "date": "2026-10-30",
+  "changes": [
+   "store: an inspect action for App Store screenshots; pull no longer writes",
+   "store: pushing App Store screenshots deletes stale iPhone/Watch sets",
+   "docs: inspect action, stale screenshot sets, and the order of a release with new screenshots",
+   "Set circles, lifting & yapping states, flat TE look (#71)"
+  ]
+ },
+ {
+  "version": "0.10.3",
+  "date": "2026-09-18",
+  "changes": [
+   "promote: take over a leftover editable App Store version",
+   "app: tutorial step for the all-exercises list",
+   "app: no em dashes in anything shown",
+   "app: real notification sounds instead of synthesised ones",
+   "sounds: strip leading silence from every clip",
+   "sounds: fresh Android channels when a sound changes; trailing silence trimmed",
+   "sounds: previews play the current file, not just_audio's stale cache",
+   "app: no passkey warning after signup; a Lost passkey page instead",
+   "app: sign-in and setup text in copy.yaml; no kicker line on setup pages",
+   "onboarding: chick-to-gorilla slider and a weight page",
+   "onboarding: a vertical bar-to-huge scale with a changing creature; marker preview square",
+   "onboarding: plain scale, note under the weights, latest copy",
+   "tutorial: no step counter; system back goes a step back",
+   "tutorial: the sandbox's exit-app guard stands down",
+   "store listing: copy edits",
+   "tutorial: no flicker between steps",
+   "tutorial: a real sandbox, and a session already underway",
+   "analytics: first-party page views, sign-in attempt tracking, admin stats page",
+   "make: deploy-android-dev, and a Makefile reference in the repo",
+   "startup: a signed-in user never sees the login screen",
+   "stats: daily active users, time per funnel step, a passkey table that fits; keep analytics until account deletion",
+   "templates page: chips keep their height beside a taller blurb",
+   "web: confirm before deleting an account, finish the button, templates -> routines",
+   "tutorial: once per account, not once per install",
+   "format: dart format across app/ (mechanical)",
+   "format: cargo fmt across the crate (mechanical)",
+   "format: buf format across proto/, and the buf lint policy",
+   "format: ktlint across the Android and Wear OS Kotlin (mechanical), plus one rename",
+   "web: add prettier and a typecheck script",
+   "format: prettier across web/ (mechanical)",
+   "python: ruff format and lint across scripts/, findings fixed in the code",
+   "shell: shfmt across the shell scripts, two shellcheck findings fixed",
+   "swift: swiftformat across the iOS, watchOS and macOS Swift, style findings fixed",
+   "ci: format check and lint for every language, one entry point",
+   "ios: scripts/xcode_add_swift.py registers a Swift file in the committed Xcode project",
+   "swift: split the three oversized watch files; no behaviour change",
+   "release notes: 0.10.3"
+  ]
+ },
+ {
+  "version": "0.10.2",
+  "date": "2026-09-17",
+  "changes": [
+   "ci: store-promote workflow — push a prod-v* tag to promote a built release",
+   "ci: validate release-notes/ on every PR",
+   "ci: run Rust, fuzz and Flutter as parallel jobs with cargo caching",
+   "Store assets pipeline: listing text, seeded screenshot capture, framing, push",
+   "store: live-session demo account, heart rate on the workout slides, no bottom crop",
+   "store: App Store versions endpoint rejects sort; order client-side",
+   "store: believable demo progression — misses, holds, deloads, setbacks",
+   "store: demo progression trends up over sixteen weeks; runbook notes the two store blockers",
+   "store: ios_remove_from_review — cancel a waiting submission so the listing can go onto it",
+   "store: ask Apple for the version relationship on review submission items",
+   "store-assets: text_only input for listing-text-only pushes",
+   "brand: rendered icon + feature graphic candidates, source-PNG icon adoption",
+   "brand: adopt the staircase feature graphic",
+   "brand: bare barbell on the wordmark baseline; byline comes from listing.yaml",
+   "store: one tagline field; Play one-liner derived; new listing copy; seamless barbell",
+   "web: the landing page is built from store/listing.yaml",
+   "web: regenerate package-lock so npm ci is in sync",
+   "listing: typed pieces (about, testimonials, other_features) composed per destination",
+   "web: align the first slide with the content column",
+   "web: dashboard rewrite — one time range scopes everything, every lift at a glance",
+   "web: favicon is the barbell alone, full bleed, transparent, theme-aware",
+   "web: one-page dashboard — range picker with custom dates, lift dropdown, fill-height cards; deploy: cargo cache",
+   "web: page title is 'Schlift. The best way to Schlift.'",
+   "app: tutorial as one page per thing with a throbbing red outline; copy from app/copy.yaml",
+   "app: tutorial is an overlay over the real home and workout screens",
+   "template library: pick workouts at setup, add more from the home screen",
+   "app: tutorial works on a real device",
+   "app: tutorial runs the real layout; controls live in the popover",
+   "app: calorie maths goes back, pages renamed, plate maths tutorial step",
+   "wear: drop the removed AMRAP field so the release build compiles"
+  ]
+ },
+ {
+  "version": "0.10.1",
+  "date": "2026-09-16",
+  "changes": [
+   "server: box Status in helper results; watch: drop the AMRAP label"
+  ]
+ },
+ {
+  "version": "0.10.0",
+  "date": "2026-09-16",
+  "changes": [
+   "web: companion dashboard — progress charts, demo mode, landing section",
+   "web: fix passkey sign-in hanging with no prompt",
+   "Warmups on new groups + per-exercise progression",
+   "docs: proposal to replace training programs with composable workouts",
+   "proto: regenerate the Android bindings (they were badly stale)",
+   "docs: buf is installed, so use the Makefile targets",
+   "docs: rewrite the proposal — bodybuilding only, derived prescriptions",
+   "proto: composable-workouts surface, program machinery deleted",
+   "backend: composable workouts — trackers, templates, one progression rule",
+   "app: compose-your-own home, template editor, three-step onboarding",
+   "docs: architecture reference follows the cutover",
+   "app: home refreshes on workout end; mid-workout add is prescribed",
+   "app+backend: session time estimates, leaner upper-body rest, home redesign",
+   "app: inline chips, freestyle card, staged picker, post-workout template offer",
+   "app: freestyle card title is \"Don't tell me what to do\"",
+   "app: V10 volume tracker — recovery chips, name-color selection, no header",
+   "app+backend: science page, gender-aware seeds, Cute is back",
+   "app: the science page is 🧠 Papers",
+   "app: Papers covers gender — what it changes and what it deliberately doesn't",
+   "app: dead-simple weight adjust replaces the editor; first-run tutorial",
+   "The exercise group is deleted: a workout is an ordered flat set list",
+   "Audit pass: harden the plan ops, fix real bugs the review found",
+   "app: kill messages, spec-sheet tutorial, STE papers, menu tidy",
+   "Test round: in-process app harness, screenshot-driven fixes, 3 bugs",
+   "test: compare warmup ids against the client list, not a 'c' prefix",
+   "db: back up the SQLite file before a pending schema migration runs",
+   "clippy: allow result_large_err on the generated proto module",
+   "clippy: allow result_large_err crate-wide for tonic Status handlers"
+  ]
+ },
+ {
+  "version": "0.9.27",
+  "date": "2026-08-01",
+  "changes": [
+   "health: drop unused READ_ACTIVE_CALORIES_BURNED (write-only energy)"
+  ]
+ },
+ {
+  "version": "0.9.26",
+  "date": "2026-08-01",
+  "changes": [
+   "Fix clippy (-D warnings) failures surfacing on main",
+   "Fix clippy 1.97 lints (CI toolchain newer than local)",
+   "Silence onReorder deprecation for CI's newer Flutter (--fatal-infos)",
+   "Migrate onReorder → onReorderItem (Flutter 3.44 stable)",
+   "deps: bump google_fonts 8, package_info_plus 9, just_audio 0.10, audio_session 0.2, fluttertoast 10, + safe minors",
+   "deps: upgrade fl_chart, mobile_scanner, share_plus, FLN, credential_manager to latest"
+  ]
+ },
+ {
+  "version": "0.9.25",
+  "date": "2026-08-01",
+  "changes": [
+   "Fix App Store URL; show both stores when platform is ambiguous",
+   "Gate TestLogin behind test-auth feature; complete account deletion",
+   "docs: add architecture reference with diagrams; correct stale docs",
+   "Pin Rust/Dart warmup parity with a golden fixture; fix 175 lb divergence",
+   "Test account deletion completeness; run tests on PRs",
+   "Fix layoff deload: a comeback session no longer prescribes pre-layoff weights",
+   "Add cross-regime layoff deload tests; drop orphaned gzclp_tests.rs",
+   "Add regime simulator, timeline fixtures, and an interactive explorer",
+   "Add API invariant harness; drop obsolete benchmarks; document testing",
+   "Zero out clippy and flutter analyze; gate CI on both",
+   "Unit-test the workout reducer and program-state serialisation",
+   "Split server/workout.rs and schplanner.rs into focused files",
+   "Split home_screen into components under screens/home/",
+   "Dissolve workout_modals.dart into reusable components",
+   "Split onboarding into per-step and per-widget components",
+   "Split the workout screen and bottom bar into components",
+   "Fix parameter name lint in HorizontalShaker",
+   "Fix parameter rename in HorizontalShaker.didUpdateWidget",
+   "Split heart-rate chart: models, painter, legend, zone summary",
+   "Extract WorkoutProvider's pure logic; fix end-of-group rest divergence",
+   "Split the 860-line Makefile into concern groups under make/",
+   "Update architecture docs for the new component layout",
+   "Update architecture docs for the component layout and test coverage",
+   "Fix completion message baseline after a layoff deload",
+   "Bound the scheduler's history load to a fixed window",
+   "Document the concurrent same-workout lost-update window",
+   "Training model v2: TrainingService (append-only sets/entries + ledger)",
+   "Benchmark v2 vs v1; disable Nagle on the gRPC server",
+   "Document the training model: editing story + API mapping",
+   "Add headless e2e screenshot harness; bundle app fonts",
+   "Remove e2e probe test (de-risking scratch)",
+   "Remove the headless widget-test screenshot harness",
+   "Add emulator e2e scenario framework (integration_test + API peers)",
+   "Add login-tabs and full-workout-lifecycle e2e scenarios",
+   "e2e runner: treat emulator-offline as an infra flake, not a test failure",
+   "e2e: devLogin waits for the login screen before typing",
+   "Add bug-hunting e2e scenarios with backend-state cross-checks",
+   "e2e: assert post-finish summary progression; document findings",
+   "Fix #2 stale active workout + #3 Health Connect calorie permissions",
+   "Durable session roster + training-together history (fixes #1)",
+   "App: 'Trained with' list in the multiplayer sheet for one-tap re-pair",
+   "e2e: training-partners history round-trip (backend + UI)",
+   "docs: mark e2e findings #1-#4 as fixed",
+   "e2e: mid-workout peer join links the solo workout to the session",
+   "Health Connect: request TOTAL_CALORIES_BURNED write (complete #3 fix)",
+   "Health Connect: verified write works; drop in-app read-back",
+   "Simplify: drop the redundant sessions table; start UX review",
+   "Simplify summary (remove records placeholder) + make partner re-pair always work",
+   "Multiplayer re-pair is now request -> approve (consent handshake)",
+   "Fix: historical 'friends worked out with' survives everyone leaving",
+   "Summary: label the estimated 1RM as 'Est. 1RM' (it's the Epley estimate)",
+   "Redesign Progress (graphs) and History screens — beautiful + informative",
+   "History: show who you trained with (partner names) on group workouts",
+   "e2e: history shows who you trained with on a group workout",
+   "e2e report: embed downscaled JPEG thumbnails (16MB -> ~3MB so it loads)",
+   "Progress: all-time volume-lifted stat in header; History: month section headers",
+   "e2e: skip-warmup coverage (feature works; getWorkout hides cancelled sets)",
+   "e2e: add settings_shot capture; drop broken review_shots (summary has no menu)",
+   "Standardize set notation to weight × reps everywhere",
+   "Add dev channel: dev.schlift.com backend + Play internal nightly",
+   "Make dev releases tag-driven (dev-* tags), matching prod's v* model",
+   "Dev app: side-by-side .dev package installed via hosted APK",
+   "Fix account-deletion test seed: cover session_members",
+   "Progress: tap an exercise to open a detail view",
+   "e2e: exercise-detail drill-down scenario (Progress -> tap -> toggle 1RM)",
+   "docs: note schlift.com/schlift-dev.apk works until dev DNS is added",
+   "Generic unit-aware plate math (bar+plate profile, loadable snapping)",
+   "Warmups: unit-aware simplest-plate ladder (kg now loadable)",
+   "Dart: mirror generic plate math + unit-aware warmups (kg fixed)",
+   "Onboarding: convert entered bodyweight when the unit changes",
+   "docs: thin-client migration audit (kill app<->server logic duplication)",
+   "Slice 1: server-computed WorkoutSummary; thin summary screen",
+   "Slice 2: batch summaries + per-exercise progress RPC (kill the N+1)",
+   "Slice 5a: onboarding recommended weights computed server-side",
+   "Slice 5b: estimated workout duration computed server-side",
+   "Slice 3a: live-workout authoritative state comes from the server",
+   "Slice 4a (server): materialize proposal sets server-side",
+   "Slice 3b: delete the workout reducer mirror; tiny optimistic layer",
+   "Slice 4a (server): materialize saved groups too + ExerciseGroup.materialized_sets",
+   "Slice 4a (client): group_grid renders server-materialized sets",
+   "Slice 4b: delete warmup.dart + the golden fixture",
+   "Slice 4b: remove the Rust warmup golden harness",
+   "Slice 4c: delete the plate-snapping mirror from weight_units.dart",
+   "docs: thin-client migration complete (all 5 slices shipped + e2e-verified)",
+   "Fix: rest-timer target is computed locally on set-complete (offline-resilient)",
+   "examples: materialized_sets on ExerciseGroup literals (proto field addition)",
+   "Fix: resting snapshot focuses the next set, not the one just finished",
+   "Fix: workout ends cleanly after the final set (no last-set rest loop)",
+   "e2e: full-workout playthrough + explicit failure capture",
+   "Fix: \"yapping\" state survives a reload (READY carries the rest-end)",
+   "Progression chips: direction icon from the change kind, no circle",
+   "Fix: editing a weight mid-workout recalculates the warmups",
+   "Workout edit: keep old warmups on screen until the server's arrive",
+   "Workout list: drag-handle grip instead of a \"drag to reorder\" caption",
+   "Workout screen redesign: session strip, named tabs, rail grips, progress dots",
+   "Workout header: bold title · faded exercises · date; taller list cards",
+   "Multiplayer: link-only joining — drop paste + clipboard shims",
+   "Multiplayer links: complete the join after login/signup on a cold open",
+   "Multiplayer modal: scan-first, friends prominent, drop code/session/rotate/copy",
+   "Multiplayer: Scan button says 'Scan' with a camera icon; drop the helper line",
+   "Multiplayer modal: show who's in your session; hide them from the invite list",
+   "Multiplayer: fix concurrent joins splitting into separate sessions",
+   "Multiplayer: one session-placement path; asking several people forms one group",
+   "docs: plan for recovery- & frequency-aware training scheduling + home screen",
+   "Home readiness redesign: recovery + frequency model, A/B swap from the prompt",
+   "Test: the \"stop training\" timeline — banner drifts to overdue + weights deload",
+   "Regime-aware comeback + unified cycle-phase explanations",
+   "Recovery windows are now regime-owned, not a fixed table",
+   "Progress: denser exercise cards so more charts fit per screen",
+   "Progress: slim single-row exercise cards (name · graph · 1RM/best)",
+   "Progress time-scale selector + fix A/B swap not re-selecting recommended",
+   "Home screen redesign (Concept B): focus layout + inset Start + edit sheet",
+   "App-wide style pass: one design system; remove briefing; fix edit-modal",
+   "Polish: softer CTA font, lift Start above the gesture bar, enforce radius tokens",
+   "Home: lift Start button off the gesture bar + mark the queued A/B session",
+   "A/B toggle: show the schplanner's rotation pick, not just the selection",
+   "Account deletion: also wipe the v2 training tables (t_*)"
+  ]
+ },
+ {
+  "version": "0.9.24",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: end workout from phone via HKWorkoutSession mirroring (iOS 17+)"
+  ]
+ },
+ {
+  "version": "0.9.23",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: end-on-phone now tears down the watch session (reply-handler poll)"
+  ]
+ },
+ {
+  "version": "0.9.22",
+  "date": "2026-06-21",
+  "changes": [
+   "Fix watch zombie sessions + skip-induced desync"
+  ]
+ },
+ {
+  "version": "0.9.21",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: lock workout as ended so snapshots can't restart the HK session"
+  ]
+ },
+ {
+  "version": "0.9.20",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: drop stale complete screen on leave; remove debug readout"
+  ]
+ },
+ {
+  "version": "0.9.19",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: end HK session via Apple's documented stopActivity sequence + state readout"
+  ]
+ },
+ {
+  "version": "0.9.18",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: reliable watch->phone intent delivery (fix dropped presses + desync) — iOS"
+  ]
+ },
+ {
+  "version": "0.9.17",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: actually end the HK session (fix the deadlock) — iOS"
+  ]
+ },
+ {
+  "version": "0.9.16",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: dedicated phone->watch end command to stop HK session (iOS)"
+  ]
+ },
+ {
+  "version": "0.9.15",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: optimistic UI on End Workout — button updates instantly (iOS)"
+  ]
+ },
+ {
+  "version": "0.9.14",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: fix collapsed End-workout button on completion screen (iOS)"
+  ]
+ },
+ {
+  "version": "0.9.13",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: show watch-app build version on the waiting screen",
+   "Watch: converge on pushed state via receivedApplicationContext (iOS)"
+  ]
+ },
+ {
+  "version": "0.9.12",
+  "date": "2026-06-21",
+  "changes": [
+   "Watch: fix HealthKit grants + reliable session teardown (iOS)"
+  ]
+ },
+ {
+  "version": "0.9.11",
+  "date": "2026-06-20",
+  "changes": [
+   "Watch: end HK session immediately on explicit End Workout (iOS)"
+  ]
+ },
+ {
+  "version": "0.9.10",
+  "date": "2026-06-20",
+  "changes": [
+   "Fix HealthKit permission storm: one comprehensive request, once"
+  ]
+ },
+ {
+  "version": "0.9.9",
+  "date": "2026-06-20",
+  "changes": [
+   "Make exercise animations cheaper to render",
+   "iOS: iPhone-only build, up-front HealthKit auth, heart-rate help popup"
+  ]
+ },
+ {
+  "version": "0.9.8",
+  "date": "2026-06-20",
+  "changes": [
+   "Add animated exercise illustrations for the whole catalogue"
+  ]
+ },
+ {
+  "version": "0.9.7",
+  "date": "2026-06-20",
+  "changes": [
+   "Fix iOS build: startWatchApp uses 'with:' label, not 'toHandle:'"
+  ]
+ },
+ {
+  "version": "0.9.6",
+  "date": "2026-06-20",
+  "changes": [
+   "CI: derive app version from release tag + run number",
+   "Watch: simplify HealthKit auth to workout-start only; reliable phone-initiated launch"
+  ]
+ },
+ {
+  "version": "0.9.5",
+  "date": "2026-06-19",
+  "changes": [
+   "The first release."
+  ]
+ }
+]

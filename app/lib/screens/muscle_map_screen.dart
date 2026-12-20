@@ -14,6 +14,7 @@ import '../providers/workout_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/body/body_figure.dart';
+import '../widgets/body/body_figure_picker.dart';
 import '../widgets/common/flat.dart';
 import 'home/volume_card.dart';
 import 'program/muscles_screen.dart' show editMuscles;
@@ -57,26 +58,36 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(top: 1, bottom: 24),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
           if (home != null) ...[
             FlatSection(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  Center(
-                    child: SizedBox(
-                      height: figureHeight,
-                      child: BodyFigure(
-                        volume: home.volume,
-                        recovery: home.recovery,
-                        figure: figure,
-                        focus: _focus,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: SizedBox(
+                          height: figureHeight,
+                          child: BodyFigure(
+                            volume: home.volume,
+                            recovery: home.recovery,
+                            figure: figure,
+                            focus: _focus,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 14),
+                      const BodyLegend(),
+                    ],
                   ),
-                  const SizedBox(height: 14),
-                  const BodyLegend(),
+                  const Positioned(
+                    top: -8,
+                    right: -6,
+                    child: BodyFigurePicker(),
+                  ),
                 ],
               ),
             ),

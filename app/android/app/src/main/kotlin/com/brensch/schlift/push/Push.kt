@@ -1,7 +1,5 @@
 package com.brensch.schlift.push
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
@@ -16,8 +14,9 @@ import com.google.firebase.messaging.FirebaseMessaging
 // / `ios/Runner/PushPlugin.swift`. Firebase is set up here, in code, from the
 // / ids the build was given (fcm.properties): a package with none has no token.
 object Push {
-    // / The channel the server's notifications of friends show in
-    // / (`src/push`: `channel: "friends"`).
+    // / The channel of a notification that names none. Dart makes them all
+    // / (`lib/services/notification_kinds.dart`); the server names the one
+    // / each of its own shows in (`src/push`).
     const val FRIENDS_CHANNEL = "friends"
 
     // / The key the server's payload is under (`src/push`): in a message's
@@ -46,20 +45,6 @@ object Push {
     ) {
         if (group.isEmpty()) return
         NotificationManagerCompat.from(context).cancel(group, 0)
-    }
-
-    // / The channel, named as the person's settings show it.
-    fun ensureChannel(
-        context: Context,
-        name: String,
-        description: String,
-    ) {
-        val channel = NotificationChannel(FRIENDS_CHANNEL, name, NotificationManager.IMPORTANCE_HIGH)
-        channel.description = description
-        // A friend starting is worth feeling, on a phone set to vibrate and on
-        // a watch the notification is passed to.
-        channel.enableVibration(true)
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
     private fun app(context: Context): FirebaseApp? {

@@ -1096,9 +1096,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Create or update [template], one of the program's workouts.
-  Future<void> saveTemplate(WorkoutTemplate template) async {
-    await _service.saveTemplate(template);
+  /// The template as saved (a new one has its id).
+  Future<WorkoutTemplate> saveTemplate(WorkoutTemplate template) async {
+    final saved = await _service.saveTemplate(template);
     await refreshHome();
+    return saved;
   }
 
   /// [exercises] planned as one workout, exactly as Home plans

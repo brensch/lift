@@ -76,7 +76,6 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     required this.background,
     required this.panel,
     required this.surfaceHigh,
-    required this.headingBand,
     required this.text,
     required this.muted,
     required this.primary,
@@ -139,9 +138,6 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   /// Filled controls and wells on the ground (surfaceContainerHighest).
   final Color surfaceHigh;
 
-  /// The band behind a section heading over full-width rows: darker than
-  /// the ground the rows sit on, so a heading reads as one at a glance.
-  final Color headingBand;
   final Color text;
 
   /// Secondary text (the colour scheme's tertiary).
@@ -357,4 +353,50 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
 extension ThemeSpecContext on BuildContext {
   /// The active [ThemeSpec]: every colour, font and radius to draw with.
   ThemeSpec get tokens => Theme.of(this).extension<ThemeSpec>()!;
+}
+
+/// The lines of a row in a list: one under it, and one over it a pixel up,
+/// where the row above draws its own. So a list's first row has its top
+/// line whatever is above it (a page's title draws one too), and no two
+/// lines that meet are doubled. Every full-width row and block uses this,
+/// never a [Border] or Divider of its own; one with a line on one side only
+/// turns off the [over] or the [under].
+class RowLines extends Border {
+  final Color color;
+  final bool over;
+
+  RowLines(this.color, {this.over = true, bool under = true})
+    : super(bottom: under ? BorderSide(color: color) : BorderSide.none);
+
+  @override
+  bool operator ==(Object other) =>
+      super == other &&
+      other is RowLines &&
+      other.color == color &&
+      other.over == over;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, color, over);
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    TextDirection? textDirection,
+    BoxShape shape = BoxShape.rectangle,
+    BorderRadius? borderRadius,
+  }) {
+    super.paint(
+      canvas,
+      rect,
+      textDirection: textDirection,
+      shape: shape,
+      borderRadius: borderRadius,
+    );
+    if (!over) return;
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, rect.top - 1, rect.width, 1),
+      Paint()..color = color,
+    );
+  }
 }

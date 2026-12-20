@@ -267,7 +267,7 @@ class _DebugLogsScreenState extends State<DebugLogsScreen> {
                     child: ListView.builder(
                       controller: _scroll,
                       // A pixel on top: room for the first band's top line.
-                      padding: const EdgeInsets.only(top: 1, bottom: 24),
+                      padding: const EdgeInsets.only(bottom: 24),
                       itemCount: rows.length + (_more ? 1 : 0),
                       itemBuilder: (context, i) {
                         if (i == rows.length) {
@@ -327,9 +327,7 @@ class _SearchBar extends StatelessWidget {
     final t = context.tokens;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Row(
         children: [
           Icon(AppIcons.search, size: t.size.bodyLg, color: t.muted),
@@ -417,9 +415,7 @@ class _LogRow extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

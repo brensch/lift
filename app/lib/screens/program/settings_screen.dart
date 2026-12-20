@@ -685,7 +685,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     final tempo = ex['tempo'] as String? ?? '';
     final perSide = ex['per_side'] as bool? ?? false;
     return [
-      FlatHeading(r.otherHeading),
       ProgramLine(
         label: r.lineTempo,
         value: tempo.isEmpty ? r.none : tempo,

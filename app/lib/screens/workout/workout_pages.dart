@@ -200,7 +200,7 @@ class WorkoutLogPage extends StatelessWidget {
           onDeleteNote: workout == null || wp.isWorkoutEnded
               ? null
               : (note) => wp.writeNote('', noteId: note.id, setId: note.setId),
-          stickyHeader: true,
+          scrolls: true,
         ),
       ),
     );
@@ -278,7 +278,7 @@ class PastWorkoutLogPage extends StatelessWidget {
               workout.id: normalizedProfileEmoji(auth.profileEmoji),
           },
           notes: workout?.notes ?? const [],
-          stickyHeader: true,
+          scrolls: true,
         ),
       ),
     );
