@@ -11,7 +11,6 @@ library;
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -143,14 +142,12 @@ class _ShareScreenState extends State<ShareScreen> {
   }
 
   /// The picked card's sticker as a see-through PNG no bigger than itself,
-  /// at the size it has on a 1080 × 1920 story.
+  /// and sharp enough to be blown up in a story ([RenderStickerBoundary.picture]).
   Future<File> _render() async {
     final boundary =
         _pictures[_picked]!.currentContext!.findRenderObject()!
-            as RenderRepaintBoundary;
-    final image = await trimImage(
-      await boundary.toImage(pixelRatio: 1080 / _story.width),
-    );
+            as RenderStickerBoundary;
+    final image = await boundary.picture();
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     // Under the cache's share/, where the phone's clipboard may read it.
@@ -363,7 +360,7 @@ class _ShareScreenState extends State<ShareScreen> {
                 // The squares an image editor shows for nothing.
                 CustomPaint(painter: _Checks(t.clearDark, t.clearLight)),
                 FittedBox(
-                  child: RepaintBoundary(
+                  child: StickerBoundary(
                     key: _pictures.putIfAbsent(kind, GlobalKey.new),
                     child: SizedBox.fromSize(
                       size: _story,

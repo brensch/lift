@@ -23,3 +23,4 @@
 - No more grey bars: editing an exercise, a set layout, your phases and an import are plain lines, and tapping one opens what to change.
 - The time strip for sharing shows your heart rate above it, when there is one, and names supersets.
 - You can import another Schlift account's export: its workouts, lifts, body weight and measurements are added to yours.
+- Share stickers are saved much sharper, so they hold up when you make them bigger in a story.

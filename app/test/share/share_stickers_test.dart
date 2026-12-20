@@ -617,9 +617,10 @@ void main() {
         final codec = await ui.instantiateImageCodec(bytes);
         return (await codec.getNextFrame()).image;
       });
-      // As big as the sticker and no bigger: drawn on up to every side.
-      expect(image!.width, lessThanOrEqualTo(1080));
-      expect(image.height, lessThan(1920));
+      // Large, for a story to blow up, but no larger than a phone can draw;
+      // and no more than the sticker: drawn on up to every side.
+      expect(image!.width, greaterThan(1080));
+      expect(math.max(image.width, image.height), lessThanOrEqualTo(4096));
       final pixels = await tester.runAsync(image.toByteData);
       expect(
         drawnBounds(pixels!.buffer.asUint8List(), image.width, image.height),
