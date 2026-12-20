@@ -1256,7 +1256,7 @@ notifications:
   timer: Timers
   timer_sub: When a timer you added runs out
   due: Workout reminders
-  due_sub: When your next workout is due
+  due_sub: When your next workout is due, never before 7am or after 9pm
   friends: Friends training
   friends_sub: When a friend you follow starts a workout
   requests: Requests to train
@@ -2396,6 +2396,3 @@ next:
   # The reminder. {workout} is its name.
   reminder_title: "{workout} is due"
   reminder_body: Time to schlift.
-  # Settings.
-  remind: Remind me when a workout is due
-  remind_sub: Never before 7am or after 9pm

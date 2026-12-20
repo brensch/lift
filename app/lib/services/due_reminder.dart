@@ -16,7 +16,7 @@ import '../logic/clock.dart';
 class DueReminder {
   static const _key = 'due_reminders';
 
-  /// Whether they're on, as last read or set: Settings shows it from its
+  /// Whether they're on, as last read or set: the Notifications page shows it from its
   /// first frame (Home's first load reads it).
   static bool on = true;
 

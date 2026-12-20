@@ -11,7 +11,6 @@ import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 
 import '../services/account_sync.dart';
-import '../services/due_reminder.dart';
 import '../services/permissions_service.dart';
 import '../theme/app_theme.dart';
 import 'tap_feel_screen.dart';
@@ -72,7 +71,6 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          const _ReminderRow(),
           FlatRow(
             icon: AppIcons.notifyOn,
             label: copy.notifications.title,
@@ -320,32 +318,4 @@ class _PermissionRows extends StatelessWidget {
       },
     );
   }
-}
-
-/// The reminder when the next workout is due, on or off.
-class _ReminderRow extends StatefulWidget {
-  const _ReminderRow();
-
-  @override
-  State<_ReminderRow> createState() => _ReminderRowState();
-}
-
-class _ReminderRowState extends State<_ReminderRow> {
-  bool _on = DueReminder.on;
-
-  @override
-  Widget build(BuildContext context) => FlatRow(
-    icon: AppIcons.clock,
-    label: copy.next.remind,
-    subtitle: copy.next.remindSub,
-    trailing: Switch(
-      value: _on,
-      onChanged: (on) {
-        setState(() => _on = on);
-        unawaited(
-          DueReminder.setEnabled(on, context.read<WorkoutProvider>().home),
-        );
-      },
-    ),
-  );
 }

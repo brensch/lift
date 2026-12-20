@@ -6,8 +6,11 @@ library;
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../providers/workout_provider.dart';
+import '../services/due_reminder.dart';
 import '../services/notification_kinds.dart';
 import '../services/permissions_service.dart';
 import '../theme/app_icons.dart';
@@ -55,6 +58,21 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     if (mounted) setState(() => _on = on);
   }
 
+  /// The due reminder, on or off. One the phone stops as well is let
+  /// through there.
+  Future<void> _setDue(bool want, {required bool allOff}) async {
+    final home = context.read<WorkoutProvider>().home;
+    await DueReminder.setEnabled(want, home);
+    if (!mounted) return;
+    setState(() {});
+    if (!want) return;
+    if (allOff) {
+      await PermissionsService.instance.fix(AppPermission.notifications);
+    } else if (_on[NotificationKind.due] == false) {
+      await NotificationKinds.openSettings(NotificationKind.due);
+    }
+  }
+
   static IconData _icon(NotificationKind k) => switch (k) {
     NotificationKind.status => AppIcons.workout,
     NotificationKind.rest => AppIcons.timer,
@@ -82,6 +100,13 @@ class _NotificationsScreenState extends State<NotificationsScreen>
               PermissionState.off;
           Widget? state(NotificationKind k) {
             final on = _on[k];
+            // The one kind with a switch of the app's own, on an iPhone too.
+            if (k == NotificationKind.due) {
+              return Switch(
+                value: DueReminder.on && on != false && !allOff,
+                onChanged: (want) => _setDue(want, allOff: allOff),
+              );
+            }
             if (on == null) return null;
             final showing = on && !allOff;
             return Text(
