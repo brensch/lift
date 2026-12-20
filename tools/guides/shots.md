@@ -1,32 +1,50 @@
 # Making a lift's guide
 
 Every guide shows the same two people, the man and the woman in `sheets/`,
-in the same thin black line on white, with only the muscles the lift counts
-toward coloured. They are made in Google Flow: pictures are free (there is
-a limit on how many at a time), and a clip costs 9 credits.
+as a muscle map: thin black outlines round flat, closed muscle shapes, white
+inside, and only the muscles the lift counts toward filled red-orange. They
+are made in Google Flow: pictures are free (there is a limit on how many at a
+time), and a clip costs 9 credits.
 
-1. **Draw the hardest position**, in image mode, 9:16 (16:9 for a lift done
-   lying down), from the character sheet and the equipment sheet. Say which
-   way he faces, where every joint is, which muscles are red-orange and that
-   everything else is plain white.
-2. **Look at it at full size.** It must be right before it is paid for: no
-   line across the waist or hip (it comes out as shorts), both bare feet in
-   view (a hidden foot grows a shoe once it moves), no muscle coloured that
-   the lift doesn't count, the weight on the floor when it should be.
-3. **Draw the other end** from that picture: "the top position of this same
-   lift, his bare feet at exactly the same place". The feet should land on
-   the same pixels. Only a lift where the body stays still and the arms
-   move, such as a curl, can do without.
-4. **Draw her** from each of his pictures and her sheet: same pose, camera,
-   weight and feet.
-5. **Animate it**: Video, Frames, 720p, 3 seconds, one output. Start is one
-   end, End is the other. With only one picture use it for both, and ask
-   for one whole rep and back.
-6. **Look at every frame** (`clip.py LIFT --check`). If it is wrong, change
+A clip only keeps its lines steady when both of its ends have the same ones.
+Drawn one at a time they never do, so **both ends are drawn together, on one
+square sheet**:
+
+1. **Settle the two positions** from the lift's steps in
+   `core/programs/form.json`: which way he faces, where every joint and the
+   weight are at each end. Paste the two side by side on a square picture,
+   feet on the same line. Old stills or a rough sketch will do: only the pose
+   is taken from them.
+2. **Draw his sheet**, in image mode, 1:1: "Anatomy diagram for an exercise
+   guide. Redraw both figures as a flat muscle map", with the muscles that are
+   red-orange named, everything else white, the same muscle shapes in both
+   figures, no fibres, no loose lines, no shading. One of the muscle map
+   stills here goes in as the second picture, for the style.
+3. **Compare the two figures shape for shape**, at full size, before anything
+   is paid for. A shape in one and not in the other will flicker. Fix small
+   things in an image editor: wipe a loose line, whiten a muscle the lift
+   doesn't count, close an outline.
+4. **Draw her sheet from his**: "Redraw the first picture with the female body
+   of the second picture: narrower shoulders and waist, clearly slimmer arms,
+   thighs and calves. Both figures keep exactly the poses, places, feet,
+   equipment and muscle shapes of the first picture, line for line." Drawn
+   from her own old pictures she gets other lines than his.
+5. **Cut each sheet into two 768 by 1376 pictures** and lay them over each
+   other. What doesn't move in the lift (the feet, a bench, a machine) must
+   land on the same pixels, and a plate must be the same size in both: paste
+   one over the other.
+6. **Animate it**: Video, Frames, 9:16, 720p, 3 seconds, one output. Start is
+   one end, End is the other. Say the one movement, what stays still, and
+   "every muscle shape stays a solid, steady outline that moves with the body;
+   none appear, vanish, flicker or change colour". Check the shape and the
+   price every time: switching from pictures to video can leave it at 16:9.
+7. **Look at every frame** (`clip.py LIFT --check`). If it is wrong, change
    the picture or the words and make it again. Don't patch frames.
-7. Save the clip as `clips/<lift>.mp4` or `clips/<lift>_f.mp4` and its
+8. Save the clip as `clips/<lift>.mp4` or `clips/<lift>_f.mp4` and its
    pictures in `stills/`, run `python tools/guides/clip.py <lift>`, and name
    the lift in `app/pubspec.yaml` and `app/lib/widgets/lift_guide.dart`.
+
+His and hers change together: never leave one lift in two styles.
 
 The first 75 guides were made in Gemini (`farm.py`, `key_gif.py`) and are
 being replaced. Gemini's own pictures for them are in `originals/`, all but
