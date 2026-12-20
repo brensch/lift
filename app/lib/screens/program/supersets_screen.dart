@@ -14,6 +14,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
+import '../../widgets/template_row.dart' show SelectBox;
 import 'rule_fields.dart';
 
 Future<void> showSupersets(BuildContext context, String workoutId) async {
@@ -80,6 +81,8 @@ class _SupersetsScreenState extends State<SupersetsScreen>
         .where((w) => w['id'] == widget.workoutId)
         .firstOrNull;
     _workout?['groups'] ??= <dynamic>[];
+    // None yet: straight to picking the first.
+    _adding = _workout != null && _groups.isEmpty;
   }
 
   List<Json> get _groups => (_workout!['groups'] as List).cast<Json>();
@@ -101,6 +104,29 @@ class _SupersetsScreenState extends State<SupersetsScreen>
     }
   }
 
+  /// What a superset is, from the title's info button.
+  Future<void> _explain() => showModalBottomSheet<void>(
+    context: context,
+    routeSettings: const RouteSettings(name: 'sheet/supersets-info'),
+    builder: (_) => SafeArea(
+      child: SheetScroll(
+        top: SheetTop(title: copy.rules.groupsHeading),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            FlatSection.margin,
+            0,
+            FlatSection.margin,
+            24,
+          ),
+          child: Text(
+            copy.rules.groupsHint,
+            style: TextStyle(fontSize: context.tokens.size.body),
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => guardUnsaved(_page(context));
 
@@ -110,7 +136,17 @@ class _SupersetsScreenState extends State<SupersetsScreen>
     final w = _workout;
     return Scaffold(
       appBar: AppBar(
-        title: PageTitle(r.groupsHeading),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: PageTitle(r.groupsHeading)),
+            IconButton(
+              tooltip: r.groupsInfo,
+              onPressed: _explain,
+              icon: Icon(AppIcons.info, size: t.size.title, color: t.muted),
+            ),
+          ],
+        ),
         actions: const [AiButton()],
       ),
       body: w == null
@@ -123,23 +159,22 @@ class _SupersetsScreenState extends State<SupersetsScreen>
                     padding: EdgeInsets.zero,
                     children: [
                       const LetAiDoIt(),
-                      FlatSection(
-                        child: Text(
-                          r.groupsHint,
-                          style: TextStyle(
-                            fontSize: t.size.small,
-                            color: t.muted,
-                          ),
-                        ),
-                      ),
                       for (var i = 0; i < _groups.length; i++) ...[
-                        FlatHeading(
-                          r.groupRow.replaceAll(
-                            '{lifts}',
-                            (_groups[i]['exercises'] as List)
-                                .cast<String>()
-                                .map(exerciseShortName)
-                                .join(' + '),
+                        FlatRow(
+                          label: (_groups[i]['exercises'] as List)
+                              .cast<String>()
+                              .map(exerciseShortName)
+                              .join(' + '),
+                          trailing: IconButton(
+                            tooltip: r.groupRemove,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () =>
+                                setState(() => _groups.removeAt(i)),
+                            icon: Icon(
+                              AppIcons.delete,
+                              size: 20,
+                              color: t.error,
+                            ),
                           ),
                         ),
                         NumberRow(
@@ -151,13 +186,8 @@ class _SupersetsScreenState extends State<SupersetsScreen>
                           onChanged: (v) =>
                               setState(() => _groups[i]['rest_seconds'] = v),
                         ),
-                        FlatRow(
-                          icon: AppIcons.delete,
-                          label: r.groupRemove,
-                          onTap: () => setState(() => _groups.removeAt(i)),
-                        ),
                       ],
-                      if (!_adding)
+                      if (!_adding && _lifts.length - _grouped.length >= 2)
                         FlatRow(
                           icon: AppIcons.addCircle,
                           label: r.groupAdd,
@@ -166,22 +196,19 @@ class _SupersetsScreenState extends State<SupersetsScreen>
                             _picked.clear();
                           }),
                         )
-                      else ...[
-                        FlatHeading(r.groupPick),
+                      else if (_adding) ...[
                         for (final ex in _lifts)
                           if (!_grouped.contains(ex))
                             FlatRow(
                               label: exerciseName(ex),
+                              chevron: false,
                               onTap: () => setState(
                                 () => _picked.contains(ex)
                                     ? _picked.remove(ex)
                                     : _picked.add(ex),
                               ),
-                              trailing: Icon(
-                                AppIcons.check,
-                                color: _picked.contains(ex)
-                                    ? t.primary
-                                    : Colors.transparent,
+                              trailing: SelectBox(
+                                selected: _picked.contains(ex),
                               ),
                             ),
                         FlatSection(

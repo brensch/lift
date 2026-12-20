@@ -2116,10 +2116,10 @@ rules:
   every: EMOM, starts every (s, 0 = off)
   # Supersets, in the workout editor.
   groups_heading: Supersets
-  groups_hint: Lifts in a superset alternate sets.
+  # The info button by the title, and what it says.
+  groups_info: What's a superset
+  groups_hint: Lifts in a superset alternate sets. Pick two or more, and you rest after a set of each.
   group_add: Add a superset
-  group_pick: Pick the lifts to alternate
-  group_row: "{lifts}"
   group_rest: Rest after each round (s)
   group_remove: Remove
   # Programme rules.
