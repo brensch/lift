@@ -341,7 +341,7 @@ Future<void> drawPiece(
   }
 
   // `below`: only what is under it (a page's title bar); `above`: only
-  // what is over it.
+  // what is over it, less `trim` points (the line between the two).
   final below = spec['below'] as Object?;
   final above = spec['above'] as Object?;
   const ratio = 4.0;
@@ -351,7 +351,8 @@ Future<void> drawPiece(
       : (edges(below).bottom * ratio).roundToDouble();
   final bottom = above == null
       ? whole.height.toDouble()
-      : (edges(above).top * ratio).roundToDouble();
+      : ((edges(above).top - (spec['trim'] as num? ?? 0)) * ratio)
+            .roundToDouble();
   final recorder = ui.PictureRecorder();
   Canvas(recorder).drawImageRect(
     whole,
