@@ -2259,8 +2259,10 @@ muscles:
   add: Add a muscle
   new_title: New muscle
   name: Name
-  short_name: Short name (on Home's bars)
-  region: Where its lifts sit in the picker
+  # On Home's bars.
+  short_name: Short name
+  # Where its lifts are when adding exercises.
+  region: Body part
   regions:
     chest: Chest
     back: Back
@@ -2269,14 +2271,21 @@ muscles:
     legs: Legs
     glutes: Ass
     core: Core
-  tracked: Count it on Home and when picking workouts
-  own_target: Its own weekly target
+  # Whether it counts: "On  For Home and your next workout".
+  tracked: Counts
+  tracked_detail: For Home and your next workout
+  weekly_sets: Weekly sets
+  # Beside a number that is the programme's, and the row that goes back to it.
+  programme_default: Programme default
+  use_programme: "Use the programme's: {value}"
   target_low: Fewest sets a week
   target_high: Most sets a week
-  own_recovery: Its own recovery time
+  recovery: Recovery
   recovery_hours: Hours to recover
-  lifts_heading: Lifts that train it
-  lifts_none: No lift trains it yet. Give a lift some of it from the lift's page.
+  # The row, and the title of the sheet it opens.
+  lifts: Exercises
+  lifts_heading: Exercises that train it
+  lifts_none: No exercise trains it yet. Edit an exercise to have it count here.
   # {sets} is what a set counts, like "0.5".
   lift_share: "{sets} of a set"
   remove: Remove this muscle
