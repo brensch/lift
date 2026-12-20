@@ -11,7 +11,6 @@ import '../../gen/copy.dart';
 import '../../logic/exercises.dart' show shareText;
 import '../../logic/program_doc.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
@@ -107,7 +106,6 @@ class _MusclesScreenState extends State<MusclesScreen> {
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 const LetAiDoIt(),
-                const _BodyFigureRow(),
                 for (final m in doc.muscles)
                   FlatRow(
                     label: m['name'] as String,
@@ -135,31 +133,6 @@ class _MusclesScreenState extends State<MusclesScreen> {
         .replaceAll('{low}', '${band.$1}')
         .replaceAll('{high}', '${band.$2}')
         .replaceAll('{hours}', hours);
-  }
-}
-
-/// Which body the muscle map draws, M or F, kept with the account.
-class _BodyFigureRow extends StatelessWidget {
-  const _BodyFigureRow();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = copy.muscles;
-    final settings = context.watch<SettingsProvider>();
-    return FlatRow(
-      label: c.figure,
-      chevron: false,
-      trailing: SegmentedButton<String>(
-        showSelectedIcon: false,
-        segments: [
-          ButtonSegment(value: 'm', label: Text(c.figureM)),
-          ButtonSegment(value: 'f', label: Text(c.figureF)),
-        ],
-        selected: {settings.bodyFigure},
-        onSelectionChanged: (picked) =>
-            settings.chooseBodyFigure(picked.single),
-      ),
-    );
   }
 }
 

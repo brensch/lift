@@ -17,3 +17,4 @@
 - On the lifting, resting and yapping sticker, the words are white like the rest of it.
 - Programme rules is one plain list: tap a rule to change it.
 - On the Programme page, Configuration is now called Exercise rules, and Programme rules and Muscles sit beside it.
+- The M or F body is picked on the last 7 day load page, in the corner beside it.

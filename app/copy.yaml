@@ -2244,8 +2244,7 @@ workouts:
 # one's weekly target and recovery, and muscles of your own.
 muscles:
   row: Muscles
-  # Which body the muscle map draws.
-  figure: Body
+  # Which body the muscle map draws: the buttons in its corner.
   figure_m: M
   figure_f: F
   row_sub: Which muscles count, their weekly targets and recovery

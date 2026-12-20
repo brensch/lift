@@ -61,22 +61,27 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
         children: [
           if (home != null) ...[
             FlatSection(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Stack(
                 children: [
-                  Center(
-                    child: SizedBox(
-                      height: figureHeight,
-                      child: BodyFigure(
-                        volume: home.volume,
-                        recovery: home.recovery,
-                        figure: figure,
-                        focus: _focus,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: SizedBox(
+                          height: figureHeight,
+                          child: BodyFigure(
+                            volume: home.volume,
+                            recovery: home.recovery,
+                            figure: figure,
+                            focus: _focus,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 14),
+                      const BodyLegend(),
+                    ],
                   ),
-                  const SizedBox(height: 14),
-                  const BodyLegend(),
+                  const Positioned(top: 0, right: 0, child: _FigurePicker()),
                 ],
               ),
             ),
@@ -93,6 +98,31 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Which body is drawn, M or F, kept with the account.
+class _FigurePicker extends StatelessWidget {
+  const _FigurePicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = copy.muscles;
+    final settings = context.watch<SettingsProvider>();
+    return SegmentedButton<String>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
+        minimumSize: WidgetStatePropertyAll(Size(36, 36)),
+      ),
+      segments: [
+        ButtonSegment(value: 'm', label: Text(c.figureM)),
+        ButtonSegment(value: 'f', label: Text(c.figureF)),
+      ],
+      selected: {settings.bodyFigure},
+      onSelectionChanged: (picked) => settings.chooseBodyFigure(picked.single),
     );
   }
 }
