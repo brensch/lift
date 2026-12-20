@@ -89,9 +89,7 @@ class FlatTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
@@ -153,9 +151,7 @@ class FlatScrollTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -233,9 +229,7 @@ class FlatRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            border: large
-                ? null
-                : Border(bottom: BorderSide(color: t.hairline)),
+            border: large ? null : RowLines(t.hairline),
           ),
           child: Row(
             children: [
@@ -296,28 +290,14 @@ class FlatHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 9),
-          decoration: BoxDecoration(
-            color: t.headingBand,
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
-          child: SectionLabel(text),
-        ),
-        // The top line a pixel up, over the hairline that ends the row
-        // above, so the two read as one line rather than a doubled one.
-        Positioned(
-          top: -1,
-          left: 0,
-          right: 0,
-          height: 1,
-          child: ColoredBox(color: t.hairline),
-        ),
-      ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 9),
+      decoration: BoxDecoration(
+        color: t.headingBand,
+        border: RowLines(t.hairline),
+      ),
+      child: SectionLabel(text),
     );
   }
 }

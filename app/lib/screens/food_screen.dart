@@ -169,9 +169,7 @@ class _FoodRow extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             children: [
               Text(

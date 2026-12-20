@@ -249,9 +249,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: context.tokens.hairline),
-              ),
+              border: RowLines(context.tokens.hairline),
             ),
             child: Text(
               copy.multiplayer.friendsEmpty,

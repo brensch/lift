@@ -194,9 +194,7 @@ class ChoiceRow extends StatelessWidget {
             horizontal: FlatSection.margin,
             vertical: 14,
           ),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             children: [
               Text(

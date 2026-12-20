@@ -45,9 +45,7 @@ class NumberRow extends StatelessWidget {
     final text = show?.call(value) ?? _plain(value);
     return Container(
       padding: const EdgeInsets.fromLTRB(FlatSection.margin, 4, 4, 4),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Row(
         children: [
           Expanded(
@@ -118,9 +116,7 @@ class PickRow extends StatelessWidget {
             horizontal: FlatSection.margin,
             vertical: 12,
           ),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             children: [
               Expanded(
@@ -183,9 +179,7 @@ class SwitchRow extends StatelessWidget {
     final t = context.tokens;
     return Container(
       padding: const EdgeInsets.fromLTRB(FlatSection.margin, 2, 8, 2),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Row(
         children: [
           Expanded(

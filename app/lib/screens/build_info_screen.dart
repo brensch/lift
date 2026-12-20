@@ -99,7 +99,7 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               // A pixel on top: room for the first heading band's top line.
-              padding: const EdgeInsets.only(top: 1, bottom: 24),
+              padding: const EdgeInsets.only(bottom: 24),
               children: [
                 _Section(
                   title: copy.buildInfo.app,
@@ -190,9 +190,7 @@ class _Section extends StatelessWidget {
         for (final e in entries.entries)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: t.hairline)),
-            ),
+            decoration: BoxDecoration(border: RowLines(t.hairline)),
             child: Row(
               children: [
                 Text(

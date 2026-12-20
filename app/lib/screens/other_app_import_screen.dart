@@ -441,9 +441,7 @@ class _Note extends StatelessWidget {
     final t = context.tokens;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Text(
         text,
         style: TextStyle(

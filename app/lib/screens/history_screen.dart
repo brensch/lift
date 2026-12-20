@@ -247,9 +247,7 @@ class _HistoryCard extends StatelessWidget {
           if (discarded == true) onDiscarded();
         },
         child: Container(
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: context.tokens.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(context.tokens.hairline)),
           // The date and the name on one line, every figure of it in full
           // on the line under them.
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),

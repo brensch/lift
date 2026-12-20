@@ -7,5 +7,6 @@
 - Bug/feature is the last thing on the menu.
 - The pages to send a bug, a feature or a quote open still: the keyboard waits until you tap a box.
 - A workout's log starts with its sets, without the grey bar that counted them.
+- Every list has a line over its first row, and every page a line under its title.
 - Your workouts is one simple list: your favourites, then the rest greyed out. Drag one to move it. The app picks your next workout from your favourites, which used to be called the rotation.
 - Adding a workout is one button: start a new one, pick from the library, or use a ready-made plan.

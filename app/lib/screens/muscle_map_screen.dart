@@ -57,7 +57,7 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(top: 1, bottom: 24),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
           if (home != null) ...[
             FlatSection(

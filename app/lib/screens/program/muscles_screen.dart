@@ -454,9 +454,7 @@ class TextFieldRow extends StatelessWidget {
         FlatSection.margin,
         8,
       ),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: TextField(
         controller: controller,
         maxLength: maxLength,

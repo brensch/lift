@@ -228,9 +228,7 @@ class _BodyMeasureScreenState extends State<BodyMeasureScreen> {
                   horizontal: 16,
                   vertical: 10,
                 ),
-                decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: t.hairline)),
-                ),
+                decoration: BoxDecoration(border: RowLines(t.hairline)),
                 child: Row(
                   children: [
                     Expanded(

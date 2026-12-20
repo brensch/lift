@@ -157,9 +157,7 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
       for (var i = 0; i < 7; i++)
         Container(
           padding: const EdgeInsets.fromLTRB(FlatSection.margin, 4, 8, 4),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: context.tokens.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(context.tokens.hairline)),
           child: Row(
             children: [
               Expanded(child: Text(r.days[i])),

@@ -326,9 +326,7 @@ class _LogRow extends StatelessWidget {
     // can be done to it is a swipe away.
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Row(
         children: [
           // When it finished; the gap before it has rows of its own.
@@ -521,9 +519,7 @@ class _NoteRow extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -605,9 +601,7 @@ class _GapRow extends StatelessWidget {
     final yapping = part(yap, copy.workout.yapping, t.yapping, rest <= 0);
     return Container(
       height: 24,
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: rest <= 0 || yap <= 0
           ? (rest > 0 ? resting : yapping)
           : LayoutBuilder(

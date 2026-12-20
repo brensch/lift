@@ -358,3 +358,32 @@ extension ThemeSpecContext on BuildContext {
   /// The active [ThemeSpec]: every colour, font and radius to draw with.
   ThemeSpec get tokens => Theme.of(this).extension<ThemeSpec>()!;
 }
+
+/// The lines of a row in a list: one under it, and one over it a pixel up,
+/// where the row above draws its own. So a list's first row has its top
+/// line whatever is above it, and no two rows have a doubled one. Every
+/// full-width row uses this, never a bottom border alone.
+class RowLines extends Border {
+  RowLines(Color color) : super(bottom: BorderSide(color: color));
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    TextDirection? textDirection,
+    BoxShape shape = BoxShape.rectangle,
+    BorderRadius? borderRadius,
+  }) {
+    super.paint(
+      canvas,
+      rect,
+      textDirection: textDirection,
+      shape: shape,
+      borderRadius: borderRadius,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, rect.top - 1, rect.width, 1),
+      Paint()..color = bottom.color,
+    );
+  }
+}

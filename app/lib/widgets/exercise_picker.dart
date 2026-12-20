@@ -323,9 +323,7 @@ class _ExerciseRow extends StatelessWidget {
             horizontal: FlatSection.margin,
             vertical: 8,
           ),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
           // Every row as tall as one with a guide.
           constraints: const BoxConstraints(minHeight: 56 + 16),
           child: Row(

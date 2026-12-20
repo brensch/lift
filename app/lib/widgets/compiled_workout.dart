@@ -375,9 +375,7 @@ class _LiftPlan extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       padding: const EdgeInsets.fromLTRB(
         FlatSection.margin,
         12,

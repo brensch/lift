@@ -208,32 +208,30 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
     final busy = _busy.contains(template.id);
     final favourite = index < shown.favourites.length;
     final cs = Theme.of(context).colorScheme;
-    return Opacity(
+    return TemplateRow(
       key: ValueKey(template.id),
-      opacity: favourite ? 1 : 0.5,
-      child: TemplateRow(
-        name: template.name,
-        exercises: template.exercises,
-        showLifts: true,
-        expandable: false,
-        inset: FlatSection.margin,
-        onTap: busy ? null : () => _edit(template),
-        leading: ReorderableDragStartListener(
-          index: index,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: Icon(AppIcons.drag, color: context.tokens.muted),
-          ),
+      faded: !favourite,
+      name: template.name,
+      exercises: template.exercises,
+      showLifts: true,
+      expandable: false,
+      inset: FlatSection.margin,
+      onTap: busy ? null : () => _edit(template),
+      leading: ReorderableDragStartListener(
+        index: index,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 10),
+          child: Icon(AppIcons.drag, color: context.tokens.muted),
         ),
-        actions: [
-          IconButton(
-            tooltip: l.delete,
-            visualDensity: VisualDensity.compact,
-            onPressed: busy ? null : () => _remove(template),
-            icon: Icon(AppIcons.delete, size: 20, color: cs.error),
-          ),
-        ],
       ),
+      actions: [
+        IconButton(
+          tooltip: l.delete,
+          visualDensity: VisualDensity.compact,
+          onPressed: busy ? null : () => _remove(template),
+          icon: Icon(AppIcons.delete, size: 20, color: cs.error),
+        ),
+      ],
     );
   }
 
@@ -284,8 +282,11 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: FlatSection.margin,
+                    padding: const EdgeInsets.fromLTRB(
+                      FlatSection.margin,
+                      14,
+                      FlatSection.margin,
+                      0,
                     ),
                     child: Text(
                       l.favouriteHint,
@@ -537,9 +538,7 @@ class _PlanRow extends StatelessWidget {
     final l = copy.library;
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       padding: const EdgeInsets.fromLTRB(
         FlatSection.margin,
         6,

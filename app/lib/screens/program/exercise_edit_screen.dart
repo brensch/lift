@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../logic/program_doc.dart';
 import '../../providers/workout_provider.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
@@ -218,6 +219,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
       context: context,
       builder: (context) => SafeArea(
         child: SheetScroll(
+          top: AppTheme.sheetHandle(context, gap: 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -418,9 +420,7 @@ class _ShareRow extends StatelessWidget {
     final t = context.tokens;
     return Container(
       padding: const EdgeInsets.fromLTRB(FlatSection.margin, 6, 4, 2),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Column(
         children: [
           Row(

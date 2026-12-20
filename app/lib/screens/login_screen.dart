@@ -102,6 +102,7 @@ class _LoginScreenState extends State<LoginScreen>
       // file): signing in is for sync, so the way back is always there.
       appBar: auth.isLoggedIn
           ? AppBar(
+              shape: const Border(),
               leading: IconButton(
                 icon: const Icon(AppIcons.back),
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,

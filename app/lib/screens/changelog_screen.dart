@@ -146,9 +146,7 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
       body: Column(
         children: [
           DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: t.hairline)),
-            ),
+            decoration: BoxDecoration(border: RowLines(t.hairline)),
             child: TextField(
               key: const ValueKey('changelog-search'),
               controller: _search,
