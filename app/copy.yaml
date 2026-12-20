@@ -1094,7 +1094,6 @@ report_bug:
 
 # The log of done sets on the workout screen. {…} are substituted.
 set_log:
-  heading: "Completed sets · {n}"
   empty_title: No sets yet
   empty_body: Get schlifting mate
   delete_title: Delete Completed Set?

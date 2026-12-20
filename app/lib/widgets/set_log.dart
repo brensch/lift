@@ -20,7 +20,6 @@ import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
-import 'common/flat.dart';
 
 /// The gap, in ms, between a set that ended at [endedMs] (unix ms) with its
 /// rest running to [restUntilMs] and the next set, begun at [beganMs]:
@@ -55,9 +54,9 @@ class SetLog extends StatelessWidget {
   /// Remove a note (swiped away, once confirmed); null: notes stay.
   final void Function(WorkoutNote note)? onDeleteNote;
 
-  /// When true the heading stays pinned and only the rows scroll. Requires
-  /// the widget to be given a bounded height (e.g. inside Expanded).
-  final bool stickyHeader;
+  /// The rows scroll by themselves. Requires the widget to be given a
+  /// bounded height (e.g. inside Expanded).
+  final bool scrolls;
 
   const SetLog({
     super.key,
@@ -69,7 +68,7 @@ class SetLog extends StatelessWidget {
     this.notes = const [],
     this.onWriteNote,
     this.onDeleteNote,
-    this.stickyHeader = false,
+    this.scrolls = false,
   });
 
   @override
@@ -106,7 +105,7 @@ class SetLog extends StatelessWidget {
 
     if (done.isEmpty) {
       final noteRows = [for (final n in byTime) noteRow(n)];
-      if (!stickyHeader) {
+      if (!scrolls) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [...noteRows],
@@ -150,10 +149,6 @@ class SetLog extends StatelessWidget {
       previous[c.workoutId] = c;
     }
 
-    final heading = FlatHeading(
-      copy.setLog.heading.replaceAll('{n}', '${done.length}'),
-    );
-
     // Newest first: each set, then the gap before it (the yap, then the
     // rest), then the set before.
     bool mine(CompletedSet c) =>
@@ -194,24 +189,16 @@ class SetLog extends StatelessWidget {
       for (final n in byTime.skip(nextNote)) noteRow(n),
     ];
 
-    if (!stickyHeader) {
+    if (!scrolls) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [heading, ...rows],
+        children: rows,
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        heading,
-        Expanded(
-          child: ListView(
-            physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 16),
-            children: [...rows],
-          ),
-        ),
-      ],
+    return ListView(
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 16),
+      children: rows,
     );
   }
 
