@@ -3,9 +3,13 @@
 /// the whole thing: sets, reps and weight are planned, not written here,
 /// and the page shows none, so it opens whole. Tapping a lift opens its
 /// settings in this workout (how it progresses, its sets, reps and rest,
-/// your own numbers for it). A saved workout's supersets are a page of
-/// their own. Nothing here is recorded until Save.
+/// your own numbers for it). Lifts done as a superset are joined by a line
+/// down the left, as Home's card has them, and dragged as one; they are
+/// ticked together, and their rest set, right here. Nothing here is
+/// recorded until Save.
 library;
+
+import 'dart:convert' show jsonEncode;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -22,11 +26,12 @@ import '../../providers/workout_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
-import '../../logic/program_doc.dart' show SettingsLevel;
+import '../../logic/program_doc.dart';
 import '../program/settings_screen.dart';
-import '../program/supersets_screen.dart';
+import '../program/rule_fields.dart' show NumberRow, saveDocument;
 import '../../theme/theme_spec.dart';
 import '../../widgets/exercise_picker.dart';
+import '../../widgets/template_row.dart' show SelectBox;
 import '../../theme/app_icons.dart';
 import '../../widgets/dialogs/workout_sheet.dart';
 
@@ -35,21 +40,57 @@ Future<void> showTemplateEditor(
   BuildContext context, {
   required WorkoutTemplate? template,
   required WorkoutProvider provider,
-}) {
-  return Navigator.of(context, rootNavigator: true).push(
+}) async {
+  // Its supersets are in the programme's document: read first, so the page
+  // opens whole.
+  var groups = template == null ? <Json>[] : null;
+  if (template != null) {
+    try {
+      groups = _groupsIn(await provider.programDocument(), template.id);
+    } catch (e) {
+      debugPrint('Reading the supersets failed: $e');
+    }
+  }
+  if (!context.mounted) return;
+  await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: '/template-editor'),
       builder: (_) => ChangeNotifierProvider.value(
         value: provider,
-        child: _TemplateEditorSheet(template: template),
+        child: _TemplateEditorSheet(template: template, groups: groups),
       ),
     ),
   );
 }
 
+/// Workout [id]'s supersets in the programme [doc].
+List<Json> _groupsIn(Json doc, String id) => [
+  for (final w in ProgramDoc(doc).workouts)
+    if (w['id'] == id) ...((w['groups'] as List?) ?? const []).cast<Json>(),
+];
+
+/// One entry of the list: a lift, or the lifts of a superset.
+class _Block {
+  final List<String> lifts;
+
+  /// The superset as the programme has it (its rest), but for its lifts.
+  final Json group;
+
+  _Block(this.lifts, [this.group = const {}]);
+
+  bool get joined => lifts.length > 1;
+  num? get rest => group['rest_seconds'] as num?;
+  Json get json => {...group, 'exercises': lifts};
+}
+
 class _TemplateEditorSheet extends StatefulWidget {
   final WorkoutTemplate? template;
-  const _TemplateEditorSheet({required this.template});
+
+  /// Its supersets; null when they couldn't be read (they're then neither
+  /// shown nor touched).
+  final List<Json>? groups;
+
+  const _TemplateEditorSheet({required this.template, required this.groups});
 
   @override
   State<_TemplateEditorSheet> createState() => _TemplateEditorSheetState();
@@ -57,7 +98,13 @@ class _TemplateEditorSheet extends StatefulWidget {
 
 class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   late final TextEditingController _nameController;
-  late List<String> _exercises;
+  late List<_Block> _blocks;
+
+  /// The lifts ticked for a superset; null while none is being made.
+  Set<String>? _ticked;
+
+  /// The saved workout's id, "" until it has one.
+  late String _id = widget.template?.id ?? '';
   bool _isSaving = false;
 
   bool get _isNew => widget.template == null;
@@ -66,13 +113,133 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.template?.name ?? '');
-    _exercises = List.of(widget.template?.exercises ?? const <String>[]);
+    _blocks = _blocksOf(widget.template?.exercises ?? const []);
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     super.dispose();
+  }
+
+  List<String> get _exercises => [for (final b in _blocks) ...b.lifts];
+
+  /// [exercises] as the list shows them: each superset's together, where
+  /// its first lift is.
+  List<_Block> _blocksOf(List<String> exercises) {
+    final left = List.of(exercises);
+    final blocks = <_Block>[];
+    while (left.isNotEmpty) {
+      final lift = left.first;
+      final group = widget.groups
+          ?.where((g) => (g['exercises'] as List).contains(lift))
+          .firstOrNull;
+      final lifts = group == null
+          ? [lift]
+          : [
+              for (final l in (group['exercises'] as List).cast<String>())
+                if (left.contains(l)) l,
+            ];
+      blocks.add(_Block(lifts, group ?? const {}));
+      left.removeWhere(lifts.contains);
+    }
+    return blocks;
+  }
+
+  /// The lifts ticked made a superset, where the first of them is.
+  void _join() {
+    final ticked = _ticked!;
+    final at = _blocks.indexWhere((b) => ticked.contains(b.lifts.first));
+    setState(() {
+      _blocks = [
+        for (final (i, b) in _blocks.indexed)
+          if (i == at)
+            _Block(
+              [
+                for (final l in _exercises)
+                  if (ticked.contains(l)) l,
+              ],
+              {'rest_seconds': 90},
+            )
+          else if (!ticked.contains(b.lifts.first))
+            b,
+      ];
+      _ticked = null;
+    });
+  }
+
+  void _replace(_Block block, List<_Block> by) => setState(
+    () => _blocks = [
+      for (final b in _blocks)
+        if (identical(b, block)) ...by else b,
+    ],
+  );
+
+  /// A superset's rest, and splitting it up.
+  Future<void> _editSuperset(_Block block) async {
+    final c = copy.templateEditor;
+    var rest = block.rest;
+    var split = false;
+    await showModalBottomSheet<void>(
+      context: context,
+      routeSettings: const RouteSettings(name: 'sheet/superset'),
+      builder: (sheet) => SafeArea(
+        child: StatefulBuilder(
+          builder: (_, redraw) => SheetScroll(
+            top: SheetTop(
+              title: block.lifts.map(exerciseShortName).join(' + '),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                NumberRow(
+                  label: c.supersetRest,
+                  value: rest ?? 90,
+                  min: 0,
+                  max: 1800,
+                  step: 15,
+                  onChanged: (v) => redraw(() => rest = v),
+                ),
+                FlatRow(
+                  label: c.supersetSplit,
+                  chevron: false,
+                  onTap: () {
+                    split = true;
+                    Navigator.pop(sheet);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (split) {
+      _replace(block, [
+        for (final l in block.lifts) _Block([l]),
+      ]);
+    } else if (rest != block.rest) {
+      _replace(block, [
+        _Block(block.lifts, {...block.group, 'rest_seconds': rest}),
+      ]);
+    }
+  }
+
+  /// Write the supersets on screen to the saved workout, if they aren't as
+  /// it has them. True unless that failed (and was said).
+  Future<bool> _saveGroups() async {
+    if (widget.groups == null) return true;
+    final doc = await context.read<WorkoutProvider>().programDocument();
+    final groups = [
+      for (final b in _blocks)
+        if (b.joined) b.json,
+    ];
+    if (jsonEncode(groups) == jsonEncode(_groupsIn(doc, _id))) return true;
+    ProgramDoc(doc).workouts.firstWhere((w) => w['id'] == _id)['groups'] =
+        groups;
+    if (!mounted) return false;
+    return saveDocument(context, doc);
   }
 
   /// Another workout is called [name] (case and spaces aside): each has
@@ -87,56 +254,29 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   void _say(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
-  /// Save a copy of this workout as it is on screen, named for it and
-  /// numbered ("Day A 2"), and go on editing the original.
-  Future<void> _copy() async {
-    final base = _nameController.text.trim().isEmpty
-        ? widget.template?.name ?? ''
-        : _nameController.text.trim();
-    if (base.isEmpty || _exercises.isEmpty || _isSaving) return;
-    var n = 2;
-    while (_taken('$base $n')) {
-      n++;
-    }
-    final name = '$base $n';
-    setState(() => _isSaving = true);
-    try {
-      await context.read<WorkoutProvider>().saveTemplate(
-        WorkoutTemplate()
-          ..name = name
-          ..inRotation = false
-          ..notes = widget.template?.notes ?? ''
-          ..exercises.addAll(_exercises),
-      );
-      // The copy is in the workouts: nothing to say.
-    } catch (e) {
-      if (mounted) {
-        _say(copy.templateEditor.saveFailed.replaceAll('{error}', sayError(e)));
-      }
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
-
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty || _exercises.isEmpty || _isSaving) return;
-    if (_taken(name, except: widget.template?.id)) {
+    if (_taken(name, except: _id)) {
       _say(copy.templateEditor.nameTaken.replaceAll('{name}', name));
       return;
     }
     setState(() => _isSaving = true);
     try {
       final template = WorkoutTemplate()
-        ..id = widget.template?.id ?? ''
+        ..id = _id
         ..name = name
         // Dragged between the two on Your workouts; a new one starts out
         // of the favourites.
         ..inRotation = widget.template?.inRotation ?? false
         ..notes = widget.template?.notes ?? ''
         ..exercises.addAll(_exercises);
-      await context.read<WorkoutProvider>().saveTemplate(template);
-      if (mounted) Navigator.pop(context);
+      final saved = await context.read<WorkoutProvider>().saveTemplate(
+        template,
+      );
+      _id = saved.id;
+      if (!mounted) return;
+      if (await _saveGroups() && mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -155,7 +295,12 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   void _addExercises() => showExercisePicker(
     context: context,
     already: _exercises.toSet(),
-    onAdd: (picked) => setState(() => _exercises = [..._exercises, ...picked]),
+    onAdd: (picked) => setState(
+      () => _blocks = [
+        ..._blocks,
+        for (final l in picked) _Block([l]),
+      ],
+    ),
   );
 
   /// How [exercise] is done in this workout; a workout not saved yet has
@@ -226,20 +371,13 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = copy.templateEditor;
+    final ticked = _ticked;
     final canSave =
         _nameController.text.trim().isNotEmpty && _exercises.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
         title: PageTitle(_isNew ? c.newTitle : c.editTitle),
-        actions: [
-          if (!_isNew)
-            IconButton(
-              tooltip: c.copy,
-              onPressed: _isSaving ? null : _copy,
-              icon: const Icon(AppIcons.copy),
-            ),
-          const AiButton(),
-        ],
+        actions: const [AiButton()],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -266,36 +404,53 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
               footer: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FlatRow(
-                    icon: AppIcons.add,
-                    label: c.addExercises,
-                    onTap: _addExercises,
-                  ),
-                  if (!_isNew && _exercises.length > 1)
+                  if (_ticked == null) ...[
                     FlatRow(
-                      icon: AppIcons.multiplayer,
-                      label: copy.rules.groupsHeading,
-                      onTap: () => showSupersets(context, widget.template!.id),
+                      icon: AppIcons.add,
+                      label: c.addExercises,
+                      onTap: _addExercises,
                     ),
+                    if (widget.groups != null &&
+                        _blocks.where((b) => !b.joined).length > 1)
+                      FlatRow(
+                        icon: AppIcons.link,
+                        label: c.superset,
+                        subtitle: c.supersetSub,
+                        chevron: false,
+                        onTap: () => setState(() => _ticked = {}),
+                      ),
+                  ],
                 ],
               ),
-              itemCount: _exercises.length,
+              itemCount: _blocks.length,
               // newIndex is already adjusted for the removed item.
               onReorderItem: (from, to) => setState(() {
-                final next = List.of(_exercises);
+                final next = List.of(_blocks);
                 next.insert(to, next.removeAt(from));
-                _exercises = next;
+                _blocks = next;
               }),
               itemBuilder: (context, index) {
-                final exercise = _exercises[index];
-                return _ExerciseRow(
-                  key: ValueKey(exercise),
+                final block = _blocks[index];
+                return _BlockRow(
+                  key: ValueKey(block.lifts.first),
                   index: index,
-                  exercise: exercise,
-                  onTap: () => _openLift(exercise),
-                  onRemove: () => setState(
-                    () => _exercises = List.of(_exercises)..remove(exercise),
-                  ),
+                  block: block,
+                  ticked: _ticked,
+                  onTick: (lift) => setState(() {
+                    if (!_ticked!.remove(lift)) _ticked!.add(lift);
+                  }),
+                  onOpen: _openLift,
+                  onRemove: (lift) {
+                    final left = [
+                      for (final l in block.lifts)
+                        if (l != lift) l,
+                    ];
+                    _replace(block, [
+                      if (left.isNotEmpty)
+                        _Block(left, left.length > 1 ? block.group : const {}),
+                    ]);
+                  },
+                  onSuperset: () => _editSuperset(block),
                 );
               },
             ),
@@ -310,10 +465,31 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
                 FlatSection.margin,
                 0,
               ),
-              child: FilledButton(
-                onPressed: canSave && !_isSaving ? _save : null,
-                child: Text(c.save),
-              ),
+              child: ticked == null
+                  ? FilledButton(
+                      onPressed: canSave && !_isSaving ? _save : null,
+                      child: Text(c.save),
+                    )
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => setState(() => _ticked = null),
+                            child: Text(c.supersetCancel),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            // At most 8 in one (the programme's rule).
+                            onPressed: ticked.length < 2 || ticked.length > 8
+                                ? null
+                                : _join,
+                            child: Text(c.supersetJoin),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ],
@@ -322,76 +498,156 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   }
 }
 
-/// A lift of the workout: its drag handle, its name and what it trains,
-/// and a bin that takes it out. Tap for its settings.
-class _ExerciseRow extends StatelessWidget {
+/// One entry of the list: its drag handle, then its lift, or a superset's
+/// lifts joined by a line down the left with its rest under them. Each lift
+/// says what it trains and has a bin that takes it out; tapped, it opens
+/// its settings. While a superset is being made, lone lifts have a tick box
+/// instead.
+class _BlockRow extends StatelessWidget {
   final int index;
-  final String exercise;
-  final VoidCallback onTap;
-  final VoidCallback onRemove;
+  final _Block block;
+  final Set<String>? ticked;
+  final ValueChanged<String> onTick;
+  final ValueChanged<String> onOpen;
+  final ValueChanged<String> onRemove;
+  final VoidCallback onSuperset;
 
-  const _ExerciseRow({
+  const _BlockRow({
     super.key,
     required this.index,
-    required this.exercise,
-    required this.onTap,
+    required this.block,
+    required this.ticked,
+    required this.onTick,
+    required this.onOpen,
     required this.onRemove,
+    required this.onSuperset,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final parts = ExerciseCatalog.of(exercise)?.bodyParts ?? const [];
+    final c = copy.templateEditor;
+    final small = TextStyle(fontSize: t.size.small, color: t.muted);
+    final ticking = ticked != null;
+
+    Widget lift(String exercise) {
+      final parts = ExerciseCatalog.of(exercise)?.bodyParts ?? const [];
+      return InkWell(
+        onTap: !ticking
+            ? () => onOpen(exercise)
+            : block.joined
+            ? null
+            : () => onTick(exercise),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        exerciseName(exercise),
+                        style: TextStyle(
+                          fontSize: t.size.bodyLg,
+                          fontWeight: t.weight.heavy,
+                          color: t.text,
+                        ),
+                      ),
+                      if (parts.isNotEmpty)
+                        Text(
+                          [
+                            for (final p in parts) bodyPartLabels[p]!,
+                          ].join(' · '),
+                          style: small,
+                        ),
+                    ],
+                  ),
+                ),
+                if (!ticking)
+                  IconButton(
+                    tooltip: c.removeLift,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => onRemove(exercise),
+                    icon: Icon(AppIcons.delete, size: 20, color: t.error),
+                  )
+                else if (!block.joined)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: SelectBox(selected: ticked!.contains(exercise)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.fromLTRB(
-            FlatSection.margin,
-            6,
-            FlatSection.margin - 8,
-            6,
-          ),
-          decoration: BoxDecoration(border: RowLines(t.hairline)),
+      child: Container(
+        padding: const EdgeInsets.only(
+          left: FlatSection.margin,
+          right: FlatSection.margin - 8,
+        ),
+        decoration: BoxDecoration(border: RowLines(t.hairline)),
+        child: IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ReorderableDragStartListener(
                 index: index,
+                enabled: !ticking,
                 child: Padding(
                   padding: const EdgeInsets.only(right: 10),
                   child: Icon(AppIcons.drag, color: t.muted),
                 ),
               ),
+              // A superset's line, as on Home's card.
+              if (block.joined)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
+                  child: SizedBox(
+                    width: 3,
+                    child: ColoredBox(color: t.primary),
+                  ),
+                ),
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      exerciseName(exercise),
-                      style: TextStyle(
-                        fontSize: t.size.bodyLg,
-                        fontWeight: t.weight.heavy,
-                        color: t.text,
-                      ),
-                    ),
-                    if (parts.isNotEmpty)
-                      Text(
-                        [for (final p in parts) bodyPartLabels[p]!].join(' · '),
-                        style: TextStyle(
-                          fontSize: t.size.small,
-                          color: t.muted,
+                    for (final l in block.lifts) lift(l),
+                    if (block.joined)
+                      InkWell(
+                        onTap: ticking ? null : onSuperset,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 8, 8, 12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  block.rest == null
+                                      ? c.supersetLine
+                                      : c.supersetLineRest.replaceAll(
+                                          '{rest}',
+                                          '${block.rest}',
+                                        ),
+                                  style: small.copyWith(color: t.primary),
+                                ),
+                              ),
+                              Icon(
+                                AppIcons.edit,
+                                size: t.size.bodyLg,
+                                color: t.muted,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: copy.templateEditor.removeLift,
-                visualDensity: VisualDensity.compact,
-                onPressed: onRemove,
-                icon: Icon(AppIcons.delete, size: 20, color: t.error),
               ),
             ],
           ),

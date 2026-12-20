@@ -1323,8 +1323,17 @@ template_editor:
   save_failed: "Could not save: {error}"
   # Saving under another workout's name.
   name_taken: "There's a workout called {name} already"
-  # The copy button at the top: saves a copy of the workout.
-  copy: Copy this workout
+  # Under the lifts: starts ticking those to do as a superset, then the two
+  # buttons at the bottom while ticking.
+  superset: Make a superset
+  superset_sub: Lifts you do back to back, a set of each
+  superset_join: Join them
+  superset_cancel: Cancel
+  # Under a superset's lifts; tapped, its rest and splitting it up.
+  superset_line: Superset
+  superset_line_rest: Superset · {rest}s rest after each round
+  superset_rest: Rest after each round (s)
+  superset_split: Split them up
 
 # History: past workouts by month.
 history:
@@ -2115,13 +2124,6 @@ rules:
   step_rest: Rest after (s, 0 = usual)
   every: EMOM, starts every (s, 0 = off)
   # Supersets, in the workout editor.
-  groups_heading: Supersets
-  # The info button by the title, and what it says.
-  groups_info: What's a superset
-  groups_hint: Lifts in a superset alternate sets. Pick two or more, and you rest after a set of each.
-  group_add: Add a superset
-  group_rest: Rest after each round (s)
-  group_remove: Remove
   # Programme rules.
   next_heading: How Home picks your workout
   next_volume: What your muscles need most
