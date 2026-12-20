@@ -970,9 +970,6 @@ multiplayer:
   remove_body: "They come off your gym bros, can't suggest workouts to you, and you stop hearing when they train. Train together again and they're back."
   remove_confirm: Remove
   remove_cancel: Keep
-  # Android's name for the notifications of friends, in its settings.
-  push_channel: Friends
-  push_channel_body: When a friend you follow starts a workout
   # On a friend's panel: let them (and their AI) send you changes, and send
   # them one of your workouts.
   can_suggest: Can send me changes
@@ -1245,20 +1242,46 @@ health:
   uploaded: "Successfully uploaded to {store}"
   upload_failed: "Failed to sync workout to {store}"
 
+# Settings → Notifications: each kind the app shows, and what it's for. The
+# same names are in Android's own settings, under the groups.
+notifications:
+  title: Notifications
+  group_workout: Your workouts
+  group_people: Gym bros
+  group_schlift: Schlift
+  status: Workout status
+  status_sub: Your set and rest on the lock screen
+  rest: Rest timer
+  rest_sub: When your rest is up
+  timer: Timers
+  timer_sub: When a timer you added runs out
+  due: Workout reminders
+  due_sub: When your next workout is due
+  friends: Friends training
+  friends_sub: When a friend you follow starts a workout
+  requests: Requests to train
+  requests_sub: When someone wants to train with you
+  changes: Programme changes
+  changes_sub: When a friend or your AI sends you changes, or uses yours
+  replies: Tickets and quotes
+  replies_sub: When something you sent me has been judged
+  kind_on: "On"
+  kind_off: "Off"
+  # At the top while the phone lets none of them show.
+  all_off: Notifications are off
+  all_off_sub: None of these can show. Tap to turn them on
+  # The last row: the app's page in the phone's own settings.
+  phone_settings: Phone settings
+  phone_settings_sub: Sounds, lock screen and the rest
+
 # The notification when a timer added on the Time page runs out, whether
 # the app is open or not.
 timer_notification:
-  # The notification channel, as Android's settings list it.
-  channel: Timers
-  channel_description: When a timer you added runs out
   title: Timer went off mate
   body: Time's up.
 
 # The notification when a rest runs out.
 rest_notification:
-  # The notification channel, as Android's settings list it.
-  channel: Rest Timer
-  channel_description: Rest timer completion alert
   title: Rest Complete
   # The body: the next set. {exercise} is its name, {set} like "135 lb × 5".
   next_up: "Next up: {exercise}, {set}"
@@ -1835,8 +1858,6 @@ quotes:
 # screen and Dynamic Island). {stage} is Ready / Lifting / Resting /
 # Yapping, {set} like "135 lb × 5", {position} like "Set 2 of 5".
 workout_status:
-  # Android's name for the notification channel, in its settings.
-  channel: Workout status
   # Android's heading.
   title: "{stage} · {exercise}"
   body: "{set} · {position}"
@@ -2375,9 +2396,6 @@ next:
   # The reminder. {workout} is its name.
   reminder_title: "{workout} is due"
   reminder_body: Time to schlift.
-  # The notification channel, as Android's settings list it.
-  channel: Workout reminders
-  channel_description: When the next workout is due
   # Settings.
   remind: Remind me when a workout is due
   remind_sub: Never before 7am or after 9pm

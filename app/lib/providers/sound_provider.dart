@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/audio.dart';
+import '../services/notification_kinds.dart';
 
 class SoundProvider extends ChangeNotifier {
   String _currentPreset = defaultSoundPreset;
@@ -19,6 +20,7 @@ class SoundProvider extends ChangeNotifier {
     _currentPreset = preset;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('schlift-rest-sound', preset);
+    await NotificationKinds.sync();
     notifyListeners();
   }
 

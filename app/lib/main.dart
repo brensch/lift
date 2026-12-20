@@ -14,6 +14,7 @@ import 'gen/workout/v1/workout.pb.dart' show Change, ChangeState;
 import 'services/server_fill.dart';
 import 'services/due_reminder.dart';
 import 'services/app_logger.dart';
+import 'services/notification_kinds.dart';
 import 'services/notification_service.dart';
 import 'services/onboarding_draft.dart';
 import 'services/permissions_service.dart';
@@ -70,6 +71,8 @@ void main() async {
   unawaited(AppLogger.instance.attach());
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await NotificationService.init();
+  // Before anything shows one: each kind, as the phone's settings list it.
+  await NotificationKinds.sync();
   unawaited(NotificationService.cancelStaleTimers());
   // Settings shows the due reminder's switch from its first frame.
   await DueReminder.enabled();

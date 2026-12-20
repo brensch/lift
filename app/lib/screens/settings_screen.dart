@@ -17,6 +17,7 @@ import '../theme/app_theme.dart';
 import 'tap_feel_screen.dart';
 import '../widgets/common/flat.dart';
 import 'maths_screen.dart';
+import 'notifications_screen.dart';
 import 'tutorial_screen.dart';
 import '../theme/app_icons.dart';
 import 'app_icon_screen.dart';
@@ -52,7 +53,7 @@ enum SettingsGroup {
 
   IconData get icon => switch (this) {
     personalise => AppIcons.palette,
-    permissions => AppIcons.notifications,
+    permissions => AppIcons.check,
     learn => AppIcons.tutorial,
     account => AppIcons.key,
     behind => AppIcons.debug,
@@ -72,6 +73,11 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           const _ReminderRow(),
+          FlatRow(
+            icon: AppIcons.notifyOn,
+            label: copy.notifications.title,
+            onTap: () => openNotifications(context),
+          ),
           for (final group in SettingsGroup.values)
             FlatRow(
               icon: group.icon,

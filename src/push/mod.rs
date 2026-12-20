@@ -218,7 +218,7 @@ impl Notification {
                 Message {
                     title: format!("{from} wants to train"),
                     body: "Tap to join their workout.".into(),
-                    channel: "friends",
+                    channel: "requests",
                     silent: false,
                     quiet: false,
                     payload: serde_json::json!({
@@ -248,7 +248,7 @@ impl Notification {
                 Message {
                     title: format!("{from} sent you changes"),
                     body: "Nothing changes until you say yes. Tap to have a look.".into(),
-                    channel: "friends",
+                    channel: "changes",
                     silent: false,
                     quiet: false,
                     payload: serde_json::json!({
@@ -277,7 +277,7 @@ impl Notification {
                 Message {
                     title: format!("{owner} used your changes"),
                     body: String::new(),
-                    channel: "friends",
+                    channel: "changes",
                     silent: false,
                     quiet: true,
                     payload: serde_json::json!({
@@ -309,7 +309,7 @@ impl Notification {
                         .chars()
                         .take(240)
                         .collect(),
-                    channel: "friends",
+                    channel: "replies",
                     silent: false,
                     quiet: false,
                     payload: serde_json::json!({
@@ -336,7 +336,7 @@ impl Notification {
                         "This is not motivational enough, denied.".into()
                     },
                     body: text.clone(),
-                    channel: "friends",
+                    channel: "replies",
                     silent: false,
                     quiet: false,
                     payload: serde_json::json!({
@@ -369,7 +369,9 @@ pub struct Message {
     pub body: String,
     /// Notifications of one group replace each other on the phone.
     pub group: String,
-    /// The Android notification channel it shows in.
+    /// The Android notification channel it shows in, one the app makes
+    /// (`app/lib/services/notification_kinds.dart`). A phone without it (an
+    /// older app) shows it in "friends", the manifest's default.
     pub channel: &'static str,
     /// Nothing is shown: only the app hears it (to take notifications
     /// away).

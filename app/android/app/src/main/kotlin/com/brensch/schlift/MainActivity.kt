@@ -100,6 +100,10 @@ class MainActivity : FlutterFragmentActivity() {
             when (call.method) {
                 "liveUpdatesEnabled" -> result.success(Permissions.liveUpdatesEnabled(this))
                 "openNotificationSettings" -> result.success(Permissions.openNotificationSettings(this))
+                "openChannelSettings" ->
+                    result.success(
+                        Permissions.openChannelSettings(this, call.argument<String>("channel").orEmpty()),
+                    )
                 "openLiveUpdatesSettings" -> result.success(Permissions.openLiveUpdatesSettings(this))
                 "openHealthSettings" -> result.success(Permissions.openHealthSettings(this))
                 else -> result.notImplemented()
@@ -240,11 +244,6 @@ class MainActivity : FlutterFragmentActivity() {
                 }
 
                 "token" -> {
-                    Push.ensureChannel(
-                        this,
-                        call.argument<String>("channelName").orEmpty(),
-                        call.argument<String>("channelDescription").orEmpty(),
-                    )
                     Push.token(this) { token, error ->
                         if (error != null) result.error("push", error, null) else result.success(token)
                     }

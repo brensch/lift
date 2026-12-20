@@ -28,6 +28,19 @@ object Permissions {
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
         ) || openAppDetails(context)
 
+    // / One notification channel's page: its switch, sound and place on the
+    // / lock screen.
+    fun openChannelSettings(
+        context: Context,
+        channel: String,
+    ): Boolean =
+        open(
+            context,
+            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, channel),
+        ) || openNotificationSettings(context)
+
     // / Android 16's Live Updates switch for the app, or its notification
     // / settings where that page is missing.
     fun openLiveUpdatesSettings(context: Context): Boolean {

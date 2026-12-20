@@ -13,7 +13,6 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import 'grpc_client.dart';
 
@@ -33,10 +32,7 @@ class PushService {
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
     final String? token;
     try {
-      token = await _channel.invokeMethod<String>('token', {
-        'channelName': copy.multiplayer.pushChannel,
-        'channelDescription': copy.multiplayer.pushChannelBody,
-      });
+      token = await _channel.invokeMethod<String>('token');
     } catch (e) {
       debugPrint('Push: no token: $e');
       return;
