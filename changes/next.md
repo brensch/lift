@@ -5,3 +5,4 @@
 - Permissions in Settings has an orange dot and says how many are missing, when any are.
 - The app has a Changelog, every release and what changed in it: tap the version in the menu, or find it in Behind the scenes. You can search it, and drag the bar at the side to get through it.
 - Bug/feature is the last thing on the menu.
+- The pages to send a bug, a feature or a quote open still: the keyboard waits until you tap a box.

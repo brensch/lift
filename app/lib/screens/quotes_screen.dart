@@ -151,7 +151,6 @@ class _SuggestQuoteScreenState extends State<SuggestQuoteScreen> {
         children: [
           TextField(
             controller: _text,
-            autofocus: true,
             minLines: 3,
             maxLines: 6,
             maxLength: quoteChars,
