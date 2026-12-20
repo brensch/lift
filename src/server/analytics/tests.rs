@@ -617,6 +617,13 @@ async fn a_ticket_is_answered_and_closed() {
     assert_eq!(hers[0].replies[0].body, "On it.");
     assert!(mine(bob).await.unwrap().into_inner().tickets.is_empty());
 
+    // The photo is hers alone to see.
+    let picture = |token: &str| {
+        users.get_my_ticket_photo(authed(GetMyTicketPhotoRequest { ticket_id: id }, token))
+    };
+    assert_eq!(picture(ann).await.unwrap().into_inner().photo, photo);
+    assert!(picture(bob).await.unwrap().into_inner().photo.is_empty());
+
     // Opened again.
     admin.answer_ticket(answer(boss, "", false)).await.unwrap();
     let hers = mine(ann).await.unwrap().into_inner().tickets;

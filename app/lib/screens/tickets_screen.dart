@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
+import '../logic/busy.dart';
 import '../logic/utils.dart';
 import '../services/grpc_client.dart';
 import '../services/user_service.dart';
@@ -29,6 +31,12 @@ Future<void> openTickets(BuildContext context) => openLoaded(
   '/report-bug',
   () => _read(context).timeout(const Duration(milliseconds: 700)),
 );
+
+/// A ticket as its page opens: with its photo, if it was read in time.
+typedef TicketLoaded = ({Ticket ticket, Uint8List? photo});
+
+Future<Uint8List> _readPhoto(BuildContext context, Ticket t) =>
+    UserServiceWrapper(context.read<GrpcClient>()).myTicketPhoto(t.id.toInt());
 
 String _day(int atMs) => dayDate(DateTime.fromMillisecondsSinceEpoch(atMs));
 
@@ -74,7 +82,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
     await _load();
     final open = widget.open;
     final found = _tickets?.where((t) => t.id.toInt() == open).firstOrNull;
-    if (found != null && mounted) _openTicket(found);
+    if (found != null && mounted) await _openTicket(found);
   }
 
   Future<void> _load() async {
@@ -91,8 +99,20 @@ class _TicketsScreenState extends State<TicketsScreen> {
     }
   }
 
-  void _openTicket(Ticket t) =>
-      unawaited(context.push('/report-bug/ticket', extra: t));
+  Future<void> _openTicket(Ticket t) async {
+    Uint8List? photo;
+    if (t.hasPhoto) {
+      try {
+        photo = await Busy.during(
+          _readPhoto(context, t).timeout(const Duration(milliseconds: 700)),
+        );
+      } catch (_) {
+        // The page reads it itself.
+      }
+    }
+    if (!mounted) return;
+    await context.push('/report-bug/ticket', extra: (ticket: t, photo: photo));
+  }
 
   Future<void> _new() async {
     await context.push('/report-bug/new');
@@ -118,7 +138,6 @@ class _TicketsScreenState extends State<TicketsScreen> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             FlatRow(icon: AppIcons.add, label: c.newTicket, onTap: _new),
-            if (tickets != null && tickets.isNotEmpty) FlatHeading(c.yours),
             for (final ticket in tickets ?? const <Ticket>[])
               FlatRow(
                 icon: ticket.closedAtMs > 0
@@ -145,45 +164,85 @@ class _TicketsScreenState extends State<TicketsScreen> {
   }
 }
 
-/// One ticket: what they said, then what was said back.
-class TicketScreen extends StatelessWidget {
-  const TicketScreen({super.key, required this.ticket});
+/// One ticket: what they said and the photo, then what was said back.
+class TicketScreen extends StatefulWidget {
+  const TicketScreen({super.key, required this.loaded});
 
-  final Ticket ticket;
+  final TicketLoaded loaded;
+
+  @override
+  State<TicketScreen> createState() => _TicketScreenState();
+}
+
+class _TicketScreenState extends State<TicketScreen> {
+  late Uint8List? _photo = widget.loaded.photo;
+  bool _photoFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.loaded.ticket.hasPhoto && _photo == null) unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final photo = await _readPhoto(context, widget.loaded.ticket);
+      if (mounted) setState(() => _photo = photo);
+    } catch (_) {
+      if (mounted) setState(() => _photoFailed = true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = copy.reportBug;
     final t = context.tokens;
-    Widget said(String text, {bool muted = false}) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: t.size.bodyLg,
-          color: muted ? t.muted : t.text,
-        ),
-      ),
-    );
+    final ticket = widget.loaded.ticket;
+    final photo = _photo;
+    final body = TextStyle(fontSize: t.size.bodyLg, color: t.text);
+    final quiet = TextStyle(fontSize: t.size.small, color: t.muted);
     return Scaffold(
       appBar: AppBar(
         title: PageTitle(c.ticket.replaceAll('{id}', '${ticket.id}')),
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          FlatRow(label: ticket.title, subtitle: ticketAbout(ticket)),
-          if (ticket.body.isNotEmpty || ticket.hasPhoto) ...[
-            FlatHeading(c.youSaid),
-            if (ticket.body.isNotEmpty) said(ticket.body),
-            if (ticket.hasPhoto) said(c.hasPhoto, muted: true),
+          Text(
+            ticket.title,
+            style: TextStyle(
+              fontSize: t.size.titleLg,
+              fontWeight: t.weight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(ticketAbout(ticket), style: quiet),
+          if (ticket.body.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(ticket.body, style: body),
+          ],
+          if (ticket.hasPhoto) ...[
+            const SizedBox(height: 16),
+            if (photo != null)
+              ClipRRect(borderRadius: t.brMd, child: Image.memory(photo))
+            else if (_photoFailed)
+              Text(c.photoFailed, style: quiet)
+            else
+              const Center(child: CircularProgressIndicator()),
           ],
           for (final reply in ticket.replies) ...[
-            FlatHeading(c.iSaid.replaceAll('{date}', _day(reply.atMs.toInt()))),
-            said(reply.body),
+            const SizedBox(height: 24),
+            Text(
+              c.iSaid.replaceAll('{date}', _day(reply.atMs.toInt())),
+              style: quiet,
+            ),
+            const SizedBox(height: 4),
+            Text(reply.body, style: body),
           ],
-          if (ticket.replies.isEmpty && ticket.closedAtMs == 0)
-            said(c.noReply, muted: true),
+          if (ticket.replies.isEmpty && ticket.closedAtMs == 0) ...[
+            const SizedBox(height: 24),
+            Text(c.noReply, style: quiet),
+          ],
         ],
       ),
     );

@@ -77,6 +77,17 @@ class UserServiceWrapper {
     return response.ticketId.toInt();
   }
 
+  /// The photo sent with one of their tickets; empty for none.
+  Future<Uint8List> myTicketPhoto(int ticket) => retryReadAfterReconnect(
+    operation: 'GetMyTicketPhoto',
+    resetChannel: _client.resetChannel,
+    rpc: () async => Uint8List.fromList(
+      (await _client.userService.getMyTicketPhoto(
+        GetMyTicketPhotoRequest(ticketId: Int64(ticket)),
+      )).photo,
+    ),
+  );
+
   /// The bugs and feature requests this person sent, newest first, with
   /// what came back.
   Future<List<Ticket>> myTickets() => retryReadAfterReconnect(
