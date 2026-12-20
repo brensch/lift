@@ -1244,6 +1244,12 @@ health:
   uploaded: "Successfully uploaded to {store}"
   upload_failed: "Failed to sync workout to {store}"
 
+# Every release and what changed in it: from Behind the scenes, and the
+# version in the menu.
+changelog:
+  title: Changelog
+  sub: Everything that changed, release by release
+
 # Each kind of notification and what it's for, as Android's own settings
 # list them, under the groups. The title is the row in Settings that opens
 # the phone's settings for them.

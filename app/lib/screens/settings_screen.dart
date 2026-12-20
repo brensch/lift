@@ -21,6 +21,7 @@ import 'tutorial_screen.dart';
 import '../theme/app_icons.dart';
 import 'app_icon_screen.dart';
 import 'build_info_screen.dart';
+import 'changelog_screen.dart';
 import 'debug_logs_screen.dart';
 import 'debug_notifications_screen.dart';
 import 'passkeys_screen.dart';
@@ -214,6 +215,12 @@ class SettingsGroupScreen extends StatelessWidget {
             ),
           ],
           SettingsGroup.behind => [
+            FlatRow(
+              icon: AppIcons.history,
+              label: copy.changelog.title,
+              subtitle: copy.changelog.sub,
+              onTap: () => openChangelog(context),
+            ),
             FlatRow(
               icon: AppIcons.debug,
               label: c.debug,

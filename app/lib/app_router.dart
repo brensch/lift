@@ -59,6 +59,7 @@ import 'screens/plate_colors_screen.dart';
 import 'screens/profile_marker_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/build_info_screen.dart';
+import 'screens/changelog_screen.dart';
 import 'screens/quotes_screen.dart';
 import 'screens/report_bug_screen.dart';
 import 'screens/tickets_screen.dart';
@@ -333,6 +334,11 @@ GoRouter appRouter({
                 loadedAs<TicketLoaded>(state) ??
                 (ticket: Ticket(), photo: null),
           ),
+        ),
+        _route(
+          path: '/changelog',
+          builder: (_, state) =>
+              ChangelogScreen(loaded: loadedAs<List<Release>>(state)),
         ),
         _route(
           path: '/build-info',

@@ -6,7 +6,8 @@
     changes/<version>.md   a release: the date it was cut, then its changes
 
 `cut` turns next.md into a release when one is tagged; the website lists
-every release from these files (web/scripts/sync-content.mjs). The store's
+every release from these files (web/scripts/sync-content.mjs), and the app
+from the copy of them it is built with (app/assets/changelog/). The store's
 own "What's new" (release-notes/<version>.md, 500 characters) is written
 separately: this is the whole list.
 
@@ -15,6 +16,7 @@ separately: this is the whole list.
                                     also adds a line to next.md
     changes.py cut VERSION          next.md becomes changes/VERSION.md, dated
                                     today, and next.md starts empty
+    changes.py bundle               write the app's copy (`cut` does too)
     changes.py backfill             one-off: a file for every v* tag that has
                                     none, from the commits between tags
 """
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import re
 import subprocess
 import sys
@@ -32,6 +35,7 @@ REPO = Path(__file__).resolve().parent.parent
 CHANGES = REPO / "changes"
 NEXT = CHANGES / "next.md"
 NOTES = REPO / "release-notes"
+BUNDLE = REPO / "app" / "assets" / "changelog" / "changelog.json"
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PLAY_LIMIT = 500
@@ -82,6 +86,23 @@ def bullets(lines: list[str], where: str, problems: list[str]) -> int:
     return count
 
 
+def bundle() -> str:
+    """Every release, newest first, as the app reads them."""
+    versions = [p.stem for p in CHANGES.glob("*.md") if VERSION.match(p.stem)]
+    releases = []
+    for version in sorted(versions, key=version_key, reverse=True):
+        date, *rest = (CHANGES / f"{version}.md").read_text(encoding="utf-8").splitlines()
+        changes = [line[2:].strip() for line in rest if line.startswith("- ")]
+        releases.append({"version": version, "date": date.strip(), "changes": changes})
+    return json.dumps(releases, ensure_ascii=False, indent=1) + "\n"
+
+
+def write_bundle() -> int:
+    BUNDLE.parent.mkdir(parents=True, exist_ok=True)
+    BUNDLE.write_text(bundle(), encoding="utf-8")
+    return 0
+
+
 def check(base: str | None) -> int:
     problems: list[str] = []
     if not NEXT.is_file():
@@ -112,6 +133,11 @@ def check(base: str | None) -> int:
                 f"release-notes/{path.name} has no changes/{path.name}: "
                 f"run `make cut-release VERSION={path.stem}`"
             )
+
+    if not problems and (
+        not BUNDLE.is_file() or BUNDLE.read_text(encoding="utf-8") != bundle()
+    ):
+        problems.append("the app's changelog is out of date: run `scripts/changes.py bundle`")
 
     if base:
         changed = git("diff", "--name-only", f"{base}...HEAD").split()
@@ -149,6 +175,7 @@ def cut(version: str) -> int:
     today = datetime.date.today().isoformat()
     target.write_text(f"{today}\n\n" + "\n".join(items) + "\n", encoding="utf-8")
     NEXT.write_text("", encoding="utf-8")
+    write_bundle()
     print(f"wrote changes/{version}.md ({len(items)} changes), emptied changes/next.md")
 
     # The store text starts as the top of the list, for the owner to rewrite.
@@ -203,12 +230,15 @@ def main() -> int:
     checking = commands.add_parser("check")
     checking.add_argument("--base")
     commands.add_parser("cut").add_argument("version")
+    commands.add_parser("bundle")
     commands.add_parser("backfill")
     args = parser.parse_args()
     if args.command == "check":
         return check(args.base)
     if args.command == "cut":
         return cut(args.version)
+    if args.command == "bundle":
+        return write_bundle()
     return backfill()
 
 

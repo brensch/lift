@@ -22,7 +22,7 @@ Files you edit, all checked in CI on every pull request:
 | File | What it is | Limit check |
 |---|---|---|
 | `changes/next.md` | Every change since the last release, one `- ` line each, added by the change itself | `scripts/changes.py check` (a product change without a line fails the PR) |
-| `changes/<version>.md` | The same list, filed under the release it shipped in; the website's `/changes` page | `scripts/changes.py check` |
+| `changes/<version>.md` | The same list, filed under the release it shipped in; the website's `/changes` page and the app's Changelog (`app/assets/changelog/`, written by the same command) | `scripts/changes.py check` |
 | `release-notes/<version>.md` | "What's new" for one release, as the stores show it | `scripts/check_release_notes.py` (500 chars) |
 | `store/listing.yaml` | Listing text for both stores + screenshot captions | `scripts/check_store_text.py` (every field) |
 | `store/screenshots/raw/*.png` | Raw app captures the framed slides are made from | referenced by `listing.yaml` |
