@@ -1,4 +1,3 @@
-- Romanian Deadlift, Pull-Up and Lat Pulldown have the new animated guides, with a man's and a woman's version.
 - When a first-time lift's set asks how it went, you answer 🍰 easy, 👌 perfect or 🥵 hard. Perfect is new: the weight was right, so your sets go at that weight.
 - Finish a lift with every rep done and I ask how it was: 🍰, 👌 or 🥵. Your programme decides what each one does (easy goes up twice as far, hard stays put, unless you change it), and I show you what you'll lift next time.
 - Tapped the wrong one? Tap the line under the lift's name and pick again, until the workout ends.
