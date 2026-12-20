@@ -844,6 +844,7 @@ mod tests {
             logs: "",
             app_version: "",
             platform: "",
+            photo: b"",
         })
         .await
         .unwrap();

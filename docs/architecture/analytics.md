@@ -197,7 +197,12 @@ duckdb -c "SELECT page, count(*) FROM 'telemetry/page_views/*.parquet' GROUP BY 
 
 ## Disclosure
 
-Collecting this is declared in three places, which must stay in step with the
+A report from Bug/feature (words, log, photo) is declared in the same places:
+the policy's "Bugs and feature requests", Play's "Photos" and "Other
+user-generated content" (optional), and Apple's "Photos or Videos" and
+"Customer Support".
+
+Collecting usage is declared in three places, which must stay in step with the
 code: the "Usage data" and "Security data" bullets in
 `web/src/pages/privacy.tsx`; Play Console → App content → Data safety ("App
 interactions": collected, not shared); App Store Connect → App Privacy ("Usage

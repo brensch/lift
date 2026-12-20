@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:fixnum/fixnum.dart';
 import 'package:grpc/grpc.dart' show CallOptions;
 import '../gen/workout/v1/workout.pb.dart';
@@ -58,15 +60,17 @@ class UserServiceWrapper {
     return response.user;
   }
 
-  /// Send a bug report, with the app's recent log.
+  /// Send a bug or a feature request, with the app's recent log and a photo
+  /// (a small JPEG) if there is one.
   Future<void> reportBug({
     required String title,
     required String body,
     required String logs,
+    Uint8List? photo,
   }) async {
     await _client.userService.reportBug(
-      ReportBugRequest(title: title, body: body, logs: logs),
-      // The log goes up with it, maybe over a slow connection.
+      ReportBugRequest(title: title, body: body, logs: logs, photo: photo),
+      // The log and photo go up with it, maybe over a slow connection.
       options: CallOptions(timeout: const Duration(seconds: 45)),
     );
   }

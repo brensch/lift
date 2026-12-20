@@ -14454,18 +14454,20 @@ class UpdateMyProfileResponse extends $pb.GeneratedMessage {
   User ensureUser() => $_ensure(0);
 }
 
-/// A bug report from the app's Report a bug page. The app's version and
+/// A bug or a feature request from the app's Bug/feature page. The app's version and
 /// platform come from its headers.
 class ReportBugRequest extends $pb.GeneratedMessage {
   factory ReportBugRequest({
     $core.String? title,
     $core.String? body,
     $core.String? logs,
+    $core.List<$core.int>? photo,
   }) {
     final result = create();
     if (title != null) result.title = title;
     if (body != null) result.body = body;
     if (logs != null) result.logs = logs;
+    if (photo != null) result.photo = photo;
     return result;
   }
 
@@ -14485,6 +14487,8 @@ class ReportBugRequest extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'title')
     ..aOS(2, _omitFieldNames ? '' : 'body')
     ..aOS(3, _omitFieldNames ? '' : 'logs')
+    ..a<$core.List<$core.int>>(
+        4, _omitFieldNames ? '' : 'photo', $pb.PbFieldType.OY)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14506,7 +14510,7 @@ class ReportBugRequest extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<ReportBugRequest>(create);
   static ReportBugRequest? _defaultInstance;
 
-  /// What went wrong, in a line: at most 50 characters.
+  /// What is broken or wanted, in a line: at most 50 characters.
   @$pb.TagNumber(1)
   $core.String get title => $_getSZ(0);
   @$pb.TagNumber(1)
@@ -14535,6 +14539,16 @@ class ReportBugRequest extends $pb.GeneratedMessage {
   $core.bool hasLogs() => $_has(2);
   @$pb.TagNumber(3)
   void clearLogs() => $_clearField(3);
+
+  /// A photo of it, if one was added: a JPEG the app made small, at most 1 MB.
+  @$pb.TagNumber(4)
+  $core.List<$core.int> get photo => $_getN(3);
+  @$pb.TagNumber(4)
+  set photo($core.List<$core.int> value) => $_setBytes(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPhoto() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPhoto() => $_clearField(4);
 }
 
 class ReportBugResponse extends $pb.GeneratedMessage {

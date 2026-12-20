@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 24;
+const LATEST: i64 = 25;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -74,6 +74,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
+    if version < 25 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V25).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 25")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
     Ok(())
 }
 
@@ -116,6 +124,14 @@ CREATE INDEX assistant_grants_client ON assistant_grants(client_id);
 /// by the ledger when it opens, once.
 const V24: &str = r#"
 INSERT INTO ledger_rewrites (name) VALUES ('muscle-names');
+"#;
+
+/// The photo sent with a report.
+const V25: &str = r#"
+CREATE TABLE bug_photos (
+    report_id INTEGER PRIMARY KEY REFERENCES bug_reports(id) ON DELETE CASCADE,
+    jpeg BLOB NOT NULL
+);
 "#;
 
 /// A new database, at [LATEST].
@@ -344,7 +360,7 @@ CREATE TABLE ledger_rewrites (
     done_at INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 
--- What someone reported from the app's Report a bug page: their words and
+-- What someone sent from the app's Bug/feature page: their words and
 -- the app's log of the minutes before. Sent on to the owner as it comes.
 CREATE TABLE bug_reports (
     id INTEGER PRIMARY KEY,
@@ -358,6 +374,13 @@ CREATE TABLE bug_reports (
     created_at_ms INTEGER NOT NULL
 );
 CREATE INDEX bug_reports_user ON bug_reports(user_id, created_at_ms);
+
+-- The photo sent with a report, if there was one. It goes with its report:
+-- when the account is deleted, or the report's month moves to its file.
+CREATE TABLE bug_photos (
+    report_id INTEGER PRIMARY KEY REFERENCES bug_reports(id) ON DELETE CASCADE,
+    jpeg BLOB NOT NULL
+);
 
 -- The phones a person is sent notifications on: each one's token from its
 -- platform's push service (`push`), and which service: 'apns', 'apns-sandbox'
@@ -413,7 +436,8 @@ mod tests {
             assert!(schema.contains(index), "{index}");
             schema = schema.replace(index, "");
         }
-        schema
+        assert!(schema.contains(super::V25.trim()));
+        schema.replace(super::V25.trim(), "")
     }
 
     async fn version(pool: &sqlx::SqlitePool) -> i64 {

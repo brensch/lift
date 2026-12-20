@@ -38,8 +38,9 @@ impl Rig {
                 logs: &"a log line\n".repeat(1_000),
                 app_version: "1.0.0",
                 platform: "ios",
+                photo: b"",
             };
-            let id = rig.db.record_bug_report(&report).await.unwrap();
+            let id = rig.db.record_bug_report(&report).await.unwrap().unwrap();
             let at = now_ms() - day * DAY;
             rig.run(&format!(
                 "UPDATE bug_reports SET created_at_ms = {at} WHERE id = {id}"
