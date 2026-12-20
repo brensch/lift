@@ -2,6 +2,8 @@
 /// worked out once from what the finished page already holds.
 library;
 
+import 'dart:math' as math;
+
 import '../logic/motivation.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
@@ -80,8 +82,8 @@ class ShareLift {
   /// The superset or circuit it was in with other lifts; "" for none.
   final String group;
 
-  /// When its first working set began and its last ended (unix ms; 0 when
-  /// unknown): where it falls on the heart rate.
+  /// When its first set began, warmups and all, and its last ended (unix
+  /// ms; 0 when unknown): where it falls on the heart rate.
   final int fromMs;
   final int toMs;
 
@@ -288,10 +290,20 @@ class ShareWorkout {
         if (p.workoutId == workout.id && p.group.isNotEmpty)
           p.exercise: p.group,
     };
+    final spans = <String, (int, int)>{};
+    void spanned(String exercise, CompletedSet c) {
+      final ended = c.endedAtMs.toInt();
+      // A set done without a start: its lifting, about half a minute.
+      final began = c.startedAtMs > 0 ? c.startedAtMs.toInt() : ended - 30000;
+      final span = spans[exercise] ?? (began, ended);
+      spans[exercise] = (math.min(began, span.$1), math.max(ended, span.$2));
+    }
+
     final warmups = <String, List<(int, int, ShareSet)>>{};
     for (final c in response.completedSets) {
       final p = warming[c.proposedSetId];
       if (p == null || c.workoutId != workout.id) continue;
+      spanned(p.exercise, c);
       warmups.putIfAbsent(p.exercise, () => []).add((
         p.workoutOrder,
         c.endedAtMs.toInt(),
@@ -308,7 +320,6 @@ class ShareWorkout {
     ];
     final top = <String, (double, int)>{};
     final done = <String, List<(int, int, ShareSet)>>{};
-    final spans = <String, (int, int)>{};
     final reps = <String, int>{};
     final muscleSets = <String, double>{};
     var totalReps = 0;
@@ -316,16 +327,7 @@ class ShareWorkout {
       final p = working[c.proposedSetId];
       if (p == null || c.workoutId != workout.id) continue;
       totalReps += c.actualReps;
-      final ended = c.endedAtMs.toInt();
-      // A set done without a start: its lifting, about half a minute.
-      final began = c.startedAtMs > 0 ? c.startedAtMs.toInt() : ended - 30000;
-      final span = spans[p.exercise];
-      spans[p.exercise] = span == null
-          ? (began, ended)
-          : (
-              began < span.$1 ? began : span.$1,
-              ended > span.$2 ? ended : span.$2,
-            );
+      spanned(p.exercise, c);
       done.putIfAbsent(p.exercise, () => []).add((
         p.workoutOrder,
         c.endedAtMs.toInt(),

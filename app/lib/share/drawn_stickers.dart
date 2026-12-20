@@ -329,26 +329,24 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
   );
   final startSec = w.startedAt.millisecondsSinceEpoch / 1000;
   double at(double sec) => (sec - from) / (to - from) * _width;
-  // Each lift's stretch; a superset's lifts take turns, so they share one.
-  final stretches = <String, List<ShareLift>>{};
+  // A superset's lifts take turns, so they share a stretch.
+  final together = <String, List<ShareLift>>{};
   for (final l in _asDone(w)) {
     if (l.fromMs <= 0) continue;
     final key = l.group.isEmpty ? 'lift:${l.exercise}' : 'group:${l.group}';
-    (stretches[key] ??= []).add(l);
+    (together[key] ??= []).add(l);
   }
+  final order = together.values.toList();
+  // Each runs until the next begins (the rest after its last set is its
+  // own), the first from the strip's start and the last to its end.
+  double starts(int k) => k == 0
+      ? 0
+      : k == order.length
+      ? _width
+      : at(order[k].first.fromMs / 1000 - startSec).clamp(0.0, _width);
   final lifts = [
-    for (final together in stretches.values)
-      (
-        together.map(exerciseLabel).join(' + '),
-        math.max(
-          0.0,
-          at(together.map((l) => l.fromMs).reduce(math.min) / 1000 - startSec),
-        ),
-        math.min(
-          _width,
-          at(together.map((l) => l.toMs).reduce(math.max) / 1000 - startSec),
-        ),
-      ),
+    for (final (k, of) in order.indexed)
+      (of.map(exerciseLabel).join(' + '), starts(k), starts(k + 1)),
   ];
   return SizedBox(
     width: _width,
@@ -419,7 +417,8 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
                   if (x2 - x1 > 12)
                     Positioned(
                       left: x1,
-                      width: x2 - x1 - 3,
+                      // A gap before the next, none at the strip's end.
+                      width: x2 - x1 - (x2 < _width ? 4 : 0),
                       top: 5,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
