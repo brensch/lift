@@ -30,7 +30,7 @@ int sharePercent(int ms, ShareWorkout w) {
 String spanText(int ms) => formatDurationSummary(ms ~/ 1000);
 
 /// The split as one thick bar, then each part under it: its name, its
-/// share and its time, in its colour.
+/// share and its time, in the bar's order.
 Widget splitSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
   final parts = splitParts(t, w);
   return SizedBox(
@@ -60,7 +60,7 @@ Widget splitSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            for (final (label, ms, colour) in parts)
+            for (final (label, ms, _) in parts)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -69,7 +69,7 @@ Widget splitSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
                     style: TextStyle(
                       fontSize: t.size.body,
                       fontWeight: t.weight.bold,
-                      color: colour,
+                      color: i.fg,
                       shadows: i.shadows,
                     ),
                   ),

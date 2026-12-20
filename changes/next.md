@@ -13,3 +13,4 @@
 - Editing a workout looks like the rest of the app and opens straight away: its name and its lifts. Tap a lift to change how it's done.
 - Adding exercises is a page of its own, the same one whether you're editing a workout or in the middle of it. Its button says how many you're adding.
 - A workout's supersets are on its edit page: tick the lifts to join, and a line down the side shows they go together, as on Home.
+- On the lifting, resting and yapping sticker, the words are white like the rest of it.
