@@ -495,6 +495,7 @@ errors:
   already_asked: You've already asked them. Give them a chance to answer.
   asked_recently: You asked them not long ago. Give it a few minutes.
   too_many_reports: That's 3 in an hour. Try again later.
+  too_many_quotes: That's 3 in an hour. Have a lift and try again later.
   # The account was swapped while something was loading.
   account_changed: The account changed before that finished. Try again.
   # Opening an exported account file.
@@ -1792,6 +1793,13 @@ motivation:
   button: Motivation
   title: Motivation
   close: Thanks
+  # Under a quote: who came up with it.
+  by: "- {name}"
+  # The pop-up's way to the page of what they suggested.
+  suggest: Suggest motivational thing
+  # Who the quotes below are by.
+  quotes_by: brend
+  # What is picked from until the phone has read everyone's from the server.
   quotes:
     - lift more weight and you will become more huge.
     - people will like you more if you lift more weight
@@ -1807,6 +1815,25 @@ motivation:
     - the pump you feel while lifting is the same pump that Arnie feels while lifting
     - you don't need therapy, you need to lift, eat well, and sleep well (not a funny one, actual thought i have)
     - "if runners get marathons, then lifters should get something. and not like the one where that lady pooped her pants, something less cringe. not motivation, just a thought."
+
+# Motivational quotes people suggest: what they sent and what became of
+# each, the page to send another, and the thanks after.
+quotes:
+  title: Motivational things
+  new_quote: New
+  none: Nothing yet. Say something motivational? Tap New.
+  load_failed: Couldn't load your motivational things. Pull down to try again.
+  about: "{date} · {state}"
+  waiting: Waiting for me to read it
+  accepted: It's in
+  declined: Didn't make it
+  label: Something motivational
+  hint: eg. lift more weight and you will become more huge.
+  note: If it gets in, everyone can get it when they lift, with your username under it.
+  send: Suggest it
+  failed: "Couldn't send it: {error}"
+  thanks: Thankyou for the motivation. If it's good it goes in, with your name on it. If it isn't I will judge you.
+  done: Done
 
 # The live status: the workout shown by the phone while the app is out of
 # sight (Android's notification and status-bar chip, the iPhone's lock

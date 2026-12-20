@@ -6,6 +6,8 @@ use tonic::Code;
 /// A bug report's line, and what may follow it, in characters.
 pub const BUG_TITLE_CHARS: usize = 50;
 pub const BUG_BODY_CHARS: usize = 250;
+/// The longest motivational quote, in characters.
+const QUOTE_CHARS: usize = 200;
 /// The most log a report keeps: its newest end, past this.
 const BUG_LOG_BYTES: usize = 2 << 20;
 
@@ -215,6 +217,60 @@ impl UserService for ServerUserService {
         info!(rpc = "ListMyTickets", %user_id, "request");
         let tickets = self.db.tickets_of(&user_id).await.map_err(internal_error)?;
         Ok(Response::new(ListMyTicketsResponse { tickets }))
+    }
+
+    async fn suggest_quote(
+        &self,
+        request: Request<SuggestQuoteRequest>,
+    ) -> Result<Response<SuggestQuoteResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        info!(rpc = "SuggestQuote", %user_id, "request");
+        // One line, however it was typed.
+        let text = request.into_inner().text;
+        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        if text.is_empty() || text.chars().count() > QUOTE_CHARS {
+            return Err(Status::invalid_argument(format!(
+                "a quote is 1 to {QUOTE_CHARS} characters"
+            )));
+        }
+        let quote = self
+            .db
+            .suggest_quote(&user_id, &text)
+            .await
+            .map_err(internal_error)?
+            .ok_or_else(|| {
+                refused(
+                    Code::ResourceExhausted,
+                    "too_many_quotes",
+                    "too many quotes",
+                )
+            })?;
+        crate::discord::quote_suggested(&quote.username, &quote.text);
+        Ok(Response::new(SuggestQuoteResponse { quote: Some(quote) }))
+    }
+
+    async fn list_my_quotes(
+        &self,
+        request: Request<ListMyQuotesRequest>,
+    ) -> Result<Response<ListMyQuotesResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        info!(rpc = "ListMyQuotes", %user_id, "request");
+        let quotes = self.db.quotes_of(&user_id).await.map_err(internal_error)?;
+        Ok(Response::new(ListMyQuotesResponse { quotes }))
+    }
+
+    async fn list_quotes(
+        &self,
+        request: Request<ListQuotesRequest>,
+    ) -> Result<Response<ListQuotesResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        info!(rpc = "ListQuotes", %user_id, "request");
+        let mut quotes = self.db.accepted_quotes().await.map_err(internal_error)?;
+        // When someone wrote theirs is between them and the owner.
+        for quote in &mut quotes {
+            quote.created_at_ms = 0;
+        }
+        Ok(Response::new(ListQuotesResponse { quotes }))
     }
 
     async fn get_my_ticket_photo(

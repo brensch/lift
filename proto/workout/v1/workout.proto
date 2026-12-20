@@ -43,6 +43,8 @@ message Workout {
   int64 lifting_started_at_ms = 8; // unix ms; 0 when lifting_set_id is ""
   // The workout's motivational quote, picked when it started and kept.
   string motivation = 9;
+  // Who came up with it, by username; "" for one from before that was kept.
+  string motivation_by = 13;
   // What the person wrote down during it, oldest first.
   repeated WorkoutNote notes = 10;
   // How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
@@ -439,6 +441,8 @@ message StartWorkoutRequest {
   repeated string exercises = 9;
   // The workout's motivational quote, picked by the app; kept as given.
   string motivation = 8;
+  // Who came up with it, by username.
+  string motivation_by = 10;
 }
 message StartWorkoutResponse {
   string id = 1;
@@ -1860,6 +1864,47 @@ message TicketReply {
   int64 at_ms = 2;
 }
 
+enum QuoteStatus {
+  QUOTE_STATUS_UNSPECIFIED = 0;
+  QUOTE_STATUS_WAITING = 1;
+  // Everyone may be given it at the start of a workout.
+  QUOTE_STATUS_ACCEPTED = 2;
+  QUOTE_STATUS_DECLINED = 3;
+}
+
+// A motivational quote someone suggested.
+message Quote {
+  int64 id = 1;
+  string text = 2;
+  // Who suggested it.
+  string username = 3;
+  // These two only to whoever suggested it, and an admin.
+  QuoteStatus status = 4;
+  int64 created_at_ms = 5;
+}
+
+message SuggestQuoteRequest {
+  string text = 1; // at most 200 characters
+}
+
+message SuggestQuoteResponse {
+  Quote quote = 1;
+}
+
+message ListMyQuotesRequest {}
+
+message ListMyQuotesResponse {
+  // Newest first, at most 100.
+  repeated Quote quotes = 1;
+}
+
+message ListQuotesRequest {}
+
+message ListQuotesResponse {
+  // The accepted ones, at most 500, picked at random when there are more.
+  repeated Quote quotes = 1;
+}
+
 message GetMyTicketPhotoRequest {
   int64 ticket_id = 1;
 }
@@ -1907,6 +1952,12 @@ service UserService {
   rpc ReportBug(ReportBugRequest) returns (ReportBugResponse);
   // What the authenticated user sent with ReportBug, and what came back.
   rpc ListMyTickets(ListMyTicketsRequest) returns (ListMyTicketsResponse);
+  // Suggest a motivational quote, see what became of theirs, and read
+  // everyone's accepted ones (which an app keeps, and reads again at most
+  // twice a day).
+  rpc SuggestQuote(SuggestQuoteRequest) returns (SuggestQuoteResponse);
+  rpc ListMyQuotes(ListMyQuotesRequest) returns (ListMyQuotesResponse);
+  rpc ListQuotes(ListQuotesRequest) returns (ListQuotesResponse);
   // The photo sent with one of their own.
   rpc GetMyTicketPhoto(GetMyTicketPhotoRequest) returns (GetMyTicketPhotoResponse);
   // This phone can be sent notifications, with this token: sent on each

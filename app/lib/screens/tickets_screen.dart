@@ -19,6 +19,7 @@ import '../services/user_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
+import '../widgets/sent_list.dart';
 import 'open_loaded.dart';
 
 Future<List<Ticket>> _read(BuildContext context) =>
@@ -56,7 +57,7 @@ String ticketAbout(Ticket t) {
       );
 }
 
-class TicketsScreen extends StatefulWidget {
+class TicketsScreen extends StatelessWidget {
   const TicketsScreen({super.key, this.loaded, this.open, this.read = _read});
 
   final List<Ticket>? loaded;
@@ -66,74 +67,7 @@ class TicketsScreen extends StatefulWidget {
   /// The number of the ticket to open on, from its notification.
   final int? open;
 
-  @override
-  State<TicketsScreen> createState() => _TicketsScreenState();
-}
-
-class _TicketsScreenState extends State<TicketsScreen> {
-  late List<Ticket>? _tickets = widget.loaded;
-  bool _failed = false;
-
-  /// The read under way, which a second ask waits for rather than sending
-  /// its own.
-  Future<void>? _reading;
-
-  /// In view: on top, not under a ticket, the form or another list.
-  bool? _inView;
-  late final AppLifecycleListener _lifecycle;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_tickets == null) unawaited(_first());
-    _lifecycle = AppLifecycleListener(
-      onResume: () {
-        if (_inView ?? false) unawaited(_load());
-      },
-    );
-  }
-
-  /// Back in view, whatever was over it: read again, as a ticket may have
-  /// been answered or sent meanwhile.
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final inView = ModalRoute.isCurrentOf(context) ?? true;
-    if (inView && _inView == false) unawaited(_load());
-    _inView = inView;
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  Future<void> _first() async {
-    await _load();
-    final open = widget.open;
-    final found = _tickets?.where((t) => t.id.toInt() == open).firstOrNull;
-    if (found != null && mounted) await _openTicket(found);
-  }
-
-  Future<void> _load() =>
-      _reading ??= _readAgain().whenComplete(() => _reading = null);
-
-  Future<void> _readAgain() async {
-    try {
-      final tickets = await widget.read(context);
-      if (mounted) {
-        setState(() {
-          _tickets = tickets;
-          _failed = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
-    }
-  }
-
-  Future<void> _openTicket(Ticket t) async {
+  Future<void> _openTicket(BuildContext context, Ticket t) async {
     Uint8List? photo;
     if (t.hasPhoto) {
       try {
@@ -144,60 +78,30 @@ class _TicketsScreenState extends State<TicketsScreen> {
         // The page reads it itself.
       }
     }
-    if (!mounted) return;
+    if (!context.mounted) return;
     await context.push('/report-bug/ticket', extra: (ticket: t, photo: photo));
   }
 
   @override
   Widget build(BuildContext context) {
     final c = copy.reportBug;
-    final t = context.tokens;
-    final tickets = _tickets;
-    final String? note = _failed
-        ? c.loadFailed
-        : tickets != null && tickets.isEmpty
-        ? c.none
-        : null;
-    return Scaffold(
-      appBar: AppBar(title: PageTitle(c.title)),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: t.hairline)),
-              ),
-              child: FlatRow(
-                label: c.newTicket,
-                trailing: Icon(AppIcons.add, color: t.muted),
-                chevron: false,
-                onTap: () => unawaited(context.push('/report-bug/new')),
-              ),
-            ),
-            for (final ticket in tickets ?? const <Ticket>[])
-              FlatRow(
-                icon: ticket.closedAtMs > 0
-                    ? AppIcons.checkCircle
-                    : AppIcons.circle,
-                label: ticket.title,
-                subtitle: ticketAbout(ticket),
-                onTap: () => _openTicket(ticket),
-              ),
-            if (tickets == null && !_failed)
-              const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            if (note != null)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(note, style: TextStyle(color: t.muted)),
-              ),
-          ],
-        ),
+    return SentList<Ticket>(
+      title: c.title,
+      newLabel: c.newTicket,
+      none: c.none,
+      loadFailed: c.loadFailed,
+      loaded: loaded,
+      read: read,
+      onNew: () => unawaited(context.push('/report-bug/new')),
+      onFirstRead: (tickets) async {
+        final found = tickets.where((t) => t.id.toInt() == open).firstOrNull;
+        if (found != null) await _openTicket(context, found);
+      },
+      row: (ticket) => FlatRow(
+        icon: ticket.closedAtMs > 0 ? AppIcons.checkCircle : AppIcons.circle,
+        label: ticket.title,
+        subtitle: ticketAbout(ticket),
+        onTap: () => _openTicket(context, ticket),
       ),
     );
   }
@@ -298,34 +202,10 @@ class TicketThanksScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = copy.reportBug;
-    final t = context.tokens;
-    return Scaffold(
-      appBar: AppBar(
-        title: PageTitle(
-          ticket > 0 ? c.ticket.replaceAll('{id}', '$ticket') : c.title,
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(c.done),
-          ),
-        ),
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            c.thanks,
-            style: TextStyle(
-              fontSize: t.size.titleLg,
-              fontWeight: t.weight.bold,
-            ),
-          ),
-        ),
-      ),
+    return SentThanks(
+      title: ticket > 0 ? c.ticket.replaceAll('{id}', '$ticket') : c.title,
+      thanks: c.thanks,
+      done: c.done,
     );
   }
 }

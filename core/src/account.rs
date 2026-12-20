@@ -536,6 +536,7 @@ impl Account {
             started_at_ms: req.started_at_ms,
             template_id: req.template_id.clone(),
             motivation: req.motivation.clone(),
+            motivation_by: req.motivation_by.clone(),
             planned_seconds: req
                 .decisions
                 .iter()

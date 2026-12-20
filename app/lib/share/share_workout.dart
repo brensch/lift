@@ -167,7 +167,7 @@ class ShareWorkout {
   final int yappingMs;
 
   /// The workout's motivational quote.
-  final String motivation;
+  final Motivation motivation;
 
   const ShareWorkout({
     required this.id,
@@ -189,7 +189,7 @@ class ShareWorkout {
     this.liftingMs = 0,
     this.restingMs = 0,
     this.yappingMs = 0,
-    this.motivation = '',
+    this.motivation = (text: '', by: ''),
   });
 
   ShareWorkout _with({

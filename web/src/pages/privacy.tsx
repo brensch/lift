@@ -51,6 +51,12 @@ export function PrivacyPage() {
         are deleted when you delete your account.
       </Kind>
 
+      <Kind name="Motivational things you suggest">
+        What you write. If it is accepted, everyone can be shown it with your username under it.
+        They are deleted when you delete your account, but stay with workouts that were started with
+        them.
+      </Kind>
+
       <Heading>How we use data</Heading>
       <p>
         Provide core functionality (saving workouts, syncing sessions, and powering progress/history

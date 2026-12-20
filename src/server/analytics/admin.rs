@@ -210,6 +210,53 @@ impl AdminService for ServerAdminService {
         Ok(Response::new(ListAssistantFeedbackResponse { feedback }))
     }
 
+    async fn list_suggested_quotes(
+        &self,
+        request: Request<ListSuggestedQuotesRequest>,
+    ) -> Result<Response<ListSuggestedQuotesResponse>, Status> {
+        let admin_id = authed_admin_id(&request, &self.db).await?;
+        info!(rpc = "ListSuggestedQuotes", %admin_id, "request");
+        let decided = request.into_inner().decided;
+        let quotes = self
+            .db
+            .suggested_quotes(decided)
+            .await
+            .map_err(internal_error)?;
+        Ok(Response::new(ListSuggestedQuotesResponse { quotes }))
+    }
+
+    async fn decide_quote(
+        &self,
+        request: Request<DecideQuoteRequest>,
+    ) -> Result<Response<DecideQuoteResponse>, Status> {
+        let admin_id = authed_admin_id(&request, &self.db).await?;
+        let DecideQuoteRequest { quote_id, accept } = request.into_inner();
+        info!(rpc = "DecideQuote", %admin_id, quote_id, accept, "request");
+        let status = if accept {
+            QuoteStatus::Accepted
+        } else {
+            QuoteStatus::Declined
+        };
+        let (quote, user_id, changed) = self
+            .db
+            .decide_quote(quote_id, status)
+            .await
+            .map_err(internal_error)?
+            .ok_or_else(|| Status::not_found("no such quote"))?;
+        if changed {
+            crate::push::answered(
+                &self.db,
+                &user_id,
+                crate::push::Notification::QuoteDecided {
+                    quote_id,
+                    text: quote.text.clone(),
+                    accepted: accept,
+                },
+            );
+        }
+        Ok(Response::new(DecideQuoteResponse { quote: Some(quote) }))
+    }
+
     async fn list_tickets(
         &self,
         request: Request<ListTicketsRequest>,
@@ -257,7 +304,7 @@ impl AdminService for ServerAdminService {
             .map_err(internal_error)?
             .ok_or_else(|| Status::not_found("no such ticket"))?;
         if closed || !body.is_empty() {
-            crate::push::ticket_answered(
+            crate::push::answered(
                 &self.db,
                 &user_id,
                 crate::push::Notification::TicketAnswered {
