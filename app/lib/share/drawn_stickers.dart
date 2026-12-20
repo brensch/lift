@@ -329,15 +329,26 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
   );
   final startSec = w.startedAt.millisecondsSinceEpoch / 1000;
   double at(double sec) => (sec - from) / (to - from) * _width;
-  // A lift among others' sets (a superset) has no stretch of its own.
+  // Each lift's stretch; a superset's lifts take turns, so they share one.
+  final stretches = <String, List<ShareLift>>{};
+  for (final l in _asDone(w)) {
+    if (l.fromMs <= 0) continue;
+    final key = l.group.isEmpty ? 'lift:${l.exercise}' : 'group:${l.group}';
+    (stretches[key] ??= []).add(l);
+  }
   final lifts = [
-    for (final l in _asDone(w))
-      if (l.group.isEmpty && l.fromMs > 0)
-        (
-          exerciseLabel(l),
-          math.max(0.0, at(l.fromMs / 1000 - startSec)),
-          math.min(_width, at(l.toMs / 1000 - startSec)),
+    for (final together in stretches.values)
+      (
+        together.map(exerciseLabel).join(' + '),
+        math.max(
+          0.0,
+          at(together.map((l) => l.fromMs).reduce(math.min) / 1000 - startSec),
         ),
+        math.min(
+          _width,
+          at(together.map((l) => l.toMs).reduce(math.max) / 1000 - startSec),
+        ),
+      ),
   ];
   return SizedBox(
     width: _width,
