@@ -1,8 +1,0 @@
-- Romanian Deadlift, Pull-Up and Lat Pulldown have the new animated guides, with a man's and a woman's version.
-- When a first-time lift's set asks how it went, you answer 🍰 easy, 👌 perfect or 🥵 hard. Perfect is new: the weight was right, so your sets go at that weight.
-- Lifts you already do no longer ask how a set went. A target for reps left still shows beside the set.
-- When the connection drops while the app is in the background, I notice as you come back instead of making you wait for an error.
-- Every animated guide is redrawn as a clear muscle map: plain outlines, with only the muscles the lift works coloured in.
-- Report a bug is now Bug/feature: tell me what's broken or what you want, and add a photo if it helps. Three an hour, tops.
-- Each one gets a ticket number, and the page lists yours with what I said back. You get a notification when I reply or close it.
-- Every motivational quote says who came up with it. Tap Motivation during a workout, or in the menu, to suggest your own: if it's good, everyone gets it with your name on it, and you get a notification when I decide.
