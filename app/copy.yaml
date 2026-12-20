@@ -1530,8 +1530,6 @@ share:
   # The yapping sticker, under how much of it was yapping.
   yap_line: of {name} was yapping
   yap_sub: "{lifting} lifting, {yapping} yapping"
-  # Every set as a building, taller the heavier it was.
-  skyline: Skyline
   # What the whole workout weighed, as cars: "I lifted / 4 small cars / 12,015
   # lb, one set at a time"; pianos when it's less than a car's worth.
   cars: Cars

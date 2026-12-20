@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
 import 'share_workout.dart';
-import 'skyline_stickers.dart' show weighsSomething;
+import 'drawn_stickers.dart' show weighsSomething;
 
 class StoryCanvas {
   /// The story every sticker is placed on.
@@ -23,7 +23,6 @@ enum StickerKind {
   edge,
   bestSet,
   barbell,
-  skyline,
   cars,
   boarding,
   facts,
@@ -53,7 +52,6 @@ extension StickerKindName on StickerKind {
     StickerKind.edge => copy.share.edge,
     StickerKind.bestSet => copy.share.bestSet,
     StickerKind.barbell => copy.share.barbell,
-    StickerKind.skyline => copy.share.skyline,
     StickerKind.cars => copy.share.cars,
     StickerKind.boarding => copy.share.boarding,
     StickerKind.facts => copy.share.facts,
@@ -82,7 +80,6 @@ extension StickerKindName on StickerKind {
     StickerKind.edge ||
     StickerKind.bestSet ||
     StickerKind.barbell ||
-    StickerKind.skyline ||
     StickerKind.cars ||
     StickerKind.boarding ||
     StickerKind.facts ||
@@ -128,7 +125,6 @@ List<StickerKind> stickersFor(ShareWorkout w) => [
       StickerKind.sets => w.lifts.any((l) => l.done.isNotEmpty),
       StickerKind.badge => w.records.isNotEmpty,
       StickerKind.barbell => liftsFor(StickerKind.barbell, w).isNotEmpty,
-      StickerKind.skyline => w.lifts.any((l) => l.done.isNotEmpty),
       StickerKind.cars => weighsSomething(w),
       StickerKind.boarding || StickerKind.facts => w.lifts.isNotEmpty,
       StickerKind.strip => w.hasSplit && w.phases.isNotEmpty,
