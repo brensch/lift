@@ -294,8 +294,10 @@ fn an_export_from_2_0_comes_in_moved() {
 }
 
 /// Another account's export adds its training, and only that: its finished
-/// workouts with their sets and heart rate, and its body weight. The programme's workouts and settings stay as they were, the
-/// same file again adds nothing, and the server folds it all the same.
+/// workouts with their sets and heart rate, and its body weight. The
+/// programme's workouts and settings stay as they were, the same file again
+/// adds nothing, and the server folds it all the same. From an older app's
+/// export too, most of it in a base by that app's rules.
 #[test]
 fn another_accounts_export_adds_its_training() {
     let mut other = Store::open(&temp("other-theirs"), U2, "sam").unwrap();
@@ -316,21 +318,40 @@ fn another_accounts_export_adds_its_training() {
     other.add_pending(&events).unwrap();
     let export = temp("other-export");
     other.export(&export).unwrap();
+    let older = temp("other-older");
+    std::fs::copy(&export, &older).unwrap();
+    let mut conn = Connection::open(&older).unwrap();
+    let tx = conn.transaction().unwrap();
+    write_base(&tx, 9, &schlift_core::snapshot::snapshot(&other.account, 9)).unwrap();
+    tx.execute_batch("DELETE FROM pending; PRAGMA user_version = 5;")
+        .unwrap();
+    tx.commit().unwrap();
+    drop(conn);
+    for file in [&export, &older] {
+        brings_the_training(file, &mut other, &done.id, &under_way.id);
+    }
 
+    // A base that doesn't read is said, never taken for an empty account.
+    let conn = Connection::open(&older).unwrap();
+    conn.execute("UPDATE base SET state = x'00'", []).unwrap();
+    drop(conn);
+    let mut mine = Store::open(&temp("other-unread"), U1, "").unwrap();
+    assert!(mine.import(&older, 9_000_000).is_err());
+    assert!(mine.pending().unwrap().is_empty());
+}
+
+fn brings_the_training(export: &Path, other: &mut Store, done: &str, under_way: &str) {
     let mut mine = Store::open(&temp("other-mine"), U1, "una").unwrap();
     onboard(&mut mine);
     let before = mine.account.clone();
-    assert!(mine.import(&export, 9_000_000).unwrap() > 0);
+    assert!(mine.import(export, 9_000_000).unwrap() > 0);
 
-    let theirs = other.account.workout(&done.id).unwrap().clone();
-    let brought = mine.account.workout(&done.id).unwrap();
+    let theirs = other.account.workout(done).unwrap().clone();
+    let brought = mine.account.workout(done).unwrap();
     assert_eq!(brought.completed_sets, theirs.completed_sets);
     assert_eq!(brought.proposed_sets, theirs.proposed_sets);
-    assert!(
-        mine.account.workout(&under_way.id).is_none(),
-        "not finished"
-    );
-    assert_eq!(shown_heart_rate(&mut mine, &done.id), [1_000, 2_000, 3_000]);
+    assert!(mine.account.workout(under_way).is_none(), "not finished");
+    assert_eq!(shown_heart_rate(&mut mine, done), [1_000, 2_000, 3_000]);
     assert_eq!(
         mine.account.body_weights.len(),
         before.body_weights.len() + 1
@@ -341,7 +362,7 @@ fn another_accounts_export_adds_its_training() {
     assert_eq!(mine.account.active_workout_id, before.active_workout_id);
 
     assert_eq!(
-        mine.import(&export, 9_000_000).unwrap(),
+        mine.import(export, 9_000_000).unwrap(),
         0,
         "twice adds nothing"
     );
