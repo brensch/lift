@@ -19,6 +19,7 @@ import { CONTEXT, SERIES_1, SERIES_3 } from "@/components/charts/chart-utils";
 import { formatNumber, formatWhen } from "@/lib/format";
 import { Card, DataTable } from "@/components/admin/parts";
 import { Recoveries } from "@/components/admin/recoveries";
+import { Tickets } from "@/components/admin/tickets";
 import { AssistantFeedback } from "@/components/admin/assistant-feedback";
 import { Training } from "@/components/admin/training";
 
@@ -400,6 +401,7 @@ export function AdminPage() {
       </div>
 
       <Recoveries token={user.sessionToken} />
+      <Tickets token={user.sessionToken} />
       <AssistantFeedback token={user.sessionToken} />
 
       {error && <p className="text-sm text-danger m-0">{error}</p>}

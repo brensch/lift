@@ -19,6 +19,7 @@ import '../services/user_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
+import 'tickets_screen.dart';
 
 /// The longest line and body the server takes (src/server/user.rs).
 const reportTitleChars = 50;
@@ -52,6 +53,9 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
   final _what = TextEditingController();
   final _more = TextEditingController();
   bool _sending = false;
+
+  /// The ticket it became, once it's sent.
+  int? _ticket;
 
   /// Made small already, as it will be sent.
   Uint8List? _photo;
@@ -103,14 +107,14 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
     setState(() => _sending = true);
     try {
       final logs = await AppLogger.instance.since(reportLogWindow);
-      await service.reportBug(
+      final ticket = await service.reportBug(
         title: _what.text.trim(),
         body: _more.text.trim(),
         logs: 'build $_gitHash\n$logs',
         photo: _photo,
       );
-      // The page closing says it went.
-      if (mounted) Navigator.of(context).pop();
+      // The thanks in the form's place: back from there is the list.
+      if (mounted) setState(() => _ticket = ticket);
     } catch (e) {
       showToast(
         msg: copy.reportBug.failed.replaceAll('{error}', sayError(e)),
@@ -123,6 +127,8 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ticket = _ticket;
+    if (ticket != null) return TicketThanksScreen(ticket: ticket);
     final c = copy.reportBug;
     final photo = _photo;
     final canSend = !_sending && !_readingPhoto && _what.text.trim().isNotEmpty;

@@ -17,6 +17,7 @@ import 'menu_button.dart';
 import 'workout_bar/workout_bottom_bar.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
+import '../screens/tickets_screen.dart';
 import '../screens/your_data_screen.dart' show precacheYourData;
 import '../screens/food_screen.dart';
 import '../screens/history_screen.dart';
@@ -147,7 +148,10 @@ class MainLayout extends StatelessWidget {
                           icon: AppIcons.debug,
                           large: true,
                           label: copy.menu.reportBug,
-                          onTap: () => open('/report-bug'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            openTickets(context);
+                          },
                         ),
                       ],
                     ),

@@ -62,16 +62,28 @@ class UserServiceWrapper {
 
   /// Send a bug or a feature request, with the app's recent log and a photo
   /// (a small JPEG) if there is one.
-  Future<void> reportBug({
+  /// The number of the ticket it became.
+  Future<int> reportBug({
     required String title,
     required String body,
     required String logs,
     Uint8List? photo,
   }) async {
-    await _client.userService.reportBug(
+    final response = await _client.userService.reportBug(
       ReportBugRequest(title: title, body: body, logs: logs, photo: photo),
       // The log and photo go up with it, maybe over a slow connection.
       options: CallOptions(timeout: const Duration(seconds: 45)),
     );
+    return response.ticketId.toInt();
   }
+
+  /// The bugs and feature requests this person sent, newest first, with
+  /// what came back.
+  Future<List<Ticket>> myTickets() => retryReadAfterReconnect(
+    operation: 'ListMyTickets',
+    resetChannel: _client.resetChannel,
+    rpc: () async => (await _client.userService.listMyTickets(
+      ListMyTicketsRequest(),
+    )).tickets,
+  );
 }

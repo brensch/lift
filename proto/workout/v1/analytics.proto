@@ -1,6 +1,8 @@
 syntax = "proto3";
 package workout.v1;
 
+import "workout/v1/workout.proto";
+
 // First-party usage analytics: which screens a signed-in user opened and for
 // how long, plus the admin-only read side. Nothing here leaves the server.
 
@@ -207,6 +209,42 @@ message AssistantFeedback {
   int64 created_at = 4; // Unix seconds
 }
 
+// A ticket as an admin sees it.
+message AdminTicket {
+  Ticket ticket = 1;
+  string username = 2;
+  string app_version = 3;
+  string platform = 4;
+}
+
+message ListTicketsRequest {
+  // Closed ones too.
+  bool closed = 1;
+}
+message ListTicketsResponse {
+  // Newest first, at most 200.
+  repeated AdminTicket tickets = 1;
+}
+
+message GetTicketFilesRequest {
+  int64 ticket_id = 1;
+}
+message GetTicketFilesResponse {
+  bytes photo = 1; // a JPEG, or empty
+  string logs = 2;
+}
+
+message AnswerTicketRequest {
+  int64 ticket_id = 1;
+  // Said to whoever sent it: at most 1,000 characters, or "" for nothing.
+  string body = 2;
+  // Closed after this, or open (again).
+  bool close = 3;
+}
+message AnswerTicketResponse {
+  AdminTicket ticket = 1;
+}
+
 message GetRecoveryRequest {
   // The code the person sent.
   string code = 1;
@@ -280,4 +318,10 @@ service AdminService {
   // Admin only. What assistants said about the MCP tools (send_feedback),
   // newest first.
   rpc ListAssistantFeedback(ListAssistantFeedbackRequest) returns (ListAssistantFeedbackResponse);
+  // Admin only. The bugs and feature requests people sent.
+  rpc ListTickets(ListTicketsRequest) returns (ListTicketsResponse);
+  rpc GetTicketFiles(GetTicketFilesRequest) returns (GetTicketFilesResponse);
+  // Say something on a ticket, close it or open it again. Whoever sent it
+  // is sent a notification, unless nothing was said and it wasn't closed.
+  rpc AnswerTicket(AnswerTicketRequest) returns (AnswerTicketResponse);
 }
