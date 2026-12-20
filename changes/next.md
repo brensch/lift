@@ -1,0 +1,1 @@
+- If your programme said how many reps to leave, it now says so as a hint under the lift's name.
