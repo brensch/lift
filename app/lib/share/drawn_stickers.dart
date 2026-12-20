@@ -284,8 +284,7 @@ List<(double, double)> _heartAlong(
   ];
 }
 
-/// The heart rate's line over the strip: white, as the colours under it are
-/// all deep ones.
+/// The heart rate's line above the strip.
 class _StripHeart extends CustomPainter {
   final List<(double, double)> line;
   final Color color;
@@ -295,7 +294,7 @@ class _StripHeart extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (line.length < 2) return;
-    const pad = 8.0;
+    const pad = 2.0;
     final path = Path();
     for (final (k, (x, up)) in line.indexed) {
       final y = size.height - pad - up * (size.height - pad * 2);
@@ -348,52 +347,37 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
     for (final (k, of) in order.indexed)
       (of.map(exerciseLabel).join(' + '), starts(k), starts(k + 1)),
   ];
+  final beats = _heartAlong(w, at, startSec);
   return SizedBox(
     width: _width,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Expanded(
-              child: Text(
-                shareTitle(w),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: t.size.titleLg,
-                  height: 1.15,
-                  fontWeight: t.weight.bold,
-                  color: i.fg,
-                  shadows: i.shadows,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text.rich(
-              t.figuresIn(
-                timeFigure(w),
-                TextStyle(
-                  fontSize: t.size.title,
-                  color: i.fg,
-                  shadows: i.shadows,
-                ),
-              ),
-            ),
-          ],
+        Text(
+          shareTitle(w),
+          style: TextStyle(
+            fontSize: t.size.titleLg,
+            height: 1.15,
+            fontWeight: t.weight.bold,
+            color: i.fg,
+            shadows: i.shadows,
+          ),
         ),
         const SizedBox(height: 10),
+        // Over the bar and along the same time: each beat is above what was
+        // being done.
+        if (beats.length > 1) ...[
+          CustomPaint(
+            size: const Size(_width, 52),
+            painter: _StripHeart(beats, i.heart),
+          ),
+          const SizedBox(height: 6),
+        ],
         ClipRRect(
           borderRadius: t.brXs,
           child: CustomPaint(
-            size: const Size(_width, 72),
-            foregroundPainter: _StripHeart(
-              _heartAlong(w, at, startSec),
-              t.onPrimary,
-            ),
+            size: const Size(_width, 36),
             painter: _Strip([
               for (final p in w.phases)
                 (
@@ -441,15 +425,19 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
           ),
         const SizedBox(height: 14),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            for (final (label, ms, colour) in splitParts(t, w))
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
+            for (final (label, time, colour) in [
+              (copy.share.time, timeFigure(w), null),
+              for (final (label, ms, colour) in splitParts(t, w))
+                (label, spanText(ms), colour),
+            ])
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (colour != null) ...[
                         Container(
                           width: 9,
                           height: 9,
@@ -458,31 +446,31 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: t.size.small,
-                            color: i.fg,
-                            shadows: i.shadows,
-                          ),
-                        ),
+                        const SizedBox(width: 5),
                       ],
-                    ),
-                    Text.rich(
-                      t.figuresIn(
-                        spanText(ms),
-                        TextStyle(
-                          fontSize: t.size.titleLg,
-                          height: 1.25,
-                          fontWeight: t.weight.bold,
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: t.size.small,
                           color: i.fg,
                           shadows: i.shadows,
                         ),
                       ),
+                    ],
+                  ),
+                  Text.rich(
+                    t.figuresIn(
+                      time,
+                      TextStyle(
+                        fontSize: t.size.title,
+                        height: 1.25,
+                        fontWeight: t.weight.bold,
+                        color: i.fg,
+                        shadows: i.shadows,
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
           ],
         ),
