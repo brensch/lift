@@ -18,3 +18,4 @@
 - Programme rules is one plain list: tap a rule to change it.
 - On the Programme page, Configuration is now called Exercise rules, and Programme rules and Muscles sit beside it.
 - The M or F body is picked on the last 7 day load page, in the corner beside it, or in Settings under Personalise.
+- Motivational things is now Suggest Motivations.

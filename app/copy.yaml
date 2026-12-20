@@ -1002,7 +1002,7 @@ menu:
   connect_ai: Connect AI
   import_export: Import/Export
   report_bug: Bug/feature
-  motivation: Motivation
+  motivation: Suggest Motivations
   # The tooltip of the multiplayer button (home and the workout's top row).
   multiplayer: Multiplayer
 
@@ -1875,10 +1875,12 @@ motivation:
 # Motivational quotes people suggest: what they sent and what became of
 # each, the page to send another, and the thanks after.
 quotes:
-  title: Motivational things
-  new_quote: New
-  none: Nothing yet. Say something motivational? Tap New.
-  load_failed: Couldn't load your motivational things. Pull down to try again.
+  title: Suggest Motivations
+  # The button that opens the page to write one, and that page's title.
+  new_quote: Suggest
+  new_title: What you got
+  none: Nothing yet. Say something motivational? Tap Suggest.
+  load_failed: Couldn't load your motivations. Pull down to try again.
   about: "{date} · {state}"
   waiting: Waiting to be judged
   accepted: It's in

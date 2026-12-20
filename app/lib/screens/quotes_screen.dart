@@ -128,10 +128,10 @@ class _SuggestQuoteScreenState extends State<SuggestQuoteScreen> {
   Widget build(BuildContext context) {
     final c = copy.quotes;
     if (_sent) {
-      return SentThanks(title: c.title, thanks: c.thanks, done: c.done);
+      return SentThanks(title: c.newTitle, thanks: c.thanks, done: c.done);
     }
     return Scaffold(
-      appBar: AppBar(title: PageTitle(c.title)),
+      appBar: AppBar(title: PageTitle(c.newTitle)),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: EdgeInsets.fromLTRB(
