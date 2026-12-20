@@ -1249,6 +1249,8 @@ health:
 changelog:
   title: Changelog
   sub: Everything that changed, release by release
+  search_hint: Search changes
+  none_found: Nothing like that has changed. Yet.
 
 # Each kind of notification and what it's for, as Android's own settings
 # list them, under the groups. The title is the row in Settings that opens
