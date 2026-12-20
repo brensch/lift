@@ -296,29 +296,14 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
     required String Function(int) show,
     required void Function(int) set,
   }) async {
-    var picked = value;
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetTop(title: label),
-              NumberRow(
-                label: label,
-                value: picked,
-                min: min,
-                max: max,
-                step: step,
-                show: (v) => show(v.toInt()),
-                onChanged: (v) => setSheet(() => picked = v.toInt()),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final picked = await askNumber(
+      context,
+      label,
+      value,
+      min: min,
+      max: max,
+      step: step,
+      show: show,
     );
     if (picked == value || !mounted) return;
     setState(() => set(picked));

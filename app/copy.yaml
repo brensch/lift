@@ -1530,6 +1530,34 @@ share:
   # The yapping sticker, under how much of it was yapping.
   yap_line: of {name} was yapping
   yap_sub: "{lifting} lifting, {yapping} yapping"
+  # Every set as a building, taller the heavier it was.
+  skyline: Skyline
+  # What the whole workout weighed, as cars: "I lifted / 4 small cars / 12,015
+  # lb, one set at a time"; pianos when it's less than a car's worth.
+  cars: Cars
+  cars_lead: I lifted
+  cars_one: 1 small car
+  cars_many: "{n} small cars"
+  pianos_one: 1 grand piano
+  pianos_many: "{n} grand pianos"
+  cars_total: "{weight}, one set at a time"
+  # The boarding pass, from the first lift to the last.
+  boarding: Boarding pass
+  pass_warmup: Warm-up
+  pass_flight: Flight
+  pass_date: Date
+  pass_boards: Boards
+  pass_baggage: Baggage
+  # The label off the back of a packet.
+  facts: Workout facts
+  facts_servings: sets per workout
+  facts_serving: Serving size
+  facts_amount: Amount per serving
+  facts_share: "% of workout"
+  facts_excuses: Excuses
+  facts_note: Not a significant source of excuses. May contain traces of yapping.
+  # The whole workout end to end, lifting, resting and yapping where they fell.
+  strip: Time strip
   # A card's heart rate choices: shown at all, and its line marked by lift.
   show_heart: Heart rate
   bpm_unit: BPM
@@ -2085,10 +2113,8 @@ rules:
   "off": "Off"
   # A lift's settings in a line: {sets}×{reps} with {rest} like 2:00.
   # The programme's own deload, in Programme rules.
-  deload_heading: Deload
-  deload_weeks: Weeks it lasts
-  deload_scale: Weights at
-  other_heading: Other
+  deload_weeks: Deload lasts
+  deload_scale: Deload weights
   tempo: e.g. 3-1-1
   line_tempo: Tempo
   line_per_side: Per side
@@ -2125,7 +2151,9 @@ rules:
   every: EMOM, starts every (s, 0 = off)
   # Supersets, in the workout editor.
   # Programme rules.
-  next_heading: How Home picks your workout
+  # The row, and the title of the sheet it opens.
+  next_heading: Next workout
+  next_title: How Home picks your workout
   next_volume: What your muscles need most
   next_volume_sub: The workout whose rested muscles are furthest behind this week
   next_sequence: In order
@@ -2134,18 +2162,18 @@ rules:
   next_schedule_sub: The workout set for today
   # The least time from starting one workout to the next being due (when
   # Home says it's due, and the reminder).
-  rest_hours: Rest between workouts
+  rest_hours: Between workouts
   # {hours} like 48.
   rest_hours_value: "{hours}h"
-  schedule_heading: Your week
   schedule_rest: Rest
-  targets_heading: Weekly sets per muscle
-  targets_default: Every muscle
-  targets_row: "{low}–{high} sets"
+  # The row, and the title of the sheet it opens.
+  targets_heading: Sets per muscle
+  targets_title: Weekly sets per muscle
+  targets_row: "{low}–{high} a week"
   target_low: Fewest sets a week
   target_high: Most sets a week
-  recovery_heading: Hours to recover
-  recovery_default: Any muscle not set
+  # For any muscle with no hours of its own.
+  recovery_default: Muscle recovery
   days:
     - Monday
     - Tuesday

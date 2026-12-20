@@ -4,6 +4,7 @@ library;
 
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
+import '../logic/exercises.dart';
 import '../logic/session_state.dart';
 import '../logic/weight_units.dart';
 import 'share_workout.dart';
@@ -28,7 +29,7 @@ String grouped(int n) {
 }
 
 /// "Mon 7 Dec".
-String _date(DateTime d) {
+String shareDay(DateTime d) {
   final days = copy.share.weekdays.split(' ');
   final months = copy.share.months.split(' ');
   return '${days[(d.weekday - 1) % days.length]} ${d.day} '
@@ -44,12 +45,17 @@ String _names(List<String> names) {
 
 /// The line under its title.
 String shareSubtitle(ShareWorkout w) {
-  final parts = [_date(w.startedAt), timeFigure(w)];
+  final parts = [shareDay(w.startedAt), timeFigure(w)];
   if (w.friends.isNotEmpty) {
     parts.add(copy.share.withNames.replaceAll('{names}', _names(w.friends)));
   }
   return parts.join(' · ');
 }
+
+/// A lift's name where there's little room.
+String exerciseLabel(ShareLift l) => ExerciseCatalog.of(l.exercise) == null
+    ? l.name
+    : exerciseShortName(l.exercise);
 
 /// What the workout is called on a sticker.
 String shareTitle(ShareWorkout w) =>

@@ -17,7 +17,9 @@ import 'lift_stickers.dart';
 import 'summary_stickers.dart';
 import 'title_stickers.dart';
 import 'heart_stickers.dart';
+import 'paper_stickers.dart';
 import 'receipt_sticker.dart';
+import 'skyline_stickers.dart';
 import 'split_stickers.dart';
 
 /// One sticker, at its own size in story units.
@@ -76,6 +78,11 @@ class Sticker extends StatelessWidget {
       StickerKind.edge => edgeSticker(t, i, w, weights, heart),
       StickerKind.bestSet => bestSetSticker(t, i, w, weights),
       StickerKind.barbell => barbellSticker(t, i, w, weights, plates),
+      StickerKind.skyline => skylineSticker(t, i, w, weights),
+      StickerKind.cars => carsSticker(t, i, w, weights),
+      StickerKind.boarding => BoardingPassSticker(w, weights),
+      StickerKind.facts => FactsSticker(w, weights),
+      StickerKind.strip => stripSticker(t, i, w),
       StickerKind.stats => statsSticker(t, i, w, weights),
       StickerKind.title => titleSticker(t, i, w),
       StickerKind.record => recordSticker(t, i, w, weights),

@@ -81,7 +81,7 @@ class ReceiptSticker extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                 ),
-                _Dashes(ink),
+                Dashes(ink),
                 for (final l in w.lifts.take(shown)) ...[
                   line(
                     l.name,
@@ -110,7 +110,7 @@ class ReceiptSticker extends StatelessWidget {
                       t.figuresIn('+ ${w.lifts.length - shown}', quiet),
                     ),
                   ),
-                _Dashes(ink),
+                Dashes(ink),
                 if (weights)
                   line(
                     '${copy.share.total} ${unitSuffix(w.unit)}',
@@ -135,11 +135,11 @@ class ReceiptSticker extends StatelessWidget {
                         ? '${weightFigure(h.lift.topWeightLb, w.unit)}×${h.lift.topReps}'
                         : '${h.lift.topReps} ${copy.share.repsUnit}',
                   ),
-                _Dashes(ink),
+                Dashes(ink),
                 SizedBox(
                   height: 36,
                   width: double.infinity,
-                  child: CustomPaint(painter: _Barcode(w.id, ink)),
+                  child: CustomPaint(painter: Barcode(w.id, ink)),
                 ),
                 // The last word, under the barcode.
                 const SizedBox(height: 10),
@@ -153,13 +153,15 @@ class ReceiptSticker extends StatelessWidget {
   }
 }
 
-class _Dashes extends StatelessWidget {
+/// A dashed line across, [gap] above and below it.
+class Dashes extends StatelessWidget {
   final Color color;
-  const _Dashes(this.color);
+  final double gap;
+  const Dashes(this.color, {super.key, this.gap = 10});
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
+    padding: EdgeInsets.symmetric(vertical: gap),
     child: SizedBox(
       height: 1.5,
       width: double.infinity,
@@ -191,10 +193,10 @@ class _DashPainter extends CustomPainter {
 }
 
 /// Bars from the workout's id: each workout its own, the same every time.
-class _Barcode extends CustomPainter {
+class Barcode extends CustomPainter {
   final String seed;
   final Color color;
-  _Barcode(this.seed, this.color);
+  Barcode(this.seed, this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -212,7 +214,7 @@ class _Barcode extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Barcode old) => old.seed != seed || old.color != color;
+  bool shouldRepaint(Barcode old) => old.seed != seed || old.color != color;
 }
 
 /// Paper torn off the till: a zigzag along the bottom.
