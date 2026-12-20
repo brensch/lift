@@ -242,7 +242,6 @@ final Map<String, Widget Function(BuildContext, YamlMap)> pieceWidgets = {
   'weight_selector': (context, spec) => WeightSelector(
     weightLb: (spec['weight_lb'] as num).toDouble(),
     stepLb: 5,
-    topLine: false,
     onChanged: (_) {},
   ),
   // The lift's page (its estimated max and the chart), for `exercise`.

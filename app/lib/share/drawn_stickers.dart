@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../gen/copy.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/heart_rate/models.dart';
+import 'heart_stickers.dart';
 import 'share_workout.dart';
 import 'split_stickers.dart';
 import 'sticker_ink.dart';
@@ -260,8 +261,9 @@ class _Pile extends CustomPainter {
       old.n != n || old.car != car || old.ink != ink || old.accent != accent;
 }
 
-/// The heart rate across the strip, each reading over the moment it was
-/// read: its x, and how high in the workout's own range (0–1).
+/// The heart rate across the strip: each reading over the moment it was
+/// read, how far along that is and its bpm. Those before the first set or
+/// after the last are past the strip's ends, and left out.
 List<(double, double)> _heartAlong(
   ShareWorkout w,
   double Function(double) at,
@@ -269,8 +271,6 @@ List<(double, double)> _heartAlong(
 ) {
   final n = w.bpm.length;
   if (n < 2) return const [];
-  final lo = w.bpm.reduce(math.min);
-  final span = math.max(w.bpm.reduce(math.max) - lo, 10);
   final timed = w.bpmAtMs.length == n;
   return [
     for (var k = 0; k < n; k++)
@@ -279,41 +279,34 @@ List<(double, double)> _heartAlong(
             ? at(w.bpmAtMs[k] / 1000 - startSec)
             // Not known when: spread evenly.
             : _width * k / (n - 1),
-        (w.bpm[k] - lo) / span,
+        w.bpm[k].toDouble(),
       ),
-  ];
+  ].where((r) => r.$1 >= 0 && r.$1 <= _width).toList();
 }
 
-/// The heart rate's line over the strip: white, as the colours under it are
-/// all deep ones.
+/// The heart rate's line above the strip.
 class _StripHeart extends CustomPainter {
-  final List<(double, double)> line;
+  final List<(double, double)> readings;
   final Color color;
 
-  const _StripHeart(this.line, this.color);
+  const _StripHeart(this.readings, this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (line.length < 2) return;
-    const pad = 8.0;
-    final path = Path();
-    for (final (k, (x, up)) in line.indexed) {
-      final y = size.height - pad - up * (size.height - pad * 2);
-      k == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
-    }
     canvas.drawPath(
-      path,
+      Path()..addPolygon(heartPoints(readings, size.height), false),
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
+        ..strokeWidth = 2
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );
   }
 
   @override
-  bool shouldRepaint(_StripHeart old) => old.line != line;
+  bool shouldRepaint(_StripHeart old) =>
+      old.readings != readings || old.color != color;
 }
 
 /// The workout from its first set to its last, every stretch of it where
@@ -329,62 +322,56 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
   );
   final startSec = w.startedAt.millisecondsSinceEpoch / 1000;
   double at(double sec) => (sec - from) / (to - from) * _width;
-  // A lift among others' sets (a superset) has no stretch of its own.
+  // A superset's lifts take turns, so they share a stretch.
+  final together = <String, List<ShareLift>>{};
+  for (final l in _asDone(w)) {
+    if (l.fromMs <= 0) continue;
+    final key = l.group.isEmpty ? 'lift:${l.exercise}' : 'group:${l.group}';
+    (together[key] ??= []).add(l);
+  }
+  final order = together.values.toList();
+  // Each runs until the next begins (the rest after its last set is its
+  // own), the first from the strip's start and the last to its end.
+  double starts(int k) => k == 0
+      ? 0
+      : k == order.length
+      ? _width
+      : at(order[k].first.fromMs / 1000 - startSec).clamp(0.0, _width);
   final lifts = [
-    for (final l in _asDone(w))
-      if (l.group.isEmpty && l.fromMs > 0)
-        (
-          exerciseLabel(l),
-          math.max(0.0, at(l.fromMs / 1000 - startSec)),
-          math.min(_width, at(l.toMs / 1000 - startSec)),
-        ),
+    for (final (k, of) in order.indexed)
+      (of.map(exerciseLabel).join(' + '), starts(k), starts(k + 1)),
   ];
+  final beats = _heartAlong(w, at, startSec);
   return SizedBox(
     width: _width,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Expanded(
-              child: Text(
-                shareTitle(w),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: t.size.titleLg,
-                  height: 1.15,
-                  fontWeight: t.weight.bold,
-                  color: i.fg,
-                  shadows: i.shadows,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text.rich(
-              t.figuresIn(
-                timeFigure(w),
-                TextStyle(
-                  fontSize: t.size.title,
-                  color: i.fg,
-                  shadows: i.shadows,
-                ),
-              ),
-            ),
-          ],
+        Text(
+          shareTitle(w),
+          style: TextStyle(
+            fontSize: t.size.titleLg,
+            height: 1.15,
+            fontWeight: t.weight.bold,
+            color: i.fg,
+            shadows: i.shadows,
+          ),
         ),
         const SizedBox(height: 10),
+        // Over the bar and along the same time: each beat is above what was
+        // being done.
+        if (beats.length > 1) ...[
+          CustomPaint(
+            size: const Size(_width, 52),
+            painter: _StripHeart(beats, i.heart),
+          ),
+          const SizedBox(height: 6),
+        ],
         ClipRRect(
           borderRadius: t.brXs,
           child: CustomPaint(
-            size: const Size(_width, 72),
-            foregroundPainter: _StripHeart(
-              _heartAlong(w, at, startSec),
-              t.onPrimary,
-            ),
+            size: const Size(_width, 18),
             painter: _Strip([
               for (final p in w.phases)
                 (
@@ -408,7 +395,8 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
                   if (x2 - x1 > 12)
                     Positioned(
                       left: x1,
-                      width: x2 - x1 - 3,
+                      // A gap before the next, none at the strip's end.
+                      width: x2 - x1 - (x2 < _width ? 4 : 0),
                       top: 5,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -431,15 +419,19 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
           ),
         const SizedBox(height: 14),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            for (final (label, ms, colour) in splitParts(t, w))
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
+            for (final (label, time, colour) in [
+              (copy.share.time, timeFigure(w), null),
+              for (final (label, ms, colour) in splitParts(t, w))
+                (label, spanText(ms), colour),
+            ])
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (colour != null) ...[
                         Container(
                           width: 9,
                           height: 9,
@@ -448,31 +440,31 @@ Widget stripSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: t.size.small,
-                            color: i.fg,
-                            shadows: i.shadows,
-                          ),
-                        ),
+                        const SizedBox(width: 5),
                       ],
-                    ),
-                    Text.rich(
-                      t.figuresIn(
-                        spanText(ms),
-                        TextStyle(
-                          fontSize: t.size.titleLg,
-                          height: 1.25,
-                          fontWeight: t.weight.bold,
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: t.size.small,
                           color: i.fg,
                           shadows: i.shadows,
                         ),
                       ),
+                    ],
+                  ),
+                  Text.rich(
+                    t.figuresIn(
+                      time,
+                      TextStyle(
+                        fontSize: t.size.title,
+                        height: 1.25,
+                        fontWeight: t.weight.bold,
+                        color: i.fg,
+                        shadows: i.shadows,
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
           ],
         ),

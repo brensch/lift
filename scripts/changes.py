@@ -134,9 +134,7 @@ def check(base: str | None) -> int:
                 f"run `make cut-release VERSION={path.stem}`"
             )
 
-    if not problems and (
-        not BUNDLE.is_file() or BUNDLE.read_text(encoding="utf-8") != bundle()
-    ):
+    if not problems and (not BUNDLE.is_file() or BUNDLE.read_text(encoding="utf-8") != bundle()):
         problems.append("the app's changelog is out of date: run `scripts/changes.py bundle`")
 
     if base:

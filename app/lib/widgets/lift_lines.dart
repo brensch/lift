@@ -127,6 +127,9 @@ class LiftLine extends StatelessWidget {
   static const _gap = 8.0;
   static const _weightGap = 10.0;
 
+  /// How wide a superset's mark is.
+  static const _mark = 3.0;
+
   /// The least the circles shrink to; past it they wrap.
   static const _least = 0.6;
 
@@ -172,6 +175,11 @@ class LiftLine extends StatelessWidget {
     return '${formatWeight(lo, unit)}–${formatWeight(hi, unit, includeUnit: true)}';
   }
 
+  /// The margin at the left: a superset's mark keeps clear of the name even
+  /// on a card, which has none.
+  static double _leftPad(ShareLift lift, LiftLinesLook look) =>
+      lift.group.isEmpty ? look.pad : math.max(look.pad, 10);
+
   /// The circles' width at full size, gaps and all.
   static double _circlesWidth(ShareLift lift) {
     var w = lift.warmups.length * (20.0 + 3);
@@ -198,7 +206,11 @@ class LiftLine extends StatelessWidget {
     LiftLinesLook look,
   ) {
     // Less the superset's mark, when it has one.
-    final inner = width - 2 * look.pad - (lift.group.isEmpty ? 0 : 3);
+    final inner =
+        width -
+        look.pad -
+        _leftPad(lift, look) -
+        (lift.group.isEmpty ? 0 : _mark);
     final weight = _weightOf(lift, unit, look);
     final weightW = weight == null
         ? 0.0
@@ -286,7 +298,7 @@ class LiftLine extends StatelessWidget {
     ];
     return Container(
       padding: EdgeInsets.fromLTRB(
-        look.pad,
+        _leftPad(lift, look),
         look.vertical,
         look.pad,
         look.vertical,
@@ -296,7 +308,7 @@ class LiftLine extends StatelessWidget {
           bottom: look.ruled ? BorderSide(color: t.hairline) : BorderSide.none,
           left: lift.group.isEmpty
               ? BorderSide.none
-              : BorderSide(color: t.primary, width: 3),
+              : BorderSide(color: t.primary, width: _mark),
         ),
       ),
       // The name takes what the sets and weight leave; they keep to the

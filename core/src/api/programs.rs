@@ -194,8 +194,8 @@ impl<'a> Call<'a> {
             ));
         }
         let existing = self.account.program.workout(&template.id);
-        // The app's editor doesn't edit groups: it keeps them, without
-        // lifts it took out (a group of one is no group).
+        // A save doesn't carry the groups: they stay, without lifts it took
+        // out (a group of one is no group).
         let groups = existing
             .map(|w| {
                 w.groups
