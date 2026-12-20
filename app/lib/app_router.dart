@@ -15,7 +15,6 @@ import 'gen/workout/v1/workout.pb.dart'
         WorkoutTemplate,
         WorkoutWithSummary;
 import 'services/app_icon.dart' show AppIconChoice;
-import 'services/notification_kinds.dart';
 import 'services/app_logger.dart';
 import 'services/onboarding_draft.dart';
 import 'services/permissions_service.dart';
@@ -53,7 +52,6 @@ import 'screens/debug_logs_screen.dart';
 import 'screens/add_passkey_screen.dart';
 import 'screens/passkeys_screen.dart';
 import 'screens/program_screen.dart';
-import 'screens/notifications_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/your_data_screen.dart';
 import 'screens/app_icon_screen.dart';
@@ -342,12 +340,6 @@ GoRouter appRouter({
               BuildInfoScreen(loaded: loadedAs<BuildInfo>(state)),
         ),
         _route(path: '/settings', builder: (_, __) => const SettingsScreen()),
-        _route(
-          path: '/settings/notifications',
-          builder: (_, state) => NotificationsScreen(
-            loaded: loadedAs<Map<NotificationKind, bool>>(state),
-          ),
-        ),
         for (final group in SettingsGroup.values)
           _route(
             path: group.path,

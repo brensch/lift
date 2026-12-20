@@ -1242,8 +1242,9 @@ health:
   uploaded: "Successfully uploaded to {store}"
   upload_failed: "Failed to sync workout to {store}"
 
-# Settings → Notifications: each kind the app shows, and what it's for. The
-# same names are in Android's own settings, under the groups.
+# Each kind of notification and what it's for, as Android's own settings
+# list them, under the groups. The title is the row in Settings that opens
+# the phone's settings for them.
 notifications:
   title: Notifications
   group_workout: Your workouts
@@ -1265,14 +1266,6 @@ notifications:
   changes_sub: When a friend or your AI sends you changes, or uses yours
   replies: Tickets and quotes
   replies_sub: When something you sent me has been judged
-  kind_on: "On"
-  kind_off: "Off"
-  # At the top while the phone lets none of them show.
-  all_off: Notifications are off
-  all_off_sub: None of these can show. Tap to turn them on
-  # The last row: the app's page in the phone's own settings.
-  phone_settings: Phone settings
-  phone_settings_sub: Sounds, lock screen and the rest
 
 # The notification when a timer added on the Time page runs out, whether
 # the app is open or not.

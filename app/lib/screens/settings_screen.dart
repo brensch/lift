@@ -16,7 +16,6 @@ import '../theme/app_theme.dart';
 import 'tap_feel_screen.dart';
 import '../widgets/common/flat.dart';
 import 'maths_screen.dart';
-import 'notifications_screen.dart';
 import 'tutorial_screen.dart';
 import '../theme/app_icons.dart';
 import 'app_icon_screen.dart';
@@ -74,7 +73,8 @@ class SettingsScreen extends StatelessWidget {
           FlatRow(
             icon: AppIcons.notifyOn,
             label: copy.notifications.title,
-            onTap: () => openNotifications(context),
+            // The phone's own page: each kind is listed there, with its switch.
+            onTap: PermissionsService.instance.openNotifications,
           ),
           for (final group in SettingsGroup.values)
             FlatRow(

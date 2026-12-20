@@ -2,16 +2,11 @@
 /// Android: the phone's settings list them by name, in groups, with a
 /// switch, a sound and a place on the lock screen for each. The server
 /// names the pushed ones' channels (`src/push`). An iPhone has one switch
-/// for the app, so there they are only listed.
+/// for the app.
 library;
 
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../gen/copy.dart';
 import '../gen/sounds.dart';
@@ -107,8 +102,6 @@ enum NotificationKind {
 class NotificationKinds {
   NotificationKinds._();
 
-  static const _channel = MethodChannel('schlift/permissions');
-
   static AndroidFlutterLocalNotificationsPlugin? get _android =>
       FlutterLocalNotificationsPlugin()
           .resolvePlatformSpecificImplementation<
@@ -167,42 +160,5 @@ class NotificationKinds {
         'error': e.toString(),
       });
     }
-  }
-
-  /// Whether the phone lets each kind show. Empty where it has no say on
-  /// them one by one (an iPhone).
-  static Future<Map<NotificationKind, bool>> states() async {
-    final android = _android;
-    if (android == null) return const {};
-    try {
-      final preset = await _preset();
-      final importance = {
-        for (final c in await android.getNotificationChannels() ?? const [])
-          c.id: c.importance,
-      };
-      return {
-        for (final k in NotificationKind.values)
-          k: importance[k.channel(preset)] != Importance.none,
-      };
-    } catch (e) {
-      debugPrint('Notification channels: $e');
-      return const {};
-    }
-  }
-
-  /// The phone's own page for [kind], or for all the app's notifications
-  /// when null (an iPhone has only that one).
-  static Future<void> openSettings([NotificationKind? kind]) async {
-    if (Platform.isAndroid) {
-      if (kind == null) {
-        await _channel.invokeMethod<bool>('openNotificationSettings');
-      } else {
-        await _channel.invokeMethod<bool>('openChannelSettings', {
-          'channel': kind.channel(await _preset()),
-        });
-      }
-      return;
-    }
-    await launchUrl(Uri.parse('app-settings:notifications'));
   }
 }

@@ -247,6 +247,19 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
     await refresh();
   }
 
+  /// The phone's page for the app's notifications. Where the app was never
+  /// allowed any, its prompt comes first.
+  Future<void> openNotifications() async {
+    if (_states[AppPermission.notifications] == PermissionState.off) {
+      return fix(AppPermission.notifications);
+    }
+    try {
+      await _platform.openSettings(AppPermission.notifications);
+    } catch (e) {
+      _warn('notification settings failed', e);
+    }
+  }
+
   Future<void> _markAsked() async {
     _asked = true;
     try {

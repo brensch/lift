@@ -100,10 +100,6 @@ class MainActivity : FlutterFragmentActivity() {
             when (call.method) {
                 "liveUpdatesEnabled" -> result.success(Permissions.liveUpdatesEnabled(this))
                 "openNotificationSettings" -> result.success(Permissions.openNotificationSettings(this))
-                "openChannelSettings" ->
-                    result.success(
-                        Permissions.openChannelSettings(this, call.argument<String>("channel").orEmpty()),
-                    )
                 "openLiveUpdatesSettings" -> result.success(Permissions.openLiveUpdatesSettings(this))
                 "openHealthSettings" -> result.success(Permissions.openHealthSettings(this))
                 else -> result.notImplemented()
