@@ -214,6 +214,8 @@ permissions:
   health_sub: Workouts and heart rate
   "on": "On"
   "off": Off, tap to turn on
+  # On Settings' Permissions row, after an orange dot, while any are off.
+  missing: "{count} missing"
   # Above the workout while notifications are off: why the lock screen
   # shows nothing.
   workout_notice: Notifications are off, so your workout can't show on the lock screen or tell you when rest is up.

@@ -14,6 +14,7 @@ import '../services/account_sync.dart';
 import '../services/permissions_service.dart';
 import '../theme/app_theme.dart';
 import 'tap_feel_screen.dart';
+import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'maths_screen.dart';
 import 'tutorial_screen.dart';
@@ -58,8 +59,8 @@ enum SettingsGroup {
   };
 }
 
-/// Settings, from the menu: the reminder, and a row for each group of the
-/// rest, opening its page.
+/// Settings, from the menu: the phone's settings for the notifications, and
+/// a row for each group of the rest, opening its page.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -80,10 +81,51 @@ class SettingsScreen extends StatelessWidget {
             FlatRow(
               icon: group.icon,
               label: group.title,
+              trailing: group == SettingsGroup.permissions
+                  ? const _PermissionsMissing()
+                  : null,
               onTap: () => context.push(group.path),
             ),
         ],
       ),
+    );
+  }
+}
+
+/// How many permissions the phone has off, with a dot: nothing when none.
+class _PermissionsMissing extends StatelessWidget {
+  const _PermissionsMissing();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final permissions = PermissionsService.instance;
+    return ListenableBuilder(
+      listenable: permissions,
+      builder: (context, _) {
+        final missing = AppPermission.values
+            .where((p) => permissions.stateOf(p) == PermissionState.off)
+            .length;
+        if (missing == 0) return const SizedBox.shrink();
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: t.primary,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              copy.permissions.missing.replaceAll('{count}', '$missing'),
+              style: TextStyle(fontSize: t.size.small, color: t.muted),
+            ),
+          ],
+        );
+      },
     );
   }
 }
