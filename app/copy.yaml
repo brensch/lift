@@ -997,7 +997,7 @@ menu:
   # formula) are counted in a food, burgers until you pick another: its
   # label is the food's name in `foods`.
   # The app's version, beside Settings; tap for the build info.
-  version: "v{version} · {hash}"
+  version: "v{version}"
   # The programme: every rule that plans your workouts.
   programme: Programme
   # The body, each muscle as worked as its week's sets have it.
