@@ -1014,7 +1014,7 @@ menu:
   muscles: Muscles
   connect_ai: Connect AI
   import_export: Import/Export
-  report_bug: Report a bug
+  report_bug: Bug or feature request
   # The tooltip of the multiplayer button (home and the workout's top row).
   multiplayer: Multiplayer
 
@@ -1070,15 +1070,15 @@ foods:
   mint_slice: Mint Slice
   mint_slice_emoji: "🟤"
 
-# The Report a bug page, from the menu: a line, a few more words, and the
+# The Bug or feature request page, from the menu, for either: a line, a few more words, and the
 # app's log of the last five minutes sent with them.
 report_bug:
-  title: Report a bug
-  what_label: What went wrong
+  title: Bug or feature request
+  what_label: What's broken, or what you want
   what_hint: eg. I have a skill issue
   more_label: More about it
-  more_hint: eg. What you were doing, what you expected
-  logs_note: The app's log of the last five minutes goes with it, to help find the bug.
+  more_hint: eg. What you were doing, or what it should do
+  logs_note: The app's log of the last five minutes goes with it, in case it's a bug.
   send: Send
   failed: "Couldn't send it: {error}"
 
