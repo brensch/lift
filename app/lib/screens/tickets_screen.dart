@@ -176,7 +176,7 @@ class _TicketScreenState extends State<TicketScreen> {
           for (final reply in ticket.replies) ...[
             const SizedBox(height: 24),
             Text(
-              c.iSaid.replaceAll('{date}', _day(reply.atMs.toInt())),
+              c.reply.replaceAll('{date}', _day(reply.atMs.toInt())),
               style: quiet,
             ),
             const SizedBox(height: 4),
