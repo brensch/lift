@@ -146,21 +146,21 @@ class MainLayout extends StatelessWidget {
                           onTap: () => open('/data'),
                         ),
                         FlatRow(
-                          icon: AppIcons.debug,
-                          large: true,
-                          label: copy.menu.reportBug,
-                          onTap: () {
-                            Navigator.pop(context);
-                            openTickets(context);
-                          },
-                        ),
-                        FlatRow(
                           icon: AppIcons.quotes,
                           large: true,
                           label: copy.menu.motivation,
                           onTap: () {
                             Navigator.pop(context);
                             openQuotes(context);
+                          },
+                        ),
+                        FlatRow(
+                          icon: AppIcons.debug,
+                          large: true,
+                          label: copy.menu.reportBug,
+                          onTap: () {
+                            Navigator.pop(context);
+                            openTickets(context);
                           },
                         ),
                       ],
