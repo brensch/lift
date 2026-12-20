@@ -1,6 +1,6 @@
 {
   "store/screenshots/raw/store_solo.png": {
-    "sha256": "fcd6bdc430758440821dc09cf4840a95408249fa7e0cb928764d5e9c7fbf69cb",
+    "sha256": "2984086dedec77605de9950cc832ef8a7b5ff679f0625af4bc921c65d061b85c",
     "files": [
       {
         "file": "store_solo-500.webp",
@@ -13,7 +13,7 @@
     ]
   },
   "store/screenshots/raw/store_home.png": {
-    "sha256": "49c147eeeb0532ece98f363493f3c12b0520df4ff14a060609417d4dd41cc4b2",
+    "sha256": "daf4120c2ded19525f68b4fd17c8f3e11182785b43c9bf47b268b05db63a009d",
     "files": [
       {
         "file": "store_home-500.webp",
@@ -26,7 +26,7 @@
     ]
   },
   "store/screenshots/raw/store_progress.png": {
-    "sha256": "1c9f8e2b061be8672d9956a201a191d722707e0e69598c07b104a95ccf9d4808",
+    "sha256": "fa517b12e350acc12ffdd4adb890515c6b469235540c0265d217dfb173ae8146",
     "files": [
       {
         "file": "store_progress-500.webp",
@@ -39,7 +39,7 @@
     ]
   },
   "store/screenshots/raw/store_workouts.png": {
-    "sha256": "dd802d11b34eb1b425c3c0ab3578e9c5d34704e1ef122f83a00899f7aa8b23a8",
+    "sha256": "5eeccc8c0b7bd5aadc21c33add20da0fb681c6b8120ae75475ac37d73199a5a4",
     "files": [
       {
         "file": "store_workouts-500.webp",
@@ -70,7 +70,7 @@
     ]
   },
   "store/screenshots/features/1_rep_max.png": {
-    "sha256": "2660a4c1e584d75e0de3c45324c3c100fd7449966102d39ebd628d28aed0a359",
+    "sha256": "9d4aeaaf8ca089074aecf1d6e60ce34a014f4b9ed362f180faaaa91b0b93ef85",
     "files": [
       {
         "file": "1_rep_max-480.webp",
@@ -96,7 +96,7 @@
     ]
   },
   "store/screenshots/features/group_workouts.png": {
-    "sha256": "b40b8ab8ffb1fb80efdf99ae2687f68757039277065d2e5a543176143af32c15",
+    "sha256": "3377c7404835b4822762e5ac8fdb7deb7469047b92d9e892cf7dffd0b7c6721d",
     "files": [
       {
         "file": "group_workouts-480.webp",
@@ -135,7 +135,7 @@
     ]
   },
   "store/screenshots/features/motivation.png": {
-    "sha256": "a0b7e391c766e64531ea157ec004e2255e787a061696259678396489a0a14576",
+    "sha256": "6f7712f4f58c345969ca5ea4546422e80a696230ddb67f42b3db15e2b85500a1",
     "files": [
       {
         "file": "motivation-480.webp",
@@ -148,7 +148,7 @@
     ]
   },
   "store/screenshots/features/plate_calculator.png": {
-    "sha256": "8e855b0abaafd7277c53fc083c022d7fb6d206cb7ad2651430ba68da6fd6bf5c",
+    "sha256": "859c6c0453fba640cc858fc0b3efe7150fbfefc1f0ecead7019fcf3b8619dbb6",
     "files": [
       {
         "file": "plate_calculator-480.webp",
@@ -161,7 +161,7 @@
     ]
   },
   "store/screenshots/features/timers.png": {
-    "sha256": "2c8f045b45027eaa12c9f2c60c09b78119a66b54277e8017d76c82be67ae7b7b",
+    "sha256": "f9fd2b92a9b41fdb7e03f13253d76fa20d89d2005bf8b0bdb420a499871dbf54",
     "files": [
       {
         "file": "timers-480.webp",
@@ -174,7 +174,7 @@
     ]
   },
   "web/public/dashboard-preview.png": {
-    "sha256": "d4b63080a92e1eb1b2555662704133d3ee63645fa8816a6df4c54d8b9884df37",
+    "sha256": "ca71bdcfe807a0aaf8a2363a2a6030260f4dcf9559082d958e5c595284a92ac2",
     "files": [
       {
         "file": "dashboard-preview-560.webp",
