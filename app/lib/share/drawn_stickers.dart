@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../gen/copy.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/heart_rate/models.dart';
+import 'heart_stickers.dart';
 import 'share_workout.dart';
 import 'split_stickers.dart';
 import 'sticker_ink.dart';
@@ -260,8 +261,9 @@ class _Pile extends CustomPainter {
       old.n != n || old.car != car || old.ink != ink || old.accent != accent;
 }
 
-/// The heart rate across the strip, each reading over the moment it was
-/// read: its x, and how high in the workout's own range (0–1).
+/// The heart rate across the strip: each reading over the moment it was
+/// read, how far along that is and its bpm. Those before the first set or
+/// after the last are past the strip's ends, and left out.
 List<(double, double)> _heartAlong(
   ShareWorkout w,
   double Function(double) at,
@@ -269,8 +271,6 @@ List<(double, double)> _heartAlong(
 ) {
   final n = w.bpm.length;
   if (n < 2) return const [];
-  final lo = w.bpm.reduce(math.min);
-  final span = math.max(w.bpm.reduce(math.max) - lo, 10);
   final timed = w.bpmAtMs.length == n;
   return [
     for (var k = 0; k < n; k++)
@@ -279,40 +279,34 @@ List<(double, double)> _heartAlong(
             ? at(w.bpmAtMs[k] / 1000 - startSec)
             // Not known when: spread evenly.
             : _width * k / (n - 1),
-        (w.bpm[k] - lo) / span,
+        w.bpm[k].toDouble(),
       ),
-  ];
+  ].where((r) => r.$1 >= 0 && r.$1 <= _width).toList();
 }
 
 /// The heart rate's line above the strip.
 class _StripHeart extends CustomPainter {
-  final List<(double, double)> line;
+  final List<(double, double)> readings;
   final Color color;
 
-  const _StripHeart(this.line, this.color);
+  const _StripHeart(this.readings, this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (line.length < 2) return;
-    const pad = 2.0;
-    final path = Path();
-    for (final (k, (x, up)) in line.indexed) {
-      final y = size.height - pad - up * (size.height - pad * 2);
-      k == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
-    }
     canvas.drawPath(
-      path,
+      Path()..addPolygon(heartPoints(readings, size.height), false),
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
+        ..strokeWidth = 2
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );
   }
 
   @override
-  bool shouldRepaint(_StripHeart old) => old.line != line;
+  bool shouldRepaint(_StripHeart old) =>
+      old.readings != readings || old.color != color;
 }
 
 /// The workout from its first set to its last, every stretch of it where
