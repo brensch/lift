@@ -712,3 +712,20 @@ fn a_ticket_answered_says_what_was_said_and_opens_it() {
     assert_eq!(reply.title, "A reply on ticket #12");
     assert_eq!(reply.body.chars().count(), 240);
 }
+
+#[test]
+fn a_quote_decided_says_which_and_opens_the_quotes() {
+    let decided = |accepted| {
+        Notification::QuoteDecided {
+            quote_id: 3,
+            text: "lift it".into(),
+            accepted,
+        }
+        .message()
+    };
+    assert_eq!(decided(true).title, "This is so motivational");
+    let denied = decided(false);
+    assert_eq!(denied.title, "This is not motivational enough, denied.");
+    assert_eq!(denied.body, "lift it");
+    assert_eq!(denied.payload["open"], "/quotes");
+}
