@@ -63,6 +63,7 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
           if (home != null) ...[
             FlatSection(
               child: Stack(
+                clipBehavior: Clip.none,
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -82,7 +83,11 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
                       const BodyLegend(),
                     ],
                   ),
-                  const Positioned(top: 0, right: 0, child: BodyFigurePicker()),
+                  const Positioned(
+                    top: -8,
+                    right: -6,
+                    child: BodyFigurePicker(),
+                  ),
                 ],
               ),
             ),

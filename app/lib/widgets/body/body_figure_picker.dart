@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../providers/settings_provider.dart';
+import '../../theme/theme_spec.dart';
 
 /// Which body is drawn, M or F, kept with the account.
 class BodyFigurePicker extends StatelessWidget {
@@ -13,21 +14,53 @@ class BodyFigurePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final c = copy.muscles;
     final settings = context.watch<SettingsProvider>();
-    return SegmentedButton<String>(
-      showSelectedIcon: false,
-      style: const ButtonStyle(
-        visualDensity: VisualDensity.compact,
-        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
-        minimumSize: WidgetStatePropertyAll(Size(36, 36)),
-      ),
-      segments: [
-        ButtonSegment(value: 'm', label: Text(c.figureM)),
-        ButtonSegment(value: 'f', label: Text(c.figureF)),
-      ],
-      selected: {settings.bodyFigure},
-      onSelectionChanged: (picked) => settings.chooseBodyFigure(picked.single),
+    // As the app's tabs: plain letters, a line under the chosen one.
+    Widget letter(String figure, String label) {
+      final on = settings.bodyFigure == figure;
+      return Semantics(
+        button: true,
+        selected: on,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: on ? null : () => settings.chooseBodyFigure(figure),
+          child: SizedBox(
+            width: 32,
+            height: 44,
+            child: Center(
+              child: Container(
+                width: 20,
+                alignment: Alignment.center,
+                height: 28,
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      width: 3,
+                      color: on ? t.primary : Colors.transparent,
+                    ),
+                  ),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: t.size.body,
+                    height: 1,
+                    fontWeight: t.weight.bold,
+                    color: on ? t.text : t.muted,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [letter('m', c.figureM), letter('f', c.figureF)],
     );
   }
 }
