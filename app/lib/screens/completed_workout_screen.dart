@@ -11,6 +11,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
 import '../logic/heart_rate.dart';
 import '../logic/motivation.dart';
+import '../widgets/dialogs/motivation_dialog.dart';
 import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../logic/weight_units.dart';
@@ -465,14 +466,9 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
               FlatSection(child: _buildFriends(context)),
             // The workout's quote, last.
             FlatSection(
-              child: Text(
+              child: QuoteWords(
                 motivationFor(_workout!),
-                style: TextStyle(
-                  fontSize: context.tokens.size.title,
-                  fontWeight: context.tokens.weight.bold,
-                  color: context.tokens.text,
-                  height: 1.25,
-                ),
+                size: context.tokens.size.title,
               ),
             ),
             Padding(

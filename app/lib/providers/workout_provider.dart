@@ -1190,12 +1190,14 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
           ? Future<void>.value()
           : NotificationService.cancelAll();
       _wasResting = false;
+      final quote = randomMotivation();
       final started = await _service.startWorkout(
         name,
         templateId: templateId,
         exercises: exercises,
         // The workout's quote: picked now, kept with it.
-        motivation: randomMotivation(),
+        motivation: quote.text,
+        motivationBy: quote.by,
       );
       _applyWorkoutResponse(await _service.getWorkout(started.id));
       await cleared;

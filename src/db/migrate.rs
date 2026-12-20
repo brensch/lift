@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 27;
+const LATEST: i64 = 28;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -93,7 +93,16 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
     if version < 27 {
         let mut tx = pool.begin().await?;
         sqlx::raw_sql(V27).execute(&mut *tx).await?;
+        sqlx::raw_sql(V27_OURS).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 27")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 28 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V28).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 28")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -169,8 +178,45 @@ CREATE TABLE closed_tickets (
 /// left is a hint, and an as-many-as-you-can set is a kind of set: every
 /// account's events are moved so (`schlift_core::rewrite`) by the ledger
 /// when it opens, once.
-const V27: &str = r#"
+const V28: &str = r#"
 INSERT INTO ledger_rewrites (name) VALUES ('lift-answers');
+"#;
+
+/// The motivational quotes people suggest, and what became of each
+/// (`QuoteStatus`).
+const V27: &str = r#"
+CREATE TABLE quotes (
+    id INTEGER PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    status INTEGER NOT NULL DEFAULT 1,
+    created_at_ms INTEGER NOT NULL
+);
+CREATE INDEX quotes_user ON quotes(user_id);
+CREATE INDEX quotes_status ON quotes(status);
+"#;
+
+/// The ones the app came with, as suggested by whoever wrote them, where
+/// there is such an account.
+const V27_OURS: &str = r#"
+WITH ours(text) AS (VALUES
+    ('lift more weight and you will become more huge.'),
+    ('people will like you more if you lift more weight'),
+    ('people who lift less weight are ok but people who lift more weight are nice.'),
+    ('if you can''t lift the weight, then try harder so that you can lift that weight.'),
+    ('don''t think of the weight as heavy, think of it as light, and then lift it'),
+    ('to err is human, to lift is divine.'),
+    ('you don''t need this motivation, you are strong and motivation comes from within (sick meta motivation)'),
+    ('if you lift you will likely become stronger, which will lead to you being able to lift more, which will lead to you being stronger, etc you get it.'),
+    ('lifting is the only thing you''re allowed to do in prison (uncited). you are likely not in prison, but you''re still allowed to lift. that is nice.'),
+    ('keep on lifting, i think you''re really good at it (app riz)'),
+    ('your butt looks really good when you lift'),
+    ('the pump you feel while lifting is the same pump that Arnie feels while lifting'),
+    ('you don''t need therapy, you need to lift, eat well, and sleep well (not a funny one, actual thought i have)'),
+    ('if runners get marathons, then lifters should get something. and not like the one where that lady pooped her pants, something less cringe. not motivation, just a thought.')
+)
+INSERT INTO quotes (user_id, text, status, created_at_ms)
+SELECT users.id, ours.text, 2, 0 FROM ours JOIN users ON users.username = 'brend';
 "#;
 
 /// A new database, at [LATEST].
@@ -421,6 +467,18 @@ CREATE TABLE bug_photos (
     jpeg BLOB NOT NULL
 );
 
+-- The motivational quotes people suggest. status is QuoteStatus: waiting
+-- (1), accepted (2) and given to everyone, or declined (3).
+CREATE TABLE quotes (
+    id INTEGER PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    status INTEGER NOT NULL DEFAULT 1,
+    created_at_ms INTEGER NOT NULL
+);
+CREATE INDEX quotes_user ON quotes(user_id);
+CREATE INDEX quotes_status ON quotes(status);
+
 -- What the owner said back on a report, and the reports that are closed.
 -- Both go with their report, as its photo does.
 CREATE TABLE ticket_replies (
@@ -489,7 +547,7 @@ mod tests {
             assert!(schema.contains(index), "{index}");
             schema = schema.replace(index, "");
         }
-        for step in [super::V25, super::V26] {
+        for step in [super::V25, super::V26, super::V27] {
             assert!(schema.contains(step.trim()));
             schema = schema.replace(step.trim(), "");
         }
@@ -607,6 +665,39 @@ mod tests {
                 .await
                 .unwrap();
         assert_eq!(pending, ["2.0", "lift-answers", "muscle-names"]);
+    }
+
+    /// 27 gives the quotes the app came with to whoever wrote them, where
+    /// there is such an account.
+    #[tokio::test]
+    async fn the_apps_own_quotes_are_their_writers() {
+        for (name, quotes) in [("brend", 14), ("ann", 0)] {
+            let old = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+            sqlx::raw_sql(sqlx::AssertSqlSafe(v21_schema()))
+                .execute(&old)
+                .await
+                .unwrap();
+            sqlx::query(
+                "INSERT INTO users (id, username, invite_token, created_at, emoji, color_hex)
+                 VALUES ('u', ?, 'i', 1, '', '')",
+            )
+            .bind(name)
+            .execute(&old)
+            .await
+            .unwrap();
+            sqlx::raw_sql("PRAGMA user_version = 21;")
+                .execute(&old)
+                .await
+                .unwrap();
+            super::migrate(&old).await.unwrap();
+            let given: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM quotes WHERE user_id = 'u' AND status = 2",
+            )
+            .fetch_one(&old)
+            .await
+            .unwrap();
+            assert_eq!(given, quotes);
+        }
     }
 
     /// 22 marks the passkeys made before passkeys were asked to be

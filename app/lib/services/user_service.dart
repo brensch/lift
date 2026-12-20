@@ -77,6 +77,25 @@ class UserServiceWrapper {
     return response.ticketId.toInt();
   }
 
+  /// Suggest a motivational quote.
+  Future<void> suggestQuote(String text) =>
+      _client.userService.suggestQuote(SuggestQuoteRequest(text: text));
+
+  /// The quotes this person suggested, newest first.
+  Future<List<Quote>> myQuotes() => retryReadAfterReconnect(
+    operation: 'ListMyQuotes',
+    resetChannel: _client.resetChannel,
+    rpc: () async =>
+        (await _client.userService.listMyQuotes(ListMyQuotesRequest())).quotes,
+  );
+
+  /// Everyone's accepted quotes.
+  Future<ListQuotesResponse> quotes() => retryReadAfterReconnect(
+    operation: 'ListQuotes',
+    resetChannel: _client.resetChannel,
+    rpc: () => _client.userService.listQuotes(ListQuotesRequest()),
+  );
+
   /// The photo sent with one of their tickets; empty for none.
   Future<Uint8List> myTicketPhoto(int ticket) => retryReadAfterReconnect(
     operation: 'GetMyTicketPhoto',

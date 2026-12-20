@@ -166,6 +166,16 @@ pub fn bug_report(report: Report) {
     );
 }
 
+/// Someone suggested a motivational quote.
+pub fn quote_suggested(username: &str, text: &str) {
+    if enabled(bugs_channel) {
+        say(
+            bugs_channel,
+            format!("💬 **{}** suggests: {}", plain(username), plain(text)),
+        );
+    }
+}
+
 fn report_text(report: &Report) -> String {
     let mut text = format!(
         "🐛 **{}** — from **{}**",

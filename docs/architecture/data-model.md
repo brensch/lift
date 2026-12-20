@@ -362,6 +362,7 @@ erDiagram
 | `bug_reports` | What someone sent from Bug/feature, with the app's log. Like `page_views` and `auth_attempts`, its old months move to files: see [analytics.md](analytics.md#the-archive). At most 3 an hour each (`src/db/bug_reports.rs`) |
 | `bug_photos` | The photo sent with a report, if one was: a JPEG the app scaled to 1600 px and stripped of what the camera wrote beside it, at most 1 MB. It goes with its report: with the account, or when the report's month moves to its file. To look at one: `sqlite3 server.sqlite "SELECT writefile('photo.jpg', jpeg) FROM bug_photos WHERE report_id = 7"` |
 | `ticket_replies`, `closed_tickets` | A report is a ticket, numbered by its id. What the owner said back on it, and when it was closed (no row: open). Written from the website's admin page (`AnswerTicket`), which also sends the person a notification; they go with their report |
+| `quotes` | The motivational quotes people suggest, whose each is, and whether it waits, was accepted or declined (`QuoteStatus`), decided on the admin page. The accepted ones are given to every phone (`ListQuotes`), which keeps them and picks one as a workout starts; the workout keeps the words and the username |
 | `auth_attempts` | One row per passkey ceremony the server started (`kind`: `register` / `login` / `recovery`); `outcome` is `started` / `ok` / `rejected` / `client_error`. No username, no `user_id` |
 
 Not stored, only in memory:

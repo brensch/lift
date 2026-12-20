@@ -148,6 +148,23 @@ class AdminServiceClient extends $grpc.Client {
     return $createUnaryCall(_$listAssistantFeedback, request, options: options);
   }
 
+  /// Admin only. The motivational quotes people suggested, and whether each
+  /// is given to everyone. Either can be decided again. Whoever suggested it
+  /// is sent a notification.
+  $grpc.ResponseFuture<$0.ListSuggestedQuotesResponse> listSuggestedQuotes(
+    $0.ListSuggestedQuotesRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$listSuggestedQuotes, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.DecideQuoteResponse> decideQuote(
+    $0.DecideQuoteRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$decideQuote, request, options: options);
+  }
+
   /// Admin only. The bugs and feature requests people sent.
   $grpc.ResponseFuture<$0.ListTicketsResponse> listTickets(
     $0.ListTicketsRequest request, {
@@ -209,6 +226,16 @@ class AdminServiceClient extends $grpc.Client {
       '/workout.v1.AdminService/ListAssistantFeedback',
       ($0.ListAssistantFeedbackRequest value) => value.writeToBuffer(),
       $0.ListAssistantFeedbackResponse.fromBuffer);
+  static final _$listSuggestedQuotes = $grpc.ClientMethod<
+          $0.ListSuggestedQuotesRequest, $0.ListSuggestedQuotesResponse>(
+      '/workout.v1.AdminService/ListSuggestedQuotes',
+      ($0.ListSuggestedQuotesRequest value) => value.writeToBuffer(),
+      $0.ListSuggestedQuotesResponse.fromBuffer);
+  static final _$decideQuote =
+      $grpc.ClientMethod<$0.DecideQuoteRequest, $0.DecideQuoteResponse>(
+          '/workout.v1.AdminService/DecideQuote',
+          ($0.DecideQuoteRequest value) => value.writeToBuffer(),
+          $0.DecideQuoteResponse.fromBuffer);
   static final _$listTickets =
       $grpc.ClientMethod<$0.ListTicketsRequest, $0.ListTicketsResponse>(
           '/workout.v1.AdminService/ListTickets',
@@ -292,6 +319,24 @@ abstract class AdminServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.ListAssistantFeedbackRequest.fromBuffer(value),
         ($0.ListAssistantFeedbackResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.ListSuggestedQuotesRequest,
+            $0.ListSuggestedQuotesResponse>(
+        'ListSuggestedQuotes',
+        listSuggestedQuotes_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.ListSuggestedQuotesRequest.fromBuffer(value),
+        ($0.ListSuggestedQuotesResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.DecideQuoteRequest, $0.DecideQuoteResponse>(
+            'DecideQuote',
+            decideQuote_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.DecideQuoteRequest.fromBuffer(value),
+            ($0.DecideQuoteResponse value) => value.writeToBuffer()));
     $addMethod(
         $grpc.ServiceMethod<$0.ListTicketsRequest, $0.ListTicketsResponse>(
             'ListTickets',
@@ -381,6 +426,23 @@ abstract class AdminServiceBase extends $grpc.Service {
 
   $async.Future<$0.ListAssistantFeedbackResponse> listAssistantFeedback(
       $grpc.ServiceCall call, $0.ListAssistantFeedbackRequest request);
+
+  $async.Future<$0.ListSuggestedQuotesResponse> listSuggestedQuotes_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.ListSuggestedQuotesRequest> $request) async {
+    return listSuggestedQuotes($call, await $request);
+  }
+
+  $async.Future<$0.ListSuggestedQuotesResponse> listSuggestedQuotes(
+      $grpc.ServiceCall call, $0.ListSuggestedQuotesRequest request);
+
+  $async.Future<$0.DecideQuoteResponse> decideQuote_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.DecideQuoteRequest> $request) async {
+    return decideQuote($call, await $request);
+  }
+
+  $async.Future<$0.DecideQuoteResponse> decideQuote(
+      $grpc.ServiceCall call, $0.DecideQuoteRequest request);
 
   $async.Future<$0.ListTicketsResponse> listTickets_Pre($grpc.ServiceCall $call,
       $async.Future<$0.ListTicketsRequest> $request) async {

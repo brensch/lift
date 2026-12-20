@@ -248,6 +248,30 @@ class UserServiceClient extends $grpc.Client {
     return $createUnaryCall(_$listMyTickets, request, options: options);
   }
 
+  /// Suggest a motivational quote, see what became of theirs, and read
+  /// everyone's accepted ones (which an app keeps, and reads again at most
+  /// twice a day).
+  $grpc.ResponseFuture<$0.SuggestQuoteResponse> suggestQuote(
+    $0.SuggestQuoteRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$suggestQuote, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.ListMyQuotesResponse> listMyQuotes(
+    $0.ListMyQuotesRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$listMyQuotes, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.ListQuotesResponse> listQuotes(
+    $0.ListQuotesRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$listQuotes, request, options: options);
+  }
+
   /// The photo sent with one of their own.
   $grpc.ResponseFuture<$0.GetMyTicketPhotoResponse> getMyTicketPhoto(
     $0.GetMyTicketPhotoRequest request, {
@@ -295,6 +319,21 @@ class UserServiceClient extends $grpc.Client {
           '/workout.v1.UserService/ListMyTickets',
           ($0.ListMyTicketsRequest value) => value.writeToBuffer(),
           $0.ListMyTicketsResponse.fromBuffer);
+  static final _$suggestQuote =
+      $grpc.ClientMethod<$0.SuggestQuoteRequest, $0.SuggestQuoteResponse>(
+          '/workout.v1.UserService/SuggestQuote',
+          ($0.SuggestQuoteRequest value) => value.writeToBuffer(),
+          $0.SuggestQuoteResponse.fromBuffer);
+  static final _$listMyQuotes =
+      $grpc.ClientMethod<$0.ListMyQuotesRequest, $0.ListMyQuotesResponse>(
+          '/workout.v1.UserService/ListMyQuotes',
+          ($0.ListMyQuotesRequest value) => value.writeToBuffer(),
+          $0.ListMyQuotesResponse.fromBuffer);
+  static final _$listQuotes =
+      $grpc.ClientMethod<$0.ListQuotesRequest, $0.ListQuotesResponse>(
+          '/workout.v1.UserService/ListQuotes',
+          ($0.ListQuotesRequest value) => value.writeToBuffer(),
+          $0.ListQuotesResponse.fromBuffer);
   static final _$getMyTicketPhoto = $grpc.ClientMethod<
           $0.GetMyTicketPhotoRequest, $0.GetMyTicketPhotoResponse>(
       '/workout.v1.UserService/GetMyTicketPhoto',
@@ -349,6 +388,31 @@ abstract class UserServiceBase extends $grpc.Service {
             ($core.List<$core.int> value) =>
                 $0.ListMyTicketsRequest.fromBuffer(value),
             ($0.ListMyTicketsResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.SuggestQuoteRequest, $0.SuggestQuoteResponse>(
+            'SuggestQuote',
+            suggestQuote_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.SuggestQuoteRequest.fromBuffer(value),
+            ($0.SuggestQuoteResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.ListMyQuotesRequest, $0.ListMyQuotesResponse>(
+            'ListMyQuotes',
+            listMyQuotes_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.ListMyQuotesRequest.fromBuffer(value),
+            ($0.ListMyQuotesResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.ListQuotesRequest, $0.ListQuotesResponse>(
+        'ListQuotes',
+        listQuotes_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.ListQuotesRequest.fromBuffer(value),
+        ($0.ListQuotesResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.GetMyTicketPhotoRequest,
             $0.GetMyTicketPhotoResponse>(
         'GetMyTicketPhoto',
@@ -411,6 +475,32 @@ abstract class UserServiceBase extends $grpc.Service {
 
   $async.Future<$0.ListMyTicketsResponse> listMyTickets(
       $grpc.ServiceCall call, $0.ListMyTicketsRequest request);
+
+  $async.Future<$0.SuggestQuoteResponse> suggestQuote_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.SuggestQuoteRequest> $request) async {
+    return suggestQuote($call, await $request);
+  }
+
+  $async.Future<$0.SuggestQuoteResponse> suggestQuote(
+      $grpc.ServiceCall call, $0.SuggestQuoteRequest request);
+
+  $async.Future<$0.ListMyQuotesResponse> listMyQuotes_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.ListMyQuotesRequest> $request) async {
+    return listMyQuotes($call, await $request);
+  }
+
+  $async.Future<$0.ListMyQuotesResponse> listMyQuotes(
+      $grpc.ServiceCall call, $0.ListMyQuotesRequest request);
+
+  $async.Future<$0.ListQuotesResponse> listQuotes_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.ListQuotesRequest> $request) async {
+    return listQuotes($call, await $request);
+  }
+
+  $async.Future<$0.ListQuotesResponse> listQuotes(
+      $grpc.ServiceCall call, $0.ListQuotesRequest request);
 
   $async.Future<$0.GetMyTicketPhotoResponse> getMyTicketPhoto_Pre(
       $grpc.ServiceCall $call,

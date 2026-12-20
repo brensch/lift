@@ -634,3 +634,73 @@ async fn a_ticket_is_answered_and_closed() {
     };
     assert!(admin.answer_ticket(authed(missing, boss)).await.is_err());
 }
+
+/// A quote waits until an admin accepts it; then everyone is given it, with
+/// the name of whoever suggested it.
+#[tokio::test]
+async fn a_suggested_quote_is_decided_then_given_to_everyone() {
+    use crate::server::ServerUserService;
+    use schlift::workout::v1::user_service_server::UserService;
+
+    let db = temp_db().await;
+    let mut tokens = Vec::new();
+    for name in ["boss", "ann", "bob"] {
+        let (_, token) = db.get_or_create_user_with_auth_session(name).await.unwrap();
+        tokens.push(token);
+    }
+    let [boss, ann, bob] = &tokens[..] else {
+        unreachable!()
+    };
+    db.grant_admin("boss").await.unwrap();
+    let users = ServerUserService::new(db.clone());
+    let admin = ServerAdminService { db: db.clone() };
+
+    let suggest = |text: &str| {
+        let text = text.to_string();
+        users.suggest_quote(authed(SuggestQuoteRequest { text }, ann))
+    };
+    assert!(suggest("  ").await.is_err());
+    assert!(suggest(&"a".repeat(201)).await.is_err());
+    let quote = suggest(" lift\n the  thing ").await.unwrap().into_inner();
+    let quote = quote.quote.unwrap();
+    assert_eq!(quote.text, "lift the thing");
+    assert_eq!(quote.status(), QuoteStatus::Waiting);
+
+    let everyones = || async {
+        let listed = users.list_quotes(authed(ListQuotesRequest {}, bob)).await;
+        listed.unwrap().into_inner().quotes
+    };
+    assert!(everyones().await.is_empty());
+    let decide = |token: &str, accept: bool| {
+        admin.decide_quote(authed(
+            DecideQuoteRequest {
+                quote_id: quote.id,
+                accept,
+            },
+            token,
+        ))
+    };
+    assert!(decide(ann, true).await.is_err());
+    decide(boss, true).await.unwrap();
+    let given = everyones().await;
+    assert_eq!(given.len(), 1);
+    assert_eq!(given[0].username, "ann");
+    let mine = users.list_my_quotes(authed(ListMyQuotesRequest {}, ann));
+    let mine = mine.await.unwrap().into_inner().quotes;
+    assert_eq!(mine[0].status(), QuoteStatus::Accepted);
+    decide(boss, false).await.unwrap();
+    assert!(everyones().await.is_empty());
+
+    // Three an hour.
+    suggest("two").await.unwrap();
+    suggest("three").await.unwrap();
+    assert!(suggest("four").await.is_err());
+    let list = |token: &str, decided| {
+        admin.list_suggested_quotes(authed(ListSuggestedQuotesRequest { decided }, token))
+    };
+    assert!(list(ann, true).await.is_err());
+    let left = list(boss, false).await.unwrap().into_inner().quotes;
+    assert_eq!(left.len(), 2);
+    let all = list(boss, true).await.unwrap().into_inner().quotes;
+    assert_eq!(all.len(), 3);
+}

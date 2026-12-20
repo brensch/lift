@@ -209,6 +209,23 @@ message AssistantFeedback {
   int64 created_at = 4; // Unix seconds
 }
 
+message ListSuggestedQuotesRequest {
+  // The decided ones too.
+  bool decided = 1;
+}
+message ListSuggestedQuotesResponse {
+  // Newest first, at most 500.
+  repeated Quote quotes = 1;
+}
+
+message DecideQuoteRequest {
+  int64 quote_id = 1;
+  bool accept = 2;
+}
+message DecideQuoteResponse {
+  Quote quote = 1;
+}
+
 // A ticket as an admin sees it.
 message AdminTicket {
   Ticket ticket = 1;
@@ -318,6 +335,11 @@ service AdminService {
   // Admin only. What assistants said about the MCP tools (send_feedback),
   // newest first.
   rpc ListAssistantFeedback(ListAssistantFeedbackRequest) returns (ListAssistantFeedbackResponse);
+  // Admin only. The motivational quotes people suggested, and whether each
+  // is given to everyone. Either can be decided again. Whoever suggested it
+  // is sent a notification.
+  rpc ListSuggestedQuotes(ListSuggestedQuotesRequest) returns (ListSuggestedQuotesResponse);
+  rpc DecideQuote(DecideQuoteRequest) returns (DecideQuoteResponse);
   // Admin only. The bugs and feature requests people sent.
   rpc ListTickets(ListTicketsRequest) returns (ListTicketsResponse);
   rpc GetTicketFiles(GetTicketFilesRequest) returns (GetTicketFilesResponse);

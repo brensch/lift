@@ -71,11 +71,13 @@ class WorkoutServiceWrapper {
     String templateId = '',
     List<String> exercises = const [],
     String motivation = '',
+    String motivationBy = '',
   }) => _call(
     'StartWorkout',
     StartWorkoutRequest()
       ..name = name
       ..motivation = motivation
+      ..motivationBy = motivationBy
       ..exercises.addAll(exercises)
       ..templateId = templateId,
     StartWorkoutResponse.fromBuffer,

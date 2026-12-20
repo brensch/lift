@@ -164,6 +164,7 @@ class Workout extends $pb.GeneratedMessage {
     $core.Iterable<WorkoutNote>? notes,
     $core.int? rating,
     $core.int? plannedSeconds,
+    $core.String? motivationBy,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -179,6 +180,7 @@ class Workout extends $pb.GeneratedMessage {
     if (notes != null) result.notes.addAll(notes);
     if (rating != null) result.rating = rating;
     if (plannedSeconds != null) result.plannedSeconds = plannedSeconds;
+    if (motivationBy != null) result.motivationBy = motivationBy;
     return result;
   }
 
@@ -208,6 +210,7 @@ class Workout extends $pb.GeneratedMessage {
         subBuilder: WorkoutNote.create)
     ..aI(11, _omitFieldNames ? '' : 'rating')
     ..aI(12, _omitFieldNames ? '' : 'plannedSeconds')
+    ..aOS(13, _omitFieldNames ? '' : 'motivationBy')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -340,6 +343,16 @@ class Workout extends $pb.GeneratedMessage {
   $core.bool hasPlannedSeconds() => $_has(11);
   @$pb.TagNumber(12)
   void clearPlannedSeconds() => $_clearField(12);
+
+  /// Who came up with it, by username; "" for one from before that was kept.
+  @$pb.TagNumber(13)
+  $core.String get motivationBy => $_getSZ(12);
+  @$pb.TagNumber(13)
+  set motivationBy($core.String value) => $_setString(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasMotivationBy() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearMotivationBy() => $_clearField(13);
 }
 
 /// A note written during a workout, against one of its sets or the whole
@@ -2489,6 +2502,7 @@ class StartWorkoutRequest extends $pb.GeneratedMessage {
     $core.String? templateId,
     $core.String? motivation,
     $core.Iterable<$core.String>? exercises,
+    $core.String? motivationBy,
   }) {
     final result = create();
     if (name != null) result.name = name;
@@ -2496,6 +2510,7 @@ class StartWorkoutRequest extends $pb.GeneratedMessage {
     if (templateId != null) result.templateId = templateId;
     if (motivation != null) result.motivation = motivation;
     if (exercises != null) result.exercises.addAll(exercises);
+    if (motivationBy != null) result.motivationBy = motivationBy;
     return result;
   }
 
@@ -2517,6 +2532,7 @@ class StartWorkoutRequest extends $pb.GeneratedMessage {
     ..aOS(4, _omitFieldNames ? '' : 'templateId')
     ..aOS(8, _omitFieldNames ? '' : 'motivation')
     ..pPS(9, _omitFieldNames ? '' : 'exercises')
+    ..aOS(10, _omitFieldNames ? '' : 'motivationBy')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2579,6 +2595,16 @@ class StartWorkoutRequest extends $pb.GeneratedMessage {
   /// The exercises, in order; empty means the template's.
   @$pb.TagNumber(9)
   $pb.PbList<$core.String> get exercises => $_getList(4);
+
+  /// Who came up with it, by username.
+  @$pb.TagNumber(10)
+  $core.String get motivationBy => $_getSZ(5);
+  @$pb.TagNumber(10)
+  set motivationBy($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(10)
+  $core.bool hasMotivationBy() => $_has(5);
+  @$pb.TagNumber(10)
+  void clearMotivationBy() => $_clearField(10);
 }
 
 class StartWorkoutResponse extends $pb.GeneratedMessage {
@@ -15145,6 +15171,395 @@ class TicketReply extends $pb.GeneratedMessage {
   $core.bool hasAtMs() => $_has(1);
   @$pb.TagNumber(2)
   void clearAtMs() => $_clearField(2);
+}
+
+/// A motivational quote someone suggested.
+class Quote extends $pb.GeneratedMessage {
+  factory Quote({
+    $fixnum.Int64? id,
+    $core.String? text,
+    $core.String? username,
+    QuoteStatus? status,
+    $fixnum.Int64? createdAtMs,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (text != null) result.text = text;
+    if (username != null) result.username = username;
+    if (status != null) result.status = status;
+    if (createdAtMs != null) result.createdAtMs = createdAtMs;
+    return result;
+  }
+
+  Quote._();
+
+  factory Quote.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory Quote.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Quote',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'text')
+    ..aOS(3, _omitFieldNames ? '' : 'username')
+    ..aE<QuoteStatus>(4, _omitFieldNames ? '' : 'status',
+        enumValues: QuoteStatus.values)
+    ..aInt64(5, _omitFieldNames ? '' : 'createdAtMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Quote clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Quote copyWith(void Function(Quote) updates) =>
+      super.copyWith((message) => updates(message as Quote)) as Quote;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static Quote create() => Quote._();
+  @$core.override
+  Quote createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static Quote getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Quote>(create);
+  static Quote? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get id => $_getI64(0);
+  @$pb.TagNumber(1)
+  set id($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get text => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set text($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasText() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearText() => $_clearField(2);
+
+  /// Who suggested it.
+  @$pb.TagNumber(3)
+  $core.String get username => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set username($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUsername() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUsername() => $_clearField(3);
+
+  /// These two only to whoever suggested it, and an admin.
+  @$pb.TagNumber(4)
+  QuoteStatus get status => $_getN(3);
+  @$pb.TagNumber(4)
+  set status(QuoteStatus value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasStatus() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearStatus() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get createdAtMs => $_getI64(4);
+  @$pb.TagNumber(5)
+  set createdAtMs($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasCreatedAtMs() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearCreatedAtMs() => $_clearField(5);
+}
+
+class SuggestQuoteRequest extends $pb.GeneratedMessage {
+  factory SuggestQuoteRequest({
+    $core.String? text,
+  }) {
+    final result = create();
+    if (text != null) result.text = text;
+    return result;
+  }
+
+  SuggestQuoteRequest._();
+
+  factory SuggestQuoteRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory SuggestQuoteRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SuggestQuoteRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'text')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SuggestQuoteRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SuggestQuoteRequest copyWith(void Function(SuggestQuoteRequest) updates) =>
+      super.copyWith((message) => updates(message as SuggestQuoteRequest))
+          as SuggestQuoteRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static SuggestQuoteRequest create() => SuggestQuoteRequest._();
+  @$core.override
+  SuggestQuoteRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static SuggestQuoteRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SuggestQuoteRequest>(create);
+  static SuggestQuoteRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get text => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set text($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasText() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearText() => $_clearField(1);
+}
+
+class SuggestQuoteResponse extends $pb.GeneratedMessage {
+  factory SuggestQuoteResponse({
+    Quote? quote,
+  }) {
+    final result = create();
+    if (quote != null) result.quote = quote;
+    return result;
+  }
+
+  SuggestQuoteResponse._();
+
+  factory SuggestQuoteResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory SuggestQuoteResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SuggestQuoteResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOM<Quote>(1, _omitFieldNames ? '' : 'quote', subBuilder: Quote.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SuggestQuoteResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SuggestQuoteResponse copyWith(void Function(SuggestQuoteResponse) updates) =>
+      super.copyWith((message) => updates(message as SuggestQuoteResponse))
+          as SuggestQuoteResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static SuggestQuoteResponse create() => SuggestQuoteResponse._();
+  @$core.override
+  SuggestQuoteResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static SuggestQuoteResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SuggestQuoteResponse>(create);
+  static SuggestQuoteResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  Quote get quote => $_getN(0);
+  @$pb.TagNumber(1)
+  set quote(Quote value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasQuote() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearQuote() => $_clearField(1);
+  @$pb.TagNumber(1)
+  Quote ensureQuote() => $_ensure(0);
+}
+
+class ListMyQuotesRequest extends $pb.GeneratedMessage {
+  factory ListMyQuotesRequest() => create();
+
+  ListMyQuotesRequest._();
+
+  factory ListMyQuotesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListMyQuotesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListMyQuotesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListMyQuotesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListMyQuotesRequest copyWith(void Function(ListMyQuotesRequest) updates) =>
+      super.copyWith((message) => updates(message as ListMyQuotesRequest))
+          as ListMyQuotesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListMyQuotesRequest create() => ListMyQuotesRequest._();
+  @$core.override
+  ListMyQuotesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListMyQuotesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListMyQuotesRequest>(create);
+  static ListMyQuotesRequest? _defaultInstance;
+}
+
+class ListMyQuotesResponse extends $pb.GeneratedMessage {
+  factory ListMyQuotesResponse({
+    $core.Iterable<Quote>? quotes,
+  }) {
+    final result = create();
+    if (quotes != null) result.quotes.addAll(quotes);
+    return result;
+  }
+
+  ListMyQuotesResponse._();
+
+  factory ListMyQuotesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListMyQuotesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListMyQuotesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<Quote>(1, _omitFieldNames ? '' : 'quotes', subBuilder: Quote.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListMyQuotesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListMyQuotesResponse copyWith(void Function(ListMyQuotesResponse) updates) =>
+      super.copyWith((message) => updates(message as ListMyQuotesResponse))
+          as ListMyQuotesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListMyQuotesResponse create() => ListMyQuotesResponse._();
+  @$core.override
+  ListMyQuotesResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListMyQuotesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListMyQuotesResponse>(create);
+  static ListMyQuotesResponse? _defaultInstance;
+
+  /// Newest first, at most 100.
+  @$pb.TagNumber(1)
+  $pb.PbList<Quote> get quotes => $_getList(0);
+}
+
+class ListQuotesRequest extends $pb.GeneratedMessage {
+  factory ListQuotesRequest() => create();
+
+  ListQuotesRequest._();
+
+  factory ListQuotesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListQuotesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListQuotesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListQuotesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListQuotesRequest copyWith(void Function(ListQuotesRequest) updates) =>
+      super.copyWith((message) => updates(message as ListQuotesRequest))
+          as ListQuotesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListQuotesRequest create() => ListQuotesRequest._();
+  @$core.override
+  ListQuotesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListQuotesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListQuotesRequest>(create);
+  static ListQuotesRequest? _defaultInstance;
+}
+
+class ListQuotesResponse extends $pb.GeneratedMessage {
+  factory ListQuotesResponse({
+    $core.Iterable<Quote>? quotes,
+  }) {
+    final result = create();
+    if (quotes != null) result.quotes.addAll(quotes);
+    return result;
+  }
+
+  ListQuotesResponse._();
+
+  factory ListQuotesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListQuotesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListQuotesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<Quote>(1, _omitFieldNames ? '' : 'quotes', subBuilder: Quote.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListQuotesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListQuotesResponse copyWith(void Function(ListQuotesResponse) updates) =>
+      super.copyWith((message) => updates(message as ListQuotesResponse))
+          as ListQuotesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListQuotesResponse create() => ListQuotesResponse._();
+  @$core.override
+  ListQuotesResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListQuotesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListQuotesResponse>(create);
+  static ListQuotesResponse? _defaultInstance;
+
+  /// The accepted ones, at most 500, picked at random when there are more.
+  @$pb.TagNumber(1)
+  $pb.PbList<Quote> get quotes => $_getList(0);
 }
 
 class GetMyTicketPhotoRequest extends $pb.GeneratedMessage {

@@ -115,7 +115,7 @@ List<StickerKind> stickersFor(ShareWorkout w) => [
       StickerKind.heart => w.bpm.length > 1,
       StickerKind.muscles => w.muscles.isNotEmpty,
       StickerKind.split || StickerKind.ring || StickerKind.yap => w.hasSplit,
-      StickerKind.quote => w.motivation.isNotEmpty,
+      StickerKind.quote => w.motivation.text.isNotEmpty,
       _ => true,
     })
       k,

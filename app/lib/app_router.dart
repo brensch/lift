@@ -10,6 +10,7 @@ import 'gen/workout/v1/workout.pb.dart'
         ExercisePlan,
         GetExerciseProgressResponse,
         GetProgramResponse,
+        Quote,
         Ticket,
         WorkoutTemplate,
         WorkoutWithSummary;
@@ -58,6 +59,7 @@ import 'screens/plate_colors_screen.dart';
 import 'screens/profile_marker_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/build_info_screen.dart';
+import 'screens/quotes_screen.dart';
 import 'screens/report_bug_screen.dart';
 import 'screens/tickets_screen.dart';
 import 'screens/connect_ai_screen.dart';
@@ -310,6 +312,15 @@ GoRouter appRouter({
             loaded: loadedAs<List<Ticket>>(state),
             open: int.tryParse(state.uri.queryParameters['ticket'] ?? ''),
           ),
+        ),
+        _route(
+          path: '/quotes',
+          builder: (_, state) =>
+              QuotesScreen(loaded: loadedAs<List<Quote>>(state)),
+        ),
+        _route(
+          path: '/quotes/new',
+          builder: (_, __) => const SuggestQuoteScreen(),
         ),
         _route(
           path: '/report-bug/new',

@@ -858,6 +858,7 @@ mod tests {
             "INSERT INTO page_views (user_id, app_session_id, seq, page, entered_at_ms)
              VALUES (?, 's', 1, 'home', 1)",
             "INSERT INTO heart_rate_files (user_id, workout_id, file) VALUES (?, 'w', 'f')",
+            "INSERT INTO quotes (user_id, text, created_at_ms) VALUES (?, 'lift', 1)",
         ] {
             sqlx::query(sql)
                 .bind(u)
