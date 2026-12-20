@@ -101,7 +101,9 @@ pub fn confirmed_id(handle: u32) -> StoreResult<String> {
 /// placed (the server skips what it holds); nothing is removed. Returns how many events it added.
 pub fn import_file(handle: u32, path: String) -> StoreResult<i64> {
     with_store(handle, |store| {
-        store.import(&PathBuf::from(path)).map(|added| added as i64)
+        store
+            .import(&PathBuf::from(path), now_ms())
+            .map(|added| added as i64)
     })
 }
 

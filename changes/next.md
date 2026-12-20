@@ -22,3 +22,5 @@
 - Motivational things is now Suggest Motivations.
 - A muscle's page is one plain list: tap a line to change it.
 - No more grey bars: editing an exercise, a set layout, your phases and an import are plain lines, and tapping one opens what to change.
+- The time strip for sharing shows your heart rate over it, when there is one.
+- You can import another Schlift account's export: its workouts, lifts, body weight and measurements are added to yours.

@@ -7,6 +7,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import 'share_workout.dart';
 import 'sticker_kinds.dart';
@@ -61,8 +62,11 @@ class Sticker extends StatelessWidget {
     this.figures = true,
   });
 
+  // It leaves the app: the same whatever the app's page is in.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => InLight(child: Builder(builder: _draw));
+
+  Widget _draw(BuildContext context) {
     final t = context.tokens;
     final i = InkColors.of(t, ink);
     // The edge's switch is its line along the top: its average stays.

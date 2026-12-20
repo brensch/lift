@@ -235,14 +235,28 @@ class AccountSync extends ChangeNotifier
   /// Bring the account file at [path] (an export) onto this phone: what in
   /// it this phone's copy lacks is added, and goes to the server, which
   /// skips what it holds. Nothing is removed, and the same file twice adds
-  /// nothing the second time. Returns whose it is (id, name). While an
-  /// account is open only its own file is accepted.
-  Future<(String, String)> importFile(String path) async {
+  /// nothing the second time. Returns whose it is (id, name).
+  ///
+  /// Another account's file adds its training to the account that's open
+  /// (workouts, the lifts they need, body weight and measurements) and
+  /// changes nothing it has. [addOther] is asked first, with their name;
+  /// without it such a file is refused. Null when the answer is no.
+  Future<(String, String)?> importFile(
+    String path, {
+    Future<bool> Function(String name)? addOther,
+  }) async {
     path = await _unzipped(path);
     final (owner, name) = await LocalCore.fileOwner(path);
     final open = _userId;
     if (open != null && open != owner) {
-      throw const CoreException('file_other_account', 'not this account');
+      if (addOther == null) {
+        throw const CoreException('file_other_account', 'not this account');
+      }
+      if (!await addOther(name)) return null;
+      // Signed out, or into another account, while being asked.
+      if (_userId != open) {
+        throw const CoreException('account_changed', 'the account changed');
+      }
     }
     // A file that won't read whole adds nothing.
     final core = _core;

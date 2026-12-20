@@ -99,6 +99,7 @@ extension StickerKindName on StickerKind {
     StickerKind.edge ||
     StickerKind.stats ||
     StickerKind.numbers ||
+    StickerKind.strip ||
     StickerKind.receipt => true,
     _ => false,
   };

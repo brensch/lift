@@ -37,6 +37,7 @@ String sayError(Object error) {
       'file_old' => t.fileOld,
       'file_damaged' => t.fileDamaged,
       'file_other_account' => t.importOtherAccount,
+      'account_changed' => t.accountChanged,
       'not_found' => t.gone,
       'invalid_argument' || 'failed_precondition' => t.refused,
       _ => t.phone,

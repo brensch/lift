@@ -16,6 +16,7 @@ import '../services/error_modal_service.dart';
 import '../services/file_saver.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../widgets/dialogs/confirm_dialog.dart';
 import '../widgets/common/flat.dart';
 import 'other_app_import_screen.dart';
 
@@ -123,7 +124,11 @@ class _YourDataScreenState extends State<YourDataScreen> {
       _importDone = null;
     });
     try {
-      await sync.importFile(path);
+      final whose = await sync.importFile(path, addOther: _addOther);
+      if (whose == null) {
+        if (mounted) setState(() => _importing = false);
+        return;
+      }
       await settings.load();
       await workouts.loadActiveWorkout(userId);
       if (!mounted) return;
@@ -137,6 +142,22 @@ class _YourDataScreenState extends State<YourDataScreen> {
         c.importFailed.replaceAll('{error}', sayError(e)),
       );
     }
+  }
+
+  /// Whether to add the training of the account called [name], whose file
+  /// was picked while signed in to this one.
+  Future<bool> _addOther(String name) async {
+    if (!mounted) return false;
+    final c = copy.yourData;
+    return confirmDialog(
+      context,
+      title: name.isEmpty
+          ? c.otherTitleNoName
+          : c.otherTitle.replaceAll('{name}', name),
+      body: c.otherBody,
+      confirm: c.otherAdd,
+      cancel: c.otherCancel,
+    );
   }
 
   /// An export is SQLite, gzipped (as made) or not (once unzipped): it
