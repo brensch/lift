@@ -156,27 +156,34 @@ Widget setsSticker(
       if (l.done.isNotEmpty) warmups ? l : l.withoutWarmups(),
   ];
   return SizedBox(
-    width: 300,
+    width: 312,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        LiftLines(
-          lifts: lifts,
-          unit: w.unit,
-          look: LiftLinesLook(
-            ink: i.fg,
-            // On a filled circle, the colour behind the sticker's letters.
-            onInk: i.fg == t.onPrimary ? t.text : t.background,
-            quiet: i.quiet,
-            shadows: i.shadows,
-            ruled: false,
-            pad: 0,
-            vertical: 6,
-            weights: weights,
-            // The card's width to fill: fewer circles (warmups off) are
-            // bigger ones.
-            most: 1.15,
+        // Laid out as wide as the summary has them and shrunk whole, so the
+        // lines break as they do there, not in the card's narrower width.
+        FittedBox(
+          child: SizedBox(
+            width: 380,
+            child: LiftLines(
+              lifts: lifts,
+              unit: w.unit,
+              look: LiftLinesLook(
+                ink: i.fg,
+                // On a filled circle, the colour behind the sticker's letters.
+                onInk: i.fg == t.onPrimary ? t.text : t.background,
+                quiet: i.quiet,
+                shadows: i.shadows,
+                ruled: false,
+                pad: 0,
+                vertical: 8,
+                weights: weights,
+                // The card's width to fill: fewer circles (warmups off) are
+                // bigger ones.
+                most: 1.15,
+              ),
+            ),
           ),
         ),
         // The heart through it all, under the lifts.
