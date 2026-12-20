@@ -1887,7 +1887,7 @@ quotes:
   declined: Didn't make it
   label: Something motivational
   hint: eg. lift more weight and you will become more huge.
-  note: If it gets in, everyone can get it when they lift, with your username under it.
+  note: If I think this is motivational it will be shown to people during their workouts, with your username under it. You will be famous.
   send: Suggest it
   failed: "Couldn't send it: {error}"
   thanks: Thankyou for the motivation. If it's good it goes in, with your name on it. If it isn't I will judge you.
