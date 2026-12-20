@@ -32,30 +32,27 @@ tutorial:
 library:
   # The Manage page's first row: a blank workout of your own.
   new_workout: New workout
-  # A row on the Manage page, and the title of the page it opens: the library's
-  # plans and workouts.
+  # The button on Your workouts, and the sheet it opens: a new workout, one
+  # from the library, or a ready-made plan.
   add_workout: Add workout
+  from_library: From the library
   sheet_title: Your workouts
-  # The groups, on Home's chips and in the sheet: the rotation (what the
-  # suggestion picks from) and the saved workouts (never suggested).
-  rotation_heading: Rotation
+  # Home's More: the workouts that aren't favourites.
   reserves_heading: Saved workouts
-  # Under each heading in the Manage sheet.
-  rotation_description: Current workouts that the app will cycle through according to your programme
-  reserves_description: In case you want to sneak a cheeky butt sesh, keep it here ready to choose.
-  # Home, when nothing is in the rotation.
-  rotation_empty_home: Nothing in the rotation. The pencil puts some in.
-  # An empty section in the sheet, where a workout can be dropped.
-  drop_here: Drag a workout here
-  # The sheet's library rows: + adds it to the rotation.
-  add_to_plan: Add to the rotation
+  # Your workouts: over the list, and the name over the switches.
+  favourite_hint: The app picks your next workout from your favourites
+  favourite: Favourite
+  # Home, when there are no favourites.
+  rotation_empty_home: No favourites yet. The pencil lets you pick some.
+  # The library's rows: + adds it to the favourites.
+  add_to_plan: Add to your favourites
   # A row on the Manage page and the title of its page: ready-made
-  # rotations. Using one makes its workouts the rotation and moves the rest
-  # to the saved workouts.
+  # sets of workouts. Using one makes its workouts the favourites and moves
+  # the rest to the saved workouts.
   plans_heading: Ready-made plans
-  # A ready-made plan whose workouts are the rotation already.
+  # A ready-made plan whose workouts are the favourites already.
   plan_current: Current
-  # The button beside each ready-made plan: makes it the rotation.
+  # The button beside each ready-made plan: makes it the favourites.
   use_plan: Use
   delete: Delete
   # The Manage sheet's delete prompt.
@@ -63,13 +60,13 @@ library:
   loading_failed: Couldn't load the library. Check your connection.
   empty: The library is empty. Someone deleted the internet.
 
-# The rotation: the workouts the suggestion picks from. The rest are
+# The favourites (the code's rotation): what the suggestion picks from. The rest are
 # saved workouts, on Home behind the Other chip and never suggested. {…} are
 # substituted by the code.
 rotation:
   # The template editor's switch, and the line under it.
-  switch_label: In the rotation
-  switch_hint: The suggestion picks from these. Off, it's a saved workout.
+  switch_label: Favourite
+  switch_hint: The app picks your next workout from your favourites.
   # Home, under the suggested workout's name: the (at most two) muscles
   # most behind. {muscles} is "chest 2/10" or "chest 2/10 and back 0/10".
   rested_one: "{muscles} this week, rested"
@@ -88,10 +85,7 @@ rotation:
   scheduled_today: On your programme for today
   scheduled_tomorrow: On your programme for tomorrow. Today's a rest day.
   scheduled_in: "On your programme in {days} days. Rest up."
-  # The rotation check, at the top of the sheet: this line, the bars of
-  # one lap of the rotation's sets per muscle, then any warnings.
-  # Its heading.
-  coverage: Rotation coverage
+  # Two favourites that are nearly the same.
   overlap: "{a} and {b} share {shared} of {of} lifts."
   # Under a reserve's or a library workout's lifts, when it trains muscles
   # the rotation trains none of. {muscles} is "calves" or "calves and
@@ -323,7 +317,7 @@ onboarding:
     done_after: Go get em tiger.
     finish: Start lifting
   templates:
-    title: Pick your rotation
+    title: Pick your favourites
     body: You can add, remove, or edit them later. Pretty cool.
     none_selected: Pick at least one. Or one hundred.
     finish: Start lifting
@@ -2129,7 +2123,7 @@ rules:
   next_volume: What your muscles need most
   next_volume_sub: The workout whose rested muscles are furthest behind this week
   next_sequence: In order
-  next_sequence_sub: The rotation in its order, round and round
+  next_sequence_sub: Your favourites in order, round and round
   next_schedule: By day of the week
   next_schedule_sub: The workout set for today
   # The least time from starting one workout to the next being due (when
@@ -2202,7 +2196,7 @@ workouts:
   row: Workouts
   row_sub: Each workout as it runs now, and where every number comes from
   title: Workouts
-  not_in_rotation: not in rotation
+  not_in_rotation: not a favourite
   minutes: "About {n} min"
   # A value's sheet: where it comes from ({source} like "Strength
   # default"), and the way there.
@@ -2335,7 +2329,7 @@ next:
   why:
     when_heading: When
     due_by_volume: Due once the muscles its first lift trains have recovered, and no sooner than your rest between workouts.
-    due_in_order: Next in your rotation's order, due a rest after your last workout started.
+    due_in_order: Next in your favourites' order, due a rest after your last workout started.
     due_by_day: Due on its day of the week.
     picked_heading: Why
     behind_heading: Behind
@@ -2386,7 +2380,7 @@ next:
   due_now: Due now
   tomorrow: Tomorrow
   # Nothing in the rotation to suggest.
-  nothing: Nothing in your rotation yet
+  nothing: No favourites yet
   days_short:
     - Mon
     - Tue
