@@ -235,19 +235,40 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
     );
   }
 
-  /// A small plain line of text in the list's margin.
-  Widget _label(String text, {double top = 20}) {
+  /// The name over each of the two, plain.
+  Widget _label(String text) {
     final t = context.tokens;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         FlatSection.margin,
-        top,
+        24,
         FlatSection.margin,
-        6,
+        10,
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: t.size.small, color: t.muted),
+        style: TextStyle(
+          fontSize: t.size.title,
+          fontWeight: t.weight.bold,
+          color: t.text,
+        ),
+      ),
+    );
+  }
+
+  /// Where a workout can be dropped, while there are none there.
+  Widget _dropHere() {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        FlatSection.margin,
+        0,
+        FlatSection.margin,
+        12,
+      ),
+      child: Text(
+        copy.library.dropHere,
+        style: TextStyle(fontSize: t.size.body, color: t.muted),
       ),
     );
   }
@@ -297,7 +318,7 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
                     ),
                   ),
                   _label(l.favourites),
-                  if (shown.favourites.isEmpty) _label(l.dropHere, top: 4),
+                  if (shown.favourites.isEmpty) _dropHere(),
                 ],
               ),
               // The favourites, the line between, then the rest.
@@ -310,7 +331,7 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _label(l.others),
-                        if (shown.others.isEmpty) _label(l.dropHere, top: 4),
+                        if (shown.others.isEmpty) _dropHere(),
                       ],
                     )
                   : _row(
