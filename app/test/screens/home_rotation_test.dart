@@ -7,9 +7,7 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/rotation_text.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/screens/home/home_screen.dart';
-import 'package:schlift/screens/home/volume_card.dart';
 import 'package:schlift/screens/home/template_library_sheet.dart';
-import 'package:schlift/widgets/next_workout.dart';
 import 'package:schlift/widgets/template_row.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -115,9 +113,11 @@ Future<void> openSheet(WidgetTester tester) async {
 /// From the workouts page, the library's page (or the plans'); wait for
 /// the library.
 Future<void> openAdd(WidgetTester tester, {bool plans = false}) async {
-  final label = plans ? copy.library.plansHeading : copy.library.addWorkout;
-  await scrollSheetTo(tester, find.text(label), 200);
-  await tester.tap(find.text(label));
+  await tester.tap(find.widgetWithText(FilledButton, copy.library.addWorkout));
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.text(plans ? copy.library.plansHeading : copy.library.fromLibrary),
+  );
   final page = find.byType(AddWorkoutPage);
   await settle(
     tester,
@@ -139,9 +139,9 @@ Future<void> back(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The chips in their groups, the suggestion's reason, and the Manage
-/// sheet: the rotation check (its line and bars), the sections, what a
-/// workout would add, adding into the rotation, moving to the reserves.
+/// The chips in their groups, the suggestion's reason, and Your workouts:
+/// the favourites and the rest, what a workout would add, adding one,
+/// dragging between the two.
 void main() {
   testWidgets('Home: rotation, Other, actions, the reason', (tester) async {
     final h = await boot(tester);
@@ -156,7 +156,7 @@ void main() {
     // The rotation's chips, no heading, then More; the saved workouts
     // (and the blank one) only in More's sheet.
     final l = copy.library;
-    expect(find.text(l.rotationHeading), findsNothing);
+    expect(find.text(l.favourites), findsNothing);
     expect(find.widgetWithText(TemplateChip, 'StrongLifts A'), findsOneWidget);
     expect(find.widgetWithText(TemplateChip, 'StrongLifts B'), findsOneWidget);
     expect(find.text(copy.home.otherChip), findsOneWidget);
@@ -196,7 +196,7 @@ void main() {
     expect(find.text(copy.home.otherChip), findsOneWidget);
   });
 
-  testWidgets('the Manage sheet: the check, sections, add, drag, delete', (
+  testWidgets('Your workouts: favourites, the rest, add, drag, delete', (
     tester,
   ) async {
     final h = await boot(tester);
@@ -214,31 +214,14 @@ void main() {
 
     await openSheet(tester);
 
-    // The check: its heading above the bars of one lap's shares per
-    // muscle, and only the warnings that apply; no gap line.
-    final r = copy.rotation;
-    final check = h.provider.rotationCheck!;
-    final names = {for (final t in h.provider.templates) t.id: t.name};
-    final body = inSheet(find.text(r.coverage));
-    expect(body, findsOneWidget);
-    final bars = inSheet(find.byType(VolumeCard));
-    expect(bars, findsOneWidget);
-    expect(tester.getTopLeft(body).dy, lessThan(tester.getTopLeft(bars).dy));
-    expect(tester.widget<VolumeCard>(bars).volume, check.volume);
-    for (final w in rotationWarningLines(check, names)) {
-      expect(inSheet(find.text(w)), findsOneWidget);
-    }
-    expect(inSheet(find.textContaining('Trains everything')), findsNothing);
-
     // The sections, and no library row for what the user has.
-    for (final title in [l.rotationHeading, l.reservesHeading]) {
+    for (final title in [l.favourites, l.others]) {
       await scrollTo(inSheet(find.text(title)), 100);
       expect(inSheet(find.text(title)), findsOneWidget);
     }
-    // A reserve that adds nothing the rotation misses says nothing.
-    await scrollTo(row('Arms'), 100);
-    expect(tester.widget<TemplateRow>(row('Arms')).note, isEmpty);
-    await scrollTo(row('StrongLifts B'), -100);
+    // The rest are greyed, the favourites not.
+    expect(tester.widget<TemplateRow>(row('Arms')).faded, isTrue);
+    expect(tester.widget<TemplateRow>(row('StrongLifts B')).faded, isFalse);
     expect(
       inSheet(find.widgetWithText(TemplateRow, 'StrongLifts B')),
       findsOneWidget,
@@ -277,9 +260,8 @@ void main() {
     expect(find.byType(AddWorkoutPage), findsNothing);
     expect(rowIcon('Big Three', l.delete), findsOneWidget);
 
-    // The list is [Rotation, A, B, Big Three, Reserves, Arms]. A drag
-    // (through the list's own callback) of B past the Reserves heading makes
-    // it the first in the reserves.
+    // The list is [A, B, Big Three, The rest, Arms]. A drag (through the
+    // list's own callback) of B past The rest makes it the first of them.
     List<String> names_(bool main) => [
       for (final t in h.provider.templates)
         if (t.inRotation == main) t.name,
@@ -288,14 +270,14 @@ void main() {
     void drag(int from, int to) => tester
         .widget<ReorderableListView>(inSheet(find.byType(ReorderableListView)))
         .onReorderItem!(from, to);
-    drag(2, 4);
+    drag(1, 3);
     await settle(tester, () => !named('StrongLifts B').inRotation);
     expect(names_(true), ['StrongLifts A', 'Big Three']);
     expect(names_(false), ['StrongLifts B', 'Arms']);
 
-    // Arms up to the top of the rotation: [Rotation, Arms, A, Big Three,
-    // Reserves, B].
-    drag(5, 1);
+    // Arms up to the top of the favourites: [Arms, A, Big Three, The rest,
+    // B].
+    drag(4, 0);
     await settle(tester, () => named('Arms').inRotation);
     expect(names_(true), ['Arms', 'StrongLifts A', 'Big Three']);
     expect(names_(false), ['StrongLifts B']);
@@ -313,7 +295,7 @@ void main() {
     await openSheet(tester);
 
     // Emptying the reserves leaves a line to drop on.
-    drag(5, 1);
+    drag(4, 0);
     await settle(tester, () => named('StrongLifts B').inRotation);
     expect(names_(false), isEmpty);
     // Opened again, the page is at its top: down to the reserves.
@@ -331,23 +313,9 @@ void main() {
     );
     expect(h.provider.templates.any((t) => t.name == 'Arms'), isFalse);
 
-    // A reserve that adds a missing muscle says so. The rotation is B, A
-    // and Big Three now, none of which trains core; Core goes in as a
-    // reserves.
-    await tester.runAsync(() => h.provider.addLibraryTemplates(['core']));
-    await tester.pump();
+    // A library row says what it would add: Lower calves and core, which
+    // none of the favourites (B, A and Big Three) trains, Arms nothing.
     String note(String name) => tester.widget<TemplateRow>(row(name)).note;
-    expect(note('StrongLifts A'), isEmpty, reason: 'in the rotation');
-    await scrollTo(row('Core'), 200);
-    final core = additionLine(['core']);
-    expect(note('Core'), core);
-    expect(
-      find.descendant(of: row('Core'), matching: find.text(core)),
-      findsOneWidget,
-    );
-
-    // So does a library row: Lower adds calves and core, Arms (back on
-    // offer) nothing.
     await openAdd(tester);
     await scrollTo(row('Lower'), 200);
     expect(note('Lower'), additionLine(['calves', 'core']));
@@ -355,6 +323,8 @@ void main() {
     expect(note('Arms'), isEmpty);
     await back(tester);
 
+    await tester.runAsync(() => h.provider.addLibraryTemplates(['core']));
+    await tester.pump();
     // Core goes (asked, as every workout is) and is back on offer.
     await scrollTo(rowIcon('Core', l.delete), -200);
     await tester.tap(rowIcon('Core', l.delete));
@@ -366,57 +336,10 @@ void main() {
     );
     await openAdd(tester);
     await scrollTo(rowIcon('Core', l.addToPlan), 200);
-    expect(note('Core'), core);
+    expect(note('Core'), additionLine(['core']));
   });
 
-  testWidgets('the Manage sheet: shares, no target, no numbers', (
-    tester,
-  ) async {
-    final h = await boot(tester);
-    addTearDown(h.dispose);
-    await openSheet(tester);
-
-    final bars = _inSheet(find.byType(VolumeCard));
-    final card = tester.widget<VolumeCard>(bars);
-    expect(card.proportional, isTrue);
-    expect(card.volume, h.provider.rotationCheck!.volume);
-    // A row per muscle and nothing that reads as a number: no set counts,
-    // no target, no recovery hours.
-    expect(
-      find.descendant(of: bars, matching: find.textContaining(RegExp(r'\d'))),
-      findsNothing,
-    );
-    expect(find.descendant(of: bars, matching: find.text('▲')), findsNothing);
-    // The biggest share fills its track; Home's card is the weekly one.
-    final most = card.volume
-        .map((v) => v.completedSets7d)
-        .reduce((a, b) => a > b ? a : b);
-    expect(most, greaterThan(0));
-    final shares = tester
-        .widgetList<FractionallySizedBox>(
-          find.descendant(
-            of: bars,
-            matching: find.byType(FractionallySizedBox),
-          ),
-        )
-        .map((b) => b.widthFactor)
-        .toList();
-    expect(shares.length, card.volume.length);
-    expect(shares.reduce((a, b) => a! > b! ? a : b), 1.0);
-    // Home, under the page, has the next workout, not the muscles' week
-    // (that's on Progress now).
-    final home = find.descendant(
-      of: find.byType(HomeScreen, skipOffstage: false),
-      matching: find.byType(VolumeCard, skipOffstage: false),
-    );
-    expect(home, findsNothing);
-    expect(
-      find.byType(NextWorkoutSection, skipOffstage: false),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('the Manage sheet: a ready-made plan becomes the rotation', (
+  testWidgets('Your workouts: a ready-made plan becomes the favourites', (
     tester,
   ) async {
     final h = await boot(tester);

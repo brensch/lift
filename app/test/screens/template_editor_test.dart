@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart' show WeightUnit;
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
-import 'package:schlift/logic/plan_text.dart';
+import 'package:schlift/logic/exercises.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/screens/home/template_editor.dart';
 import 'package:schlift/theme/app_icons.dart';
@@ -46,9 +46,16 @@ Future<void> _settle(WidgetTester tester, bool Function() done) async {
   }
 }
 
+/// Open the editor: its supersets are read first.
+Future<void> _open(WidgetTester tester) async {
+  await tester.tap(find.text('OPEN'));
+  await _settle(tester, () => find.byIcon(AppIcons.drag).evaluate().isNotEmpty);
+  await tester.pumpAndSettle();
+}
+
 /// Dragging an exercise in the editor moves it, and SAVE keeps the order.
 void main() {
-  testWidgets('the rows read as Home, and nothing is recorded until Save', (
+  testWidgets('the lifts are listed, and nothing is recorded until Save', (
     tester,
   ) async {
     final h = (await tester.runAsync(() async {
@@ -68,32 +75,21 @@ void main() {
     addTearDown(h.dispose);
     final template = h.provider.templates.single;
     await tester.pumpWidget(_opener(h, template));
-    await tester.tap(find.text('OPEN'));
-    await tester.pumpAndSettle();
+    await _open(tester);
 
-    // Each row is the lift's plan in the template, as Home's card has it.
-    final home = h.provider.templatePlanFor(template.id)!;
-    final squat = home.plans.first.decision;
-    final line = planLine(squat, WeightUnit.WEIGHT_UNIT_LB);
-    await _settle(
-      tester,
-      () => find.textContaining(line).evaluate().isNotEmpty,
-    );
-    expect(find.textContaining(line), findsOneWidget);
-    // The same as the squat on its own: sets are the program's, not
-    // shared out of a time budget.
-    final alone = planLine(
-      h.provider.planFor('squat')!.decision,
-      WeightUnit.WEIGHT_UNIT_LB,
-    );
-    expect(alone, line);
+    // Each lift by name, in the workout's order; no plans.
+    final tops = [
+      for (final lift in template.exercises)
+        tester.getTopLeft(find.text(exerciseName(lift))).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    expect(find.textContaining('@'), findsNothing);
 
     // Backing out records nothing; Save, unchanged, keeps it as it was.
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(h.provider.templates.single, template);
-    await tester.tap(find.text('OPEN'));
-    await tester.pumpAndSettle();
+    await _open(tester);
     await tester.tap(find.text('Save'));
     await _settle(tester, () => find.text('Save').evaluate().isEmpty);
     expect(h.provider.templates.single.id, template.id);
@@ -196,8 +192,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('OPEN'));
-    await tester.pumpAndSettle();
+    await _open(tester);
 
     // Squat's grip, dragged down past bench.
     final grip = find.byIcon(AppIcons.drag).first;

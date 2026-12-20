@@ -13,7 +13,7 @@
 - Editing a workout looks like the rest of the app and opens straight away: its name and its lifts. Tap a lift to change how it's done.
 - Adding exercises is a page of its own, the same one whether you're editing a workout or in the middle of it. Its button says how many you're adding.
 - A workout's supersets are on its edit page: tick the lifts to join, and a line down the side shows they go together, as on Home.
-- Four new share stickers: what you lifted in cars, a boarding pass, a workout facts label, and the whole workout as a strip of time.
+- Four new share stickers: what you lifted in cars, a boarding pass, a workout facts label, and the whole workout as a strip of time with your heart rate above it.
 - On the lifting, resting and yapping sticker, the words are white like the rest of it.
 - Programme rules is one plain list: tap a rule to change it.
 - On the Programme page, Configuration is now called Exercise rules, and Programme rules and Muscles sit beside it.
@@ -21,6 +21,6 @@
 - Motivational things is now Suggest Motivations.
 - A muscle's page is one plain list: tap a line to change it.
 - No more grey bars: editing an exercise, a set layout, your phases and an import are plain lines, and tapping one opens what to change.
-- The time strip for sharing shows your heart rate above it, when there is one, and names supersets.
+- The share sticker of your sets is laid out like the finished workout: a line for each lift. The heart rate on stickers is a cleaner, thinner line.
 - You can import another Schlift account's export: its workouts, lifts, body weight and measurements are added to yours.
 - Share stickers are saved much sharper, so they hold up when you make them bigger in a story.

@@ -12,6 +12,7 @@ void main() {
     required bool still,
   }) => tester.pumpWidget(
     MaterialApp(
+      theme: AppTheme.theme,
       home: MediaQuery(
         data: MediaQueryData(disableAnimations: still),
         child: Scaffold(body: LiftGuide(exercise: exercise, size: 80)),
