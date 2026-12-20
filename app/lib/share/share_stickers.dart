@@ -2,7 +2,7 @@
 /// numbers, a receipt, the muscles it trained, who came) that the share
 /// page lays over a photo, a colour or nothing, each in the app's own type.
 /// Everything is laid out in the units of one [StoryCanvas.size] story,
-/// saved at three times it (1080 × 1920).
+/// drawn at three times it (1080 × 1920) and saved cut down to the sticker.
 library;
 
 import 'package:material_ui/material_ui.dart';

@@ -3,7 +3,9 @@
 /// that one sticker on it, to save or copy and lay over a photo in the
 /// story app itself. Each card has its own options (colour, which lift,
 /// weights shown). Saved, copied or shared,
-/// the picked card is drawn at 1080 × 1920 with nothing behind it.
+/// the picked card is drawn as for a 1080 × 1920 story, with nothing behind
+/// it, and cut down to the sticker: the empty space round it would get in
+/// the way of moving it about in the story app.
 library;
 
 import 'dart:io';
@@ -28,6 +30,7 @@ import 'record_stickers.dart';
 import 'sticker_kinds.dart';
 import 'sticker_wordmark.dart';
 import 'share_workout.dart';
+import 'trim_image.dart';
 
 /// Open the share page for a finished workout. With [record] (a
 /// [WorkoutRecord.key]) it opens on the records card showing that record
@@ -139,12 +142,15 @@ class _ShareScreenState extends State<ShareScreen> {
     return w.featuring(lift).withoutRecords(_style(kind).hidden);
   }
 
-  /// The picked card at full size (1080 × 1920), see-through, as a PNG.
+  /// The picked card's sticker as a see-through PNG no bigger than itself,
+  /// at the size it has on a 1080 × 1920 story.
   Future<File> _render() async {
     final boundary =
         _pictures[_picked]!.currentContext!.findRenderObject()!
             as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 1080 / _story.width);
+    final image = await trimImage(
+      await boundary.toImage(pixelRatio: 1080 / _story.width),
+    );
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     // Under the cache's share/, where the phone's clipboard may read it.
