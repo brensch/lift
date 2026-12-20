@@ -2035,7 +2035,7 @@ connect_ai:
 # how Home picks, the schedule, each muscle's weekly target and recovery.
 rules:
   program_row: Configuration
-  program_row_sub: What every lift does, usually and in each phase; the rules and muscles
+  program_row_sub: What every lift does, usually and in each phase
   home_row: Programme rules
   home_row_sub: How Home picks, your schedule, your deload, weekly targets, recovery
   save: Save
@@ -2107,7 +2107,6 @@ rules:
   level_workout: "{lift} in {workout}"
   version_usual: Default
   config_title: Configuration
-  more_heading: More
   head_lift: Lift
   "on": "On"
   "off": "Off"
