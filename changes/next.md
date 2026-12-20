@@ -1,1 +1,2 @@
 - A sticker you save, copy or share is now only as big as the sticker, so it's easier to move and resize in your story.
+- On Lifts, the line under All, 1Y, 6M, 3M and 1M is as thin as the others.
