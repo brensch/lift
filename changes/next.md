@@ -10,4 +10,4 @@
 - Every list has a line over its first row, and every page a line under its title.
 - Your workouts is one simple list: your favourites, then the rest greyed out. Drag one to move it. The app picks your next workout from your favourites, which used to be called the rotation.
 - Adding a workout is one button: start a new one, pick from the library, or use a ready-made plan.
-- Editing a workout looks like the rest of the app and opens straight away: its name, whether it's a favourite, and its lifts. Tap a lift to change how it's done.
+- Editing a workout looks like the rest of the app and opens straight away: its name and its lifts. Tap a lift to change how it's done.

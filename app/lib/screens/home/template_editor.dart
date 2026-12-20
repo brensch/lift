@@ -1,5 +1,5 @@
-/// The workout editor, a page of its own: the name, whether it's a
-/// favourite, and its lifts in order, as rows like Your workouts'. That is
+/// The workout editor, a page of its own: the name and its lifts in
+/// order, as rows like Your workouts'. That is
 /// the whole thing: sets, reps and weight are planned, not written here,
 /// and the page shows none, so it opens whole. Tapping a lift opens its
 /// settings in this workout (how it progresses, its sets, reps and rest,
@@ -23,7 +23,6 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
 import '../../logic/program_doc.dart' show SettingsLevel;
-import '../program/rule_fields.dart' show SwitchRow;
 import '../program/settings_screen.dart';
 import '../program/supersets_screen.dart';
 import '../../theme/theme_spec.dart';
@@ -59,8 +58,6 @@ class _TemplateEditorSheet extends StatefulWidget {
 class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   late final TextEditingController _nameController;
   late List<String> _exercises;
-  // A new workout starts as a reserve.
-  late bool _inRotation;
   bool _isSaving = false;
 
   bool get _isNew => widget.template == null;
@@ -70,7 +67,6 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
     super.initState();
     _nameController = TextEditingController(text: widget.template?.name ?? '');
     _exercises = List.of(widget.template?.exercises ?? const <String>[]);
-    _inRotation = widget.template?.inRotation ?? false;
   }
 
   @override
@@ -134,7 +130,9 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
       final template = WorkoutTemplate()
         ..id = widget.template?.id ?? ''
         ..name = name
-        ..inRotation = _inRotation
+        // Dragged between the two on Your workouts; a new one starts out
+        // of the favourites.
+        ..inRotation = widget.template?.inRotation ?? false
         ..notes = widget.template?.notes ?? ''
         ..exercises.addAll(_exercises);
       await context.read<WorkoutProvider>().saveTemplate(template);
@@ -268,11 +266,6 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _name(context),
-                  SwitchRow(
-                    label: copy.rotation.switchLabel,
-                    value: _inRotation,
-                    onChanged: (v) => setState(() => _inRotation = v),
-                  ),
                   if (_exercises.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(FlatSection.margin),

@@ -67,8 +67,6 @@ library:
 # saved workouts, on Home behind the Other chip and never suggested. {…} are
 # substituted by the code.
 rotation:
-  # The workout editor's switch.
-  switch_label: Favourite
   # Home, under the suggested workout's name: the (at most two) muscles
   # most behind. {muscles} is "chest 2/10" or "chest 2/10 and back 0/10".
   rested_one: "{muscles} this week, rested"
