@@ -16,4 +16,4 @@
 - Five new share stickers: every set as a building in a skyline, what you lifted in cars, a boarding pass, a workout facts label, and the whole workout as a strip of time.
 - On the lifting, resting and yapping sticker, the words are white like the rest of it.
 - Programme rules is one plain list: tap a rule to change it.
-- Programme rules and muscles are on the Programme page, not under Configuration.
+- On the Programme page, Configuration is now called Exercise rules, and Programme rules and Muscles sit beside it.

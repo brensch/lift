@@ -2034,10 +2034,10 @@ connect_ai:
 # progression, reps and rest, and set layout; the workouts' supersets;
 # how Home picks, the schedule, each muscle's weekly target and recovery.
 rules:
-  program_row: Configuration
-  program_row_sub: What every lift does, usually and in each phase
+  program_row: Exercise rules
+  program_row_sub: Sets, reps, rest and how each exercise progresses
   home_row: Programme rules
-  home_row_sub: How Home picks, your schedule, your deload, weekly targets, recovery
+  home_row_sub: Picking your next workout, your week, deloads, weekly sets, recovery
   save: Save
   failed: "Couldn't save: {error}"
   problem: "{path}: {message}"
@@ -2106,7 +2106,7 @@ rules:
   # {workout} like "StrongLifts B".
   level_workout: "{lift} in {workout}"
   version_usual: Default
-  config_title: Configuration
+  config_title: Exercise rules
   head_lift: Lift
   "on": "On"
   "off": "Off"
