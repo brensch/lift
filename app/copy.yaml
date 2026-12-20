@@ -494,7 +494,7 @@ errors:
   not_let_in: They haven't let you suggest workouts.
   already_asked: You've already asked them. Give them a chance to answer.
   asked_recently: You asked them not long ago. Give it a few minutes.
-  too_many_reports: That's a lot of reports. Try again later.
+  too_many_reports: That's 3 in an hour. Try again later.
   # The account was swapped while something was loading.
   account_changed: The account changed before that finished. Try again.
   # Opening an exported account file.
@@ -1078,6 +1078,9 @@ report_bug:
   what_hint: eg. I have a skill issue
   more_label: More about it
   more_hint: eg. What you were doing, or what it should do
+  add_photo: Add a photo
+  remove_photo: Remove the photo
+  photo_failed: Couldn't read that photo. Try another.
   logs_note: The app's log of the last five minutes goes with it, in case it's a bug.
   send: Send
   failed: "Couldn't send it: {error}"

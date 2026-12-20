@@ -1,17 +1,22 @@
 /// A bug or a feature request, from the menu: a line saying what is broken
-/// or wanted, a few more words if wanted, and the app's log of the last five minutes, sent to the
+/// or wanted, a few more words and a photo if wanted, and the app's log of the last five minutes, sent to the
 /// owner.
 library;
 
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/compress_photo.dart';
 import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../services/app_logger.dart';
 import '../services/grpc_client.dart';
 import '../services/toast.dart';
 import '../services/user_service.dart';
+import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 
@@ -24,8 +29,20 @@ const reportLogWindow = Duration(minutes: 5);
 
 const _gitHash = String.fromEnvironment('GIT_HASH', defaultValue: 'dev');
 
+/// The photo picked from the phone's own picker, which needs no permission;
+/// null for none.
+Future<Uint8List?> _pickPhoto() async {
+  final file = await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+    requestFullMetadata: false,
+  );
+  return file?.readAsBytes();
+}
+
 class ReportBugScreen extends StatefulWidget {
-  const ReportBugScreen({super.key});
+  const ReportBugScreen({super.key, this.pickPhoto = _pickPhoto});
+
+  final Future<Uint8List?> Function() pickPhoto;
 
   @override
   State<ReportBugScreen> createState() => _ReportBugScreenState();
@@ -35,6 +52,10 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
   final _what = TextEditingController();
   final _more = TextEditingController();
   bool _sending = false;
+
+  /// Made small already, as it will be sent.
+  Uint8List? _photo;
+  bool _readingPhoto = false;
 
   @override
   void initState() {
@@ -50,6 +71,32 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
     super.dispose();
   }
 
+  Future<void> _addPhoto() async {
+    final cs = Theme.of(context).colorScheme;
+    setState(() => _readingPhoto = true);
+    Uint8List? photo;
+    var picked = true;
+    try {
+      final bytes = await widget.pickPhoto();
+      picked = bytes != null;
+      if (bytes != null) photo = await compressPhoto(bytes);
+    } catch (e) {
+      AppLogger.instance.warn('Report', 'photo', {'error': e.toString()});
+    }
+    if (!mounted) return;
+    setState(() {
+      _readingPhoto = false;
+      _photo = photo ?? _photo;
+    });
+    if (picked && photo == null) {
+      showToast(
+        msg: copy.reportBug.photoFailed,
+        backgroundColor: cs.error,
+        textColor: cs.onError,
+      );
+    }
+  }
+
   Future<void> _send() async {
     final service = UserServiceWrapper(context.read<GrpcClient>());
     final cs = Theme.of(context).colorScheme;
@@ -60,6 +107,7 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
         title: _what.text.trim(),
         body: _more.text.trim(),
         logs: 'build $_gitHash\n$logs',
+        photo: _photo,
       );
       // The page closing says it went.
       if (mounted) Navigator.of(context).pop();
@@ -76,7 +124,8 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
   @override
   Widget build(BuildContext context) {
     final c = copy.reportBug;
-    final canSend = !_sending && _what.text.trim().isNotEmpty;
+    final photo = _photo;
+    final canSend = !_sending && !_readingPhoto && _what.text.trim().isNotEmpty;
     return Scaffold(
       appBar: AppBar(title: PageTitle(c.title)),
       bottomNavigationBar: SafeArea(
@@ -120,6 +169,31 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
               alignLabelWithHint: true,
             ),
           ),
+          const SizedBox(height: 12),
+          if (photo == null)
+            OutlinedButton.icon(
+              onPressed: _sending || _readingPhoto ? null : _addPhoto,
+              icon: _readingPhoto
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(AppIcons.camera),
+              label: Text(c.addPhoto),
+            )
+          else
+            Row(
+              children: [
+                Image.memory(photo, height: 120),
+                IconButton(
+                  onPressed: _sending
+                      ? null
+                      : () => setState(() => _photo = null),
+                  tooltip: c.removePhoto,
+                  icon: const Icon(AppIcons.close),
+                ),
+              ],
+            ),
           const SizedBox(height: 12),
           Text(c.logsNote, style: TextStyle(color: context.tokens.muted)),
         ],

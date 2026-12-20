@@ -5,4 +5,4 @@
 - Sets where you do as many as you can have a row of their own.
 - When the connection drops while the app is in the background, I notice as you come back instead of making you wait for an error.
 - Every animated guide is redrawn as a clear muscle map: plain outlines, with only the muscles the lift works coloured in.
-- Report a bug is now Bug/feature: tell me what's broken or what you want, in the same place.
+- Report a bug is now Bug/feature: tell me what's broken or what you want, and add a photo if it helps. I shrink the photo before sending it. Three an hour, tops.
