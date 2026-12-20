@@ -465,9 +465,7 @@ class _ImportBar extends StatelessWidget {
     final t = context.tokens;
     final c = copy.appImport;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline, under: false)),
       child: SafeArea(
         top: false,
         child: Padding(

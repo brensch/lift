@@ -154,10 +154,7 @@ class _WeightSelectorState extends State<WeightSelector> {
     // what is above ends in one) and its last row's line under it.
     return Container(
       decoration: BoxDecoration(
-        border: Border(
-          top: widget.topLine ? BorderSide(color: t.hairline) : BorderSide.none,
-          bottom: BorderSide(color: t.hairline),
-        ),
+        border: RowLines(t.hairline, over: widget.topLine),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -248,7 +245,7 @@ class _WeightSelectorState extends State<WeightSelector> {
           ),
           Container(
             decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: t.hairline)),
+              border: RowLines(t.hairline, under: false),
             ),
             child: Row(
               children: [
@@ -262,7 +259,7 @@ class _WeightSelectorState extends State<WeightSelector> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: t.hairline)),
+              border: RowLines(t.hairline, under: false),
             ),
             child: Slider(
               value: display.clamp(_min, _max).toDouble(),

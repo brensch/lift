@@ -166,8 +166,6 @@ class _YourDataScreenState extends State<YourDataScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          // The first row's top line.
-          Divider(height: 1, thickness: 1, color: context.tokens.hairline),
           _Action(
             icon: AppIcons.upload,
             label: c.exportButton,

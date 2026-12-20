@@ -70,14 +70,16 @@ class MultiplayerRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = BorderSide(color: context.tokens.hairline);
+    final line = context.tokens.hairline;
     return DecoratedBox(
-      decoration: BoxDecoration(border: topLine ? Border(top: line) : null),
+      decoration: BoxDecoration(
+        border: topLine ? RowLines(line, under: false) : null,
+      ),
       child: Column(
         children: [
           for (final c in children)
             DecoratedBox(
-              decoration: BoxDecoration(border: Border(bottom: line)),
+              decoration: BoxDecoration(border: RowLines(line, over: false)),
               // Its own surface: a tappable row's ink shows over the
               // sheet's colour rather than under it.
               child: Material(type: MaterialType.transparency, child: c),
@@ -209,9 +211,7 @@ class FriendSwitchRow extends StatelessWidget {
       onTap: () => onChanged(!value),
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: t.hairline)),
-        ),
+        decoration: BoxDecoration(border: RowLines(t.hairline, under: false)),
         child: Row(
           children: [
             Icon(icon, size: 22, color: value ? t.primary : t.muted),

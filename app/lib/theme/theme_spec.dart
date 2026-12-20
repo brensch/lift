@@ -361,10 +361,26 @@ extension ThemeSpecContext on BuildContext {
 
 /// The lines of a row in a list: one under it, and one over it a pixel up,
 /// where the row above draws its own. So a list's first row has its top
-/// line whatever is above it, and no two rows have a doubled one. Every
-/// full-width row uses this, never a bottom border alone.
+/// line whatever is above it (a page's title draws one too), and no two
+/// lines that meet are doubled. Every full-width row and block uses this,
+/// never a [Border] or Divider of its own; one with a line on one side only
+/// turns off the [over] or the [under].
 class RowLines extends Border {
-  RowLines(Color color) : super(bottom: BorderSide(color: color));
+  final Color color;
+  final bool over;
+
+  RowLines(this.color, {this.over = true, bool under = true})
+    : super(bottom: under ? BorderSide(color: color) : BorderSide.none);
+
+  @override
+  bool operator ==(Object other) =>
+      super == other &&
+      other is RowLines &&
+      other.color == color &&
+      other.over == over;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, color, over);
 
   @override
   void paint(
@@ -381,9 +397,10 @@ class RowLines extends Border {
       shape: shape,
       borderRadius: borderRadius,
     );
+    if (!over) return;
     canvas.drawRect(
       Rect.fromLTWH(rect.left, rect.top - 1, rect.width, 1),
-      Paint()..color = bottom.color,
+      Paint()..color = color,
     );
   }
 }

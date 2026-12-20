@@ -64,7 +64,7 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
             // Rows edge to edge, a hairline over the first as under each.
             DecoratedBox(
               decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: t.hairline)),
+                border: RowLines(t.hairline, under: false),
               ),
               child: Column(
                 children: [

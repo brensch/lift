@@ -268,9 +268,7 @@ class SaveBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline, under: false)),
       child: SafeArea(
         top: false,
         child: Padding(

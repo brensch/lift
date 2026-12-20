@@ -295,9 +295,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
     // The reading now, as two blocks edge to edge: the number as big as it
     // goes, and the zone it is in as a block of the zone's colour.
     final header = DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.symmetric(horizontal: BorderSide(color: t.hairline)),
-      ),
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,

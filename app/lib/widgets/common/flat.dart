@@ -430,13 +430,10 @@ class FlatMetricGrid extends StatelessWidget {
       rows.add(
         Container(
           decoration: BoxDecoration(
-            border: Border(
-              top: i == 0 && !topLine
-                  ? BorderSide.none
-                  : BorderSide(color: t.hairline),
-              bottom: i + columns >= metrics.length && bottomLine
-                  ? BorderSide(color: t.hairline)
-                  : BorderSide.none,
+            border: RowLines(
+              t.hairline,
+              over: i > 0 || topLine,
+              under: i + columns >= metrics.length && bottomLine,
             ),
           ),
           child: IntrinsicHeight(

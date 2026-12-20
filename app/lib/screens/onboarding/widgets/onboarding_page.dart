@@ -90,9 +90,7 @@ class OnboardingPage extends StatelessWidget {
                 ),
         ),
         DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: t.hairline)),
-          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline, under: false)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               FlatSection.margin,
