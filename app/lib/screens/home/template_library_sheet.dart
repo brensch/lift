@@ -1,7 +1,7 @@
 /// Your workouts, opened by the pencils on Home's workouts: one list of
 /// them all, the favourites first and the rest greyed under them, each with
-/// its drag handle, name and lifts, a heart that makes it a favourite or
-/// not, and delete. A drag past the line between them does the same. Home suggests the next workout
+/// its drag handle, name and lifts, and delete. A drag past the line
+/// between them makes it a favourite, or not. Home suggests the next workout
 /// from the favourites; the others wait behind its More. Tapping a workout
 /// opens it in the editor. Add workout, at the bottom, offers a new one,
 /// the library's and the ready-made plans ([AddWorkoutPage]).
@@ -52,7 +52,7 @@ class TemplateLibraryPage extends StatefulWidget {
 class _LibrarySheetState extends State<TemplateLibraryPage> {
   final Set<String> _busy = {};
 
-  /// What was dragged or hearted, shown until the core's answer replaces
+  /// What was dragged, shown until the core's answer replaces
   /// it.
   _Split? _changed;
 
@@ -111,17 +111,6 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
     await _change((
       favourites: rows.sublist(0, line).nonNulls.toList(),
       others: rows.sublist(line + 1).nonNulls.toList(),
-    ));
-  }
-
-  /// [template]'s heart: in with the favourites, last, or out of them, at
-  /// the top of the rest.
-  Future<void> _heart(_Split shown, WorkoutTemplate template) {
-    bool other(WorkoutTemplate t) => t.id != template.id;
-    final favourite = shown.favourites.contains(template);
-    return _change((
-      favourites: [...shown.favourites.where(other), if (!favourite) template],
-      others: [if (favourite) template, ...shown.others.where(other)],
     ));
   }
 
@@ -238,14 +227,6 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
         ),
         actions: [
           IconButton(
-            tooltip: favourite ? l.unfavourite : l.makeFavourite,
-            onPressed: () => _heart(shown, template),
-            icon: Icon(
-              favourite ? AppIcons.favourite : AppIcons.heart,
-              color: favourite ? cs.primary : null,
-            ),
-          ),
-          IconButton(
             tooltip: l.delete,
             visualDensity: VisualDensity.compact,
             onPressed: busy ? null : () => _remove(template),
@@ -257,10 +238,9 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
   }
 
   /// A small plain line of text in the list's margin.
-  Widget _label(String text, {Key? key, double top = 20}) {
+  Widget _label(String text, {double top = 20}) {
     final t = context.tokens;
     return Padding(
-      key: key,
       padding: EdgeInsets.fromLTRB(
         FlatSection.margin,
         top,
@@ -316,8 +296,7 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
                     ),
                   ),
                   _label(l.favourites),
-                  if (shown.favourites.isEmpty)
-                    _label(l.favouritesEmpty, top: 4),
+                  if (shown.favourites.isEmpty) _label(l.dropHere, top: 4),
                 ],
               ),
               // The favourites, the line between, then the rest.
@@ -325,9 +304,14 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
               // newIndex is already adjusted for the removed item.
               onReorderItem: (from, to) => _reorder(shown, from, to),
               itemBuilder: (context, i) => i == line
-                  ? shown.others.isEmpty
-                        ? const SizedBox(key: ValueKey('line'), height: 24)
-                        : _label(l.others, key: const ValueKey('line'))
+                  ? Column(
+                      key: const ValueKey('line'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _label(l.others),
+                        if (shown.others.isEmpty) _label(l.dropHere, top: 4),
+                      ],
+                    )
                   : _row(
                       shown,
                       i < line

@@ -40,13 +40,11 @@ library:
   # Home's More: the workouts that aren't favourites.
   reserves_heading: Saved workouts
   # Your workouts: the line at the top, the favourites' label and the
-  # others', and the heart that moves one between them.
+  # others', and the line in either while it has none.
   favourite_hint: Everybody has favourites. The app chooses from those when deciding what to do next.
   favourites: Favourites
   others: The rest
-  favourites_empty: None yet. Tap a heart to pick one.
-  make_favourite: Make it a favourite
-  unfavourite: Take it out of your favourites
+  drop_here: Drag a workout here
   # Home, when there are no favourites.
   rotation_empty_home: No favourites yet. The pencil lets you pick some.
   # The library's rows: + adds it to the favourites.
