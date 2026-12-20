@@ -80,16 +80,18 @@ class AppTheme {
       side: BorderSide(color: s.outline),
       borderRadius: s.brLg,
     );
-    final typography = Typography.material2021().black;
+    final typography = s.brightness == Brightness.light
+        ? Typography.material2021().black
+        : Typography.material2021().white;
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: s.brightness,
       extensions: [s],
       scaffoldBackgroundColor: s.background,
       textTheme: _textTheme(typography, s),
       colorScheme: ColorScheme(
-        brightness: Brightness.light,
+        brightness: s.brightness,
         surface: s.background,
         onSurface: s.text,
         primary: s.primary,

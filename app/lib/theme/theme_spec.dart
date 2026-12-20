@@ -280,11 +280,17 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   BorderRadius get brLg => BorderRadius.circular(radiusLg);
   BorderRadius get brXl => BorderRadius.circular(radiusXl);
 
-  /// Text that reads on [fill]: white on a dark fill, [text] on a light one.
-  Color inkOn(Color fill) =>
-      ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
-      ? Colors.white
-      : text;
+  /// Whether the ground is light or dark, from its colour.
+  Brightness get brightness => ThemeData.estimateBrightnessForColor(background);
+
+  /// Text that reads on [fill]: white on a dark fill; on a light one, the
+  /// darker of the page's ink and its ground.
+  Color inkOn(Color fill) {
+    if (ThemeData.estimateBrightnessForColor(fill) == Brightness.dark) {
+      return Colors.white;
+    }
+    return brightness == Brightness.light ? text : background;
+  }
 
   /// [base] in the wordmark's font, weight and size.
   TextStyle wordmark([TextStyle base = const TextStyle()]) =>
@@ -341,9 +347,99 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     color: color ?? muted,
   );
 
-  // ThemeExtension plumbing. There is one spec, so nothing blends.
+  /// This look in other colours: the type, shape and sizes stay.
   @override
-  ThemeSpec copyWith() => this;
+  ThemeSpec copyWith({
+    Color? background,
+    Color? panel,
+    Color? surfaceHigh,
+    Color? text,
+    Color? muted,
+    Color? primary,
+    Color? onPrimary,
+    Color? secondary,
+    Color? hairline,
+    Color? outline,
+    Color? hint,
+    Color? switchThumbOff,
+    Color? error,
+    Color? onError,
+    Color? success,
+    Color? ready,
+    Color? overdue,
+    Color? resting,
+    Color? yapping,
+    Color? lifting,
+    Color? short,
+    Color? heart,
+    List<Color>? heartZones,
+    Color? lightBackdrop,
+    Color? clearDark,
+    Color? clearLight,
+    Color? barSteel,
+    Color? sleeveSteel,
+    Color? collarSteel,
+    Color? plateEdge,
+    Color? dumbbellPlate,
+    Color? dumbbellHandle,
+    Color? scrim,
+    List<Color>? series,
+    List<Color>? pride,
+  }) => ThemeSpec(
+    background: background ?? this.background,
+    panel: panel ?? this.panel,
+    surfaceHigh: surfaceHigh ?? this.surfaceHigh,
+    text: text ?? this.text,
+    muted: muted ?? this.muted,
+    primary: primary ?? this.primary,
+    onPrimary: onPrimary ?? this.onPrimary,
+    secondary: secondary ?? this.secondary,
+    hairline: hairline ?? this.hairline,
+    outline: outline ?? this.outline,
+    hint: hint ?? this.hint,
+    switchThumbOff: switchThumbOff ?? this.switchThumbOff,
+    error: error ?? this.error,
+    onError: onError ?? this.onError,
+    success: success ?? this.success,
+    ready: ready ?? this.ready,
+    overdue: overdue ?? this.overdue,
+    resting: resting ?? this.resting,
+    yapping: yapping ?? this.yapping,
+    lifting: lifting ?? this.lifting,
+    short: short ?? this.short,
+    heart: heart ?? this.heart,
+    heartZones: heartZones ?? this.heartZones,
+    lightBackdrop: lightBackdrop ?? this.lightBackdrop,
+    clearDark: clearDark ?? this.clearDark,
+    clearLight: clearLight ?? this.clearLight,
+    barSteel: barSteel ?? this.barSteel,
+    sleeveSteel: sleeveSteel ?? this.sleeveSteel,
+    collarSteel: collarSteel ?? this.collarSteel,
+    plateEdge: plateEdge ?? this.plateEdge,
+    dumbbellPlate: dumbbellPlate ?? this.dumbbellPlate,
+    dumbbellHandle: dumbbellHandle ?? this.dumbbellHandle,
+    scrim: scrim ?? this.scrim,
+    series: series ?? this.series,
+    pride: pride ?? this.pride,
+    bodyFont: bodyFont,
+    headingFont: headingFont,
+    buttonFont: buttonFont,
+    monoFont: monoFont,
+    wordmarkFont: wordmarkFont,
+    wordmarkWeight: wordmarkWeight,
+    monoHeaviest: monoHeaviest,
+    wordmarkScale: wordmarkScale,
+    wordmarkWobble: wordmarkWobble,
+    fontScale: fontScale,
+    size: size,
+    weight: weight,
+    radiusXs: radiusXs,
+    radiusSm: radiusSm,
+    radiusMd: radiusMd,
+    radiusLg: radiusLg,
+    radiusXl: radiusXl,
+    drawerRadius: drawerRadius,
+  );
 
   @override
   ThemeSpec lerp(ThemeSpec? other, double t) =>
