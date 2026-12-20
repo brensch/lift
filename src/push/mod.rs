@@ -331,9 +331,9 @@ impl Notification {
                 let group = format!("quote-{quote_id}");
                 Message {
                     title: if *accepted {
-                        "Your motivational thing is in".into()
+                        "This is so motivational".into()
                     } else {
-                        "Your motivational thing didn't make it".into()
+                        "This is not motivational enough, denied.".into()
                     },
                     body: text.clone(),
                     channel: "friends",
