@@ -54,6 +54,9 @@ def run_profile(profile: str, extra: list[str]) -> Path:
         "DATA_DIR": str(data),
         "PORT": str(PORT),
         "RUST_LOG": "warn",
+        # A write outside a workout is placed once quiet: 90 s by default,
+        # which each client's restore would sit out (as loadtest/src/server.rs).
+        "LEDGER_QUIET_MS": os.environ.get("LEDGER_QUIET_MS", "1000"),
         "WEBAUTHN_RP_ID": "localhost",
         "WEBAUTHN_RP_ORIGIN": ORIGIN,
     }

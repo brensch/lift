@@ -1,3 +1,4 @@
 - Home, workouts, history, lift progress and the list of lifts open faster.
 - The app works out your workouts about twice as fast on Android phones.
 - Home, the menu and the app's start are quicker to draw.
+- The server keeps each open app in less memory, so it stays quick with more people connected at once.

@@ -108,6 +108,25 @@ transaction on the single write connection. It passed smoke, but at 1000
 clients pushes queued past the pool's 30 s acquire timeout: p95 push
 acknowledgement was 21.6 s and 411 clients lost their Sync stream.
 
+## Held open: a population
+
+Most of the time an app is only open: its Sync stream held, a heartbeat every
+30 s. `make loadtest-population` measures what that costs the server. It seeds
+`--users` accounts (50,000 by default; snapshots only, kept in
+`.tmp/population/` for the next run), starts a release server on them, and
+opens every one with `schlift-population` over 500 connections, as a
+reconnecting app opens (current, nothing sent but the head), with a few
+reopens, new installs sent their account whole, and website reads each
+second. It prints the server's memory per held stream and its CPU, with the
+latencies. `POP_ARGS` passes `--users`, `--ramp`, `--hold`, `--server-bin`
+(to compare two builds) and any of `schlift-population`'s own flags.
+
+On the dev machine, 50,000 streams: 9.1 KB of server memory a stream held
+(11.0 KB before the stream's work was boxed, `src/server/sync.rs`), 19.6 s of
+CPU for the whole run (283,000 heartbeats, 52,000 opens), heartbeat p99
+0.12 ms, open p99 0.30 ms. Holding apps open is cheap; what a server runs
+out of first is opens a second (handshakes, then reads), not streams held.
+
 ## Profiling
 
 `make loadtest-profile` (with `LOAD_PROFILE`/`LOAD_ARGS` as above) builds the
