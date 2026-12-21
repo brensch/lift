@@ -1,2 +1,3 @@
 - Home, workouts, history, your lifts, the menu and the app's start open and draw faster, most of all on Android.
 - The app opens on SCHLIFT, on the app's own cream rather than a white or black screen, and Home wipes in over it as soon as it's ready, sooner than before.
+- The app takes about 11 MB less space on your phone.
