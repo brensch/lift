@@ -1,6 +1,7 @@
 package com.brensch.schlift
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import com.brensch.schlift.appicon.AppIcon
@@ -63,7 +64,16 @@ class MainActivity : FlutterFragmentActivity() {
         // Before the engine starts: Dart takes it once it is up.
         if (savedInstanceState == null) SharedFile.receive(applicationContext, intent)
         if (savedInstanceState == null) Push.tapped(intent)
+        // The account's open, while the engine starts.
+        EarlyOpen.begin(applicationContext)
         super.onCreate(savedInstanceState)
+        // Android 12+ fades its launch screen out over the app's first
+        // frame, which draws the same word on the same spot (the launch
+        // page): gone at once, the change can't be seen, where a fade dims
+        // it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { it.remove() }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

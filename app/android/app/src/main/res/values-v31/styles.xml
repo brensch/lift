@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+'s launch screen, whatever the phone's Dark Mode (the
+         app has one look): SCHLIFT (scripts/launch_name.py) as its icon on
+         the app's cream. The app's first frame draws the same word on the
+         same spot, so the hand-over can't be seen. The window under it
+         is plain cream: the launch screen stays until that first frame
+         covers the window, so a picture there would be decoded (~15 ms,
+         before the first frame) and never seen. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
+        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_name</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
+    </style>
+</resources>

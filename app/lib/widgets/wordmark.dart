@@ -80,15 +80,42 @@ class _WobblyLetterState extends State<_WobblyLetter> {
   /// wordmark is on Home for as long as Home is open.
   static const _fps = 20;
 
+  /// Seconds the drift takes to grow from nothing to all of it: the
+  /// letters first show evenly spaced, and drift away from there.
+  static const _ease = 2.0;
+
+  static double _arriving(double t) =>
+      Curves.easeInOut.transform((t / _ease).clamp(0.0, 1.0));
+
+  /// Its page's own moves: opening, and being covered or uncovered.
+  Animation<double>? _opening, _covered;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Still when nothing would move, the phone asks for no animation, or
-    // Home is out of sight (a page over it): the clock waits with it.
+    final route = ModalRoute.of(context);
+    if (route?.animation != _opening || route?.secondaryAnimation != _covered) {
+      _opening?.removeStatusListener(_moved);
+      _covered?.removeStatusListener(_moved);
+      _opening = route?.animation?..addStatusListener(_moved);
+      _covered = route?.secondaryAnimation?..addStatusListener(_moved);
+    }
+    _move();
+  }
+
+  void _moved(AnimationStatus _) => _move();
+
+  void _move() {
+    // Still when nothing would move, the phone asks for no animation, Home
+    // is out of sight (a page over it), or its page is moving: a page in
+    // a transition is drawn from a snapshot, taken again at each step of
+    // a move of its own.
     final still =
         widget.maxOffset == 0 ||
         MediaQuery.disableAnimationsOf(context) ||
-        !TickerMode.valuesOf(context).enabled;
+        !TickerMode.valuesOf(context).enabled ||
+        (_opening?.isAnimating ?? false) ||
+        (_covered?.isAnimating ?? false);
     if (still) {
       _step?.cancel();
       _step = null;
@@ -104,6 +131,8 @@ class _WobblyLetterState extends State<_WobblyLetter> {
 
   @override
   void dispose() {
+    _opening?.removeStatusListener(_moved);
+    _covered?.removeStatusListener(_moved);
     _step?.cancel();
     _seconds.dispose();
     super.dispose();
@@ -120,7 +149,7 @@ class _WobblyLetterState extends State<_WobblyLetter> {
         return Transform(
           alignment: Alignment.center,
           filterQuality: FilterQuality.medium,
-          transform: _drift.at(t, widget.maxOffset),
+          transform: _drift.at(t, widget.maxOffset * _arriving(t)),
           child: child!,
         );
       },

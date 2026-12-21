@@ -1,3 +1,4 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'theme_spec.dart';
@@ -6,6 +7,8 @@ import 'theme_spec.dart';
 /// (the wordmark Space Mono), a little rounding on every box, sections square and edge to edge. Every
 /// colour, font, size and radius the app draws with is here; change the look
 /// by changing a value.
+const _dmSans = Face(GoogleFonts.dmSans, GoogleFonts.dmSansTextTheme);
+
 const schliftSpec = ThemeSpec(
   background: Color(0xFFDBDAD2),
   panel: Color(0xFFEDECE5),
@@ -71,16 +74,16 @@ const schliftSpec = ThemeSpec(
     Color(0xFF004DFF), // blue
     Color(0xFF750787), // violet
   ],
-  bodyFont: 'DM Sans',
-  headingFont: 'DM Sans',
-  buttonFont: 'DM Sans',
-  monoFont: 'DM Mono',
+  bodyFont: _dmSans,
+  headingFont: _dmSans,
+  buttonFont: _dmSans,
+  monoFont: Face(GoogleFonts.dmMono, GoogleFonts.dmMonoTextTheme),
   monoHeaviest: FontWeight.w500,
   // Two faces. DM Sans for every word: text, headings, labels, buttons.
   // DM Mono for figures only (`ThemeSpec.mono`); it stops at medium, so a
   // figure asked for bolder is medium. The wordmark is Space Mono, the
   // logo's face, wobbling between its regular and its bold.
-  wordmarkFont: 'Space Mono',
+  wordmarkFont: Face(GoogleFonts.spaceMono, GoogleFonts.spaceMonoTextTheme),
   wordmarkWeight: FontWeight.w400,
   wordmarkScale: 1.5,
   wordmarkWobble: 1.6,

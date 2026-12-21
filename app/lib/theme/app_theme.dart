@@ -62,8 +62,7 @@ class AppTheme {
   static ThemeData build(ThemeSpec s) {
     final controlShape = RoundedRectangleBorder(borderRadius: s.brSm);
     final buttonShape = RoundedRectangleBorder(borderRadius: s.brMd);
-    TextStyle buttonText(double size, FontWeight weight) => GoogleFonts.getFont(
-      s.buttonFont,
+    TextStyle buttonText(double size, FontWeight weight) => s.buttonFont.style(
       fontSize: size,
       fontWeight: weight,
       letterSpacing: 0,
@@ -114,10 +113,14 @@ class AppTheme {
       // predictive back swipe pops the top page of each at once: Connect AI
       // over the Programme page went back to home. Without it, the swipe
       // goes the way the back button and the back arrow do, one page.
+      // Each page moves as itself, not as a picture of it: the picture is
+      // swapped for the page as it lands, a pixel off, and text jumps.
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
           ...const PageTransitionsTheme().builders,
-          TargetPlatform.android: const FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.android: const FadeForwardsPageTransitionsBuilder(
+            allowSnapshotting: false,
+          ),
         },
       ),
       // Every page's back arrow is the same one, drawn for it by its title
@@ -135,8 +138,7 @@ class AppTheme {
         // it.
         shape: Border(bottom: BorderSide(color: s.hairline)),
         // Page titles in the buttons' face, regular weight.
-        titleTextStyle: GoogleFonts.getFont(
-          s.buttonFont,
+        titleTextStyle: s.buttonFont.style(
           fontSize: s.size.titleLg,
           fontWeight: s.weight.regular,
           color: s.text,
@@ -257,8 +259,7 @@ class AppTheme {
       // there); square, as the rows and tables are.
       snackBarTheme: SnackBarThemeData(
         backgroundColor: s.primary,
-        contentTextStyle: GoogleFonts.getFont(
-          s.bodyFont,
+        contentTextStyle: s.bodyFont.style(
           fontSize: s.size.bodyLg,
           fontWeight: s.weight.bold,
           color: s.onPrimary,
@@ -273,7 +274,7 @@ class AppTheme {
   }
 
   static TextTheme _textTheme(TextTheme base, ThemeSpec s) {
-    final bodyText = GoogleFonts.getTextTheme(s.bodyFont, base);
+    final bodyText = s.bodyFont.textTheme(base);
 
     TextStyle? scaled(TextStyle? style) {
       if (style == null || style.fontSize == null) return style;
@@ -286,8 +287,7 @@ class AppTheme {
       double? letterSpacing,
     }) {
       if (style == null) return null;
-      return GoogleFonts.getFont(
-        s.headingFont,
+      return s.headingFont.style(
         textStyle: style,
         fontWeight: weight,
         letterSpacing: letterSpacing ?? style.letterSpacing,
@@ -370,6 +370,12 @@ class InLight extends StatelessWidget {
 /// first frame. A face google_fonts hasn't loaded yet is drawn in the
 /// platform's for a frame or more, and anything measured meanwhile (a
 /// column of figures sized to its widest) keeps the fallback's widths.
+/// The wordmark's face alone: the launch curtain's only text.
+Future<void> loadWordmarkFont([ThemeSpec s = schliftSpec]) =>
+    GoogleFonts.pendingFonts([
+      s.wordmarkFont.style(fontWeight: s.wordmarkWeight),
+    ]);
+
 Future<void> loadFonts([ThemeSpec s = schliftSpec]) {
   const sans = [
     FontWeight.w400,
@@ -381,8 +387,8 @@ Future<void> loadFonts([ThemeSpec s = schliftSpec]) {
   const mono = [FontWeight.w400, FontWeight.w500];
   return GoogleFonts.pendingFonts([
     for (final font in {s.bodyFont, s.headingFont, s.buttonFont})
-      for (final w in sans) GoogleFonts.getFont(font, fontWeight: w),
-    for (final w in mono) GoogleFonts.getFont(s.monoFont, fontWeight: w),
-    GoogleFonts.getFont(s.wordmarkFont, fontWeight: s.wordmarkWeight),
+      for (final w in sans) font.style(fontWeight: w),
+    for (final w in mono) s.monoFont.style(fontWeight: w),
+    s.wordmarkFont.style(fontWeight: s.wordmarkWeight),
   ]);
 }

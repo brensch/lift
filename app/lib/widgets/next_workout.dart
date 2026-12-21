@@ -107,6 +107,7 @@ class NextWorkoutSection extends StatelessWidget {
         children: [
           _Opens(
             onTap: onOpenWhy,
+            caret: true,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 FlatSection.margin,
@@ -278,32 +279,36 @@ class _DayCell extends StatelessWidget {
   }
 }
 
-/// A half that opens a page: tappable, a small arrow in its top right
-/// corner. The half is the height its row gives it (the taller half's),
-/// passed through the arrow's stack: a stack's own would let the calendar
-/// sit at the top of a half the body makes taller, not in its middle.
+/// A part of Home that opens a page: tappable. The heading says so with a
+/// caret on its right; the halves by their press alone, so nothing sits in
+/// their corners.
 class _Opens extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget child;
+  final bool caret;
 
-  const _Opens({required this.onTap, required this.child});
+  const _Opens({required this.onTap, required this.child, this.caret = false});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return InkWell(
       onTap: onTap,
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          child,
-          Positioned(
-            top: 6,
-            right: 6,
-            child: Icon(AppIcons.opensPage, size: 16, color: t.muted),
-          ),
-        ],
-      ),
+      child: caret
+          ? Stack(
+              children: [
+                child,
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  right: 14,
+                  child: Center(
+                    child: Icon(AppIcons.forward, size: 18, color: t.muted),
+                  ),
+                ),
+              ],
+            )
+          : child,
     );
   }
 }

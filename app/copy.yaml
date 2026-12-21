@@ -5,6 +5,11 @@
 # Strings are used as written. Keys are the only thing the code depends on,
 # so rename nothing, reword anything.
 
+# The word the app opens on, before Home wipes in over it. The launch
+# screens draw it too (scripts/launch_name.py).
+launch:
+  name: SCHLIFT
+
 tutorial:
   skip: Skip
   next: Next
@@ -18,8 +23,8 @@ tutorial:
   # explains itself.
   steps:
     - target: home_volume
-      title: I'll tell you when to train.
-      body: Your next workout and when it's due, by how your programme rests you. I'll ping you then too.
+      title: I'll tell you when and what to train
+      body: Based on what your programme says. You can also see how hard you've worked your muscles in case you can't just feel it.
     - target: home_templates
       title: Pick your workout
       body: The star is today's suggestion from your programme. You can ignore that though and just do butt again if you want.

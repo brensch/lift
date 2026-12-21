@@ -1,5 +1,23 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+/// A Google Fonts face, as the app draws in it: a style in it, or a whole
+/// text theme. Each is the face's own function (`GoogleFonts.dmSans`), not
+/// its name looked up among every Google font: that lookup's table, compiled
+/// in whole, was most of the app's Dart, and Dart reads it all as the app
+/// starts.
+class Face {
+  final TextStyle Function({
+    TextStyle? textStyle,
+    Color? color,
+    double? fontSize,
+    FontWeight? fontWeight,
+    double? letterSpacing,
+  })
+  style;
+  final TextTheme Function([TextTheme? textTheme]) textTheme;
+
+  const Face(this.style, this.textTheme);
+}
 
 /// Every design token the app draws with: colours, type and shape.
 ///
@@ -222,16 +240,16 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   /// app icon's coloured plate.
   final List<Color> pride;
 
-  // ─── Type (Google Fonts family names) ──────────────────────────────
-  final String bodyFont;
-  final String headingFont;
-  final String buttonFont;
+  // ─── Type (Google Fonts faces) ─────────────────────────────────────
+  final Face bodyFont;
+  final Face headingFont;
+  final Face buttonFont;
 
   /// Timers and other numbers that must not jiggle as they count.
-  final String monoFont;
+  final Face monoFont;
 
   /// The SCHLIFT wordmark.
-  final String wordmarkFont;
+  final Face wordmarkFont;
   final FontWeight wordmarkWeight;
 
   /// The heaviest weight the mono font has: a figure asked for heavier is
@@ -294,8 +312,7 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
 
   /// [base] in the wordmark's font, weight and size.
   TextStyle wordmark([TextStyle base = const TextStyle()]) =>
-      GoogleFonts.getFont(
-        wordmarkFont,
+      wordmarkFont.style(
         textStyle: base.copyWith(
           fontSize: base.fontSize == null
               ? null
@@ -308,8 +325,7 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   /// a code. Words are always in the body font, whatever they label.
   TextStyle mono([TextStyle base = const TextStyle()]) {
     final weight = base.fontWeight;
-    return GoogleFonts.getFont(
-      monoFont,
+    return monoFont.style(
       textStyle: weight != null && weight.value > monoHeaviest.value
           ? base.copyWith(fontWeight: monoHeaviest)
           : base,

@@ -524,6 +524,19 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   ValueListenable<bool?> get onboarded => _onboarded;
   final ValueNotifier<bool?> _onboarded = ValueNotifier(null);
 
+  /// Whether Home has something to show: its home, what went wrong
+  /// loading it, or the workout under way. The app opens on its launch
+  /// page until then, so Home opens drawn.
+  ValueListenable<bool> get started => _started;
+  final ValueNotifier<bool> _started = ValueNotifier(false);
+
+  @override
+  void notifyListeners() {
+    _started.value =
+        _home != null || _lastLoadError != null || hasActiveWorkout;
+    super.notifyListeners();
+  }
+
   /// Changes others sent: waiting first (oldest first), then the answered.
   List<Change> _changes = const [];
   List<Change> get changes => _changes;
@@ -1746,6 +1759,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _askedTimer?.cancel();
     _latestBeat.dispose();
     _onboarded.dispose();
+    _started.dispose();
     super.dispose();
   }
 }
