@@ -97,8 +97,9 @@ void main() async {
 }
 
 /// Every face, loaded: a page laid out before its face loads keeps the
-/// fallback's widths.
-late final Future<void> _fonts;
+/// fallback's widths. Already done for an app started without main (the
+/// tests load their faces themselves).
+Future<void> _fonts = Future.value();
 
 Future<void> _load(Future<void> fonts) async {
   try {
