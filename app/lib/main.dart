@@ -160,6 +160,16 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   /// The body weight from Health, when it was measured after the latest
   /// the account has: on opening the account, on signing in to the server
   /// and at the start of each workout (whose calories count it).
+  /// Runs [work] once the launch page has gone and Home is open, unless the
+  /// app has closed by then: its providers are gone with it.
+  void _onceOpened(FutureOr<void> Function() work) {
+    unawaited(
+      LaunchPage.left.then((_) {
+        if (mounted) return work();
+      }),
+    );
+  }
+
   Future<void> _syncBodyWeightFromHealth() async {
     await _bodyProvider.syncFromHealth();
   }
@@ -211,7 +221,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     // Health's weight reads on the phone, signed in to the server or not,
     // once Home has opened: Health's plugin answers on the thread that
     // draws.
-    unawaited(LaunchPage.left.then((_) => _syncBodyWeightFromHealth()));
+    _onceOpened(_syncBodyWeightFromHealth);
   }
 
   @override
@@ -291,7 +301,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       myUserId: () => _authProvider.userId ?? '',
       myEmoji: () => _authProvider.profileEmoji,
     );
-    unawaited(LaunchPage.left.then((_) => _wearableSyncCoordinator.init()));
+    _onceOpened(_wearableSyncCoordinator.init);
     _workoutProvider.onWorkoutEnded = (workoutId) async {
       // Its summary loaded first, so the page slides in whole: no spinner
       // swapped for it mid-way.
@@ -370,7 +380,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         PageTracker.instance.onLogin();
         // Each reaches a plugin or the network, which on Android answer on
         // the thread that draws: after the first page has opened.
-        unawaited(LaunchPage.left.then((_) => _signedIn()));
+        _onceOpened(_signedIn);
       }
       // The session lapsed: multiplayer stops asking until signed in again.
       if (userId != null && !hasServerSession && _hadServerSession) {
@@ -391,9 +401,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     // A notification tapped, the one that opened the app included.
     // Its first ask is a plugin's, which on Android answers on the thread
     // that draws: after the first page has opened.
-    unawaited(
-      LaunchPage.left.then((_) => PushService.listen(_openedNotification)),
-    );
+    _onceOpened(() => PushService.listen(_openedNotification));
 
     // A Hevy, Strong or StrongLifts export shared to Schlift: into the import.
     unawaited(

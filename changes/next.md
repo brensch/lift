@@ -1,1 +1,2 @@
 - If your programme said how many reps to leave, it now says so as a hint under the lift's name.
+- Closing the app just as it opens no longer trips over the work it had put off until Home was open.
