@@ -3,7 +3,6 @@
 
 use super::*;
 use crate::plan::Shape;
-use crate::program::EquipmentStyle;
 use crate::weight_units::simplest_loadable_near;
 
 #[cfg(test)]
@@ -102,9 +101,7 @@ pub(super) fn warmup_sets(
     rest: i32,
     unit: AppWeightUnit,
 ) -> Vec<ProposedSet> {
-    if program.equipment_of(exercise) == EquipmentStyle::Barbell
-        && unit.from_lb(working_weight) < program.equipment.plates.bar(unit) - 1e-3
-    {
+    if program.on_fixed_bar(exercise, working_weight, unit) {
         return Vec::new();
     }
     let defs = generate_warmup_defs(program, working_weight, unit);

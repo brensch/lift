@@ -33,6 +33,14 @@ impl Program {
         self.weights(key).into_iter().next().map(|(m, _)| m)
     }
 
+    /// Whether `weight_lb` on this lift is a fixed barbell: a barbell lift
+    /// under the empty bar. It has no warmups; it is lighter than the bar.
+    pub fn on_fixed_bar(&self, key: &str, weight_lb: f32, unit: AppWeightUnit) -> bool {
+        self.equipment_of(key) == EquipmentStyle::Barbell
+            && weight_lb > 0.0
+            && unit.from_lb(weight_lb) < self.equipment.plates.bar(unit) - 1e-3
+    }
+
     /// The weight a lift never done opens at: the empty bar (or the
     /// barbell's opener, never under the bar), the equipment's opener, or
     /// nothing for bodyweight.

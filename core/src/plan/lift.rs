@@ -276,6 +276,10 @@ pub fn plan_lift(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
         });
         d.weight = lighter;
     }
+    // A fixed barbell, under the empty bar, has no warmups to lay out.
+    d.warmups &= !inputs
+        .program
+        .on_fixed_bar(inputs.exercise, d.weight, inputs.unit);
     d
 }
 
