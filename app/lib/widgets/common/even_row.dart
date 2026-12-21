@@ -66,10 +66,8 @@ class RenderEvenRow extends RenderBox
       height = math.max(height, s.height);
     }
     if (flexTotal > 0) {
-      assert(
-        constraints.hasBoundedWidth,
-        'An EvenRow with Expanded children needs a bounded width.',
-      );
+      // Expanded children share a width: there must be one to share.
+      assert(constraints.hasBoundedWidth);
       final share = math.max(0.0, constraints.maxWidth - fixed) / flexTotal;
       for (final (i, child) in kids.indexed) {
         final flex = _flexOf(child);
