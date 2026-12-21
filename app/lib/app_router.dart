@@ -20,10 +20,10 @@ import 'services/onboarding_draft.dart';
 import 'services/permissions_service.dart';
 import 'services/page_tracker.dart';
 import 'services/error_modal_service.dart';
-import 'widgets/launch_curtain.dart';
 import 'widgets/multiplayer_modal.dart';
 import 'providers/auth_provider.dart';
 import 'providers/workout_provider.dart';
+import 'screens/launch_page.dart';
 import 'screens/workout/note_page.dart';
 import 'screens/workout/save_workout_page.dart';
 import 'screens/food_screen.dart';
@@ -85,18 +85,12 @@ GoRouter appRouter({
   refreshListenable: Listenable.merge([
     authProvider,
     workoutProvider.onboarded,
+    workoutProvider.started,
     PermissionsService.instance,
   ]),
-  redirect: (context, state) {
-    final to = _redirect(state, authProvider, workoutProvider);
-    // Any page but Home (which says itself, once it has its content) is
-    // ready as it's built: the launch curtain can go.
-    final at = to ?? state.matchedLocation;
-    if (at != '/starting' && at != '/') LaunchCurtain.ready();
-    return to;
-  },
+  redirect: (context, state) => _redirect(state, authProvider, workoutProvider),
   routes: [
-    _route(path: '/starting', builder: (_, __) => const Scaffold()),
+    _route(path: '/starting', builder: (_, __) => const LaunchPage()),
     _route(path: '/login', builder: (_, __) => const LoginScreen()),
     _route(path: '/permissions', builder: (_, __) => const PermissionsScreen()),
     _route(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
@@ -397,6 +391,12 @@ String? _redirect(
   }
 
   final loggedIn = authProvider.isLoggedIn;
+  // Signed in, the app waits on its launch page until Home has what it
+  // shows, wherever it was headed: Home then opens drawn, never on a
+  // spinner.
+  if (loggedIn && !workoutProvider.started.value) {
+    return isStarting ? null : '/starting';
+  }
   if (isStarting) return loggedIn ? '/' : '/login';
   final isLogin = state.matchedLocation == '/login';
   final isOnboarding = state.matchedLocation == '/onboarding';

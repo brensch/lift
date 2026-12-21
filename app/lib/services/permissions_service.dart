@@ -171,18 +171,20 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Reads whether this install has been asked, and the state of each
   /// permission.
-  Future<void> load() async {
+  /// Asked before, the states (each a question to a plugin, which on
+  /// Android answers on the thread that draws) wait for [quiet].
+  Future<void> load({Future<void>? quiet}) async {
     if (!_platform.supported) return;
     _reading = true;
     try {
-      await _read();
+      await _read(quiet);
     } finally {
       _reading = false;
       notifyListeners();
     }
   }
 
-  Future<void> _read() async {
+  Future<void> _read(Future<void>? quiet) async {
     try {
       _asked = await (await _platform.askedMarker()).exists();
     } catch (e) {
@@ -194,6 +196,7 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
     if (_asked) {
       _reading = false;
       notifyListeners();
+      await quiet;
     }
     await refresh();
     // Nothing to ask: everything is on already (allowed on an earlier

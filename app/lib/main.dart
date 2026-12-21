@@ -29,7 +29,7 @@ import 'services/platform_wearable_bridge_service.dart';
 import 'services/push_service.dart';
 import 'services/quote_book.dart';
 import 'services/user_service.dart';
-import 'widgets/launch_curtain.dart';
+import 'screens/launch_page.dart';
 import 'widgets/push_prompt.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
@@ -77,8 +77,12 @@ void main() async {
   // asked), each notification for the plugin and its kinds (the timers an
   // earlier run left are cancelled once it's up), each call to the server
   // for the app's version, and the AI line shows once it's known.
-  unawaited(PermissionsService.instance.load());
-  unawaited(NotificationService.cancelStaleTimers());
+  unawaited(PermissionsService.instance.load(quiet: LaunchPage.left));
+  // Sets the notifications up, which on Android runs on the thread that
+  // draws: after the first page has opened, not in its way.
+  unawaited(
+    LaunchPage.left.then((_) => NotificationService.cancelStaleTimers()),
+  );
   unawaited(AiHint.load());
   unawaited(AuthInterceptor.appVersion);
   // Android's manifest holds it upright already; iOS's this.
@@ -285,7 +289,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       myUserId: () => _authProvider.userId ?? '',
       myEmoji: () => _authProvider.profileEmoji,
     );
-    unawaited(_wearableSyncCoordinator.init());
+    unawaited(LaunchPage.left.then((_) => _wearableSyncCoordinator.init()));
     _workoutProvider.onWorkoutEnded = (workoutId) async {
       // Its summary loaded first, so the page slides in whole: no spinner
       // swapped for it mid-way.
@@ -362,17 +366,9 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       _openShared();
       if (userId != null && hasServerSession && !_hadServerSession) {
         PageTracker.instance.onLogin();
-        _accountSync.redial();
-        unawaited(_syncBodyWeightFromHealth());
-        _multiplayerProvider.startSync();
-        _refreshQuotes();
-        unawaited(PushService.register(_grpcClient));
-        // Complete a join from a link tapped before this login/signup.
-        if (_pendingJoinToken != null) {
-          final token = _pendingJoinToken!;
-          _pendingJoinToken = null;
-          _multiplayerProvider.joinViaInvite(token);
-        }
+        // Each reaches a plugin or the network, which on Android answer on
+        // the thread that draws: after the first page has opened.
+        unawaited(LaunchPage.left.then((_) => _signedIn()));
       }
       // The session lapsed: multiplayer stops asking until signed in again.
       if (userId != null && !hasServerSession && _hadServerSession) {
@@ -391,7 +387,11 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     );
 
     // A notification tapped, the one that opened the app included.
-    PushService.listen(_openedNotification);
+    // Its first ask is a plugin's, which on Android answers on the thread
+    // that draws: after the first page has opened.
+    unawaited(
+      LaunchPage.left.then((_) => PushService.listen(_openedNotification)),
+    );
 
     // A Hevy, Strong or StrongLifts export shared to Schlift: into the import.
     unawaited(
@@ -477,6 +477,22 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     );
   }
 
+  /// Signed in to the server: sync and multiplayer run, the phone can be
+  /// sent notifications, and a join tapped before signing in completes.
+  void _signedIn() {
+    _accountSync.redial();
+    unawaited(_syncBodyWeightFromHealth());
+    _multiplayerProvider.startSync();
+    _refreshQuotes();
+    unawaited(PushService.register(_grpcClient));
+    // Complete a join from a link tapped before this login/signup.
+    if (_pendingJoinToken != null) {
+      final token = _pendingJoinToken!;
+      _pendingJoinToken = null;
+      _multiplayerProvider.joinViaInvite(token);
+    }
+  }
+
   void _openShared() {
     final text = _pendingShared;
     if (text == null ||
@@ -558,9 +574,8 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         scaffoldMessengerKey: appMessengerKey,
         theme: AppTheme.theme,
         routerConfig: _router,
-        builder: (context, child) => LaunchCurtain(
-          child: UpdateRequiredBanner(child: child ?? const SizedBox.shrink()),
-        ),
+        builder: (context, child) =>
+            UpdateRequiredBanner(child: child ?? const SizedBox.shrink()),
       ),
     );
   }
