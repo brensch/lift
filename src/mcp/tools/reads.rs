@@ -400,6 +400,7 @@ pub(super) fn program_part(account: &Account, path: &str, now: i64) -> Result<Va
 pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
     let view = View::new(account, now);
     let home = view.home();
+    let program_summary = view.program_summary();
     let planner = Planner::new(account, now);
     let program = &account.program;
     let unit = match account.unit() {
@@ -428,7 +429,7 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
     json!({
         "unit": unit,
         "weights_are": "pounds, whatever the unit",
-        "program": home.program.as_ref().map(|s| json!({ "name": theirs(&s.name, mark), "author": s.author, "note": theirs(&s.note, mark) })),
+        "program": json!({ "name": theirs(&program_summary.name, mark), "author": program_summary.author, "note": theirs(&program_summary.note, mark) }),
         "phase": home.phase.as_ref().map(|p| json!({
             "id": p.phase_id, "name": p.name, "week": p.week, "weeks": p.weeks,
             "scale": p.scale, "deload_now": p.detour, "next": p.next_name,

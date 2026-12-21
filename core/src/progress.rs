@@ -1,10 +1,11 @@
+use crate::collections::FastMap;
 use crate::history::WorkoutRecord;
 use crate::pb::{
     BodyWeightReading, CompletedSet, ExerciseProgress, ExerciseProgressPoint, ExerciseSummary,
     ProposedSet, Workout, WorkoutSummary,
 };
 use crate::program::Program;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 /// Roll a finished (or in-progress) workout up into the render-ready summary the
 /// client displays. Volume and per-exercise stats cover **working sets only**;
@@ -15,7 +16,7 @@ pub fn compute_workout_summary(
     proposed_sets: &[ProposedSet],
     completed_sets: &[CompletedSet],
 ) -> WorkoutSummary {
-    let proposed_by_id: HashMap<&str, &ProposedSet> =
+    let proposed_by_id: FastMap<&str, &ProposedSet> =
         proposed_sets.iter().map(|p| (p.id.as_str(), p)).collect();
 
     // Chronological done sets, so rest can be capped at when the next set was
@@ -30,7 +31,7 @@ pub fn compute_workout_summary(
     let mut yapping_ms: i64 = 0;
     let mut lifting_ms: i64 = 0;
     let mut total_volume: f32 = 0.0;
-    let mut ex_index: HashMap<String, usize> = HashMap::new();
+    let mut ex_index: FastMap<String, usize> = FastMap::default();
     let mut exercises: Vec<ExerciseSummary> = Vec::new();
 
     for i in 0..ordered.len() {
@@ -187,7 +188,7 @@ pub fn compute_exercise_progress(
         sets: i32,
     }
 
-    let mut index: HashMap<String, usize> = HashMap::new();
+    let mut index: FastMap<String, usize> = FastMap::default();
     let mut series: Vec<ExerciseProgress> = Vec::new();
 
     let mut ordered: Vec<&WorkoutRecord> = workouts.to_vec();
@@ -199,7 +200,7 @@ pub fn compute_exercise_progress(
             &record.proposed_sets,
             &record.completed_sets,
         );
-        let proposed_by_id: HashMap<&str, &ProposedSet> =
+        let proposed_by_id: FastMap<&str, &ProposedSet> =
             proposed.iter().map(|p| (p.id.as_str(), p)).collect();
 
         let mut per_ex: BTreeMap<&str, Acc> = BTreeMap::new();

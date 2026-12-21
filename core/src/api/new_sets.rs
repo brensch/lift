@@ -8,7 +8,7 @@ use super::*;
 /// event that makes it, and that's only written once the person accepts.
 /// "new.2.0" is the first set the third change made.
 pub struct NewSets {
-    known: HashSet<String>,
+    known: FastSet<String>,
     /// Each made set's name and id.
     made: Vec<(String, String)>,
     changes: usize,

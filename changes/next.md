@@ -1,0 +1,1 @@
+- Home, workouts, history, your lifts, the menu and the app's start open and draw faster, most of all on Android.

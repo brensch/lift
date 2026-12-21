@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
+import 'even_row.dart';
 
 /// A small mono heading: what the section below is.
 class SectionLabel extends StatelessWidget {
@@ -442,16 +443,13 @@ class FlatMetricGrid extends StatelessWidget {
               under: i + columns >= metrics.length && bottomLine,
             ),
           ),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var j = i; j < i + columns; j++)
-                  j < end
-                      ? cell(metrics[j], last: j == i + columns - 1)
-                      : const Expanded(child: SizedBox()),
-              ],
-            ),
+          child: EvenRow(
+            children: [
+              for (var j = i; j < i + columns; j++)
+                j < end
+                    ? cell(metrics[j], last: j == i + columns - 1)
+                    : const Expanded(child: SizedBox()),
+            ],
           ),
         ),
       );

@@ -355,11 +355,11 @@ impl Ledger {
         );
         let (exists, seq, last_id, ours, active): Loaded = self.reader.read(|c| {
             c.prepare_cached(
+                // The snapshot's row found once, not once a column; NULLs
+                // without one.
                 "SELECT EXISTS (SELECT 1 FROM users WHERE id = ?1),
-                        (SELECT seq FROM account_snapshots WHERE user_id = ?1),
-                        (SELECT last_id FROM account_snapshots WHERE user_id = ?1),
-                        (SELECT fold = ?2 FROM account_snapshots WHERE user_id = ?1),
-                        (SELECT active_workout FROM account_snapshots WHERE user_id = ?1)",
+                        s.seq, s.last_id, s.fold = ?2, s.active_workout
+                   FROM (SELECT 1) LEFT JOIN account_snapshots s ON s.user_id = ?1",
             )?
             .query_row((user_id, schlift_core::FOLD), |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))

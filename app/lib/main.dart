@@ -68,29 +68,48 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // The log file: what's logged meanwhile waits for it.
   unawaited(AppLogger.instance.attach());
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // What the first frame needs, side by side: each waits on the phone,
+  // not on the others.
+  await Future.wait([
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+    _notifications(),
+    // The pages that edit the programme open knowing whether the AI line
+    // was put away.
+    AiHint.load(),
+    _fonts(),
+    _appVersion(),
+  ]);
+  runApp(const SchliftApp());
+}
+
+/// Notifications set up; then, before anything shows one, each kind as the
+/// phone's settings list it, and what's allowed (read, never asked).
+Future<void> _notifications() async {
   await NotificationService.init();
-  // Before anything shows one: each kind, as the phone's settings list it.
-  await NotificationKinds.sync();
   unawaited(NotificationService.cancelStaleTimers());
-  await PermissionsService.instance.load();
-  // The pages that edit the programme open knowing whether the AI line
-  // was put away.
-  await AiHint.load();
-  // The faces, so the first frame is laid out in them.
+  await Future.wait([
+    NotificationKinds.sync(),
+    PermissionsService.instance.load(),
+  ]);
+}
+
+/// The faces, so the first frame is laid out in them.
+Future<void> _fonts() async {
   try {
     await loadFonts();
   } catch (e) {
     AppLogger.instance.warn('fonts', 'not preloaded: $e');
   }
-  // Stamp every RPC with the app version for the server's update gate.
+}
+
+/// Every RPC stamped with the app version, for the server's update gate.
+Future<void> _appVersion() async {
   try {
     final info = await PackageInfo.fromPlatform();
     AuthInterceptor.appVersion = info.version;
   } catch (_) {
     // Best-effort: a missing header just skips the gate.
   }
-  runApp(const SchliftApp());
 }
 
 class SchliftApp extends StatefulWidget {

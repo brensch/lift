@@ -34,6 +34,7 @@ import '../../widgets/exercise_picker.dart';
 import '../../widgets/template_row.dart' show SelectBox;
 import '../../theme/app_icons.dart';
 import '../../widgets/dialogs/workout_sheet.dart';
+import '../../widgets/common/even_row.dart';
 
 /// Edit [template] (null: a new one): one of the program's workouts.
 Future<void> showTemplateEditor(
@@ -593,64 +594,58 @@ class _BlockRow extends StatelessWidget {
           right: FlatSection.margin - 8,
         ),
         decoration: BoxDecoration(border: RowLines(t.hairline)),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ReorderableDragStartListener(
-                index: index,
-                enabled: !ticking,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: Icon(AppIcons.drag, color: t.muted),
-                ),
+        child: EvenRow(
+          children: [
+            ReorderableDragStartListener(
+              index: index,
+              enabled: !ticking,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: Icon(AppIcons.drag, color: t.muted),
               ),
-              // A superset's line, as on Home's card.
-              if (block.joined)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
-                  child: SizedBox(
-                    width: 3,
-                    child: ColoredBox(color: t.primary),
-                  ),
-                ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final l in block.lifts) lift(l),
-                    if (block.joined)
-                      InkWell(
-                        onTap: ticking ? null : onSuperset,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(0, 8, 8, 12),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  block.rest == null
-                                      ? c.supersetLine
-                                      : c.supersetLineRest.replaceAll(
-                                          '{rest}',
-                                          '${block.rest}',
-                                        ),
-                                  style: small.copyWith(color: t.primary),
-                                ),
+            ),
+            // A superset's line, as on Home's card.
+            if (block.joined)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
+                child: SizedBox(width: 3, child: ColoredBox(color: t.primary)),
+              ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final l in block.lifts) lift(l),
+                  if (block.joined)
+                    InkWell(
+                      onTap: ticking ? null : onSuperset,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 8, 8, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                block.rest == null
+                                    ? c.supersetLine
+                                    : c.supersetLineRest.replaceAll(
+                                        '{rest}',
+                                        '${block.rest}',
+                                      ),
+                                style: small.copyWith(color: t.primary),
                               ),
-                              Icon(
-                                AppIcons.edit,
-                                size: t.size.bodyLg,
-                                color: t.muted,
-                              ),
-                            ],
-                          ),
+                            ),
+                            Icon(
+                              AppIcons.edit,
+                              size: t.size.bodyLg,
+                              color: t.muted,
+                            ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

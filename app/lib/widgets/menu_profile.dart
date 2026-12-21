@@ -17,6 +17,7 @@ import '../providers/settings_provider.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import 'common/even_row.dart';
 import 'split_bar.dart';
 
 class MenuProfile extends StatelessWidget {
@@ -235,12 +236,18 @@ class _MenuLifetimeState extends State<MenuLifetime> {
       builder: (context, constraints) {
         const pad = 24.0; // a cell's padding, left and right
         final scaler = MediaQuery.textScalerOf(context);
-        double measure(String text, TextStyle style) => (TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: TextDirection.ltr,
-          textScaler: scaler,
-          maxLines: 1,
-        )..layout()).width;
+        double measure(String text, TextStyle style) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          final width = painter.width;
+          painter.dispose();
+          return width;
+        }
+
         double sum(Iterable<double> xs) => xs.fold(0.0, (a, b) => a + b);
         final base = t.size.headline;
         // As the label is drawn: the page's text style, with the label's on it.
@@ -275,23 +282,20 @@ class _MenuLifetimeState extends State<MenuLifetime> {
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: t.hairline)),
             ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < cells.length; i++)
-                    cell(
-                      cells[i].$1,
-                      cells[i].$2,
-                      size: size,
-                      width: i == cells.length - 1
-                          ? null
-                          : needs[i] + pad + 1 + spare * needs[i] / need,
-                      last: i == cells.length - 1,
-                      onTap: cells[i].$3,
-                    ),
-                ],
-              ),
+            child: EvenRow(
+              children: [
+                for (var i = 0; i < cells.length; i++)
+                  cell(
+                    cells[i].$1,
+                    cells[i].$2,
+                    size: size,
+                    width: i == cells.length - 1
+                        ? null
+                        : needs[i] + pad + 1 + spare * needs[i] / need,
+                    last: i == cells.length - 1,
+                    onTap: cells[i].$3,
+                  ),
+              ],
             ),
           );
         }

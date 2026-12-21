@@ -4,10 +4,11 @@
 //! library. Exercises are the built-in program's keys; the file is
 //! validated by `cargo test`.
 
+use crate::collections::FastSet;
 use crate::pb::{LibraryPlan, LibraryTemplate};
 use crate::program::{Program, Settings};
 use serde::Deserialize;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 const SOURCE: &str = include_str!("../../templates/library.yaml");
@@ -44,11 +45,10 @@ impl PlanRules {
     pub fn applied(&self, program: &Program) -> Option<Program> {
         let mut out = program.clone();
         for (lift, settings) in &self.lifts {
-            if let Some(e) = out.exercises.iter_mut().find(|e| &e.key == lift) {
-                // The plan's numbers, over what the lift had: a field the
-                // plan doesn't give (a lift's warmups) stays.
-                e.settings = settings.over(&e.settings);
-            }
+            // The plan's numbers, over what the lift had: a field the plan
+            // doesn't give (a lift's warmups) stays.
+            out.exercises
+                .update(lift, |e| e.settings = settings.over(&e.settings));
         }
         (out != *program).then_some(out)
     }
@@ -98,8 +98,8 @@ type Parsed = (
 fn parse(text: &str) -> Result<Parsed, String> {
     let file: File =
         serde_yaml::from_str(text).map_err(|e| format!("templates/library.yaml: {e}"))?;
-    let mut seen = HashSet::new();
-    let mut names = HashSet::new();
+    let mut seen = FastSet::default();
+    let mut names = FastSet::default();
     let mut out = Vec::with_capacity(file.templates.len());
     for entry in file.templates {
         let id = entry.id.trim();
@@ -189,7 +189,7 @@ fn parse_plans(
     plans: Vec<Plan>,
     templates: &[LibraryTemplate],
 ) -> Result<Vec<LibraryPlan>, String> {
-    let mut seen = HashSet::new();
+    let mut seen = FastSet::default();
     let mut out = Vec::with_capacity(plans.len());
     for plan in plans {
         let id = plan.id.trim();
@@ -248,7 +248,7 @@ pub fn plan_rules(plan_id: &str) -> Option<&'static PlanRules> {
 
 /// The plan these library entries are, all of it and nothing else.
 pub fn plan_of(library_ids: &[String]) -> Option<&'static LibraryPlan> {
-    let given: HashSet<&str> = library_ids.iter().map(String::as_str).collect();
+    let given: FastSet<&str> = library_ids.iter().map(String::as_str).collect();
     plans().iter().find(|p| {
         p.library_ids.len() == given.len()
             && p.library_ids.iter().all(|id| given.contains(id.as_str()))

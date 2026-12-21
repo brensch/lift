@@ -20,7 +20,7 @@
 //!
 //! Nothing of either is recorded on the account.
 
-use std::collections::HashMap;
+use crate::collections::FastMap;
 
 use crate::account::Account;
 use crate::api::{problem_proto, Call};
@@ -47,7 +47,7 @@ pub fn simulate(
     now_ms: i64,
     req: &SimulateProgramRequest,
 ) -> SimulateProgramResponse {
-    simulate_detailed(account, now_ms, req, &HashMap::new()).0
+    simulate_detailed(account, now_ms, req, &FastMap::default()).0
 }
 
 /// What a forward workout did beyond its decisions: how long it took, and
@@ -78,7 +78,7 @@ pub fn simulate_detailed(
     account: &Account,
     now_ms: i64,
     req: &SimulateProgramRequest,
-    maxes: &HashMap<String, f32>,
+    maxes: &FastMap<String, f32>,
 ) -> (SimulateProgramResponse, Vec<ForwardDetail>) {
     let (draft, problems) = if req.program_json.trim().is_empty() {
         (account.program.clone(), Vec::new())
@@ -277,7 +277,7 @@ fn forward(
     draft: ProgramRef,
     now_ms: i64,
     req: &SimulateProgramRequest,
-    maxes: &HashMap<String, f32>,
+    maxes: &FastMap<String, f32>,
 ) -> (Vec<SimulatedWorkout>, Vec<ForwardDetail>) {
     let sessions = req.sessions.clamp(0, MAX_SESSIONS);
     if sessions == 0 {
@@ -338,7 +338,7 @@ fn forward(
             _ => false,
         };
         let mut clock = at;
-        let mut rungs: HashMap<String, usize> = HashMap::new();
+        let mut rungs: FastMap<String, usize> = FastMap::default();
         for _ in 0..MOST_SETS {
             let Some(record) = sim.workout(&workout_id) else {
                 break;
@@ -527,7 +527,7 @@ fn suggestion(account: &Account, at: i64) -> Option<String> {
     let program = &account.program;
     let volume = muscle_volume(program, &account.workouts, at);
     let recovery = per_muscle_recovery(program, &account.workouts);
-    let mut last_started: HashMap<String, i64> = HashMap::new();
+    let mut last_started: FastMap<String, i64> = FastMap::default();
     for r in &account.workouts {
         let entry = last_started
             .entry(r.workout.template_id.clone())

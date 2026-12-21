@@ -2,7 +2,8 @@
 //! events. `apply` is the only way it changes, and it runs the same on the
 //! phone (to show a write now) and on the server (to keep its copy).
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use crate::collections::FastSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::events::{
@@ -768,7 +769,7 @@ impl Account {
     }
 
     fn import(&mut self, req: &HistoryImported) {
-        let mut held: HashSet<String> =
+        let mut held: FastSet<String> =
             self.workouts.iter().map(|r| r.workout.id.clone()).collect();
         for imported in &req.workouts {
             let Some(workout) = imported.workout.clone() else {

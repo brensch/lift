@@ -1,0 +1,13 @@
+# The core as the app ships it: one compilation unit, optimised across
+# crates. On a phone it ran 5% faster and came out a third smaller. Here and
+# not in the workspace's release profile, which would triple the server's
+# build on every deploy for a server that isn't short of CPU.
+cargo:
+  release:
+    extra_flags: &shipped
+      - --config
+      - profile.release.lto="fat"
+      - --config
+      - profile.release.codegen-units=1
+  profile:
+    extra_flags: *shipped

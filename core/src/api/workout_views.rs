@@ -11,7 +11,7 @@ impl<'a> View<'a> {
         if record.workout.ended_at_ms == 0 || !record.workout.template_id.is_empty() {
             return None;
         }
-        let done: HashSet<&str> = record
+        let done: FastSet<&str> = record
             .completed_sets
             .iter()
             .map(|c| c.proposed_set_id.as_str())
@@ -64,7 +64,7 @@ impl<'a> View<'a> {
         }
         // A lift's max moves only once its workout is finished, and only a
         // finished workout has set records.
-        let mut maxes: HashMap<String, Vec<(String, f32)>> = HashMap::new();
+        let mut maxes: FastMap<String, Vec<(String, f32)>> = FastMap::default();
         if let Some(summary) = response
             .summary
             .as_mut()
@@ -125,7 +125,7 @@ impl<'a> View<'a> {
     fn records(
         &self,
         record: &WorkoutRecord,
-        maxes: &HashMap<String, Vec<(String, f32)>>,
+        maxes: &FastMap<String, Vec<(String, f32)>>,
     ) -> Vec<PersonalRecord> {
         const EPS: f64 = 0.01;
         let id = record.workout.id.as_str();
@@ -137,7 +137,7 @@ impl<'a> View<'a> {
             .collect();
         let most = |xs: &mut dyn Iterator<Item = f64>| xs.fold(0.0_f64, f64::max);
         let mut out: Vec<(PersonalRecord, f64)> = Vec::new();
-        let mut volumes: HashMap<&str, f64> = HashMap::new();
+        let mut volumes: FastMap<&str, f64> = FastMap::default();
         let series = compute_exercise_progress(&upto, self.program());
         for s in &series {
             for p in &s.points {
@@ -399,7 +399,7 @@ impl<'a> View<'a> {
     fn with_estimated_max(&self, mut series: Vec<ExerciseProgress>) -> Vec<ExerciseProgress> {
         let planner = Planner::new(self.account, self.now_ms);
         for progress in &mut series {
-            let maxes: HashMap<String, f32> = planner
+            let maxes: FastMap<String, f32> = planner
                 .walk(&progress.exercise)
                 .points
                 .into_iter()

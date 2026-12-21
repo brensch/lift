@@ -3,6 +3,7 @@
 //! settled afresh when its rung changes.
 
 use super::*;
+use crate::collections::FastSet;
 
 /// A calibration rung, done: append what its reps call for (see
 /// `would_append`) straight after it, and log the weight it moves to.
@@ -356,13 +357,13 @@ fn heaviest_full_rung(
 }
 
 /// The ids of the sets a done set `completed_set_id` may append.
-fn appended_ids(completed_set_id: &str) -> std::collections::HashSet<String> {
+fn appended_ids(completed_set_id: &str) -> FastSet<String> {
     (0..64).map(|n| derived_id(completed_set_id, n)).collect()
 }
 
 /// Whether one of the sets the done set `completed_set_id` appended has
 /// been lifted.
-fn append_lifted(workout_ref: &WorkoutRecord, ours: &std::collections::HashSet<String>) -> bool {
+fn append_lifted(workout_ref: &WorkoutRecord, ours: &FastSet<String>) -> bool {
     workout_ref
         .completed_sets
         .iter()

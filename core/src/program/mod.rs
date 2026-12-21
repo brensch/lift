@@ -30,12 +30,14 @@ use crate::weight_units::AppWeightUnit;
 
 mod adopt;
 pub mod edit;
+mod exercises;
 pub mod formula;
 mod loading;
 mod settings;
 mod validate;
 
 pub use adopt::{adopt, keep_lifts};
+pub use exercises::Exercises;
 pub use settings::{Context, Defaults, Deload, Phase, Reps, Resolved, Settings};
 
 pub use validate::{
@@ -76,7 +78,7 @@ pub struct Program {
     /// The muscles the account counts, in the order Home shows them.
     pub muscles: Vec<MuscleDef>,
     /// In the order the picker shows them.
-    pub exercises: Vec<ExerciseDef>,
+    pub exercises: Exercises,
     /// The templates, in the user's order.
     pub workouts: Vec<WorkoutDef>,
     /// How Home picks the next workout from the rotation. Volume in a
@@ -840,7 +842,7 @@ impl Rules {
             calibration: self.calibration.clone(),
             end_of_exercise_rest_seconds: self.end_of_exercise_rest_seconds,
             equipment: self.equipment.clone(),
-            exercises: self.exercises.clone(),
+            exercises: self.exercises.clone().into(),
             workouts: Vec::new(),
             ..(*Program::builtin()).clone()
         }
@@ -914,12 +916,23 @@ impl Program {
 
     /// The exercise named `key`.
     pub fn exercise(&self, key: &str) -> Option<&ExerciseDef> {
-        self.exercises.iter().find(|e| e.key == key)
+        self.exercises.get(key)
     }
 
     /// The exercise named `key`, or what an unknown one reads as.
     pub fn exercise_or_unknown(&self, key: &str) -> &ExerciseDef {
         self.exercise(key).unwrap_or_else(|| unknown_exercise())
+    }
+
+    /// This program without its workouts, lifts or schemes: what's left are
+    /// its rules.
+    fn rules(&self) -> Program {
+        Program {
+            workouts: Vec::new(),
+            exercises: Exercises::default(),
+            schemes: BTreeMap::new(),
+            ..self.clone()
+        }
     }
 
     /// Whether this plans by the built-in rules: everything but the
@@ -928,13 +941,10 @@ impl Program {
     pub fn uses_builtin_rules(&self) -> bool {
         let builtin = Program::builtin();
         // Schemes count by what's used, not what's written: a scheme no
-        // lift names plans nothing.
-        let rules = |p: &Program| Program {
-            workouts: Vec::new(),
-            exercises: Vec::new(),
-            schemes: BTreeMap::new(),
-            ..p.clone()
-        };
+        // lift names plans nothing. The built-in program's rules are made
+        // once, as the built-in program is.
+        static BUILTIN_RULES: OnceLock<Program> = OnceLock::new();
+        let builtin_rules = BUILTIN_RULES.get_or_init(|| Program::builtin().rules());
         let named = |p: &Program| -> BTreeMap<String, Scheme> {
             let mut names: Vec<&str> = vec![&p.defaults.scheme];
             names.extend(
@@ -947,7 +957,7 @@ impl Program {
                 .filter_map(|n| p.scheme(n).map(|s| (n.to_string(), s.clone())))
                 .collect()
         };
-        rules(self) == rules(&builtin)
+        self.rules() == *builtin_rules
             && named(self) == named(&builtin)
             && builtin
                 .exercises

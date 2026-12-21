@@ -25,16 +25,13 @@ import shutil
 import signal
 import subprocess
 import sys
-import time
-import urllib.error
-import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+import loadserver
+from loadserver import RELEASE, ROOT
+
 OUT = ROOT / ".tmp" / "profile"
-PORT = 50177
-ORIGIN = "http://localhost:5173"
 
 
 def run_profile(profile: str, extra: list[str]) -> Path:
@@ -49,16 +46,9 @@ def run_profile(profile: str, extra: list[str]) -> Path:
     data = OUT / "data"
     data.mkdir(parents=True)
     trace = OUT / "profile.json.gz"
-    server_env = {
-        **os.environ,
-        "DATA_DIR": str(data),
-        "PORT": str(PORT),
-        "RUST_LOG": "warn",
-        "WEBAUTHN_RP_ID": "localhost",
-        "WEBAUTHN_RP_ORIGIN": ORIGIN,
-    }
-    server_env.pop("MIN_APP_VERSION", None)
-    with (data / "server.log").open("w") as log:
+    port = loadserver.free_port()
+    log_path = data / "server.log"
+    with log_path.open("w") as log:
         sampler = subprocess.Popen(
             [
                 "samply",
@@ -68,22 +58,22 @@ def run_profile(profile: str, extra: list[str]) -> Path:
                 "-o",
                 str(trace),
                 "--",
-                str(ROOT / "target/release/schlift"),
+                str(RELEASE / "schlift"),
             ],
             cwd=ROOT,
-            env=server_env,
+            env=loadserver.env(data, port),
             stdout=log,
             stderr=log,
         )
         try:
-            wait_for_server(sampler)
+            loadserver.wait_ready(sampler, port, log_path)
             subprocess.run(
                 [
-                    str(ROOT / "target/release/schlift-load"),
+                    str(RELEASE / "schlift-load"),
                     "--profile",
                     profile,
                     "--server",
-                    f"http://127.0.0.1:{PORT}",
+                    f"http://127.0.0.1:{port}",
                     "--out",
                     str(OUT),
                     *extra,
@@ -102,20 +92,6 @@ def run_profile(profile: str, extra: list[str]) -> Path:
     if not trace.exists():
         sys.exit(f"no profile written; see {data / 'server.log'}")
     return trace
-
-
-def wait_for_server(sampler: subprocess.Popen) -> None:
-    for _ in range(100):
-        if sampler.poll() is not None:
-            sys.exit(f"samply stopped; see {OUT / 'data' / 'server.log'}")
-        try:
-            urllib.request.urlopen(f"http://127.0.0.1:{PORT}", timeout=1)
-            return
-        except urllib.error.HTTPError:
-            return
-        except OSError:
-            time.sleep(0.2)
-    sys.exit("the server did not start")
 
 
 class Symbols:

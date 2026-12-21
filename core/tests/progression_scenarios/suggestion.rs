@@ -2,6 +2,7 @@
 //! audited, and that it turns over.
 
 use super::*;
+use schlift_core::collections::FastMap;
 
 // ── Rotation: a lifter who does what Home suggests ──
 
@@ -79,7 +80,7 @@ pub(super) fn rotation() -> RotationRun {
         .iter()
         .map(|t| (t.id.clone(), t.name.clone()))
         .collect();
-    let mut last_started: HashMap<String, i64> = HashMap::new();
+    let mut last_started: FastMap<String, i64> = FastMap::default();
     let mut days = Vec::new();
     for week in 0..ROTATION_WEEKS {
         for day in ROTATION_DAYS {

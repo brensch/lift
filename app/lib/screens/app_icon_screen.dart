@@ -168,6 +168,8 @@ class _ChoiceRow extends StatelessWidget {
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(border: RowLines(t.hairline, under: false)),
+          // Not an EvenRow: the stripes are Expanded in a Column, which has
+          // no height of its own for an EvenRow to measure.
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,

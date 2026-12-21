@@ -32,9 +32,9 @@ impl<'a> Call<'a> {
         if !req.new_exercises.is_empty() || !learned.is_empty() {
             let mut program = (*self.account.program).clone();
             for (key, name) in &learned {
-                if let Some(lift) = program.exercises.iter_mut().find(|e| &e.key == key) {
+                program.exercises.update(key, |lift| {
                     import::remember(lift, std::slice::from_ref(name));
-                }
+                });
             }
             for draft in &req.new_exercises {
                 if program.knows(&draft.key) {
@@ -58,11 +58,10 @@ impl<'a> Call<'a> {
                 )));
             }
         }
-        let chosen: HashMap<String, String> = req.exercises.into_iter().collect();
         let (workouts, already_here) = import::workouts(
             &export,
             &self.account.program,
-            &chosen,
+            &req.exercises,
             &self.account.workouts,
         );
         let sets = workouts.iter().map(|w| w.completed_sets.len() as i32).sum();
@@ -153,8 +152,7 @@ impl<'a> Call<'a> {
         let program = self.account.program.clone();
         let index = program
             .exercises
-            .iter()
-            .position(|e| e.key == req.exercise)
+            .position(&req.exercise)
             .ok_or_else(|| CoreError::NotFound(format!("no lift {:?}", req.exercise)))?;
         let lift = &program.exercises[index];
         let into = req.into.trim();
@@ -163,15 +161,15 @@ impl<'a> Call<'a> {
             if !lift.unsorted {
                 return Ok(SortExerciseResponse { workouts: 0 });
             }
-            next.exercises[index].unsorted = false;
+            next.exercises.update(&lift.key, |e| e.unsorted = false);
             let note = format!("{} is a lift of its own", lift.name);
             self.program_or_refused(next, author, &note)?;
             return Ok(SortExerciseResponse { workouts: 0 });
         }
         let target = program
             .exercises
-            .iter()
-            .find(|e| e.key == into && e.key != lift.key)
+            .get(into)
+            .filter(|e| e.key != lift.key)
             .ok_or_else(|| CoreError::InvalidArgument(format!("no other lift {into:?}")))?;
         if target.measure != lift.measure {
             return Err(CoreError::InvalidArgument(format!(
@@ -206,9 +204,8 @@ impl<'a> Call<'a> {
         let names: Vec<String> = std::iter::once(lift.name.clone())
             .chain(lift.also_called.iter().cloned())
             .collect();
-        if let Some(into) = next.exercises.iter_mut().find(|e| e.key == target.key) {
-            import::remember(into, &names);
-        }
+        next.exercises
+            .update(&target.key, |into| import::remember(into, &names));
         // The program without it, checked against the workouts as they will
         // be, before anything is recorded.
         let mut used = self.account.exercises_used();
@@ -303,7 +300,7 @@ fn brought_lift(program: &Program, theirs: &program::ExerciseDef) -> program::Ex
 /// a workout of this programme's or none.
 fn brought_workout(
     record: &WorkoutRecord,
-    lifts: &HashMap<String, String>,
+    lifts: &FastMap<String, String>,
     program: &Program,
 ) -> ImportedWorkout {
     let ours = |key: &mut String| {
@@ -341,7 +338,7 @@ impl<'a> Call<'a> {
     /// same reading) isn't added again, and nothing here is changed: its
     /// programme, settings and weights set by hand stay its own.
     pub fn import_account(&mut self, other: &Account) -> Result<(), CoreError> {
-        let held: HashSet<&str> = self
+        let held: FastSet<&str> = self
             .account
             .workouts
             .iter()
@@ -360,7 +357,7 @@ impl<'a> Call<'a> {
             .collect();
         let mut program = (*self.account.program).clone();
         let before = program.exercises.len();
-        let mut lifts = HashMap::new();
+        let mut lifts = FastMap::default();
         for theirs in used.iter().filter_map(|key| other.program.exercise(key)) {
             let key = same_lift(&program, theirs).unwrap_or_else(|| {
                 let lift = brought_lift(&program, theirs);
@@ -429,7 +426,7 @@ impl<'a> Call<'a> {
                     name,
                     unit: theirs.unit.clone(),
                 })?;
-                (added.id, HashSet::new())
+                (added.id, FastSet::default())
             }
         };
         for reading in &theirs.readings {

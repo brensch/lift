@@ -61,7 +61,7 @@ impl Costs {
             r.workout.started_at_ms >= now_ms.saturating_sub(window)
                 && r.workout.started_at_ms <= now_ms
         }) {
-            let by_id: HashMap<&str, &ProposedSet> = record
+            let by_id: FastMap<&str, &ProposedSet> = record
                 .proposed_sets
                 .iter()
                 .map(|p| (p.id.as_str(), p))
@@ -74,7 +74,7 @@ impl Costs {
                 .collect();
             done.sort_by_key(|(c, _)| c.ended_at_ms);
             let mut spans: Vec<(&str, i64, i64)> = Vec::new();
-            let mut seen: HashSet<&str> = HashSet::new();
+            let mut seen: FastSet<&str> = FastSet::default();
             let mut prev: Option<(&CompletedSet, &ProposedSet)> = None;
             for (c, p) in done {
                 let working = p.is_working();

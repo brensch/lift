@@ -258,87 +258,12 @@ impl Stream {
         mut inbound: Streaming<SyncRequest>,
         mut changes: broadcast::Receiver<Change>,
     ) -> ServerResult<()> {
-        // The device says what it holds; it gets the rest.
-        let open = match inbound.message().await {
-            Ok(Some(SyncRequest {
-                kind: Some(sync_request::Kind::Open(open)),
-            })) => open,
-            Ok(Some(_)) => {
-                return Err(Status::invalid_argument("the stream opens with open").into())
-            }
-            Ok(None) | Err(_) => return Ok(()),
-        };
-        // An app folding by other rules than this server's can't read the
-        // account whole (a snapshot is this core's), but folds events like
-        // any: it gets those. `MIN_APP_VERSION` is what turns an old app
-        // away.
-        let other_rules = open.fold != schlift_core::FOLD;
-        self.by_events = other_rules;
-        self.sent = open.after_seq.max(0);
-        let (head, last_id) = self
-            .db
-            .last_written(&self.user_id)
-            .await
-            .map_err(internal_error)?;
-        if self.by_events {
-            // The events it lacks, from the files.
-            if self.sent > head {
-                let message = schlift::workout::v1::Events {
-                    packed: Vec::new(),
-                    head,
-                };
-                let _ = self.send(sync_response::Kind::Events(message)).await;
-                return Ok(());
-            }
-            // One holding another event where this server has its last
-            // (the account was put back from elsewhere) can only start
-            // again from the account whole, which it can't read: it
-            // updates.
-            if self.sent > 0 && !open.last_id.is_empty() {
-                let held = if self.sent == head {
-                    last_id
-                } else {
-                    self.db
-                        .events_after(&self.user_id, self.sent - 1, 1)
-                        .await
-                        .map_err(internal_error)?
-                        .first()
-                        .map(|e| e.id.clone())
-                        .unwrap_or_default()
-                };
-                if held != open.last_id {
-                    return Err(Status::failed_precondition("app_update_required").into());
-                }
-            }
-            if self.send_events(true).await?.is_err() {
-                return Ok(());
-            }
-        } else {
-            // Where it is: current (the same last event), or not, when it
-            // gets the account whole and which of its pending the account
-            // holds already. Nothing is read from the event files.
-            let current = self.sent == head
-                && (head == 0 || open.last_id.is_empty() || open.last_id == last_id);
-            // A device current at the open holds the head: nothing it has
-            // pending can have been written (that would be past its head),
-            // so its first push isn't checked against what was.
-            self.pushed = current;
-            let sent = if current {
-                let message = schlift::workout::v1::Events {
-                    packed: Vec::new(),
-                    head,
-                };
-                self.send(sync_response::Kind::Events(message)).await
-            } else {
-                // One that opens from nothing with events waiting may have
-                // brought them in from an export, of any age.
-                self.send_account(&open.pending_ids, self.sent == 0).await?
-            };
-            if sent.is_err() {
-                return Ok(());
-            }
-        }
-        if self.send_session().await?.is_err() || self.send_requests().await?.is_err() {
+        // Boxed, as is each wake's work below: a stream spends nearly all
+        // its life waiting, and an unboxed future is as large as its
+        // largest await (reading the account, a session, a push: kilobytes),
+        // held by every idle stream. Boxed, that is allocated only while
+        // the work runs, and an idle stream holds just the wait.
+        if Box::pin(self.open(&mut inbound)).await?.is_err() {
             return Ok(());
         }
         loop {
@@ -365,60 +290,153 @@ impl Stream {
                 } => Woke::Partner(partner, change),
                 up = inbound.message() => Woke::Up(up),
             };
-            // A login that expired since it was last checked sends nothing
-            // more: not the account's other devices' events, nor a
-            // partner's. (Signing out is heard at once, as a change, unless
-            // the stream fell behind and missed it.)
-            let stale = self.signed_in_stale();
-            if matches!(woke, Woke::Mine(Err(_))) || (stale && !matches!(woke, Woke::Up(_))) {
-                self.ensure_signed_in().await?;
-            }
-            let sent = match woke {
-                Woke::Up(Ok(Some(up))) => self.receive(up).await?,
-                // The phone closed its side, or the link died.
-                Woke::Up(Ok(None) | Err(_)) => return Ok(()),
-                Woke::Mine(Ok(change)) => self.changed(&change).await?,
-                // Missed some: send everything again.
-                Woke::Mine(Err(_)) if !self.by_events => match self.send_account(&[], false).await?
-                {
-                    Ok(()) => match self.send_session().await? {
-                        Ok(()) => self.send_requests().await?,
-                        closed => closed,
-                    },
-                    closed => closed,
-                },
-                Woke::Mine(Err(_)) => match self.send_events(false).await? {
-                    Ok(()) => match self.send_session().await? {
-                        Ok(()) => self.send_requests().await?,
-                        closed => closed,
-                    },
-                    closed => closed,
-                },
-                Woke::Session(change) => {
-                    if change.is_err() {
-                        // Missed some, or (never, while watched) no longer
-                        // told: watch afresh and send it whole.
-                        self.session = None;
-                    }
-                    self.send_session().await?
-                }
-                // A partner's events as they push them, before they're
-                // stored; stored, they were sent already.
-                Woke::Partner(partner, Ok(Change::Live(events))) => {
-                    self.send_partner(&partner, &events, false).await
-                }
-                Woke::Partner(_, Ok(_)) => Ok(()),
-                // Missed some of theirs: their workout so far, again.
-                Woke::Partner(partner, Err(_)) => {
-                    self.partners
-                        .insert(partner.clone(), self.db.watch(Topic::User(partner.clone())));
-                    self.send_partner_whole(&partner).await?
-                }
-            };
-            if sent.is_err() {
+            if Box::pin(self.answer(woke)).await?.is_err() {
                 return Ok(());
             }
         }
+    }
+
+    /// The device says what it holds; it gets the rest.
+    async fn open(
+        &mut self,
+        inbound: &mut Streaming<SyncRequest>,
+    ) -> ServerResult<Result<(), Closed>> {
+        let open = match inbound.message().await {
+            Ok(Some(SyncRequest {
+                kind: Some(sync_request::Kind::Open(open)),
+            })) => open,
+            Ok(Some(_)) => {
+                return Err(Status::invalid_argument("the stream opens with open").into())
+            }
+            Ok(None) | Err(_) => return Ok(Err(Closed)),
+        };
+        // An app folding by other rules than this server's can't read the
+        // account whole (a snapshot is this core's), but folds events like
+        // any: it gets those. `MIN_APP_VERSION` is what turns an old app
+        // away.
+        let other_rules = open.fold != schlift_core::FOLD;
+        self.by_events = other_rules;
+        self.sent = open.after_seq.max(0);
+        let (head, last_id) = self
+            .db
+            .last_written(&self.user_id)
+            .await
+            .map_err(internal_error)?;
+        if self.by_events {
+            // The events it lacks, from the files.
+            if self.sent > head {
+                let message = schlift::workout::v1::Events {
+                    packed: Vec::new(),
+                    head,
+                };
+                let _ = self.send(sync_response::Kind::Events(message)).await;
+                return Ok(Err(Closed));
+            }
+            // One holding another event where this server has its last
+            // (the account was put back from elsewhere) can only start
+            // again from the account whole, which it can't read: it
+            // updates.
+            if self.sent > 0 && !open.last_id.is_empty() {
+                let held = if self.sent == head {
+                    last_id
+                } else {
+                    self.db
+                        .events_after(&self.user_id, self.sent - 1, 1)
+                        .await
+                        .map_err(internal_error)?
+                        .first()
+                        .map(|e| e.id.clone())
+                        .unwrap_or_default()
+                };
+                if held != open.last_id {
+                    return Err(Status::failed_precondition("app_update_required").into());
+                }
+            }
+            if let Err(closed) = self.send_events(true).await? {
+                return Ok(Err(closed));
+            }
+        } else {
+            // Where it is: current (the same last event), or not, when it
+            // gets the account whole and which of its pending the account
+            // holds already. Nothing is read from the event files.
+            let current = self.sent == head
+                && (head == 0 || open.last_id.is_empty() || open.last_id == last_id);
+            // A device current at the open holds the head: nothing it has
+            // pending can have been written (that would be past its head),
+            // so its first push isn't checked against what was.
+            self.pushed = current;
+            let sent = if current {
+                let message = schlift::workout::v1::Events {
+                    packed: Vec::new(),
+                    head,
+                };
+                self.send(sync_response::Kind::Events(message)).await
+            } else {
+                // One that opens from nothing with events waiting may have
+                // brought them in from an export, of any age.
+                self.send_account(&open.pending_ids, self.sent == 0).await?
+            };
+            if let Err(closed) = sent {
+                return Ok(Err(closed));
+            }
+        }
+        match self.send_session().await? {
+            Ok(()) => self.send_requests().await,
+            closed => Ok(closed),
+        }
+    }
+
+    /// What a wake calls for: sent down, or the phone gone.
+    async fn answer(&mut self, woke: Woke) -> ServerResult<Result<(), Closed>> {
+        // A login that expired since it was last checked sends nothing
+        // more: not the account's other devices' events, nor a
+        // partner's. (Signing out is heard at once, as a change, unless
+        // the stream fell behind and missed it.)
+        let stale = self.signed_in_stale();
+        if matches!(woke, Woke::Mine(Err(_))) || (stale && !matches!(woke, Woke::Up(_))) {
+            self.ensure_signed_in().await?;
+        }
+        Ok(match woke {
+            Woke::Up(Ok(Some(up))) => self.receive(up).await?,
+            // The phone closed its side, or the link died.
+            Woke::Up(Ok(None) | Err(_)) => Err(Closed),
+            Woke::Mine(Ok(change)) => self.changed(&change).await?,
+            // Missed some: send everything again.
+            Woke::Mine(Err(_)) if !self.by_events => match self.send_account(&[], false).await? {
+                Ok(()) => match self.send_session().await? {
+                    Ok(()) => self.send_requests().await?,
+                    closed => closed,
+                },
+                closed => closed,
+            },
+            Woke::Mine(Err(_)) => match self.send_events(false).await? {
+                Ok(()) => match self.send_session().await? {
+                    Ok(()) => self.send_requests().await?,
+                    closed => closed,
+                },
+                closed => closed,
+            },
+            Woke::Session(change) => {
+                if change.is_err() {
+                    // Missed some, or (never, while watched) no longer
+                    // told: watch afresh and send it whole.
+                    self.session = None;
+                }
+                self.send_session().await?
+            }
+            // A partner's events as they push them, before they're
+            // stored; stored, they were sent already.
+            Woke::Partner(partner, Ok(Change::Live(events))) => {
+                self.send_partner(&partner, &events, false).await
+            }
+            Woke::Partner(_, Ok(_)) => Ok(()),
+            // Missed some of theirs: their workout so far, again.
+            Woke::Partner(partner, Err(_)) => {
+                self.partners
+                    .insert(partner.clone(), self.db.watch(Topic::User(partner.clone())));
+                self.send_partner_whole(&partner).await?
+            }
+        })
     }
 
     /// The account whole, as written, and which of the device's `pending`

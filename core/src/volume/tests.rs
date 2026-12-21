@@ -1,6 +1,7 @@
 //! Sets counted per muscle, and what is suggested from them.
 
 use super::*;
+use crate::collections::FastMap;
 use crate::pb::{CompletedSet, NextRule, ProposedSet, Workout};
 use crate::program::{Next, Weekday, WorkoutDef};
 use crate::recovery::{per_muscle_recovery, MuscleRecovery};
@@ -113,7 +114,7 @@ fn suggest(
     templates: &[WorkoutDef],
     history: &[WorkoutRecord],
     now_ms: i64,
-    last: &HashMap<String, i64>,
+    last: &FastMap<String, i64>,
 ) -> Option<Suggestion> {
     let program = Program::builtin().with_workouts(templates.to_vec());
     suggest_template(
@@ -142,7 +143,7 @@ fn suggestion_picks_the_biggest_deficit() {
         template("legs", &["squat", "leg_extension"]),
         template("pull", &["barbell_row", "barbell_curl"]),
     ];
-    let got = suggest(&templates, &history, now_ms, &HashMap::new()).expect("a suggestion");
+    let got = suggest(&templates, &history, now_ms, &FastMap::default()).expect("a suggestion");
     assert_eq!(got.template_id, "pull");
     assert_eq!(
         keys(&got.reason.behind, |m| &m.key),
@@ -173,7 +174,7 @@ fn recovering_muscles_score_nothing() {
         template("legs", &["romanian_deadlift", "squat", "hip_thrust"]),
         template("arms", &["barbell_curl"]),
     ];
-    let got = suggest(&templates, &history, now_ms, &HashMap::new()).expect("a suggestion");
+    let got = suggest(&templates, &history, now_ms, &FastMap::default()).expect("a suggestion");
     // Legs: glutes and adductors (9.5 behind) and quads (9)
     // recovering, so only hamstrings count (3.75 sets: the RDL's three
     // and a quarter of the hip thrust's); arms: biceps (3). Within a
@@ -201,7 +202,7 @@ fn ties_within_a_fifth_go_to_the_least_recent() {
     // Nothing done: big closes 16.5 sets of gaps, pull 10.5.
     let big = template("big", &["bench_press", "barbell_row", "barbell_curl"]);
     let pull = template("pull", &["barbell_row", "barbell_curl"]);
-    let mut last = HashMap::new();
+    let mut last = FastMap::default();
     last.insert("big".to_string(), now_ms - 86_400_000);
     last.insert("pull".to_string(), now_ms - 2 * 86_400_000);
     // 10.5 is under 80% of 16.5: big wins though started since.
@@ -238,14 +239,14 @@ fn a_recovering_first_lift_leaves_the_template_out() {
     )];
     let push = template("push", &["bench_press", "overhead_press", "lateral_raise"]);
     let arms = template("arms", &["barbell_curl"]);
-    let got = suggest(&[push.clone(), arms], &history, now_ms, &HashMap::new()).unwrap();
+    let got = suggest(&[push.clone(), arms], &history, now_ms, &FastMap::default()).unwrap();
     assert_eq!(got.template_id, "arms", "push opens on chest");
     assert!(got.reason.first_lift_recovering.is_none());
 
     // Only templates that open on something recovering: the one that
     // comes back first, whoever is behind.
     let dips = template("dips", &["skull_crusher", "barbell_curl"]);
-    let got = suggest(&[push, dips], &history, now_ms, &HashMap::new()).unwrap();
+    let got = suggest(&[push, dips], &history, now_ms, &FastMap::default()).unwrap();
     assert_eq!(got.template_id, "dips", "triceps back before chest");
     let waiting = got.reason.first_lift_recovering.expect("says so");
     assert_eq!(
@@ -267,7 +268,7 @@ fn nothing_behind_falls_back_to_the_least_recent() {
         &[("squat", false); 20],
     )];
     let templates = vec![template("a", &["squat"]), template("b", &["leg_press"])];
-    let mut last = HashMap::new();
+    let mut last = FastMap::default();
     last.insert("a".to_string(), now_ms - 2 * 86_400_000);
     last.insert("b".to_string(), now_ms - 5 * 86_400_000);
     let got = suggest(&templates, &history, now_ms, &last).expect("a suggestion");
@@ -284,9 +285,9 @@ fn reserves_are_never_suggested() {
     let mut legs = template("legs", &["squat", "romanian_deadlift"]);
     legs.rotation = false;
     let arms = template("arms", &["barbell_curl"]);
-    let got = suggest(&[legs.clone(), arms], &[], now_ms, &HashMap::new()).unwrap();
+    let got = suggest(&[legs.clone(), arms], &[], now_ms, &FastMap::default()).unwrap();
     assert_eq!(got.template_id, "arms");
-    assert!(suggest(&[legs], &[], now_ms, &HashMap::new()).is_none());
+    assert!(suggest(&[legs], &[], now_ms, &FastMap::default()).is_none());
 }
 
 /// The rotation in order: the one after the last started, round and
@@ -301,7 +302,7 @@ fn sequence_goes_in_order() {
     ]);
     program.next = Next::Sequence;
     let pick = |last: &[(&str, i64)]| {
-        let last: HashMap<String, i64> =
+        let last: FastMap<String, i64> =
             last.iter().map(|(id, at)| (id.to_string(), *at)).collect();
         let s = suggest_template(&program, &[], &[], 1_000_000, &last, 0).unwrap();
         assert_eq!(s.reason.rule, NextRule::Sequence as i32);
@@ -331,7 +332,7 @@ fn schedule_reads_the_day() {
     let monday = 1_740_996_000_000;
     assert_eq!(Weekday::of(monday, 0), Weekday::Mon);
     let pick = |now_ms: i64, last: &[(&str, i64)], offset: i64| {
-        let last: HashMap<String, i64> =
+        let last: FastMap<String, i64> =
             last.iter().map(|(id, at)| (id.to_string(), *at)).collect();
         let s = suggest_template(&program, &[], &[], now_ms, &last, offset).unwrap();
         assert_eq!(s.reason.rule, NextRule::Schedule as i32);
@@ -354,7 +355,7 @@ fn schedule_reads_the_day() {
         &[],
         &[],
         monday,
-        &HashMap::from([("upper".to_string(), monday - 60_000)]),
+        &FastMap::from_iter([("upper".to_string(), monday - 60_000)]),
         0,
     )
     .unwrap();
@@ -374,8 +375,8 @@ fn due_by_each_rule() {
     ]);
     program.rest_hours = 48;
     let now = 1_740_996_000_000;
-    let last = HashMap::from([("a".to_string(), now - 10 * H)]);
-    let due = |p: &Program, recovery: &[MuscleRecovery], last: &HashMap<String, i64>| {
+    let last = FastMap::from_iter([("a".to_string(), now - 10 * H)]);
+    let due = |p: &Program, recovery: &[MuscleRecovery], last: &FastMap<String, i64>| {
         suggest_template(p, &[], recovery, now, last, 0)
             .unwrap()
             .reason
@@ -383,7 +384,11 @@ fn due_by_each_rule() {
     };
 
     program.next = Next::Sequence;
-    assert_eq!(due(&program, &[], &HashMap::new()), 0, "nothing done: now");
+    assert_eq!(
+        due(&program, &[], &FastMap::default()),
+        0,
+        "nothing done: now"
+    );
     assert_eq!(due(&program, &[], &last), now + 38 * H);
 
     // By volume, with b alone: its chest recovers in 60 hours, later
@@ -427,7 +432,7 @@ fn upcoming_chains_each_on_the_last() {
     ]);
     program.rest_hours = 48;
     program.next = Next::Sequence;
-    let last = HashMap::from([("b".to_string(), now - 10 * H)]);
+    let last = FastMap::from_iter([("b".to_string(), now - 10 * H)]);
     let got = upcoming(
         &program,
         &[] as &[WorkoutRecord],
@@ -456,7 +461,7 @@ fn upcoming_chains_each_on_the_last() {
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
-        &HashMap::new(),
+        &FastMap::default(),
         0,
         2,
     );
@@ -485,7 +490,7 @@ fn upcoming_weeks_ahead_keeps_the_rhythm() {
         &[] as &[WorkoutRecord],
         &[],
         now..end,
-        &HashMap::new(),
+        &FastMap::default(),
         0,
         100,
     );
@@ -518,7 +523,7 @@ fn upcoming_without_rest_and_after_freestyle() {
     ]);
     program.rest_hours = 0;
     program.next = Next::Sequence;
-    let last = HashMap::from([("b".to_string(), now - 10 * H)]);
+    let last = FastMap::from_iter([("b".to_string(), now - 10 * H)]);
     let ids: Vec<String> = upcoming(
         &program,
         &[] as &[WorkoutRecord],
@@ -534,7 +539,7 @@ fn upcoming_without_rest_and_after_freestyle() {
     assert_eq!(ids, ["a", "b", "a", "b"]);
 
     program.rest_hours = 48;
-    let last = HashMap::from([
+    let last = FastMap::from_iter([
         ("b".to_string(), now - 100 * H),
         (String::new(), now - 10 * H),
     ]);
@@ -595,7 +600,7 @@ fn a_muscle_of_its_own() {
         &volume,
         &crate::recovery::per_muscle_recovery(&program, &history),
         now_ms,
-        &HashMap::new(),
+        &FastMap::default(),
         0,
     )
     .unwrap();
