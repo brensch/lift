@@ -162,7 +162,6 @@ impl<'a> View<'a> {
                 .unwrap_or_default(),
             suggestion_reason: suggestion.map(|s| s.reason),
             templates: program.workouts.iter().map(template_of).collect(),
-            program: Some(self.program_summary()),
             upcoming,
             phase: self.phase_status(),
             recent_started_at_ms: {

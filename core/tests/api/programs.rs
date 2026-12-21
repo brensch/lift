@@ -97,7 +97,7 @@ fn a_program_set_plans_and_is_kept() {
     let got = app.view().get_program();
     assert_eq!(Program::parse(&got.program_json).unwrap(), p);
     assert!(got.guide.contains("# Writing a Schlift program"));
-    assert_eq!(home(&mut app).program.unwrap().name, "Linear");
+    assert_eq!(got.summary.unwrap().name, "Linear");
     let version = app
         .view()
         .get_program_version(GetProgramVersionRequest { id: summary.id })

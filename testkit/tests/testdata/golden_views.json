@@ -5169,12 +5169,6 @@
         "equipment": 5
       }
     ],
-    "program": {
-      "author": "migration",
-      "id": "0592f2b2-c385-5fa5-a9a2-bec9bd529898",
-      "name": "Schlift",
-      "set_at_ms": 1782656000000
-    },
     "recent_started_at_ms": [
       1788892079000,
       1789150788000,

@@ -3,11 +3,9 @@
 //!
 //! The list and its index live together and change only through the
 //! methods here, so the index can't fall out of step with the list. Reading
-//! is the list's own (`Deref` to a slice): `iter`, `len`, `[n]`. Copies
-//! share the index until one of them changes.
+//! is the list's own (`Deref` to a slice): `iter`, `len`, `[n]`.
 
 use std::ops::Deref;
-use std::sync::Arc;
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -20,7 +18,7 @@ use crate::collections::FastMap;
 #[derive(Clone, Debug, Default)]
 pub struct Exercises {
     list: Vec<ExerciseDef>,
-    places: Arc<FastMap<String, usize>>,
+    places: FastMap<String, usize>,
 }
 
 impl Exercises {
@@ -36,10 +34,9 @@ impl Exercises {
 
     /// Adds `lift` at the end.
     pub fn push(&mut self, lift: ExerciseDef) {
-        let next = self.list.len();
-        Arc::make_mut(&mut self.places)
+        self.places
             .entry(lift.key.clone())
-            .or_insert(next);
+            .or_insert(self.list.len());
         self.list.push(lift);
     }
 
@@ -73,12 +70,12 @@ impl Exercises {
     }
 }
 
-fn index(list: &[ExerciseDef]) -> Arc<FastMap<String, usize>> {
+fn index(list: &[ExerciseDef]) -> FastMap<String, usize> {
     let mut places = FastMap::with_capacity_and_hasher(list.len(), Default::default());
     for (n, lift) in list.iter().enumerate() {
         places.entry(lift.key.clone()).or_insert(n);
     }
-    Arc::new(places)
+    places
 }
 
 impl Deref for Exercises {
