@@ -285,7 +285,7 @@ onboarding:
     ask_intro: "Start a chat with {name} and say something like:"
     ask_quote: "yo, set me up a sweet workout routine in schlift, i want to be able to"
     ask_quote_equipment: and i have access to
-    # The send arrow in the message: copies it, to paste into the chat.
+    # The copy button in the message: copies it, to paste into the chat.
     ask_copy: Copy this message
     ask_goals:
       - hug my mum extra hard
