@@ -23,6 +23,14 @@ import 'package:flutter/widgets.dart';
 /// [Flexible] shares what the others leave, as in a [Row]. Each child is
 /// first measured with no height limit, as [IntrinsicHeight] asks, so it
 /// must have a height of its own (no [Expanded] in a [Column] in it).
+///
+/// A child is then laid out at least as tall as the row, not exactly as
+/// tall, so that when it grows the row hears of it. So a [Center] or
+/// [Align] in a child keeps its own child's height, and a rule down the
+/// row is a [ColoredBox] in a [SizedBox], not a [VerticalDivider], whose
+/// line is centred and has no height of its own. Given less height than
+/// its tallest child, the row lets that child run past its bottom, and
+/// says so in a debug build.
 class EvenRow extends MultiChildRenderObjectWidget {
   const EvenRow({super.key, this.textDirection, super.children});
 
@@ -57,9 +65,10 @@ class RenderEvenRow extends RenderBox
     markNeedsLayout();
   }
 
-  /// How far the children, side by side, run past the row: only ever more
-  /// than 0 when the ones that don't flex are wider than the row.
-  double _overflow = 0;
+  /// Where the children are, together: past the row's sides when the ones
+  /// that don't flex are wider than it, below it when a height it was
+  /// given is less than its tallest child's.
+  Rect _drawn = Rect.zero;
 
   @override
   void setupParentData(RenderBox child) {
@@ -186,13 +195,17 @@ class RenderEvenRow extends RenderBox
       (child, c) => (child..layout(c, parentUsesSize: true)).size,
     );
     size = _sizeFor(constraints, widths, height);
-    _overflow = _sum(widths) - size.width;
     final starts = _starts(widths, size.width).iterator;
+    var tallest = 0.0;
     for (final (i, child) in _children.indexed) {
       child.layout(_stretched(widths, i, height), parentUsesSize: true);
       starts.moveNext();
       _data(child).offset = Offset(starts.current, 0);
+      tallest = math.max(tallest, child.size.height);
     }
+    final full = _sum(widths);
+    final rtl = textDirection == TextDirection.rtl;
+    _drawn = Rect.fromLTWH(rtl ? size.width - full : 0, 0, full, tallest);
   }
 
   @override
@@ -282,15 +295,10 @@ class RenderEvenRow extends RenderBox
   void paint(PaintingContext context, Offset offset) {
     defaultPaint(context, offset);
     assert(() {
-      if (_overflow > precisionErrorTolerance) {
-        final rtl = textDirection == TextDirection.rtl;
-        final full = size.width + _overflow;
-        paintOverflowIndicator(
-          context,
-          offset,
-          Offset.zero & size,
-          Rect.fromLTWH(rtl ? size.width - full : 0, 0, full, size.height),
-        );
+      final row = Offset.zero & size;
+      if (row.inflate(precisionErrorTolerance).expandToInclude(_drawn) !=
+          row.inflate(precisionErrorTolerance)) {
+        paintOverflowIndicator(context, offset, row, _drawn);
       }
       return true;
     }());

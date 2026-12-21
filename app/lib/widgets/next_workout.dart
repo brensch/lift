@@ -204,7 +204,7 @@ class NextWorkoutSection extends StatelessWidget {
                     ),
                   ),
                 ),
-                VerticalDivider(width: 1, color: t.hairline),
+                SizedBox(width: 1, child: ColoredBox(color: t.hairline)),
                 Expanded(
                   flex: 2,
                   child: _Opens(

@@ -293,6 +293,36 @@ void main() {
     expect(tester.takeException(), isA<FlutterError>());
   });
 
+  testWidgets('says so when given less height than its tallest child', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      frame(
+        SizedBox(
+          height: 50,
+          child: even(const [
+            SizedBox(width: 40, height: 80),
+            Expanded(child: SizedBox()),
+          ]),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isA<FlutterError>());
+  });
+
+  testWidgets('a rule down the row is as tall as the row', (tester) async {
+    // A ColoredBox in a SizedBox, as the docs say: not a VerticalDivider.
+    final r = await same(tester, const [
+      SizedBox(
+        key: a,
+        width: 1,
+        child: ColoredBox(color: Color(0xFF000000)),
+      ),
+      Expanded(child: SizedBox(key: b, height: 80)),
+    ]);
+    expect(r[a]!.height, 80);
+  });
+
   testWidgets('an unbounded width with an Expanded child is explained', (
     tester,
   ) async {
