@@ -15,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # Where cargo puts what it builds: CARGO_TARGET_DIR when set, as cargo reads it.
-RELEASE = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "release"
+# A relative one is from the repo, where cargo runs.
+RELEASE = (ROOT / os.environ.get("CARGO_TARGET_DIR", "target")).resolve() / "release"
 ORIGIN = "http://localhost:5173"
 
 
@@ -34,7 +35,8 @@ def env(data: Path, port: int) -> dict[str, str]:
         "PORT": str(port),
         "RUST_LOG": "warn",
         # A write outside a workout is placed once quiet: 90 s by default,
-        # which each restore would sit out. A second, as CI runs it.
+        # which each restore would sit out. A second, as CI runs it (idle
+        # streams write nothing, so it changes no memory figure).
         "LEDGER_QUIET_MS": os.environ.get("LEDGER_QUIET_MS", "1000"),
         "WEBAUTHN_RP_ID": "localhost",
         "WEBAUTHN_RP_ORIGIN": ORIGIN,

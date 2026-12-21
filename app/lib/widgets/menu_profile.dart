@@ -17,8 +17,8 @@ import '../providers/settings_provider.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
-import 'split_bar.dart';
 import 'common/even_row.dart';
+import 'split_bar.dart';
 
 class MenuProfile extends StatelessWidget {
   final VoidCallback onEditProfile;
