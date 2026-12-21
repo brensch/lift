@@ -31,6 +31,19 @@ impl AppWeightUnit {
             Self::Kg => kg_to_pounds(weight),
         }
     }
+
+    /// The step fixed barbells come in, in this unit: 5 lb, 2.5 kg.
+    pub fn fixed_bar_step(self) -> f32 {
+        match self {
+            Self::Lb => 5.0,
+            Self::Kg => 2.5,
+        }
+    }
+
+    /// The lightest fixed barbell, in this unit: 10 lb, 5 kg.
+    pub fn lightest_fixed_bar(self) -> f32 {
+        self.fixed_bar_step() * 2.0
+    }
 }
 
 /// The unit the user chose in settings (`WeightUnitConfig`). Unset or
@@ -126,6 +139,23 @@ pub fn snap_loadable(target: f32, bar: f32, plates: &[f32]) -> f32 {
         return ((target / grid).round() * grid).max(0.0);
     }
     bar + ((target - bar) / step).round() * step
+}
+
+/// Nearest barbell weight to `target`, in `unit`: at or over the bar, the
+/// bar and plates (`snap_loadable`); under it, a fixed barbell, one every
+/// `fixed_bar_step` from the lightest (10, 15 … 40 lb; 5, 7.5 … 17.5 kg).
+pub fn snap_barbell(target: f32, bar: f32, plates: &[f32], unit: AppWeightUnit) -> f32 {
+    if target >= bar {
+        return snap_loadable(target, bar, plates);
+    }
+    let step = unit.fixed_bar_step();
+    let fixed = ((target / step).round() * step).max(unit.lightest_fixed_bar());
+    // Rounded up to the bar or past it: the bar is the nearest.
+    if fixed >= bar - 1e-4 {
+        bar
+    } else {
+        fixed
+    }
 }
 
 /// Lexicographic "is a strictly better warmup candidate": fewer plates, then
@@ -299,6 +329,40 @@ mod plate_math_tests {
                 target += step;
             }
         }
+    }
+
+    /// Under the bar a barbell is a fixed barbell: 10 to 40 lb in fives,
+    /// 5 to 17.5 kg in 2.5s; at the bar and over, plates as ever.
+    #[test]
+    fn under_the_bar_a_barbell_snaps_to_fixed_bars() {
+        let lb = |t| {
+            let unit = AppWeightUnit::Lb;
+            snap_barbell(t, bar_weight(unit), &plates(unit), unit)
+        };
+        assert_eq!(lb(1.0), 10.0);
+        assert_eq!(lb(12.0), 10.0);
+        assert_eq!(lb(13.0), 15.0);
+        assert_eq!(lb(38.0), 40.0);
+        assert_eq!(lb(42.0), 40.0);
+        assert_eq!(lb(43.0), 45.0);
+        assert_eq!(lb(45.0), 45.0);
+        assert_eq!(lb(47.0), 45.0);
+        assert_eq!(lb(48.0), 50.0);
+        assert_eq!(lb(137.0), 135.0);
+        let kg = |t| {
+            let unit = AppWeightUnit::Kg;
+            snap_barbell(t, bar_weight(unit), &plates(unit), unit)
+        };
+        assert_eq!(kg(1.0), 5.0);
+        assert_eq!(kg(6.5), 7.5);
+        assert_eq!(kg(17.0), 17.5);
+        assert_eq!(kg(19.0), 20.0);
+        assert_eq!(kg(21.0), 20.0);
+        assert_eq!(kg(22.0), 22.5);
+        // A bar off the fixed-bar step: nothing past it is a fixed bar.
+        let unit = AppWeightUnit::Lb;
+        assert_eq!(snap_barbell(32.9, 33.0, &plates(unit), unit), 33.0);
+        assert_eq!(snap_barbell(31.0, 33.0, &plates(unit), unit), 30.0);
     }
 
     #[test]

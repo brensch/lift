@@ -176,7 +176,7 @@ fn every_change_is_logged_with_its_cause() {
         Mutation::AdjustExerciseWeight(AdjustExerciseWeightRequest {
             workout_id: started.id.clone(),
             exercise: "squat".to_string(),
-            working_weight: 40.0,
+            working_weight: 30.0,
             target_reps: 0,
             ..Default::default()
         }),
@@ -206,7 +206,7 @@ fn every_change_is_logged_with_its_cause() {
         ]
     );
     let changes = &state.exercise_logs[0].changes;
-    assert_eq!(changes[2].after, 40.0);
+    assert_eq!(changes[2].after, 30.0);
     assert_eq!(changes[2].at_ms, NOW, "the event's time");
     assert_eq!(changes[3].from_set_id, first.id);
 }

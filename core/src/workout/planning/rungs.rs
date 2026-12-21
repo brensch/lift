@@ -2,6 +2,7 @@
 //! heavy, by an answer, or by a jump asked for.
 
 use super::*;
+use crate::program::EquipmentStyle;
 
 /// The next rung up from `weight`: the larger of one equipment step and
 /// `calibration.rung_factor`, snapped to what the exercise can load.
@@ -22,7 +23,8 @@ pub fn next_calibration_weight(
 /// The rung after one too heavy at `weight` (fewer than
 /// `calibration.too_heavy_reps` reps): `calibration.step_down` of it,
 /// snapped down to what the exercise can load, and at least one step under
-/// the rung. Never under the lightest load (the empty bar, or one step),
+/// the rung. Never under the lightest load (a barbell's empty bar, or one
+/// step),
 /// and never back at or under `above`, the heaviest rung this ramp already
 /// did in full — that weight is known; the next to try is at least a step
 /// over it. None when nothing loadable is left between: there is nothing
@@ -43,6 +45,12 @@ pub fn stepped_down_calibration_weight(
     };
     if let Some(full) = above {
         down = down.max(program.snap_lb(exercise, full + step, unit));
+    }
+    // A barbell's ramp never tries under the bar: it opens there, and a
+    // stored ramp folds as it always has. Its working sets may still land
+    // on a fixed barbell.
+    if program.equipment_of(exercise) == EquipmentStyle::Barbell {
+        down = down.max(program.opener_lb(exercise, unit));
     }
     (down < weight - 1e-3).then_some(down)
 }

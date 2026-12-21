@@ -659,6 +659,9 @@ workout:
   watch_min_over: "+{n} min"
   watch_rest_until: "till {time}"
   empty_bar: Bar
+  # Beside a barbell lift's weight under the bar: it is one of the light
+  # bars with fixed ends, not the empty bar.
+  fixed_bar: Fixed
   # Shown at the top of the bottom banner during someone's first workout
   # only, for whatever they are doing at that moment.
   hints:
@@ -1186,6 +1189,9 @@ clock_page:
 plates:
   # Under Plates: the plates listed are for each side.
   each_side: each side
+  # Under the drawing of a barbell lighter than the bar: one of the light
+  # bars with fixed ends, nothing to load.
+  fixed_bar: Fixed bar
 
 # The sheet for changing a lift's weight and reps mid-workout. {…} are
 # substituted.

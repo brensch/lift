@@ -89,7 +89,10 @@ pub fn dress(mut set: ProposedSet, decision: &ExerciseDecision) -> ProposedSet {
 
 /// The warmup ladder up to `working_weight`. The last warmup rolls
 /// straight into the first working set, so it rests `rest` like one
-/// rather than the short between-warmups rest.
+/// rather than the short between-warmups rest. A barbell under the empty
+/// bar, on a fixed barbell, has none: it is already lighter than the bar.
+/// At the bar the ladder is as it always was: a stored workout's sets are
+/// laid out again when it folds, and its done sets name them in order.
 pub(super) fn warmup_sets(
     program: &Program,
     workout_id: &str,
@@ -98,6 +101,9 @@ pub(super) fn warmup_sets(
     rest: i32,
     unit: AppWeightUnit,
 ) -> Vec<ProposedSet> {
+    if program.on_fixed_bar(exercise, working_weight, unit) {
+        return Vec::new();
+    }
     let defs = generate_warmup_defs(program, working_weight, unit);
     let count = defs.len();
     defs.into_iter()

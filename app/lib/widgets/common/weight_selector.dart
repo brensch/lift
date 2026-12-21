@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
+import '../../logic/plate_calculator.dart';
 import '../../logic/weight_units.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/theme_spec.dart';
@@ -90,7 +91,8 @@ class _WeightSelectorState extends State<WeightSelector> {
       ? (_display(widget.stepLb) * 100).round() / 100
       : (_kg ? 2.5 : 5);
   double get _big => widget.barbell ? (_kg ? 20 : 45) : (_kg ? 10 : 25);
-  double get _min => widget.barbell ? standardBarWeight(_unit) : 0;
+  // A barbell goes under the bar on fixed barbells, down to the lightest.
+  double get _min => widget.barbell ? lightestFixedBar(_unit) : 0;
   double get _max => _kg ? 300 : 650;
 
   /// [display] (in the display unit) snapped to the small step and in

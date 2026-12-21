@@ -5,7 +5,7 @@
 //! loadable number in that unit.
 
 use super::{ordered_weights, EquipmentStyle, Program};
-use crate::weight_units::{round_to_unit_increment, snap_loadable, AppWeightUnit};
+use crate::weight_units::{round_to_unit_increment, snap_barbell, snap_loadable, AppWeightUnit};
 
 impl Program {
     pub fn equipment_of(&self, key: &str) -> EquipmentStyle {
@@ -31,6 +31,14 @@ impl Program {
     /// The muscle it trains most.
     pub fn primary_muscle(&self, key: &str) -> Option<String> {
         self.weights(key).into_iter().next().map(|(m, _)| m)
+    }
+
+    /// Whether `weight_lb` on this lift is a fixed barbell: a barbell lift
+    /// under the empty bar. It has no warmups; it is lighter than the bar.
+    pub fn on_fixed_bar(&self, key: &str, weight_lb: f32, unit: AppWeightUnit) -> bool {
+        self.equipment_of(key) == EquipmentStyle::Barbell
+            && weight_lb > 0.0
+            && unit.from_lb(weight_lb) < self.equipment.plates.bar(unit) - 1e-3
     }
 
     /// The weight a lift never done opens at: the empty bar (or the
@@ -63,24 +71,32 @@ impl Program {
         }
     }
 
-    /// The nearest weight the lift can load: plate maths on the bar for
-    /// barbells (never under the opener), the equipment's step for the
-    /// rest; bodyweight's added weight as given.
+    /// The nearest weight the lift can load: for barbells plate maths on
+    /// the bar, or under it a fixed barbell (only set by hand or lowered
+    /// by the planner: a lift never done opens at the bar, `opener_lb`);
+    /// the equipment's step for the rest; bodyweight's added weight as
+    /// given.
     pub fn snap_lb(&self, key: &str, weight_lb: f32, unit: AppWeightUnit) -> f32 {
         if weight_lb <= 0.0 {
             return 0.0;
         }
         match self.equipment_of(key) {
-            EquipmentStyle::Barbell => self
-                .snap_on_bar_lb(weight_lb, unit)
-                .max(self.opener_lb(key, unit)),
+            EquipmentStyle::Barbell => {
+                let plates = &self.equipment.plates;
+                unit.to_lb(snap_barbell(
+                    unit.from_lb(weight_lb),
+                    plates.bar(unit),
+                    plates.plates(unit),
+                    unit,
+                ))
+            }
             EquipmentStyle::Bodyweight => weight_lb,
             _ => round_to_unit_increment(weight_lb, unit, self.step_in_unit(key, unit)),
         }
     }
 
     /// The heaviest weight at or under `weight_lb` the lift can load (never
-    /// under the opener or one step).
+    /// under one step, or for a barbell the lightest fixed barbell).
     pub fn snap_down_lb(&self, key: &str, weight_lb: f32, unit: AppWeightUnit) -> f32 {
         let step = self.step_lb(key, unit);
         let snapped = self.snap_lb(key, weight_lb, unit);
