@@ -279,7 +279,9 @@ class _DayCell extends StatelessWidget {
 }
 
 /// A half that opens a page: tappable, a small arrow in its top right
-/// corner.
+/// corner. The half is the height its row gives it (the taller half's),
+/// passed through the arrow's stack: a stack's own would let the calendar
+/// sit at the top of a half the body makes taller, not in its middle.
 class _Opens extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget child;
@@ -292,6 +294,7 @@ class _Opens extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Stack(
+        fit: StackFit.passthrough,
         children: [
           child,
           Positioned(
