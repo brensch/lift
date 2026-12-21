@@ -290,7 +290,7 @@ impl Stream {
                 } => Woke::Partner(partner, change),
                 up = inbound.message() => Woke::Up(up),
             };
-            if Box::pin(self.woke(woke)).await?.is_err() {
+            if Box::pin(self.answer(woke)).await?.is_err() {
                 return Ok(());
             }
         }
@@ -387,7 +387,7 @@ impl Stream {
     }
 
     /// What a wake calls for: sent down, or the phone gone.
-    async fn woke(&mut self, woke: Woke) -> ServerResult<Result<(), Closed>> {
+    async fn answer(&mut self, woke: Woke) -> ServerResult<Result<(), Closed>> {
         // A login that expired since it was last checked sends nothing
         // more: not the account's other devices' events, nor a
         // partner's. (Signing out is heard at once, as a change, unless

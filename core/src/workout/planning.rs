@@ -7,7 +7,7 @@
 //! reducer drives. Grouping lifts is in `groups`.
 
 use super::*;
-use crate::collections::FastSet;
+use crate::collections::{FastMap, FastSet};
 use crate::history::done_set_ids;
 use crate::ids::Ids;
 use crate::pb::{ExerciseDecision, ExerciseLog, WeightChange, WeightChangeCause};
@@ -307,7 +307,7 @@ pub fn apply_reorder_exercises(
     req: &ExercisesReordered,
 ) -> Result<(), WorkoutError> {
     require_open_workout(workout_ref)?;
-    let rank: crate::collections::FastMap<&str, usize> = req
+    let rank: FastMap<&str, usize> = req
         .exercises
         .iter()
         .enumerate()

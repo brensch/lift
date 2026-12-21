@@ -106,9 +106,10 @@ fuzz-api:
 BENCH_ACCOUNTS ?= .tmp/bench-accounts
 bench-core:
 	@if [ ! -d "$(BENCH_ACCOUNTS)" ]; then \
-		mkdir -p "$(BENCH_ACCOUNTS)"; \
+		rm -rf "$(BENCH_ACCOUNTS).part" && mkdir -p "$(BENCH_ACCOUNTS).part" && \
 		cargo run --release -p schlift-core --example fuzz -- \
-			--users 8 --sessions 60 --seed 12648430 --dump-dir "$(BENCH_ACCOUNTS)"; \
+			--users 8 --sessions 60 --seed 12648430 --dump-dir "$(BENCH_ACCOUNTS).part" && \
+		mv "$(BENCH_ACCOUNTS).part" "$(BENCH_ACCOUNTS)"; \
 	fi
 	cargo run --release -p schlift-bench -- --accounts "$(BENCH_ACCOUNTS)"
 

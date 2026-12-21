@@ -5,20 +5,32 @@
 //! methods here, so the index can't fall out of step with the list. Reading
 //! is the list's own (`Deref` to a slice): `iter`, `len`, `[n]`.
 
+use std::hash::BuildHasher;
 use std::ops::Deref;
 
+use hashbrown::HashTable;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::ExerciseDef;
-use crate::collections::FastMap;
+use crate::collections::Hasher;
 
 /// The lifts, in order, with each key's place in the list. A key named
 /// twice (which [`super::validate`] refuses) finds the first, as a walk
 /// would.
-#[derive(Clone, Debug, Default)]
+///
+/// The index holds places only, found by hashing the list's own keys: a
+/// key is kept once, and copying the lifts copies numbers, not names.
+#[derive(Clone, Default)]
 pub struct Exercises {
     list: Vec<ExerciseDef>,
-    places: FastMap<String, usize>,
+    places: HashTable<usize>,
+    hasher: Hasher,
+}
+
+impl std::fmt::Debug for Exercises {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.list.fmt(f)
+    }
 }
 
 impl Exercises {
@@ -29,14 +41,15 @@ impl Exercises {
 
     /// Where the lift named `key` is in the list.
     pub fn position(&self, key: &str) -> Option<usize> {
-        self.places.get(key).copied()
+        let list = &self.list;
+        self.places
+            .find(self.hasher.hash_one(key), |&n| list[n].key == key)
+            .copied()
     }
 
     /// Adds `lift` at the end.
     pub fn push(&mut self, lift: ExerciseDef) {
-        self.places
-            .entry(lift.key.clone())
-            .or_insert(self.list.len());
+        self.place(self.list.len(), &lift.key);
         self.list.push(lift);
     }
 
@@ -53,14 +66,19 @@ impl Exercises {
         change: impl FnOnce(&mut ExerciseDef) -> R,
     ) -> Option<R> {
         let n = self.position(key)?;
-        Some(self.edit(|list| change(&mut list[n])))
+        let out = change(&mut self.list[n]);
+        // Only a new name moves anything in the index.
+        if self.list[n].key != key {
+            self.reindex();
+        }
+        Some(out)
     }
 
     /// Changes the list as a whole (every lift, their order, which there
     /// are); the index is made again after.
     pub fn edit<R>(&mut self, change: impl FnOnce(&mut Vec<ExerciseDef>) -> R) -> R {
         let out = change(&mut self.list);
-        self.places = index(&self.list);
+        self.reindex();
         out
     }
 
@@ -68,14 +86,28 @@ impl Exercises {
     pub fn into_vec(self) -> Vec<ExerciseDef> {
         self.list
     }
-}
 
-fn index(list: &[ExerciseDef]) -> FastMap<String, usize> {
-    let mut places = FastMap::with_capacity_and_hasher(list.len(), Default::default());
-    for (n, lift) in list.iter().enumerate() {
-        places.entry(lift.key.clone()).or_insert(n);
+    /// The index made again from the list.
+    fn reindex(&mut self) {
+        self.places = HashTable::with_capacity(self.list.len());
+        for n in 0..self.list.len() {
+            let key = &self.list[n].key;
+            // A key named twice keeps its first place.
+            if self.position(key).is_none() {
+                self.place(n, &self.list[n].key.clone());
+            }
+        }
     }
-    places
+
+    /// Puts `key` at place `n`, unless it has one already.
+    fn place(&mut self, n: usize, key: &str) {
+        let (list, hasher) = (&self.list, &self.hasher);
+        let hash = hasher.hash_one(key);
+        if self.places.find(hash, |&at| list[at].key == key).is_none() {
+            self.places
+                .insert_unique(hash, n, |&at| hasher.hash_one(&list[at].key));
+        }
+    }
 }
 
 impl Deref for Exercises {
@@ -97,8 +129,12 @@ impl<'a> IntoIterator for &'a Exercises {
 
 impl From<Vec<ExerciseDef>> for Exercises {
     fn from(list: Vec<ExerciseDef>) -> Self {
-        let places = index(&list);
-        Exercises { list, places }
+        let mut lifts = Exercises {
+            list,
+            ..Exercises::default()
+        };
+        lifts.reindex();
+        lifts
     }
 }
 
@@ -147,26 +183,43 @@ mod tests {
         }
     }
 
+    /// Every key, and one not there, found where a walk finds it.
+    fn finds_as_a_walk(lifts: &Exercises, step: &str) {
+        for key in lifts.iter().map(|e| e.key.as_str()).chain(["absent"]) {
+            let walked = lifts.iter().position(|e| e.key == key);
+            assert_eq!(lifts.position(key), walked, "{key} after {step}");
+            assert_eq!(
+                lifts.get(key).map(|e| &e.key),
+                walked.map(|n| &lifts[n].key)
+            );
+        }
+    }
+
     #[test]
     fn finds_what_a_walk_would_after_every_change() {
         let mut lifts: Exercises = vec![lift("squat"), lift("bench"), lift("squat")].into();
-        assert_eq!(lifts.position("squat"), Some(0));
+        finds_as_a_walk(&lifts, "from");
         lifts.push(lift("row"));
-        assert_eq!(lifts.position("row"), Some(3));
+        finds_as_a_walk(&lifts, "push");
+        lifts.push(lift("bench"));
+        finds_as_a_walk(&lifts, "push of a key it has");
+        // The first squat out: the second is found now.
         lifts.remove(0);
+        finds_as_a_walk(&lifts, "remove");
         assert_eq!(lifts.position("squat"), Some(1));
-        assert_eq!(lifts.position("bench"), Some(0));
+        lifts.update("row", |e| e.description = "slow".into());
+        finds_as_a_walk(&lifts, "update");
         lifts.update("bench", |e| e.key = "press".into());
-        assert_eq!(lifts.get("bench"), None);
-        assert_eq!(lifts.position("press"), Some(0));
+        finds_as_a_walk(&lifts, "update that renames");
+        assert_eq!(
+            lifts.position("bench"),
+            Some(3),
+            "the other bench, now first"
+        );
+        lifts.extend([lift("curl"), lift("press")]);
+        finds_as_a_walk(&lifts, "extend");
         lifts.edit(|list| list.reverse());
-        for (n, e) in lifts.iter().enumerate() {
-            assert_eq!(
-                lifts.iter().position(|x| x.key == e.key),
-                lifts.position(&e.key),
-                "{n}"
-            );
-        }
+        finds_as_a_walk(&lifts, "edit");
     }
 
     #[test]

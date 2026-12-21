@@ -58,11 +58,10 @@ impl<'a> Call<'a> {
                 )));
             }
         }
-        let chosen: FastMap<String, String> = req.exercises.into_iter().collect();
         let (workouts, already_here) = import::workouts(
             &export,
             &self.account.program,
-            &chosen,
+            &req.exercises,
             &self.account.workouts,
         );
         let sets = workouts.iter().map(|w| w.completed_sets.len() as i32).sum();

@@ -4,7 +4,7 @@ use super::formats::strong::zone_offset;
 use super::*;
 use crate::account::Account;
 use crate::api::Call;
-use crate::collections::{FastMap, FastSet};
+use crate::collections::FastSet;
 use crate::events::Event;
 use crate::pb::{
     ImportFileRequest, MuscleWeight, PreviewImportRequest, SortExerciseRequest, WeightUnit,
@@ -741,7 +741,7 @@ fn stronglifts_through_the_api() {
 fn imported_sets_rest_between_them() {
     let export = read(HEVY, Weights::AsStated(lb()), 0).unwrap();
     let p = Program::builtin();
-    let chosen: FastMap<String, String> = [
+    let chosen: HashMap<String, String> = [
         ("Bench Press (Barbell)", "bench_press"),
         ("Pull Up", "pull_up"),
     ]

@@ -1,7 +1,9 @@
 //! How long each call the app makes into the core takes, on accounts of
 //! realistic size: the event logs `fuzz` writes (`--dump-dir`), each a
-//! person's months of workouts. Every call goes through `api::call` with
-//! proto bytes, as the phone makes it.
+//! person's months of workouts. Every screen's call goes through
+//! `api::call` with proto bytes, as the phone makes it; replaying, opening
+//! and saving the account call the core's own functions the same way the
+//! phone's store does.
 //!
 //! ```text
 //! make bench-core

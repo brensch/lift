@@ -484,7 +484,8 @@ pub fn renamed(record: &WorkoutRecord, from: &str, into: &str) -> ImportedWorkou
 pub fn workouts(
     export: &Export,
     program: &Program,
-    chosen: &FastMap<String, String>,
+    // The request's map, as prost makes it.
+    chosen: &std::collections::HashMap<String, String>,
     history: &[impl AsRef<WorkoutRecord>],
 ) -> (Vec<ImportedWorkout>, i32) {
     let held: Vec<i64> = history

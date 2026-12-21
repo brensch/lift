@@ -17,64 +17,42 @@ import json
 import os
 import re
 import shutil
-import socket
 import subprocess
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+import loadserver
+from loadserver import RELEASE, ROOT
+
 OUT = ROOT / ".tmp" / "population"
 TICK = os.sysconf("SC_CLK_TCK")
 
 
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 def start_server(binary: Path, data: Path, log: Path) -> tuple[subprocess.Popen, int]:
-    port = free_port()
-    env = {
-        **os.environ,
-        "DATA_DIR": str(data),
-        "PORT": str(port),
-        "RUST_LOG": "warn",
-        "WEBAUTHN_RP_ID": "localhost",
-        "WEBAUTHN_RP_ORIGIN": "http://localhost:5173",
-    }
-    env.pop("MIN_APP_VERSION", None)
+    port = loadserver.free_port()
     server = subprocess.Popen(
-        [str(binary)], env=env, stdout=log.open("w"), stderr=subprocess.STDOUT
+        [str(binary)],
+        env=loadserver.env(data, port),
+        stdout=log.open("w"),
+        stderr=subprocess.STDOUT,
     )
-    for _ in range(300):
-        try:
-            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=1)
-            return server, port
-        except (urllib.error.URLError, ConnectionError):
-            if server.poll() is not None:
-                sys.exit(f"server stopped; see {log}")
-            time.sleep(0.1)
-    server.kill()
-    sys.exit(f"server not healthy; see {log}")
-
-
-def stop(server: subprocess.Popen) -> None:
-    server.terminate()
-    try:
-        server.wait(timeout=30)
-    except subprocess.TimeoutExpired:
-        server.kill()
-        server.wait()
+    loadserver.wait_ready(server, port, log)
+    return server, port
 
 
 def seed(binary: Path, users: int) -> tuple[Path, list[str]]:
     """The seeded data directory, and the population's flags for it."""
-    data = OUT / f"seed-{users}"
+    # Kept per rules too: snapshots folded by other rules are no longer
+    # the server's, and opens would no longer be the cheap ones measured.
+    fold = subprocess.run(
+        [str(RELEASE / "seed-population"), "--print-fold"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    data = OUT / f"seed-{users}-{fold}"
     flags = data / "flags.json"
     if flags.exists():
         return data, json.loads(flags.read_text())
@@ -82,10 +60,10 @@ def seed(binary: Path, users: int) -> tuple[Path, list[str]]:
     data.mkdir(parents=True)
     # The server makes the schema; seed-population fills it.
     server, _ = start_server(binary, data, data / "migrate.log")
-    stop(server)
+    loadserver.stop(server)
     printed = subprocess.run(
         [
-            str(ROOT / "target/release/seed-population"),
+            str(RELEASE / "seed-population"),
             "--data",
             str(data),
             "--users",
@@ -134,10 +112,10 @@ def main() -> None:
     parser.add_argument("--connections", type=int, default=500)
     parser.add_argument("--ramp", type=float, default=100)
     parser.add_argument("--hold", type=float, default=120)
-    parser.add_argument("--server-bin", type=Path, default=ROOT / "target/release/schlift")
+    parser.add_argument("--server-bin", type=Path, default=RELEASE / "schlift")
     args, extra = parser.parse_known_args()
 
-    if args.server_bin == ROOT / "target/release/schlift":
+    if args.server_bin == RELEASE / "schlift":
         subprocess.run(
             ["cargo", "build", "--release", "-p", "schlift", "--bin", "schlift"],
             cwd=ROOT,
@@ -169,7 +147,7 @@ def main() -> None:
     try:
         subprocess.run(
             [
-                str(ROOT / "target/release/schlift-population"),
+                str(RELEASE / "schlift-population"),
                 *("--server", f"http://127.0.0.1:{port}"),
                 *("--count", str(args.users), "--connections", str(args.connections)),
                 *("--ramp", str(args.ramp), "--hold", str(args.hold)),
@@ -184,7 +162,7 @@ def main() -> None:
     finally:
         done.set()
         sampler.join()
-        stop(server)
+        loadserver.stop(server)
 
     if len(samples) < 3:
         sys.exit("too few samples of the server")
@@ -195,6 +173,9 @@ def main() -> None:
     held_kb = sum(s[1] for s in held) / len(held)
     cpu_s = (samples[-1][2] - samples[0][2]) / TICK
     opens = ops.get("open", {}).get("count", 0)
+    failed = sum(ops.get("open", {}).get("errors", {}).values())
+    if failed:
+        sys.exit(f"{failed} of {args.users} opens failed, so the memory per stream would be wrong")
     print(f"{args.users} streams over {args.connections} connections,", end="")
     print(f" {args.ramp:.0f}s ramp, {args.hold:.0f}s held")
     print(f"server memory: {idle_kb / 1024:.0f} MB idle, {held_kb / 1024:.0f} MB held", end="")

@@ -4,14 +4,10 @@
 # build on every deploy for a server that isn't short of CPU.
 cargo:
   release:
-    extra_flags:
+    extra_flags: &shipped
       - --config
       - profile.release.lto="fat"
       - --config
       - profile.release.codegen-units=1
   profile:
-    extra_flags:
-      - --config
-      - profile.release.lto="fat"
-      - --config
-      - profile.release.codegen-units=1
+    extra_flags: *shipped
