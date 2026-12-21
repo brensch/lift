@@ -30,12 +30,14 @@ use crate::weight_units::AppWeightUnit;
 
 mod adopt;
 pub mod edit;
+mod exercises;
 pub mod formula;
 mod loading;
 mod settings;
 mod validate;
 
 pub use adopt::{adopt, keep_lifts};
+pub use exercises::Exercises;
 pub use settings::{Context, Defaults, Deload, Phase, Reps, Resolved, Settings};
 
 pub use validate::{
@@ -76,7 +78,7 @@ pub struct Program {
     /// The muscles the account counts, in the order Home shows them.
     pub muscles: Vec<MuscleDef>,
     /// In the order the picker shows them.
-    pub exercises: Vec<ExerciseDef>,
+    pub exercises: Exercises,
     /// The templates, in the user's order.
     pub workouts: Vec<WorkoutDef>,
     /// How Home picks the next workout from the rotation. Volume in a
@@ -840,7 +842,7 @@ impl Rules {
             calibration: self.calibration.clone(),
             end_of_exercise_rest_seconds: self.end_of_exercise_rest_seconds,
             equipment: self.equipment.clone(),
-            exercises: self.exercises.clone(),
+            exercises: self.exercises.clone().into(),
             workouts: Vec::new(),
             ..(*Program::builtin()).clone()
         }
@@ -914,7 +916,7 @@ impl Program {
 
     /// The exercise named `key`.
     pub fn exercise(&self, key: &str) -> Option<&ExerciseDef> {
-        self.exercises.iter().find(|e| e.key == key)
+        self.exercises.get(key)
     }
 
     /// The exercise named `key`, or what an unknown one reads as.
@@ -931,7 +933,7 @@ impl Program {
         // lift names plans nothing.
         let rules = |p: &Program| Program {
             workouts: Vec::new(),
-            exercises: Vec::new(),
+            exercises: Exercises::default(),
             schemes: BTreeMap::new(),
             ..p.clone()
         };

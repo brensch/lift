@@ -1,0 +1,1 @@
+- Home and the list of lifts open a little faster.

@@ -33,6 +33,7 @@ pub fn with_defaults<R>(write: impl FnOnce() -> R) -> R {
     written
 }
 
+pub mod collections;
 pub mod pb {
     include!(concat!(env!("OUT_DIR"), "/workout.v1.rs"));
 }

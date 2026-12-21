@@ -116,9 +116,9 @@ fn rename_lift(program: &mut Program, from: &str, to: &str) {
             *key = to.to_string();
         }
     };
-    for e in &mut program.exercises {
-        swap(&mut e.key);
-    }
+    program
+        .exercises
+        .edit(|list| list.iter_mut().for_each(|e| swap(&mut e.key)));
     for w in &mut program.workouts {
         w.exercises.iter_mut().for_each(swap);
         for g in &mut w.groups {

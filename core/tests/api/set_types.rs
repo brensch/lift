@@ -36,9 +36,9 @@ fn trained(lifts: &[(&str, f32)]) -> App {
 
 fn scheme_on(app: &mut App, lift: &str, scheme: &str) {
     let mut p = current(app);
-    for e in p.exercises.iter_mut().filter(|e| e.key == lift) {
+    p.exercises.update(lift, |e| {
         e.settings.scheme = Some(scheme.into());
-    }
+    });
     set_program(app, &p);
 }
 
@@ -391,9 +391,9 @@ fn an_effort_target_still_takes_an_older_apps_answer() {
     let mut app = trained(&[("squat", 200.0)]);
     let mut p = current(&app);
     p.schemes.get_mut("top_backoff").unwrap().steps[1].rir = Some(2);
-    for e in p.exercises.iter_mut().filter(|e| e.key == "squat") {
+    p.exercises.update("squat", |e| {
         e.settings.scheme = Some("top_backoff".into());
-    }
+    });
     set_program(&mut app, &p);
     let started = start(&mut app, &["squat"]);
     let sets = working(&started.proposed_sets, "squat");
@@ -461,11 +461,11 @@ fn a_new_weight_keeps_each_share() {
 fn a_timed_lift_says_what_it_counts() {
     let mut app = trained(&[]);
     let mut p = current(&app);
-    for e in p.exercises.iter_mut().filter(|e| e.key == "plank") {
+    p.exercises.update("plank", |e| {
         e.measure = Measure::Seconds;
         e.per_side = true;
         e.tempo = "hold".into();
-    }
+    });
     set_program(&mut app, &p);
     let started = start(&mut app, &["plank"]);
     let d = decision(&started, "plank");

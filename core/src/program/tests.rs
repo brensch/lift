@@ -168,11 +168,14 @@ fn a_program_keeps_what_the_account_used() {
 #[test]
 fn a_program_gains_the_lifts_added_since() {
     let mut old = (*Program::builtin()).clone();
-    old.exercises.truncate(2);
+    old.exercises.edit(|list| {
+        list.truncate(2);
+        for lift in list.iter_mut() {
+            lift.weights.remove("adductors");
+        }
+    });
     old.muscles
         .retain(|m| m.key != "calves" && m.key != "adductors");
-    old.exercises[1].weights.remove("adductors");
-    old.exercises[0].weights.remove("adductors");
     let mut mine = old.exercises[1].clone();
     mine.key = "my_deads".into();
     mine.name = "deadlift".into();
@@ -802,14 +805,12 @@ mod muscles {
     #[test]
     fn weights_and_muscles_are_checked() {
         let mut p = Program::clone(&Program::builtin());
-        let squat = p.exercises.iter_mut().find(|e| e.key == "squat").unwrap();
-        squat.weights = BTreeMap::from([("quads".into(), 1.5), ("lats".into(), 0.5)]);
-        let bench = p
-            .exercises
-            .iter_mut()
-            .find(|e| e.key == "bench_press")
-            .unwrap();
-        bench.weights = BTreeMap::from([("chest".into(), 0.0)]);
+        p.exercises.update("squat", |squat| {
+            squat.weights = BTreeMap::from([("quads".into(), 1.5), ("lats".into(), 0.5)]);
+        });
+        p.exercises.update("bench_press", |bench| {
+            bench.weights = BTreeMap::from([("chest".into(), 0.0)]);
+        });
         p.muscles[1].key = "chest".into();
         p.muscles[2].target = Some(Band { low: 9, high: 3 });
         let errs = errors(&check(&p));

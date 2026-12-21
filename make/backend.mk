@@ -2,7 +2,7 @@
 # Split from the top-level Makefile; variables live there.
 
 .PHONY: run-backend run-backend-release run-backend-scratch seed-workouts ask partner agent-backend-start agent-backend-stop \
-	fuzz-api fuzz-api-ci progression-explorer check
+	fuzz-api fuzz-api-ci bench-core progression-explorer check
 
 STOP_LOCAL_BACKENDS = pkill -f "[t]arget/(debug|release)/schlift" || true
 
@@ -99,6 +99,18 @@ fuzz-api:
 		--users $(or $(FUZZ_USERS),10) \
 		--sessions $(or $(FUZZ_SESSIONS),14) \
 		--seed $(or $(FUZZ_SEED),$(shell date +%s))
+
+# How long each call the app makes into the core takes (bench/src/main.rs),
+# on accounts fuzz writes once: 8 people of 60 workouts each. Run it on two
+# builds to compare them.
+BENCH_ACCOUNTS ?= .tmp/bench-accounts
+bench-core:
+	@if [ ! -d "$(BENCH_ACCOUNTS)" ]; then \
+		mkdir -p "$(BENCH_ACCOUNTS)"; \
+		cargo run --release -p schlift-core --example fuzz -- \
+			--users 8 --sessions 60 --seed 12648430 --dump-dir "$(BENCH_ACCOUNTS)"; \
+	fi
+	cargo run --release -p schlift-bench -- --accounts "$(BENCH_ACCOUNTS)"
 
 # A fixed-seed run small enough for CI.
 fuzz-api-ci:

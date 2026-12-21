@@ -3197,11 +3197,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "schlift-bench"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "prost",
+ "schlift-core",
+ "serde_json",
+]
+
+[[package]]
 name = "schlift-core"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "clap",
+ "foldhash 0.2.0",
  "prost",
  "prost-build",
  "rand 0.8.8",

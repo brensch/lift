@@ -67,9 +67,9 @@ fn linear() -> Settings {
 
 /// `p` with `lift` on [linear].
 fn with_linear(mut p: Program, lift: &str) -> Program {
-    for e in p.exercises.iter_mut().filter(|e| e.key == lift) {
+    p.exercises.update(lift, |e| {
         e.settings = linear();
-    }
+    });
     p
 }
 
@@ -170,7 +170,7 @@ fn a_program_keeps_the_lifts_the_account_has_done() {
     onboard(&mut app, WeightUnit::Lb);
     import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - DAY);
     let mut p = current(&app);
-    p.exercises.retain(|e| e.key != "squat");
+    p.exercises.edit(|list| list.retain(|e| e.key != "squat"));
     for w in &mut p.workouts {
         w.exercises.retain(|e| e != "squat");
     }
@@ -410,10 +410,10 @@ fn going_back_to_an_earlier_program_keeps_todays_workouts() {
     set(&mut app, &earlier_program, "mcp:test");
     let earlier = app.view().program_summary().id;
     let mut later = current(&app);
-    later
-        .exercises
-        .iter_mut()
-        .for_each(|e| e.settings = Default::default());
+    later.exercises.edit(|list| {
+        list.iter_mut()
+            .for_each(|e| e.settings = Default::default())
+    });
     later.warmups.rest_seconds = 45;
     set(&mut app, &later, "mcp:test");
     let workouts = app.account.program.workouts.clone();

@@ -32,9 +32,9 @@ impl<'a> Call<'a> {
         if !req.new_exercises.is_empty() || !learned.is_empty() {
             let mut program = (*self.account.program).clone();
             for (key, name) in &learned {
-                if let Some(lift) = program.exercises.iter_mut().find(|e| &e.key == key) {
+                program.exercises.update(key, |lift| {
                     import::remember(lift, std::slice::from_ref(name));
-                }
+                });
             }
             for draft in &req.new_exercises {
                 if program.knows(&draft.key) {
@@ -153,8 +153,7 @@ impl<'a> Call<'a> {
         let program = self.account.program.clone();
         let index = program
             .exercises
-            .iter()
-            .position(|e| e.key == req.exercise)
+            .position(&req.exercise)
             .ok_or_else(|| CoreError::NotFound(format!("no lift {:?}", req.exercise)))?;
         let lift = &program.exercises[index];
         let into = req.into.trim();
@@ -163,15 +162,15 @@ impl<'a> Call<'a> {
             if !lift.unsorted {
                 return Ok(SortExerciseResponse { workouts: 0 });
             }
-            next.exercises[index].unsorted = false;
+            next.exercises.update(&lift.key, |e| e.unsorted = false);
             let note = format!("{} is a lift of its own", lift.name);
             self.program_or_refused(next, author, &note)?;
             return Ok(SortExerciseResponse { workouts: 0 });
         }
         let target = program
             .exercises
-            .iter()
-            .find(|e| e.key == into && e.key != lift.key)
+            .get(into)
+            .filter(|e| e.key != lift.key)
             .ok_or_else(|| CoreError::InvalidArgument(format!("no other lift {into:?}")))?;
         if target.measure != lift.measure {
             return Err(CoreError::InvalidArgument(format!(
@@ -206,9 +205,8 @@ impl<'a> Call<'a> {
         let names: Vec<String> = std::iter::once(lift.name.clone())
             .chain(lift.also_called.iter().cloned())
             .collect();
-        if let Some(into) = next.exercises.iter_mut().find(|e| e.key == target.key) {
-            import::remember(into, &names);
-        }
+        next.exercises
+            .update(&target.key, |into| import::remember(into, &names));
         // The program without it, checked against the workouts as they will
         // be, before anything is recorded.
         let mut used = self.account.exercises_used();

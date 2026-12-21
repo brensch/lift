@@ -113,6 +113,7 @@ The dev app only shows new backend behaviour if the dev backend has it:
 | `make check` | `cargo check` + web build. |
 | `make progression-explorer` | Rewrites `testdata/progression_scenarios.json` from the core (`UPDATE_SCENARIOS=1`) and builds `.tmp/progression-explorer.html` (`PROGRESSION_EXPLORER_OUT`). Review the snapshot diff before committing. |
 | `make fuzz-api` | The core's invariant fuzzer, in-process (`cargo run -p schlift-core --example fuzz`; `FUZZ_USERS`, `FUZZ_SESSIONS`, `FUZZ_SEED`). No backend needed. `make fuzz-api-ci` is the fixed-seed run CI does. |
+| `make bench-core` | How long each call the app makes into the core takes (`bench/`), on 8 fuzz accounts of 60 workouts written once to `.tmp/bench-accounts`. Run it on two builds to compare. |
 
 For a throwaway instance that collides with nothing, skip make:
 `DATA_DIR=<scratch dir> PORT=50077 ./target/debug/schlift` (build with

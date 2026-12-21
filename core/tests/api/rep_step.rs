@@ -8,7 +8,7 @@ fn a_double_climbs_by_its_step() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
     let mut p: Program = (*app.account.program).clone();
-    for e in p.exercises.iter_mut().filter(|e| e.key == "plank") {
+    p.exercises.update("plank", |e| {
         e.measure = Measure::Seconds;
         e.settings = Settings {
             sets: Some(3),
@@ -19,7 +19,7 @@ fn a_double_climbs_by_its_step() {
             }),
             ..Default::default()
         };
-    }
+    });
     app.call()
         .set_program(SetProgramRequest {
             program_json: p.to_json(),
