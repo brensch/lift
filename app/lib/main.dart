@@ -208,8 +208,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     ]);
     await _workoutProvider.loadActiveWorkout(userId);
     await OnboardingDraft.settle(userId, _workoutProvider.home);
-    // Health's weight reads on the phone, signed in to the server or not.
-    unawaited(_syncBodyWeightFromHealth());
+    // Health's weight reads on the phone, signed in to the server or not,
+    // once Home has opened: Health's plugin answers on the thread that
+    // draws.
+    unawaited(LaunchPage.left.then((_) => _syncBodyWeightFromHealth()));
   }
 
   @override

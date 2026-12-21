@@ -68,8 +68,9 @@ class MainActivity : FlutterFragmentActivity() {
         EarlyOpen.begin(applicationContext)
         super.onCreate(savedInstanceState)
         // Android 12+ fades its launch screen out over the app's first
-        // frame, which draws the same picture (LaunchCurtain): gone at
-        // once, the change can't be seen, where a fade dims it.
+        // frame, which draws the same word on the same spot (the launch
+        // page): gone at once, the change can't be seen, where a fade dims
+        // it.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { it.remove() }
         }
