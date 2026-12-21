@@ -254,41 +254,29 @@ class _MenuLifetimeState extends State<MenuLifetime> {
         final label = DefaultTextStyle.of(context).style.merge(t.label());
         double room(List<(String, String, VoidCallback?)> cells) =>
             constraints.maxWidth - pad * cells.length - (cells.length - 1);
-        // A figure's width grows in step with its size (its letters do; the
-        // spacing between them doesn't): measured at two sizes, it is known
-        // at every size, so finding the size lays out no more text.
-        final half = base / 2;
-        double Function(double size) widthOf(String text) {
-          final full = measure(text, figure(base));
-          final small = measure(text, figure(half));
-          return (size) =>
-              small + (full - small) * (size - half) / (base - half);
-        }
-
-        // Each cell's figure's width at a size, and its label's width.
-        final widths = [
-          for (final cells in rows)
-            [for (final c in cells) (widthOf(c.$2), measure(c.$1, label))],
-        ];
         // A cell is as wide as its figure or its label, whichever is
         // wider, and labels don't shrink: the figures' size is the largest
         // at which every row's cells fit, labels and all, so no figure is
         // squeezed smaller than the rest by its cell.
-        List<double> needs(int row, double size) => [
-          for (final (figure, label) in widths[row])
-            math.max(figure(size), label),
-        ];
-        bool fits(double size) =>
-            rows.indexed.every((r) => sum(needs(r.$1, size)) <= room(r.$2));
+        bool fits(double size) => rows.every(
+          (cells) =>
+              sum([
+                for (final c in cells)
+                  math.max(measure(c.$2, figure(size)), measure(c.$1, label)),
+              ]) <=
+              room(cells),
+        );
         var size = base;
         while (size > 1 && !fits(size)) {
           size -= 0.5;
         }
 
-        Widget line(int row) {
-          final cells = rows[row];
-          final needed = needs(row, size);
-          final need = sum(needed);
+        Widget line(List<(String, String, VoidCallback?)> cells) {
+          final needs = [
+            for (final c in cells)
+              math.max(measure(c.$2, figure(size)), measure(c.$1, label)),
+          ];
+          final need = sum(needs);
           final spare = math.max(0.0, room(cells) - need);
           return DecoratedBox(
             decoration: BoxDecoration(
@@ -303,7 +291,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
                     size: size,
                     width: i == cells.length - 1
                         ? null
-                        : needed[i] + pad + 1 + spare * needed[i] / need,
+                        : needs[i] + pad + 1 + spare * needs[i] / need,
                     last: i == cells.length - 1,
                     onTap: cells[i].$3,
                   ),
@@ -314,7 +302,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [for (var row = 0; row < rows.length; row++) line(row)],
+          children: [for (final cells in rows) line(cells)],
         );
       },
     );

@@ -83,7 +83,7 @@ void main() async {
 }
 
 /// Notifications set up; then, before anything shows one, each kind as the
-/// phone's settings list it, and what's allowed (which asks them).
+/// phone's settings list it, and what's allowed (read, never asked).
 Future<void> _notifications() async {
   await NotificationService.init();
   unawaited(NotificationService.cancelStaleTimers());

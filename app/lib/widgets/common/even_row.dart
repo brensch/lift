@@ -5,28 +5,62 @@
 /// before laying it out (each a layout of its own), every time the row is
 /// laid out. Here each child is laid out at its own height, then again at
 /// the tallest's, which for text is the same layout and costs nothing.
+///
+/// One difference: a child is as tall as it lays out, where
+/// `IntrinsicHeight` goes by what it says it would be. A
+/// `FittedBox(fit: BoxFit.scaleDown)` that shrinks its child says the
+/// child's own height but lays out at the shrunk one, so the row is as
+/// tall as the shrunk figure, with no empty band under it.
 library;
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Left to right, as wide as it's let be: a child in [Expanded] or
+/// In reading order, as wide as it's let be: a child in [Expanded] or
 /// [Flexible] shares what the others leave, as in a [Row]. A child must
 /// have a height of its own when nothing limits it (no [Expanded] in a
 /// [Column] in it): its height before it's stretched is that.
 class EvenRow extends MultiChildRenderObjectWidget {
-  const EvenRow({super.key, super.children});
+  const EvenRow({super.key, this.textDirection, super.children});
+
+  /// Which way the children run; the ambient [Directionality] if null.
+  final TextDirection? textDirection;
+
+  TextDirection _direction(BuildContext context) =>
+      textDirection ?? Directionality.of(context);
 
   @override
-  RenderEvenRow createRenderObject(BuildContext context) => RenderEvenRow();
+  RenderEvenRow createRenderObject(BuildContext context) =>
+      RenderEvenRow(textDirection: _direction(context));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderEvenRow renderObject) =>
+      renderObject.textDirection = _direction(context);
 }
 
 class RenderEvenRow extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, FlexParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, FlexParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, FlexParentData>,
+        DebugOverflowIndicatorMixin {
+  RenderEvenRow({required TextDirection textDirection})
+    : _textDirection = textDirection;
+
+  TextDirection get textDirection => _textDirection;
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  /// How far the children, side by side, run past the row: only ever more
+  /// than 0 when the ones that don't flex are wider than the row.
+  double _overflow = 0;
+
   @override
   void setupParentData(RenderBox child) {
     if (child.parentData is! FlexParentData) {
@@ -40,11 +74,16 @@ class RenderEvenRow extends RenderBox
     }
   }
 
-  static int _flexOf(RenderBox child) =>
-      (child.parentData! as FlexParentData).flex ?? 0;
+  static FlexParentData _data(RenderBox child) =>
+      child.parentData! as FlexParentData;
 
-  /// Each child's width, and its height before stretching, for [size]
-  /// (what [constraints] allow), each child measured by [measure].
+  static int _flexOf(RenderBox child) => _data(child).flex ?? 0;
+
+  /// Each child's width, and the row's height (the tallest child's, before
+  /// stretching), each child measured by [measure] as a [Row] would lay it
+  /// out in [constraints]: one that doesn't flex at the width it wants,
+  /// then those that flex sharing what's left by their flex. With no width
+  /// to share, those get an unbounded one, which only intrinsics ask for.
   (List<double>, double) _measure(
     BoxConstraints constraints,
     Size Function(RenderBox child, BoxConstraints constraints) measure,
@@ -60,24 +99,30 @@ class RenderEvenRow extends RenderBox
         flexTotal += flex;
         continue;
       }
-      final s = measure(child, const BoxConstraints());
+      final s = measure(
+        child,
+        BoxConstraints(maxHeight: constraints.maxHeight),
+      );
       widths[i] = s.width;
       fixed += s.width;
       height = math.max(height, s.height);
     }
     if (flexTotal > 0) {
-      // Expanded children share a width: there must be one to share.
-      assert(constraints.hasBoundedWidth);
-      final share = math.max(0.0, constraints.maxWidth - fixed) / flexTotal;
+      final share = constraints.hasBoundedWidth
+          ? math.max(0.0, constraints.maxWidth - fixed) / flexTotal
+          : double.infinity;
       for (final (i, child) in kids.indexed) {
         final flex = _flexOf(child);
         if (flex == 0) continue;
         final room = share * flex;
-        final tight =
-            (child.parentData! as FlexParentData).fit != FlexFit.loose;
+        final tight = _data(child).fit != FlexFit.loose && room.isFinite;
         final s = measure(
           child,
-          BoxConstraints(minWidth: tight ? room : 0, maxWidth: room),
+          BoxConstraints(
+            minWidth: tight ? room : 0,
+            maxWidth: room,
+            maxHeight: constraints.maxHeight,
+          ),
         );
         widths[i] = s.width;
         height = math.max(height, s.height);
@@ -86,33 +131,72 @@ class RenderEvenRow extends RenderBox
     return (widths, constraints.constrainHeight(height));
   }
 
+  bool _debugCheckWidth(BoxConstraints constraints) {
+    if (constraints.hasBoundedWidth || !_children.any((c) => _flexOf(c) > 0)) {
+      return true;
+    }
+    throw FlutterError.fromParts([
+      ErrorSummary(
+        'An EvenRow with an Expanded or Flexible child was given '
+        'an unbounded width.',
+      ),
+      ErrorDescription(
+        'Its flexible children share the width the others leave, so there '
+        'must be a width to share. This happens when an EvenRow is put in '
+        'something that lets it be as wide as it likes, such as a '
+        'horizontal scroll view or a Row without Expanded around it.',
+      ),
+      ErrorHint(
+        'Give the EvenRow a width (wrap it in Expanded or a SizedBox), or '
+        'take the Expanded and Flexible off its children.',
+      ),
+      describeForError('The offending EvenRow was'),
+    ]);
+  }
+
   Size _sizeFor(BoxConstraints constraints, List<double> widths, double h) =>
       constraints.constrain(
         Size(
-          constraints.hasBoundedWidth
-              ? constraints.maxWidth
-              : widths.fold(0.0, (a, b) => a + b),
+          constraints.hasBoundedWidth ? constraints.maxWidth : _sum(widths),
           h,
         ),
       );
 
+  static double _sum(Iterable<double> xs) => xs.fold(0.0, (a, b) => a + b);
+
+  /// Where each child starts, left to right or right to left.
+  Iterable<double> _starts(List<double> widths, double rowWidth) sync* {
+    final rtl = textDirection == TextDirection.rtl;
+    var x = rtl ? rowWidth : 0.0;
+    for (final w in widths) {
+      yield rtl ? x - w : x;
+      x += rtl ? -w : w;
+    }
+  }
+
+  BoxConstraints _stretched(List<double> widths, int i, double height) =>
+      BoxConstraints.tightFor(width: widths[i], height: height);
+
   @override
   void performLayout() {
+    assert(_debugCheckWidth(constraints));
     final (widths, height) = _measure(
       constraints,
       (child, c) => (child..layout(c, parentUsesSize: true)).size,
     );
-    var x = 0.0;
-    for (final (i, child) in _children.indexed) {
-      child.layout(BoxConstraints.tightFor(width: widths[i], height: height));
-      (child.parentData! as FlexParentData).offset = Offset(x, 0);
-      x += widths[i];
-    }
     size = _sizeFor(constraints, widths, height);
+    _overflow = _sum(widths) - size.width;
+    final starts = _starts(widths, size.width).iterator;
+    for (final (i, child) in _children.indexed) {
+      child.layout(_stretched(widths, i, height));
+      starts.moveNext();
+      _data(child).offset = Offset(starts.current, 0);
+    }
   }
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
+    assert(_debugCheckWidth(constraints));
     final (widths, height) = _measure(
       constraints,
       (child, c) => child.getDryLayout(c),
@@ -120,32 +204,100 @@ class RenderEvenRow extends RenderBox
     return _sizeFor(constraints, widths, height);
   }
 
-  // As tall as its tallest child; as wide as its children side by side.
   @override
-  double computeMinIntrinsicHeight(double width) => _children.fold(
-    0.0,
-    (a, c) => math.max(a, c.getMinIntrinsicHeight(width)),
-  );
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToHighestActualBaseline(baseline);
 
   @override
-  double computeMaxIntrinsicHeight(double width) => _children.fold(
-    0.0,
-    (a, c) => math.max(a, c.getMaxIntrinsicHeight(width)),
-  );
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    assert(_debugCheckWidth(constraints));
+    final (widths, height) = _measure(
+      constraints,
+      (child, c) => child.getDryLayout(c),
+    );
+    var highest = BaselineOffset.noBaseline;
+    for (final (i, child) in _children.indexed) {
+      highest = highest.minOf(
+        BaselineOffset(
+          child.getDryBaseline(_stretched(widths, i, height), baseline),
+        ),
+      );
+    }
+    return highest.offset;
+  }
+
+  // Heights as the row lays out, each child's intrinsic height at the
+  // width it would get; widths as a Row's, the flexible children's by the
+  // widest per flex.
+  double _height(double width, double Function(RenderBox, double) heightAt) =>
+      _measure(BoxConstraints(maxWidth: width), (child, c) {
+        final w = c.hasBoundedWidth
+            ? c.maxWidth
+            : child.getMaxIntrinsicWidth(double.infinity);
+        return Size(w, heightAt(child, w));
+      }).$2;
+
+  double _width(double height, double Function(RenderBox, double) widthAt) {
+    var fixed = 0.0;
+    var perFlex = 0.0;
+    var flexTotal = 0;
+    for (final child in _children) {
+      final flex = _flexOf(child);
+      final w = widthAt(child, height);
+      if (flex > 0) {
+        flexTotal += flex;
+        perFlex = math.max(perFlex, w / flex);
+      } else {
+        fixed += w;
+      }
+    }
+    return perFlex * flexTotal + fixed;
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(width, (c, w) => c.getMinIntrinsicHeight(w));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(width, (c, w) => c.getMaxIntrinsicHeight(w));
 
   @override
   double computeMinIntrinsicWidth(double height) =>
-      _children.fold(0.0, (a, c) => a + c.getMinIntrinsicWidth(height));
+      _width(height, (c, h) => c.getMinIntrinsicWidth(h));
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
-      _children.fold(0.0, (a, c) => a + c.getMaxIntrinsicWidth(height));
+      _width(height, (c, h) => c.getMaxIntrinsicWidth(h));
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       defaultHitTestChildren(result, position: position);
 
   @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
+    assert(() {
+      if (_overflow > precisionErrorTolerance) {
+        final rtl = textDirection == TextDirection.rtl;
+        final full = size.width + _overflow;
+        paintOverflowIndicator(
+          context,
+          offset,
+          Offset.zero & size,
+          Rect.fromLTWH(rtl ? size.width - full : 0, 0, full, size.height),
+        );
+      }
+      return true;
+    }());
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(EnumProperty<TextDirection>('textDirection', textDirection));
+  }
 }
