@@ -1,0 +1,1 @@
+- The server keeps each open app in less memory, so it stays quick with more people connected at once.

@@ -10,8 +10,10 @@
 #
 #   make loadtest-profile              the server under samply, then where
 #                                      its CPU went (LOAD_PROFILE as above)
+#   make loadtest-population           50,000 idle apps held open: memory a
+#                                      stream, CPU an open (POP_ARGS: --users)
 
-.PHONY: loadtest loadtest-profile
+.PHONY: loadtest loadtest-profile loadtest-population
 
 LOAD_PROFILE ?= smoke
 LOAD_BASELINE = loadtest/baseline-$(LOAD_PROFILE).json
@@ -24,3 +26,6 @@ loadtest:
 
 loadtest-profile:
 	python3 scripts/profile_load.py --profile $(LOAD_PROFILE) $(LOAD_ARGS)
+
+loadtest-population:
+	python3 scripts/population_load.py $(POP_ARGS)
