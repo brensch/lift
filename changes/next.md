@@ -1,0 +1,1 @@
+- The app works out your workouts about twice as fast on Android phones.
