@@ -31,7 +31,9 @@ void main() {
 
   Future<Map<Key, Rect>> rects(WidgetTester tester, Widget widget) async {
     await tester.pumpWidget(widget);
-    return {for (final k in [a, b, c]) k: tester.getRect(find.byKey(k))};
+    return {
+      for (final k in [a, b, c]) k: tester.getRect(find.byKey(k)),
+    };
   }
 
   testWidgets('places and sizes children as IntrinsicHeight and Row do', (

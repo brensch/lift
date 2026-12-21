@@ -1,0 +1,1 @@
+- Home, the menu and the app's start are quicker to draw.
