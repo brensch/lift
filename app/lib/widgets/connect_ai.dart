@@ -64,12 +64,6 @@ class ConnectAiSteps extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const _CopyAddress(),
-          const SizedBox(height: 4),
-          Text(
-            t.otherAiNote,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: tk.size.caption, color: tk.muted),
-          ),
         ],
       ),
     );
@@ -77,7 +71,8 @@ class ConnectAiSteps extends StatelessWidget {
 }
 
 /// For an AI other than Claude: a button that copies the connector's
-/// address.
+/// address, and under it who it's for, then, once copied, what to do with
+/// it.
 class _CopyAddress extends StatefulWidget {
   const _CopyAddress();
 
@@ -95,11 +90,25 @@ class _CopyAddressState extends State<_CopyAddress> {
 
   @override
   Widget build(BuildContext context) {
+    final tk = context.tokens;
     final t = copy.onboarding.bot;
-    return OutlinedButton.icon(
-      onPressed: _copy,
-      icon: Icon(_copied ? AppIcons.check : AppIcons.copy),
-      label: Text(t.otherAi),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _copy,
+          icon: Icon(_copied ? AppIcons.check : AppIcons.copy),
+          label: Text(t.otherAi),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _copied ? t.otherAiCopied : t.otherAiNote,
+          textAlign: TextAlign.center,
+          style: _copied
+              ? TextStyle(fontSize: tk.size.body, height: 1.4)
+              : TextStyle(fontSize: tk.size.caption, color: tk.muted),
+        ),
+      ],
     );
   }
 }
