@@ -1,1 +1,2 @@
 - Home, workouts, history, lift progress and the list of lifts open faster.
+- The app works out your workouts about twice as fast on Android phones.
