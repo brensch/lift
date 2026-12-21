@@ -104,10 +104,10 @@ android {
                 if (isDevChannel) "Schlift Dev Debug" else "Schlift Debug"
         }
         release {
-            // Keep release interop stable for Wear protobuf transport messages.
-            // R8 shrinking/obfuscation can break GeneratedMessageLite field lookups.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 shrinks and obfuscates. The phone-watch messages keep their
+            // fields by the rules in shared-proto's jar (META-INF/proguard).
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfig = signingConfigs.getByName("release")
             ndk {
                 debugSymbolLevel = "FULL"
