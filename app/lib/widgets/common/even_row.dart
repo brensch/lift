@@ -20,9 +20,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// In reading order, as wide as it's let be: a child in [Expanded] or
-/// [Flexible] shares what the others leave, as in a [Row]. A child must
-/// have a height of its own when nothing limits it (no [Expanded] in a
-/// [Column] in it): its height before it's stretched is that.
+/// [Flexible] shares what the others leave, as in a [Row]. Each child is
+/// first measured with no height limit, as [IntrinsicHeight] asks, so it
+/// must have a height of its own (no [Expanded] in a [Column] in it).
 class EvenRow extends MultiChildRenderObjectWidget {
   const EvenRow({super.key, this.textDirection, super.children});
 
@@ -99,10 +99,7 @@ class RenderEvenRow extends RenderBox
         flexTotal += flex;
         continue;
       }
-      final s = measure(
-        child,
-        BoxConstraints(maxHeight: constraints.maxHeight),
-      );
+      final s = measure(child, const BoxConstraints());
       widths[i] = s.width;
       fixed += s.width;
       height = math.max(height, s.height);
@@ -118,11 +115,7 @@ class RenderEvenRow extends RenderBox
         final tight = _data(child).fit != FlexFit.loose && room.isFinite;
         final s = measure(
           child,
-          BoxConstraints(
-            minWidth: tight ? room : 0,
-            maxWidth: room,
-            maxHeight: constraints.maxHeight,
-          ),
+          BoxConstraints(minWidth: tight ? room : 0, maxWidth: room),
         );
         widths[i] = s.width;
         height = math.max(height, s.height);
@@ -174,8 +167,16 @@ class RenderEvenRow extends RenderBox
     }
   }
 
+  // At least the tallest's height, not exactly it: constraints that fix a
+  // child's size make it a relayout boundary, and a child that then grew
+  // would never tell the row. The tallest is at that height already, so
+  // every child comes out at it.
   BoxConstraints _stretched(List<double> widths, int i, double height) =>
-      BoxConstraints.tightFor(width: widths[i], height: height);
+      BoxConstraints(
+        minWidth: widths[i],
+        maxWidth: widths[i],
+        minHeight: height,
+      );
 
   @override
   void performLayout() {
@@ -188,7 +189,7 @@ class RenderEvenRow extends RenderBox
     _overflow = _sum(widths) - size.width;
     final starts = _starts(widths, size.width).iterator;
     for (final (i, child) in _children.indexed) {
-      child.layout(_stretched(widths, i, height));
+      child.layout(_stretched(widths, i, height), parentUsesSize: true);
       starts.moveNext();
       _data(child).offset = Offset(starts.current, 0);
     }

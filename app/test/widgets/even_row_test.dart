@@ -104,6 +104,56 @@ void main() {
     expect(r[b]!.height, r[a]!.height);
   });
 
+  testWidgets('a child that fills its height is as tall as its content', (
+    tester,
+  ) async {
+    // frame() lets the row be as tall as the screen: a Column that fills
+    // its height still counts at its content's, as IntrinsicHeight has it.
+    final r = await same(tester, [
+      const Expanded(
+        child: Column(key: a, children: [SizedBox(height: 20)]),
+      ),
+      const Expanded(
+        child: Center(key: b, child: SizedBox(height: 10)),
+      ),
+    ]);
+    expect(r[a]!.height, 20);
+    expect(r[b]!.height, 20);
+  });
+
+  testWidgets('grows when a child grows, as IntrinsicHeight does', (
+    tester,
+  ) async {
+    for (final row in [even, intrinsic]) {
+      final rows = ValueNotifier(1);
+      await tester.pumpWidget(
+        frame(
+          row([
+            Expanded(
+              child: ValueListenableBuilder<int>(
+                valueListenable: rows,
+                builder: (_, n, _) => Column(
+                  key: a,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < n; i++) const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+            const Expanded(child: SizedBox(key: b)),
+          ]),
+        ),
+      );
+      expect(tester.getSize(find.byKey(b)).height, 20);
+      rows.value = 3;
+      await tester.pump();
+      expect(tester.getSize(find.byKey(a)).height, 60);
+      expect(tester.getSize(find.byKey(b)).height, 60, reason: '$row');
+      rows.dispose();
+    }
+  });
+
   testWidgets('a loose Flexible takes only what it needs', (tester) async {
     final r = await same(tester, [
       const Flexible(child: SizedBox(key: a, width: 50, height: 20)),
