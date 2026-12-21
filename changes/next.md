@@ -1,0 +1,1 @@
+- An app too old for the server, opened before your account is on the phone, says to update instead of spinning.

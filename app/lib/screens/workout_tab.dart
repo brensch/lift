@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/account_sync.dart';
+import '../widgets/update_required_banner.dart';
 import 'home/home_screen.dart';
 import 'workout/workout_screen.dart';
 import '../theme/theme_spec.dart';
@@ -39,6 +40,19 @@ class _WorkoutTabState extends State<WorkoutTab> {
     final outOfReach = context.select<AccountSync?, bool>(
       (sync) => sync?.outOfReach ?? false,
     );
+    // Turned away for being too old before the account was on this phone:
+    // nothing will load until the app is updated, so it says so.
+    final updateRequired = context.select<AccountSync?, bool>(
+      (sync) => sync?.updateRequired ?? false,
+    );
+    if (wp.home == null && !wp.hasActiveWorkout && updateRequired) {
+      return _Stopped(
+        title: copy.updateRequired.title,
+        body: copy.updateRequired.body,
+        button: copy.updateRequired.button,
+        onPressed: UpdateRequiredBanner.openStore,
+      );
+    }
     final startupError = wp.home == null
         ? wp.lastLoadError ?? (outOfReach ? copy.errors.offline : null)
         : null;
@@ -47,35 +61,11 @@ class _WorkoutTabState extends State<WorkoutTab> {
     }
 
     if (startupError != null && !wp.hasActiveWorkout) {
-      return Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    copy.startup.failed,
-                    style: TextStyle(
-                      fontSize: context.tokens.size.title,
-                      fontWeight: context.tokens.weight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(startupError, textAlign: TextAlign.center),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _retry,
-                    child: Text(copy.startup.retry),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      return _Stopped(
+        title: copy.startup.failed,
+        body: startupError,
+        button: copy.startup.retry,
+        onPressed: _retry,
       );
     }
 
@@ -91,6 +81,54 @@ class _WorkoutTabState extends State<WorkoutTab> {
                 Expanded(child: HomeScreen()),
               ],
             ),
+    );
+  }
+}
+
+/// In place of Home when there's none to show: what stopped it, and the one
+/// thing to do about it.
+class _Stopped extends StatelessWidget {
+  final String title;
+  final String body;
+  final String button;
+  final VoidCallback onPressed;
+
+  const _Stopped({
+    required this.title,
+    required this.body,
+    required this.button,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: t.size.title,
+                    fontWeight: t.weight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                Text(body, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton(onPressed: onPressed, child: Text(button)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
