@@ -924,19 +924,27 @@ impl Program {
         self.exercise(key).unwrap_or_else(|| unknown_exercise())
     }
 
+    /// This program without its workouts, lifts or schemes: what's left are
+    /// its rules.
+    fn rules(&self) -> Program {
+        Program {
+            workouts: Vec::new(),
+            exercises: Exercises::default(),
+            schemes: BTreeMap::new(),
+            ..self.clone()
+        }
+    }
+
     /// Whether this plans by the built-in rules: everything but the
     /// workouts as the built-in program has it, its exercises included,
     /// and any it adds with no settings of their own (what reset leaves).
     pub fn uses_builtin_rules(&self) -> bool {
         let builtin = Program::builtin();
         // Schemes count by what's used, not what's written: a scheme no
-        // lift names plans nothing.
-        let rules = |p: &Program| Program {
-            workouts: Vec::new(),
-            exercises: Exercises::default(),
-            schemes: BTreeMap::new(),
-            ..p.clone()
-        };
+        // lift names plans nothing. The built-in program's rules are made
+        // once, as the built-in program is.
+        static BUILTIN_RULES: OnceLock<Program> = OnceLock::new();
+        let builtin_rules = BUILTIN_RULES.get_or_init(|| Program::builtin().rules());
         let named = |p: &Program| -> BTreeMap<String, Scheme> {
             let mut names: Vec<&str> = vec![&p.defaults.scheme];
             names.extend(
@@ -949,7 +957,7 @@ impl Program {
                 .filter_map(|n| p.scheme(n).map(|s| (n.to_string(), s.clone())))
                 .collect()
         };
-        rules(self) == rules(&builtin)
+        self.rules() == *builtin_rules
             && named(self) == named(&builtin)
             && builtin
                 .exercises
