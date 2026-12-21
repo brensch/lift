@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:grpc/grpc.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../gen/workout/v1/account.pbgrpc.dart';
 import '../gen/workout/v1/workout.pbgrpc.dart'
     show UserServiceClient, WorkoutServiceClient;
@@ -17,8 +18,34 @@ class AuthInterceptor extends ClientInterceptor {
 
   /// The running app's version, sent on every call as `x-app-version`. The
   /// server's MIN_APP_VERSION gate reads it and rejects apps that predate a
-  /// breaking change with FAILED_PRECONDITION "app_update_required".
-  static String appVersion = '';
+  /// breaking change with FAILED_PRECONDITION "app_update_required". Read
+  /// from the phone once; each call waits for it (only the first few of a
+  /// cold start ever do), so the app's start doesn't.
+  static final Future<String> appVersion = _readVersion();
+
+  static Future<String> _readVersion() async {
+    try {
+      return (await PackageInfo.fromPlatform()).version;
+    } catch (_) {
+      // Best-effort: a missing header just skips the gate.
+      return '';
+    }
+  }
+
+  static Future<void> _stampVersion(
+    Map<String, String> metadata,
+    String _,
+  ) async {
+    final version = await appVersion;
+    if (version.isNotEmpty) metadata['x-app-version'] = version;
+  }
+
+  CallOptions _options(CallOptions options) => options.mergedWith(
+    CallOptions(
+      metadata: _decorated(options.metadata),
+      providers: [_stampVersion],
+    ),
+  );
 
   void setToken(String? token) => _token = token;
 
@@ -26,9 +53,6 @@ class AuthInterceptor extends ClientInterceptor {
     final metadata = Map<String, String>.from(base);
     if (_token != null) {
       metadata['x-session-token'] = _token!;
-    }
-    if (appVersion.isNotEmpty) {
-      metadata['x-app-version'] = appVersion;
     }
     // An analytics label only (page views, sign-in attempts by platform).
     metadata['x-platform'] = kIsWeb
@@ -44,11 +68,7 @@ class AuthInterceptor extends ClientInterceptor {
     CallOptions options,
     ClientUnaryInvoker<Q, R> invoker,
   ) {
-    return invoker(
-      method,
-      request,
-      options.mergedWith(CallOptions(metadata: _decorated(options.metadata))),
-    );
+    return invoker(method, request, _options(options));
   }
 
   @override
@@ -58,11 +78,7 @@ class AuthInterceptor extends ClientInterceptor {
     CallOptions options,
     ClientStreamingInvoker<Q, R> invoker,
   ) {
-    return invoker(
-      method,
-      requests,
-      options.mergedWith(CallOptions(metadata: _decorated(options.metadata))),
-    );
+    return invoker(method, requests, _options(options));
   }
 }
 

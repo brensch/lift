@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:app_links/app_links.dart' as app_links;
 
 import 'app_router.dart';
@@ -13,7 +13,6 @@ import 'gen/copy.dart';
 import 'gen/workout/v1/workout.pb.dart' show Change, ChangeState;
 import 'services/server_fill.dart';
 import 'services/app_logger.dart';
-import 'services/notification_kinds.dart';
 import 'services/notification_service.dart';
 import 'services/onboarding_draft.dart';
 import 'services/permissions_service.dart';
@@ -30,6 +29,7 @@ import 'services/platform_wearable_bridge_service.dart';
 import 'services/push_service.dart';
 import 'services/quote_book.dart';
 import 'services/user_service.dart';
+import 'screens/launch_page.dart';
 import 'widgets/push_prompt.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
@@ -66,31 +66,51 @@ final int serverPort = int.parse(_serverPortValue);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The saved session is the first thing the app reads: asked for now, it
+  // is in hand by the time the app looks.
+  unawaited(SharedPreferences.getInstance());
   // The log file: what's logged meanwhile waits for it.
   unawaited(AppLogger.instance.attach());
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  await NotificationService.init();
-  // Before anything shows one: each kind, as the phone's settings list it.
-  await NotificationKinds.sync();
-  unawaited(NotificationService.cancelStaleTimers());
-  await PermissionsService.instance.load();
-  // The pages that edit the programme open knowing whether the AI line
-  // was put away.
-  await AiHint.load();
-  // The faces, so the first frame is laid out in them.
+  // Started, not waited for: each asks the phone, which is busy starting
+  // the app, and the first frame needs none of them. Whatever needs one
+  // waits for it there: the router for what's allowed (read, never
+  // asked), each notification for the plugin and its kinds (the timers an
+  // earlier run left are cancelled once it's up), each call to the server
+  // for the app's version, and the AI line shows once it's known.
+  unawaited(PermissionsService.instance.load(quiet: LaunchPage.left));
+  // Sets the notifications up, which on Android runs on the thread that
+  // draws: after the first page has opened, not in its way.
+  unawaited(
+    LaunchPage.left.then((_) => NotificationService.cancelStaleTimers()),
+  );
+  unawaited(AiHint.load());
+  unawaited(AuthInterceptor.appVersion);
+  // Android's manifest holds it upright already; iOS's this.
+  unawaited(
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+  );
+  // The wordmark's face is all the first frame (the launch curtain)
+  // needs. The rest, read from the app itself, load once that frame is
+  // up, not competing with it; Home waits for them (see _openAccount).
+  await _load(loadWordmarkFont());
+  _fonts = Future(() async {
+    await WidgetsBinding.instance.endOfFrame;
+    await _load(loadFonts());
+  });
+  runApp(const SchliftApp());
+}
+
+/// Every face, loaded: a page laid out before its face loads keeps the
+/// fallback's widths. Already done for an app started without main (the
+/// tests load their faces themselves).
+Future<void> _fonts = Future.value();
+
+Future<void> _load(Future<void> fonts) async {
   try {
-    await loadFonts();
+    await fonts;
   } catch (e) {
     AppLogger.instance.warn('fonts', 'not preloaded: $e');
   }
-  // Stamp every RPC with the app version for the server's update gate.
-  try {
-    final info = await PackageInfo.fromPlatform();
-    AuthInterceptor.appVersion = info.version;
-  } catch (_) {
-    // Best-effort: a missing header just skips the gate.
-  }
-  runApp(const SchliftApp());
 }
 
 class SchliftApp extends StatefulWidget {
@@ -176,14 +196,22 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       _workoutProvider.reportLoadError(e);
       return;
     }
-    // Setup left part way, before Home says where to go.
-    await OnboardingDraft.load(userId);
-    await _settingsProvider.load();
-    await _bodyProvider.load();
+    // Each read from the account on this phone, side by side: setup left
+    // part way (before Home says where to go), the settings, the body and
+    // its weight (which a workout under way counts), and the faces Home is
+    // laid out in.
+    await Future.wait([
+      OnboardingDraft.load(userId),
+      _settingsProvider.load(),
+      _bodyProvider.load(),
+      _fonts,
+    ]);
     await _workoutProvider.loadActiveWorkout(userId);
     await OnboardingDraft.settle(userId, _workoutProvider.home);
-    // Health's weight reads on the phone, signed in to the server or not.
-    unawaited(_syncBodyWeightFromHealth());
+    // Health's weight reads on the phone, signed in to the server or not,
+    // once Home has opened: Health's plugin answers on the thread that
+    // draws.
+    unawaited(LaunchPage.left.then((_) => _syncBodyWeightFromHealth()));
   }
 
   @override
@@ -263,7 +291,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       myUserId: () => _authProvider.userId ?? '',
       myEmoji: () => _authProvider.profileEmoji,
     );
-    unawaited(_wearableSyncCoordinator.init());
+    unawaited(LaunchPage.left.then((_) => _wearableSyncCoordinator.init()));
     _workoutProvider.onWorkoutEnded = (workoutId) async {
       // Its summary loaded first, so the page slides in whole: no spinner
       // swapped for it mid-way.
@@ -340,17 +368,9 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       _openShared();
       if (userId != null && hasServerSession && !_hadServerSession) {
         PageTracker.instance.onLogin();
-        _accountSync.redial();
-        unawaited(_syncBodyWeightFromHealth());
-        _multiplayerProvider.startSync();
-        _refreshQuotes();
-        unawaited(PushService.register(_grpcClient));
-        // Complete a join from a link tapped before this login/signup.
-        if (_pendingJoinToken != null) {
-          final token = _pendingJoinToken!;
-          _pendingJoinToken = null;
-          _multiplayerProvider.joinViaInvite(token);
-        }
+        // Each reaches a plugin or the network, which on Android answer on
+        // the thread that draws: after the first page has opened.
+        unawaited(LaunchPage.left.then((_) => _signedIn()));
       }
       // The session lapsed: multiplayer stops asking until signed in again.
       if (userId != null && !hasServerSession && _hadServerSession) {
@@ -369,7 +389,11 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     );
 
     // A notification tapped, the one that opened the app included.
-    PushService.listen(_openedNotification);
+    // Its first ask is a plugin's, which on Android answers on the thread
+    // that draws: after the first page has opened.
+    unawaited(
+      LaunchPage.left.then((_) => PushService.listen(_openedNotification)),
+    );
 
     // A Hevy, Strong or StrongLifts export shared to Schlift: into the import.
     unawaited(
@@ -453,6 +477,22 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     await ErrorModalService.rootNavigatorKey.currentState?.push(
       MaterialPageRoute<void>(builder: (_) => ChangesScreen(from: change.from)),
     );
+  }
+
+  /// Signed in to the server: sync and multiplayer run, the phone can be
+  /// sent notifications, and a join tapped before signing in completes.
+  void _signedIn() {
+    _accountSync.redial();
+    unawaited(_syncBodyWeightFromHealth());
+    _multiplayerProvider.startSync();
+    _refreshQuotes();
+    unawaited(PushService.register(_grpcClient));
+    // Complete a join from a link tapped before this login/signup.
+    if (_pendingJoinToken != null) {
+      final token = _pendingJoinToken!;
+      _pendingJoinToken = null;
+      _multiplayerProvider.joinViaInvite(token);
+    }
   }
 
   void _openShared() {

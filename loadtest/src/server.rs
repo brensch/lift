@@ -39,11 +39,13 @@ impl Server {
             .env("RUST_LOG", "warn")
             .env("WEBAUTHN_RP_ID", "localhost")
             .env("WEBAUTHN_RP_ORIGIN", ORIGIN)
-            // Acks come with each flush: every second here, so a short run
-            // drains quickly (FLUSH_MS overrides it).
+            // A write outside a workout is placed once it is quiet: 90 s in
+            // production, which every client's restore would sit out (a
+            // batch of 64 clients set up every minute and a half); a second
+            // here, as CI runs it (LEDGER_QUIET_MS overrides it).
             .env(
-                "FLUSH_MS",
-                std::env::var("FLUSH_MS").unwrap_or_else(|_| "1000".to_string()),
+                "LEDGER_QUIET_MS",
+                std::env::var("LEDGER_QUIET_MS").unwrap_or_else(|_| "1000".to_string()),
             )
             .env_remove("MIN_APP_VERSION")
             .stdout(log.try_clone().map_err(|e| e.to_string())?)

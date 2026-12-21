@@ -43,7 +43,8 @@
 //! Everything here is pure. A workout's start records what it decides;
 //! folding the event lays the sets out from that record and never runs it.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use crate::collections::{FastMap, FastSet};
+use std::collections::BTreeMap;
 
 use crate::account::Account;
 use crate::exercise_progress::{session_outcomes, SessionOutcome, SetDone, Track};
@@ -106,7 +107,7 @@ impl Shape {
 pub struct Planner<'a> {
     account: &'a Account,
     program: &'a Program,
-    sessions: HashMap<String, Vec<SessionOutcome>>,
+    sessions: FastMap<String, Vec<SessionOutcome>>,
     costs: Costs,
     /// The phase running at `now_ms`, if the programme has phases.
     phase: Option<Phase>,
@@ -154,7 +155,7 @@ impl<'a> Planner<'a> {
             .chain(ended)
             .collect();
         finished.sort_by_key(|r| (workout_time(r), r.workout.started_at_ms));
-        let mut sessions: HashMap<String, Vec<SessionOutcome>> = HashMap::new();
+        let mut sessions: FastMap<String, Vec<SessionOutcome>> = FastMap::default();
         for record in finished {
             let mut outcomes: Vec<_> = session_outcomes(record).into_iter().collect();
             outcomes.sort_by(|(a, _), (b, _)| a.cmp(b));

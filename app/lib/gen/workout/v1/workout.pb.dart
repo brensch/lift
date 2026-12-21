@@ -6580,7 +6580,6 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     RotationCheck? rotationCheck,
     $core.Iterable<$core.String>? addableLibraryIds,
     $core.String? currentPlanId,
-    ProgramSummary? program,
     $core.Iterable<$fixnum.Int64>? recentStartedAtMs,
     $core.Iterable<UpcomingWorkout>? upcoming,
     PhaseStatus? phase,
@@ -6601,7 +6600,6 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     if (addableLibraryIds != null)
       result.addableLibraryIds.addAll(addableLibraryIds);
     if (currentPlanId != null) result.currentPlanId = currentPlanId;
-    if (program != null) result.program = program;
     if (recentStartedAtMs != null)
       result.recentStartedAtMs.addAll(recentStartedAtMs);
     if (upcoming != null) result.upcoming.addAll(upcoming);
@@ -6642,8 +6640,6 @@ class GetHomeResponse extends $pb.GeneratedMessage {
         subBuilder: RotationCheck.create)
     ..pPS(16, _omitFieldNames ? '' : 'addableLibraryIds')
     ..aOS(17, _omitFieldNames ? '' : 'currentPlanId')
-    ..aOM<ProgramSummary>(18, _omitFieldNames ? '' : 'program',
-        subBuilder: ProgramSummary.create)
     ..p<$fixnum.Int64>(
         19, _omitFieldNames ? '' : 'recentStartedAtMs', $pb.PbFieldType.K6)
     ..pPM<UpcomingWorkout>(20, _omitFieldNames ? '' : 'upcoming',
@@ -6763,50 +6759,38 @@ class GetHomeResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(17)
   void clearCurrentPlanId() => $_clearField(17);
 
-  /// The program everything here was planned by.
-  @$pb.TagNumber(18)
-  ProgramSummary get program => $_getN(12);
-  @$pb.TagNumber(18)
-  set program(ProgramSummary value) => $_setField(18, value);
-  @$pb.TagNumber(18)
-  $core.bool hasProgram() => $_has(12);
-  @$pb.TagNumber(18)
-  void clearProgram() => $_clearField(18);
-  @$pb.TagNumber(18)
-  ProgramSummary ensureProgram() => $_ensure(12);
-
   /// When each workout of the last two weeks started (unix ms), oldest
   /// first: Home's week marks the days.
   @$pb.TagNumber(19)
-  $pb.PbList<$fixnum.Int64> get recentStartedAtMs => $_getList(13);
+  $pb.PbList<$fixnum.Int64> get recentStartedAtMs => $_getList(12);
 
   /// The suggestion and those after it, each as if the one before were
   /// done when it was due: Home's week marks the days they fall on.
   @$pb.TagNumber(20)
-  $pb.PbList<UpcomingWorkout> get upcoming => $_getList(14);
+  $pb.PbList<UpcomingWorkout> get upcoming => $_getList(13);
 
   /// Where the programme's phases are; unset without phases (or before
   /// they're started).
   @$pb.TagNumber(21)
-  PhaseStatus get phase => $_getN(15);
+  PhaseStatus get phase => $_getN(14);
   @$pb.TagNumber(21)
   set phase(PhaseStatus value) => $_setField(21, value);
   @$pb.TagNumber(21)
-  $core.bool hasPhase() => $_has(15);
+  $core.bool hasPhase() => $_has(14);
   @$pb.TagNumber(21)
   void clearPhase() => $_clearField(21);
   @$pb.TagNumber(21)
-  PhaseStatus ensurePhase() => $_ensure(15);
+  PhaseStatus ensurePhase() => $_ensure(14);
 
   /// Setup was finished, on any phone, or something was trained (or
   /// imported): never send them through setup again. `onboarded` alone can
   /// mean an assistant saved workouts while they were still in it.
   @$pb.TagNumber(22)
-  $core.bool get setupDone => $_getBF(16);
+  $core.bool get setupDone => $_getBF(15);
   @$pb.TagNumber(22)
-  set setupDone($core.bool value) => $_setBool(16, value);
+  set setupDone($core.bool value) => $_setBool(15, value);
   @$pb.TagNumber(22)
-  $core.bool hasSetupDone() => $_has(16);
+  $core.bool hasSetupDone() => $_has(15);
   @$pb.TagNumber(22)
   void clearSetupDone() => $_clearField(22);
 }

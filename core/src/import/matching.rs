@@ -3,7 +3,8 @@
 //! for one that is none of them, a lift of its own to make, its muscles
 //! guessed from its name. Nothing here knows any one app.
 
-use std::collections::{BTreeSet, HashSet};
+use crate::collections::FastSet;
+use std::collections::BTreeSet;
 
 use super::Row;
 use crate::pb::{ExerciseDraft, MuscleWeight};
@@ -831,7 +832,7 @@ pub(super) fn draft_for(
     program: &Program,
     name: &str,
     rows: &[&Row],
-    taken: &HashSet<String>,
+    taken: &FastSet<String>,
 ) -> ExerciseDraft {
     let (base, _) = split_name(name);
     let equip = said(name).equip;

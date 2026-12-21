@@ -25,7 +25,8 @@ mod formats;
 mod matching;
 mod text;
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use crate::collections::{FastMap, FastSet};
+use std::collections::BTreeMap;
 
 use crate::history::WorkoutRecord;
 use crate::ids::derived_id;
@@ -292,8 +293,8 @@ pub fn preview(
         .map(|r| r.as_ref().workout.started_at_ms)
         .collect();
     let mut order: Vec<String> = Vec::new();
-    let mut rows: HashMap<&str, Vec<&Row>> = HashMap::new();
-    let mut sessions: HashMap<&str, i32> = HashMap::new();
+    let mut rows: FastMap<&str, Vec<&Row>> = FastMap::default();
+    let mut sessions: FastMap<&str, i32> = FastMap::default();
     let mut new = 0;
     let mut sets = 0;
     let mut already = 0;
@@ -303,7 +304,7 @@ pub fn preview(
             continue;
         }
         new += 1;
-        let mut seen: HashSet<&str> = HashSet::new();
+        let mut seen: FastSet<&str> = FastSet::default();
         for r in &s.rows {
             sets += 1;
             if !rows.contains_key(r.exercise.as_str()) {
@@ -315,7 +316,7 @@ pub fn preview(
             }
         }
     }
-    let mut taken = HashSet::new();
+    let mut taken = FastSet::default();
     let matcher = Matcher::new(program);
     let exercises = order
         .iter()
@@ -392,7 +393,8 @@ pub fn remember(lift: &mut ExerciseDef, names: &[String]) {
 pub fn learned(
     export: &Export,
     program: &Program,
-    chosen: &HashMap<String, String>,
+    // The request's map, as prost makes it.
+    chosen: &std::collections::HashMap<String, String>,
 ) -> Vec<(String, String)> {
     let mut rows: Vec<(&str, Vec<&Row>)> = Vec::new();
     for r in export.sessions.iter().flat_map(|s| &s.rows) {
@@ -482,7 +484,8 @@ pub fn renamed(record: &WorkoutRecord, from: &str, into: &str) -> ImportedWorkou
 pub fn workouts(
     export: &Export,
     program: &Program,
-    chosen: &HashMap<String, String>,
+    // The request's map, as prost makes it.
+    chosen: &std::collections::HashMap<String, String>,
     history: &[impl AsRef<WorkoutRecord>],
 ) -> (Vec<ImportedWorkout>, i32) {
     let held: Vec<i64> = history

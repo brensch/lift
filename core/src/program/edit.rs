@@ -538,7 +538,7 @@ pub fn apply(current: &Program, edits: &[Value]) -> Result<Value, EditError> {
 }
 
 fn builtin_exercises() -> Vec<ExerciseDef> {
-    Program::builtin().exercises.clone()
+    Program::builtin().exercises.to_vec()
 }
 
 /// Every built-in exercise's key.

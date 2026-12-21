@@ -1,7 +1,7 @@
 //! One workout, hydrated: the record every derived computation reads
 //! (the plan's walk, volume, recovery, progress).
 
-use std::collections::HashSet;
+use crate::collections::FastSet;
 
 use crate::pb::{
     CompletedSet, ExerciseDecision, ExerciseLog, LiftAnswer, ProposedSet, SetRole, WeightChange,
@@ -164,7 +164,7 @@ impl ProposedSet {
 }
 
 /// The proposed sets with a finished completion, by id.
-pub fn done_set_ids(completed_sets: &[CompletedSet]) -> HashSet<String> {
+pub fn done_set_ids(completed_sets: &[CompletedSet]) -> FastSet<String> {
     completed_sets
         .iter()
         .filter(|c| c.ended_at_ms > 0)

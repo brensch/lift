@@ -2,10 +2,10 @@
 //! many ways the apps write a moment and a length of time. Nothing here
 //! knows any one app.
 
-use std::collections::HashMap;
+use crate::collections::FastMap;
 
 /// The header's columns, by name (any case).
-pub(super) struct Columns(HashMap<String, usize>);
+pub(super) struct Columns(FastMap<String, usize>);
 
 impl Columns {
     pub(super) fn new(header: &[String]) -> Self {

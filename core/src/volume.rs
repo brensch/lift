@@ -8,7 +8,8 @@
 //! lift's weights say for each muscle (`Program::weights`: 1 is a whole
 //! set); warmups and cancelled sets count 0.
 
-use std::collections::{BTreeMap, HashMap};
+use crate::collections::FastMap;
+use std::collections::BTreeMap;
 
 use crate::history::WorkoutRecord;
 use crate::pb::MuscleVolume;
@@ -46,10 +47,10 @@ pub fn dated_sets(
 ) -> Vec<(i64, String, f32)> {
     let cutoff = now_ms - program.volume.window_days * DAY_MS;
     let mut out = Vec::new();
-    let mut weights: HashMap<&str, Vec<(String, f32)>> = HashMap::new();
+    let mut weights: FastMap<&str, Vec<(String, f32)>> = FastMap::default();
 
     for record in history.iter().map(AsRef::as_ref) {
-        let proposed_by_id: HashMap<&str, _> = record
+        let proposed_by_id: FastMap<&str, _> = record
             .proposed_sets
             .iter()
             .map(|set| (set.id.as_str(), set))

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:schlift/services/notification_service.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -48,6 +49,9 @@ void main() {
           if (call.method == 'HapticFeedback.vibrate') vibrations++;
           return null;
         });
+    // Set up as the app's start sets it up: the first notification
+    // otherwise waits for it.
+    await NotificationService.init();
     scheduled.clear();
     cancels = 0;
     vibrations = 0;

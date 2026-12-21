@@ -121,14 +121,6 @@ impl Store {
                 .map_err(storage)?;
             }
         }
-        if !name.is_empty() {
-            conn.execute(
-                "INSERT INTO meta (key, value) VALUES ('name', ?)
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                [name],
-            )
-            .map_err(storage)?;
-        }
         let mut store = Self {
             conn,
             user_id: user_id.to_string(),
@@ -142,11 +134,35 @@ impl Store {
         store.load_confirmed()?;
         store.fold_placed_if_due()?;
         store.refold()?;
+        store.name(name)?;
         Ok(store)
     }
 
     /// The account as placed, from the file: the base, then the placed
     /// events folded on.
+    /// Know the account as `name` (nothing when it's empty).
+    pub fn name(&mut self, name: &str) -> StoreResult<()> {
+        // Written only when it changed: a write is a flush to the disk,
+        // and every start would pay for one.
+        let held: Option<String> = self
+            .conn
+            .query_row("SELECT value FROM meta WHERE key = 'name'", [], |r| {
+                r.get(0)
+            })
+            .optional()
+            .map_err(storage)?;
+        if !name.is_empty() && held.as_deref() != Some(name) {
+            self.conn
+                .execute(
+                    "INSERT INTO meta (key, value) VALUES ('name', ?)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    [name],
+                )
+                .map_err(storage)?;
+        }
+        Ok(())
+    }
+
     fn load_confirmed(&mut self) -> StoreResult<()> {
         let base: Option<(i64, String, Vec<u8>)> = self
             .conn

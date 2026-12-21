@@ -23,6 +23,7 @@ import 'services/error_modal_service.dart';
 import 'widgets/multiplayer_modal.dart';
 import 'providers/auth_provider.dart';
 import 'providers/workout_provider.dart';
+import 'screens/launch_page.dart';
 import 'screens/workout/note_page.dart';
 import 'screens/workout/save_workout_page.dart';
 import 'screens/food_screen.dart';
@@ -84,46 +85,12 @@ GoRouter appRouter({
   refreshListenable: Listenable.merge([
     authProvider,
     workoutProvider.onboarded,
+    workoutProvider.started,
     PermissionsService.instance,
   ]),
-  redirect: (context, state) {
-    // Hold on a blank page until the saved session has been read (a few
-    // milliseconds), rather than sending someone who is signed in to the
-    // login screen and then yanking them home.
-    final isStarting = state.matchedLocation == '/starting';
-    if (!authProvider.sessionLoaded) {
-      return isStarting ? null : '/starting';
-    }
-
-    final loggedIn = authProvider.isLoggedIn;
-    if (isStarting) return loggedIn ? '/' : '/login';
-    final isLogin = state.matchedLocation == '/login';
-    final isOnboarding = state.matchedLocation == '/onboarding';
-
-    if (!loggedIn && !isLogin) return '/login';
-    // Signed out of the server but not of the phone: /login is how you
-    // sign in again to sync.
-    if (isLogin && authProvider.hasServerSession) return '/';
-
-    // Every permission, once per install, before anything else.
-    final isPermissions = state.matchedLocation == '/permissions';
-    if (loggedIn && PermissionsService.instance.needsRequest) {
-      return isPermissions ? null : '/permissions';
-    }
-    if (isPermissions) return '/';
-
-    // Route brand-new users to setup: an account is onboarded once it
-    // has any templates or workouts, unless they left setup part way.
-    if (loggedIn &&
-        !isOnboarding &&
-        OnboardingDraft.needsSetup(authProvider.userId, workoutProvider.home)) {
-      return '/onboarding';
-    }
-
-    return null;
-  },
+  redirect: (context, state) => _redirect(state, authProvider, workoutProvider),
   routes: [
-    _route(path: '/starting', builder: (_, __) => const Scaffold()),
+    _route(path: '/starting', builder: (_, __) => const LaunchPage()),
     _route(path: '/login', builder: (_, __) => const LoginScreen()),
     _route(path: '/permissions', builder: (_, __) => const PermissionsScreen()),
     _route(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
@@ -409,3 +376,50 @@ MaterialPage<void> _page(GoRouterState state, Widget child) => MaterialPage(
   restorationId: state.pageKey.value,
   child: child,
 );
+
+String? _redirect(
+  GoRouterState state,
+  AuthProvider authProvider,
+  WorkoutProvider workoutProvider,
+) {
+  // Hold on a blank page until the saved session has been read (a few
+  // milliseconds), rather than sending someone who is signed in to the
+  // login screen and then yanking them home.
+  final isStarting = state.matchedLocation == '/starting';
+  if (!authProvider.sessionLoaded || PermissionsService.instance.reading) {
+    return isStarting ? null : '/starting';
+  }
+
+  final loggedIn = authProvider.isLoggedIn;
+  // Signed in, the app waits on its launch page until Home has what it
+  // shows, wherever it was headed: Home then opens drawn, never on a
+  // spinner.
+  if (loggedIn && !workoutProvider.started.value) {
+    return isStarting ? null : '/starting';
+  }
+  if (isStarting) return loggedIn ? '/' : '/login';
+  final isLogin = state.matchedLocation == '/login';
+  final isOnboarding = state.matchedLocation == '/onboarding';
+
+  if (!loggedIn && !isLogin) return '/login';
+  // Signed out of the server but not of the phone: /login is how you
+  // sign in again to sync.
+  if (isLogin && authProvider.hasServerSession) return '/';
+
+  // Every permission, once per install, before anything else.
+  final isPermissions = state.matchedLocation == '/permissions';
+  if (loggedIn && PermissionsService.instance.needsRequest) {
+    return isPermissions ? null : '/permissions';
+  }
+  if (isPermissions) return '/';
+
+  // Route brand-new users to setup: an account is onboarded once it
+  // has any templates or workouts, unless they left setup part way.
+  if (loggedIn &&
+      !isOnboarding &&
+      OnboardingDraft.needsSetup(authProvider.userId, workoutProvider.home)) {
+    return '/onboarding';
+  }
+
+  return null;
+}

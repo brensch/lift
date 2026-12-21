@@ -29,9 +29,11 @@ COMMENT = re.compile(r"^\s*//.*$", re.MULTILINE)
 INTERPOLATION = re.compile(r"\$\{[^}]*\}?|\$\w+")
 WORDS = re.compile(r"[A-Za-z][a-z']+[,.!?:]? [A-Za-z][a-z']+")
 # What a string is handed to when nobody using the app reads it: the log, a
-# parser's complaint about the server's JSON, a font's name.
+# parser's complaint about the server's JSON, a font's name, a FlutterError
+# (a widget used wrongly, told to the developer in a debug build).
 UNSEEN = re.compile(
-    r"(AppLogger\.instance\s*\.\w+|debugPrint|developer\.log|\b_warn|FormatException|CoreException)\s*\("
+    r"(AppLogger\.instance\s*\.\w+|debugPrint|developer\.log|\b_warn|FormatException|CoreException"
+    r"|FlutterError(\.fromParts)?)\s*\("
     r"|\w*[fF]ont:\s*$"
 )
 

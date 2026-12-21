@@ -998,8 +998,9 @@ message GetHomeResponse {
   // workouts, each following or made from one of its entries, in any
   // order. Empty when none.
   string current_plan_id = 17;
-  // The program everything here was planned by.
-  ProgramSummary program = 18;
+  // Was the program's summary, which nothing read (GetProgram has it).
+  reserved 18;
+  reserved "program";
   // When each workout of the last two weeks started (unix ms), oldest
   // first: Home's week marks the days.
   repeated int64 recent_started_at_ms = 19;

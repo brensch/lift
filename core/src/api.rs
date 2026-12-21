@@ -8,7 +8,8 @@
 //! edit it: each is one `ProgramSet`, the whole document with the change
 //! made. An assistant sets it whole (`set_program`).
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use crate::collections::{FastMap, FastSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 use prost::Message;
 

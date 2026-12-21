@@ -6288,13 +6288,6 @@
           "equipment": 5
         }
       ],
-      "program": {
-        "author": "person:Golden",
-        "id": "golden-own-change-answered.0",
-        "name": "Schlift",
-        "note": "Tempo",
-        "set_at_ms": 1788027980000
-      },
       "recent_started_at_ms": [
         1789237580000
       ],

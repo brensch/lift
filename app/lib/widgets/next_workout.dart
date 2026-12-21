@@ -17,6 +17,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import 'body/body_figure.dart';
 import 'common/flat.dart';
 import 'phase_strip.dart' show phaseLine;
+import 'common/even_row.dart';
 
 class NextWorkoutSection extends StatelessWidget {
   /// When it's due (unix ms; 0 or past: now).
@@ -106,6 +107,7 @@ class NextWorkoutSection extends StatelessWidget {
         children: [
           _Opens(
             onTap: onOpenWhy,
+            caret: true,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 FlatSection.margin,
@@ -162,70 +164,67 @@ class NextWorkoutSection extends StatelessWidget {
             decoration: BoxDecoration(
               border: RowLines(t.hairline, under: false),
             ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // The calendar the wider: the figure is narrow.
-                  Expanded(
-                    flex: 3,
-                    child: _Opens(
-                      onTap: onOpen,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Row(
-                              children: [
-                                for (final d in n.daysShort)
-                                  Expanded(
-                                    child: Text(
-                                      d.characters.first,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: t.size.caption,
-                                        fontWeight: t.weight.bold,
-                                        color: t.muted,
-                                      ),
+            child: EvenRow(
+              children: [
+                // The calendar the wider: the figure is narrow.
+                Expanded(
+                  flex: 3,
+                  child: _Opens(
+                    onTap: onOpen,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Row(
+                            children: [
+                              for (final d in n.daysShort)
+                                Expanded(
+                                  child: Text(
+                                    d.characters.first,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: t.size.caption,
+                                      fontWeight: t.weight.bold,
+                                      color: t.muted,
                                     ),
                                   ),
+                                ),
+                            ],
+                          ),
+                          // Last week, this week, next week.
+                          for (var w = -1; w < 2; w++)
+                            Row(
+                              children: [
+                                for (var i = 0; i < 7; i++)
+                                  Expanded(child: cell(w * 7 + i)),
                               ],
                             ),
-                            // Last week, this week, next week.
-                            for (var w = -1; w < 2; w++)
-                              Row(
-                                children: [
-                                  for (var i = 0; i < 7; i++)
-                                    Expanded(child: cell(w * 7 + i)),
-                                ],
-                              ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
                   ),
-                  VerticalDivider(width: 1, color: t.hairline),
-                  Expanded(
-                    flex: 2,
-                    child: _Opens(
-                      onTap: onOpenBody,
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Center(
-                          child: BodyFigure(
-                            volume: volume,
-                            recovery: recovery,
-                            figure: context.select<SettingsProvider, String>(
-                              (s) => s.bodyFigure,
-                            ),
+                ),
+                SizedBox(width: 1, child: ColoredBox(color: t.hairline)),
+                Expanded(
+                  flex: 2,
+                  child: _Opens(
+                    onTap: onOpenBody,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Center(
+                        child: BodyFigure(
+                          volume: volume,
+                          recovery: recovery,
+                          figure: context.select<SettingsProvider, String>(
+                            (s) => s.bodyFigure,
                           ),
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
@@ -280,29 +279,36 @@ class _DayCell extends StatelessWidget {
   }
 }
 
-/// A half that opens a page: tappable, a small arrow in its top right
-/// corner.
+/// A part of Home that opens a page: tappable. The heading says so with a
+/// caret on its right; the halves by their press alone, so nothing sits in
+/// their corners.
 class _Opens extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget child;
+  final bool caret;
 
-  const _Opens({required this.onTap, required this.child});
+  const _Opens({required this.onTap, required this.child, this.caret = false});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return InkWell(
       onTap: onTap,
-      child: Stack(
-        children: [
-          child,
-          Positioned(
-            top: 6,
-            right: 6,
-            child: Icon(AppIcons.opensPage, size: 16, color: t.muted),
-          ),
-        ],
-      ),
+      child: caret
+          ? Stack(
+              children: [
+                child,
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  right: 14,
+                  child: Center(
+                    child: Icon(AppIcons.forward, size: 18, color: t.muted),
+                  ),
+                ),
+              ],
+            )
+          : child,
     );
   }
 }

@@ -9,7 +9,7 @@
 //! stamped on it, so a session changed mid-way is judged by what was
 //! attempted.
 
-use std::collections::{HashMap, HashSet};
+use crate::collections::{FastMap, FastSet};
 
 use crate::history::{workout_time, WorkoutRecord};
 use crate::pb::{LiftAnswer, ProposedSet, SetRole};
@@ -138,8 +138,8 @@ impl SessionOutcome {
 
 /// Reduce one workout to per-lift outcomes. A lift with nothing done (no
 /// working set and no rung) has none.
-pub fn session_outcomes(record: &WorkoutRecord) -> HashMap<String, SessionOutcome> {
-    let proposed_by_id: HashMap<&str, &ProposedSet> = record
+pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcome> {
+    let proposed_by_id: FastMap<&str, &ProposedSet> = record
         .proposed_sets
         .iter()
         .map(|set| (set.id.as_str(), set))
@@ -150,9 +150,9 @@ pub fn session_outcomes(record: &WorkoutRecord) -> HashMap<String, SessionOutcom
         .filter(|set| set.ended_at_ms > 0)
         .collect();
     done.sort_by_key(|set| set.ended_at_ms);
-    let done_ids: HashSet<&str> = done.iter().map(|c| c.proposed_set_id.as_str()).collect();
+    let done_ids: FastSet<&str> = done.iter().map(|c| c.proposed_set_id.as_str()).collect();
 
-    let mut out: HashMap<String, SessionOutcome> = HashMap::new();
+    let mut out: FastMap<String, SessionOutcome> = FastMap::default();
     for completed in &done {
         let Some(proposed) = proposed_by_id.get(completed.proposed_set_id.as_str()) else {
             continue;

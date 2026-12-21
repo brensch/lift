@@ -113,6 +113,7 @@ The dev app only shows new backend behaviour if the dev backend has it:
 | `make check` | `cargo check` + web build. |
 | `make progression-explorer` | Rewrites `testdata/progression_scenarios.json` from the core (`UPDATE_SCENARIOS=1`) and builds `.tmp/progression-explorer.html` (`PROGRESSION_EXPLORER_OUT`). Review the snapshot diff before committing. |
 | `make fuzz-api` | The core's invariant fuzzer, in-process (`cargo run -p schlift-core --example fuzz`; `FUZZ_USERS`, `FUZZ_SESSIONS`, `FUZZ_SEED`). No backend needed. `make fuzz-api-ci` is the fixed-seed run CI does. |
+| `make bench-core` | How long each call the app makes into the core takes (`bench/`), on 8 fuzz accounts of 60 workouts written once to `.tmp/bench-accounts`. Run it on two builds to compare. |
 
 For a throwaway instance that collides with nothing, skip make:
 `DATA_DIR=<scratch dir> PORT=50077 ./target/debug/schlift` (build with
@@ -152,7 +153,7 @@ in [`android_dev.md`](android_dev.md).
 | Target | |
 |---|---|
 | `make e2e` | `e2e-up` + `e2e-run` (`SCENARIO=<name>` for one, `E2E_JOBS` at once). Every scenario in one Linux binary, run side by side on Xvfb. Report at `app/test_screenshots/report.html`. See [`testing/e2e-scenarios.md`](testing/e2e-scenarios.md). |
-| `make loadtest` | Lightweight clients running the phone's core sign up, train and sync against a fresh release server; every account is checked against the server's copy. `LOAD_PROFILE=scale` for 1000 clients, `LOAD_ARGS` for more flags. `make loadtest-profile` runs the same under the samply profiler and prints where the server's CPU went. See [`testing/load.md`](testing/load.md). |
+| `make loadtest` | Lightweight clients running the phone's core sign up, train and sync against a fresh release server; every account is checked against the server's copy. `LOAD_PROFILE=scale` for 1000 clients, `LOAD_ARGS` for more flags. `make loadtest-profile` runs the same under the samply profiler and prints where the server's CPU went; `make loadtest-population` holds 50,000 idle apps open and prints the server's memory and CPU for each. See [`testing/load.md`](testing/load.md). |
 | `make store-capture`, `store-frame`, `store-check`, `store-backend-start`, `store-backend-stop` | Store screenshots and listing checks. |
 
 ## Release and signing

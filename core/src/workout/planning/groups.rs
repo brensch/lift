@@ -19,7 +19,7 @@ fn ends_round(sets: &[ProposedSet], k: usize) -> bool {
 
 /// The given lifts' undone sets moved together, each lift's in a block
 /// and the lifts in the given order, to where the first of them is.
-fn gather(workout_ref: &mut WorkoutRecord, exercises: &[String], done: &HashSet<String>) {
+fn gather(workout_ref: &mut WorkoutRecord, exercises: &[String], done: &FastSet<String>) {
     let moved = |s: &ProposedSet| exercises.contains(&s.exercise) && !done.contains(&s.id);
     let Some(first) = workout_ref.proposed_sets.iter().position(moved) else {
         return;
@@ -83,7 +83,7 @@ pub fn apply_group_exercises(
             exercises: exercises.clone(),
         },
     )?;
-    let used: HashSet<String> = workout_ref
+    let used: FastSet<String> = workout_ref
         .proposed_sets
         .iter()
         .map(|s| s.group.clone())
