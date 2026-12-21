@@ -18,6 +18,7 @@ import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import 'split_bar.dart';
+import 'common/even_row.dart';
 
 class MenuProfile extends StatelessWidget {
   final VoidCallback onEditProfile;
@@ -275,23 +276,20 @@ class _MenuLifetimeState extends State<MenuLifetime> {
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: t.hairline)),
             ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < cells.length; i++)
-                    cell(
-                      cells[i].$1,
-                      cells[i].$2,
-                      size: size,
-                      width: i == cells.length - 1
-                          ? null
-                          : needs[i] + pad + 1 + spare * needs[i] / need,
-                      last: i == cells.length - 1,
-                      onTap: cells[i].$3,
-                    ),
-                ],
-              ),
+            child: EvenRow(
+              children: [
+                for (var i = 0; i < cells.length; i++)
+                  cell(
+                    cells[i].$1,
+                    cells[i].$2,
+                    size: size,
+                    width: i == cells.length - 1
+                        ? null
+                        : needs[i] + pad + 1 + spare * needs[i] / need,
+                    last: i == cells.length - 1,
+                    onTap: cells[i].$3,
+                  ),
+              ],
             ),
           );
         }

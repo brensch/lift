@@ -13,6 +13,7 @@ import 'legend.dart';
 import 'models.dart';
 import 'zone_summary.dart';
 import '../../logic/clock.dart';
+import '../common/even_row.dart';
 
 /// The zones as last read: a chart draws them from its first frame, and
 /// has them again when Health answers.
@@ -296,105 +297,102 @@ class _HeartRateChartState extends State<HeartRateChart> {
     // goes, and the zone it is in as a block of the zone's colour.
     final header = DecoratedBox(
       decoration: BoxDecoration(border: RowLines(t.hairline)),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              flex: 3,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(copy.heartRate.title, style: t.label()),
-                    // The action keeps its size; the reading shrinks to
-                    // what is left (narrow phones, large text) rather
-                    // than run under the zone's block.
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  '${currentBpm.round()}',
-                                  style: t.mono(
-                                    TextStyle(
-                                      fontSize: t.size.giant,
-                                      fontWeight: t.weight.bold,
-                                      height: 1.05,
-                                      color: zoneColor,
-                                    ),
+      child: EvenRow(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(copy.heartRate.title, style: t.label()),
+                  // The action keeps its size; the reading shrinks to
+                  // what is left (narrow phones, large text) rather
+                  // than run under the zone's block.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                '${currentBpm.round()}',
+                                style: t.mono(
+                                  TextStyle(
+                                    fontSize: t.size.giant,
+                                    fontWeight: t.weight.bold,
+                                    height: 1.05,
+                                    color: zoneColor,
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Text(copy.heartRate.bpm, style: t.label()),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(copy.heartRate.bpm, style: t.label()),
+                            ],
                           ),
-                        ),
-                        if (widget.headerAction != null) ...[
-                          const SizedBox(width: 8),
-                          widget.headerAction!,
-                        ],
-                      ],
-                    ),
-                    if (resting != null)
-                      Text.rich(
-                        t.figuresIn(
-                          copy.heartRate.resting.replaceAll(
-                            '{bpm}',
-                            '${resting.round()}',
-                          ),
-                          t.label(),
                         ),
                       ),
+                      if (widget.headerAction != null) ...[
+                        const SizedBox(width: 8),
+                        widget.headerAction!,
+                      ],
+                    ],
+                  ),
+                  if (resting != null)
+                    Text.rich(
+                      t.figuresIn(
+                        copy.heartRate.resting.replaceAll(
+                          '{bpm}',
+                          '${resting.round()}',
+                        ),
+                        t.label(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (currentZone != null)
+            Expanded(
+              flex: 2,
+              child: Container(
+                color: zoneColor,
+                padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      currentZone.name,
+                      style: t.mono(
+                        TextStyle(
+                          fontSize: t.size.displayLg,
+                          fontWeight: t.weight.bold,
+                          height: 1,
+                          color: t.inkOn(zoneColor),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      currentZone.label,
+                      style: t.mono(
+                        TextStyle(
+                          fontSize: t.size.body,
+                          fontWeight: t.weight.bold,
+                          color: t.inkOn(zoneColor),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-            if (currentZone != null)
-              Expanded(
-                flex: 2,
-                child: Container(
-                  color: zoneColor,
-                  padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        currentZone.name,
-                        style: t.mono(
-                          TextStyle(
-                            fontSize: t.size.displayLg,
-                            fontWeight: t.weight.bold,
-                            height: 1,
-                            color: t.inkOn(zoneColor),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        currentZone.label,
-                        style: t.mono(
-                          TextStyle(
-                            fontSize: t.size.body,
-                            fontWeight: t.weight.bold,
-                            color: t.inkOn(zoneColor),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
+        ],
       ),
     );
 

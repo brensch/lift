@@ -17,6 +17,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import 'body/body_figure.dart';
 import 'common/flat.dart';
 import 'phase_strip.dart' show phaseLine;
+import 'common/even_row.dart';
 
 class NextWorkoutSection extends StatelessWidget {
   /// When it's due (unix ms; 0 or past: now).
@@ -162,70 +163,67 @@ class NextWorkoutSection extends StatelessWidget {
             decoration: BoxDecoration(
               border: RowLines(t.hairline, under: false),
             ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // The calendar the wider: the figure is narrow.
-                  Expanded(
-                    flex: 3,
-                    child: _Opens(
-                      onTap: onOpen,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Row(
-                              children: [
-                                for (final d in n.daysShort)
-                                  Expanded(
-                                    child: Text(
-                                      d.characters.first,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: t.size.caption,
-                                        fontWeight: t.weight.bold,
-                                        color: t.muted,
-                                      ),
+            child: EvenRow(
+              children: [
+                // The calendar the wider: the figure is narrow.
+                Expanded(
+                  flex: 3,
+                  child: _Opens(
+                    onTap: onOpen,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Row(
+                            children: [
+                              for (final d in n.daysShort)
+                                Expanded(
+                                  child: Text(
+                                    d.characters.first,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: t.size.caption,
+                                      fontWeight: t.weight.bold,
+                                      color: t.muted,
                                     ),
                                   ),
+                                ),
+                            ],
+                          ),
+                          // Last week, this week, next week.
+                          for (var w = -1; w < 2; w++)
+                            Row(
+                              children: [
+                                for (var i = 0; i < 7; i++)
+                                  Expanded(child: cell(w * 7 + i)),
                               ],
                             ),
-                            // Last week, this week, next week.
-                            for (var w = -1; w < 2; w++)
-                              Row(
-                                children: [
-                                  for (var i = 0; i < 7; i++)
-                                    Expanded(child: cell(w * 7 + i)),
-                                ],
-                              ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
                   ),
-                  VerticalDivider(width: 1, color: t.hairline),
-                  Expanded(
-                    flex: 2,
-                    child: _Opens(
-                      onTap: onOpenBody,
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Center(
-                          child: BodyFigure(
-                            volume: volume,
-                            recovery: recovery,
-                            figure: context.select<SettingsProvider, String>(
-                              (s) => s.bodyFigure,
-                            ),
+                ),
+                VerticalDivider(width: 1, color: t.hairline),
+                Expanded(
+                  flex: 2,
+                  child: _Opens(
+                    onTap: onOpenBody,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Center(
+                        child: BodyFigure(
+                          volume: volume,
+                          recovery: recovery,
+                          figure: context.select<SettingsProvider, String>(
+                            (s) => s.bodyFigure,
                           ),
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],

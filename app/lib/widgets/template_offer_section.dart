@@ -13,6 +13,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import '../providers/workout_provider.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
+import 'common/even_row.dart';
 
 class TemplateOfferSection extends StatefulWidget {
   final TemplateOffer offer;
@@ -83,31 +84,28 @@ class _TemplateOfferSectionState extends State<TemplateOfferSection> {
         4,
       ),
       // One control: the button as tall as the box.
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                style: TextStyle(fontSize: t.size.bodyLg, color: t.text),
-                decoration: InputDecoration(
-                  hintText: copy.templateUpdate.nameLabel,
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _save(),
+      child: EvenRow(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              style: TextStyle(fontSize: t.size.bodyLg, color: t.text),
+              decoration: InputDecoration(
+                hintText: copy.templateUpdate.nameLabel,
               ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _save(),
             ),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: _isSaving || _nameController.text.trim().isEmpty
-                  ? null
-                  : _save,
-              child: Text(copy.templateUpdate.newConfirm),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(
+            onPressed: _isSaving || _nameController.text.trim().isEmpty
+                ? null
+                : _save,
+            child: Text(copy.templateUpdate.newConfirm),
+          ),
+        ],
       ),
     );
   }

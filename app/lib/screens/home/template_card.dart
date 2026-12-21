@@ -14,6 +14,7 @@ import '../../tutorial/tutorial_target.dart';
 import '../next_lift_screen.dart';
 import '../../widgets/lift_guide.dart';
 import '../../theme/app_icons.dart';
+import '../../widgets/common/even_row.dart';
 
 /// The one expanded card: the time the user has, every exercise with the
 /// exact numbers the workout will start with and why, the time it should
@@ -224,68 +225,65 @@ class _ExerciseTable extends StatelessWidget {
           for (final (i, plan) in plans.indexed)
             InkWell(
               onTap: () => openNextLift(context, plan),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (grouped) link(i),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 5),
-                        child: Row(
-                          children: [
-                            // All the room up to its own numbers; a name longer than
-                            // that wraps rather than being cut.
-                            Expanded(
-                              child: Text(
-                                exerciseName(plan.decision.exercise),
-                                style: TextStyle(
-                                  fontSize: t.size.bodyLg,
-                                  fontWeight: t.weight.bold,
-                                ),
+              child: EvenRow(
+                children: [
+                  if (grouped) link(i),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                        children: [
+                          // All the room up to its own numbers; a name longer than
+                          // that wraps rather than being cut.
+                          Expanded(
+                            child: Text(
+                              exerciseName(plan.decision.exercise),
+                              style: TextStyle(
+                                fontSize: t.size.bodyLg,
+                                fontWeight: t.weight.bold,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            if (!lines[i].at)
-                              // At most most of the row, wrapping past that: a plan
-                              // of several runs ("1×5 @ 225, 3×5 @ 80%") never
-                              // pushes the name out.
-                              ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxWidth: c.maxWidth * 0.6,
-                                ),
-                                child: Text(
-                                  lines[i].sets,
-                                  style: style,
-                                  textAlign: TextAlign.right,
-                                ),
-                              )
-                            else ...[
-                              // Its own width: everything after the @ is the same
-                              // width on every row, so the @s still line up, and the
-                              // name has all the room up to this row's numbers.
-                              column(
-                                width(lines[i].sets),
-                                lines[i].sets,
-                                right: true,
+                          ),
+                          const SizedBox(width: 8),
+                          if (!lines[i].at)
+                            // At most most of the row, wrapping past that: a plan
+                            // of several runs ("1×5 @ 225, 3×5 @ 80%") never
+                            // pushes the name out.
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: c.maxWidth * 0.6,
                               ),
-                              const SizedBox(width: 6),
-                              column(atW, '@'),
-                              const SizedBox(width: 10),
-                              column(numberW, lines[i].number, right: true),
-                              if (unitW > 0) ...[
-                                const SizedBox(width: 5),
-                                column(unitW, lines[i].unit),
-                              ],
-                            ],
+                              child: Text(
+                                lines[i].sets,
+                                style: style,
+                                textAlign: TextAlign.right,
+                              ),
+                            )
+                          else ...[
+                            // Its own width: everything after the @ is the same
+                            // width on every row, so the @s still line up, and the
+                            // name has all the room up to this row's numbers.
+                            column(
+                              width(lines[i].sets),
+                              lines[i].sets,
+                              right: true,
+                            ),
                             const SizedBox(width: 6),
-                            Icon(AppIcons.opensPage, size: 16, color: t.muted),
+                            column(atW, '@'),
+                            const SizedBox(width: 10),
+                            column(numberW, lines[i].number, right: true),
+                            if (unitW > 0) ...[
+                              const SizedBox(width: 5),
+                              column(unitW, lines[i].unit),
+                            ],
                           ],
-                        ),
+                          const SizedBox(width: 6),
+                          Icon(AppIcons.opensPage, size: 16, color: t.muted),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
         ],
