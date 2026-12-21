@@ -8,6 +8,7 @@
 use std::hash::BuildHasher;
 use std::ops::Deref;
 
+use hashbrown::hash_table::Entry;
 use hashbrown::HashTable;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -24,7 +25,6 @@ use crate::collections::Hasher;
 pub struct Exercises {
     list: Vec<ExerciseDef>,
     places: HashTable<usize>,
-    hasher: Hasher,
 }
 
 impl std::fmt::Debug for Exercises {
@@ -43,14 +43,14 @@ impl Exercises {
     pub fn position(&self, key: &str) -> Option<usize> {
         let list = &self.list;
         self.places
-            .find(self.hasher.hash_one(key), |&n| list[n].key == key)
+            .find(hash(key), |&n| list[n].key == key)
             .copied()
     }
 
     /// Adds `lift` at the end.
     pub fn push(&mut self, lift: ExerciseDef) {
-        self.place(self.list.len(), &lift.key);
         self.list.push(lift);
+        place(&mut self.places, &self.list, self.list.len() - 1);
     }
 
     /// Takes the lift at `index` out.
@@ -91,22 +91,25 @@ impl Exercises {
     fn reindex(&mut self) {
         self.places = HashTable::with_capacity(self.list.len());
         for n in 0..self.list.len() {
-            let key = &self.list[n].key;
-            // A key named twice keeps its first place.
-            if self.position(key).is_none() {
-                self.place(n, &self.list[n].key.clone());
-            }
+            place(&mut self.places, &self.list, n);
         }
     }
+}
 
-    /// Puts `key` at place `n`, unless it has one already.
-    fn place(&mut self, n: usize, key: &str) {
-        let (list, hasher) = (&self.list, &self.hasher);
-        let hash = hasher.hash_one(key);
-        if self.places.find(hash, |&at| list[at].key == key).is_none() {
-            self.places
-                .insert_unique(hash, n, |&at| hasher.hash_one(&list[at].key));
-        }
+fn hash(key: &str) -> u64 {
+    Hasher::default().hash_one(key)
+}
+
+/// Indexes the lift at place `n`, unless its key has a place already (a
+/// key named twice keeps its first).
+fn place(places: &mut HashTable<usize>, list: &[ExerciseDef], n: usize) {
+    let key = &list[n].key;
+    if let Entry::Vacant(slot) = places.entry(
+        hash(key),
+        |&at| list[at].key == *key,
+        |&at| hash(&list[at].key),
+    ) {
+        slot.insert(n);
     }
 }
 
