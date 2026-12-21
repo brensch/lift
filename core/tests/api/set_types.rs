@@ -384,49 +384,34 @@ fn emom_rests_until_the_next_start() {
     assert_eq!(record.completed_sets[0].rest_until_ms, NOW + 60_000);
 }
 
-/// An effort target shows on its sets and asks nothing. An answer an older
-/// app recorded is still kept, on the lift's last set with a target only.
+/// Apps before 26.51.8 recorded the reps left after a working set. Those
+/// answers stay on the sets they were for, once, on a set done in full.
 #[test]
-fn an_effort_target_still_takes_an_older_apps_answer() {
+fn an_older_apps_reps_left_stay_on_the_set() {
     let mut app = trained(&[("squat", 200.0)]);
-    let mut p = current(&app);
-    p.schemes.get_mut("top_backoff").unwrap().steps[1].rir = Some(2);
-    p.exercises.update("squat", |e| {
-        e.settings.scheme = Some("top_backoff".into());
-    });
-    set_program(&mut app, &p);
     let started = start(&mut app, &["squat"]);
     let sets = working(&started.proposed_sets, "squat");
-    assert_eq!(sets[0].target_rir, None);
-    assert_eq!(sets[1].target_rir, Some(2));
-    let mut t = NOW;
-    for set in &sets {
-        let response = batch(
-            &mut app,
-            vec![complete_set(set, set.target_reps, set.target_weight, t)],
-        );
-        let state = response.workout_state.unwrap();
-        assert_eq!(state.rung_question_set_id, "", "nothing is asked");
-        t += 200_000;
-    }
-    let answer = |id: &str| {
+    let answer = |id: &str, left: RepsLeft| {
         mutation(Mutation::AnswerEffort(AnswerEffortRequest {
             workout_id: started.id.clone(),
             proposed_set_id: id.to_string(),
-            reps_left: RepsLeft::TwoToFour as i32,
+            reps_left: left as i32,
         }))
     };
-    let last = sets.last().unwrap();
-    batch(&mut app, vec![answer(&sets[0].id), answer(&last.id)]);
+    let (hit, short) = (&sets[0], &sets[1]);
+    batch(
+        &mut app,
+        vec![
+            complete_set(hit, hit.target_reps, hit.target_weight, NOW),
+            answer(&hit.id, RepsLeft::TwoToFour),
+            answer(&hit.id, RepsLeft::FivePlus),
+            complete_set(short, short.target_reps - 1, short.target_weight, NOW + 1),
+            answer(&short.id, RepsLeft::TwoToFour),
+        ],
+    );
     let record = app.account.workout(&started.id).unwrap();
-    for done in &record.completed_sets {
-        let kept = if done.proposed_set_id == last.id {
-            RepsLeft::TwoToFour
-        } else {
-            RepsLeft::Unspecified
-        };
-        assert_eq!(done.reps_left, kept as i32);
-    }
+    let left: Vec<i32> = record.completed_sets.iter().map(|c| c.reps_left).collect();
+    assert_eq!(left, [RepsLeft::TwoToFour as i32, 0]);
 }
 
 /// A new working weight moves each set to its own share of it.

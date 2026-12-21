@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 27;
+const LATEST: i64 = 28;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -99,6 +99,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
+    if version < 28 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V28).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 28")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
     Ok(())
 }
 
@@ -164,6 +172,14 @@ CREATE TABLE closed_tickets (
     report_id INTEGER PRIMARY KEY REFERENCES bug_reports(id) ON DELETE CASCADE,
     closed_at_ms INTEGER NOT NULL
 );
+"#;
+
+/// Programs say what an answer to how a lift went does, a target of reps
+/// left is a hint, and an as-many-as-you-can set is a kind of set: every
+/// account's events are moved so (`schlift_core::rewrite`) by the ledger
+/// when it opens, once.
+const V28: &str = r#"
+INSERT INTO ledger_rewrites (name) VALUES ('lift-answers');
 "#;
 
 /// The motivational quotes people suggest, and what became of each
@@ -644,11 +660,11 @@ mod tests {
         assert_eq!(version(&old).await, super::LATEST);
         assert_eq!(schema(&old).await, schema(&fresh).await);
         let pending: Vec<String> =
-            sqlx::query_scalar("SELECT name FROM ledger_rewrites WHERE done_at = 0")
+            sqlx::query_scalar("SELECT name FROM ledger_rewrites WHERE done_at = 0 ORDER BY name")
                 .fetch_all(&old)
                 .await
                 .unwrap();
-        assert_eq!(pending, ["2.0", "muscle-names"]);
+        assert_eq!(pending, ["2.0", "lift-answers", "muscle-names"]);
     }
 
     /// 27 gives the quotes the app came with to whoever wrote them, where

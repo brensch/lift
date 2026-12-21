@@ -148,8 +148,8 @@ impl Phone {
                 })
             }
             Step::Training(id, state) => match self.lifter.next_move(&id, &state) {
-                Move::AnswerRung(answer) => {
-                    let (state, events) = self.mutate(rng, Mutation::AnswerRung(answer), now)?;
+                Move::Answer(answer) => {
+                    let (state, events) = self.mutate(rng, answer, now)?;
                     self.step = Step::Training(id, Box::new(state));
                     Ok(Done {
                         events,

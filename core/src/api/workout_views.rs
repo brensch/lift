@@ -54,6 +54,7 @@ impl<'a> View<'a> {
         response.proposed_sets.retain(|s| !s.cancelled);
         if record.workout.ended_at_ms == 0 {
             response.left = Some(self.workout_left(record));
+            response.next_times = self.next_times(record);
         }
         if let Some(summary) = response.summary.as_mut() {
             summary.kcal = crate::progress::workout_kcal(
@@ -82,6 +83,36 @@ impl<'a> View<'a> {
             response.records = self.records(record, &maxes);
         }
         Ok(response)
+    }
+
+    /// Each lift of a workout under way with every set done, and what it
+    /// would be given next time in the same workout if this one ended now.
+    fn next_times(&self, record: &WorkoutRecord) -> Vec<NextTime> {
+        let mut lifts: Vec<String> = Vec::new();
+        for set in &record.proposed_sets {
+            if !lifts.contains(&set.exercise)
+                && self.program().knows(&set.exercise)
+                && lift_done(record, &set.exercise)
+            {
+                lifts.push(set.exercise.clone());
+            }
+        }
+        if lifts.is_empty() {
+            return Vec::new();
+        }
+        let template = Some(record.workout.template_id.as_str()).filter(|id| !id.is_empty());
+        Planner::after(self.account, record, self.now_ms)
+            .workout(template, &lifts, &[])
+            .into_iter()
+            .map(|d| NextTime {
+                asks: lift_asks(record, &d.exercise),
+                answer: record.lift_answer(&d.exercise) as i32,
+                exercise: d.exercise,
+                weight: d.weight,
+                reps: d.reps,
+                sets: d.sets,
+            })
+            .collect()
     }
 
     /// What is left of a workout under way, under the costs its lifts were

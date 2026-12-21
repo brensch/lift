@@ -1,4 +1,4 @@
-//! The one-time move of stored events to 2.0: each event as it was stored
+//! The move of stored events to today's shapes: each event as it was stored
 //! (JSON) to the event it is now. Run once by the server over every
 //! account's events (`src/db/ledger`), and by a phone over the events it
 //! still holds unsent (`app/native`'s store). See
@@ -20,8 +20,16 @@
 //! - A built-in muscle's names are stored only when the person gave it
 //!   others (`program::MuscleDef`): one still named as the built-in
 //!   program names it now, or once did ([RENAMED]), loses its names.
+//! - A target of reps left in the tank (26.51.8, when nothing had one any
+//!   more) goes: in a program it becomes the hint of the lifts that had it
+//!   ([hints_now]), on a set already planned it is dropped, and a formula
+//!   that read `last.rir` reads the -1 it had when nobody had answered.
+//! - A step or set that was `amrap` beside its role has the role `amrap`.
+//! - A program from before how a lift went was asked (no `answers` among
+//!   its defaults) asks, and what it did after every rep hit is what
+//!   "perfect", and no answer, do: one step; easy two and hard none.
 //!
-//! An event already in the 2.0 shape reads as it is.
+//! An event already in today's shapes reads as it is.
 
 use serde_json::{json, Map, Value};
 
@@ -37,9 +45,51 @@ const RENAMED: &[(&str, &str, &str)] = &[("glutes", "Glutes", "Glutes")];
 /// The 2.0 event of one stored before it; None if it no longer reads
 /// (one that never folded, and never will).
 pub fn event(stored: &Value) -> Option<Event> {
-    let mut value = stored.clone();
+    read(stored.clone()).ok()
+}
+
+/// An event in any shape it was ever stored or sent in, as it is now.
+pub fn read(mut value: Value) -> serde_json::Result<Event> {
     move_event(&mut value);
-    serde_json::from_value(value).ok()
+    serde_json::from_value(value)
+}
+
+/// Events as JSON, so that the version before 26.51.8 reads them: it knows
+/// no role `amrap`, and would refuse a program with one, so such a step or
+/// set is sent as it was then, a working one that is `amrap`. [read] moves
+/// it back.
+pub(crate) fn readable_before(json: Vec<u8>) -> Vec<u8> {
+    let role = format!("\"role\":{}", crate::pb::SetRole::Amrap as i32);
+    let has = |what: &str| json.windows(what.len()).any(|w| w == what.as_bytes());
+    if !has("\"role\":\"amrap\"") && !has(&role) {
+        return json;
+    }
+    let Ok(mut value) = serde_json::from_slice::<Value>(&json) else {
+        return json;
+    };
+    sets_before(&mut value);
+    serde_json::to_vec(&value).unwrap_or(json)
+}
+
+fn sets_before(value: &mut Value) {
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(sets_before),
+        Value::Object(object) => {
+            let plain = match object.get("role") {
+                Some(Value::String(role)) if role == "amrap" => Some(Value::from("working")),
+                Some(role) if role.as_i64() == Some(crate::pb::SetRole::Amrap as i64) => {
+                    Some(Value::from(crate::pb::SetRole::Unspecified as i32))
+                }
+                _ => None,
+            };
+            if let Some(plain) = plain {
+                object.insert("role".into(), plain);
+                object.insert("amrap".into(), true.into());
+            }
+            object.values_mut().for_each(sets_before);
+        }
+        _ => {}
+    }
 }
 
 /// An account's stored events, in order, as 2.0 events: those that read,
@@ -57,6 +107,12 @@ pub fn account(stored: &[Value]) -> Vec<Event> {
 }
 
 fn move_event(value: &mut Value) {
+    move_fact(value);
+    // After the programs, whose reps left become hints first.
+    sets_now(value);
+}
+
+fn move_fact(value: &mut Value) {
     let Some(object) = value.as_object_mut() else {
         return;
     };
@@ -124,6 +180,161 @@ fn move_event(value: &mut Value) {
 pub fn program_now(program: &mut Map<String, Value>) {
     program_to_2(program);
     names_now(program);
+    hints_now(program);
+    if let Some(defaults) = program.get_mut("defaults").and_then(Value::as_object_mut) {
+        defaults
+            .entry("answers")
+            .or_insert_with(|| json!({ "easy": 2, "perfect": 1, "hard": 0 }));
+    }
+    program.values_mut().for_each(sets_now);
+}
+
+/// Each place that names a scheme whose steps aimed at reps left in the
+/// tank, with a hint saying so beside it; one that names another scheme,
+/// under a hint that would show through, with an empty one.
+fn hints_now(program: &mut Map<String, Value>) {
+    let hints: Map<String, Value> = program
+        .get("schemes")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(name, scheme)| Some((name.clone(), hint_of(scheme)?.into())))
+        .collect();
+    if hints.is_empty() {
+        return;
+    }
+    let mut hinted = false;
+    let mut settle = |settings: Option<&mut Value>| {
+        let Some(settings) = settings.and_then(Value::as_object_mut) else {
+            return;
+        };
+        let Some(scheme) = settings.get("scheme").and_then(Value::as_str) else {
+            return;
+        };
+        if let Some(hint) = hints.get(scheme).cloned() {
+            settings.entry("hint").or_insert(hint);
+            hinted = true;
+        } else if hinted {
+            settings.entry("hint").or_insert_with(|| "".into());
+        }
+    };
+    // From the widest level in, so a narrower one knows what is under it.
+    settle(program.get_mut("defaults"));
+    each(program.get_mut("exercises"), |e| {
+        settle(e.get_mut("settings"))
+    });
+    each(program.get_mut("phases"), |p| settle(p.get_mut("settings")));
+    for list in ["phases", "workouts"] {
+        each(program.get_mut(list), |level| {
+            if let Some(lifts) = level.get_mut("lifts").and_then(Value::as_object_mut) {
+                lifts.values_mut().for_each(|s| settle(Some(s)));
+            }
+        });
+    }
+}
+
+/// What a scheme's reps left to aim for say as a line to read, if it has
+/// any: one line when every set aims at the same, else step by step.
+fn hint_of(scheme: &Value) -> Option<String> {
+    let steps = scheme.get("steps")?.as_array()?;
+    let aims: Vec<Option<i64>> = steps
+        .iter()
+        .map(|s| s.get("rir").and_then(Value::as_i64))
+        .collect();
+    let first = aims.iter().flatten().next()?;
+    let reps = |n: i64| match n {
+        1 => "1 rep".to_string(),
+        n => format!("{n} reps"),
+    };
+    if aims.iter().all(|a| a.as_ref() == Some(first)) {
+        return Some(format!(
+            "Aim to leave {} in the tank on each set.",
+            reps(*first)
+        ));
+    }
+    let name = |role: Option<&str>| match role {
+        Some("top") => "the top set",
+        Some("backoff") => "the back-offs",
+        Some("drop") => "the drops",
+        Some("mini") => "the mini sets",
+        _ => "the working sets",
+    };
+    let aimed: Vec<(&str, i64)> = steps
+        .iter()
+        .zip(&aims)
+        .filter_map(|(step, aim)| Some((name(step.get("role").and_then(Value::as_str)), (*aim)?)))
+        .collect();
+    let mut names: Vec<&str> = aimed.iter().map(|(name, _)| *name).collect();
+    names.dedup();
+    let line = if names.len() == aimed.len() {
+        // Each kind of set has its own.
+        let rest: String = aimed[1..]
+            .iter()
+            .map(|(name, aim)| format!(", {aim} on {name}"))
+            .collect();
+        format!(
+            "Aim to leave {} in the tank on {}{rest}.",
+            reps(aimed[0].1),
+            aimed[0].0
+        )
+    } else {
+        let each: Vec<String> = aimed.iter().map(|(_, aim)| aim.to_string()).collect();
+        format!("Reps to leave in the tank: {}.", each.join(", then "))
+    };
+    Some(line.chars().take(crate::program::MAX_HINT).collect())
+}
+
+/// Every set and step in `value`, however deep, as they are now: one that
+/// was `amrap` has that role, and none aims at reps left. A change to a set
+/// (`SetPlanned`, `SetPlan`) still says `amrap` of it.
+fn sets_now(value: &mut Value) {
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(sets_now),
+        Value::Object(object) => {
+            if object.contains_key("proposed_set_id") {
+                object.remove("target_rir");
+            } else {
+                if let Some(amrap) = object.get("amrap").and_then(Value::as_bool) {
+                    object.remove("amrap");
+                    if amrap {
+                        // A step names its role; a set numbers it.
+                        let role = if object.contains_key("count") {
+                            Value::from("amrap")
+                        } else {
+                            Value::from(crate::pb::SetRole::Amrap as i32)
+                        };
+                        object.insert("role".into(), role);
+                    }
+                }
+                if object.contains_key("fraction") || object.contains_key("role") {
+                    object.remove("rir");
+                    object.remove("target_rir");
+                }
+            }
+            if object.get("kind").and_then(Value::as_str) == Some("formula") {
+                formula_now(object);
+            }
+            object.values_mut().for_each(sets_now);
+        }
+        _ => {}
+    }
+}
+
+/// A formula without `last.rir`, which read -1 once nothing was asked.
+fn formula_now(rule: &mut Map<String, Value>) {
+    let told = |source: &mut Value| {
+        if let Value::String(text) = source {
+            *text = text.replace("last.rir", "(-1)");
+        }
+    };
+    for field in ["sets", "reps", "weight", "rest_seconds"] {
+        if let Some(source) = rule.get_mut(field) {
+            told(source);
+        }
+    }
+    if let Some(lets) = rule.get_mut("let").and_then(Value::as_object_mut) {
+        lets.values_mut().for_each(told);
+    }
 }
 
 /// A program as it was stored, in the 2.0 shape; one already in it is

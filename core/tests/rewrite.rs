@@ -7,7 +7,7 @@
 //! again from the move, to review in the diff.
 
 use schlift_core::events::{Event, Fact};
-use schlift_core::program::Program;
+use schlift_core::program::{Program, Progression, Role};
 use serde_json::{json, Value};
 
 const BEFORE: &str = include_str!("testdata/stored_events_before_2_0.json");
@@ -41,7 +41,7 @@ fn the_events_stored_before_move_to_the_2_0_events() {
         whole.extend(
             since
                 .into_iter()
-                .map(|v| serde_json::from_value::<Event>(v).unwrap()),
+                .map(|v| schlift_core::rewrite::event(&v).unwrap()),
         );
         let text = format!("{}\n", serde_json::to_string_pretty(&whole).unwrap());
         std::fs::write(path, text).unwrap();
@@ -137,4 +137,122 @@ fn a_built_in_muscle_takes_the_name_it_has_now() {
         let glutes = muscles.iter().find(|m| m["key"] == "glutes").unwrap();
         assert_eq!(glutes.get("name").is_some(), kept, "{glutes}");
     }
+}
+
+/// A program aiming at reps left in the tank (before 26.51.8): its lifts say
+/// so in a hint, where they said which scheme they do, and keep the scheme
+/// (a lift progresses from its last session done the same way). One that
+/// does another scheme doesn't show a hint from the level under it.
+#[test]
+fn reps_left_become_a_hint() {
+    let step = |role: &str, rir: Option<i32>| {
+        let mut step =
+            json!({"role": role, "count": if role == "top" { json!(1) } else { json!("rest") }});
+        if let Some(rir) = rir {
+            step["rir"] = rir.into();
+        }
+        step
+    };
+    let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+    let defaults = program["defaults"].as_object_mut().unwrap();
+    defaults.remove("answers");
+    defaults.insert("scheme".into(), "one".into());
+    let schemes = program["schemes"].as_object_mut().unwrap();
+    for (name, steps) in [
+        ("one", json!([step("working", Some(1))])),
+        ("two", json!([step("working", Some(2))])),
+        (
+            "top",
+            json!([step("top", Some(1)), step("backoff", Some(3))]),
+        ),
+        (
+            "backs",
+            json!([step("top", None), step("backoff", Some(2))]),
+        ),
+        (
+            "down",
+            json!([
+                {"role": "working", "count": 1, "rir": 3},
+                {"role": "working", "count": 1, "rir": 2},
+                {"role": "working", "count": 1, "amrap": true, "rir": 0}
+            ]),
+        ),
+    ] {
+        schemes.insert(name.into(), json!({"steps": steps}));
+    }
+    let does = [
+        ("bench_press", "two"),
+        ("squat", "top"),
+        ("deadlift", "backs"),
+        ("leg_press", "down"),
+        ("lunge", "straight"),
+    ];
+    for e in program["exercises"].as_array_mut().unwrap() {
+        if let Some((_, scheme)) = does.iter().find(|(key, _)| e["key"] == *key) {
+            e["settings"] = json!({"scheme": scheme});
+        }
+        if e["key"] == "plank" {
+            e["settings"] = json!({"progression": {
+                "kind": "formula", "let": {"left": "last.rir"}, "sets": null, "reps": "5",
+                "weight": "if(left < 0, last.weight, last.weight + last.rir)",
+                "rest_seconds": null, "note": "Reads last.rir"
+            }});
+        }
+    }
+    let Value::Object(mut program) = program else {
+        panic!("a program")
+    };
+    schlift_core::rewrite::program_now(&mut program);
+    let once = program.clone();
+    schlift_core::rewrite::program_now(&mut program);
+    assert_eq!(program, once, "moving twice moves once");
+    let moved = Program::parse(&Value::Object(program).to_string()).unwrap();
+    let hint = |key: &str| moved.resolve(key, Default::default()).hint;
+    assert_eq!(
+        hint("crunch"),
+        "Aim to leave 1 rep in the tank on each set."
+    );
+    assert_eq!(
+        hint("bench_press"),
+        "Aim to leave 2 reps in the tank on each set."
+    );
+    assert_eq!(
+        hint("squat"),
+        "Aim to leave 1 rep in the tank on the top set, 3 on the back-offs."
+    );
+    assert_eq!(
+        hint("deadlift"),
+        "Aim to leave 2 reps in the tank on the back-offs."
+    );
+    assert_eq!(
+        hint("leg_press"),
+        "Reps to leave in the tank: 3, then 2, then 0."
+    );
+    assert_eq!(hint("lunge"), "");
+    let resolved = moved.resolve("bench_press", Default::default());
+    assert_eq!(resolved.scheme, "two");
+    assert_eq!(moved.schemes["down"].steps[2].role, Role::Amrap);
+    let steps = resolved.answers.unwrap();
+    assert_eq!((steps.easy, steps.perfect, steps.hard), (2, 1, 0));
+    let Progression::Formula(formula) = moved.resolve("plank", Default::default()).progression
+    else {
+        panic!("a formula")
+    };
+    assert_eq!(
+        formula.weight,
+        "if(left < 0, last.weight, last.weight + (-1))"
+    );
+}
+
+/// A program that doesn't ask how a lift went keeps not asking: only one
+/// from before it could say is given what each answer does.
+#[test]
+fn a_program_that_asks_nothing_still_asks_nothing() {
+    let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+    program["defaults"]["answers"] = "none".into();
+    let Value::Object(mut program) = program else {
+        panic!("a program")
+    };
+    schlift_core::rewrite::program_now(&mut program);
+    assert_eq!(program["defaults"]["answers"], "none");
 }

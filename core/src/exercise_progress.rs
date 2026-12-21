@@ -12,7 +12,7 @@
 use crate::collections::{FastMap, FastSet};
 
 use crate::history::{workout_time, WorkoutRecord};
-use crate::pb::ProposedSet;
+use crate::pb::{LiftAnswer, ProposedSet, SetRole};
 
 /// One set as lifted.
 #[derive(Clone, Debug, PartialEq)]
@@ -25,8 +25,8 @@ pub struct SetDone {
     /// Every target rep done.
     pub hit: bool,
     /// The answer to "how many more could you have done?" (`RepsLeft`), a
-    /// rung's or an effort target's; unspecified when unanswered or not
-    /// asked.
+    /// rung's, or a working set's from before 26.51.8; unspecified when
+    /// unanswered or not asked.
     pub reps_left: i32,
     /// As many as you can: `target` was the minimum.
     pub amrap: bool,
@@ -108,6 +108,12 @@ pub struct SessionOutcome {
     pub scale: f32,
     /// Planned as a percent of the max: the share of the max it asked.
     pub percent: Option<f32>,
+    /// How the person said it went; no answer is perfect.
+    pub answer: LiftAnswer,
+    /// How many steps of its progression that answer moves it after every
+    /// rep hit, as the programme said when it was planned; 1 when the
+    /// programme didn't ask.
+    pub steps: i32,
 }
 
 impl SessionOutcome {
@@ -163,7 +169,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
             target: proposed.target_reps,
             hit: proposed.target_reps > 0 && completed.actual_reps >= proposed.target_reps,
             reps_left: completed.reps_left,
-            amrap: proposed.amrap,
+            amrap: proposed.role == SetRole::Amrap as i32,
         };
         let outcome = out
             .entry(proposed.exercise.clone())
@@ -184,6 +190,8 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
                 },
                 scale: 1.0,
                 percent: None,
+                answer: LiftAnswer::Perfect,
+                steps: 1,
             });
         if proposed.calibration {
             outcome.rungs.push(set);
@@ -204,11 +212,10 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
             outcome.planned_sets += 1;
         }
     }
-    for decision in record
-        .exercise_logs
-        .iter()
-        .filter_map(|l| l.decision.as_ref())
-    {
+    for log in &record.exercise_logs {
+        let Some(decision) = log.decision.as_ref() else {
+            continue;
+        };
         if let Some(outcome) = out.get_mut(decision.exercise.as_str()) {
             outcome.planned_sets = decision.sets;
             outcome.track = Track::new(
@@ -225,6 +232,15 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
             };
             outcome.percent = (decision.progression_kind == "percent_of_max" && decision.max > 0.0)
                 .then(|| decision.weight / decision.max);
+            outcome.answer = match log.answer() {
+                LiftAnswer::Unspecified => LiftAnswer::Perfect,
+                said => said,
+            };
+            outcome.steps = decision.answers.map_or(1, |steps| match outcome.answer {
+                LiftAnswer::Easy => steps.easy,
+                LiftAnswer::Hard => steps.hard,
+                _ => steps.perfect,
+            });
         }
     }
     // A working set never done: the lift was removed or the workout ended

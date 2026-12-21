@@ -27,7 +27,8 @@ use crate::rotation::rotation_check;
 use crate::volume::{muscle_volume, suggest_template};
 use crate::weight_units::unit_from_proto;
 use crate::workout::{
-    get_workout_response_from_active, rung_append_lifted, start_workout_response_from_active,
+    get_workout_response_from_active, lift_asks, lift_done, rung_append_lifted,
+    start_workout_response_from_active,
 };
 
 mod body;

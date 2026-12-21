@@ -228,14 +228,15 @@ fn open_export(path: &Path) -> StoreResult<(Connection, i64)> {
 /// The events `sql` reads from an export of `format`, an older one's moved
 /// to today's shapes (`schlift_core::rewrite`).
 fn events_in(conn: &Connection, format: i64, sql: &str) -> StoreResult<Vec<Event>> {
-    let events = read(conn, sql)?;
     if format == FORMAT {
-        return Ok(events);
+        return read(conn, sql);
     }
-    events
+    // As stored: read into today's types first, what the move needs would
+    // be gone.
+    rows(conn, sql)?
         .iter()
-        .map(|e| {
-            let value = serde_json::to_value(e).map_err(storage)?;
+        .map(|json| {
+            let value = serde_json::from_str(json).map_err(storage)?;
             schlift_core::rewrite::event(&value)
                 .ok_or_else(|| storage("an event that no longer reads"))
         })

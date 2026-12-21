@@ -14,17 +14,19 @@ use schlift_core::api::{Call, NewSets, View};
 use schlift_core::events::{ChangeOp, OverrideSet};
 use schlift_core::history::done_set_ids;
 use schlift_core::pb::{
-    workout_mutation, AddExercisesRequest, AdjustExerciseWeightRequest, AnswerRungRequest,
-    AppendWorkoutMutationsRequest, ApplyLibraryPlanRequest, ChangeState, ChangeStep, ChangeVerb,
-    CompleteSetRequest, DeleteCompletedSetRequest, EditCompletedSetRequest, EndWorkoutRequest,
-    ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest, PlanReasonKind,
-    PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest, RepsLeft, SetPlan,
-    SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest, StartSetRequest,
-    UngroupExercisesRequest, ValidateProgramRequest, WorkoutMutation, WriteWorkoutNoteRequest,
+    workout_mutation, AddExercisesRequest, AdjustExerciseWeightRequest, AnswerLiftRequest,
+    AnswerRungRequest, AppendWorkoutMutationsRequest, ApplyLibraryPlanRequest, ChangeState,
+    ChangeStep, ChangeVerb, CompleteSetRequest, DeleteCompletedSetRequest, EditCompletedSetRequest,
+    EndWorkoutRequest, ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest,
+    LiftAnswer, PlanReasonKind, PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest,
+    RepsLeft, SetPlan, SetRole, SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest,
+    StartSetRequest, UngroupExercisesRequest, ValidateProgramRequest, WorkoutMutation,
+    WriteWorkoutNoteRequest,
 };
 use schlift_core::plan::Planner;
 use schlift_core::program::{edit, Context, Program, ProgramRef, GUIDE};
 use schlift_core::weight_units::{kg_to_pounds, pounds_to_kg};
+use schlift_core::workout::lift_asks;
 
 mod drafts;
 mod edit_workout;
