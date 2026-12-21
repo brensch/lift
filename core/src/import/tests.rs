@@ -1,7 +1,10 @@
+use std::collections::HashMap;
+
 use super::formats::strong::zone_offset;
 use super::*;
 use crate::account::Account;
 use crate::api::Call;
+use crate::collections::{FastMap, FastSet};
 use crate::events::Event;
 use crate::pb::{
     ImportFileRequest, MuscleWeight, PreviewImportRequest, SortExerciseRequest, WeightUnit,
@@ -334,7 +337,7 @@ fn a_draft_for_a_name_that_says_nothing() {
             seconds: 0,
             metres: 0,
         };
-        let d = draft_for(&p, name, &[&row], &HashSet::new());
+        let d = draft_for(&p, name, &[&row], &FastSet::default());
         assert!(!d.weights.is_empty(), "{name}");
         let mut program = (*p).clone();
         program.exercises.push(exercise_from_draft(&p, &d));
@@ -344,9 +347,9 @@ fn a_draft_for_a_name_that_says_nothing() {
             .collect();
         assert!(errors.is_empty(), "{name}: {errors:?}");
     }
-    let curls = draft_for(&p, "21", &[], &HashSet::new());
+    let curls = draft_for(&p, "21", &[], &FastSet::default());
     assert_eq!(curls.weights[0].muscle, "biceps");
-    let cuff = draft_for(&p, "Rotator cuff cable", &[], &HashSet::new());
+    let cuff = draft_for(&p, "Rotator cuff cable", &[], &FastSet::default());
     assert_eq!(cuff.weights[0].muscle, "shoulders");
 }
 
@@ -361,7 +364,7 @@ fn a_draft_for_what_no_lift_is() {
         seconds: 0,
         metres: 0,
     };
-    let d = draft_for(&p, "Viking Press", &[&row], &HashSet::new());
+    let d = draft_for(&p, "Viking Press", &[&row], &FastSet::default());
     assert_eq!(d.key, "viking_press");
     // Done by the programme's defaults; a heavy barbell lift like the squat.
     assert_eq!(d.like, "");
@@ -369,19 +372,24 @@ fn a_draft_for_what_no_lift_is() {
         exercise: "Zercher Squat (Barbell)".into(),
         ..row.clone()
     };
-    let zercher = draft_for(&p, "Zercher Squat (Barbell)", &[&row_bar], &HashSet::new());
+    let zercher = draft_for(
+        &p,
+        "Zercher Squat (Barbell)",
+        &[&row_bar],
+        &FastSet::default(),
+    );
     assert_eq!(zercher.like, "squat");
     assert_eq!(
         exercise_from_draft(&p, &zercher).settings,
         p.exercise("squat").unwrap().settings
     );
     assert_eq!(d.weights[0].muscle, "chest");
-    let taken: HashSet<String> = ["viking_press".to_string()].into();
+    let taken: FastSet<String> = ["viking_press".to_string()].into_iter().collect();
     assert_eq!(
         draft_for(&p, "Viking Press", &[&row], &taken).key,
         "viking_press_2"
     );
-    let d = draft_for(&p, "Squat (Smith Machine)", &[&row], &HashSet::new());
+    let d = draft_for(&p, "Squat (Smith Machine)", &[&row], &FastSet::default());
     assert_eq!(d.key, "squat_smith_machine");
     assert_eq!(d.equipment, EquipmentKind::Machine as i32);
     assert_eq!(d.weights[0].muscle, "quads");
@@ -638,7 +646,7 @@ fn a_new_lift_with_an_error_records_nothing() {
             seconds: 0,
             metres: 0,
         }],
-        &HashSet::new(),
+        &FastSet::default(),
     );
     bad.weights = vec![MuscleWeight {
         muscle: "no_such_muscle".into(),
@@ -733,7 +741,7 @@ fn stronglifts_through_the_api() {
 fn imported_sets_rest_between_them() {
     let export = read(HEVY, Weights::AsStated(lb()), 0).unwrap();
     let p = Program::builtin();
-    let chosen: HashMap<String, String> = [
+    let chosen: FastMap<String, String> = [
         ("Bench Press (Barbell)", "bench_press"),
         ("Pull Up", "pull_up"),
     ]

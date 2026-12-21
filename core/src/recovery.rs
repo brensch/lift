@@ -59,7 +59,8 @@ pub fn per_muscle_recovery(
     program: &Program,
     history: &[impl AsRef<WorkoutRecord>],
 ) -> Vec<MuscleRecovery> {
-    let mut latest: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+    let mut latest: crate::collections::FastMap<String, i64> =
+        crate::collections::FastMap::default();
     let min_credit = program.recovery.min_credit;
 
     for record in history.iter().map(AsRef::as_ref) {

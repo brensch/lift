@@ -30,65 +30,123 @@ struct Args {
     /// How long to spend timing each call on each account.
     #[arg(long, default_value_t = 200)]
     millis: u64,
+    /// Time only the case of this name (to profile it).
+    #[arg(long)]
+    only: Option<String>,
 }
 
-/// One read the app makes: its method and request.
-struct Read {
+/// One account, as the cases find it.
+struct Fixture {
+    events: Vec<Event>,
+    account: Account,
+    /// What the phone opens the account from, and writes it back as.
+    saved: Vec<u8>,
+    now_ms: i64,
+}
+
+impl Fixture {
+    fn new(events: Vec<Event>) -> Self {
+        let account = Account::fold(&events);
+        let saved = snapshot::snapshot(&account, 0);
+        let now_ms = events.last().map_or(0, |e| e.at_ms) + 60_000;
+        Fixture {
+            events,
+            account,
+            saved,
+            now_ms,
+        }
+    }
+
+    /// The app's call `method` with `request`, as a read.
+    fn read(&mut self, method: &str, request: &[u8]) {
+        let mut c = Call::new(&mut self.account, self.now_ms, "bench");
+        std::hint::black_box(call(&mut c, method, request).expect("read answers"));
+    }
+}
+
+/// One thing timed: its name, and one run of it.
+struct Case {
     name: &'static str,
-    method: &'static str,
-    request: fn(&Account) -> Vec<u8>,
+    run: fn(&mut Fixture),
 }
 
-fn empty(_: &Account) -> Vec<u8> {
-    Vec::new()
-}
-
-fn home(_: &Account) -> Vec<u8> {
-    GetHomeRequest::default().encode_to_vec()
+/// A write: the first workout of the rotation, planned and begun, on a copy
+/// of the account so each run starts from the same one.
+fn start_workout(f: &mut Fixture) {
+    let Some(template) = f.account.program.workouts.first() else {
+        return;
+    };
+    let request = StartWorkoutRequest {
+        started_at_ms: f.now_ms,
+        template_id: template.id.clone(),
+        ..Default::default()
+    }
+    .encode_to_vec();
+    let mut copy = f.account.clone();
+    let mut c = Call::new(&mut copy, f.now_ms, "bench");
+    std::hint::black_box(call(&mut c, "StartWorkout", &request).expect("starts"));
 }
 
 /// The latest workout: the one a person opens most.
-fn last_workout(account: &Account) -> Vec<u8> {
-    GetWorkoutRequest {
-        workout_id: account
+fn workout(f: &mut Fixture) {
+    let request = GetWorkoutRequest {
+        workout_id: f
+            .account
             .workouts
             .last()
             .map(|r| r.workout.id.clone())
             .unwrap_or_default(),
     }
-    .encode_to_vec()
+    .encode_to_vec();
+    f.read("GetWorkout", &request);
 }
 
-const READS: &[Read] = &[
-    Read {
+const CASES: &[Case] = &[
+    Case {
+        name: "replay",
+        run: |f| {
+            std::hint::black_box(Account::fold(&f.events));
+        },
+    },
+    Case {
+        name: "open",
+        run: |f| {
+            std::hint::black_box(snapshot::restore(&f.saved).expect("snapshot reads"));
+        },
+    },
+    Case {
+        name: "save",
+        run: |f| {
+            std::hint::black_box(snapshot::snapshot(&f.account, 0));
+        },
+    },
+    Case {
+        name: "start workout",
+        run: start_workout,
+    },
+    Case {
         name: "home",
-        method: "GetHome",
-        request: home,
+        run: |f| f.read("GetHome", &GetHomeRequest::default().encode_to_vec()),
     },
-    Read {
+    Case {
         name: "workout",
-        method: "GetWorkout",
-        request: last_workout,
+        run: workout,
     },
-    Read {
+    Case {
         name: "history",
-        method: "ListWorkoutSummaries",
-        request: empty,
+        run: |f| f.read("ListWorkoutSummaries", &[]),
     },
-    Read {
+    Case {
         name: "lift progress",
-        method: "GetExerciseProgress",
-        request: empty,
+        run: |f| f.read("GetExerciseProgress", &[]),
     },
-    Read {
+    Case {
         name: "programme",
-        method: "GetProgram",
-        request: empty,
+        run: |f| f.read("GetProgram", &[]),
     },
-    Read {
+    Case {
         name: "lifts",
-        method: "ListExercises",
-        request: empty,
+        run: |f| f.read("ListExercises", &[]),
     },
 ];
 
@@ -119,49 +177,20 @@ fn main() {
         "no event logs in {}",
         args.accounts.display()
     );
+    let cases: Vec<&Case> = CASES
+        .iter()
+        .filter(|c| args.only.as_ref().is_none_or(|only| c.name == only))
+        .collect();
+    assert!(!cases.is_empty(), "no case named {:?}", args.only);
 
-    let names = ["replay", "open", "save", "start workout"]
-        .into_iter()
-        .chain(READS.iter().map(|r| r.name));
-    let mut totals = vec![Duration::ZERO; READS.len() + 4];
+    let mut totals = vec![Duration::ZERO; cases.len()];
     for path in &paths {
         let events: Vec<Event> =
             serde_json::from_str(&std::fs::read_to_string(path).expect("log reads"))
                 .expect("log is events");
-        totals[0] += median(budget, || {
-            std::hint::black_box(Account::fold(&events));
-        });
-        let mut account = Account::fold(&events);
-        let now_ms = events.last().map_or(0, |e| e.at_ms) + 60_000;
-        // What the phone opens the account from, and writes it back as.
-        let saved = snapshot::snapshot(&account, 0);
-        totals[1] += median(budget, || {
-            std::hint::black_box(snapshot::restore(&saved).expect("snapshot reads"));
-        });
-        totals[2] += median(budget, || {
-            std::hint::black_box(snapshot::snapshot(&account, 0));
-        });
-        // A write: the first workout of the rotation, planned and begun, on
-        // a copy of the account so each run starts from the same one.
-        if let Some(template) = account.program.workouts.first() {
-            let request = StartWorkoutRequest {
-                started_at_ms: now_ms,
-                template_id: template.id.clone(),
-                ..Default::default()
-            }
-            .encode_to_vec();
-            totals[3] += median(budget, || {
-                let mut copy = account.clone();
-                let mut c = Call::new(&mut copy, now_ms, "bench");
-                std::hint::black_box(call(&mut c, "StartWorkout", &request).expect("starts"));
-            });
-        }
-        for (n, read) in READS.iter().enumerate() {
-            let request = (read.request)(&account);
-            totals[n + 4] += median(budget, || {
-                let mut c = Call::new(&mut account, now_ms, "bench");
-                std::hint::black_box(call(&mut c, read.method, &request).expect("read answers"));
-            });
+        let mut fixture = Fixture::new(events);
+        for (case, total) in cases.iter().zip(&mut totals) {
+            *total += median(budget, || (case.run)(&mut fixture));
         }
     }
 
@@ -169,9 +198,10 @@ fn main() {
         "{} accounts; median per call, averaged over them:",
         paths.len()
     );
-    for (name, total) in names.zip(&totals) {
+    for (case, total) in cases.iter().zip(&totals) {
         println!(
-            "{name:>14}  {:>9.1} µs",
+            "{:>14}  {:>9.1} µs",
+            case.name,
             total.as_secs_f64() * 1e6 / paths.len() as f64
         );
     }

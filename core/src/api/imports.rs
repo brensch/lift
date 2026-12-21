@@ -58,7 +58,7 @@ impl<'a> Call<'a> {
                 )));
             }
         }
-        let chosen: HashMap<String, String> = req.exercises.into_iter().collect();
+        let chosen: FastMap<String, String> = req.exercises.into_iter().collect();
         let (workouts, already_here) = import::workouts(
             &export,
             &self.account.program,
@@ -301,7 +301,7 @@ fn brought_lift(program: &Program, theirs: &program::ExerciseDef) -> program::Ex
 /// a workout of this programme's or none.
 fn brought_workout(
     record: &WorkoutRecord,
-    lifts: &HashMap<String, String>,
+    lifts: &FastMap<String, String>,
     program: &Program,
 ) -> ImportedWorkout {
     let ours = |key: &mut String| {
@@ -339,7 +339,7 @@ impl<'a> Call<'a> {
     /// same reading) isn't added again, and nothing here is changed: its
     /// programme, settings and weights set by hand stay its own.
     pub fn import_account(&mut self, other: &Account) -> Result<(), CoreError> {
-        let held: HashSet<&str> = self
+        let held: FastSet<&str> = self
             .account
             .workouts
             .iter()
@@ -358,7 +358,7 @@ impl<'a> Call<'a> {
             .collect();
         let mut program = (*self.account.program).clone();
         let before = program.exercises.len();
-        let mut lifts = HashMap::new();
+        let mut lifts = FastMap::default();
         for theirs in used.iter().filter_map(|key| other.program.exercise(key)) {
             let key = same_lift(&program, theirs).unwrap_or_else(|| {
                 let lift = brought_lift(&program, theirs);
@@ -427,7 +427,7 @@ impl<'a> Call<'a> {
                     name,
                     unit: theirs.unit.clone(),
                 })?;
-                (added.id, HashSet::new())
+                (added.id, FastSet::default())
             }
         };
         for reading in &theirs.readings {

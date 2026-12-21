@@ -42,7 +42,7 @@ pub fn suggest_template(
     volume: &[MuscleVolume],
     recovery: &[MuscleRecovery],
     now_ms: i64,
-    last_started: &HashMap<String, i64>,
+    last_started: &FastMap<String, i64>,
     utc_offset: i64,
 ) -> Option<Suggestion> {
     let mut s = match program.next {
@@ -66,7 +66,7 @@ pub fn upcoming(
     history: &[impl AsRef<WorkoutRecord>],
     recovery: &[MuscleRecovery],
     span: Range<i64>,
-    last_started: &HashMap<String, i64>,
+    last_started: &FastMap<String, i64>,
     utc_offset: i64,
     count: usize,
 ) -> Vec<(String, i64)> {
@@ -147,7 +147,7 @@ fn due_at(
     s: &Suggestion,
     recovery: &[MuscleRecovery],
     now_ms: i64,
-    last_started: &HashMap<String, i64>,
+    last_started: &FastMap<String, i64>,
     utc_offset: i64,
 ) -> i64 {
     if s.reason.rule == NextRule::Schedule as i32 {
@@ -176,7 +176,7 @@ fn due_at(
 
 /// `next: sequence`: the rotation workout after the last one started, round
 /// and round; the first when none has been.
-fn in_sequence(program: &Program, last_started: &HashMap<String, i64>) -> Option<Suggestion> {
+fn in_sequence(program: &Program, last_started: &FastMap<String, i64>) -> Option<Suggestion> {
     let rotation: Vec<&WorkoutDef> = program.workouts.iter().filter(|t| t.rotation).collect();
     let started = |t: &WorkoutDef| last_started.get(&t.id).copied().unwrap_or(0);
     let last = rotation
@@ -204,7 +204,7 @@ fn in_sequence(program: &Program, last_started: &HashMap<String, i64>) -> Option
 fn by_schedule(
     program: &Program,
     now_ms: i64,
-    last_started: &HashMap<String, i64>,
+    last_started: &FastMap<String, i64>,
     utc_offset: i64,
 ) -> Option<Suggestion> {
     let day = |t: i64| (t + utc_offset * 1000).div_euclid(DAY_MS);
@@ -241,7 +241,7 @@ fn by_volume(
     volume: &[MuscleVolume],
     recovery: &[MuscleRecovery],
     now_ms: i64,
-    last_started: &HashMap<String, i64>,
+    last_started: &FastMap<String, i64>,
 ) -> Option<Suggestion> {
     let sets = |muscle: &str| {
         volume.iter().find(|v| v.key == muscle).map_or_else(

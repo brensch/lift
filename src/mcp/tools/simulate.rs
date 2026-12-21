@@ -365,7 +365,7 @@ fn run_notes(
 }
 
 /// `simulate_program`'s `maxes`: exercise key to a max over 0.
-fn maxes(arguments: &Value) -> Result<std::collections::HashMap<String, f32>, Failure> {
+fn maxes(arguments: &Value) -> Result<schlift_core::collections::FastMap<String, f32>, Failure> {
     let Some(given) = arguments.get("maxes") else {
         return Ok(Default::default());
     };

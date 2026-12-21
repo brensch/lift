@@ -1,1 +1,1 @@
-- Home and the list of lifts open a little faster.
+- Home, workouts, history, lift progress and the list of lifts open faster.

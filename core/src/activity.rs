@@ -34,7 +34,7 @@ impl Activity {
             return None;
         }
         let summary = response.summary.clone().unwrap_or_default();
-        let working: std::collections::HashMap<&str, &crate::pb::ProposedSet> = response
+        let working: crate::collections::FastMap<&str, &crate::pb::ProposedSet> = response
             .proposed_sets
             .iter()
             .filter(|p| !p.warmup && !p.calibration && !p.cancelled)

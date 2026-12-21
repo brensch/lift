@@ -93,7 +93,7 @@ impl<'a> View<'a> {
 
         // Each workout's last start; a freestyle or imported one under ""
         // (no template has that id), so it counts as rest's last start.
-        let mut last_started: HashMap<String, i64> = HashMap::new();
+        let mut last_started: FastMap<String, i64> = FastMap::default();
         for r in &self.account.workouts {
             let at = last_started
                 .entry(r.workout.template_id.clone())
