@@ -1,3 +1,0 @@
-- If your programme said how many reps to leave, it now says so as a hint under the lift's name.
-- Closing the app just as it opens no longer trips over the work it had put off until Home was open.
-- The Android phone and watch apps are smaller: their code is now shrunk, as Google Play asks.
