@@ -61,6 +61,32 @@ void main() {
     expect(find.text(copy.errors.offline), findsOneWidget);
     expect(find.text(copy.startup.retry), findsOneWidget);
   });
+
+  testWidgets('a new account an app too old to get says to update', (
+    tester,
+  ) async {
+    final h = (await tester.runAsync(ProviderHarness.boot))!;
+    addTearDown(h.dispose);
+    final sync = _Sync();
+    addTearDown(sync.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: h.provider),
+          ChangeNotifierProvider<AccountSync>.value(value: sync),
+        ],
+        child: MaterialApp(theme: AppTheme.theme, home: const WorkoutTab()),
+      ),
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    sync.tooOld();
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text(copy.updateRequired.body), findsOneWidget);
+    expect(find.text(copy.updateRequired.button), findsOneWidget);
+  });
 }
 
 class _Sync extends AccountSync {
@@ -68,8 +94,18 @@ class _Sync extends AccountSync {
 
   bool _out = false;
 
+  bool _old = false;
+
   @override
   bool get outOfReach => _out;
+
+  @override
+  bool get updateRequired => _old;
+
+  void tooOld() {
+    _old = true;
+    notifyListeners();
+  }
 
   void unreachable() {
     _out = true;

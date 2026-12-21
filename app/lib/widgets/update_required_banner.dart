@@ -25,6 +25,12 @@ class UpdateRequiredBanner extends StatelessWidget {
     'https://play.google.com/store/apps/details?id=com.brensch.schlift',
   );
 
+  /// This app's page in its platform's store.
+  static Future<void> openStore() => launchUrl(
+    defaultTargetPlatform == TargetPlatform.iOS ? _appStore : _playStore,
+    mode: LaunchMode.externalApplication,
+  );
+
   @override
   Widget build(BuildContext context) {
     final required = context.select<AccountSync, bool>(
@@ -66,12 +72,7 @@ class UpdateRequiredBanner extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
-                      onPressed: () => launchUrl(
-                        defaultTargetPlatform == TargetPlatform.iOS
-                            ? _appStore
-                            : _playStore,
-                        mode: LaunchMode.externalApplication,
-                      ),
+                      onPressed: openStore,
                       child: Text(copy.updateRequired.button),
                     ),
                   ],
