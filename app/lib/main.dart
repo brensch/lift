@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:app_links/app_links.dart' as app_links;
 
 import 'app_router.dart';
@@ -13,7 +13,6 @@ import 'gen/copy.dart';
 import 'gen/workout/v1/workout.pb.dart' show Change, ChangeState;
 import 'services/server_fill.dart';
 import 'services/app_logger.dart';
-import 'services/notification_kinds.dart';
 import 'services/notification_service.dart';
 import 'services/onboarding_draft.dart';
 import 'services/permissions_service.dart';
@@ -30,6 +29,7 @@ import 'services/platform_wearable_bridge_service.dart';
 import 'services/push_service.dart';
 import 'services/quote_book.dart';
 import 'services/user_service.dart';
+import 'widgets/launch_curtain.dart';
 import 'widgets/push_prompt.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
@@ -66,49 +66,45 @@ final int serverPort = int.parse(_serverPortValue);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The saved session is the first thing the app reads: asked for now, it
+  // is in hand by the time the app looks.
+  unawaited(SharedPreferences.getInstance());
   // The log file: what's logged meanwhile waits for it.
   unawaited(AppLogger.instance.attach());
-  // What the first frame needs, side by side: each waits on the phone,
-  // not on the others.
-  await Future.wait([
+  // Started, not waited for: each asks the phone, which is busy starting
+  // the app, and the first frame needs none of them. Whatever needs one
+  // waits for it there: the router for what's allowed (read, never
+  // asked), each notification for the plugin and its kinds (the timers an
+  // earlier run left are cancelled once it's up), each call to the server
+  // for the app's version, and the AI line shows once it's known.
+  unawaited(PermissionsService.instance.load());
+  unawaited(NotificationService.cancelStaleTimers());
+  unawaited(AiHint.load());
+  unawaited(AuthInterceptor.appVersion);
+  // Android's manifest holds it upright already; iOS's this.
+  unawaited(
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
-    _notifications(),
-    // The pages that edit the programme open knowing whether the AI line
-    // was put away.
-    AiHint.load(),
-    _fonts(),
-    _appVersion(),
-  ]);
+  );
+  // The wordmark's face is all the first frame (the launch curtain)
+  // needs. The rest, read from the app itself, load once that frame is
+  // up, not competing with it; Home waits for them (see _openAccount).
+  await _load(loadWordmarkFont());
+  _fonts = Future(() async {
+    await WidgetsBinding.instance.endOfFrame;
+    await _load(loadFonts());
+  });
   runApp(const SchliftApp());
 }
 
-/// Notifications set up; then, before anything shows one, each kind as the
-/// phone's settings list it, and what's allowed (read, never asked).
-Future<void> _notifications() async {
-  await NotificationService.init();
-  unawaited(NotificationService.cancelStaleTimers());
-  await Future.wait([
-    NotificationKinds.sync(),
-    PermissionsService.instance.load(),
-  ]);
-}
+/// Every face, loaded: a page laid out before its face loads keeps the
+/// fallback's widths.
+late final Future<void> _fonts;
 
-/// The faces, so the first frame is laid out in them.
-Future<void> _fonts() async {
+Future<void> _load(Future<void> fonts) async {
   try {
-    await loadFonts();
+    await fonts;
   } catch (e) {
     AppLogger.instance.warn('fonts', 'not preloaded: $e');
-  }
-}
-
-/// Every RPC stamped with the app version, for the server's update gate.
-Future<void> _appVersion() async {
-  try {
-    final info = await PackageInfo.fromPlatform();
-    AuthInterceptor.appVersion = info.version;
-  } catch (_) {
-    // Best-effort: a missing header just skips the gate.
   }
 }
 
@@ -195,10 +191,16 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       _workoutProvider.reportLoadError(e);
       return;
     }
-    // Setup left part way, before Home says where to go.
-    await OnboardingDraft.load(userId);
-    await _settingsProvider.load();
-    await _bodyProvider.load();
+    // Each read from the account on this phone, side by side: setup left
+    // part way (before Home says where to go), the settings, the body and
+    // its weight (which a workout under way counts), and the faces Home is
+    // laid out in.
+    await Future.wait([
+      OnboardingDraft.load(userId),
+      _settingsProvider.load(),
+      _bodyProvider.load(),
+      _fonts,
+    ]);
     await _workoutProvider.loadActiveWorkout(userId);
     await OnboardingDraft.settle(userId, _workoutProvider.home);
     // Health's weight reads on the phone, signed in to the server or not.
@@ -555,8 +557,9 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         scaffoldMessengerKey: appMessengerKey,
         theme: AppTheme.theme,
         routerConfig: _router,
-        builder: (context, child) =>
-            UpdateRequiredBanner(child: child ?? const SizedBox.shrink()),
+        builder: (context, child) => LaunchCurtain(
+          child: UpdateRequiredBanner(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

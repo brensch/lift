@@ -8,7 +8,25 @@ import 'live_status.dart';
 import 'notification_kinds.dart';
 
 class NotificationService {
-  static final _plugin = FlutterLocalNotificationsPlugin();
+  static Future<FlutterLocalNotificationsPlugin>? _setUp;
+
+  /// The plugin, set up the first time anything needs it (each kind of
+  /// notification with it): nothing reaches it any other way, so nothing
+  /// uses it unready, and the app's start waits for none of it.
+  static Future<FlutterLocalNotificationsPlugin> get _plugin =>
+      _setUp ??= _initialize();
+
+  static bool _zones = false;
+
+  /// The timezone database, built the first time a notification is booked
+  /// for a moment: building it holds up the app's thread, and most starts
+  /// book nothing.
+  static void _knowZones() {
+    if (_zones) return;
+    tz.initializeTimeZones();
+    _zones = true;
+  }
+
   static const _restNotificationId = 1;
   static const _dueNotificationId = 2;
 
@@ -29,16 +47,19 @@ class NotificationService {
   /// it are taken back, so none rings for a timer that is gone.
   static Future<void> cancelStaleTimers() =>
       _timerOp('cancelStaleTimers', () async {
-        for (final p in await _plugin.pendingNotificationRequests()) {
-          if (p.id >= _timerNotificationIds) await _plugin.cancel(id: p.id);
+        final plugin = await _plugin;
+        for (final p in await plugin.pendingNotificationRequests()) {
+          if (p.id >= _timerNotificationIds) await plugin.cancel(id: p.id);
         }
       });
 
-  /// Sets up timezones and the plugin. Asks for nothing: the prompts are
-  /// [requestPermissions] and [requestExactAlarms], which only
-  /// PermissionsService calls.
-  static Future<void> init() async {
-    tz.initializeTimeZones();
+  /// Sets the plugin up now rather than when first needed. Asks for
+  /// nothing: the prompts are [requestPermissions] and
+  /// [requestExactAlarms], which only PermissionsService calls.
+  static Future<void> init() => _plugin;
+
+  static Future<FlutterLocalNotificationsPlugin> _initialize() async {
+    final plugin = FlutterLocalNotificationsPlugin();
 
     // The status bar's small icon: the one-colour mark the server's pushes
     // and the live status use, not the launcher icon (Android draws a
@@ -60,18 +81,26 @@ class NotificationService {
       iOS: darwinSettings,
       linux: linuxSettings,
     );
-    await _plugin.initialize(settings: initSettings);
+    // Best-effort, as every notification is: a plugin that won't set up
+    // is still handed out, and each use fails (and is logged) on its own.
+    await _bestEffort(
+      'initialize',
+      () => plugin.initialize(settings: initSettings),
+    );
+    // Each kind as the phone's settings list it, before anything shows one.
+    await NotificationKinds.sync();
+    return plugin;
   }
 
   /// The notification permission prompt (iOS alert, Android 13+ dialog).
   static Future<void> requestPermissions() =>
       _bestEffort('requestPermissions', () async {
-        await _plugin
+        await (await _plugin)
             .resolvePlatformSpecificImplementation<
               IOSFlutterLocalNotificationsPlugin
             >()
             ?.requestPermissions(alert: true, sound: true);
-        await _plugin
+        await (await _plugin)
             .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin
             >()
@@ -81,12 +110,12 @@ class NotificationService {
   /// Whether the app may post notifications at all, or null when the
   /// phone won't say. Never prompts. iOS's "not asked yet" reads as off.
   static Future<bool?> notificationsEnabled() async {
-    final android = _plugin
+    final android = (await _plugin)
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
     if (android != null) return android.areNotificationsEnabled();
-    final ios = _plugin
+    final ios = (await _plugin)
         .resolvePlatformSpecificImplementation<
           IOSFlutterLocalNotificationsPlugin
         >();
@@ -97,7 +126,7 @@ class NotificationService {
   /// Whether rest alerts can be exact (Android 12+'s alarms setting), or
   /// null off Android, where there is no such setting.
   static Future<bool?> canScheduleExactAlarms() async {
-    final android = _plugin
+    final android = (await _plugin)
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
@@ -109,7 +138,7 @@ class NotificationService {
   /// is a settings page, not a dialog, so this skips it when already held.
   static Future<void> requestExactAlarms() =>
       _bestEffort('requestExactAlarms', () async {
-        final android = _plugin
+        final android = (await _plugin)
             .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin
             >();
@@ -125,6 +154,7 @@ class NotificationService {
     required String soundPresetId,
     required String body,
   }) => _bestEffort('scheduleRest', () async {
+    _knowZones();
     // Clear any existing rest notifications first
     await cancelRest();
 
@@ -166,16 +196,17 @@ class NotificationService {
       iOS: darwinDetails,
       linux: linuxDetails,
     );
-    Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
-      id: _restNotificationId,
-      title: copy.restNotification.title,
-      body: body,
-      scheduledDate: scheduledTime,
-      notificationDetails: details,
-      androidScheduleMode: mode,
-      matchDateTimeComponents: null,
-      payload: '$restUntilMs',
-    );
+    Future<void> schedule(AndroidScheduleMode mode) async =>
+        (await _plugin).zonedSchedule(
+          id: _restNotificationId,
+          title: copy.restNotification.title,
+          body: body,
+          scheduledDate: scheduledTime,
+          notificationDetails: details,
+          androidScheduleMode: mode,
+          matchDateTimeComponents: null,
+          payload: '$restUntilMs',
+        );
     // Exact alarms need a permission the user may not have granted
     // (common on Android 14+); fall back to inexact. Any other failure —
     // including the fallback's — is _bestEffort's to swallow.
@@ -219,8 +250,8 @@ class NotificationService {
   }) => _timerOp('showTimer', () async {
     // The one booked for this moment goes: shown once, not again when
     // the phone gets round to it.
-    await _plugin.cancel(id: _timerNotificationIds + timerId);
-    await _plugin.show(
+    await (await _plugin).cancel(id: _timerNotificationIds + timerId);
+    await (await _plugin).show(
       id: _timerNotificationIds + timerId,
       title: copy.timerNotification.title,
       body: copy.timerNotification.body,
@@ -237,19 +268,21 @@ class NotificationService {
     required int atMs,
     required String soundPresetId,
   }) => _timerOp('scheduleTimer', () async {
+    _knowZones();
     final id = _timerNotificationIds + timerId;
-    await _plugin.cancel(id: id);
+    await (await _plugin).cancel(id: id);
     final when = tz.TZDateTime.fromMillisecondsSinceEpoch(tz.local, atMs);
     if (when.isBefore(tz.TZDateTime.now(tz.local))) return;
     final details = _timerDetails(soundPresetId);
-    Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
-      id: id,
-      title: copy.timerNotification.title,
-      body: copy.timerNotification.body,
-      scheduledDate: when,
-      notificationDetails: details,
-      androidScheduleMode: mode,
-    );
+    Future<void> schedule(AndroidScheduleMode mode) async =>
+        (await _plugin).zonedSchedule(
+          id: id,
+          title: copy.timerNotification.title,
+          body: copy.timerNotification.body,
+          scheduledDate: when,
+          notificationDetails: details,
+          androidScheduleMode: mode,
+        );
     try {
       await schedule(AndroidScheduleMode.exactAllowWhileIdle);
     } catch (e) {
@@ -260,7 +293,7 @@ class NotificationService {
   /// A timer's notification, taken back: not yet shown, or shown.
   static Future<void> cancelTimer(int timerId) => _timerOp(
     'cancelTimer',
-    () => _plugin.cancel(id: _timerNotificationIds + timerId),
+    () async => (await _plugin).cancel(id: _timerNotificationIds + timerId),
   );
 
   /// The reminder that the next workout is due: [title] and [body] at
@@ -270,6 +303,7 @@ class NotificationService {
     required String title,
     required String body,
   }) => _bestEffort('scheduleDue', () async {
+    _knowZones();
     await cancelDue();
     final when = tz.TZDateTime.fromMillisecondsSinceEpoch(
       tz.local,
@@ -289,7 +323,7 @@ class NotificationService {
       linux: const LinuxNotificationDetails(defaultActionName: 'Open'),
     );
     // A reminder needn't be to the second: no exact alarm asked for.
-    await _plugin.zonedSchedule(
+    await (await _plugin).zonedSchedule(
       id: _dueNotificationId,
       title: title,
       body: body,
@@ -300,8 +334,10 @@ class NotificationService {
   });
 
   /// The due reminder, taken back.
-  static Future<void> cancelDue() =>
-      _bestEffort('cancelDue', () => _plugin.cancel(id: _dueNotificationId));
+  static Future<void> cancelDue() => _bestEffort(
+    'cancelDue',
+    () async => (await _plugin).cancel(id: _dueNotificationId),
+  );
 
   /// Notifications are best-effort everywhere: a plugin failure (revoked
   /// permission, missing platform implementation, OEM quirks) must never
@@ -321,8 +357,10 @@ class NotificationService {
   }
 
   /// Cancels any pending or active rest notifications.
-  static Future<void> cancelRest() =>
-      _bestEffort('cancelRest', () => _plugin.cancel(id: _restNotificationId));
+  static Future<void> cancelRest() => _bestEffort(
+    'cancelRest',
+    () async => (await _plugin).cancel(id: _restNotificationId),
+  );
 
   /// Plays an in-app haptic when rest finishes while the app is active.
   /// Background delivery is still handled by the scheduled OS notification.
@@ -339,16 +377,16 @@ class NotificationService {
   /// Comprehensive cleanup of all notifications.
   static Future<void> cancelAll() async {
     await LiveStatus.cancel();
-    await _bestEffort('cancelAll', () => _plugin.cancelAll());
+    await _bestEffort('cancelAll', () async => (await _plugin).cancelAll());
   }
 
   static Future<List<PendingNotificationRequest>>
   getPendingNotifications() async {
-    return _plugin.pendingNotificationRequests();
+    return (await _plugin).pendingNotificationRequests();
   }
 
   static Future<List<ActiveNotification>> getActiveNotifications() async {
-    final android = _plugin
+    final android = (await _plugin)
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
@@ -358,6 +396,6 @@ class NotificationService {
     // On iOS/Darwin, this is also available via the general plugin in newer versions,
     // but getActiveNotifications is specifically an Android-heavy API in some versions.
     // However, the latest flutter_local_notifications supports it.
-    return _plugin.getActiveNotifications();
+    return (await _plugin).getActiveNotifications();
   }
 }

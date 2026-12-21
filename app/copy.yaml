@@ -5,6 +5,11 @@
 # Strings are used as written. Keys are the only thing the code depends on,
 # so rename nothing, reword anything.
 
+# The word the app opens on, before Home wipes in over it. The launch
+# screens draw it too (scripts/launch_name.py).
+launch:
+  name: SCHLIFT
+
 tutorial:
   skip: Skip
   next: Next

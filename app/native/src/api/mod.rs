@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 use schlift_core::sync::{pack, unpack};
 
+use crate::early;
 use crate::registry::{insert, remove, with_store};
 use crate::store::{file_owner, Store, StoreResult};
 
@@ -27,7 +28,16 @@ pub fn init_app() {
 /// Open the account file at `path` (":memory:" for one that lives only
 /// while open) for `user_id`, known as `name`. Returns its handle.
 pub fn open_account(path: String, user_id: String, name: String) -> StoreResult<u32> {
-    insert(Store::open(&PathBuf::from(path), &user_id, &name)?)
+    let path = PathBuf::from(path);
+    let store = match early::take(&path, &user_id) {
+        Some(mut opened) => {
+            opened.name(&name)?;
+            opened
+        }
+        None => Store::open(&path, &user_id, &name)?,
+    };
+    early::remember(&path, &user_id);
+    insert(store)
 }
 
 pub fn close_account(handle: u32) {

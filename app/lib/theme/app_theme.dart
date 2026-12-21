@@ -370,6 +370,12 @@ class InLight extends StatelessWidget {
 /// first frame. A face google_fonts hasn't loaded yet is drawn in the
 /// platform's for a frame or more, and anything measured meanwhile (a
 /// column of figures sized to its widest) keeps the fallback's widths.
+/// The wordmark's face alone: the launch curtain's only text.
+Future<void> loadWordmarkFont([ThemeSpec s = schliftSpec]) =>
+    GoogleFonts.pendingFonts([
+      GoogleFonts.getFont(s.wordmarkFont, fontWeight: s.wordmarkWeight),
+    ]);
+
 Future<void> loadFonts([ThemeSpec s = schliftSpec]) {
   const sans = [
     FontWeight.w400,

@@ -1,4 +1,5 @@
 pub mod api;
+mod early;
 mod frb_generated;
 mod logs;
 mod registry;

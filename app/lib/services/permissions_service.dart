@@ -163,15 +163,37 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
   /// Whether the router should show PermissionsScreen.
   bool get needsRequest => !_asked && _anyMissing;
 
+  bool _reading = false;
+
+  /// Whether [needsRequest] doesn't know yet: [load] is under way and this
+  /// install may never have been asked.
+  bool get reading => _reading;
+
   /// Reads whether this install has been asked, and the state of each
   /// permission.
   Future<void> load() async {
     if (!_platform.supported) return;
+    _reading = true;
+    try {
+      await _read();
+    } finally {
+      _reading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _read() async {
     try {
       _asked = await (await _platform.askedMarker()).exists();
     } catch (e) {
       _asked = false;
       _warn('marker read failed', e);
+    }
+    // Asked before: nothing is asked again, whatever the states are, so
+    // the router needn't wait for them (each is a question to the phone).
+    if (_asked) {
+      _reading = false;
+      notifyListeners();
     }
     await refresh();
     // Nothing to ask: everything is on already (allowed on an earlier
@@ -186,7 +208,6 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
       'asked': _asked,
       for (final e in _states.entries) e.key.name: e.value.name,
     });
-    notifyListeners();
   }
 
   /// Reads each permission's state again.

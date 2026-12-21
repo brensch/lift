@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/account_sync.dart';
+import '../widgets/launch_curtain.dart';
 import 'home/home_screen.dart';
 import 'workout/workout_screen.dart';
 import '../theme/theme_spec.dart';
@@ -45,6 +46,8 @@ class _WorkoutTabState extends State<WorkoutTab> {
     if (wp.home == null && startupError == null && !wp.hasActiveWorkout) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    // Home, the workout or what went wrong: the launch curtain can go.
+    LaunchCurtain.ready();
 
     if (startupError != null && !wp.hasActiveWorkout) {
       return Scaffold(
