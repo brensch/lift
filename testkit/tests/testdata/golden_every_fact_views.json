@@ -1466,30 +1466,31 @@
             },
             "estimated_seconds": 360,
             "exercise": "skull_crusher",
-            "max": 53.57232666015625,
+            "max": 44.974300384521484,
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 33.069339752197266,
                 "before": 44.09245300292969,
                 "cause": 5,
                 "days_off": 25,
-                "kind": 12,
+                "kind": 9,
                 "reps_after": 8,
-                "reps_before": 8,
+                "reps_before": 12,
                 "sets_after": 3,
                 "sets_before": 2
               },
               {
-                "after": 59.524810791015625,
+                "after": 49.9714469909668,
                 "at_ms": 1787760920000,
-                "kind": 1,
+                "kind": 2,
+                "set_id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
                 "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
               },
               {
-                "after": 53.57232666015625,
+                "after": 44.974300384521484,
                 "at_ms": 1787760920000,
-                "before": 59.524810791015625,
+                "before": 49.9714469909668,
                 "days_off": 25,
                 "kind": 4
               }
@@ -1500,7 +1501,7 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 33.069339752197266
           },
           "equipment": 1,
           "last_performed_at_ms": 1787760920000,
@@ -6780,30 +6781,31 @@
                 },
                 "estimated_seconds": 480,
                 "exercise": "skull_crusher",
-                "max": 53.57232666015625,
+                "max": 44.974300384521484,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 44.09245300292969,
+                    "after": 33.069339752197266,
                     "before": 44.09245300292969,
                     "cause": 5,
                     "days_off": 25,
-                    "kind": 12,
+                    "kind": 9,
                     "reps_after": 8,
-                    "reps_before": 8,
+                    "reps_before": 12,
                     "sets_after": 3,
                     "sets_before": 2
                   },
                   {
-                    "after": 59.524810791015625,
+                    "after": 49.9714469909668,
                     "at_ms": 1787760920000,
-                    "kind": 1,
+                    "kind": 2,
+                    "set_id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 53.57232666015625,
+                    "after": 44.974300384521484,
                     "at_ms": 1787760920000,
-                    "before": 59.524810791015625,
+                    "before": 49.9714469909668,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -6814,7 +6816,7 @@
                 "rest_seconds": 120,
                 "scale": 1.0,
                 "sets": 3,
-                "weight": 44.09245300292969
+                "weight": 33.069339752197266
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
@@ -7457,30 +7459,31 @@
                 },
                 "estimated_seconds": 480,
                 "exercise": "skull_crusher",
-                "max": 53.57232666015625,
+                "max": 44.974300384521484,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 44.09245300292969,
+                    "after": 33.069339752197266,
                     "before": 44.09245300292969,
                     "cause": 5,
                     "days_off": 25,
-                    "kind": 12,
+                    "kind": 9,
                     "reps_after": 8,
-                    "reps_before": 8,
+                    "reps_before": 12,
                     "sets_after": 3,
                     "sets_before": 2
                   },
                   {
-                    "after": 59.524810791015625,
+                    "after": 49.9714469909668,
                     "at_ms": 1787760920000,
-                    "kind": 1,
+                    "kind": 2,
+                    "set_id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 53.57232666015625,
+                    "after": 44.974300384521484,
                     "at_ms": 1787760920000,
-                    "before": 59.524810791015625,
+                    "before": 49.9714469909668,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -7491,7 +7494,7 @@
                 "rest_seconds": 120,
                 "scale": 1.0,
                 "sets": 3,
-                "weight": 44.09245300292969
+                "weight": 33.069339752197266
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
@@ -7538,30 +7541,31 @@
                 },
                 "estimated_seconds": 480,
                 "exercise": "skull_crusher",
-                "max": 53.57232666015625,
+                "max": 44.974300384521484,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 44.09245300292969,
+                    "after": 33.069339752197266,
                     "before": 44.09245300292969,
                     "cause": 5,
                     "days_off": 25,
-                    "kind": 12,
+                    "kind": 9,
                     "reps_after": 8,
-                    "reps_before": 8,
+                    "reps_before": 12,
                     "sets_after": 3,
                     "sets_before": 2
                   },
                   {
-                    "after": 59.524810791015625,
+                    "after": 49.9714469909668,
                     "at_ms": 1787760920000,
-                    "kind": 1,
+                    "kind": 2,
+                    "set_id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 53.57232666015625,
+                    "after": 44.974300384521484,
                     "at_ms": 1787760920000,
-                    "before": 59.524810791015625,
+                    "before": 49.9714469909668,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -7572,7 +7576,7 @@
                 "rest_seconds": 120,
                 "scale": 1.0,
                 "sets": 3,
-                "weight": 44.09245300292969
+                "weight": 33.069339752197266
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
@@ -7926,7 +7930,7 @@
           "points": [
             {
               "date_ms": 1787757690000,
-              "estimated_max": 59.524810791015625,
+              "estimated_max": 49.9714469909668,
               "sets": 2,
               "top_reps": 8,
               "top_weight": 44.09245300292969,
@@ -22865,6 +22869,15 @@
             }
           },
           {
+            "changes": [
+              {
+                "after": 33.069339752197266,
+                "at_ms": 1787760630000,
+                "before": 44.09245300292969,
+                "cause": 3,
+                "from_set_id": "a5d3dfe0-1536-517e-a92b-b7c34253322d"
+              }
+            ],
             "decision": {
               "calibration": true,
               "estimated_seconds": 560,
@@ -23155,8 +23168,8 @@
             "exercise": "skull_crusher",
             "id": "a5d3dfe0-1536-517e-a92b-b7c34253322d",
             "rest_seconds": 120,
-            "target_reps": 8,
-            "target_weight": 44.09245300292969,
+            "target_reps": 12,
+            "target_weight": 33.069339752197266,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 18
           },
@@ -23164,8 +23177,8 @@
             "exercise": "skull_crusher",
             "id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
             "rest_seconds": 120,
-            "target_reps": 8,
-            "target_weight": 44.09245300292969,
+            "target_reps": 12,
+            "target_weight": 33.069339752197266,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 19
           }
@@ -23212,7 +23225,7 @@
               "total_volume": 2777.82470703125
             },
             {
-              "estimated_max_after": 59.524810791015625,
+              "estimated_max_after": 49.9714469909668,
               "exercise": "skull_crusher",
               "heaviest_set_weight": 44.09245300292969,
               "name": "Skull Crusher",

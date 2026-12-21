@@ -7,7 +7,8 @@ use crate::weight_units::AppWeightUnit;
 
 /// The setup slider's range per lift, in pounds: chick (0) is the bar
 /// (a little under for bench), gorilla (1) is truly huge. Linear between,
-/// snapped loadable in the user's unit.
+/// snapped loadable in the user's unit, never under the lift's opener (the
+/// empty bar).
 pub const STRENGTH_RANGE_LB: [(&str, f32, f32); 5] = [
     ("squat", 45.0, 315.0),
     ("bench_press", 35.0, 225.0),
@@ -30,7 +31,9 @@ pub fn starting_weights_for_strength(
         .map(|(exercise, lo, hi)| {
             (
                 exercise.to_string(),
-                program.snap_lb(exercise, lo + (hi - lo) * s, unit),
+                program
+                    .snap_lb(exercise, lo + (hi - lo) * s, unit)
+                    .max(program.opener_lb(exercise, unit)),
             )
         })
         .collect()

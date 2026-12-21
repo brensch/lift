@@ -1,4 +1,5 @@
-/// Picking a weight: the steps, the bar's floor and the top, the unit, and
+/// Picking a weight: the steps, the lightest fixed barbell and the top, the
+/// unit, and
 /// a typed weight settled onto the step's grid at once, though shown as
 /// typed until the field is left.
 library;
@@ -86,11 +87,23 @@ void main() {
     expect(given, [140, 185, 180]);
   });
 
-  testWidgets('a barbell never goes under the bar, nor anything over the '
-      'top', (tester) async {
+  testWidgets('a barbell goes under the bar on fixed barbells, never under '
+      'the lightest, nor anything over the top', (tester) async {
     final given = await pump(tester, weightLb: 50, stepLb: 5);
     await tap(tester, '−45');
-    expect(given.last, 45);
+    expect(given.last, 10);
+    await tap(tester, '+5');
+    expect(given.last, 15);
+    expect(find.text(copy.workout.fixedBar), findsOneWidget);
+
+    final kg = await pump(
+      tester,
+      weightLb: kilogramsToPounds(22.5),
+      stepLb: kilogramsToPounds(2.5),
+      unit: WeightUnit.WEIGHT_UNIT_KG,
+    );
+    await tap(tester, '−20');
+    expect(poundsToKilograms(kg.last), closeTo(5, 0.01));
 
     final heavy = await pump(tester, weightLb: 640, stepLb: 5);
     await tap(tester, '+45');
@@ -187,7 +200,7 @@ void main() {
 
     await tester.enterText(field, '1');
     await tester.pump();
-    expect(given.last, 45);
+    expect(given.last, 10);
 
     await tester.enterText(field, '137');
     await tester.pump();
@@ -198,7 +211,7 @@ void main() {
   testWidgets('the slider stays on the step\'s grid', (tester) async {
     final given = await pump(tester, weightLb: 135, stepLb: 5);
     final slider = tester.widget<Slider>(find.byType(Slider));
-    expect(slider.min, 45);
+    expect(slider.min, 10);
     expect(slider.max, 650);
     // It has no notches of its own (they make the thumb trail the finger):
     // wherever it is dragged to, the weight given out is on the grid.

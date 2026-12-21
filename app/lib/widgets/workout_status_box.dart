@@ -271,8 +271,9 @@ class StatusBox extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            if (set.targetWeight > 0 &&
-                !isEmptyBar(set.targetWeight.toDouble(), unit)) ...[
+            // Only plates on the bar: not the empty bar, nor under it.
+            if (displayWeightFromPounds(set.targetWeight.toDouble(), unit) >
+                standardBarWeight(unit) + 0.05) ...[
               HalfBarbell(
                 weightLb: set.targetWeight.toDouble(),
                 height: 30,

@@ -29,7 +29,8 @@ List<String> _platesCounted(List<double> plates) {
 /// bar with its plates, then the plates for each side as a list, one size
 /// to a line, hard against the right. Its size never changes with the load
 /// (room for the bar's fullest end and [lines] lines of the list), so
-/// nothing around it moves as a slider runs through the weights.
+/// nothing around it moves as a slider runs through the weights. Under the
+/// bar it is a fixed barbell: its solid end, and "Fixed".
 class PlateSummary extends StatelessWidget {
   final double weightLb;
 
@@ -45,11 +46,11 @@ class PlateSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final unit = context.watch<SettingsProvider>().weightUnit;
-    final plates = calcPlatesPerSide(
-      displayWeightFromPounds(weightLb, unit),
-      unit,
-    );
-    var sizes = plates.isEmpty
+    final weight = displayWeightFromPounds(weightLb, unit);
+    final plates = calcPlatesPerSide(weight, unit);
+    var sizes = isFixedBar(weight, unit)
+        ? [copy.workout.fixedBar]
+        : plates.isEmpty
         ? [copy.workout.emptyBar]
         : _platesCounted(plates);
     if (sizes.length > lines) {
@@ -160,7 +161,7 @@ class DumbbellSummary extends StatelessWidget {
 
 /// The plate calculator for [weightLb] (stored pounds): the whole bar as it
 /// is loaded, on the light backdrop from edge to edge, and under it the
-/// plates for each side in loading order.
+/// plates for each side in loading order. Under the bar, a fixed barbell.
 class PlateBand extends StatelessWidget {
   final double weightLb;
 
@@ -171,10 +172,9 @@ class PlateBand extends StatelessWidget {
     final t = context.tokens;
     final settings = context.watch<SettingsProvider>();
     final unit = settings.weightUnit;
-    final plates = calcPlatesPerSide(
-      displayWeightFromPounds(weightLb, unit),
-      unit,
-    );
+    final weight = displayWeightFromPounds(weightLb, unit);
+    final plates = calcPlatesPerSide(weight, unit);
+    final fixed = isFixedBar(weight, unit);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -188,11 +188,13 @@ class PlateBand extends StatelessWidget {
           ),
           child: InLight(
             child: FittedBox(
-              child: BigBarbell(
-                plates: plates,
-                colorOf: settings.plateColor,
-                heaviest: standardPlates(unit).first,
-              ),
+              child: fixed
+                  ? _FixedBarbell(size: fixedBarSize(weight, unit))
+                  : BigBarbell(
+                      plates: plates,
+                      colorOf: settings.plateColor,
+                      heaviest: standardPlates(unit).first,
+                    ),
             ),
           ),
         ),
@@ -203,7 +205,9 @@ class PlateBand extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text.rich(
               t.figuresIn(
-                plates.isEmpty
+                fixed
+                    ? copy.plates.fixedBar
+                    : plates.isEmpty
                     ? copy.workout.emptyBar
                     : '${plates.map(plateLabel).join(' · ')}  '
                           '${copy.plates.eachSide}',
@@ -276,11 +280,69 @@ class BigBarbell extends StatelessWidget {
   }
 }
 
+/// One solid steel end of a fixed barbell, [height] the tallest a fixed
+/// bar's end is drawn: bigger as the bar is heavier ([size], 0 to 1, from
+/// [fixedBarSize]).
+class FixedBarEnd extends StatelessWidget {
+  final double size;
+  final double height;
+
+  /// Drawn in this one colour (a share sticker's) instead of steel.
+  final Color? solid;
+
+  const FixedBarEnd({
+    super.key,
+    required this.size,
+    required this.height,
+    this.solid,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      width: height * (0.13 + 0.07 * size),
+      height: height * (0.4 + 0.22 * size),
+      decoration: BoxDecoration(
+        color: solid ?? t.collarSteel,
+        borderRadius: t.brXs,
+      ),
+    );
+  }
+}
+
+/// A whole fixed barbell, as big as [BigBarbell] draws a loaded one: a
+/// solid end each side of the bar.
+class _FixedBarbell extends StatelessWidget {
+  final double size;
+
+  const _FixedBarbell({required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final end = FixedBarEnd(size: size, height: BigBarbell._fullHeight);
+    return SizedBox(
+      height: BigBarbell._fullHeight,
+      width: 300,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          end,
+          Container(width: 150, height: 6, color: t.muted),
+          end,
+        ],
+      ),
+    );
+  }
+}
+
 /// One end of the bar loaded for [weightLb] (stored pounds), as the app's
 /// icon draws it: the plates stepping up from the lightest at the sleeve's
 /// end to the heaviest against the collar, then the bar running on. Half a
 /// barbell is all there is to load: the other end is the same. It sits
-/// straight on whatever is behind it, with no box of its own.
+/// straight on whatever is behind it, with no box of its own. Under the
+/// bar it is a fixed barbell's solid end.
 class HalfBarbell extends StatelessWidget {
   final double weightLb;
 
@@ -321,6 +383,29 @@ class HalfBarbell extends StatelessWidget {
     );
     final heaviest = standardPlates(unit).first;
     final steel = height * 0.07;
+    final weight = displayWeightFromPounds(weightLb, unit);
+    if (isFixedBar(weight, unit)) {
+      // A fixed barbell: its solid end, then the bar.
+      final parts = <Widget>[
+        FixedBarEnd(
+          size: fixedBarSize(weight, unit),
+          height: height,
+          solid: solid,
+        ),
+        Container(
+          width: height * 0.52,
+          height: steel,
+          color: solid ?? t.barSteel,
+        ),
+      ];
+      return SizedBox(
+        height: height,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: mirrored ? parts.reversed.toList() : parts,
+        ),
+      );
+    }
     final parts = <Widget>[
       // The sleeve's end, past the last plate.
       Container(
@@ -363,7 +448,7 @@ class HalfBarbell extends StatelessWidget {
 }
 
 /// The bar loaded for [weightLb] (stored pounds), small: inline wherever a
-/// set's load is shown.
+/// set's load is shown. Under the bar, a fixed barbell.
 class PlateVisualization extends StatelessWidget {
   final double weightLb;
 
@@ -381,9 +466,26 @@ class PlateVisualization extends StatelessWidget {
     final plates = calcPlatesPerSide(weight, unit);
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: weight < standardBarWeight(unit)
-          ? const DumbbellShape()
+      child: isFixedBar(weight, unit)
+          ? _buildFixedBar(context, fixedBarSize(weight, unit))
           : _buildBarbell(context, plates, unit),
+    );
+  }
+
+  /// A fixed barbell: a solid end each side of the bar.
+  Widget _buildFixedBar(BuildContext context, double size) {
+    final t = context.tokens;
+    final end = FixedBarEnd(size: size, height: 32);
+    return SizedBox(
+      height: 32,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          end,
+          Container(width: 24, height: 4, color: t.barSteel),
+          end,
+        ],
+      ),
     );
   }
 

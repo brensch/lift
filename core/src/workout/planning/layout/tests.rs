@@ -89,3 +89,34 @@ fn warmups_are_exactly_loadable_in_their_unit() {
         }
     }
 }
+
+/// A barbell under the empty bar, on a fixed barbell, has no warmups. At
+/// the bar the ladder is as it was (stored workouts fold to the same
+/// sets); just over it the ladder starts at the empty bar, and it is never
+/// at or over the working weight.
+#[test]
+fn a_barbell_under_the_bar_has_no_warmups() {
+    let program = Program::builtin();
+    let ladder = |w: f32, unit: AppWeightUnit| {
+        warmup_sets(&program, "w", "squat", w, 90, unit)
+            .into_iter()
+            .map(|s| s.target_weight)
+            .collect::<Vec<_>>()
+    };
+    for w in [10.0, 25.0, 40.0] {
+        assert_eq!(ladder(w, AppWeightUnit::Lb), Vec::<f32>::new(), "{w} lb");
+    }
+    let kg = crate::weight_units::kg_to_pounds;
+    for w in [5.0, 17.5] {
+        assert_eq!(
+            ladder(kg(w), AppWeightUnit::Kg),
+            Vec::<f32>::new(),
+            "{w} kg"
+        );
+    }
+    assert!(!ladder(45.0, AppWeightUnit::Lb).is_empty(), "as it was");
+    assert_eq!(ladder(50.0, AppWeightUnit::Lb), vec![45.0]);
+    for w in [45.0, 50.0, 60.0, 95.0, 135.0] {
+        assert!(ladder(w, AppWeightUnit::Lb).iter().all(|&x| x < w), "{w}");
+    }
+}

@@ -163,10 +163,13 @@ fn the_ramp_finds_a_max_and_the_next_plan_follows() {
     app.now_ms = NOW + DAY;
     let next = plan(&app, "squat");
     assert!(!next.calibration, "found: no more ramps");
-    assert!(kinds(&next).contains(&PlanReasonKind::MaxUp));
+    // 50 × 3 shows a max of 55: its working sets are on a 40 lb fixed
+    // barbell, and all their reps done climb in reps from there.
+    assert_eq!(squat[0].target_weight, 40.0);
+    assert!(kinds(&next).contains(&PlanReasonKind::RepsUp));
     assert!(
-        next.max > 50.0 * (1.0 + 3.0 / 30.0),
-        "above what the rung showed"
+        next.max >= 50.0 * (1.0 + 3.0 / 30.0) - 0.01,
+        "what the rung showed"
     );
     let shown = app.view().exercise_plan("squat");
     assert_eq!(shown.last_performed_at_ms, NOW + 2_500_000);

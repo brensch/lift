@@ -917,3 +917,44 @@ fn a_suggested_workout_takes_a_free_name() {
     assert_eq!(named(&to), "Push 3");
     assert_eq!(named(&Program::builtin()), "Push");
 }
+
+/// A barbell opens at the empty bar but loads lighter by hand or by the
+/// planner: under the bar it is a fixed barbell, and stepping down and up
+/// crosses the bar on the fixed bars' and the plates' own steps.
+#[test]
+fn a_barbell_goes_under_the_bar_on_fixed_barbells() {
+    let p = Program::builtin();
+    let lb = AppWeightUnit::Lb;
+    assert_eq!(p.opener_lb("squat", lb), 45.0, "opens at the empty bar");
+    assert_eq!(p.snap_lb("squat", 1.0, lb), 10.0, "the lightest fixed bar");
+    assert_eq!(p.snap_lb("squat", 23.0, lb), 25.0);
+    assert_eq!(p.snap_lb("squat", 41.0, lb), 40.0);
+    assert_eq!(p.snap_lb("squat", 44.0, lb), 45.0);
+    assert_eq!(p.snap_lb("squat", 137.0, lb), 135.0, "plates as ever");
+    // Down from 50: the bar, then the fixed bars, down to the lightest.
+    let mut down = vec![50.0];
+    while let Some(&w) = down.last() {
+        let next = p.snap_down_lb("squat", w - 5.0, lb);
+        if next >= w {
+            break;
+        }
+        down.push(next);
+    }
+    assert_eq!(
+        down,
+        vec![50.0, 45.0, 40.0, 35.0, 30.0, 25.0, 20.0, 15.0, 10.0]
+    );
+    // And up again across the bar.
+    assert_eq!(p.snap_lb("squat", 40.0 + 5.0, lb), 45.0);
+    assert_eq!(p.snap_lb("squat", 45.0 + 5.0, lb), 50.0);
+    // Kilograms: 5 to 17.5 kg in 2.5s, then the 20 kg bar.
+    let kg = AppWeightUnit::Kg;
+    let in_kg = |w: f32| (crate::weight_units::pounds_to_kg(w) * 100.0).round() / 100.0;
+    let to = crate::weight_units::kg_to_pounds;
+    assert_eq!(in_kg(p.snap_lb("squat", to(1.0), kg)), 5.0);
+    assert_eq!(in_kg(p.snap_lb("squat", to(16.5), kg)), 17.5);
+    assert_eq!(in_kg(p.snap_lb("squat", to(19.5), kg)), 20.0);
+    assert_eq!(in_kg(p.snap_down_lb("squat", to(19.0), kg)), 17.5);
+    // Other equipment is as it was.
+    assert_eq!(p.snap_lb("dumbbell_bench_press", 12.0, lb), 12.5);
+}
