@@ -301,6 +301,8 @@ onboarding:
       - a full gym
       - an empty gym
       - my bodyweight
+    # Under the message: it's only an example; the chat is where it happens.
+    ask_example: "The nonsense above is just an example, but you can use it if you want. Go back to your agent and chat with it about what you want. It will put a workout routine into Schlift for you. (Woah sweet!)"
     ask_after: It can control everything for you, before or during a workout, including suggesting workouts to other people if you're friends with them and they give you permission.
     # Once the bot sent what it built, under the line saying it connected,
     # like it. {name}: the bot ("Claude"); `built_someone` when none is.
@@ -313,6 +315,8 @@ onboarding:
     other_ai: Connect MCP myself
     # Small, under it.
     other_ai_note: for other agents
+    # In its place once the button copied the address.
+    other_ai_copied: MCP URL on your clipboard. Go to your agent and ask it how to add a custom MCP server.
     # Under the steps, while nothing has arrived yet.
     waiting: Waiting for your bot to say hi
     skip: Nah, I'll pick my own

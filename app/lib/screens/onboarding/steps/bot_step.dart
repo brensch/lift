@@ -307,6 +307,11 @@ class _AskBotState extends State<_AskBot> {
           ),
           const SizedBox(height: 16),
           Text(
+            t.askExample,
+            style: TextStyle(fontSize: tk.size.bodyLg, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          Text(
             t.askAfter,
             style: TextStyle(
               fontSize: tk.size.body,
