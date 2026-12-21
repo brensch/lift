@@ -2,3 +2,4 @@
 - The app opens on SCHLIFT, on the app's own cream rather than a white or black screen, and Home slides in, drawn, as soon as it's ready, sooner than before.
 - The app takes about 11 MB less space on your phone.
 - Home's calendar and body no longer have an arrow in their corner (they still open when tapped); the next workout's line has a small › instead.
+- The walkthrough's first step says what Home's top is for: when and what to train, and how hard you've worked each muscle.
