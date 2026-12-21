@@ -297,7 +297,7 @@ class _AskBotState extends State<_AskBot> {
                     tooltip: t.askCopy,
                     onPressed: _copy,
                     icon: Icon(
-                      _copied ? AppIcons.check : AppIcons.send,
+                      _copied ? AppIcons.check : AppIcons.copy,
                       color: tk.primary,
                     ),
                   ),
