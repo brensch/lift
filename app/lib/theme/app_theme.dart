@@ -114,10 +114,14 @@ class AppTheme {
       // predictive back swipe pops the top page of each at once: Connect AI
       // over the Programme page went back to home. Without it, the swipe
       // goes the way the back button and the back arrow do, one page.
+      // Each page moves as itself, not as a picture of it: the picture is
+      // swapped for the page as it lands, a pixel off, and text jumps.
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
           ...const PageTransitionsTheme().builders,
-          TargetPlatform.android: const FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.android: const FadeForwardsPageTransitionsBuilder(
+            allowSnapshotting: false,
+          ),
         },
       ),
       // Every page's back arrow is the same one, drawn for it by its title
