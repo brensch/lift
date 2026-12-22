@@ -634,6 +634,11 @@ onboard() {
 			on "$PHONE" shell input tap "$x" "$y"
 			sleep 1
 			tap_exact Next
+		elif grep -q "Which looks most like you" <<<"$t"; then
+			# Next waits for one of the two to be picked.
+			tap_exact M
+			sleep 1
+			tap_exact Next
 		elif has "Start lifting" "$t"; then
 			tap_exact "Full Body"
 			sleep 1
