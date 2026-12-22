@@ -21,3 +21,4 @@
 - The leaderboard ranks you and your gym bros by gym streak, muscle streak, yap and huger, each against your own yesterday.
 - While a gym bro trains you can tap Motivate! and send them a few words: they show over their app with your emoji raining down until they say thanks.
 - Your training is stored and sent in a smaller, faster format; opening the new app moves what is on your phone over once.
+- History has a filter button beside its counts: pick gym bros, workouts and exercises on a page of their own, and what you picked shows on History, a tap to take off.

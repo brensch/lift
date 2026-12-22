@@ -13,6 +13,7 @@ import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
 import '../gen/workout/v1/workout.pb.dart' show User, WorkoutTemplate;
 import '../logic/gym_stats_text.dart';
+import '../logic/history_filter.dart';
 import '../logic/user_profile.dart';
 import '../logic/utils.dart' show monthYear;
 import '../providers/multiplayer_provider.dart';
@@ -267,7 +268,10 @@ class _GymBroScreenState extends State<GymBroScreen> {
           StatTile(
             c.together,
             '${t.workouts}',
-            onTap: () => openHistoryWith(context, widget.userId),
+            onTap: () => openHistory(
+              context,
+              filter: HistoryFilter.trainedWith(widget.userId),
+            ),
           ),
           StatTile(c.togetherStreak, weeksText(t.streakWeeks)),
           if (t.hasYapPercent()) StatTile(c.yap, percentText(t.yapPercent)),

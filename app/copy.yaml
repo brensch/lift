@@ -1463,6 +1463,22 @@ history:
   yesterday: Yesterday
   days_ago: "{days} days ago"
   last_week: Last week
+  # The filters. The button beside the counts that opens the filter page,
+  # and that page's title.
+  filter: Filter
+  # The filter page's three groups.
+  gym_bros: Gym bros
+  workout_names: Workouts
+  exercises: Exercises
+  search_exercises: Search exercises
+  # Takes every filter off.
+  clear_filters: Clear
+  # The page's button, with how many workouts the filters leave.
+  show_workouts: "Show {n} workouts"
+  show_one: Show 1 workout
+  # A gym bro filtered on whose name the phone doesn't have.
+  someone: A gym bro
+  none_match: Nothing matches these filters.
 
 # Lifts: a table of every lift, sorted and filtered. {…} are substituted
 # by the code.

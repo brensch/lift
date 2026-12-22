@@ -301,6 +301,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `funnelSimple`: narrow a list down.
+  static const filter = IconData(
+    0xe268,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `slidersHorizontal`.
   static const manage = IconData(
     0xe434,

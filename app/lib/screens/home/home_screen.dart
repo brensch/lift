@@ -30,6 +30,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/wearable_bridge_service.dart';
 import '../../theme/theme_spec.dart';
+import '../../widgets/common/chip_shell.dart';
 import '../../widgets/menu_button.dart';
 import '../../widgets/multiplayer_button.dart';
 import '../../widgets/participant_ticker.dart';
@@ -411,7 +412,7 @@ class PartnerChip extends StatelessWidget {
     final t = context.tokens;
     final fill = participantProfileColor(partner);
     final ink = t.inkOn(fill);
-    return _ChipShell(
+    return ChipShell(
       selected: selected,
       fill: fill,
       onTap: onTap,
@@ -588,54 +589,6 @@ class _EmptyWorkoutCard extends StatelessWidget {
   }
 }
 
-/// The shell every Home chip shares: tinted and framed in the primary
-/// colour when [selected].
-class _ChipShell extends StatelessWidget {
-  final bool selected;
-  final VoidCallback onTap;
-  final List<Widget> children;
-
-  /// The whole chip's colour, selected or not (a partner's); framed in
-  /// the app's colour when selected, as every chip is.
-  final Color? fill;
-
-  const _ChipShell({
-    required this.selected,
-    required this.onTap,
-    required this.children,
-    this.fill,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final fill = this.fill;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color:
-              fill ??
-              (selected
-                  ? cs.primary.withValues(alpha: 0.12)
-                  : context.tokens.panel),
-          borderRadius: context.tokens.brSm,
-          border: Border.all(
-            color: fill != null
-                ? (selected ? cs.primary : fill)
-                : selected
-                ? cs.primary
-                : cs.outline.withValues(alpha: 0.5),
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: children),
-      ),
-    );
-  }
-}
-
 /// A chip-shaped button that sits inline with the template chips.
 class _ActionChip extends StatelessWidget {
   final IconData icon;
@@ -653,7 +606,7 @@ class _ActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return _ChipShell(
+    return ChipShell(
       selected: selected,
       onTap: onTap,
       children: [
@@ -728,7 +681,7 @@ class TemplateChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return _ChipShell(
+    return ChipShell(
       selected: selected,
       onTap: onTap,
       children: [

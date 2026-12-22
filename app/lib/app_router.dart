@@ -23,6 +23,7 @@ import 'services/permissions_service.dart';
 import 'services/page_tracker.dart';
 import 'services/error_modal_service.dart';
 import 'widgets/multiplayer_modal.dart';
+import 'logic/history_filter.dart';
 import 'providers/auth_provider.dart';
 import 'providers/workout_provider.dart';
 import 'screens/launch_page.dart';
@@ -241,8 +242,10 @@ GoRouter appRouter({
         ),
         _route(
           path: '/history',
-          builder: (_, state) =>
-              HistoryScreen(loaded: loadedAs<List<WorkoutWithSummary>>(state)),
+          builder: (_, state) => HistoryScreen(
+            loaded: loadedAs<HistoryLoaded>(state),
+            filter: HistoryFilter.fromQuery(state.uri.queryParametersAll),
+          ),
         ),
         _route(
           path: '/connect-ai',
