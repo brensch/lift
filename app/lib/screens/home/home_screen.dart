@@ -395,6 +395,10 @@ class _HomeScreenState extends State<HomeScreen> {
       recommended: false,
       boxed: false,
       isStarting: _isStarting,
+      lead: copy.follow.intro.replaceAll(
+        '{username}',
+        participantDisplayName(partner),
+      ),
       note: skipped.isEmpty
           ? null
           : copy.follow.skipped.replaceAll('{lifts}', skipped.join(', ')),
@@ -609,8 +613,8 @@ class _ChipShell extends StatelessWidget {
   final VoidCallback onTap;
   final List<Widget> children;
 
-  /// The whole chip's colour, selected or not (a partner's); framed in the
-  /// ink that reads on it when selected.
+  /// The whole chip's colour, selected or not (a partner's); framed in
+  /// the app's colour when selected, as every chip is.
   final Color? fill;
 
   const _ChipShell({
@@ -637,7 +641,7 @@ class _ChipShell extends StatelessWidget {
           borderRadius: context.tokens.brSm,
           border: Border.all(
             color: fill != null
-                ? (selected ? context.tokens.inkOn(fill) : fill)
+                ? (selected ? cs.primary : fill)
                 : selected
                 ? cs.primary
                 : cs.outline.withValues(alpha: 0.5),

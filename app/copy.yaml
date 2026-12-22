@@ -1261,6 +1261,8 @@ follow:
   # Under a partner's workout on Home, when some of its lifts aren't in
   # your programme. {lifts}: their names.
   skipped: "Not in your programme, so left out: {lifts}"
+  # On Home, under a partner's workout's name: what doing it means.
+  intro: "You'll be following {username}. Any changes they make during the workout will automatically appear on your phone. You also have to be nice to them and give them compliments."
   # The line at the top of your workout while it follows theirs.
   following: "Following {username}"
   # Asked when you change which lifts it has, their order or supersets.
