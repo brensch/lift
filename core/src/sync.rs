@@ -1,19 +1,13 @@
-//! Events on the wire: a JSON array, zstd-compressed. Both ends of the Sync
-//! stream pack and unpack with these.
-//!
-//! What travels is readable by the version before too, and what arrives in
-//! its shape is moved to today's (`rewrite`): a phone and the server are
-//! updated at different times, whichever first.
+//! Events on the wire: an `EventBatch` (`proto/workout/v1/events.proto`),
+//! zstd-compressed. Both ends of the Sync stream pack and unpack with these.
+//! Each event is written as `events::wire` writes it, so one of a kind this
+//! version doesn't know passes through unchanged.
 
-use std::fmt;
 use std::io::Read;
 
-use serde::de::{Deserializer, SeqAccess, Visitor};
-use serde_json::Value;
-
 use crate::account::CoreError;
+use crate::events::wire::{self, Field};
 use crate::events::Event;
-use crate::rewrite;
 
 /// zstd's default: a good ratio at a cost nobody notices for a few events.
 const LEVEL: i32 = 3;
@@ -33,10 +27,16 @@ const MAX_PUSH_BYTES: u64 = 16 << 20;
 pub const MAX_EVENTS_PER_PUSH: usize = 100_000;
 
 pub fn pack(events: &[Event]) -> Vec<u8> {
-    // Serialising plain data to a buffer can't fail; nor can compressing it.
-    let json = rewrite::readable_before(serde_json::to_vec(events).unwrap_or_default());
+    let mut batch = Vec::new();
+    let mut one = Vec::new();
+    for event in events {
+        one.clear();
+        wire::encode_into(event, &mut one);
+        wire::put_bytes(1, &one, &mut batch);
+    }
     // In one call, so zstd sizes its window to the input, not to a stream.
-    zstd::bulk::compress(&json, LEVEL).unwrap_or_default()
+    // Compressing to memory can't fail.
+    zstd::bulk::compress(&batch, LEVEL).unwrap_or_default()
 }
 
 /// A batch the server sent: the account's events, however many.
@@ -50,7 +50,7 @@ pub fn unpack_push(packed: &[u8]) -> Result<Vec<Event>, CoreError> {
     unpack_at_most(packed, MAX_PUSH_BYTES, MAX_EVENTS_PER_PUSH)
 }
 
-fn bad(e: impl fmt::Display) -> CoreError {
+fn bad(e: impl std::fmt::Display) -> CoreError {
     CoreError::InvalidArgument(format!("bad batch: {e}"))
 }
 
@@ -59,44 +59,26 @@ fn unpack_at_most(
     max_bytes: u64,
     max_events: usize,
 ) -> Result<Vec<Event>, CoreError> {
-    let mut json = Vec::new();
+    let mut batch = Vec::new();
     zstd::stream::read::Decoder::new(packed)
         .map_err(bad)?
         .take(max_bytes + 1)
-        .read_to_end(&mut json)
+        .read_to_end(&mut batch)
         .map_err(bad)?;
-    if json.len() as u64 > max_bytes {
+    if batch.len() as u64 > max_bytes {
         return Err(bad(format!("larger than {max_bytes} bytes")));
     }
-    let mut reader = serde_json::Deserializer::from_slice(&json);
-    let events = reader.deserialize_seq(AtMost(max_events)).map_err(bad)?;
-    reader.end().map_err(bad)?;
-    Ok(events)
-}
-
-/// A JSON array of events, refused once it holds more than this many.
-struct AtMost(usize);
-
-impl<'de> Visitor<'de> for AtMost {
-    type Value = Vec<Event>;
-
-    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "an array of at most {} events", self.0)
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Vec<Event>, A::Error> {
-        let mut events = Vec::new();
-        while let Some(stored) = seq.next_element::<Value>()? {
-            if events.len() == self.0 {
-                return Err(serde::de::Error::custom(format!(
-                    "more than {} events",
-                    self.0
-                )));
-            }
-            events.push(rewrite::read(stored).map_err(serde::de::Error::custom)?);
+    let mut events = Vec::new();
+    for field in wire::fields(&batch) {
+        let (1, Field::Bytes(event)) = field.map_err(bad)? else {
+            return Err(bad("not a batch of events"));
+        };
+        if events.len() == max_events {
+            return Err(bad(format!("more than {max_events} events")));
         }
-        Ok(events)
+        events.push(wire::decode(event).map_err(bad)?);
     }
+    Ok(events)
 }
 
 #[cfg(test)]
@@ -149,7 +131,7 @@ mod tests {
             Err(CoreError::InvalidArgument(_))
         ));
         assert_eq!(unpack(&packed).unwrap().len(), 1);
-        let zeros = vec![b' '; MAX_BATCH_BYTES as usize + 1];
+        let zeros = vec![0; MAX_BATCH_BYTES as usize + 1];
         let packed = zstd::encode_all(zeros.as_slice(), LEVEL).unwrap();
         assert!(matches!(
             unpack(&packed),
@@ -158,14 +140,30 @@ mod tests {
     }
 
     #[test]
-    fn unpack_refuses_what_is_not_an_array_of_events() {
-        for json in [&b"[{\"id\":\"e\"}]"[..], b"{}", b"[1]", b"[] extra"] {
-            let packed = zstd::encode_all(json, LEVEL).unwrap();
+    fn unpack_refuses_what_is_not_a_batch_of_events() {
+        // JSON, as sent before 26.52.2; an event without a fact; another
+        // field; cut short.
+        let empty = crate::pb::Event {
+            id: "e".into(),
+            ..Default::default()
+        };
+        let mut no_fact = Vec::new();
+        wire::put_bytes(1, &prost::Message::encode_to_vec(&empty), &mut no_fact);
+        let mut whole = Vec::new();
+        wire::put_bytes(1, &wire::encode(&event(0)), &mut whole);
+        for batch in [
+            &b"[{\"seq\":0,\"id\":\"e\",\"at_ms\":1,\"WorkoutDiscarded\":{}}]"[..],
+            &no_fact,
+            b"\x10\x01",
+            &whole[..whole.len() - 1],
+        ] {
+            let packed = zstd::encode_all(batch, LEVEL).unwrap();
             assert!(
                 unpack(&packed).is_err(),
                 "{}",
-                String::from_utf8_lossy(json)
+                String::from_utf8_lossy(batch)
             );
         }
+        assert!(unpack(b"not zstd").is_err());
     }
 }

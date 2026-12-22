@@ -24,6 +24,7 @@ const FOLD_INPUTS: &[&str] = &[
     "../proto/workout/v1/workout.proto",
     "../proto/workout/v1/settings.proto",
     "../proto/workout/v1/snapshot.proto",
+    "../proto/workout/v1/events.proto",
 ];
 
 fn hash_into(hasher: &mut Sha256, path: &Path) -> std::io::Result<()> {
@@ -58,14 +59,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rustc-env=SCHLIFT_FOLD={}", fold_stamp()?);
     println!("cargo:rerun-if-changed=../proto");
     prost_build::Config::new()
-        // The shared domain types (a decision, a workout, a set) are carried
-        // inside stored events, which are JSON (src/events.rs): a field at
-        // its default is not written, and reads back as it.
+        // Events stored before 26.52.2 are JSON, and the facts and what
+        // they hold (a decision, a workout, a set) read from it: the
+        // rewrite to protobuf reads them (src/rewrite.rs). A field at its
+        // default was not written, and reads back as it.
         .message_attribute(
             ".",
             "#[derive(serde::Serialize, serde::Deserialize)] #[serde(default)]",
         )
         .enum_attribute(".", "#[derive(serde::Serialize, serde::Deserialize)]")
+        // Encoded in key order, so an event is the same bytes wherever it
+        // is written.
+        .btree_map([".workout.v1.ChangeOp.SortLift.weights"])
         .compile_protos(
             &[
                 "../proto/workout/v1/workout.proto",
@@ -76,6 +81,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "../proto/workout/v1/account.proto",
                 "../proto/workout/v1/assistant.proto",
                 "../proto/workout/v1/snapshot.proto",
+                "../proto/workout/v1/events.proto",
             ],
             &["../proto"],
         )?;

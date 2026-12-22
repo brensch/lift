@@ -1,5 +1,5 @@
 //! The move of stored events to today's shapes: each event as it was stored
-//! (JSON) to the event it is now. Run once by the server over every
+//! (JSON, until 26.52.2) to the event it is now. Run once by the server over every
 //! account's events (`src/db/ledger`), and by a phone over the events it
 //! still holds unsent (`app/native`'s store). See
 //! `docs/plans/programme-2.md`.
@@ -31,8 +31,13 @@
 //!
 //! - A change that set a lift's weight (`SetByHand`, until 26.52) is a
 //!   `SetWeight`.
+//! - Every event is protobuf (`events::wire`), not JSON, from 26.52.2: what
+//!   is read here is written again as that.
 //!
-//! An event already in today's shapes reads as it is.
+//! An event already in today's shapes reads as it is. Only JSON is read
+//! here: what was stored before 26.52.2, on the server (its one rewrite of
+//! every account, `Ledger::rewrite`), a phone (its events not yet sent, when
+//! its file is from before) and in an export from before.
 
 use serde_json::{json, Map, Value};
 
@@ -55,44 +60,6 @@ pub fn event(stored: &Value) -> Option<Event> {
 pub fn read(mut value: Value) -> serde_json::Result<Event> {
     move_event(&mut value);
     serde_json::from_value(value)
-}
-
-/// Events as JSON, so that the version before 26.51.8 reads them: it knows
-/// no role `amrap`, and would refuse a program with one, so such a step or
-/// set is sent as it was then, a working one that is `amrap`. [read] moves
-/// it back.
-pub(crate) fn readable_before(json: Vec<u8>) -> Vec<u8> {
-    let role = format!("\"role\":{}", crate::pb::SetRole::Amrap as i32);
-    let has = |what: &str| json.windows(what.len()).any(|w| w == what.as_bytes());
-    if !has("\"role\":\"amrap\"") && !has(&role) {
-        return json;
-    }
-    let Ok(mut value) = serde_json::from_slice::<Value>(&json) else {
-        return json;
-    };
-    sets_before(&mut value);
-    serde_json::to_vec(&value).unwrap_or(json)
-}
-
-fn sets_before(value: &mut Value) {
-    match value {
-        Value::Array(items) => items.iter_mut().for_each(sets_before),
-        Value::Object(object) => {
-            let plain = match object.get("role") {
-                Some(Value::String(role)) if role == "amrap" => Some(Value::from("working")),
-                Some(role) if role.as_i64() == Some(crate::pb::SetRole::Amrap as i64) => {
-                    Some(Value::from(crate::pb::SetRole::Unspecified as i32))
-                }
-                _ => None,
-            };
-            if let Some(plain) = plain {
-                object.insert("role".into(), plain);
-                object.insert("amrap".into(), true.into());
-            }
-            object.values_mut().for_each(sets_before);
-        }
-        _ => {}
-    }
 }
 
 /// An account's stored events, in order, as 2.0 events: those that read,

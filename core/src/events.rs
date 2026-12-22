@@ -3,54 +3,53 @@
 //! phone and the server, and what sync carries — never the requests that led
 //! to it, which are free to change with the app.
 //!
-//! An event is JSON: `{"seq":12,"id":"…","at_ms":1793680431250,"SetCompleted":{…}}`.
-//! A field at its default is left out (and read back as it). Every time is
-//! unix ms, an exercise the program's key for it (`squat`), a unit the
-//! `crate::pb::WeightUnit` value as a number. A change to a fact's shape or
-//! meaning is a step in `crate::rewrite`, which every stored account goes
-//! through once, and a `MIN_APP_VERSION` bump; `tests/stored_events.rs`
+//! An event is protobuf, `Event` in `proto/workout/v1/events.proto`
+//! (`wire`): its seq, id and time, and its fact, one of the oneof's. Every
+//! time is unix ms, an exercise the program's key for it (`squat`). A
+//! program, or a part of one, is held as its JSON document. Most facts are
+//! the messages themselves; those holding a program are their own types
+//! here, moved to and from their message by `wire`. A field may be added or
+//! renamed freely; dropping one or changing what it means is a step in
+//! `crate::rewrite` and a `MIN_APP_VERSION` bump. `tests/stored_events.rs`
 //! holds the events as they are stored now.
 //!
+//! Until 26.52.2 events were stored as JSON (`{"seq":12,"id":"…","at_ms":…,
+//! "SetCompleted":{…}}`); `Event` still reads that (`crate::rewrite`), for
+//! the rewrite of what was stored then and for exports from before.
+//!
 //! A kind of fact this version doesn't know (one a newer app recorded) is
-//! kept as it came, `Fact::Unknown`, and folds as nothing: an older phone
-//! carries on syncing, and folds it once it is updated. So does a kind no
-//! version writes any more: `ProgramSuggested` and `SuggestionAnswered`,
-//! what `ChangeProposed` and `ChangeAnswered` were first. Accounts hold
-//! them still, so neither name may be used again.
+//! kept as it came, its bytes unchanged (`Fact::Unknown`), and folds as
+//! nothing: an older phone carries on syncing, and folds it once it is
+//! updated. So does a kind no version writes any more: `ProgramSuggested`
+//! and `SuggestionAnswered`, what `ChangeProposed` and `ChangeAnswered` were
+//! first, kept as their JSON.
 
-use crate::pb::{
-    ExerciseDecision, ExerciseWeight, ImportedWorkout, UserSetting, WorkoutHeartRatePoint,
-    WorkoutMutation,
-};
+use crate::pb::{ExerciseDecision, ExerciseWeight, WorkoutHeartRatePoint, WorkoutMutation};
 use crate::program::{ExerciseDef, ProgramRef, Rules, WorkoutDef};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 
-mod body;
 mod change;
 mod heart_rate;
 mod program;
+pub mod wire;
 mod workout;
 
-pub use body::{
+pub use crate::pb::{
     BodyMeasureAdded, BodyMeasureEdited, BodyMeasureRemoved, BodyMeasured, BodyMeasuredValue,
-    BodyWeightMeasured,
+    BodyWeightMeasured, EffortAnswered, ExerciseAdjusted, ExerciseRemoved, ExercisesGrouped,
+    ExercisesReordered, ExercisesUngrouped, HeartRateRecorded, HistoryImported, LiftAnswered,
+    OverrideSet, PhaseResume, PhaseStarted, RungAnswered, SessionSet, SetCompleted, SetEdited,
+    SetPlanned, SetStarted, SetUndone, SetsPlanned, SettingUpdated, WarmupsSkipped,
+    WorkoutDiscarded, WorkoutEndMoved, WorkoutEnded, WorkoutNoted,
 };
 pub use change::{
     ChangeAnswered, ChangeOp, ChangeProposed, MAX_ANSWER_FACTS, MAX_CHANGE_MUTATIONS,
     MAX_CHANGE_OPS, MAX_CHANGE_PROGRAM_BYTES,
 };
-pub use heart_rate::HeartRateRecorded;
-pub use program::{
-    OverrideSet, PhaseResume, PhaseStarted, ProgramEdited, ProgramSet, WorkoutsEdit,
-};
-pub use workout::{
-    EffortAnswered, ExerciseAdjusted, ExerciseRemoved, ExercisesAdded, ExercisesGrouped,
-    ExercisesReordered, ExercisesUngrouped, LiftAnswered, RungAnswered, SessionSet, SetCompleted,
-    SetEdited, SetPlanned, SetStarted, SetUndone, SetsPlanned, WarmupsSkipped, WorkoutDiscarded,
-    WorkoutEndMoved, WorkoutEnded, WorkoutNoted, WorkoutStarted,
-};
+pub use program::{Onboarded, ProgramEdited, ProgramSet, WorkoutsEdit};
+pub use workout::{ExercisesAdded, WorkoutStarted};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Event {
@@ -64,10 +63,14 @@ pub struct Event {
     pub fact: Fact,
 }
 
+/// An event as JSON, as stored before 26.52.2: written only for tests that
+/// hold events stored then, and to check its numbers are finite
+/// ([Event::reads_back]). A retired fact is written as it was stored; one
+/// of a kind this version doesn't know has no JSON.
 impl Serialize for Event {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         // Written straight from the fact (through a value, an f32 would
-        // widen); an unknown one as it came.
+        // widen).
         #[derive(Serialize)]
         struct Written<'a, F: Serialize> {
             seq: i64,
@@ -78,8 +81,13 @@ impl Serialize for Event {
         }
         match &self.fact {
             Fact::Unknown(unknown) => {
+                let Some((name, body)) = unknown.retired() else {
+                    return Err(serde::ser::Error::custom(
+                        "a fact of a kind this version doesn't know has no JSON",
+                    ));
+                };
                 let mut fact = Map::new();
-                fact.insert(unknown.name.clone(), unknown.body.clone());
+                fact.insert(name.to_string(), body);
                 Written {
                     seq: self.seq,
                     id: &self.id,
@@ -99,6 +107,9 @@ impl Serialize for Event {
     }
 }
 
+/// An event as JSON, as stored before 26.52.2 (`crate::rewrite` moves its
+/// shapes to today's first). A retired fact reads as the `Fact::Unknown`
+/// it is now; any other kind this version doesn't know doesn't read.
 impl<'de> Deserialize<'de> for Event {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
@@ -114,12 +125,12 @@ impl<'de> Deserialize<'de> for Event {
         let (Some((name, body)), None) = (entries.next(), entries.next()) else {
             return Err(D::Error::custom("an event holds one fact"));
         };
-        let fact = if Fact::KINDS.contains(&name.as_str()) {
+        let fact = if let Some(retired) = UnknownFact::retired_from(&name, &body) {
+            Fact::Unknown(retired)
+        } else {
             let mut one = Map::new();
             one.insert(name, body);
             serde_json::from_value(Value::Object(one)).map_err(D::Error::custom)?
-        } else {
-            Fact::Unknown(UnknownFact { name, body })
         };
         Ok(Event {
             seq: raw.seq,
@@ -140,13 +151,21 @@ impl Event {
         }
     }
 
-    /// Whether the event, stored, reads back. One holding a non-finite
-    /// number (NaN, infinity, or a JSON number past f32's range, which
-    /// reads as infinity) is written as `null` and never reads again, so
-    /// every read of the account would fail: it must not be recorded or
-    /// stored.
+    /// Whether the event, stored, reads back as itself, and every number in
+    /// it is finite. One holding a NaN, an infinity or a number past f32's
+    /// range (read as infinity) would fold into every later read of the
+    /// account and each partner's stream: it must not be recorded or
+    /// stored. A fact of a kind this version doesn't know is taken as it
+    /// came.
     pub fn reads_back(&self) -> bool {
-        serde_json::to_string(self).is_ok_and(|json| serde_json::from_str::<Event>(&json).is_ok())
+        let finite = match &self.fact {
+            Fact::Unknown(_) => true,
+            // JSON has no non-finite numbers: such a one is written `null`,
+            // which reads as no number.
+            fact => serde_json::to_string(fact)
+                .is_ok_and(|json| serde_json::from_str::<Fact>(&json).is_ok()),
+        };
+        finite && wire::decode(&wire::encode(self)).is_ok_and(|read| read == *self)
     }
 
     /// Whether the plans and programs it holds are ones an app could have
@@ -197,11 +216,53 @@ fn fact_is_sane(fact: &Fact) -> bool {
     }
 }
 
-/// A fact of a kind this version doesn't know, as it came.
+/// A fact of a kind this version doesn't know, as it came: every field of
+/// its event past the seq, id and time, their bytes unchanged, written
+/// again as they are (`wire`). Or a retired one, as stored.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UnknownFact {
-    pub name: String,
-    pub body: Value,
+    pub fields: Vec<u8>,
+}
+
+/// The kinds no version writes any more, by their number in the event's
+/// oneof: each held as its JSON, as it was stored.
+const RETIRED: [(u32, &str); 2] = [(40, "ProgramSuggested"), (41, "SuggestionAnswered")];
+
+impl UnknownFact {
+    /// Its kind's number in the event's oneof (its last one, should it hold
+    /// more than one field), if it reads.
+    pub fn number(&self) -> Option<u32> {
+        wire::fields(&self.fields)
+            .filter_map(Result::ok)
+            .filter(|(_, field)| matches!(field, wire::Field::Bytes(_)))
+            .map(|(number, _)| number)
+            .last()
+    }
+
+    /// A retired fact's name and JSON, as it was stored.
+    pub fn retired(&self) -> Option<(&'static str, Value)> {
+        let number = self.number()?;
+        let (_, name) = RETIRED.iter().find(|(n, _)| *n == number)?;
+        let body = wire::fields(&self.fields)
+            .filter_map(Result::ok)
+            .find_map(|(n, field)| match field {
+                wire::Field::Bytes(body) if n == number => Some(body),
+                _ => None,
+            })?;
+        let json = <crate::pb::ProgramSuggested as prost::Message>::decode(body).ok()?;
+        Some((name, serde_json::from_str(&json.json).ok()?))
+    }
+
+    /// A retired fact as stored in JSON, as it is held now.
+    fn retired_from(name: &str, body: &Value) -> Option<UnknownFact> {
+        let (number, _) = RETIRED.iter().find(|(_, n)| *n == name)?;
+        let json = crate::pb::ProgramSuggested {
+            json: body.to_string(),
+        };
+        let mut fields = Vec::new();
+        wire::put_bytes(*number, &prost::Message::encode_to_vec(&json), &mut fields);
+        Some(UnknownFact { fields })
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -248,48 +309,8 @@ pub enum Fact {
 }
 
 impl Fact {
-    /// Every kind this version knows, by name.
-    pub const KINDS: &'static [&'static str] = &[
-        "WorkoutStarted",
-        "SetStarted",
-        "SetCompleted",
-        "SetEdited",
-        "SetUndone",
-        "RungAnswered",
-        "EffortAnswered",
-        "LiftAnswered",
-        "WarmupsSkipped",
-        "ExercisesAdded",
-        "ExerciseAdjusted",
-        "ExerciseRemoved",
-        "ExercisesReordered",
-        "SessionSet",
-        "WorkoutEnded",
-        "HeartRateRecorded",
-        "ProgramSet",
-        "ProgramEdited",
-        "Onboarded",
-        "SettingUpdated",
-        "HistoryImported",
-        "OverrideSet",
-        "WorkoutDiscarded",
-        "WorkoutEndMoved",
-        "WorkoutNoted",
-        "BodyWeightMeasured",
-        "BodyMeasureAdded",
-        "BodyMeasureEdited",
-        "BodyMeasureRemoved",
-        "BodyMeasured",
-        "SetsPlanned",
-        "ExercisesGrouped",
-        "ExercisesUngrouped",
-        "PhaseStarted",
-        "ChangeProposed",
-        "ChangeAnswered",
-    ];
-
-    /// The fact's name: its key in the event's JSON.
-    pub fn name(&self) -> &str {
+    /// The fact's name: its message in `events.proto`.
+    pub fn name(&self) -> &'static str {
         match self {
             Fact::WorkoutStarted(_) => "WorkoutStarted",
             Fact::SetStarted(_) => "SetStarted",
@@ -327,7 +348,10 @@ impl Fact {
             Fact::PhaseStarted(_) => "PhaseStarted",
             Fact::ChangeProposed(_) => "ChangeProposed",
             Fact::ChangeAnswered(_) => "ChangeAnswered",
-            Fact::Unknown(unknown) => &unknown.name,
+            Fact::Unknown(unknown) => unknown
+                .number()
+                .and_then(|n| RETIRED.iter().find(|(number, _)| *number == n))
+                .map_or("Unknown", |(_, name)| name),
         }
     }
 
@@ -358,37 +382,6 @@ impl Fact {
             _ => return None,
         })
     }
-}
-
-/// Sign-up's choices: the unit, a starting weight per lift, and the
-/// workouts picked (library copies, the rotation), which join the program
-/// when it has none yet.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct Onboarded {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub unit: i32,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub starting_weights: Vec<ExerciseWeight>,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub workouts: Vec<WorkoutDef>,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct SettingUpdated {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub setting: UserSetting,
-}
-
-/// Finished workouts brought in from elsewhere, whole.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct HistoryImported {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub workouts: Vec<ImportedWorkout>,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub starting_weights: Vec<ExerciseWeight>,
 }
 
 #[cfg(test)]

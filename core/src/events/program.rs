@@ -1,4 +1,5 @@
-//! The program set or edited, its phases, and a lift's numbers by hand.
+//! The facts that hold a program, or a part of one: set, edited, and
+//! sign-up's workouts.
 
 use super::*;
 
@@ -53,46 +54,16 @@ pub enum WorkoutsEdit {
     },
 }
 
-/// The programme's phases run from here (the event's time): `phase_id`
-/// first, then the rest in order, round and round. A week counts when a
-/// workout is started in it (a calendar week, Monday first, at
-/// `utc_offset_seconds` east of UTC: the phone's when it was written, so
-/// every reader counts the same weeks). With `resume`, a detour ("deload
-/// now"): when it is over, back to that phase with its weeks done.
-/// `phase_id` "" with `resume` is the programme's own deload (`deload`),
-/// for a programme with no phase that deloads.
+/// Sign-up's choices: the unit, a starting weight per lift, and the
+/// workouts picked (library copies, the rotation), which join the program
+/// when it has none yet.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
-pub struct PhaseStarted {
+pub struct Onboarded {
     #[serde(skip_serializing_if = "crate::is_default")]
-    pub phase_id: String,
+    pub unit: i32,
     #[serde(skip_serializing_if = "crate::is_default")]
-    pub utc_offset_seconds: i32,
+    pub starting_weights: Vec<ExerciseWeight>,
     #[serde(skip_serializing_if = "crate::is_default")]
-    pub resume: Option<PhaseResume>,
-}
-
-/// Where a detour returns to.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct PhaseResume {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub phase_id: String,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub weeks_done: i32,
-}
-
-/// The user's own weight (pounds) and reps for a lift, and maybe its sets,
-/// replacing any before; reps of 0 removes it.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct OverrideSet {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub exercise: String,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub weight: f32,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub reps: i32,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub sets: Option<i32>,
+    pub workouts: Vec<WorkoutDef>,
 }

@@ -1,25 +1,6 @@
-//! A workout's heart rate, its readings packed.
+//! A workout's heart rate (`HeartRateRecorded`), its readings packed.
 
 use super::*;
-
-/// A finished workout's heart rate, whole: every reading, in time order,
-/// replacing any recorded before. Compact, as it is most of what an account
-/// holds: the first reading's time, then the gap to each one after it (ms)
-/// and every reading's bpm, packed.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct HeartRateRecorded {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub workout_id: String,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub start_ms: i64,
-    /// The gaps and each bpm's change from the one before as varints
-    /// (zigzag for the changes), zstd compressed, base64: about a byte a
-    /// reading. A workout's heart rate is most of what a phone sends, and
-    /// the server stores this as it comes.
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub packed: String,
-}
 
 fn varint(out: &mut Vec<u8>, mut value: u64) {
     while value >= 0x80 {
