@@ -39,7 +39,7 @@ void main() {
 
       // Before they're let in, their Claude is refused.
       final claude = await Assistant.connect(s.api, pal);
-      final early = await claude.call('set_by_hand', {
+      final early = await claude.call('set_weight', {
         'user': username,
         'lift': 'squat',
         'weight_lb': 185,
@@ -60,7 +60,7 @@ void main() {
       await s.quiet();
 
       // Their Claude sends two changes: each waits.
-      final weight = await claude.call('set_by_hand', {
+      final weight = await claude.call('set_weight', {
         'user': username,
         'lift': 'squat',
         'weight_lb': 185,

@@ -81,7 +81,7 @@ void main() {
       await s.mustSee(Scenario.homeStart, seconds: 15);
 
       // At home: one denied, one accepted.
-      await send('set_by_hand', {'lift': 'squat', 'weight_lb': 185, 'reps': 5});
+      await send('set_weight', {'lift': 'squat', 'weight_lb': 185, 'reps': 5});
       await send('set_program', {
         'edits': [
           {'set': 'defaults.rest_seconds', 'value': 150},

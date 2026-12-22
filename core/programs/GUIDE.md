@@ -522,8 +522,8 @@ These apply to every kind:
   its range.
 - **Set by hand:** when the person types their own weight × reps for a
   lift, the next session is exactly that, laid out by its scheme, and the
-  progression carries on from it. A lift never done that is set by hand
-  skips the ramp: when the person knows what they lift, `set_by_hand` it
+  progression carries on from it. A lift never done that has a weight
+  set skips the ramp: when the person knows what they lift, `set_weight` it
   and their first session is working sets at that weight.
 - **Sets and reps** are the settings'. `fixed`, `linear` and
   `percent_of_max` work at the bottom of `reps`; a `cycle` step and a
@@ -761,10 +761,10 @@ cut to `factor`. The entry with the most `days` reached applies.
 
 ### `override_sets`
 
-A weight × reps set by hand (the person's next-numbers sheet, or
-`set_by_hand`) without naming sets holds for this many. What is set by
-hand is the lift's starting point over its history, and its sets win over
-the settings' until it's cleared: `get_profile`'s `set_by_hand` lists
+A weight × reps set (on the person's next-numbers sheet, or with
+`set_weight`) without naming sets holds for this many. A weight set is
+the lift's starting point over its history, and its sets win over
+the settings' until it's cleared: `get_profile`'s `weights_set` lists
 them.
 
 There is no time budget: a person short on time does less, or asks you.
