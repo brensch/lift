@@ -46,11 +46,42 @@ install -m 0755 "${BINARY_SRC}" "${RELEASE_DIR}/schlift"
 # it would start a server instead); a release without the file knows the
 # moves made before this check was.
 BEFORE_THE_CHECK="2.0 muscle-names lift-answers"
+# Asked for long ago, of every database from before it; its code is gone, and
+# every build since reads what it wrote.
+EVERY_BUILD_READS="1.0"
 ledger_cli() { # ledger_cli BINARY: whether it answers `schlift ledger`
 	grep -qaF 'schlift ledger rewrites-known' "$1"
 }
 if ledger_cli "${RELEASE_DIR}/schlift"; then
 	"${RELEASE_DIR}/schlift" ledger rewrites-known >"${RELEASE_DIR}/rewrites-known"
+fi
+
+# Whether RELEASE can read the data as it is now: it knows every move asked
+# for, done or still waiting (it would mark one it doesn't know done, having
+# moved nothing). Asked of ASKED, a build with the command, without opening the
+# database to write; one it can't answer for is no.
+reads_the_data() { # reads_the_data RELEASE ASKED
+	local moves_asked known move
+	moves_asked="$(cd "${INSTALL_ROOT}/shared" && DATA_DIR="${INSTALL_ROOT}/shared/data" "$2/schlift" ledger rewrites-asked)" || return 1
+	if [[ -f "$1/rewrites-known" ]]; then
+		known="$(cat "$1/rewrites-known")"
+	else
+		known="$(tr ' ' '\n' <<<"${BEFORE_THE_CHECK}")"
+	fi
+	for move in ${moves_asked}; do
+		if [[ " ${EVERY_BUILD_READS} " != *" ${move} "* ]] && ! grep -qxF "${move}" <<<"${known}"; then
+			echo "$(basename "$1") doesn't know the move '${move}' asked for since: it can't read the data" >&2
+			return 1
+		fi
+	done
+}
+
+# Nor is one put in by hand: an old build passes its try on a copy, and then
+# fails every account it has to read.
+if [[ -n "${PREVIOUS_TARGET}" ]] && ledger_cli "${PREVIOUS_TARGET}/schlift" &&
+	! reads_the_data "${RELEASE_DIR}" "${PREVIOUS_TARGET}"; then
+	echo "not deploying ${RELEASE_ID}; nothing changed" >&2
+	exit 1
 fi
 
 # Deploy web frontend if provided
@@ -69,30 +100,11 @@ chown -R "${LIFT_USER}:${LIFT_GROUP}" "${RELEASE_DIR}" "${INSTALL_ROOT}/shared" 
 
 ln -sfn "${RELEASE_DIR}" "${INSTALL_ROOT}/current"
 
-# Whether the last release can read the data as it is now: it knows every
-# move asked for, done or still waiting (it would mark one it doesn't know
-# done, having moved nothing; asked of this build, without opening the database to write).
-# One this build can't answer for is no.
-previous_reads_the_data() {
-	local moves_asked known move
-	ledger_cli "${RELEASE_DIR}/schlift" || return 0
-	moves_asked="$(cd "${INSTALL_ROOT}/shared" && DATA_DIR="${INSTALL_ROOT}/shared/data" "${RELEASE_DIR}/schlift" ledger rewrites-asked)" || return 1
-	if [[ -f "${PREVIOUS_TARGET}/rewrites-known" ]]; then
-		known="$(cat "${PREVIOUS_TARGET}/rewrites-known")"
-	else
-		known="$(tr ' ' '\n' <<<"${BEFORE_THE_CHECK}")"
-	fi
-	for move in ${moves_asked}; do
-		if ! grep -qxF "${move}" <<<"${known}"; then
-			echo "the last release doesn't know the move '${move}' asked for since: not going back to it" >&2
-			return 1
-		fi
-	done
-}
-
 rollback() {
 	if [[ -n "${PREVIOUS_TARGET}" && -d "${PREVIOUS_TARGET}" ]]; then
-		if ! previous_reads_the_data; then
+		if ledger_cli "${RELEASE_DIR}/schlift" && ! reads_the_data "${PREVIOUS_TARGET}" "${RELEASE_DIR}"; then
+			# Stopped, or systemd would start it again for ever.
+			systemctl stop "${SERVICE_NAME}" || true
 			echo "left on ${RELEASE_ID}, stopped: fix it forward" >&2
 			return
 		fi
