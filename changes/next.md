@@ -3,3 +3,4 @@
 - The example message to send your AI has a copy button in place of the send arrow.
 - Barbell lifts can go lighter than the 45 lb bar, down to 10 lb fixed barbells, drawn as one.
 - An app too old to load your account says so on a page of its own, with a present, and no banner over it.
+- Multiplayer in an app too old for the server says to update, instead of failing.

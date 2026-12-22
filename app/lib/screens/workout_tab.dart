@@ -43,16 +43,7 @@ class _WorkoutTabState extends State<WorkoutTab> {
     // Turned away for being too old before the account was on this phone:
     // nothing will load until the app is updated, so it says so.
     if (UpdateRequiredBanner.stopsHome(context)) {
-      return _Stopped(
-        title: copy.updateRequired.title,
-        body: copy.updateRequired.pageBody,
-        below: Text(
-          copy.updateRequired.present,
-          style: TextStyle(fontSize: context.tokens.size.displayLg),
-        ),
-        button: copy.updateRequired.button,
-        onPressed: UpdateRequiredBanner.openStore,
-      );
+      return const Scaffold(body: Center(child: UpdateAsk()));
     }
     final startupError = wp.home == null
         ? wp.lastLoadError ?? (outOfReach ? copy.errors.offline : null)
@@ -94,15 +85,11 @@ class _Stopped extends StatelessWidget {
   final String button;
   final VoidCallback onPressed;
 
-  /// Under the words, above the button.
-  final Widget? below;
-
   const _Stopped({
     required this.title,
     required this.body,
     required this.button,
     required this.onPressed,
-    this.below,
   });
 
   @override
@@ -127,10 +114,6 @@ class _Stopped extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(body, textAlign: TextAlign.center),
-                if (below case final below?) ...[
-                  const SizedBox(height: 16),
-                  below,
-                ],
                 const SizedBox(height: 16),
                 FilledButton(onPressed: onPressed, child: Text(button)),
               ],

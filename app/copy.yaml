@@ -956,6 +956,8 @@ push:
 # The multiplayer sheet: scan a friend's code, show yours, and ask people
 # you've trained with. {…} are substituted.
 multiplayer:
+  # Under the ask to update, when the server turns this app away as too old.
+  update_first: No multiplayer for you until you update. Just update mate.
   title: Multiplayer
   scan: Scan
   scan_prompt: Point at your friend’s code

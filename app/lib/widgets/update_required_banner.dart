@@ -107,3 +107,54 @@ class UpdateRequiredBanner extends StatelessWidget {
     );
   }
 }
+
+/// The ask to update, whole: where nothing can be done until the app is
+/// updated (Home with no account yet, multiplayer). [more] is a last line
+/// of the page's own.
+class UpdateAsk extends StatelessWidget {
+  final String? more;
+
+  const UpdateAsk({super.key, this.more});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = copy.updateRequired;
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              c.title,
+              style: TextStyle(
+                fontSize: t.size.title,
+                fontWeight: t.weight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(c.pageBody, textAlign: TextAlign.center),
+            if (more case final more?) ...[
+              const SizedBox(height: 12),
+              Text(
+                more,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontWeight: t.weight.bold),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Text(c.present, style: TextStyle(fontSize: t.size.displayLg)),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: UpdateRequiredBanner.openStore,
+              child: Text(c.button),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
