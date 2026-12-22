@@ -78,6 +78,12 @@ class FollowProvider extends ChangeNotifier {
   /// Whom your workout follows: their name, or null.
   String? get followingName => isFollowing ? _name : null;
 
+  /// Who I follow, as the session shows them now; null when I follow no
+  /// one or they're off show.
+  ParticipantStatus? get followed => isFollowing
+      ? _session.participants.where((p) => p.user.id == _userId).firstOrNull
+      : null;
+
   /// The partners on show with a workout under way, each a workout to do
   /// with them.
   List<ParticipantStatus> get partnersTraining => [

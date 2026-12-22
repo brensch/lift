@@ -9,6 +9,7 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/workout_shape.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/providers/follow_provider.dart';
+import 'package:schlift/widgets/following_line.dart';
 import 'package:schlift/providers/multiplayer_provider.dart';
 import 'package:schlift/screens/home/home_screen.dart';
 import 'package:schlift/services/auth_service.dart';
@@ -215,6 +216,28 @@ void main() {
     // Nothing saved to my programme.
     expect(r.h.provider.templates.where((t) => t.name == 'Push day'), isEmpty);
     expect(r.follow.followingName, 'alex');
+
+    // The workout says whom it follows, on their colour, their emoji first.
+    await tester.pumpWidget(
+      ChangeNotifierProvider<FollowProvider>.value(
+        value: r.follow,
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          home: const Scaffold(body: FollowingLine()),
+        ),
+      ),
+    );
+    final line = find.byType(FollowingLine);
+    final band = tester.widget<Container>(
+      find.descendant(of: line, matching: find.byType(Container)).first,
+    );
+    expect(band.color, fill);
+    final words = copy.follow.following.replaceAll('{username}', 'alex');
+    expect(tester.widget<Text>(find.text(words)).style!.color, ink);
+    expect(
+      tester.getTopLeft(find.text('🦍')).dx,
+      lessThan(tester.getTopLeft(find.text(words)).dx),
+    );
   });
 
   testWidgets('a partner who starts while Home is open shows at once', (
