@@ -135,8 +135,11 @@ class AppMenuHostState extends State<AppMenuHost> {
 
   @override
   Widget build(BuildContext context) => Stack(
+    // The app fills the screen; a closed menu takes no room, so the stack
+    // must not size itself to it.
+    fit: StackFit.expand,
     children: [
-      Positioned.fill(child: widget.child),
+      widget.child,
       DrawerController(
         key: _drawer,
         alignment: DrawerAlignment.end,
