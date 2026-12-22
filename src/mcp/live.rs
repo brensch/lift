@@ -637,7 +637,7 @@ fn text(fact: &Fact) -> Option<String> {
             "A change sent to them {}",
             if f.accepted { "accepted" } else { "declined" }
         ),
-        Fact::OverrideSet(_) => "A lift's weight set by hand for next time".into(),
+        Fact::OverrideSet(_) => "A lift's weight set for next time".into(),
         Fact::SettingUpdated(_) => "A setting changed".into(),
         Fact::HistoryImported(f) => format!("{} workouts imported", f.workouts.len()),
         Fact::Onboarded(_) => "Signed up".into(),

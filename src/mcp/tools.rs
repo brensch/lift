@@ -437,7 +437,7 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
             };
             make(ctx, user, op).await
         }
-        "set_by_hand" => {
+        "set_weight" => {
             let lift = arguments
                 .get("lift")
                 .and_then(Value::as_str)

@@ -46,7 +46,7 @@ async fn every_write_waits_whoever_the_assistant_is() {
                 Box::new(|a| a.program.workout("extra").is_some()),
             ),
             (
-                "set_by_hand",
+                "set_weight",
                 json!({ "lift": "deadlift", "weight_lb": 315, "reps": 3 }),
                 Box::new(|a| a.overrides.contains_key("deadlift")),
             ),
@@ -272,8 +272,8 @@ async fn the_profile_says_what_became_of_them() {
         .unwrap();
     }
     let by_hand = json!({ "lift": "squat", "weight_lb": 225, "reps": 5 });
-    let yes = tool(&mcp, "set_by_hand", by_hand.clone()).await.unwrap();
-    let no = tool(&mcp, "set_by_hand", by_hand).await.unwrap();
+    let yes = tool(&mcp, "set_weight", by_hand.clone()).await.unwrap();
+    let no = tool(&mcp, "set_weight", by_hand).await.unwrap();
     answer(&mcp, "u1", change_id(&yes), true).await;
     answer(&mcp, "u1", change_id(&no), false).await;
     let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();

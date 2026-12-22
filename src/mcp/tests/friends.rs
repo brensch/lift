@@ -109,7 +109,7 @@ async fn each_write_for_a_friend_waits_and_accepted_does_what_it_does_for_me() {
     type Same = fn(&schlift_core::account::Account, &schlift_core::account::Account) -> bool;
     let writes: Vec<(&str, Value, Same)> = vec![
         (
-            "set_by_hand",
+            "set_weight",
             json!({ "lift": "deadlift", "weight_lb": 315, "reps": 3 }),
             |a, b| {
                 a.overrides.get("deadlift").map(|o| (o.weight, o.reps))
@@ -321,7 +321,7 @@ async fn a_friend_who_lets_them_out_is_refused_and_their_changes_withdrawn() {
         async move {
             tool(
                 &mcp,
-                "set_by_hand",
+                "set_weight",
                 json!({ "user": "Sam", "lift": "squat", "weight_lb": 200, "reps": 5 }),
             )
             .await
@@ -566,7 +566,7 @@ async fn sends_at_once_keep_to_the_cap() {
         tokio::spawn(async move {
             tool(
                 &mcp,
-                "set_by_hand",
+                "set_weight",
                 json!({ "user": "Sam", "lift": "squat", "weight_lb": 100 + i, "reps": 5 }),
             )
             .await
