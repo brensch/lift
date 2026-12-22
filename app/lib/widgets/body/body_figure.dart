@@ -23,9 +23,9 @@ class BodyChart {
   final Map<String, List<List<double>>> regions;
   final List<List<double>> lines;
 
-  /// The largest square inside the front head, clear of its outline, as
-  /// fractions of the chart's width and height: measured from the
-  /// silhouette by tools/body_map/face.py.
+  /// Where the person's emoji goes: a square a little taller than the
+  /// front head, on its middle, as fractions of the chart's width and
+  /// height; measured from the silhouette by tools/body_map/face.py.
   final Rect face;
 
   const BodyChart._(this.aspect, this.regions, this.lines, this.face);
@@ -34,13 +34,13 @@ class BodyChart {
     bodyAspect,
     bodyRegions,
     bodyLines,
-    Rect.fromLTRB(0.190, 0.035, 0.286, 0.109),
+    Rect.fromLTRB(0.155, 0.003, 0.321, 0.129),
   );
   static const female = BodyChart._(
     femaleAspect,
     femaleRegions,
     femaleLines,
-    Rect.fromLTRB(0.186, 0.033, 0.289, 0.104),
+    Rect.fromLTRB(0.153, 0.002, 0.321, 0.119),
   );
 
   /// The chart for an account's figure ("m" or "f"; the men's for any
@@ -64,8 +64,8 @@ class BodyFigure extends StatelessWidget {
   /// The front alone, without the back beside it.
   final bool frontOnly;
 
-  /// Drawn on the front's face, as big as fits inside the head: the
-  /// person's own emoji. None when empty.
+  /// Drawn over the front's head, a little bigger than it: the person's
+  /// own emoji. None when empty.
   final String face;
 
   const BodyFigure({

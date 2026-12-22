@@ -1,6 +1,6 @@
 """Measure the front head's face on each body chart, for BodyChart.face in
-app/lib/widgets/body/body_figure.dart: the largest square (as drawn) inside
-the head's outline and clear of its ink, centred across the head.
+app/lib/widgets/body/body_figure.dart: a square a little taller than the
+front head, centred on it.
 
     python3 tools/body_map/face.py
 """
@@ -9,8 +9,11 @@ import re
 from pathlib import Path
 
 BODY = Path(__file__).resolve().parents[2] / "app/lib/widgets/body"
-# Clear of the outline's ink, on each side, as a share of the chart's width.
-INSET = 0.006
+# The emoji's side over the head's height: it spills past the head a little,
+# so it reads at the size the figure is drawn on Home.
+SIZE = 1.15
+# The neck is at most this much of the head's widest.
+NECK = 0.7
 # The head is this much of the chart's height from its top, at most.
 HEAD = 0.15
 
@@ -40,31 +43,21 @@ def across(outlines, y: float) -> tuple[float, float] | None:
 
 
 def face(outlines, aspect: float) -> tuple[float, float, float, float]:
-    """The largest square inside the head, on its middle: left, top, right,
-    bottom as shares of the chart's width and height."""
+    """A square SIZE times the head's height, on the head's middle: left,
+    top, right, bottom as shares of the chart's width and height."""
     rows = {y: across(outlines, y / 1000) for y in range(300)}
     rows = {y: r for y, r in rows.items() if r}
     top = min(rows)
     head = {y: r for y, r in rows.items() if y < top + HEAD * 1000}
+    # The chin: below the head's widest row, the first as narrow as the neck.
+    width = {y: r[1] - r[0] for y, r in head.items()}
+    widest = max(width, key=width.get)
+    chin = next(y for y in sorted(width) if y > widest and width[y] <= NECK * width[widest])
     middle = sum(r[0] + r[1] for r in head.values()) / (2 * len(head))
-
-    def fits(start: int, side: int) -> bool:
-        half = side / 1000 / aspect / 2 + INSET
-        return all(
-            (r := head.get(y)) and r[0] <= middle - half and r[1] >= middle + half
-            for y in range(start, start + side + 1)
-        )
-
-    best = (top, 0)
-    for start in head:
-        side = best[1]
-        while fits(start, side + 1):
-            side += 1
-        if side > best[1]:
-            best = (start, side)
-    start, side = best
-    half = side / 1000 / aspect / 2
-    return middle - half, start / 1000, middle + half, (start + side) / 1000
+    side = SIZE * (chin - top) / 1000
+    centre = (top + chin) / 2000
+    half = side / aspect / 2
+    return middle - half, centre - side / 2, middle + half, centre + side / 2
 
 
 for file, name in (("body_regions.dart", "body"), ("body_regions_female.dart", "female")):

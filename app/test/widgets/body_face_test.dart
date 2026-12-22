@@ -21,7 +21,7 @@ void main() {
     ('men', BodyChart.male),
     ('women', BodyChart.female),
   ]) {
-    test("the emoji's box on the $name's chart is inside the head", () {
+    test("the emoji's box on the $name's chart is on the front head", () {
       final size = Size(1000 * chart.aspect, 1000);
       final body = _silhouette(chart, size);
       final face = Rect.fromLTRB(
@@ -30,16 +30,10 @@ void main() {
         chart.face.right * size.width,
         chart.face.bottom * size.height,
       );
-      for (final corner in [
-        face.topLeft,
-        face.topRight,
-        face.bottomLeft,
-        face.bottomRight,
-        face.center,
-      ]) {
-        expect(body.contains(corner), isTrue, reason: '$corner');
-      }
-      // On the front, which is the chart's left half.
+      expect(body.contains(face.center), isTrue);
+      // Square as drawn, inside the chart, and on the front: its left half.
+      expect(face.width, closeTo(face.height, 2));
+      expect(face.top, greaterThanOrEqualTo(0));
       expect(face.right, lessThan(size.width / 2));
     });
   }
