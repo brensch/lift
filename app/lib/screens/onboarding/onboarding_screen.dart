@@ -426,6 +426,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       FigureStep(
         figure: _shownFigure(context.watch<SettingsProvider>()),
+        emoji: _selectedEmoji,
         onPick: _pickFigure,
         onBack: () => _goTo(1),
         onNext: () {
