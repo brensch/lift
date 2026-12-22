@@ -2204,9 +2204,7 @@ rules:
   # {hours} like 48.
   rest_hours_value: "{hours}h"
   schedule_rest: Rest
-  # The row, and the title of the sheet it opens.
-  targets_heading: Sets per muscle
-  targets_title: Weekly sets per muscle
+  # A muscle's weekly sets on its line.
   targets_row: "{low}–{high} a week"
   target_low: Fewest sets a week
   target_high: Most sets a week
@@ -2396,6 +2394,8 @@ app_import:
   choose_new: A new lift of my own
   choose_skip: Leave it out
   choose_other: One of my lifts…
+  # The title over the list of lifts that one goes to.
+  pick_lift: Which of your lifts
   problems_heading: Lines it couldn't read
   import: Import
   importing: Importing…

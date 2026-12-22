@@ -126,44 +126,38 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
   Future<void> _choose(CatalogExercise lift) async {
     final c = copy.sortLifts;
     final maybe = _maybe(lift);
-    final into = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        // Scrolls on a short screen rather than hiding its last choices.
-        child: SheetScroll(
-          top: SheetTop(title: lift.name),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final m in maybe)
-                FlatRow(
-                  label: m.name,
-                  subtitle: c.maybeHeading,
-                  onTap: () => Navigator.pop(context, m.key),
-                ),
+    final into = await pushPage<String>(
+      context,
+      page: (context) => FlatPage(
+        title: lift.name,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final m in maybe)
               FlatRow(
-                label: c.isMine,
-                onTap: () async {
-                  final key = await pickLift(
-                    context,
-                    where: (e) =>
-                        !e.unsorted &&
-                        e.key != lift.key &&
-                        _sameMeasure(e, lift),
-                  );
-                  if (key != null && context.mounted) {
-                    Navigator.pop(context, key);
-                  }
-                },
+                label: m.name,
+                subtitle: c.maybeHeading,
+                onTap: () => Navigator.pop(context, m.key),
               ),
-              FlatRow(
-                label: c.keep,
-                subtitle: c.keepSub,
-                onTap: () => Navigator.pop(context, ''),
-              ),
-            ],
-          ),
+            FlatRow(
+              label: c.isMine,
+              onTap: () async {
+                final key = await pickLift(
+                  context,
+                  where: (e) =>
+                      !e.unsorted && e.key != lift.key && _sameMeasure(e, lift),
+                );
+                if (key != null && context.mounted) {
+                  Navigator.pop(context, key);
+                }
+              },
+            ),
+            FlatRow(
+              label: c.keep,
+              subtitle: c.keepSub,
+              onTap: () => Navigator.pop(context, ''),
+            ),
+          ],
         ),
       ),
     );

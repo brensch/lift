@@ -7,13 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../gen/copy.dart';
 import '../../logic/exercises.dart';
 import '../../providers/workout_provider.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
 import '../common/flat.dart';
-import 'workout_sheet.dart';
+import 'workout_page.dart';
 
 /// The lifts picked to go with [exercise], in the order ticked; null when
-/// the sheet is put away.
+/// the page is put away.
 Future<List<String>?> pickSupersetLifts(
   BuildContext context,
   WorkoutProvider wp,
@@ -25,10 +24,10 @@ Future<List<String>?> pickSupersetLifts(
           b.sets.any((s) => !s.cancelled && !wp.isSetDone(s.id)))
         b.exercise,
   ];
-  return showWorkoutSheet<List<String>>(
+  return pushWorkoutPage<List<String>>(
     context,
     provider: wp,
-    child: _SupersetPicker(exercise: exercise, others: others),
+    page: _SupersetPicker(exercise: exercise, others: others),
   );
 }
 
@@ -47,60 +46,46 @@ class _SupersetPickerState extends State<_SupersetPicker> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Container(
-      color: AppTheme.sheetColor(context),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+    return FlatPage(
+      title: copy.adjustWeight.supersetPickTitle.replaceAll(
+        '{exercise}',
+        exerciseName(widget.exercise),
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppTheme.sheetHandle(context, gap: 0),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-              child: PageTitle(
-                copy.adjustWeight.supersetPickTitle.replaceAll(
-                  '{exercise}',
-                  exerciseName(widget.exercise),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Their own Material: the page's colour would hide their ink.
+          for (final other in widget.others)
+            Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+                title: Text(
+                  exerciseName(other),
+                  style: TextStyle(
+                    fontSize: t.size.bodyLg,
+                    fontWeight: t.weight.bold,
+                    color: t.text,
+                  ),
+                ),
+                value: _picked.contains(other),
+                onChanged: (on) => setState(
+                  () => on == true ? _picked.add(other) : _picked.remove(other),
                 ),
               ),
             ),
-            // Their own Material: the sheet's colour would hide their ink.
-            for (final other in widget.others)
-              Material(
-                type: MaterialType.transparency,
-                child: CheckboxListTile(
-                  title: Text(
-                    exerciseName(other),
-                    style: TextStyle(
-                      fontSize: t.size.bodyLg,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
-                    ),
-                  ),
-                  value: _picked.contains(other),
-                  onChanged: (on) => setState(
-                    () =>
-                        on == true ? _picked.add(other) : _picked.remove(other),
-                  ),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: SizedBox(
-                height: 56,
-                child: FilledButton(
-                  onPressed: _picked.isEmpty
-                      ? null
-                      : () => Navigator.pop(context, List.of(_picked)),
-                  child: Text(copy.adjustWeight.supersetPickConfirm),
-                ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: SizedBox(
+              height: 56,
+              child: FilledButton(
+                onPressed: _picked.isEmpty
+                    ? null
+                    : () => Navigator.pop(context, List.of(_picked)),
+                child: Text(copy.adjustWeight.supersetPickConfirm),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

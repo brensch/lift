@@ -5,15 +5,17 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/program_doc.dart';
 import 'package:schlift/screens/program/settings_screen.dart';
 import 'package:schlift/theme/app_theme.dart';
-import 'package:schlift/screens/program/rule_fields.dart';
+import 'package:schlift/theme/app_icons.dart';
+import 'package:schlift/widgets/common/number_line.dart';
 
 import '../support/provider_harness.dart';
 
-/// A setting opened on a level that sets nothing yet: the sheet gives the
-/// level its own copy, and its controls read that copy, not what the page
-/// read before it existed.
+/// A number set on a level that sets nothing yet: its line shows the level
+/// under's, and a change gives the level its own, with the way back.
 void main() {
-  testWidgets('a setting opens on a level that sets nothing', (tester) async {
+  testWidgets('a number set on a level that sets nothing becomes its own', (
+    tester,
+  ) async {
     final h = (await tester.runAsync(() async {
       final h = await ProviderHarness.boot();
       await h.settings.load();
@@ -40,13 +42,25 @@ void main() {
     );
     await tester.pump();
 
-    for (final name in [copy.rules.lineSets, copy.rules.lineRest]) {
-      await tester.tap(find.text(name).first);
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.byType(NumberRow), findsWidgets);
-      Navigator.pop(tester.element(find.byType(NumberRow).first));
-      await tester.pumpAndSettle();
-    }
+    final sets = find.byWidgetPredicate(
+      (w) => w is NumberLine && w.label == copy.rules.sets,
+    );
+    expect(sets, findsOneWidget);
+    expect(
+      find.descendant(of: sets, matching: find.byIcon(AppIcons.refresh)),
+      findsNothing,
+    );
+    await tester.enterText(
+      find.descendant(of: sets, matching: find.byType(TextField)),
+      '7',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<NumberLine>(sets).value, 7);
+    expect(
+      find.descendant(of: sets, matching: find.byIcon(AppIcons.refresh)),
+      findsOneWidget,
+    );
   });
 }

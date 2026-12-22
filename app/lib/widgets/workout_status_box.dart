@@ -61,10 +61,10 @@ class StatusBox extends StatelessWidget {
   /// yet, so the box says so instead of weight and plates.
   final bool firstTime;
 
-  /// Opens the exercise's edit sheet: a pencil left of the weight.
+  /// Opens the exercise's edit page: a pencil left of the weight.
   final VoidCallback? onEdit;
 
-  /// A tap on the band: yours, while resting, opens the rest's sheet.
+  /// A tap on the band: yours, while resting, opens the rest's page.
   final VoidCallback? onBandTap;
 
   /// Yours, after a set that asks how it went: it takes the weight and
@@ -203,7 +203,7 @@ class StatusBox extends StatelessWidget {
               ),
             ),
           // The plates and the weight they add up to, as one button against
-          // × and the circle: it opens the exercise's edit sheet. The bar
+          // × and the circle: it opens the exercise's edit page. The bar
           // runs out of the button's far side, away from the number.
           if (!firstTime)
             // The button is never scaled as a whole: it stays the circle's
@@ -462,7 +462,7 @@ class StatusBox extends StatelessWidget {
 
 /// Your set's load as one button: the end of the bar with its plates, the
 /// bar running out through the button's left edge, then the weight. A tap
-/// opens the exercise's edit sheet ([onTap]; null when there is nothing to
+/// opens the exercise's edit page ([onTap]; null when there is nothing to
 /// edit, and then it is only a readout).
 class _LoadButton extends StatelessWidget {
   final double weight;

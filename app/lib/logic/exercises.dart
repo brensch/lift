@@ -49,7 +49,7 @@ class CatalogExercise {
   /// Plain words on how to do it: shown for a lift with no picture.
   final String description;
 
-  /// Good form in a few short cues: its info sheet ([showLiftInfo]).
+  /// Good form in a few short cues: its info page ([showLiftInfo]).
   final String form;
   final Measure measure;
 
