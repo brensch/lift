@@ -40,6 +40,7 @@ import 'widgets/main_layout.dart';
 import 'widgets/update_required_banner.dart';
 import 'widgets/workout_bar/workout_bar_frame.dart';
 import 'providers/workout_provider.dart';
+import 'providers/follow_provider.dart';
 import 'providers/multiplayer_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/sound_provider.dart';
@@ -131,6 +132,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   late final BodyProvider _bodyProvider;
   late final WorkoutProvider _workoutProvider;
   late final MultiplayerProvider _multiplayerProvider;
+  late final FollowProvider _followProvider;
   late final SettingsProvider _settingsProvider;
   late final SoundProvider _soundProvider;
   late final WearableBridgeService _wearableBridgeService;
@@ -285,6 +287,8 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     // not: when the session changes, and when a workout starts in one (the
     // server holds a workout's events until it ends, so nothing comes back
     // from the stream to say so).
+    // A partner's workout done with them, following their changes.
+    _followProvider = FollowProvider(_workoutProvider, _multiplayerProvider);
     void recordSession() {
       final sessionId = _accountSync.session.sessionId;
       if (sessionId.isNotEmpty) {
@@ -552,6 +556,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     unawaited(_wearableSyncCoordinator.dispose());
     _grpcClient.shutdown();
     _authProvider.dispose();
+    _followProvider.dispose();
     _workoutProvider.dispose();
     _multiplayerProvider.dispose();
     _settingsProvider.dispose();
@@ -574,6 +579,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         ChangeNotifierProvider<MultiplayerProvider>.value(
           value: _multiplayerProvider,
         ),
+        ChangeNotifierProvider<FollowProvider>.value(value: _followProvider),
         ChangeNotifierProvider<SettingsProvider>.value(
           value: _settingsProvider,
         ),

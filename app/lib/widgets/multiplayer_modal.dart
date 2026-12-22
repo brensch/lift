@@ -631,17 +631,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                 Text(
                   copy.multiplayer.togetherTitle,
                   style: TextStyle(
-                    fontSize: t.size.title,
+                    fontSize: t.size.headline,
                     fontWeight: t.weight.heavy,
-                    color: t.onPrimary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  copy.multiplayer.togetherBody,
-                  style: TextStyle(
-                    fontSize: t.size.small,
-                    height: 1.3,
                     color: t.onPrimary,
                   ),
                 ),
