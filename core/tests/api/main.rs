@@ -127,6 +127,20 @@ impl Drop for App {
 
 /// Setup's defaults (the StrongLifts workouts), then the built-in rules
 /// again: what most of these tests walk is the estimated max.
+/// The body figure picked (`"m"` or `"f"`), which says where a lift never
+/// done starts.
+fn set_figure(app: &mut App, figure: &str) {
+    app.call()
+        .update_setting(UpdateSettingRequest {
+            setting: Some(UserSetting {
+                setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+                    figure: figure.into(),
+                })),
+            }),
+        })
+        .unwrap();
+}
+
 fn onboard(app: &mut App, unit: WeightUnit) -> GetHomeResponse {
     app.call()
         .complete_onboarding(CompleteOnboardingRequest {

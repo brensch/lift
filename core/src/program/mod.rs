@@ -498,6 +498,69 @@ pub struct Calibration {
     pub reserve_zero_to_one: f32,
     pub reserve_two_to_four: f32,
     pub reserve_five_plus: f32,
+    /// The starting weight of a lift the person has none for, by body
+    /// figure (`"m"`, `"f"`) then lift, in pounds: what a typical
+    /// beginner-to-casual lifter works sets of five with. The ramp starts
+    /// at `start_fraction` of it.
+    #[serde(
+        default = "typical_start_lb",
+        skip_serializing_if = "is_typical_start_lb"
+    )]
+    pub typical_start_lb: BTreeMap<String, BTreeMap<String, f32>>,
+}
+
+/// The built-in typical starting weights, in pounds: sets of five a
+/// beginner-to-casual lifter of each figure works with, a few months in
+/// (roughly half of the "novice" standards for an average body weight,
+/// rounded to the plates). The ramp opens at `start_fraction` of these and
+/// climbs, so they only need to be in the right neighbourhood: under for
+/// most people rather than over.
+pub const TYPICAL_START_LB: [(&str, [(&str, f32); 5]); 2] = [
+    (
+        "m",
+        [
+            ("squat", 135.0),
+            ("bench_press", 115.0),
+            ("barbell_row", 95.0),
+            ("overhead_press", 75.0),
+            ("deadlift", 155.0),
+        ],
+    ),
+    (
+        "f",
+        [
+            ("squat", 75.0),
+            ("bench_press", 55.0),
+            ("barbell_row", 55.0),
+            ("overhead_press", 45.0),
+            ("deadlift", 95.0),
+        ],
+    ),
+];
+
+fn typical_start_lb() -> BTreeMap<String, BTreeMap<String, f32>> {
+    TYPICAL_START_LB
+        .iter()
+        .map(|(figure, lifts)| {
+            (
+                figure.to_string(),
+                lifts.iter().map(|(ex, lb)| (ex.to_string(), *lb)).collect(),
+            )
+        })
+        .collect()
+}
+
+fn is_typical_start_lb(v: &BTreeMap<String, BTreeMap<String, f32>>) -> bool {
+    crate::skips(*v == typical_start_lb())
+}
+
+impl Calibration {
+    /// The typical starting weight of `exercise` for body `figure` (`"m"`
+    /// when unknown), if the program has one.
+    pub fn typical_start(&self, figure: &str, exercise: &str) -> Option<f32> {
+        let figure = if figure == "f" { "f" } else { "m" };
+        self.typical_start_lb.get(figure)?.get(exercise).copied()
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

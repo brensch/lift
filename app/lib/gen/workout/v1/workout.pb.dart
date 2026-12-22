@@ -8332,19 +8332,17 @@ class SetOverrideResponse extends $pb.GeneratedMessage {
   ExercisePlan ensurePlan() => $_ensure(0);
 }
 
-/// Finishes setup: saves the unit, records the starting weights of the main
-/// lifts, and copies the chosen library templates. Only the unit changes
-/// when templates already exist.
+/// Finishes setup: saves the unit and copies the chosen library templates.
+/// Only the unit changes when templates already exist. A lift never done
+/// starts from the program's typical weight for the person's body figure.
 class CompleteOnboardingRequest extends $pb.GeneratedMessage {
   factory CompleteOnboardingRequest({
     $1.WeightUnit? unit,
     $core.Iterable<$core.String>? libraryIds,
-    $core.double? strength,
   }) {
     final result = create();
     if (unit != null) result.unit = unit;
     if (libraryIds != null) result.libraryIds.addAll(libraryIds);
-    if (strength != null) result.strength = strength;
     return result;
   }
 
@@ -8364,7 +8362,6 @@ class CompleteOnboardingRequest extends $pb.GeneratedMessage {
     ..aE<$1.WeightUnit>(3, _omitFieldNames ? '' : 'unit',
         enumValues: $1.WeightUnit.values)
     ..pPS(5, _omitFieldNames ? '' : 'libraryIds')
-    ..aD(6, _omitFieldNames ? '' : 'strength', fieldType: $pb.PbFieldType.OF)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8399,77 +8396,6 @@ class CompleteOnboardingRequest extends $pb.GeneratedMessage {
   /// The library entries to copy in. Empty means the library's defaults.
   @$pb.TagNumber(5)
   $pb.PbList<$core.String> get libraryIds => $_getList(1);
-
-  /// Chick to gorilla, 0..1, from the setup slider: picks the starting
-  /// weights (the bar at 0, 315 lb squat / 225 lb bench at 1). Unset keeps
-  /// the catalog's openers.
-  @$pb.TagNumber(6)
-  $core.double get strength => $_getN(2);
-  @$pb.TagNumber(6)
-  set strength($core.double value) => $_setFloat(2, value);
-  @$pb.TagNumber(6)
-  $core.bool hasStrength() => $_has(2);
-  @$pb.TagNumber(6)
-  void clearStrength() => $_clearField(6);
-}
-
-/// The starting weights the setup slider shows: one step per 1% of the
-/// slider, chick (0) to gorilla (100), in the unit asked for. Onboarding
-/// with `strength` = step / 100 records exactly these.
-class GetStartingWeightsRequest extends $pb.GeneratedMessage {
-  factory GetStartingWeightsRequest({
-    $1.WeightUnit? unit,
-  }) {
-    final result = create();
-    if (unit != null) result.unit = unit;
-    return result;
-  }
-
-  GetStartingWeightsRequest._();
-
-  factory GetStartingWeightsRequest.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory GetStartingWeightsRequest.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'GetStartingWeightsRequest',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..aE<$1.WeightUnit>(1, _omitFieldNames ? '' : 'unit',
-        enumValues: $1.WeightUnit.values)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  GetStartingWeightsRequest clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  GetStartingWeightsRequest copyWith(
-          void Function(GetStartingWeightsRequest) updates) =>
-      super.copyWith((message) => updates(message as GetStartingWeightsRequest))
-          as GetStartingWeightsRequest;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static GetStartingWeightsRequest create() => GetStartingWeightsRequest._();
-  @$core.override
-  GetStartingWeightsRequest createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static GetStartingWeightsRequest getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<GetStartingWeightsRequest>(create);
-  static GetStartingWeightsRequest? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $1.WeightUnit get unit => $_getN(0);
-  @$pb.TagNumber(1)
-  set unit($1.WeightUnit value) => $_setField(1, value);
-  @$pb.TagNumber(1)
-  $core.bool hasUnit() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearUnit() => $_clearField(1);
 }
 
 class ExerciseWeight extends $pb.GeneratedMessage {
@@ -8536,106 +8462,6 @@ class ExerciseWeight extends $pb.GeneratedMessage {
   $core.bool hasExercise() => $_has(1);
   @$pb.TagNumber(3)
   void clearExercise() => $_clearField(3);
-}
-
-class StartingWeightsStep extends $pb.GeneratedMessage {
-  factory StartingWeightsStep({
-    $core.Iterable<ExerciseWeight>? weights,
-  }) {
-    final result = create();
-    if (weights != null) result.weights.addAll(weights);
-    return result;
-  }
-
-  StartingWeightsStep._();
-
-  factory StartingWeightsStep.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory StartingWeightsStep.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'StartingWeightsStep',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..pPM<ExerciseWeight>(1, _omitFieldNames ? '' : 'weights',
-        subBuilder: ExerciseWeight.create)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  StartingWeightsStep clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  StartingWeightsStep copyWith(void Function(StartingWeightsStep) updates) =>
-      super.copyWith((message) => updates(message as StartingWeightsStep))
-          as StartingWeightsStep;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static StartingWeightsStep create() => StartingWeightsStep._();
-  @$core.override
-  StartingWeightsStep createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static StartingWeightsStep getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<StartingWeightsStep>(create);
-  static StartingWeightsStep? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $pb.PbList<ExerciseWeight> get weights => $_getList(0);
-}
-
-class GetStartingWeightsResponse extends $pb.GeneratedMessage {
-  factory GetStartingWeightsResponse({
-    $core.Iterable<StartingWeightsStep>? steps,
-  }) {
-    final result = create();
-    if (steps != null) result.steps.addAll(steps);
-    return result;
-  }
-
-  GetStartingWeightsResponse._();
-
-  factory GetStartingWeightsResponse.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory GetStartingWeightsResponse.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'GetStartingWeightsResponse',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..pPM<StartingWeightsStep>(1, _omitFieldNames ? '' : 'steps',
-        subBuilder: StartingWeightsStep.create)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  GetStartingWeightsResponse clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  GetStartingWeightsResponse copyWith(
-          void Function(GetStartingWeightsResponse) updates) =>
-      super.copyWith(
-              (message) => updates(message as GetStartingWeightsResponse))
-          as GetStartingWeightsResponse;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static GetStartingWeightsResponse create() => GetStartingWeightsResponse._();
-  @$core.override
-  GetStartingWeightsResponse createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static GetStartingWeightsResponse getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<GetStartingWeightsResponse>(create);
-  static GetStartingWeightsResponse? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $pb.PbList<StartingWeightsStep> get steps => $_getList(0);
 }
 
 class CompleteOnboardingResponse extends $pb.GeneratedMessage {

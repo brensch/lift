@@ -142,16 +142,13 @@ fn mutate(store: &mut Store, mutation: Mutation, now: i64) -> Result<GetWorkoutR
     Ok(response.workout_state.unwrap_or_default())
 }
 
-/// Sign-up's choices, the defaults: the unit, the default library
-/// templates, starting weights from the middle of the strength slider.
+/// Sign-up's choices, the defaults: the unit and the default library
+/// templates (the lifts start from the typical weights).
 pub fn onboard(store: &mut Store, now: i64) -> Result<()> {
     call::<_, schlift_core::pb::CompleteOnboardingResponse>(
         store,
         "CompleteOnboarding",
-        CompleteOnboardingRequest {
-            strength: Some(0.3),
-            ..Default::default()
-        },
+        CompleteOnboardingRequest::default(),
         now,
     )?;
     Ok(())

@@ -21,7 +21,7 @@ import 'package:schlift/providers/settings_provider.dart';
 import 'package:schlift/screens/maths_screen.dart';
 import 'package:schlift/screens/onboarding/steps/bot_step.dart';
 import 'package:schlift/screens/onboarding/steps/marker_step.dart';
-import 'package:schlift/screens/onboarding/steps/strength_step.dart';
+import 'package:schlift/screens/onboarding/steps/figure_step.dart';
 import 'package:schlift/screens/onboarding/steps/templates_step.dart';
 import 'package:schlift/screens/onboarding/steps/weight_step.dart';
 import 'package:schlift/screens/lost_passkey_screen.dart';
@@ -32,6 +32,7 @@ import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/local_core.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/body/body_figure.dart';
 import 'package:schlift/widgets/dialogs/weight_adjust_sheet.dart';
 
 import '../support/provider_harness.dart';
@@ -275,45 +276,33 @@ void main() {
     expect(find.text(copy.onboarding.marker.title), findsOneWidget);
   });
 
-  testWidgets('onboarding strength slider: weights follow the slider', (
-    tester,
-  ) async {
-    var strength = 0.5;
-    // The weights come from the core, as on the phone.
-    final steps = (await tester.runAsync(() async {
-      final core = await LocalCore.memory('slider');
-      final steps = await WorkoutServiceWrapper(
-        FixedCore(core),
-      ).getStartingWeights(WeightUnit.WEIGHT_UNIT_LB);
-      core.close();
-      return steps;
-    }))!;
+  testWidgets('onboarding body step: Next waits for a body', (tester) async {
+    String? figure;
+    var nexts = 0;
     await pumpAtPhoneSize(
       tester,
       StatefulBuilder(
         builder: (context, setState) => Scaffold(
-          body: StrengthStep(
-            unit: WeightUnit.WEIGHT_UNIT_LB,
-            strength: strength,
-            steps: steps,
-            onChanged: (v) => setState(() => strength = v),
+          body: FigureStep(
+            figure: figure,
+            onPick: (f) => setState(() => figure = f),
             onBack: () {},
-            onNext: () {},
+            onNext: () => nexts++,
           ),
         ),
       ),
     );
-    await shoot(tester, 'onboarding_strength');
-    // core/src/onboarding.rs's numbers at the midpoint.
-    expect(find.text('180 lb'), findsOneWidget);
-    expect(find.text('130 lb'), findsOneWidget);
-    // Drag up to the gorilla end: the bar maxes out at 315 / 225.
-    await tester.drag(find.byType(Slider), const Offset(0, -600));
+    expect(find.text(copy.onboarding.figure.title), findsOneWidget);
+    expect(find.text(copy.onboarding.figure.body), findsOneWidget);
+    expect(find.byType(BodyFigure), findsNWidgets(2));
+    await tester.tap(find.text(copy.onboarding.next));
+    expect(nexts, 0, reason: 'nothing picked yet');
+    await tester.tap(find.text(copy.muscles.figureF));
     await tester.pumpAndSettle();
-    expect(strength, 1.0);
-    expect(find.text('315 lb'), findsOneWidget);
-    expect(find.text('225 lb'), findsOneWidget);
-    expect(find.text(StrengthStep.creatureFor(1)), findsOneWidget);
+    expect(figure, 'f');
+    await shoot(tester, 'onboarding_body');
+    await tester.tap(find.text(copy.onboarding.next));
+    expect(nexts, 1);
   });
 
   testWidgets('onboarding bot step: connect, then the bot\'s workouts', (

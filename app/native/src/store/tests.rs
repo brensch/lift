@@ -46,7 +46,6 @@ fn onboard(store: &mut Store) -> GetHomeResponse {
             &CompleteOnboardingRequest {
                 unit: WeightUnit::Kg as i32,
                 library_ids: vec!["stronglifts_a".into()],
-                ..Default::default()
             }
             .encode_to_vec(),
             1_000,

@@ -37,10 +37,14 @@ void main() {
       // Setup, as far as the bot step.
       for (final title in [
         copy.onboarding.unit.title,
-        copy.onboarding.strength.title,
+        copy.onboarding.figure.title,
         copy.onboarding.weight.field,
         copy.onboarding.bot.title,
       ]) {
+        // The body step's Next waits for a body.
+        if (s.isVisible(copy.onboarding.figure.title)) {
+          await s.tapText(copy.muscles.figureM);
+        }
         await s.tapText(copy.onboarding.next);
         await s.mustSee(title);
       }

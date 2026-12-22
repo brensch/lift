@@ -72,6 +72,22 @@ pub(super) fn check_numbers(p: &Program, c: &mut Checker) {
         r.reps.into(),
     );
     c.above("calibration.step_down", r.step_down, 0.0, 0.99);
+    for (figure, lifts) in &r.typical_start_lb {
+        if !matches!(figure.as_str(), "m" | "f") {
+            c.err(
+                format!("calibration.typical_start_lb.{figure}"),
+                "a body figure is m or f",
+            );
+        }
+        for (exercise, lb) in lifts {
+            c.num(
+                &format!("calibration.typical_start_lb.{figure}.{exercise}"),
+                *lb,
+                0.0,
+                2000.0,
+            );
+        }
+    }
     c.above(
         "calibration.max_jump_fraction",
         r.max_jump_fraction,

@@ -522,7 +522,9 @@ These apply to every kind:
   its range.
 - **Set by hand:** when the person types their own weight × reps for a
   lift, the next session is exactly that, laid out by its scheme, and the
-  progression carries on from it.
+  progression carries on from it. A lift never done that is set by hand
+  skips the ramp: when the person knows what they lift, `set_by_hand` it
+  and their first session is working sets at that weight.
 - **Sets and reps** are the settings'. `fixed`, `linear` and
   `percent_of_max` work at the bottom of `reps`; a `cycle` step and a
   `formula` give their own.
@@ -801,6 +803,13 @@ The ramp a loaded lift never done finds its max with:
 - `reps` and `rest_seconds`: each rung's reps and rest.
 - `start_fraction`: the first rung is this fraction of the starting weight,
   never under the opener.
+- `typical_start_lb`: the starting weight of a lift the person has none
+  for, by body figure (`"m"` or `"f"`, the one they picked in setup; `"m"`
+  until they pick) and then lift, in pounds. A lift not named here starts
+  the ramp at its opener. The built-in values are sets of five a
+  beginner-to-casual lifter works with: `m` squat 135, bench press 115,
+  barbell row 95, overhead press 75, deadlift 155; `f` squat 75, bench
+  press 55, barbell row 55, overhead press 45, deadlift 95.
 - `rung_factor`: after a full rung, the next is at least this much heavier
   (and at least one step).
 - `too_heavy_reps`: a rung with fewer reps than this was too heavy to say

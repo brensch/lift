@@ -378,6 +378,18 @@ impl Account {
         crate::foods::food(chosen.unwrap_or_default())
     }
 
+    /// The body figure the person picked (`"m"` or `"f"`); empty until
+    /// they pick one.
+    pub fn body_figure(&self) -> &str {
+        self.settings
+            .iter()
+            .find_map(|s| match &s.setting {
+                Some(user_setting::Setting::BodyFigure(c)) => Some(c.figure.as_str()),
+                _ => None,
+            })
+            .unwrap_or_default()
+    }
+
     /// The id of the program that plans; empty for the built-in one.
     pub fn program_id(&self) -> &str {
         self.programs.last().map_or("", |v| v.id.as_str())

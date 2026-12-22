@@ -14,6 +14,7 @@ import 'package:schlift/screens/onboarding/onboarding_screen.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/multiplayer_service.dart';
+import 'package:schlift/screens/onboarding/steps/figure_step.dart';
 import 'package:schlift/services/onboarding_draft.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
@@ -31,7 +32,7 @@ const _draft = OnboardingDraft(
   emoji: '🐙',
   colorHex: '#FF0000',
   unit: WeightUnit.WEIGHT_UNIT_KG,
-  strength: 0.2,
+  figure: 'f',
   bodyWeight: '',
   libraryIds: null,
 );
@@ -102,6 +103,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
+  /// The body step's Next waits for a body.
+  Future<void> pickBody(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
   Future<void> boot(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
@@ -124,6 +131,13 @@ void main() {
     await tester.tap(find.text(copy.onboarding.unit.kilograms));
     await next(tester);
     await next(tester);
+    expect(
+      find.text(copy.onboarding.figure.title),
+      findsOneWidget,
+      reason: 'no body picked: Next waits',
+    );
+    await pickBody(tester, copy.muscles.figureF);
+    await next(tester);
     await tester.enterText(find.byType(TextField), '82.5');
     await next(tester);
     expect(find.text(copy.onboarding.bot.title), findsOneWidget);
@@ -134,6 +148,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('82.5'), findsOneWidget);
     expect(find.text('kg'), findsOneWidget);
+    await tester.tap(find.text(copy.onboarding.back));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.widget<FigureStep>(find.byType(FigureStep)).figure, 'f');
     await close(tester);
   });
 
@@ -142,9 +159,10 @@ void main() {
   ) async {
     await boot(tester);
     await open(tester);
-    for (var i = 0; i < 3; i++) {
-      await next(tester);
-    }
+    await next(tester);
+    await next(tester);
+    await pickBody(tester, copy.muscles.figureM);
+    await next(tester);
     await tester.enterText(find.byType(TextField), '180');
     for (final state in [
       AppLifecycleState.inactive,
@@ -177,6 +195,7 @@ void main() {
     );
     await next(tester);
     await next(tester);
+    await pickBody(tester, copy.muscles.figureM);
     await next(tester);
     expect(find.text('176.4'), findsOneWidget);
 
@@ -299,7 +318,6 @@ void main() {
   /// draft.
   Future<void> finishElsewhere() => h.service.completeOnboarding(
     unit: WeightUnit.WEIGHT_UNIT_LB,
-    strength: 0.5,
     libraryIds: const ['stronglifts_a'],
   );
 

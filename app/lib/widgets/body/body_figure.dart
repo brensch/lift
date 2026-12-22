@@ -31,6 +31,9 @@ class BodyChart {
   /// The chart for an account's figure ("m" or "f"; the men's for any
   /// other).
   static BodyChart of(String figure) => figure == 'f' ? female : male;
+
+  /// The front is the chart's left half, the back its right.
+  static const frontShare = 0.5;
 }
 
 class BodyFigure extends StatelessWidget {
@@ -43,12 +46,16 @@ class BodyFigure extends StatelessWidget {
   /// A muscle picked out: drawn full, the others left blank.
   final String? focus;
 
+  /// The front alone, without the back beside it.
+  final bool frontOnly;
+
   const BodyFigure({
     super.key,
     required this.volume,
     required this.recovery,
     this.figure = 'm',
     this.focus,
+    this.frontOnly = false,
   });
 
   /// How full a muscle's orange is, 0 to 1: its week's sets against the
@@ -63,11 +70,13 @@ class BodyFigure extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final chart = BodyChart.of(figure);
+    final share = frontOnly ? BodyChart.frontShare : 1.0;
     return AspectRatio(
-      aspectRatio: chart.aspect,
+      aspectRatio: chart.aspect * share,
       child: CustomPaint(
         painter: _BodyPainter(
           chart: chart,
+          share: share,
           focus: focus,
           levels: {for (final v in volume) v.key: level(v)},
           recovering: {
@@ -85,6 +94,10 @@ class BodyFigure extends StatelessWidget {
 
 class _BodyPainter extends CustomPainter {
   final BodyChart chart;
+
+  /// How much of the chart's width shows, from its left: 1 for all of it,
+  /// [BodyChart.frontShare] for the front alone.
+  final double share;
   final String? focus;
   final Map<String, double> levels;
   final Set<String> recovering;
@@ -94,6 +107,7 @@ class _BodyPainter extends CustomPainter {
 
   _BodyPainter({
     required this.chart,
+    required this.share,
     required this.focus,
     required this.levels,
     required this.recovering,
@@ -142,7 +156,10 @@ class _BodyPainter extends CustomPainter {
   }
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(Canvas canvas, Size shown) {
+    // The whole chart at the scale shown, cut to the part that shows.
+    final size = Size(shown.width / share, shown.height);
+    if (share < 1) canvas.clipRect(Offset.zero & shown);
     final unit = size.width / 300;
     canvas.drawPath(_pathOf('', size), Paint()..color = body);
     for (final key in chart.regions.keys) {
@@ -182,6 +199,7 @@ class _BodyPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BodyPainter old) =>
       old.chart != chart ||
+      old.share != share ||
       old.focus != focus ||
       old.body != body ||
       old.fill != fill ||

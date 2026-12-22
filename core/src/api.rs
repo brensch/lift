@@ -176,9 +176,10 @@ impl<'a> Call<'a> {
         }
     }
 
-    /// Sign-up: the unit and the starting weights `strength` picks, then —
-    /// the first time, while the program has no workouts — the library
-    /// entries chosen (the defaults when none are) as the rotation.
+    /// Sign-up: the unit, then — the first time, while the program has no
+    /// workouts — the library entries chosen (the defaults when none are)
+    /// as the rotation. Starting weights come from the body figure the
+    /// person picks (`calibration.typical_start_lb`), so it records none.
     pub fn complete_onboarding(
         &mut self,
         req: CompleteOnboardingRequest,
@@ -193,14 +194,6 @@ impl<'a> Call<'a> {
         } else {
             library_entries(&req.library_ids)?
         };
-        let unit = crate::weight_units::unit_from_proto(req.unit);
-        // The slider's weights are the first onboarding's, whether or not
-        // the program already has workouts: an assistant may have set it
-        // (over MCP) while the person was still in setup.
-        let starting_weights = match (!self.account.onboarded, req.strength) {
-            (true, Some(strength)) => exercise_weights(&self.account.program, strength, unit),
-            _ => Vec::new(),
-        };
         let event_id = self.next_event_id();
         let workouts = if first {
             entries
@@ -213,7 +206,7 @@ impl<'a> Call<'a> {
         };
         self.record(Fact::Onboarded(Onboarded {
             unit: req.unit,
-            starting_weights,
+            starting_weights: Vec::new(),
             workouts,
         }))?;
         // The workouts picked are a plan with rules of its own (StrongLifts'
@@ -273,19 +266,6 @@ impl<'a> View<'a> {
         &self.account.program
     }
 
-    pub fn get_starting_weights(
-        &self,
-        req: GetStartingWeightsRequest,
-    ) -> Result<GetStartingWeightsResponse, CoreError> {
-        let unit = crate::weight_units::unit_from_proto(req.unit);
-        let steps = (0..=100)
-            .map(|step| StartingWeightsStep {
-                weights: exercise_weights(self.program(), step as f32 / 100.0, unit),
-            })
-            .collect();
-        Ok(GetStartingWeightsResponse { steps })
-    }
-
     pub fn get_settings(&self) -> GetSettingsResponse {
         GetSettingsResponse {
             settings: self.account.settings.clone(),
@@ -308,21 +288,6 @@ impl<'a> View<'a> {
             .as_ref()
             .map_or(0, |p| p.started.utc_offset_seconds)
     }
-}
-
-/// The main lifts' starting weights at `strength` on the setup slider.
-fn exercise_weights(
-    program: &Program,
-    strength: f32,
-    unit: crate::weight_units::AppWeightUnit,
-) -> Vec<ExerciseWeight> {
-    crate::onboarding::starting_weights_for_strength(program, strength, unit)
-        .into_iter()
-        .map(|(exercise, weight_lb)| ExerciseWeight {
-            exercise,
-            weight_lb,
-        })
-        .collect()
 }
 
 /// Answer one RPC by name, request and response as proto bytes. Methods are
@@ -377,7 +342,6 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "PreviewAdjustExercise" => preview_adjust_exercise,
             "GetWorkoutHeartRate" => get_workout_heart_rate,
             "GetWorkoutFile" => get_workout_file,
-            "GetStartingWeights" => get_starting_weights,
             "GetHome" => get_home,
             "GetTemplatePlan" => get_template_plan,
             "GetProgramVersion" => get_program_version,

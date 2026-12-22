@@ -215,7 +215,7 @@ pub(super) fn tools() -> Vec<Value> {
         json!({
             "name": "set_by_hand",
             "title": "Set a lift's next numbers",
-            "description": "What the person can set on their phone as a lift's next numbers: a weight and reps (and sets, optional) the lift starts from. Its max is worked out from them and its progression goes on from there; sets given here win over the program's sets until cleared. `clear`: true takes back what was set by hand, so the lift plans from its sessions and the program again. get_profile's `set_by_hand` lists what is set; clear it before changing a lift's sets in the program if the change should show.",
+            "description": "What the person can set on their phone as a lift's next numbers: a weight and reps (and sets, optional) the lift starts from. Its max is worked out from them and its progression goes on from there; sets given here win over the program's sets until cleared. `clear`: true takes back what was set by hand, so the lift plans from its sessions and the program again. get_profile's `set_by_hand` lists what is set; clear it before changing a lift's sets in the program if the change should show. Setting a lift the person has never done skips its calibration ramp (the first session that finds their weight): their first session is working sets at what you set, so use it when they tell you what they lift.",
             "inputSchema": schema(json!({
                 "lift": { "type": "string", "description": "The exercise's key" },
                 "weight_lb": { "type": "number", "description": "The weight, in pounds (0 for bodyweight)" },

@@ -93,7 +93,6 @@ mod tests {
         let mut call = Call::new(&mut account, NOW - 600, "onboard");
         call.complete_onboarding(CompleteOnboardingRequest {
             unit: unit as i32,
-            strength: Some(0.3),
             ..Default::default()
         })
         .unwrap();
