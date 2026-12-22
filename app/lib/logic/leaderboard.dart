@@ -6,13 +6,12 @@ library;
 import '../gen/workout/v1/group.pb.dart';
 import '../gen/workout/v1/workout.pb.dart' show User;
 
-/// A tab: what it ranks by.
+/// A tab, in the page's order: what it ranks by.
 enum Board {
-  gymStreak,
-  muscleStreak,
-
   /// Lowest wins.
   yap,
+  gymStreak,
+  muscleStreak,
   huger,
 }
 

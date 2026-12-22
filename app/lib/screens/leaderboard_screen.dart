@@ -42,7 +42,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   /// Everyone's stats once read; null until then.
   late GetGymBroStatsResponse? _stats = widget.loaded;
   bool _failed = false;
-  Board _board = Board.gymStreak;
+  Board _board = Board.values.first;
 
   @override
   void initState() {
@@ -83,10 +83,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             const Padding(padding: EdgeInsets.all(16), child: _Motto()),
-            FlatTabs(
-              labels: [c.gymStreak, c.muscleStreak, c.yap, c.huger],
+            FlatScrollTabs(
+              labels: [c.yap, c.gymStreak, c.muscleStreak, c.huger],
               selected: _board.index,
-              onSelect: (i) => setState(() => _board = Board.values[i]),
+              onSelect: (i) => setState(() => _board = Board.values[i!]),
             ),
             if (stats != null)
               ..._standings(

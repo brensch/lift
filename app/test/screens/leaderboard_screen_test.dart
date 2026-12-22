@@ -56,18 +56,18 @@ void main() {
     final c = copy.leaderboard;
     expect(find.text(c.motto), findsOneWidget);
     expect(find.text(c.mottoAlso), findsOneWidget);
+    // Opens on yap: least first, and those with none yet at the end.
+    expect(find.text(c.yapAbout), findsOneWidget);
+    expect(find.text('+5%'), findsOneWidget);
+    expect(find.text('+30%'), findsOneWidget);
+
+    await tester.tap(find.text(c.gymStreak));
+    await tester.pump();
     // Amy, Ben and you on the podium; Cat fourth.
     expect(find.text('amy'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
     expect(find.text('cat'), findsOneWidget);
     expect(find.text(c.warmingUp.replaceAll('{name}', 'dan')), findsOneWidget);
-
-    // Yap: least first, and those with none yet at the end.
-    await tester.tap(find.text(c.yap));
-    await tester.pump();
-    expect(find.text(c.yapAbout), findsOneWidget);
-    expect(find.text('+5%'), findsOneWidget);
-    expect(find.text('+30%'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
