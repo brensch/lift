@@ -465,8 +465,16 @@ impl ServerDb {
     /// `user` and `friend` are friends no more, for both, until they train
     /// together again: neither is on the other's list, sees the other's
     /// training, sends them changes or is told of them, and what either
-    /// sent the other that still waits is withdrawn.
+    /// sent the other that still waits is withdrawn. If they are training together, `user` leaves.
     pub async fn remove_friend(&self, user: &str, friend: &str) -> DbResult<()> {
+        // Training together now: the one who removes the other leaves the
+        // session, and carries on alone.
+        let mine = self.get_user_session_pointer(user).await?;
+        if let Some(session) = mine {
+            if self.get_user_session_pointer(friend).await?.as_ref() == Some(&session) {
+                self.leave_session(&session, user).await?;
+            }
+        }
         let mut tx = self.write_pool.begin().await?;
         sqlx::query("DELETE FROM friendships WHERE user_a = MIN(?1, ?2) AND user_b = MAX(?1, ?2)")
             .bind(user)

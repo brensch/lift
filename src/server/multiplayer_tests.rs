@@ -1125,17 +1125,20 @@ mod session_history_tests {
         assert!(!svc.db.can_act_for(&alice_id, &bob_id).await.unwrap());
         assert!(!svc.db.can_act_for(&bob_id, &alice_id).await.unwrap());
 
-        // Still in the session they share, nothing brings it back; training
-        // together again does, for both.
-        svc.join_via_invite(authed(
-            &bob_tok,
-            JoinViaInviteRequest {
-                invite_token: svc.db.get_invite_token(&alice_id).await.unwrap().unwrap(),
-            },
-        ))
-        .await
-        .unwrap();
-        assert!(friends(&alice_tok).await.is_empty(), "still removed");
+        // They were training together: Alice, who removed Bob, left, and
+        // carries on alone; Bob is where he was.
+        assert_eq!(
+            svc.db.get_user_session_pointer(&alice_id).await.unwrap(),
+            None
+        );
+        assert!(svc
+            .db
+            .get_user_session_pointer(&bob_id)
+            .await
+            .unwrap()
+            .is_some());
+
+        // Training together again makes them friends again, both ways.
         svc.leave_current_session(authed(&bob_tok, LeaveCurrentSessionRequest {}))
             .await
             .unwrap();

@@ -952,7 +952,6 @@ multiplayer:
   share_link: Share link
   # The text shared with the link. {url} is the invite link.
   share_text: "Join my workout on Schlift: {url}"
-  in_session: In current werkout
   # When you and the person you scan (or who answers your ask) are both
   # already in groups.
   two_groups: Two groups can't be joined together. Leave your group if you want to join.

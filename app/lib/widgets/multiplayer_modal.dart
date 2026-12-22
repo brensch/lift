@@ -160,64 +160,36 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     );
   }
 
-  /// Who's currently in your session, with their live status. Hidden when you're
-  /// training solo.
-  Widget _currentSession(MultiplayerProvider mp, ColorScheme cs) {
-    final participants = mp.participants;
-    if (participants.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FlatHeading(copy.multiplayer.inSession),
-        // Full-width rows: their emoji on their colour, name, stage.
-        MultiplayerRows(
-          children: [
-            for (final p in participants)
-              // Its stage turns over when their rest runs out.
-              SecondsBuilder(
-                origins: stageOrigins(
-                  p.hasStateSnapshot() ? p.stateSnapshot : null,
-                ),
-                builder: (_, nowMs) {
-                  final status = describeParticipantStatus(
-                    p,
-                    tokens: context.tokens,
-                    nowMs: nowMs,
-                  );
-                  final set = status.proposedSet;
-                  final unit = context.watch<SettingsProvider>().weightUnit;
-                  return SessionRow(
-                    // Their settings, as from the gym bros below.
-                    onTap: () => _friendPanel(p.user.id),
-                    user: p.user,
-                    name: participantDisplayName(p),
-                    // The workout they are doing, when they have started one.
-                    workout: p.hasActiveWorkout() ? p.activeWorkout.name : '',
-                    // What they are on, when they are on something.
-                    doing: set == null
-                        ? null
-                        : '${exerciseName(set.exercise)} · '
-                              '${setTextFor(set, unit)}',
-                    stage: status.stateLabel,
-                    stageColor: status.stateColor,
-                  );
-                },
-              ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: cs.error,
-              side: BorderSide(color: cs.error),
-            ),
-            onPressed: _leave,
-            icon: const Icon(AppIcons.logout),
-            label: Text(copy.multiplayer.leave),
-          ),
-        ),
-      ],
+  /// Someone training with you now: their emoji on their colour, name,
+  /// the workout and set they are on, and its stage, turning over when
+  /// their rest runs out. Tapped, their panel.
+  Widget _sessionRow(ParticipantStatus p) {
+    return SecondsBuilder(
+      origins: stageOrigins(p.hasStateSnapshot() ? p.stateSnapshot : null),
+      builder: (_, nowMs) {
+        final status = describeParticipantStatus(
+          p,
+          tokens: context.tokens,
+          nowMs: nowMs,
+        );
+        final set = status.proposedSet;
+        final unit = context.watch<SettingsProvider>().weightUnit;
+        return SessionRow(
+          // Their settings, as from the gym bros below.
+          onTap: () => _friendPanel(p.user.id),
+          user: p.user,
+          name: participantDisplayName(p),
+          // The workout they are doing, when they have started one.
+          workout: p.hasActiveWorkout() ? p.activeWorkout.name : '',
+          // What they are on, when they are on something.
+          doing: set == null
+              ? null
+              : '${exerciseName(set.exercise)} · '
+                    '${setTextFor(set, unit)}',
+          stage: status.stateLabel,
+          stageColor: status.stateColor,
+        );
+      },
     );
   }
 
@@ -238,15 +210,21 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     if (error != null) showToast(msg: error);
   }
 
-  /// The friends section — people you've trained with (minus whoever is already
-  /// in your session). Always shown (with a hint when empty) so it's a
-  /// first-class part of the screen, not a footnote.
-  Widget _friends(List<TrainingPartner> partners, ColorScheme cs) {
+  /// Your gym bros in one list: whoever trains with you now first, with
+  /// what they are doing, then the rest. In a session, the way out under
+  /// it. Empty, a hint.
+  Widget _people(MultiplayerProvider mp, ColorScheme cs) {
+    final here = mp.participants;
+    final hereIds = here.map((p) => p.user.id).toSet();
+    final rest = [
+      for (final p in mp.trainingPartners)
+        if (!hereIds.contains(p.user.id)) p,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FlatHeading(copy.multiplayer.friends),
-        if (partners.isEmpty)
+        if (here.isEmpty && rest.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -264,7 +242,25 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             ),
           )
         else
-          MultiplayerRows(children: [for (final p in partners) _friendRow(p)]),
+          MultiplayerRows(
+            children: [
+              for (final p in here) _sessionRow(p),
+              for (final p in rest) _friendRow(p),
+            ],
+          ),
+        if (here.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: cs.error,
+                side: BorderSide(color: cs.error),
+              ),
+              onPressed: _leave,
+              icon: const Icon(AppIcons.logout),
+              label: Text(copy.multiplayer.leave),
+            ),
+          ),
       ],
     );
   }
@@ -536,11 +532,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     final mp = context.watch<MultiplayerProvider>();
     final cs = Theme.of(context).colorScheme;
     final inviteToken = mp.myInviteToken;
-    // Don't offer to invite someone who's already in the session.
-    final sessionMemberIds = mp.participants.map((p) => p.user.id).toSet();
-    final invitablePartners = mp.trainingPartners
-        .where((p) => !sessionMemberIds.contains(p.user.id))
-        .toList();
 
     return Scaffold(
       appBar: AppBar(title: PageTitle(copy.multiplayer.title)),
@@ -556,8 +547,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                 padding: const EdgeInsets.all(16),
                 child: _together(inviteToken),
               ),
-            _currentSession(mp, cs),
-            _friends(invitablePartners, cs),
+            _people(mp, cs),
           ],
         ),
       ),
