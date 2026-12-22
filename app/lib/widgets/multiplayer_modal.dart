@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../services/account_sync.dart';
 import '../services/grpc_client.dart';
 import '../services/push_service.dart';
 import '../services/toast.dart';
@@ -28,6 +29,7 @@ import 'user_square.dart';
 import '../theme/app_icons.dart';
 import '../logic/clock.dart';
 import 'multiplayer_rows.dart';
+import 'update_required_banner.dart';
 
 String _shareUrl(String inviteToken) =>
     'https://schlift.com/?join=$inviteToken';
@@ -51,7 +53,10 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     super.initState();
     // Populate the friends list for quick re-pairing.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<MultiplayerProvider>().loadTrainingPartners();
+      if (!mounted || context.read<AccountSync?>()?.updateRequired == true) {
+        return;
+      }
+      context.read<MultiplayerProvider>().loadTrainingPartners();
     });
   }
 
@@ -520,6 +525,22 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
 
   @override
   Widget build(BuildContext context) {
+    // Turned away as too old: the server answers nothing until it's
+    // updated, so this page says so instead.
+    final updateRequired = context.select<AccountSync?, bool>(
+      (sync) => sync?.updateRequired ?? false,
+    );
+    if (updateRequired) {
+      return Scaffold(
+        appBar: AppBar(title: PageTitle(copy.multiplayer.title)),
+        body: Center(
+          child: SingleChildScrollView(
+            child: UpdateAsk(more: copy.multiplayer.updateFirst),
+          ),
+        ),
+      );
+    }
+
     final mp = context.watch<MultiplayerProvider>();
     final cs = Theme.of(context).colorScheme;
     final inviteToken = mp.myInviteToken;
