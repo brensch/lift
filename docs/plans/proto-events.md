@@ -1,83 +1,80 @@
 # Account events as protobuf
 
-Status: design, for review before it is built. Branch `proto-events`
-(from `set-weight`, #360, which it supersedes). A WIP commit on the branch
-holds a first cut of the core side (`proto/workout/v1/events.proto`,
-`core/src/events/wire.rs`, `core/src/sync.rs`); it does not build yet and
-changes with whatever this review decides.
+Status: built on branch `proto-events` (draft PR, held for 26.52.3). It
+supersedes #360 (the `SetByHand` → `SetWeight` rename), whose work it
+includes. This is the design as revised after a four-expert review panel;
+§12 lists what the panel changed.
 
 ## Why
 
-Every account is a log of events (`core/src/events.rs`), today a serde
-`Fact` enum of 36 Rust structs, some holding prost types that
-`core/build.rs` gives serde derives. They are stored as JSON (the
-server's Parquet event files, the phone's SQLite `placed` and `pending`)
-and synced as zstd JSON inside `bytes` fields. So the shape of the most
-important data in the system is defined by Rust structs and serde
-attributes, not a schema; a renamed Rust field is a stored-shape change;
-and every event carries its field names.
+Every account is a log of events (`core/src/events.rs`). Until now they
+were a serde `Fact` enum of 36 Rust structs, some holding prost types that
+`core/build.rs` gave serde derives, stored as JSON (the server's Parquet
+event files, the phone's SQLite `placed` and `pending`) and synced as zstd
+JSON inside `bytes` fields. So the shape of the most important data in the
+system was defined by Rust structs and serde attributes, not a schema; a
+renamed Rust field was a stored-shape change; every event carried its field
+names.
 
-After this change there is one schema, `proto/workout/v1/events.proto`:
-an `Event` with a `oneof fact`, every fact a message. Renaming a field
-becomes free. Only the programme document (and parts of it) stays JSON,
-because the assistants edit it as JSON.
+After this change there is one schema, `proto/workout/v1/events.proto`.
+Renaming a field is free. Only the programme document (and parts of it)
+stays JSON, inside string fields, because the assistants edit it as JSON.
 
-## Decisions already made by the owner
+## Decisions made by the owner
 
 - One proto schema; every fact a message; the programme stays a JSON
   document inside a string field.
-- No dual format. 26.52.2 speaks protobuf only; the server speaks protobuf
-  only (it reads JSON solely inside its one-off rewrite of the stored
-  files). Apps before 26.52.2 get the standard update ask through
-  `MIN_APP_VERSION=26.52.2`.
-- The `SetByHand` → `SetWeight` rename (#360) is folded in.
+- **No dual format, anywhere in an app.** 26.52.3 speaks protobuf only;
+  the server speaks protobuf only. Apps before 26.52.3 get the standard
+  update page through `MIN_APP_VERSION=26.52.3`. The one reader of the old
+  JSON is a frozen module used by the one-time rewrite (§5) and by the
+  move of a phone's file and old exports (§6).
+- Everything in 26.52.3 ships at once (#361, #362, #363 and this). The
+  `SetByHand` → `SetWeight` rename (#360) is folded in.
 
 ## 1. The schema
 
-`proto/workout/v1/events.proto`, package `workout.v1` (beside the other
-files, so Dart and TypeScript generate as they do now; no message name
-collides with an existing one).
-
 ```proto
 message Event {
-  int64 seq = 1;     // the server's place for it; 0 until placed
-  string id = 2;     // the device's; ids it creates derive from it
-  int64 at_ms = 3;   // the device's clock
-  oneof fact {
-    WorkoutStarted workout_started = 4;
-    SetStarted set_started = 5;
-    SetCompleted set_completed = 6;
-    ...                                   // every current kind, 4..39
-    ChangeAnswered change_answered = 39;
-    ProgramSuggested program_suggested = 40;   // retired
-    SuggestionAnswered suggestion_answered = 41; // retired
+  int64 seq = 1;    // the server's place for it; 0 until placed
+  string id = 2;    // the device's; ids it creates derive from it
+  int64 at_ms = 3;  // the device's clock
+  Fact fact = 4;
+}
+
+message Fact {
+  oneof kind {
+    SetCompleted set_completed = 1;   // numbered by how often each is stored
+    SetStarted set_started = 2;
+    ...
+    Retired retired = 37;
   }
 }
 
 message EventBatch { repeated Event events = 1; }   // what sync carries
+message RawBatch { repeated bytes events = 1; }     // the same bytes, unread
 ```
 
-- **Numbering.** 1–3 are the envelope. The facts take 4 onward in the
-  order of today's `Fact` enum, which puts the workout kinds (the bulk of
-  every account: `SetCompleted`, `SetStarted`, `SetsPlanned`…) in 4–15,
-  whose tags are one byte. A number is never reused; a removed kind is
-  `reserved` (number and name).
-- **The envelope is closed.** Nothing is ever added to `Event` beside the
-  three fields and the oneof: whatever an event says goes in its fact.
-  (The reader in §3 relies on this to tell a new kind from a new envelope
-  field; see open question 4.)
-- **Field types.** Every field keeps today's name and type, so the
-  messages read the JSON stored before (§5): times `int64 *_ms`, weights
-  `float`, enums as their enum type (`WeightUnit unit`, `RepsLeft
-  reps_left`, `LiftAnswer answer`, which prost makes `i32` as today).
-  Today's `Option<_>` fields are proto3 `optional` (`WorkoutEnded.rating`,
-  `SetPlanned.*`, `OverrideSet.sets`, `ReorderWorkouts.rotation_count`,
-  `StartPhase.utc_offset_seconds`). `SortLift.weights` is a
-  `map<string, float>` that prost generates as a `BTreeMap`
-  (`btree_map` in `core/build.rs`), so it encodes in key order.
-- **The programme as JSON.** Where a fact holds a programme or a part of
-  one, the field is a `string *_json` holding that document as serde
-  writes it today:
+- **The envelope and the fact are apart.** `Event` is the envelope;
+  `Fact` is one message holding the oneof, so a fact is a value of its own:
+  `ChangeAnswered` carries `repeated Fact` (what an accepted change does,
+  no seq, id or time), not events with empty envelopes.
+- **Numbering by frequency.** A field number up to 15 is a one-byte tag.
+  The kinds stored most (from the golden histories, which are months of
+  real training: sets started and completed are ~90% of every account,
+  then workout starts and ends, heart rate, the ramp's answers) take 1–15;
+  the rest follow, grouped. The census (§8) is run on production before
+  the merge to confirm the order; once a build with this schema has been
+  given to anyone (TestFlight, Play testing), the numbers are final.
+- **Never reuse a number.** A removed field or kind is `reserved` (number
+  and name). Renaming is free: only numbers are stored.
+- **Field types.** Times `int64 *_ms`, weights `float`, enums as their
+  enum type. Today's `Option<_>` fields are proto3 `optional`.
+  `ChangeOp.SortLift.weights` is a `map<string, float>` generated as a
+  `BTreeMap`, so it encodes in key order and an event is always the same
+  bytes.
+- **The programme as JSON.** Where a fact holds a programme or part of one
+  the field is a `string *_json`, the document as the core writes it:
 
   | fact | field | Rust type in it |
   |---|---|---|
@@ -88,87 +85,65 @@ message EventBatch { repeated Event events = 1; }   // what sync carries
   | `ProgramEdited.SaveWorkout` / `AddWorkouts` | `workout_json` / `workouts_json` | `program::WorkoutDef` |
   | `ChangeOp.SetProgram` | `program_json`, `repeated edits_json` | `Program`, an edit |
 
-  `ProgramEdited` and `ChangeOp`, today serde-tagged Rust enums, become
-  oneofs of small messages (`SaveWorkout`, `DeleteWorkout`,
-  `ReorderWorkouts`, `AddWorkouts`; `SetProgram`, `set_weight`
-  (`OverrideSet`), `BodyWeight`, `StartPhase`, `Discard`, `SortLift`,
-  `WorkoutChanges`).
-- **`ChangeAnswered.facts`** is `repeated Event`, each holding only its
-  fact (no seq, id or time), so a carried fact is the same message as the
-  event it would be.
-- **Retired kinds.** `ProgramSuggested` and `SuggestionAnswered` are still
-  in accounts (as `Fact::Unknown` today) and fold as nothing. They get
-  messages holding the stored JSON body as it was:
-  `message ProgramSuggested { string json = 1; }` (the same for
-  `SuggestionAnswered`). The rewrite keeps them, unchanged in content, so
-  no account loses an event or a seq to this change. The core still
-  folds them as nothing (§3).
-- **Heart rate.** `HeartRateRecorded.packed` stays the base64 `string` it
-  is (open question 2).
+  `ProgramEdited` and `ChangeOp`, serde-tagged Rust enums before, are
+  oneofs of small messages.
+- **Retired kinds** (`ProgramSuggested`, `SuggestionAnswered`, what
+  changes were first): no version writes or folds them, accounts still
+  hold them. Each becomes `Retired {}`, an empty message: its content is
+  gone (nothing read it), its event stays, so no seq moves.
+- **Heart rate.** `HeartRateRecorded` holds its readings as packed
+  `repeated uint32 gaps_ms` (the gap to each reading after the first) and
+  `repeated sint32 bpm_changes` (each bpm's change from the one before,
+  the first from 0): delta-encoded varints, about two bytes a reading
+  before compression, with no hand-written packing, base64 or nested zstd.
+  `RecordedHeartRate` (what the server sends a phone for a workout's heart
+  rate) carries the same two fields, and the phone's `workout_heart_rate`
+  keeps them as the message's bytes.
+- **Sync's `bytes` fields are new fields.** The batch moves from
+  `SyncRequest.events` (4), `Events.packed` (1) and `PartnerEvents.packed`
+  (2), which meant zstd JSON, to new fields meaning zstd `EventBatch`; the
+  old numbers are reserved. A change of what a field means is a new
+  number, and an app and server on different formats see an empty batch
+  instead of bytes they misread (see §7, review builds).
 
 ## 2. The Rust types
 
-Today: `Fact` (`core/src/events.rs`) is a serde enum; each variant a
-hand-written struct with `#[serde(default, skip_serializing_if =
-"crate::is_default")]` on every field. The fold (`Account::apply` /
-`replay` in `core/src/account.rs`, the `api` modules) matches on `Fact`.
-
-After:
-
-- **`Fact` and `Event` stay the domain types**: the fold and the API keep
-  matching on `Fact::SetCompleted(f)` and reading `f.workout_id`. The
-  fold logic does not move and does not change.
-- **29 facts become the generated prost messages**, re-exported where the
-  structs were:
-
-  ```rust
-  // core/src/events.rs
-  pub use crate::pb::{
-      BodyMeasureAdded, BodyMeasureEdited, BodyMeasureRemoved, BodyMeasured,
-      BodyMeasuredValue, BodyWeightMeasured, EffortAnswered, ExerciseAdjusted,
-      ExerciseRemoved, ExercisesGrouped, ExercisesReordered, ExercisesUngrouped,
-      HeartRateRecorded, HistoryImported, LiftAnswered, OverrideSet, PhaseResume,
-      PhaseStarted, RungAnswered, SessionSet, SetCompleted, SetEdited, SetPlanned,
-      SetStarted, SetUndone, SetsPlanned, SettingUpdated, WarmupsSkipped,
-      WorkoutDiscarded, WorkoutEndMoved, WorkoutEnded, WorkoutNoted,
-  };
-  ```
-
-  Their Rust shape is what the hand structs were (same names and types;
-  `Option` where proto3 `optional`). `core/build.rs` already derives
-  serde on every message with defaults skipped, so they read the JSON
-  stored before exactly as the structs did. The hand-written structs
-  are deleted. Methods stay as inherent impls in the core
-  (`impl HeartRateRecorded { fn new, readings, samples }` in
-  `events/heart_rate.rs`). One shape changes: `SettingUpdated.setting`
-  becomes `Option<UserSetting>` (prost's message field); its two uses
-  take `unwrap_or_default()`, which is what a missing one read as.
-- **7 facts stay hand-written domain types**, because they hold parsed
-  programme types (`ProgramRef`, `Rules`, `ExerciseDef`, `WorkoutDef`,
-  edits as `serde_json::Value`) that the fold reads:
-  `WorkoutStarted`, `ExercisesAdded`, `Onboarded`, `ProgramSet`,
-  `ProgramEdited` (with `WorkoutsEdit`), `ChangeProposed` (with
-  `ChangeOp`) and `ChangeAnswered`. Each has a pair of plain functions in
-  `core/src/events/wire.rs` to and from its message, e.g.
-
-  ```rust
-  fn workout_started(f: &WorkoutStarted) -> pb::WorkoutStarted { ...
-      rules_json: f.rules.as_ref().map(json).unwrap_or_default() }
-  fn workout_started_of(m: pb::WorkoutStarted) -> Result<WorkoutStarted, String> { ...
-      rules: match m.rules_json.as_str() { "" => None, r => Some(Box::new(from_json(r)?)) } }
-  ```
-
-  The messages and these types share names (`pb::WorkoutStarted`,
-  `events::WorkoutStarted`); modules that glob both import the domain
-  ones by name (`core/src/api.rs`), which takes precedence over the glob.
-- **`Fact::name()`** returns `&'static str`, the message's name (used for
-  the Parquet `kind` column and the MCP live feed).
+- **`Fact` and `Event` stay the domain types**: the fold and the API match
+  on `Fact::SetCompleted(f)` and read `f.workout_id`, as before. The fold
+  does not move or change.
+- **29 facts are the generated prost messages** themselves, re-exported
+  from `events`. **7 are domain types** (`WorkoutStarted`,
+  `ExercisesAdded`, `Onboarded`, `ProgramSet`, `ProgramEdited`,
+  `ChangeProposed`, `ChangeAnswered`), because they hold parsed programme
+  types the fold reads; each implements `wire::Message` (to and from its
+  message) by hand, with full struct literals (no `..Default::default()`,
+  so a field added to the message fails to compile until it is handled).
+- **One table, `facts!`** (`core/src/events.rs`), lists every kind once:
+  the variant, its type. It generates the `Fact` enum, `Fact::name()`,
+  and the conversions `Fact` ↔ `pb::Fact` (for the 29, the identity). A new
+  kind is one line here, its message in `events.proto`, and its fold.
+- **Names.** `Fact::name()` is the message's name (`SetCompleted`), used
+  only for the Parquet `kind` column (kept for DuckDB), logs and the
+  live feed. A test freezes the list of names against the oneof numbers,
+  so a renamed kind fails it.
+- **No serde on generated messages.** `core/build.rs` no longer derives
+  serde on any prost type. What needed JSON of them:
+  - the snapshot's pending change and phase start (JSON strings in
+    `AccountSnapshot`) are now the messages themselves (new fields; the
+    old reserved; a snapshot is refolded anyway, the `FOLD` stamp changes);
+  - the MCP live feed and `schlift ledger events` print facts as JSON
+    through `pb::ToJson`, generated from the descriptors (below), with a
+    `*_json` field printed as the document it holds under its name
+    without `_json`, so the feed reads as it did;
+  - the old JSON events: only `core/src/legacy/` (§5).
+- **Generated from the descriptors**, in `core/build.rs` from the
+  `FileDescriptorSet` prost-build writes, for every message reachable from
+  `Fact`: `pb::Finite` (no NaN or infinity in any float, through nested,
+  repeated, optional, oneof and map fields) and `pb::ToJson`. Nothing
+  hand-keeps a list of fields.
 - **`Event::reads_back`** (refuses an event that wouldn't survive being
-  stored: a NaN, an infinity, a number past f32) becomes: it decodes back
-  equal to itself (`wire::decode(&wire::encode(e)) == e`, which a NaN
-  fails, as does a programme that doesn't serialise) and its fact's
-  numbers are finite (today's JSON check on the fact alone). A fact of an
-  unknown kind is taken as it came.
+  stored) is: its message is `Finite`, and the message reads back as the
+  fact (the programme documents parse). It was a JSON round trip.
 
 ### `core/src/events/wire.rs`
 
@@ -176,369 +151,239 @@ The one place an event becomes bytes and back:
 
 ```rust
 pub fn encode(event: &Event) -> Vec<u8>;
-pub fn encode_into(event: &Event, out: &mut Vec<u8>);
 pub fn decode(bytes: &[u8]) -> Result<Event, String>;
-
-/// A message's fields in order, as they came (for the batch, `ChangeAnswered`,
-/// and unknown facts).
-pub fn fields(bytes: &[u8]) -> impl Iterator<Item = Result<(u32, Field<'_>), String>>;
-pub enum Field<'a> { Varint(u64), Bytes(&'a [u8]), Fixed }
-pub fn put_bytes(number: u32, body: &[u8], out: &mut Vec<u8>);
+pub fn split(batch: &[u8]) -> Result<Vec<&[u8]>, String>;   // RawBatch
 ```
 
-`encode` writes the envelope with prost (`pb::Event { fact: None, .. }`),
-then the fact as one length-delimited field: `fact_body(fact) -> (number,
-bytes)`, a match with one arm per kind. `decode` walks the top-level
-fields itself (prost's `decode_key` / `decode_varint`): 1–3 are the
-envelope; a length-delimited field whose number is a known kind is decoded
-by prost as that message (`fact_of(number, body)`, the matching arm); every
-other field is kept, as its bytes, for `Fact::Unknown` (§3). An event
-holding no fact, a known kind whose body isn't its message, or bytes cut
-short doesn't read.
+- `decode` is prost's `pb::Event::decode`, then `Fact::from_message`. No
+  hand-written envelope reader.
+- **Limits.** An event over `MAX_EVENT_BYTES` isn't read. prost's own
+  recursion limit (100) bounds nesting; besides, an answer may not carry
+  an answer (`ChangeAnswered::carries`), so a fact nests at most once.
+- A fuzz target (`core/examples/fuzz_decode.rs`, `make fuzz-decode`, a
+  short run in CI) feeds `decode`, `split` and `sync::unpack` arbitrary
+  and mutated bytes: they return an error or an event, never panic, and
+  whatever decodes encodes and decodes back equal.
 
-The envelope's fields are read by hand rather than by prost's `pb::Event`
-because prost drops a oneof member it doesn't know, and with it the event.
+## 3. Unknown kinds
 
-## 3. Unknown kinds, and raw bytes
+The rule stays: an older app keeps a fact of a kind it doesn't know and
+folds it as nothing; it carries on syncing and folds it once updated.
 
-The rule today: an older app keeps a fact of a kind it doesn't know, as
-it came, and folds it as nothing; it carries on syncing, and folds it
-once updated. JSON did this with `Fact::Unknown { name, body }`.
+- **A phone keeps the bytes it received.** `placed` stores each event as
+  the server sent it (`RawBatch` splits a batch without decoding a fact;
+  each is decoded separately to fold). A kind it doesn't know decodes to
+  an unset oneof: `Fact::Unknown`, with no data, folding as nothing. The
+  stored bytes still hold it, so after an update it reads as what it is
+  (and the new `FOLD` refolds the base, by the server's snapshot).
+- **The server refuses unknown kinds.** The server is always deployed
+  before the apps that write a new kind (the existing rule), so a push
+  holding an event or carried fact it doesn't know is refused; it never
+  stores or forwards one.
+- **Unknown fields inside a known kind**: prost drops them when the
+  server decodes and writes again, as JSON did; the existing rule (a field
+  that matters is only written once the server knowing it is deployed)
+  covers it.
 
-**Design: `Fact::Unknown` holds the fact's fields as bytes, and every
-write of the event writes those bytes back unchanged.**
+## 4. Sync
 
-```rust
-/// A fact of a kind this version doesn't know, as it came: every field of
-/// its event past the seq, id and time, their bytes unchanged.
-pub struct UnknownFact { pub fields: Vec<u8> }
+`core/src/sync.rs`: `pack` writes a zstd `EventBatch`; `unpack` reads one
+(limits as before: `MAX_BATCH_BYTES`, `MAX_PUSH_BYTES`,
+`MAX_EVENTS_PER_PUSH`); `unpack_raw` gives each event's bytes and its
+decoding, for the phone's `placed`. `rewrite::readable_before` (sending to
+26.51.7) goes: every app speaks this format. The batch is compressed whole
+(ids, keys and programme JSON repeat across events).
 
-impl UnknownFact {
-    pub fn number(&self) -> Option<u32>;                       // its oneof number
-    pub fn retired(&self) -> Option<(&'static str, Value)>;    // ProgramSuggested…, as stored
-}
-```
+## 5. The server: one rewrite
 
-- Decoding: any field outside 1–3 that isn't a known kind goes into
-  `fields`, verbatim (key bytes included). With no known kind present,
-  the fact is `Unknown { fields }`.
-- Encoding: the envelope, then `fields` as they are. An unknown event's
-  bytes out are byte-for-byte its bytes in (only `seq` differs, when the
-  server places it — the one thing the server is meant to change).
-- Folding: `Fact::Unknown` folds as nothing (`Account::replay` already
-  does this; `session::shared_with_partners` already says no).
-- Nested: `ChangeAnswered.facts` is decoded by `wire` (not prost), each
-  entry through `decode`, so an accepted change carrying a kind this
-  version doesn't know keeps it as `Fact::Unknown` too. (Today's JSON
-  refuses such an answer outright.)
-- Retired kinds are numbers 40 and 41, not in the known range, so they
-  decode as `Unknown` and fold as nothing, by the same path; `name()`
-  and `retired()` read their number.
+- **`core/src/legacy/`**, frozen, is the only code that knows the JSON
+  shape: the JSON moves that were `rewrite.rs` (programme 2.0, muscle
+  names, hints, amrap roles, answers, `SetByHand` → `SetWeight`), and
+  serde structs mirroring every JSON fact and message as stored, then the
+  move of each to today's `Event`. It is used only by the rewrite, a
+  phone's move of its file (§6), an old export's import, and tests. It is
+  never edited again; it is deleted when no export from before 26.52.3 is
+  worth importing.
+- **`core/src/rewrite.rs`** is where moves of stored protobuf events go
+  from now on; its first step is `proto-events`: `legacy` → `Event`.
+- **Migration 29** (`src/db/migrate.rs`, not shipped: #360's) names the rewrite
+  `proto-events` in `ledger_rewrites` instead of `set-weight`. It does every
+  JSON move there ever was, so it marks any still pending done with it.
+- **Parquet**: the `event` column is `Binary`, the event as `wire::encode`
+  writes it. The other columns stay (DuckDB filters and counts by
+  `user_id`, `seq`, `kind`, `workout_id`, `heart_rate` without decoding).
+  `files::read_stored` (the rewrite's reader) is the one reader that
+  takes the old `Utf8` column.
+- **The rewrite streams.** Accounts are read one at a time, merging the
+  files' sorted rows (as compaction does), moved, checked, written row
+  group by row group. It **aborts** (nothing committed, the server doesn't
+  start, the old files and index untouched) on any mismatch: an event
+  count, id or seq that differs from what was read, a fold of the moved
+  events that differs from the fold of the JSON read directly
+  (`Account: PartialEq`), or an event that doesn't decode back equal.
+  Retired kinds are kept, so nothing is dropped and no seq moves; a JSON
+  event that no longer reads aborts it too (it never did in the dry runs;
+  if one does, that's a decision for a person, not a silent drop).
+- **Snapshots** are all folded again from the moved events, in the same
+  transaction, with the new `FOLD`. None is deleted.
+- **Old files are moved aside, not deleted**: `reconcile` moves files the
+  index no longer names into `events/retired/<date>/` (kept until a person
+  deletes them after the release is safe). The backups hold them too.
+- **Rollback.** A binary from before 26.52.3 can't read the files after
+  the rewrite. `deploy/puller/release.sh` asks the new binary which
+  rewrites are done (`schlift ledger rewrites-done`) and the previous one
+  which it knows (`schlift ledger rewrites-known`, which a binary before
+  26.52.3 doesn't have); if the previous binary doesn't know a done
+  rewrite, it does not roll back to it and says so (the new one stays, and
+  a person decides).
+- **`MIN_APP_VERSION` floor in code**: the server refuses any app before
+  26.52.3 whatever the environment says (`MIN_APP_VERSION_FLOOR`), so a
+  mistaken setting can't let a JSON app in.
+- **Tools** (`schlift ledger …`, on a copy of the data dir, never on
+  production's own):
+  - `verify-rewrite <data_dir>`: runs the whole rewrite on that copy and
+    reports accounts, events, kinds, seq continuity, fold equality, views
+    (every account's home, history and progress read before and after),
+    byte idempotence (decode → encode is the same bytes), wall time,
+    peak RSS and the disk before and after.
+  - `census <data_dir>`: events per kind across every account, to check
+    the numbering and what the rewrite will meet.
+  - `events <data_dir> <user>`: an account's events, one JSON line each.
 
-Where that matters:
+## 6. The phone
 
-- **Phone store**: `placed` holds what the server sent, `pending` what
-  this phone recorded. An unknown kind only ever reaches `placed`, via
-  `decode` → `encode`, unchanged. Partner events are only folded in
-  memory.
-- **Server ledger**: a pushed event is decoded (`sync::unpack_push`),
-  checked, held (`Log.unacked`), given its seq and written as
-  `wire::encode(event)` into the Parquet `event` column, then sent to the
-  phones (`sync::pack`). An unknown kind goes through each step unchanged.
-
-**What is not kept**: a field this version doesn't know *inside a fact of a
-known kind* (a newer app added `SetCompleted.something`). prost drops it on
-decode, so an older reader that writes the event again (the server, when
-the app ships first) loses it. That is exactly today's behaviour with JSON
-(local-first.md: "a hint set from a new app on a server before 26.51.8 is
-lost"), and the existing rule covers it: a new field that matters is only
-written once the server that knows it is deployed. See open question 1 and
-alternative B for keeping it too.
-
-Tests (in `wire.rs`, the store and the ledger): an event with an unknown
-oneof number and an unknown envelope varint decodes as `Unknown`, folds
-as nothing, encodes to the same bytes; the same nested in a
-`ChangeAnswered`; a pushed unknown kind is stored, read back, placed and
-sent to a partner byte-identical (apart from seq).
-
-## 4. The sync wire format
-
-`core/src/sync.rs`. The `bytes` fields stay where they are
-(`SyncRequest.events`, `Events.packed`, `PartnerEvents.packed`); what is
-in them changes from zstd JSON to zstd `EventBatch`:
-
-```rust
-pub fn pack(events: &[Event]) -> Vec<u8> {
-    let (mut batch, mut one) = (Vec::new(), Vec::new());
-    for event in events {
-        one.clear();
-        wire::encode_into(event, &mut one);
-        wire::put_bytes(1, &one, &mut batch);   // EventBatch.events
-    }
-    zstd::bulk::compress(&batch, LEVEL).unwrap_or_default()
-}
-
-fn unpack_at_most(packed: &[u8], max_bytes: u64, max_events: usize) -> Result<Vec<Event>, CoreError> {
-    // decompress at most max_bytes + 1 (as today), then:
-    for field in wire::fields(&batch) {
-        let (1, Field::Bytes(event)) = field? else { return Err(bad("not a batch of events")) };
-        if events.len() == max_events { return Err(...) }
-        events.push(wire::decode(event)?);
-    }
-}
-```
-
-- The limits (`MAX_BATCH_BYTES`, `MAX_PUSH_BYTES`, `MAX_EVENTS_PER_PUSH`)
-  and their tests stay as they are.
-- The batch is still compressed whole: the ids, exercise keys and
-  programme JSON repeat across events.
-- `rewrite::readable_before` (sends `role: amrap` the way 26.51.7 reads
-  it) and the move of arriving events through `rewrite::read` go: every
-  sender is 26.52.2 or later.
-- A JSON batch from an older app is refused as "not a batch of events".
-  It shouldn't reach `unpack_push`: the version check turns an app before
-  `MIN_APP_VERSION` away first. The proto comments on the three `bytes`
-  fields and in `account.proto`'s header are updated to say `EventBatch`.
-
-## 5. The server: one rewrite, and snapshots
-
-The existing machinery (`Ledger::rewrite`, `src/db/ledger/startup.rs`)
-does the move: at startup, before serving, a rewrite named in
-`ledger_rewrites` and not done reads every account's events from the files
-the index names, moves each to today's shape, writes them as new files
-under `events/rewrite/<name>/`, and in one transaction points the index at
-them, folds each snapshot from them and marks the rewrite done; the old
-files, no longer indexed, are deleted by `reconcile`.
-
-Changes:
-
-- **Migration 29** (on `set-weight`, not shipped, so it is changed rather
-  than followed by another) inserts the rewrite `proto-events` instead of
-  `set-weight`. One pass does both: `rewrite::read` moves `SetByHand` to
-  `SetWeight` (and every older shape) as it reads the JSON, and the
-  result is written as protobuf.
-- **Parquet**: the `event` column becomes `Binary`, the event as
-  `wire::encode` wrote it. `Row.event: Vec<u8>`. The other columns
-  (`user_id`, `seq`, `id`, `at_ms`, `kind`, `workout_id`,
-  `heart_rate`) stay, so DuckDB still filters and counts without
-  decoding. `files::read_stored` (the rewrite's reader) is the one reader
-  that takes the old `Utf8` column, by name.
-- **Readers**: `read.rs` and `startup.rs` decode `wire::decode(&row.event)`
-  where they did `serde_json::from_str`. `startup.rs`'s
-  `e.event.contains(workout)` (a text search for a workout's events in
-  unnamed files) becomes `e.workout_id == workout` on the column.
-  `approx_bytes` counts the encoded length instead of the JSON.
-- **Renumbering**: the rewrite renumbers from 1, dropping only an event
-  that no longer reads (as every rewrite has). Retired kinds are kept
-  (§1), so in practice nothing is dropped and seqs don't move.
-- **Snapshots** (`account_snapshots`): every snapshot is folded again from
-  the rewritten files in the rewrite's transaction, stamped with the new
-  `FOLD` (the stamp changes anyway: `events.proto` joins `FOLD_INPUTS` in
-  `core/build.rs`, and the core's sources change). None is deleted. The
-  snapshot format itself (`AccountSnapshot`, zstd) doesn't hold events
-  and doesn't change. `testkit/tests/snapshot.rs` (snapshot equals the
-  whole fold) runs on the rewritten files.
-- **Phones on the next open**: their `last_id`/`after_seq` match (seqs
-  didn't move), but their store format changed (§6), so they open from
-  nothing and are sent the account whole.
-
-## 6. The phone: `app/native` store
-
-- `placed.event` and `pending.event` become `BLOB` (the event as
-  `wire::encode` writes it); `FORMAT` 7 → 8. `read`, `add_pending`,
-  `receive` and `pending_after` use `wire` instead of serde_json.
-- A file from before 8 is moved by the existing `format::from_before`:
-  it keeps whose it is, its heart rate and its **pending** events (read as
-  JSON, moved by `rewrite::event`, written as protobuf); the base and
-  placed go and the server sends the account whole on the next stream.
-  So an app that recorded offline before updating loses nothing: those
-  events are pushed as protobuf by 26.52.2.
-- **Exports** are the account file. An export from 26.52.2 is format 8
-  (protobuf). An export from before (formats 5–7, JSON) still imports:
-  `export::events_in` already reads an older format's rows as JSON
-  through `rewrite::event`. That path stays for good, since exports are
-  the person's files; it is the reason `Event`'s JSON `Deserialize` and
-  `core::rewrite` stay after the server's rewrite is done.
-- The export's readable tables (`core/src/projection.rs`) don't change.
+- **Format 7 → 8, in place.** `placed.event` and `pending.event` become
+  `BLOB`s, `workout_heart_rate.packed` becomes `readings BLOB`. The move
+  runs in one transaction on open: every placed and pending event is read
+  as JSON (`legacy`) and written as protobuf; heart rate is repacked; the
+  base, `meta` and the session rosters are kept. **Pending events are
+  never dropped**: one that doesn't read aborts the move (the file stays
+  format 7, the error is shown) rather than losing what was recorded
+  offline. The base was folded by the old rules, so it is shown until the
+  server sends the account again (as after every update).
+- Older formats (5–6) still go through `from_before`, keeping pending.
+- Measured on a desktop build: the move of a file of a year's training
+  (target ≤ 50 ms) and the open after it (target: no more than +5% over
+  format 7's open).
+- **Exports** are the account file: a 26.52.3 export is format 8; an
+  export from before (formats 5–7) imports through the same move.
 
 ## 7. Rollout
 
-No dual format, so the order is fixed by `MIN_APP_VERSION`:
+1. This PR is a **draft, held**. It contains the core, the phone's store,
+   the server, migration 29's rewrite, `MIN_APP_VERSION=26.52.3` in
+   `deploy/servers/production/schlift.env`, and the code floor.
+2. Before merging: `schlift ledger census` and `verify-rewrite` on a copy
+   of production's data dir (taken from the backup, on another machine).
+3. **26.52.3 is tagged on the held branch** (with #361–#363 landed
+   into it or main), built and uploaded; both stores review it and hold
+   it for manual release.
+4. Once both are approved: back up, rebase, CI, `make land`. The deploy
+   runs migration 29 → the rewrite at startup → the server speaks
+   protobuf only and turns apps before 26.52.3 to the update page.
+5. **Release both stores at once**, straight after the deploy is healthy.
 
-1. This PR is opened as a **draft** and held. It contains everything: the
-   core, the app's store, the server, migration 29's `proto-events`
-   rewrite, and `MIN_APP_VERSION=26.52.2` in
-   `deploy/servers/production/schlift.env`.
-2. **26.52.2 is tagged on the held branch's head**, as #331 was: `make
-   cut-release VERSION=26.52.2` there, tag, let CI build and upload. Both
-   stores review it; each is approved and **held for manual release**.
-   (An app from this branch can't talk to the production server until the
-   PR merges; that's fine because nobody has it yet. It can be tried on
-   a phone against a local backend from the branch, `make dev`.)
-3. Once both are approved: rebase, re-run CI, `make land` the PR. The
-   deploy runs migration 29 → the rewrite at startup (every account's
-   files to protobuf, every snapshot folded again) → the server serves
-   protobuf only, and turns apps before 26.52.2 to the update page.
-4. **Release both stores at once**, straight after the deploy is healthy.
+Between 4 and 5 an old app is asked to update while the store may not
+show it yet (minutes to an hour). It works offline meanwhile; what it
+records waits in `pending` and is moved and pushed after the update.
 
-The window between 3 and 4 is the cost of no dual format: an app before
-26.52.2 is asked to update while the update may not show in the store yet
-(store propagation is minutes to an hour). The app works offline
-meanwhile; what it records waits in `pending` (as JSON) and is moved and
-pushed after the update (§6). Nothing is lost; multiplayer and the
-website wait.
-
-The rewrite's time: it reads and writes every account once and folds
-every snapshot, as the 2.0 and 26.51.x rewrites did. Measured on the
-load-test data before landing (§9); the server is not serving while it
-runs.
+**Review builds** (TestFlight, Play testing, and the stores' reviewers)
+meet the production server *before* the merge. Because the batches moved
+to new field numbers (§1), a 26.52.3 build on the old server sends
+batches the server doesn't see and gets batches it doesn't see: sign-in,
+passkeys and everything on the phone work; nothing syncs, and nothing is
+lost (pending stays pending, and is pushed once the server moves). This is
+the simplest safe option and needs no bridge. A server-side bridge
+(production accepting both before the switch) is not built; it would only
+be needed if a reviewer's test depends on sync (multiplayer, the website
+or an assistant seeing their workout), and it is the owner's call.
 
 ## 8. Tests and guards
 
-Kept and adapted, none weakened:
-
-- **`core/tests/stored_events.rs`**: `testdata/stored_events.json` stays
-  as it is, now the input "as stored before 26.52.2". New:
+- `core/tests/stored_events.rs`: `testdata/stored_events.json` stays, now
+  "as stored before 26.52.3" (the legacy input). New:
   `testdata/stored_events.pb`, the same events as this release stores them
-  (an `EventBatch`, committed). Tests: every JSON event, moved by
-  `rewrite`, encodes to exactly the golden's bytes (a renumbered field or
-  a changed type fails); the golden decodes and folds to the same account
-  as the JSON; every oneof number 4–41 is in the golden (the old
-  every-fact check, by number instead of serde's error text); retired
-  kinds fold as nothing and are kept.
-- **Round trip, every kind** (new): for `stored_events.json`,
-  `golden_every_fact_events.json.zst` and `golden_events.json.zst`: JSON →
-  `rewrite` → `wire::encode` → `wire::decode` → fold equals the fold of
-  the JSON read directly, account for account (`Account: PartialEq`).
-- **`core/tests/rewrite.rs`**: unchanged inputs; also asserts what it
-  moves encodes and decodes equal.
-- **testkit goldens**: the JSON histories stay as recorded and are read
-  through `rewrite`; `golden_views.json` and
-  `golden_every_fact_views.json` must not change. They are not
-  re-recorded; a diff in them is a bug here.
-- **`make fuzz-api-ci`**: its replay check (replaying the recorded events
-  rebuilds the account the calls left) replays the events through
-  `wire::encode`/`decode` first, so every event the fuzzer makes is
-  proved to survive storage.
-- **`app/native` store tests**: a format 7 file with JSON pending opens
-  as format 8 with the same pending events; a placed unknown kind is
-  stored and read back unchanged; a format 7 export imports; a format 8
-  export round-trips.
-- **Server**: `src/db/ledger/tests/refold.rs`'s rewrite test runs JSON
-  files → protobuf files, snapshot equals the fold; a pushed unknown kind
-  is stored and forwarded byte-identical; a JSON push is refused.
-- **e2e** (`scripts/run_e2e.sh`): unchanged scenarios, run on the branch.
+  (an `EventBatch`). Every JSON event, moved by `legacy`, encodes to
+  exactly the golden's bytes; the golden decodes and folds to the same
+  account as the JSON; every kind is in it.
+- **Every field covered**: a test walks the descriptors from `Fact` and
+  the golden every-fact history (moved and encoded) and fails on any field
+  of any reachable message never set to a non-default value. Missing ones
+  are covered by appending events to the stored history (never by
+  re-recording it).
+- **Round trip, every kind**: for `stored_events.json` and the testkit
+  goldens, JSON → `legacy` → encode → decode → fold equals the fold of
+  the moved events; `golden_views.json` and `golden_every_fact_views.json`
+  do not change.
+- `make fuzz-api-ci` replays every event through encode/decode first.
+- The phone's store: a format 7 file (placed, pending, heart rate, base)
+  opens as format 8 with the same account and pending; an unknown kind
+  placed is kept as its bytes, folds as nothing, and reads as its kind
+  once known; old exports import.
+- The server: the rewrite test moves JSON files to protobuf with equal
+  snapshots and aborts on a planted mismatch; a pushed unknown kind is
+  refused; old files are moved aside.
+- **`buf breaking`** in CI against `main` (rules `WIRE`: renames are free,
+  numbers and types are not), for every proto.
 - `cargo test --workspace --all-targets`, `make test-app`,
-  `make lint-check`, `python3 scripts/changes.py check`.
+  `make lint-check`.
 
 ## 9. Measurements
 
-So far, the JSON baseline from the committed goldens:
+Baseline, the committed goldens as JSON:
 
 | history | events | JSON | JSON zstd (level 19) |
 |---|---|---|---|
 | `golden_events.json.zst` (months of training) | 1,408 | 592,283 B | 220,194 B |
 | `golden_every_fact_events.json.zst` | 162 | 149,149 B | 20,179 B |
 
-To measure before landing, JSON vs protobuf, on the same accounts:
-
-- bytes: per event raw, a batch zstd at level 3 (sync), and the Parquet
-  file the ledger writes for the account (zstd column compression);
-- full refold time: decode every event + `Account::fold`, as the server's
-  refold and the phone's `receive` of a whole history do; with
-  `bench` (`make bench-core`) on the fuzz-dumped accounts and on the
-  load-test data's largest account;
-- the rewrite's wall time over the load-test ledger.
-
-Expected: raw size well down (no field names; numbers as varints or 4-byte
-floats), compressed size down less (zstd already removes most of the
-repeated names), decode faster (no JSON parsing outside the programme
-documents). `ProgramSet` and `WorkoutStarted.rules` stay JSON, so
-accounts heavy in programme sets gain least.
+The same as protobuf, the phone's move, the open and the rewrite's time
+are in the PR description (measured on the branch).
 
 ## 10. What gets deleted
 
-In this PR:
-
-- the hand-written fact structs replaced by messages, and `Fact::KINDS`;
-- `rewrite::readable_before` and `sets_before` (sending to 26.51.7);
-- JSON in sync (`pack`/`unpack`), the server's storage and the phone's
-  store;
+- the hand-written fact structs replaced by messages, `Fact::KINDS`, the
+  JSON `Serialize`/`Deserialize` of `Event`, and serde on every prost type;
+- `rewrite::readable_before` and `sets_before`;
+- JSON in sync, the server's storage and the phone's store;
+- the hand-packed heart rate (base64 zstd varints);
 - the `set-weight` ledger rewrite (replaced by `proto-events`).
 
-In the release after (once `proto-events` is done in production and no
-phone is before 26.52.2):
-
-- `files::read_stored` and the `Utf8` `event` column's reader;
-- `Ledger::rewrite`'s JSON input (kept for the next rewrite only if one
-  reads JSON; future rewrites read protobuf);
-- `impl Serialize for Event` (JSON), once no test writes JSON fixtures:
-  then `reads_back`'s finite check needs another way (open question 5).
-
-Kept for good: `impl Deserialize for Event` and `core::rewrite`'s JSON
-moves, for importing exports from before 26.52.2 (§6).
+Later (once the rewrite is done in production and no export from before
+is worth importing): `core/src/legacy/` and `files::read_stored`.
 
 ## 11. Alternatives considered
 
-- **A. Raw bytes beside every decoded event** (`struct Stored { event:
-  Event, raw: Vec<u8> }` through the store, the ledger's held events and
-  the Parquet rows). Keeps even unknown *fields* of known kinds. Rejected
-  for now: every event held twice in the server's memory (`Log.unacked`
-  is budgeted by `LEDGER_MEMORY_MB`), two copies of one truth that code
-  could let disagree, and the server must still change `seq` inside the
-  raw bytes (a splice of field 1). `Fact::Unknown` holding its fields
-  covers unknown kinds, which is the rule; unknown fields are today's
-  behaviour. Open question 1.
-- **B. Splicing seq into the bytes as pushed** (server keeps the phone's
-  bytes, rewrites only field 1). The cheap form of A on the server only.
-  Same trade-off; listed as the way to do A if the panel wants it.
-- **C. prost types for every fact, programme fields as `String` in the
-  domain**, parsed where folded. Rejected: the fold would parse JSON on
-  every replay (or keep parsed copies: a hidden cache); the seven
-  hand-written types are small and their conversion is in one file.
-- **D. The programme as proto messages too.** Rejected by the owner: the
-  assistants read and edit the programme as one JSON document, and its
-  schema evolves with serde validation (`program/validate.rs`).
-- **E. A separate proto package (`workout.events.v1`).** Avoids the
-  shared names (`pb::WorkoutStarted` / `events::WorkoutStarted`).
-  Rejected: buf's `PACKAGE_VERSION_SUFFIX` and directory rules move it to
-  `proto/workout/events/v1/`, and prost then needs nested modules for
-  cross-package references; an explicit import in `api.rs` solves the
-  names in one line.
-- **F. An opaque envelope** (`Event { seq, id, at_ms, string kind, bytes
-  fact }`). Makes unknown kinds trivial (keep `fact` as bytes) but the
-  schema no longer says which message goes with which kind. Rejected: the
-  owner asked for the oneof, and the hand-read envelope gets the same
-  property.
-- **G. rust-protobuf (keeps unknown fields).** Rejected: a second code
-  generator beside prost and tonic for one property we only need for
-  unknown kinds.
-- **H. Dual format during the rollout.** Rejected by the owner (§7).
+- **A hand-read envelope keeping unknown kinds' bytes** (the first cut).
+  Rejected by the panel: a second decoder beside prost, and the bytes only
+  matter on the phone, which can keep what it received.
+- **Raw bytes beside every decoded event on the server.** Rejected: every
+  held event twice in memory, two copies of one truth.
+- **prost types for every fact, programme fields as `String` in the
+  domain.** Rejected: the fold would parse JSON on every replay.
+- **The programme as proto messages.** Rejected by the owner.
+- **Dual format during the rollout, or a server bridge.** Rejected by the
+  owner (§7).
 
-## 12. Open questions for the panel
+## 12. What the review panel changed
 
-1. **Unknown fields inside known kinds** (§3): accept today's behaviour
-   (an older reader that rewrites the event drops them), or do B on the
-   server (keep the pushed bytes, splice the seq)? The phone never
-   rewrites a placed event, so only the server matters.
-2. **Heart rate `packed`**: keep the base64 `string`, or `bytes` (a
-   quarter smaller raw; after zstd about the same; the phone's
-   `workout_heart_rate.packed` and `GetHeartRates` would follow)? Renames
-   are free now, but a type change is a rewrite; doing it in this one
-   rewrite costs nothing extra in rollout.
-3. **Programme JSON as `string` or `bytes`**: `string` (UTF-8 checked,
-   readable in Dart/TS/DuckDB) is proposed.
-4. **Closed envelope**: is "nothing is added to `Event` beside the oneof"
-   an acceptable rule? It is what lets an older reader keep any unknown
-   field of an unknown kind, including an unknown envelope field, as the
-   fact.
-5. **`reads_back`'s finite-number check** uses the fact's JSON
-   (non-finite numbers don't survive it). Keep it, or write a small
-   visitor over the facts' floats (needs updating for each new float
-   field)?
-6. **Retired kinds**: keep them as JSON-holding messages (proposed;
-   nothing is lost and seqs don't move), or drop them in the rewrite and
-   reserve 40–41?
-7. **Analytics**: with the `event` column binary, ad hoc DuckDB queries
-   lose `json_extract` on events (none exist in the repo today). Add a
-   `cli` command that prints an account's events as JSON for debugging?
+Four reviewers (storage, protocol, Rust, release) agreed on:
+
+- `Event { seq, id, at_ms, Fact fact }` with `Fact` its own message; kinds
+  numbered by frequency; `ChangeAnswered` holds `repeated Fact`.
+- No hand-written envelope decoder; the phone keeps received bytes; the
+  server refuses unknown kinds; an unset oneof is a data-less `Unknown`;
+  `RawBatch` splits batches.
+- The `facts!` table; full struct literals; no `pb::*` glob imports; kind
+  names frozen by a test.
+- A frozen `legacy` module; no serde on generated messages; JSON for the
+  live feed from the descriptors; `schlift ledger events`.
+- Retired kinds as an empty `Retired`.
+- Heart rate as packed, delta-encoded repeated fields.
+- A generated `Finite` instead of the JSON round trip.
+- Release-day safety in code: the `MIN_APP_VERSION` floor, no rollback past
+  a done rewrite, old files moved aside, a streaming rewrite that aborts on
+  any mismatch, `verify-rewrite`.
+- The phone's format move in place, never dropping pending; measured.
+- `buf breaking`, decode limits and a decode fuzz target, the every-field
+  test, the census.
