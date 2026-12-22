@@ -234,7 +234,8 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "description": ""
+      "description": "",
+      "per_side": true
     },
     {
       "key": "romanian_deadlift",
@@ -281,7 +282,8 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "description": ""
+      "description": "",
+      "per_side": true
     },
     {
       "key": "leg_curl",
@@ -482,7 +484,8 @@
         "rear_delts": 0.5,
         "traps": 0.25
       },
-      "description": ""
+      "description": "",
+      "per_side": true
     },
     {
       "key": "t_bar_row",
@@ -681,7 +684,8 @@
         "biceps": 1,
         "forearms": 0.25
       },
-      "description": ""
+      "description": "",
+      "per_side": true
     },
     {
       "key": "cable_curl",
@@ -766,7 +770,9 @@
       "weights": {
         "triceps": 1
       },
-      "description": ""
+      "description": "",
+      "one_dumbbell": true,
+      "per_side": true
     },
     {
       "key": "front_squat",
@@ -843,7 +849,8 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "description": ""
+      "description": "",
+      "per_side": true
     },
     {
       "key": "step_up",
@@ -854,7 +861,8 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "description": ""
+      "description": "",
+      "per_side": true
     },
     {
       "key": "calf_raise",
@@ -917,7 +925,8 @@
         "glutes": 1,
         "hamstrings": 0.25
       },
-      "description": ""
+      "description": "",
+      "per_side": true
     },
     {
       "key": "sumo_deadlift",
@@ -963,7 +972,8 @@
         "glutes": 1,
         "quads": 0.5
       },
-      "description": ""
+      "description": "",
+      "per_side": true
     },
     {
       "key": "frog_pump",
@@ -992,7 +1002,8 @@
         "reps": [5, 15],
         "rest_seconds": 90
       },
-      "description": ""
+      "description": "",
+      "per_side": true
     },
     {
       "key": "cable_pull_through",
@@ -1034,10 +1045,11 @@
         "core": 1
       },
       "settings": {
-        "reps": [5, 15],
+        "reps": [20, 60],
         "rest_seconds": 90
       },
-      "description": ""
+      "description": "",
+      "measure": "seconds"
     },
     {
       "key": "hanging_leg_raise",
@@ -1134,10 +1146,11 @@
         "core": 1
       },
       "settings": {
-        "reps": [5, 15],
+        "reps": [20, 60],
         "rest_seconds": 90
       },
-      "description": ""
+      "description": "",
+      "measure": "seconds"
     },
     {
       "key": "box_squat",
@@ -1685,7 +1698,8 @@
         "reps": [5, 15],
         "rest_seconds": 90
       },
-      "description": "Side steps with a band around your legs. A good warm-up for your hips."
+      "description": "Side steps with a band around your legs. A good warm-up for your hips.",
+      "per_side": true
     },
     {
       "key": "reverse_hyperextension",

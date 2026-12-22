@@ -202,6 +202,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             }
         });
     }
+    // Once it listens: phones are answered while programmes are put right.
+    let correct_db = server_db.clone();
+    tokio::spawn(async move {
+        match correct_db.correct_programs().await {
+            Ok(accounts) => info!(accounts, "programmes put right"),
+            Err(error) => error!(%error, "putting programmes right"),
+        }
+    });
     let mut drain_stop = stop.clone();
     let flush_db = server_db.clone();
     let server = axum::serve(

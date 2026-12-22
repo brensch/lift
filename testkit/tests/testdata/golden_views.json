@@ -3015,6 +3015,7 @@
           },
           "estimated_seconds": 300,
           "exercise": "banded_lateral_walk",
+          "per_side": true,
           "progression_kind": "estimated_max",
           "reasons": [
             {
