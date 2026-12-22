@@ -130,13 +130,25 @@ starts a first-time set (the snapshot offers no Start for it), and Wear OS
 puts a question's answers in the weight row even over a first-time card. A rep off
 leaves only the reps button, for 1.25 seconds from the last tap. Answered
 with Easy or Hard, that window over, or the next set started, it's gone.
-Done (on `ALL_DONE`, with `END_WORKOUT`) and Idle (no snapshot) are their own
-screens. Hardware keys (the crown) never act on the face.
+Done (on `ALL_DONE`, with `END_WORKOUT`) and Idle (no snapshot, or on Wear OS
+an ended one: "Start a workout on your phone") are their own screens. Hardware keys (the crown) never act on the face.
 
 Always-on draws the same face dimmed: grey lines and text on black, nothing
 filled. It is redrawn about once a minute, so rest is shown in whole minutes
 (the words are `ambient_copy`) and when it ends, with the redraws lined up to
 the rest's minutes so the count turns over on time.
+
+Wear OS keeps to Google's quality rules for watch apps, which Play reviews
+([wear-app-quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality)),
+so its face differs from the Apple Watch's: the background is black; every
+target is at least 48dp, so three set circles show at once and the rest
+scroll; text is at least 12sp (10sp for the bottom line) and grows with the
+watch's text size, the clock or the drawn bar giving way when there is no
+room; and the question's answers and the rep circle take everything under the
+band. Permissions are asked for once each time the app is opened, never on a
+resume: a refusal for good comes straight back, and asking again would loop.
+Check a change to it on a 192dp and a 227dp round emulator, at text size 1.0
+and 1.24.
 
 Wear OS draws it in `WearScreens.kt` (`FaceScreen`); watchOS in
 `FaceScreen.swift` and `ContentView+WorkoutComplete.swift`.

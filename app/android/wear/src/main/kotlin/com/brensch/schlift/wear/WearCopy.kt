@@ -8,6 +8,7 @@ internal object WearCopy {
     const val UPDATE_WATCH = "Update Schlift on this watch"
     const val ALL_DONE = "All done"
     const val DONE_SETS = "{n} sets"
+    const val START_ON_PHONE = "Start a workout on your phone"
     const val PHONE_NOT_CONNECTED = "Phone not connected"
     const val WORKOUT_IN_PROGRESS = "Workout in progress"
     const val TRACKING = "Tracking workout and heart rate"

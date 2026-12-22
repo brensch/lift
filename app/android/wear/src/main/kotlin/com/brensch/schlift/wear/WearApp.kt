@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.graphics.lerp
@@ -97,7 +98,7 @@ internal fun WearApp(
     ) {
         val data = snapshot
         if (data == null || !showsWorkout) {
-            IdleScreen()
+            IdleScreen(phoneHeard = data != null)
             return@CompositionLocalProvider
         }
         val updateNeeded = WearProtocol.updateNeeded(data)
@@ -249,7 +250,7 @@ private fun WorkoutScreens(
         return
     }
 
-    var showPlates by remember(data.workoutId) { mutableStateOf(false) }
+    var showPlates by rememberSaveable(data.workoutId) { mutableStateOf(false) }
 
     val lifting = data.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_LIFTING
     val resting =
@@ -324,13 +325,12 @@ private fun WorkoutScreens(
                     resting -> restTimer.text
                     else -> ""
                 },
-            stageColor = if (dim) WearPalette.Ambient else stageColor,
-            // A rest or a timed set drains to the stage colour washed toward
-            // the panel.
+            stageColor = if (dim) WearPalette.Ground else stageColor,
+            // A rest or a timed set drains to the stage colour, darkened.
             trackColor =
                 when {
-                    dim -> WearPalette.Ambient
-                    draining -> lerp(stageColor, WearPalette.Panel, 0.6f)
+                    dim -> WearPalette.Ground
+                    draining -> lerp(stageColor, WearPalette.Ground, 0.6f)
                     else -> stageColor
                 },
             bandInk =
@@ -366,10 +366,10 @@ private fun WorkoutScreens(
             hasPlates = card.platesText.isNotEmpty(),
             plates = card.platesList,
             // A question about the set just done comes first: its answers
-            // in the weight row, even when the set up next waits on the
+            // in the weight row's place, even when the set up next waits on the
             // phone (an older phone sends that one's card).
             firstTimeText = told?.text ?: if (question != null) "" else card.firstTimeText,
-            answers = question?.answersList ?: emptyList(),
+            answers = question?.answersList?.filter { it.answer in WORDED } ?: emptyList(),
             ring = if (justDone != null) ringFill else null,
         )
 
@@ -414,6 +414,14 @@ private fun WorkoutScreens(
         onAnswer = answer,
     )
 }
+
+/** The answers that are words, buttons of their own; one less is the rep circle's. */
+private val WORDED =
+    setOf(
+        Wearable.QuickAnswer.QUICK_ANSWER_EASY,
+        Wearable.QuickAnswer.QUICK_ANSWER_PERFECT,
+        Wearable.QuickAnswer.QUICK_ANSWER_HARD,
+    )
 
 private val FULL_BAND: () -> Float = { 1f }
 

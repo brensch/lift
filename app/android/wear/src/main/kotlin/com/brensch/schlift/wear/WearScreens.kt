@@ -3,13 +3,14 @@ package com.brensch.schlift.wear
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,26 +31,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.Text
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import workout.v1.Wearable
+import kotlin.math.sqrt
 
 // The watch face, one layout for every state: the phone's status box stacked
 // for the wrist, panels split by thin lines. Colours and fonts are the phone app's
@@ -96,18 +107,37 @@ internal data class WearFace(
     val ring: (() -> Float)? = null,
 )
 
-// The face's rows, top to bottom, as fractions of the face.
-private const val TOP_ROW = 0.10f
-private const val SQUARE_TOP_ROW = 0.03f
-private const val CIRCLES_ROW = 0.18f
-private const val BAND_ROW = 0.18f
+// The face's rows, top to bottom, as fractions of the face. The rows that are
+// tapped are never under a finger's height, nor a row of text under its line.
+private const val TOP_ROW = 0.03f
+private const val BAND_ROW = 0.165f
 private const val LINE_ROW = 0.10f
 private const val WEIGHT_ROW = 0.225f
-private const val STATS_ROW = 0.11f
+private const val STATS_ROW = 0.10f
+
+/** Where each row starts and how tall it is, on a face [d] across. */
+private class FaceRows(
+    d: Dp,
+    line: Dp,
+    aside: Dp,
+) {
+    val circlesTop = d * TOP_ROW
+    val bandTop = circlesTop + TouchTarget + RULE
+    val bandHeight = d * BAND_ROW
+    val lineTop = bandTop + bandHeight + RULE
+    val lineHeight = maxOf(d * LINE_ROW, line)
+    val weightTop = lineTop + lineHeight + RULE
+    val weightHeight = maxOf(d * WEIGHT_ROW, TouchTarget)
+    val statsTop = weightTop + weightHeight + RULE
+    val statsHeight = maxOf(d * STATS_ROW, aside)
+}
+
+private val RULE = 1.dp
 
 /**
  * The face: the set circles, the band (who, the stage, its clock), the
- * exercise, the weight × reps, then heart rate | workout length | time. A tap
+ * exercise, the weight × reps, then heart rate | workout length | time; asked
+ * how a set went, its answers and the rep circle under the band. A tap
  * on a circle runs [onTapSet] with its set; on the rep circle, [onRep]; on the
  * weight, with plates to show, [onWeight]. On a first-time set the weight row
  * says to open the phone and no circle can be tapped. Rows sit from the top
@@ -146,88 +176,74 @@ private fun Face(
                 .background(c.ground),
     ) {
         val d = minOf(maxWidth, maxHeight)
-        val top = if (round) TOP_ROW else SQUARE_TOP_ROW
-        val bandTop = top + CIRCLES_ROW
-        val lineTop = bandTop + BAND_ROW
-        val weightTop = lineTop + LINE_ROW
-        val statsTop = weightTop + WEIGHT_ROW
-        // Text rows keep at least the phone box's side margin.
-        val side = d * 0.067f
+        val rows = FaceRows(d, line = MIN_SP.sp.lineHeight(), aside = MIN_SP.sp.lineHeight())
+        // Inside the circle, a line of [size] text in the middle of a row.
+        val textInset: @Composable (Dp, Dp, TextUnit) -> Dp = { top, height, size ->
+            val half = size.lineHeight() * 0.4f
+            roundInset(d, round, top + height / 2 - half, top + height / 2 + half)
+        }
         Column(modifier = Modifier.fillMaxSize()) {
-            Spacer(modifier = Modifier.height(d * top))
+            Spacer(modifier = Modifier.height(rows.circlesTop))
             SetRow(
                 face = face,
                 d = d,
-                inset = roundInset(d, round, top + 0.03f, top + CIRCLES_ROW - 0.03f),
+                top = rows.circlesTop,
                 enabled = enabled && face.firstTimeText.isEmpty(),
                 onTapSet = onTapSet,
             )
             Rule(c.hairline)
-            Band(face = face, d = d, inset = roundInset(d, round, bandTop, bandTop + BAND_ROW))
+            Band(face = face, d = d, height = rows.bandHeight, inset = textInset(rows.bandTop, rows.bandHeight, (d * 0.107f).asText()))
             Rule(c.hairline)
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(d * LINE_ROW)
-                        .background(c.panel)
-                        .padding(horizontal = maxOf(roundInset(d, round, lineTop, lineTop + LINE_ROW), side)),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FitText(
-                        text = listOf(face.exercise, face.position).filter { it.isNotEmpty() }.joinToString(" · "),
-                        size = (d * 0.047f).asSp(),
-                        color = c.muted,
-                        weight = FontWeight.Medium,
-                        family = WearBodyFontFamily,
-                        align = TextAlign.Start,
-                        modifier = Modifier.weight(1f),
-                    )
-                    // In a session: who lifts next, hard right. "Next" and
-                    // their emoji.
-                    if (face.upNext.isNotEmpty()) {
-                        Text(
-                            text = face.upNext,
-                            color = c.text,
-                            fontSize = (d * 0.047f).asSp(),
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = WearBodyFontFamily,
-                            maxLines = 1,
-                            modifier = Modifier.padding(start = 4.dp),
-                        )
-                        // Their emoji, a little bigger than the word.
-                        if (face.upNextEmoji.isNotEmpty()) {
-                            Text(
-                                text = face.upNextEmoji,
-                                fontSize = (d * 0.062f).asSp(),
-                                maxLines = 1,
-                                modifier = Modifier.padding(start = 3.dp),
-                            )
-                        }
-                    }
-                }
+            if (face.answers.isNotEmpty()) {
+                Question(face, d, round, rows.lineTop, enabled, onRep, onAnswer)
+                return@Column
             }
+            ExerciseLine(
+                face = face,
+                d = d,
+                height = rows.lineHeight,
+                inset = maxOf(textInset(rows.lineTop, rows.lineHeight, MIN_SP.sp), d * 0.045f),
+            )
             Rule(c.hairline)
-            val weightInset = maxOf(roundInset(d, round, weightTop, weightTop + WEIGHT_ROW), side)
             if (face.firstTimeText.isNotEmpty()) {
-                FirstTimeRow(text = face.firstTimeText, d = d, inset = weightInset)
+                FirstTimeRow(
+                    text = face.firstTimeText,
+                    d = d,
+                    height = rows.weightHeight,
+                    inset = textInset(rows.weightTop, rows.weightHeight, (d * 0.107f).asText()),
+                )
             } else {
                 WeightRow(
                     face = face,
                     d = d,
-                    inset = weightInset,
+                    height = rows.weightHeight,
+                    inset = textInset(rows.weightTop, rows.weightHeight, (d * 0.107f).asText()),
+                    end = circleInset(d, round, rows.weightTop + rows.weightHeight / 2),
                     enabled = enabled,
                     onRep = onRep,
                     onWeight = onWeight,
-                    onAnswer = onAnswer,
                 )
             }
             Rule(c.hairline)
-            Stats(face = face, d = d, inset = roundInset(d, round, statsTop + 0.02f, statsTop + STATS_ROW - 0.02f))
+            Stats(face = face, d = d, height = rows.statsHeight, inset = textInset(rows.statsTop, rows.statsHeight, MIN_SP.sp))
             Rule(c.hairline)
         }
     }
+}
+
+/**
+ * How far in from the right the rep circle's touch target starts, so that
+ * the circle, its middle [middle] down the face, clears the rim.
+ */
+private fun circleInset(
+    d: Dp,
+    round: Boolean,
+    middle: Dp,
+): Dp {
+    if (!round) return 4.dp
+    val reach = (d / 2 - REP_CIRCLE / 2 - 4.dp).value
+    val off = (middle - d / 2).value
+    return d / 2 - sqrt((reach * reach - off * off).coerceAtLeast(0f)).dp - TouchTarget / 2
 }
 
 /**
@@ -236,7 +252,6 @@ private fun Face(
  */
 internal data class FaceColors(
     val ground: Color,
-    val panel: Color,
     val hairline: Color,
     val rule: Color,
     val text: Color,
@@ -247,7 +262,6 @@ internal data class FaceColors(
 internal val LitColors =
     FaceColors(
         ground = WearPalette.Ground,
-        panel = WearPalette.Panel,
         hairline = WearPalette.Hairline,
         rule = WearPalette.Rule,
         text = WearPalette.Text,
@@ -257,8 +271,7 @@ internal val LitColors =
 
 internal val DimColors =
     FaceColors(
-        ground = WearPalette.Ambient,
-        panel = WearPalette.Ambient,
+        ground = WearPalette.Ground,
         hairline = WearPalette.AmbientLine,
         rule = WearPalette.AmbientLine,
         text = WearPalette.AmbientText,
@@ -285,22 +298,32 @@ private fun circleLook(
         CircleLook(Color.Transparent, c.rule, c.text)
     } else {
         when (state) {
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT -> CircleLook(Color.Transparent, stage, stage)
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING -> CircleLook(WearPalette.Lifting, WearPalette.Lifting, c.text)
+            Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT -> stageInk(stage).let { CircleLook(Color.Transparent, it, it) }
+            Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING -> CircleLook(WearPalette.Lifting, WearPalette.Lifting, WearPalette.Ink)
             Wearable.WearCircleState.WEAR_CIRCLE_STATE_FULL -> CircleLook(c.text, c.text, c.ground)
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_SHORT -> CircleLook(WearPalette.Effort, WearPalette.Effort, c.text)
+            Wearable.WearCircleState.WEAR_CIRCLE_STATE_SHORT -> CircleLook(WearPalette.Effort, WearPalette.Effort, WearPalette.Ink)
             Wearable.WearCircleState.WEAR_CIRCLE_STATE_ZERO -> CircleLook(Color.Transparent, WearPalette.Effort, WearPalette.Effort)
             Wearable.WearCircleState.WEAR_CIRCLE_STATE_SKIPPED -> CircleLook(Color.Transparent, c.hairline, c.muted)
             else -> CircleLook(Color.Transparent, c.rule, c.muted)
         }
     }
 
-/** The exercise's sets, tappable unless a first time waits, scrolled to the one in hand. */
+/** A stage's colour as a line or text on black: the resting blue is lifted to read. */
+private fun stageInk(stage: Color): Color = if (stage == WearPalette.Resting) WearPalette.RestingInk else stage
+
+// How many sets' circles show at once: each is a finger wide.
+private const val CIRCLES_SHOWN = 3
+private const val SCROLLED_MS = 800L
+
+/**
+ * The exercise's sets, tappable unless a first time waits, scrolled to the
+ * one in hand. While the row moves a bar over it says where in the sets it is.
+ */
 @Composable
 private fun SetRow(
     face: WearFace,
     d: Dp,
-    inset: Dp,
+    top: Dp,
     enabled: Boolean,
     onTapSet: (Wearable.WearSetCircle) -> Unit,
 ) {
@@ -317,37 +340,72 @@ private fun SetRow(
     LaunchedEffect(list, current, face.circles.size) {
         if (current > 0) list.scrollToItem(current - 1)
     }
-    LazyRow(
-        state = list,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(d * CIRCLES_ROW),
-        contentPadding = PaddingValues(horizontal = inset),
-        horizontalArrangement = Arrangement.spacedBy(d * 0.02f, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items(face.circles, key = { it.setId }) { circle ->
-            val size = if (circle.warmup) d * 0.10f else d * 0.12f
-            val look = circleLook(circle.state, face.stageColor, c)
+    val scrolls = face.circles.size > CIRCLES_SHOWN
+    var moving by remember(list) { mutableStateOf(false) }
+    LaunchedEffect(list) {
+        snapshotFlow { list.isScrollInProgress }.collectLatest { now ->
+            if (!now) delay(SCROLLED_MS)
+            moving = now
+        }
+    }
+    Box(modifier = Modifier.fillMaxWidth().height(TouchTarget), contentAlignment = Alignment.TopCenter) {
+        LazyRow(
+            state = list,
+            flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start),
+            modifier = Modifier.width(TouchTarget * minOf(face.circles.size, CIRCLES_SHOWN)).fillMaxHeight(),
+        ) {
+            items(face.circles, key = { it.setId }) { circle ->
+                val look = circleLook(circle.state, face.stageColor, c)
+                Box(
+                    modifier =
+                        Modifier
+                            .size(TouchTarget)
+                            .clickable(enabled = enabled) { onTapSet(circle) }
+                            // Low in its target, where a round face is wider.
+                            .padding(top = d * CIRCLES_DROP),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(if (circle.warmup) 26.dp else 30.dp)
+                                .background(look.fill, CircleShape)
+                                .border(
+                                    width = if (circle.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT) 2.5.dp else 1.5.dp,
+                                    color = look.ring,
+                                    shape = CircleShape,
+                                ).padding(horizontal = 2.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FitText(text = circle.text, size = MIN_SP.sp, color = look.ink, align = TextAlign.Center, min = MIN_ASIDE_SP)
+                    }
+                }
+            }
+        }
+        if (scrolls && moving && !c.dim) {
             Box(
                 modifier =
                     Modifier
-                        .size(size)
-                        .clip(CircleShape)
-                        .background(look.fill)
-                        .border(
-                            width = if (circle.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT) 2.5.dp else 1.5.dp,
-                            color = look.ring,
-                            shape = CircleShape,
-                        ).clickable(enabled = enabled) { onTapSet(circle) },
-                contentAlignment = Alignment.Center,
-            ) {
-                FitText(text = circle.text, size = (size * 0.45f).asSp(), color = look.ink, align = TextAlign.Center)
-            }
+                        .padding(top = (d * 0.055f - top).coerceAtLeast(0.dp))
+                        .size(width = d * 0.2f, height = 4.dp)
+                        .background(c.hairline, CircleShape)
+                        .drawBehind {
+                            val shown = CIRCLES_SHOWN / face.circles.size.toFloat()
+                            val past =
+                                (list.firstVisibleItemIndex + list.firstVisibleItemScrollOffset / TouchTarget.toPx()) / face.circles.size
+                            drawRoundRect(
+                                c.text,
+                                topLeft = Offset(size.width * past.coerceIn(0f, 1f - shown), 0f),
+                                size = Size(size.width * shown, size.height),
+                                cornerRadius = CornerRadius(size.height / 2),
+                            )
+                        },
+            )
         }
     }
 }
+
+private const val CIRCLES_DROP = 0.06f
 
 /**
  * The phone's status band: the stage, up next when it's you, its clock.
@@ -357,14 +415,14 @@ private fun SetRow(
 private fun Band(
     face: WearFace,
     d: Dp,
+    height: Dp,
     inset: Dp,
 ) {
-    val c = LocalFaceColors.current
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(d * BAND_ROW)
+                .height(height)
                 .background(face.trackColor)
                 .drawBehind {
                     val width = size.width * face.bandFill().coerceIn(0f, 1f)
@@ -375,16 +433,17 @@ private fun Band(
         Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             FitText(
                 text = face.label,
-                size = (d * 0.064f).asSp(),
+                size = (d * 0.064f).asText(),
                 color = face.bandInk,
                 family = WearBodyFontFamily,
                 align = TextAlign.Start,
-                modifier = Modifier.weight(1f).padding(start = inset + d * 0.02f),
+                modifier = Modifier.weight(1f).padding(start = inset),
             )
             if (face.timer.isNotEmpty()) {
                 FitText(
                     text = face.timer,
-                    size = (d * 0.107f).asSp(),
+                    // The question's words come first.
+                    size = (d * if (face.answers.isEmpty()) 0.107f else 0.08f).asText(),
                     color = face.bandInk,
                     modifier = Modifier.padding(start = 4.dp, end = inset),
                 )
@@ -393,30 +452,143 @@ private fun Band(
     }
 }
 
+/** The exercise and which set, and who lifts next in a session. */
+@Composable
+private fun ExerciseLine(
+    face: WearFace,
+    d: Dp,
+    height: Dp,
+    inset: Dp,
+) {
+    val c = LocalFaceColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth().height(height).padding(horizontal = inset),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The set goes before the lift's name is cut to a few letters: the
+        // circles say which it is.
+        val em = with(LocalDensity.current) { MIN_SP.sp.toDp() } * BODY_ADVANCE
+        val next = if (face.upNext.isEmpty()) 0.dp else em * (face.upNext.length + 5)
+        val left = d - inset * 2 - next - em * (face.position.length + 3)
+        val showsPosition = face.position.isNotEmpty() && left >= em * minOf(face.exercise.length, NAME_LETTERS)
+        Row(modifier = Modifier.weight(1f)) {
+            FitText(
+                text = face.exercise,
+                size = MIN_SP.sp,
+                color = c.muted,
+                weight = FontWeight.Medium,
+                family = WearBodyFontFamily,
+                align = TextAlign.Start,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (showsPosition) {
+                Text(
+                    text = if (face.exercise.isEmpty()) face.position else " · ${face.position}",
+                    color = c.muted,
+                    fontSize = MIN_SP.sp,
+                    maxLines = 1,
+                )
+            }
+        }
+        // In a session: who lifts next, hard right. "Next" and their emoji.
+        if (face.upNext.isNotEmpty()) {
+            Text(
+                text = face.upNext,
+                color = c.text,
+                fontSize = MIN_SP.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = WearBodyFontFamily,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+            if (face.upNextEmoji.isNotEmpty()) {
+                Text(
+                    text = face.upNextEmoji,
+                    fontSize = MIN_SP.sp,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 3.dp),
+                )
+            }
+        }
+    }
+}
+
+// How wide a letter is, in text sizes: DM Sans's on average, DM Mono's each.
+private const val BODY_ADVANCE = 0.48f
+private const val MONO_ADVANCE = 0.6f
+
+// A lift's name keeps this many letters beside which set it is.
+private const val NAME_LETTERS = 9
+
 /** A first-time set's weight row: the answer is on the phone. Not tappable. */
 @Composable
 private fun FirstTimeRow(
     text: String,
     d: Dp,
+    height: Dp,
     inset: Dp,
 ) {
     val c = LocalFaceColors.current
     Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(d * WEIGHT_ROW)
-                .background(c.panel)
-                .padding(horizontal = inset),
+        modifier = Modifier.fillMaxWidth().height(height).padding(horizontal = inset),
         contentAlignment = Alignment.CenterStart,
     ) {
         FitText(
             text = text,
-            size = (d * 0.107f).asSp(),
+            size = (d * 0.107f).asText(),
             color = c.text,
             family = WearBodyFontFamily,
             align = TextAlign.Start,
+            lines = 2,
+            wrapLast = true,
         )
+    }
+}
+
+/**
+ * Asking how the set went: Easy, Perfect and Hard across the face, each a
+ * finger wide and tall, then the rep circle (a tap is a rep off), from [top].
+ */
+@Composable
+private fun Question(
+    face: WearFace,
+    d: Dp,
+    round: Boolean,
+    top: Dp,
+    enabled: Boolean,
+    onRep: () -> Unit,
+    onAnswer: (Wearable.QuickAnswer) -> Unit,
+) {
+    val gap = 3.dp
+    val inset = roundInset(d, round, top + gap, top + gap + TouchTarget, gap)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = inset, end = inset, top = gap).height(TouchTarget),
+        horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
+        for (answer in face.answers) {
+            Box(
+                modifier =
+                    Modifier
+                        // A longer word gets more of the row.
+                        .weight(maxOf(answer.label.length, 5).toFloat() + 1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(d * 0.03f))
+                        .background(WearPalette.Ready)
+                        .clickable(enabled = enabled) { onAnswer(answer.answer) },
+                contentAlignment = Alignment.Center,
+            ) {
+                FitText(
+                    text = answer.label,
+                    size = (d * 0.07f).asText(),
+                    color = WearPalette.OnDark,
+                    family = WearBodyFontFamily,
+                    align = TextAlign.Center,
+                )
+            }
+        }
+    }
+    Box(modifier = Modifier.fillMaxWidth().padding(top = 1.dp), contentAlignment = Alignment.Center) {
+        RepCircle(face, d, enabled, onRep)
     }
 }
 
@@ -425,126 +597,122 @@ private fun FirstTimeRow(
 private fun WeightRow(
     face: WearFace,
     d: Dp,
+    height: Dp,
     inset: Dp,
+    end: Dp,
     enabled: Boolean,
     onRep: () -> Unit,
     onWeight: () -> Unit,
-    onAnswer: (Wearable.QuickAnswer) -> Unit,
 ) {
     val c = LocalFaceColors.current
-    // The weight's touch lights the panel orange from the face's edge to the ×.
+    // The weight's touch lights the panel green from the face's edge to the ×.
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
+    // The bar is drawn when the weight keeps a size to be read at beside it.
+    val density = LocalDensity.current
+    val bar = d * 0.15f
+    val unit = d * 0.05f
+    val words =
+        with(density) {
+            WEIGHT_MIN_SP.sp.toDp() * MONO_ADVANCE * face.weight.length +
+                unit.asText().toDp() * MONO_ADVANCE * (face.unit.length + 0.4f)
+        }
+    val times = with(density) { (d * 0.067f).asText().toDp() } * MONO_ADVANCE + d * 0.02f
+    val showsBar =
+        face.plates.isNotEmpty() &&
+            inset + halfBarWidth(face.plates, bar) + d * 0.02f + words + times + TouchTarget + end <= d
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(d * WEIGHT_ROW)
-                .background(c.panel)
-                .padding(end = inset),
+        modifier = Modifier.fillMaxWidth().height(height).padding(end = end),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Asking how the set went: Easy, Perfect and Hard where the weight is.
-        val words =
-            face.answers.filter {
-                it.answer == Wearable.QuickAnswer.QUICK_ANSWER_EASY ||
-                    it.answer == Wearable.QuickAnswer.QUICK_ANSWER_PERFECT ||
-                    it.answer == Wearable.QuickAnswer.QUICK_ANSWER_HARD
+        Row(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(if (pressed) WearPalette.Lifting else Color.Transparent)
+                    .clickable(
+                        interactionSource = press,
+                        indication = null,
+                        enabled = face.hasPlates,
+                        onClick = onWeight,
+                    ).padding(start = if (showsBar) 0.dp else inset),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The end of the bar as it is loaded, as the phone draws it: the
+            // bar comes in from the face's edge, the plates step down from
+            // the heaviest, then the weight they add up to.
+            if (showsBar) {
+                HalfBar(plates = face.plates, height = bar, lead = inset)
+                Spacer(modifier = Modifier.width(d * 0.02f))
             }
-        if (words.isNotEmpty()) {
-            Row(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(start = inset, end = d * 0.03f, top = d * 0.03f, bottom = d * 0.03f),
-                horizontalArrangement = Arrangement.spacedBy(d * 0.025f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                for (answer in words) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(d * 0.03f))
-                                .background(WearPalette.Ready)
-                                .clickable(enabled = enabled) { onAnswer(answer.answer) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        FitText(
-                            text = answer.label,
-                            size = (d * 0.07f).asSp(),
-                            color = WearPalette.OnDark,
-                            family = WearBodyFontFamily,
-                            align = TextAlign.Center,
-                        )
-                    }
-                }
-            }
-        } else {
-            Row(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .background(if (pressed) WearPalette.Lifting else Color.Transparent)
-                        .clickable(
-                            interactionSource = press,
-                            indication = null,
-                            enabled = face.hasPlates,
-                            onClick = onWeight,
-                        ).padding(start = if (face.plates.isEmpty()) inset else 0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // The end of the bar as it is loaded, as the phone draws it: the
-                // bar comes in from the face's edge, the plates step down from
-                // the heaviest, then the weight they add up to.
-                if (face.plates.isNotEmpty()) {
-                    HalfBar(plates = face.plates, height = d * 0.15f, lead = inset)
-                    Spacer(modifier = Modifier.width(d * 0.02f))
-                }
-                // The number and its unit share a baseline, in a row of their
-                // own: that row is what sits in the middle of the panel, beside
-                // the plates.
-                Row(modifier = Modifier.weight(1f, fill = false)) {
-                    FitText(
-                        text = face.weight,
-                        size = (d * 0.147f).asSp(),
+            // The number and its unit share a baseline, in a row of their
+            // own: that row is what sits in the middle of the panel, beside
+            // the plates.
+            Row(modifier = Modifier.weight(1f, fill = false)) {
+                FitText(
+                    text = face.weight,
+                    size = (d * 0.147f).asText(),
+                    color = c.text,
+                    align = TextAlign.Start,
+                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                )
+                if (face.unit.isNotEmpty()) {
+                    Text(
+                        text = face.unit,
                         color = c.text,
-                        align = TextAlign.Start,
-                        modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                        fontSize = unit.asText(),
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = WearMonoFontFamily,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 3.dp).alignByBaseline(),
                     )
-                    if (face.unit.isNotEmpty()) {
-                        Text(
-                            text = " ${face.unit}",
-                            color = c.text,
-                            fontSize = (d * 0.05f).asSp(),
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = WearMonoFontFamily,
-                            maxLines = 1,
-                            modifier = Modifier.alignByBaseline(),
-                        )
-                    }
                 }
             }
-            Text(
-                text = "×",
-                color = c.text,
-                fontSize = (d * 0.067f).asSp(),
-                fontWeight = FontWeight.Bold,
-                fontFamily = WearMonoFontFamily,
-                modifier = Modifier.padding(horizontal = d * 0.02f),
-            )
         }
-        // Held, the set just done, as the phone's banner circle draws it:
-        // full, or short of its reps once one is tapped off.
-        val look = circleLook(face.repState, face.stageColor, c)
-        val outer = d * 0.187f
+        Text(
+            text = "×",
+            color = c.text,
+            fontSize = (d * 0.067f).asText(),
+            fontWeight = FontWeight.Bold,
+            fontFamily = WearMonoFontFamily,
+            modifier = Modifier.padding(horizontal = d * 0.01f),
+        )
+        RepCircle(face, d, enabled, onRep)
+    }
+}
+
+// What the weight shrinks to before the bar beside it goes.
+private const val WEIGHT_MIN_SP = 16f
+
+private val REP_CIRCLE = 44.dp
+
+/**
+ * The reps in the circle of the set in hand. Held, the set just done, as the
+ * phone's banner circle draws it: full, or short of its reps once one is
+ * tapped off.
+ */
+@Composable
+private fun RepCircle(
+    face: WearFace,
+    d: Dp,
+    enabled: Boolean,
+    onRep: () -> Unit,
+) {
+    val c = LocalFaceColors.current
+    val look = circleLook(face.repState, face.stageColor, c)
+    Box(
+        modifier =
+            Modifier
+                .size(TouchTarget)
+                .clip(CircleShape)
+                .clickable(enabled = enabled, onClick = onRep),
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
             modifier =
                 Modifier
-                    .size(outer)
+                    .size(REP_CIRCLE)
                     .drawWithContent {
                         drawContent()
                         // The tap window, an orange ring over the circle's
@@ -563,33 +731,49 @@ private fun WeightRow(
                             )
                         }
                     }.clip(CircleShape)
-                    .background(look.ring)
-                    .clickable(enabled = enabled, onClick = onRep),
+                    .background(look.ring),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier =
                     Modifier
-                        .size(outer * 0.86f)
+                        .size(REP_CIRCLE * 0.86f)
                         .clip(CircleShape)
-                        .background(if (look.fill == Color.Transparent) c.panel else look.fill),
+                        .background(if (look.fill == Color.Transparent) c.ground else look.fill),
                 contentAlignment = Alignment.Center,
             ) {
-                FitText(text = face.reps, size = (d * 0.087f).asSp(), color = look.ink, align = TextAlign.Center)
+                FitText(text = face.reps, size = (d * 0.087f).asText(), color = look.ink, align = TextAlign.Center)
             }
         }
     }
 }
 
-/** Heart rate | workout length | the time. */
+/**
+ * Heart rate | workout length | the time. Asides, so on a small face with
+ * large text they may go under the size the rest keeps to; with no room for
+ * all three even so, the time goes (dimmed, the heart rate).
+ */
 @Composable
 private fun Stats(
     face: WearFace,
     d: Dp,
+    height: Dp,
     inset: Dp,
 ) {
     val c = LocalFaceColors.current
-    val size = (d * 0.047f).asSp()
+    val bpm = face.bpm?.let { "${it.toInt()}" } ?: "--"
+    val heart = d * 0.042f
+    val density = LocalDensity.current
+
+    fun fits(
+        chars: Int,
+        parts: Int,
+        sp: Float,
+    ) = with(density) { sp.sp.toDp() } * MONO_ADVANCE * chars + heart + 5.dp * parts <= d - inset * 2
+
+    val all = bpm.length + face.elapsed.length + face.clock.length
+    val sp = if (fits(all, 3, MIN_SP)) MIN_SP else MIN_ASIDE_SP
+    val whole = fits(all, 3, sp)
 
     @Composable
     fun Divider() {
@@ -602,41 +786,39 @@ private fun Stats(
         )
     }
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(d * STATS_ROW)
-                .padding(horizontal = inset),
+        modifier = Modifier.fillMaxWidth().height(height).padding(horizontal = inset),
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // A drawn heart: a "♥" character falls back to the emoji font.
-        Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Favorite,
-                contentDescription = null,
-                tint = if (c.dim) c.muted else heartRateColor(face.bpm),
-                modifier = Modifier.size(d * 0.042f),
-            )
-            FitText(text = face.bpm?.let { "${it.toInt()}" } ?: "--", size = size, color = if (c.dim) c.muted else heartRateColor(face.bpm))
+        if (whole || !c.dim) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val ink = if (c.dim) c.muted else heartRateColor(face.bpm)
+                Icon(
+                    imageVector = Icons.Filled.Favorite,
+                    contentDescription = null,
+                    tint = ink,
+                    modifier = Modifier.size(heart),
+                )
+                FitText(text = bpm, size = sp.sp, color = ink, min = sp)
+            }
+            Divider()
         }
-        Divider()
-        FitText(text = face.elapsed, size = size, color = c.muted, align = TextAlign.Center, modifier = Modifier.weight(1f))
-        Divider()
-        FitText(text = face.clock, size = size, color = c.muted, align = TextAlign.Center, modifier = Modifier.weight(1f))
+        FitText(text = face.elapsed, size = sp.sp, color = c.muted, align = TextAlign.Center, min = sp)
+        if (whole || c.dim) {
+            Divider()
+            FitText(text = face.clock, size = sp.sp, color = c.muted, align = TextAlign.Center, min = sp)
+        }
     }
 }
 
-/** Heart rate in the app's colours: easy green, working ochre, hard orange, max magenta. */
+/** Heart rate in the app's colours: easy green, working amber, hard orange, max magenta. */
 private fun heartRateColor(bpm: Float?): Color {
     if (bpm == null || bpm <= 0f) return WearPalette.Muted
     return when {
         bpm < 110f -> WearPalette.ReadyInk
-        bpm < 140f -> Color(0xFF8D5A00)
+        bpm < 140f -> WearPalette.Effort
         bpm < 165f -> WearPalette.LiftingInk
-        else -> Color(0xFFC2185B)
+        else -> WearPalette.MaxInk
     }
 }

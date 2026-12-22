@@ -675,7 +675,10 @@ watch:
   # Every set done: over the workout's time, sets and volume.
   all_done: All done
   done_sets: "{n} sets"
-  # The rest are Wear OS's only. A tap that couldn't reach the phone.
+  # The rest are Wear OS's only. The whole screen, when the phone has been
+  # heard from and has no workout running.
+  start_on_phone: Start a workout on your phone
+  # A tap that couldn't reach the phone.
   phone_not_connected: Phone not connected
   # The notification while a workout runs: its title, and its line when the
   # phone hasn't sent one.

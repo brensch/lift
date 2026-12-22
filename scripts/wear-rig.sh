@@ -416,8 +416,8 @@ workout() {
 	tap_scrolling Start
 	sleep 6
 	size=$(on "$WEAR" shell wm size | tr -d '\r' | sed 's/.* //')
-	x=$((${size%x*} * 79 / 100))
-	y=$((${size#*x} * 70 / 100))
+	x=$((${size%x*} * 86 / 100))
+	y=$((${size#*x} * 63 / 100))
 	on "$WEAR" shell input tap "$x" "$y"
 	sleep 10
 	on "$WEAR" shell input tap "$x" "$y"

@@ -97,6 +97,7 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.core:core-splashscreen:1.0.1")
 
     // A transitive dependency drags in kotlin-stdlib 1.9.21 (AIKIDO-2026-550292).
     // Pin it to the Kotlin plugin's own version, past the patched 2.1.0.
