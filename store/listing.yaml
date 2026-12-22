@@ -114,6 +114,10 @@ other_features:
     - You can swap between weight unit seamlessly (I would have thought this was a given but stronglifts deleted all my history when i moved to america and changed to pounds).
     - Full ownership of your data, export everything I know about you from the app, or request I delete the server copy. The EU would be proud.
     - Stickers to share to your socials since does a workout really count if you didn't post it on insta
+  # Play only, after those: Google wants Wear OS named before it lists the
+  # watch app, and Apple rejects a listing that names another platform.
+  more_play:
+    - The watch app is for Wear OS (it needs the phone app too)
 
 # schlift.com — the only lines on the landing page that are not already a
 # store field above. The hero is the tagline with promotional_text under it;

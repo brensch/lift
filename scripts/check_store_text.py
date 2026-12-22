@@ -47,10 +47,10 @@ def feature_text(item: dict) -> str:
     return f"{str(item.get('label', '')).strip()} - {str(item.get('text', '')).strip()}"
 
 
-def compose_description(listing: dict) -> str:
+def compose_description(listing: dict, play: bool = False) -> str:
     """The store description, built from the typed pieces in a fixed order:
     about, the testimonials under their heading, then other_features (the
-    pictured ones, then `more`)."""
+    pictured ones, then `more`, then, on Play alone, `more_play`)."""
     parts = [str(listing.get("about", "")).strip()]
     testimonials = listing.get("testimonials") or []
     if testimonials:
@@ -63,6 +63,7 @@ def compose_description(listing: dict) -> str:
             [str(other.get("heading", "")).strip()]
             + [f"- {feature_text(i)}" for i in other["items"]]
             + [f"- {str(m).strip()}" for m in other.get("more") or []]
+            + [f"- {str(m).strip()}" for m in (other.get("more_play") or [] if play else [])]
         )
         parts.append("\n".join(line for line in lines if line))
     return "\n\n".join(p for p in parts if p)
@@ -140,7 +141,7 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
             (ROOT / "store" / "art" / f"{item['art']}.{kind}").is_file() for kind in ("svg", "png")
         ):
             problems.append(f"other_features.items[{i}]: no store/art/{item['art']}.svg or .png")
-    description = compose_description(listing)
+    description = compose_description(listing, play=True)
     if len(description) > DESCRIPTION_LIMIT:
         problems.append(
             f"composed description: {len(description)} characters, "
@@ -259,7 +260,7 @@ def main() -> int:
         print(f"ok  Play one-liner: {len(play_short_description(listing))}/{PLAY_SHORT_LIMIT}")
         testimonials = listing.get("testimonials") or []
         other_items = (listing.get("other_features") or {}).get("items") or []
-        composed = compose_description(listing)
+        composed = compose_description(listing, play=True)
         print(
             f"ok  composed description: {len(composed)}/{DESCRIPTION_LIMIT} "
             f"({len(testimonials)} testimonials, {len(other_items)} other features)"
