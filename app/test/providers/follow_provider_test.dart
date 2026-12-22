@@ -39,17 +39,19 @@ class _Session extends MultiplayerProvider {
   }
 }
 
-/// Alex, training [name]: three sets of each lift at [weight], in order,
-/// each lift in the group beside it ('' for none); [removed] cancelled.
+/// Alex, training [name]: three sets of each lift (or as [counts] says)
+/// at [weight], in order, each lift in the group beside it ('' for none);
+/// [removed] cancelled.
 ParticipantStatus alex(
   List<(String, String)> lifts, {
   String name = 'Push day',
   double weight = 100,
   Set<String> removed = const {},
+  Map<String, int> counts = const {},
 }) {
   final sets = <ProposedSet>[];
   for (final (lift, group) in lifts) {
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < (counts[lift] ?? 3); i++) {
       sets.add(
         ProposedSet(
           id: '$lift-$i',
@@ -151,8 +153,106 @@ Future<void> _pumpHome(WidgetTester tester, _Rig r) async {
   await tester.pump();
 }
 
+/// My working sets of [lift], and how many of them are done.
+(int, int) _count(_Rig r, String lift) =>
+    (r.mine.sets[lift] ?? 0, r.mine.doneSets[lift] ?? 0);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('their set count is mine: dropped, added, never under what '
+      'I have done', (tester) async {
+    final r = await _rig(tester, [
+      alex([('bench_press', ''), ('squat', '')]),
+    ]);
+    // Done before, so no ramp: working sets from the start.
+    await tester.runAsync(
+      () => r.h.seedHistory({'bench_press': (100, 5), 'squat': (150, 5)}),
+    );
+    await tester.runAsync(() => r.follow.start(r.session.partners.single));
+    // Their three, from the start.
+    await until(tester, () => _count(r, 'bench_press').$1 == 3);
+    expect(_count(r, 'squat').$1, 3);
+    final weights = {
+      for (final s in r.h.provider.proposedSets) s.id: s.targetWeight,
+    };
+
+    // One dropped.
+    r.session.show([
+      alex([('bench_press', ''), ('squat', '')], counts: {'bench_press': 2}),
+    ]);
+    await until(tester, () => _count(r, 'bench_press').$1 == 2);
+    expect(_count(r, 'squat').$1, 3);
+    // My weights stay mine.
+    for (final s in r.h.provider.proposedSets) {
+      if (weights.containsKey(s.id) && !s.cancelled) {
+        expect(s.targetWeight, weights[s.id]);
+      }
+    }
+
+    // Two added.
+    r.session.show([
+      alex([('bench_press', ''), ('squat', '')], counts: {'bench_press': 4}),
+    ]);
+    await until(tester, () => _count(r, 'bench_press').$1 == 4);
+
+    // I do three; they go down to one: my three done stay.
+    final mine = r.h.provider.proposedSets
+        .where((s) => s.exercise == 'bench_press' && !s.cancelled)
+        .where((s) => !s.warmup && !s.calibration)
+        .take(3)
+        .toList();
+    await tester.runAsync(() async {
+      for (final s in mine) {
+        await r.h.provider.completeSet(
+          s.id,
+          s.targetReps,
+          s.targetWeight.toDouble(),
+        );
+      }
+    });
+    await until(tester, () => _count(r, 'bench_press').$2 == 3);
+    r.session.show([
+      alex([('bench_press', ''), ('squat', '')], counts: {'bench_press': 1}),
+    ]);
+    await until(tester, () => _count(r, 'bench_press').$1 == 3);
+    expect(_count(r, 'bench_press'), (3, 3));
+    expect(r.follow.isFollowing, isTrue);
+  });
+
+  testWidgets('changing my own set count asks first', (tester) async {
+    final r = await _rig(tester, [
+      alex([('bench_press', '')]),
+    ]);
+    await tester.runAsync(() => r.h.seedHistory({'bench_press': (100, 5)}));
+    await tester.runAsync(() => r.follow.start(r.session.partners.single));
+    await until(tester, () => _count(r, 'bench_press').$1 == 3);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.theme,
+        navigatorKey: ErrorModalService.rootNavigatorKey,
+        home: const Scaffold(body: SizedBox.shrink()),
+      ),
+    );
+    final weight = r.h.provider.proposedSets
+        .lastWhere((s) => s.exercise == 'bench_press')
+        .targetWeight
+        .toDouble();
+    var done = false;
+    r.h.provider
+        .adjustExerciseWeight('bench_press', weight, sets: 5)
+        .then((_) => done = true);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(copy.follow.breakUpBody.replaceAll('{username}', 'alex')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text(copy.follow.keepFollowing));
+    await tester.pumpAndSettle();
+    await until(tester, () => done);
+    expect(_count(r, 'bench_press').$1, 3);
+    expect(r.follow.isFollowing, isTrue);
+  });
 
   testWidgets('a partner training shows first on Home, on their colour, and '
       'Start does their workout with my numbers', (tester) async {

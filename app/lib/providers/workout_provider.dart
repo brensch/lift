@@ -1446,14 +1446,21 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Move an exercise's remaining working sets to a new weight (lb); its
   /// pending warmups are worked out again for it. [sets] is how many working
-  /// sets it has in all from here on (0 leaves them).
+  /// sets it has in all from here on (0 leaves them): a change to the
+  /// workout's shape, asked about as the others are unless [mirrored].
   Future<void> adjustExerciseWeight(
     String exercise,
     double weightLb, {
     int targetReps = 0,
     int sets = 0,
+    bool mirrored = false,
   }) async {
     if (_workout == null) return;
+    if (sets > 0 &&
+        !_shapeFree(mirrored) &&
+        (!await mayEditShape() || _workout == null)) {
+      return;
+    }
     await _mutate(
       WorkoutMutation()
         ..adjustExerciseWeight = (AdjustExerciseWeightRequest()

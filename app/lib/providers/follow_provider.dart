@@ -1,12 +1,13 @@
 /// Doing a session partner's workout with them, and following it.
 ///
 /// From Home, a partner's workout starts as a one-off of yours: their name
-/// for it, their lifts in their order, their supersets, each lift planned
-/// by your own programme (weights, reps and sets are yours). While you
-/// follow them, each change they make to its shape (a lift added, removed
-/// or moved, a superset made or split) is made to yours, by this phone,
-/// with the same writes your own taps make. Their weights, reps and sets
-/// never touch yours.
+/// for it, their lifts in their order, their supersets and each lift's
+/// count of working sets, every lift planned by your own programme (its
+/// weight and reps are yours). While you follow them, each change they
+/// make to its shape (a lift added, removed or moved, a superset made or
+/// split, a lift's sets added or dropped) is made to yours, by this
+/// phone, with the same writes your own taps make. Their weights, reps
+/// and the sets they log never touch yours.
 ///
 /// Whom you follow is this phone's, not the account's: it is about this
 /// live session, which the server and your other devices know nothing
@@ -15,6 +16,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
@@ -22,12 +24,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../gen/workout/v1/group.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
+import '../logic/exercise_blocks.dart' show isWorkingSet;
 import '../logic/session_state.dart' show participantDisplayName;
 import '../logic/workout_shape.dart';
 import '../services/error_modal_service.dart';
 import '../widgets/dialogs/break_up_dialog.dart';
 import 'multiplayer_provider.dart';
 import 'workout_provider.dart';
+
+/// The most working sets a lift can be given (the core's
+/// MAX_WORKING_SETS).
+const _maxWorkingSets = 20;
 
 class FollowProvider extends ChangeNotifier {
   final WorkoutProvider _workout;
@@ -317,6 +324,46 @@ class FollowProvider extends ChangeNotifier {
         await _workout.groupExercises(g, mirrored: true);
       }
     }
+    await _countsBecome(theirs);
+  }
+
+  /// Each lift's working sets made as many as theirs: those you've done
+  /// stay, so never fewer than that. Its weight and reps stay yours.
+  Future<void> _countsBecome(WorkoutShape theirs) async {
+    final mine = _shape;
+    for (final lift in mine.lifts) {
+      if (!isFollowing) return;
+      final want = theirs.sets[lift] ?? 0;
+      final have = mine.sets[lift] ?? 0;
+      // Either of you still ramping: no working sets to count yet.
+      if (want <= 0 || have <= 0) continue;
+      final target = max(
+        want.clamp(1, _maxWorkingSets),
+        mine.doneSets[lift] ?? 0,
+      );
+      if (target == have) continue;
+      final weight = _workingWeight(lift);
+      if (weight == null) continue;
+      await _workout.adjustExerciseWeight(
+        lift,
+        weight,
+        sets: target,
+        mirrored: true,
+      );
+    }
+  }
+
+  /// [lift]'s working weight in your workout, as its sets have it: the
+  /// weight a plain working set has (a back-off's, over its share).
+  double? _workingWeight(String lift) {
+    final working = _workout.proposedSets
+        .where((s) => s.exercise == lift && !s.cancelled && isWorkingSet(s))
+        .toList();
+    if (working.isEmpty) return null;
+    final plain = working.where((s) => s.fraction <= 0 || s.fraction == 1);
+    final set = plain.isNotEmpty ? plain.first : working.first;
+    final share = set.fraction > 0 ? set.fraction : 1.0;
+    return set.targetWeight / share;
   }
 
   Future<void> _save() async {
