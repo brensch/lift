@@ -52,8 +52,10 @@ EVERY_BUILD_READS="1.0"
 ledger_cli() { # ledger_cli BINARY: whether it answers `schlift ledger`
 	grep -qaF 'schlift ledger rewrites-known' "$1"
 }
+# A build runs as the service's user, never as root: dev's could be anything.
+as_service() { runuser -u "${LIFT_USER}" -- "$@"; }
 if ledger_cli "${RELEASE_DIR}/schlift"; then
-	"${RELEASE_DIR}/schlift" ledger rewrites-known >"${RELEASE_DIR}/rewrites-known"
+	as_service "${RELEASE_DIR}/schlift" ledger rewrites-known >"${RELEASE_DIR}/rewrites-known"
 fi
 
 # Whether RELEASE can read the data as it is now: it knows every move asked
@@ -62,7 +64,7 @@ fi
 # database to write; one it can't answer for is no.
 reads_the_data() { # reads_the_data RELEASE ASKED
 	local moves_asked known move
-	moves_asked="$(cd "${INSTALL_ROOT}/shared" && DATA_DIR="${INSTALL_ROOT}/shared/data" "$2/schlift" ledger rewrites-asked)" || return 1
+	moves_asked="$(cd "${INSTALL_ROOT}/shared" && DATA_DIR="${INSTALL_ROOT}/shared/data" as_service "$2/schlift" ledger rewrites-asked)" || return 1
 	if [[ -f "$1/rewrites-known" ]]; then
 		known="$(cat "$1/rewrites-known")"
 	else
@@ -77,10 +79,16 @@ reads_the_data() { # reads_the_data RELEASE ASKED
 }
 
 # Nor is one put in by hand: an old build passes its try on a copy, and then
-# fails every account it has to read.
-if [[ -n "${PREVIOUS_TARGET}" ]] && ledger_cli "${PREVIOUS_TARGET}/schlift" &&
-	! reads_the_data "${RELEASE_DIR}" "${PREVIOUS_TARGET}"; then
-	echo "not deploying ${RELEASE_ID}; nothing changed" >&2
+# fails every account it has to read. Asked of the build going in, or, for one
+# from before the command, of the one in place.
+ASKED=""
+if ledger_cli "${RELEASE_DIR}/schlift"; then
+	ASKED="${RELEASE_DIR}"
+elif [[ -n "${PREVIOUS_TARGET}" ]] && ledger_cli "${PREVIOUS_TARGET}/schlift"; then
+	ASKED="${PREVIOUS_TARGET}"
+fi
+if [[ -n "${ASKED}" ]] && ! reads_the_data "${RELEASE_DIR}" "${ASKED}"; then
+	echo "not deploying ${RELEASE_ID}; the service was not touched" >&2
 	exit 1
 fi
 
