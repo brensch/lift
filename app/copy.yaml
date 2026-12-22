@@ -1334,6 +1334,10 @@ update_required:
   title: Update needed
   body: New app version lovingly crafted for you is ready. Download it to continue.
   button: Update
+  # In place of Home when nothing can load until the app is updated, with
+  # the present under it.
+  page_body: I have been working hard and have released a fantastic new version of Schlift for you. Please update your app to experience the joys it has to offer.
+  present: "🎁"
 
 # The error dialog.
 error_dialog:
