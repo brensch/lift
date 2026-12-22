@@ -230,6 +230,13 @@ async fn a_page_asked_for_by_id_has_more_than_the_leaderboard() {
     assert!(stats.food.is_some());
     assert!(stats.achievements.iter().all(|a| a.key.is_empty()));
     assert!(together.mine.is_some() && together.theirs.is_some());
+    // Asking for herself is her own page, and nobody else's.
+    let own = ask(vec![alice_id.clone()]).await.unwrap().into_inner();
+    assert!(own.bros.is_empty());
+    assert!(own.mine.unwrap().food.is_some());
+    let theirs = ask(vec![bob_id.clone()]).await.unwrap().into_inner();
+    assert!(theirs.mine.unwrap().food.is_none());
+
     // Once removed, not even by name.
     svc.db.remove_friend(&alice_id, &bob_id).await.unwrap();
     let gone = ask(vec![bob_id.clone()]).await.unwrap().into_inner();

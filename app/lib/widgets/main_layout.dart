@@ -20,6 +20,7 @@ import '../screens/quotes_screen.dart';
 import '../screens/tickets_screen.dart';
 import '../screens/your_data_screen.dart' show precacheYourData;
 import '../screens/food_screen.dart';
+import '../screens/gym_bro_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/program_screen.dart';
 import '../screens/body_screen.dart';
@@ -190,9 +191,14 @@ class _MenuDrawer extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // You, and your totals. Tap to edit your profile.
+                        // You, and your totals. Tap for your own page.
                         MenuProfile(
-                          onEditProfile: () => open('/settings/profile-marker'),
+                          onOpen: () {
+                            final me = authProvider.userId;
+                            if (me == null) return;
+                            menu.close();
+                            openGymBro(nav, me);
+                          },
                         ),
                         MenuLifetime(
                           onPickFood: (kcal) {

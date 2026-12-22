@@ -58,6 +58,17 @@ class _Service extends MultiplayerServiceWrapper {
   ) async => alerts.add(on);
 }
 
+/// Signed in as Bob, whose page is then his own.
+class _AsBob extends AuthProvider {
+  _AsBob({required super.authService, required super.grpcClient});
+
+  @override
+  String? get userId => _bob.id;
+
+  @override
+  String? get username => _bob.name;
+}
+
 /// The settings as they are before any account: pounds.
 class _NoAccount implements CoreSource {
   @override
@@ -154,9 +165,10 @@ Future<_Service> _open(
   GetGymBroStatsResponse? loaded,
   double width = 800,
   double textScale = 1,
+  bool own = false,
 }) async {
   final service = _Service();
-  final auth = AuthProvider(
+  final auth = (own ? _AsBob.new : AuthProvider.new)(
     authService: AuthService(grpcClient: service.client),
     grpcClient: service.client,
   );
@@ -323,6 +335,25 @@ void main() {
     expect(find.text('4 / 13'), findsOneWidget);
     expect(find.text(c.dawn.name), findsOneWidget);
     expect(find.text(c.secretName), findsOneWidget);
+  });
+
+  testWidgets('your own page is about you alone, with a pencil', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      training: false,
+      own: true,
+      loaded: GetGymBroStatsResponse(mine: _full),
+    );
+    expect(find.text(_bob.name), findsOneWidget);
+    expect(find.text('764'), findsOneWidget);
+    expect(find.text(copy.gymBro.lift), findsOneWidget);
+    expect(find.byKey(const Key('edit-profile')), findsOneWidget);
+    expect(find.byKey(const Key('gym-bro-bell')), findsNothing);
+    expect(find.byKey(const Key('gym-bro-together')), findsNothing);
+    expect(find.text(copy.gymBro.togetherNone), findsNothing);
+    expect(find.text(copy.multiplayer.removeFriend), findsNothing);
   });
 
   testWidgets('until any can be earned they are secrets, coming soon', (

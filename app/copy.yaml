@@ -1044,6 +1044,7 @@ gym_bro:
   unit_metres: m
   # In place of the lifts, when none has been done enough.
   lifts_none: Their lifts show up here after a couple of weeks of each.
+  lifts_none_own: Your lifts show up here after a couple of weeks of each.
   # The section about the two of you. {name} is theirs.
   you_and: "You and {name}"
   you: You
@@ -1076,6 +1077,9 @@ gym_bro:
   compare_none: Three workouts together and three apart, and you'll see what you do to each other.
   # When their numbers couldn't be fetched, beside a button to try again.
   failed: Couldn't get their numbers.
+  failed_own: Couldn't get your numbers.
+  # The pencil on your own page, as its tooltip says.
+  edit_profile: Change your emoji and colour
 
 # What a person has earned, each a weight plate of its own: a page opened by
 # the row of plates at the top of a gym bro's.

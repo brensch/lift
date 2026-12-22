@@ -28,7 +28,7 @@ const MOST_PAGES: usize = 50;
 /// `caller_id`'s gym bros (those of `user_ids`, or every one), each with
 /// their stats, and the caller's own. Asked for by id, each comes with all
 /// their page shows, and what the two do together; the leaderboard's many
-/// come without.
+/// come without. The caller's own id asks for their own page.
 pub(super) async fn gym_bro_stats(
     db: &ServerDb,
     caller_id: &str,
@@ -53,20 +53,28 @@ pub(super) async fn gym_bro_stats(
         .map(|(friend, _, _)| friend)
         .filter(|friend| !page || req.user_ids.contains(friend))
         .collect();
+    let own_page = req.user_ids.iter().any(|id| id == caller_id);
     // The caller's side with each, for their pages.
-    let shared: Vec<Shared> = if page {
-        let mut all = db.trained_with(caller_id).await.map_err(internal_error)?;
-        bros.iter()
-            .map(|friend| all.remove(friend).unwrap_or_default())
-            .collect()
+    let company = if page {
+        db.trained_with(caller_id).await.map_err(internal_error)?
     } else {
-        Vec::new()
+        HashMap::new()
     };
+    let shared: Vec<Shared> = bros
+        .iter()
+        .filter(|_| page)
+        .map(|friend| company.get(friend).cloned().unwrap_or_default())
+        .collect();
     let (mine, sides) = db
         .read_account(caller_id, move |account| {
             let training = Training::new(account, now, offset);
             let sides: Vec<_> = shared.iter().map(|with| training.with(with)).collect();
-            (training.stats(), sides)
+            let mine = if own_page {
+                training.page(&company.values().collect::<Vec<_>>())
+            } else {
+                training.stats()
+            };
+            (mine, sides)
         })
         .await
         .map_err(internal_error)?;

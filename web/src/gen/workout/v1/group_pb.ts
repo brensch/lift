@@ -676,7 +676,7 @@ export const RespondJoinRequestResponseSchema: GenMessage<RespondJoinRequestResp
  */
 export type GetGymBroStatsRequest = Message<"workout.v1.GetGymBroStatsRequest"> & {
   /**
-   * Only these gym bros (at most 50), each with all their page shows;
+   * Only these gym bros, or the caller (at most 50), each with all their page shows;
    * none: every one, with what the leaderboard ranks.
    *
    * @generated from field: repeated string user_ids = 1;
@@ -704,7 +704,8 @@ export const GetGymBroStatsRequestSchema: GenMessage<GetGymBroStatsRequest> = /*
  */
 export type GetGymBroStatsResponse = Message<"workout.v1.GetGymBroStatsResponse"> & {
   /**
-   * The caller's own, for the leaderboard.
+   * The caller's own, for the leaderboard; all their own page shows when
+   * they asked for themselves by id.
    *
    * @generated from field: workout.v1.GymStats mine = 1;
    */

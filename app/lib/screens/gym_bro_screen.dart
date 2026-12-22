@@ -1,10 +1,12 @@
 /// A gym bro's page: who they are and how they're going, whether they're
 /// training now (and a way to motivate them), their lifts, and what the two
-/// of you do to each other.
+/// of you do to each other. Your own is the same page about you, without
+/// what is between two people.
 library;
 
 import 'dart:async';
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -34,7 +36,7 @@ import 'achievements_screen.dart';
 import 'history_screen.dart';
 import 'open_loaded.dart';
 
-/// Open [userId]'s page loaded ([openLoaded]).
+/// Open [userId]'s page (a gym bro's, or your own) loaded ([openLoaded]).
 Future<void> openGymBro(BuildContext context, String userId) {
   final mp = context.read<MultiplayerProvider>();
   return openLoaded(
@@ -72,8 +74,12 @@ class _GymBroScreenState extends State<GymBroScreen> {
     }
   }
 
+  bool get _own => context.read<AuthProvider>().userId == widget.userId;
+
   void _take(GetGymBroStatsResponse response) {
-    _stats = response.bros.where((b) => b.user.id == widget.userId).firstOrNull;
+    _stats = _own
+        ? GymBroStats(stats: response.mine)
+        : response.bros.where((b) => b.user.id == widget.userId).firstOrNull;
     // Not a gym bro any more, say: there is nothing to wait for.
     _failed = _stats == null;
   }
@@ -157,11 +163,22 @@ class _GymBroScreenState extends State<GymBroScreen> {
   @override
   Widget build(BuildContext context) {
     final mp = context.watch<MultiplayerProvider>();
-    final partner = mp.trainingPartners
-        .where((p) => p.user.id == widget.userId)
-        .firstOrNull;
+    final partner = _own
+        ? null
+        : mp.trainingPartners
+              .where((p) => p.user.id == widget.userId)
+              .firstOrNull;
     final stats = _stats;
-    final user = partner?.user ?? stats?.user ?? User(id: widget.userId);
+    final auth = context.watch<AuthProvider>();
+    final me = User(
+      id: auth.userId ?? '',
+      name: auth.username ?? '',
+      profileEmoji: auth.profileEmoji,
+      profileColorHex: auth.profileColorHex,
+    );
+    final user = _own
+        ? me
+        : partner?.user ?? stats?.user ?? User(id: widget.userId);
     final mine =
         context.watch<WorkoutProvider?>()?.home?.templates ??
         const <WorkoutTemplate>[];
@@ -177,7 +194,17 @@ class _GymBroScreenState extends State<GymBroScreen> {
                 monthYear(DateTime.fromMillisecondsSinceEpoch(since)),
               )
             : '',
-        actions: [if (partner != null) _bell(partner)],
+        actions: [
+          if (_own)
+            IconButton(
+              key: const Key('edit-profile'),
+              tooltip: copy.gymBro.editProfile,
+              onPressed: () => context.push('/settings/profile-marker'),
+              icon: const Icon(AppIcons.edit),
+            )
+          else if (partner != null)
+            _bell(partner),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -213,9 +240,12 @@ class _GymBroScreenState extends State<GymBroScreen> {
                   onTap: () => _shareWorkout(mine),
                 ),
               if (stats != null)
-                ..._numbers(user, stats)
+                ..._numbers(me, user, stats)
               else if (_failed)
-                ReadFailed(message: copy.gymBro.failed, onRetry: _read)
+                ReadFailed(
+                  message: _own ? copy.gymBro.failedOwn : copy.gymBro.failed,
+                  onRetry: _read,
+                )
               else
                 const Padding(
                   padding: EdgeInsets.all(24),
@@ -253,27 +283,26 @@ class _GymBroScreenState extends State<GymBroScreen> {
   }
 
   /// Their lifts, then the two of you.
-  List<Widget> _numbers(User user, GymBroStats bro) {
-    final auth = context.watch<AuthProvider>();
+  List<Widget> _numbers(User me, User user, GymBroStats bro) {
+    final c = copy.gymBro;
     return [
       LiftTable(
         lifts: bro.stats.lifts,
+        none: _own ? c.liftsNoneOwn : c.liftsNone,
         sinceStart: bro.stats.hugerSinceStart,
         unit: context.watch<SettingsProvider>().weightUnit,
       ),
-      TogetherSection(
-        me: User(
-          profileEmoji: auth.profileEmoji,
-          profileColorHex: auth.profileColorHex,
+      if (!_own)
+        TogetherSection(
+          me: me,
+          them: user,
+          stats: bro.together,
+          onWorkouts: () => openHistory(
+            context,
+            filter: HistoryFilter.trainedWith(widget.userId),
+            people: [user],
+          ),
         ),
-        them: user,
-        stats: bro.together,
-        onWorkouts: () => openHistory(
-          context,
-          filter: HistoryFilter.trainedWith(widget.userId),
-          people: [user],
-        ),
-      ),
     ];
   }
 }

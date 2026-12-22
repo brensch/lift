@@ -1846,7 +1846,7 @@ class GetGymBroStatsRequest extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<GetGymBroStatsRequest>(create);
   static GetGymBroStatsRequest? _defaultInstance;
 
-  /// Only these gym bros (at most 50), each with all their page shows;
+  /// Only these gym bros, or the caller (at most 50), each with all their page shows;
   /// none: every one, with what the leaderboard ranks.
   @$pb.TagNumber(1)
   $pb.PbList<$core.String> get userIds => $_getList(0);
@@ -1913,7 +1913,8 @@ class GetGymBroStatsResponse extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<GetGymBroStatsResponse>(create);
   static GetGymBroStatsResponse? _defaultInstance;
 
-  /// The caller's own, for the leaderboard.
+  /// The caller's own, for the leaderboard; all their own page shows when
+  /// they asked for themselves by id.
   @$pb.TagNumber(1)
   GymStats get mine => $_getN(0);
   @$pb.TagNumber(1)

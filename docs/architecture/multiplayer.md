@@ -197,7 +197,8 @@ accounts.
 
 ## A gym bro's page and the leaderboard
 
-The leaderboard ranks each person against their own past: their streaks,
+Your own page (your name in the menu, or your own id in the request) is a gym
+bro's without what is between two people. The leaderboard ranks each person against their own past: their streaks,
 how much huger they got and how much they yap, in percent. A gym bro's page
 (`user_ids` in the request) has more: what they have put in, each main
 lift's estimated max six months ago and now, their achievements, and what

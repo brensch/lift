@@ -20,6 +20,9 @@ const double _change = 64;
 class LiftTable extends StatelessWidget {
   final List<LiftGain> lifts;
 
+  /// Said in their place when there are none.
+  final String none;
+
   /// They started too lately for six months ago to be a time.
   final bool sinceStart;
   final WeightUnit unit;
@@ -27,6 +30,7 @@ class LiftTable extends StatelessWidget {
   const LiftTable({
     super.key,
     required this.lifts,
+    required this.none,
     required this.sinceStart,
     required this.unit,
   });
@@ -39,7 +43,7 @@ class LiftTable extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
-          c.liftsNone,
+          none,
           style: TextStyle(color: t.muted, fontSize: t.size.body),
         ),
       );

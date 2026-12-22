@@ -242,7 +242,7 @@ message RespondJoinRequestResponse {
 // ── Gym bros' stats ──
 
 message GetGymBroStatsRequest {
-  // Only these gym bros (at most 50), each with all their page shows;
+  // Only these gym bros, or the caller (at most 50), each with all their page shows;
   // none: every one, with what the leaderboard ranks.
   repeated string user_ids = 1;
   // The caller's clock, seconds east of UTC: weeks start on its Mondays and
@@ -251,7 +251,8 @@ message GetGymBroStatsRequest {
 }
 
 message GetGymBroStatsResponse {
-  // The caller's own, for the leaderboard.
+  // The caller's own, for the leaderboard; all their own page shows when
+  // they asked for themselves by id.
   GymStats mine = 1;
   // Those asked for that are the caller's gym bros, most recently trained
   // with first.
