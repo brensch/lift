@@ -17,6 +17,7 @@ import '../theme/theme_spec.dart';
 import '../widgets/body/body_figure_picker.dart';
 import '../widgets/common/choice.dart';
 import '../widgets/common/flat.dart';
+import '../widgets/common/number_line.dart';
 import 'maths_screen.dart';
 import 'tutorial_screen.dart';
 import '../theme/app_icons.dart';
@@ -174,6 +175,17 @@ class SettingsGroupScreen extends StatelessWidget {
                 chevron: false,
                 onTap: open,
               ),
+            ),
+            // The core refuses one lighter or heavier than these.
+            NumberLine(
+              key: ValueKey(settings.weightUnit),
+              label: c.barbell,
+              detail: weightUnitSuffix(settings.weightUnit),
+              value: settings.barWeight,
+              min: isMetricUnit(settings.weightUnit) ? 5 : 10,
+              max: isMetricUnit(settings.weightUnit) ? 45 : 100,
+              step: isMetricUnit(settings.weightUnit) ? 0.5 : 1,
+              onChanged: (v) => settings.updateBarWeight(v.toDouble()),
             ),
             FlatRow(
               icon: AppIcons.bodyWeight,

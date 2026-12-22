@@ -45,10 +45,11 @@ class PlateSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final unit = context.watch<SettingsProvider>().weightUnit;
+    final SettingsProvider(weightUnit: unit, barWeight: bar) = context
+        .watch<SettingsProvider>();
     final weight = displayWeightFromPounds(weightLb, unit);
-    final plates = calcPlatesPerSide(weight, unit);
-    var sizes = isFixedBar(weight, unit)
+    final plates = calcPlatesPerSide(weight, unit, bar: bar);
+    var sizes = isFixedBar(weight, bar: bar)
         ? [copy.workout.fixedBar]
         : plates.isEmpty
         ? [copy.workout.emptyBar]
@@ -172,9 +173,10 @@ class PlateBand extends StatelessWidget {
     final t = context.tokens;
     final settings = context.watch<SettingsProvider>();
     final unit = settings.weightUnit;
+    final bar = settings.barWeight;
     final weight = displayWeightFromPounds(weightLb, unit);
-    final plates = calcPlatesPerSide(weight, unit);
-    final fixed = isFixedBar(weight, unit);
+    final plates = calcPlatesPerSide(weight, unit, bar: bar);
+    final fixed = isFixedBar(weight, bar: bar);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -377,14 +379,16 @@ class HalfBarbell extends StatelessWidget {
     // Rebuilds when the unit or the plate colours change.
     final settings = context.watch<SettingsProvider>();
     final unit = settings.weightUnit;
+    final bar = settings.barWeight;
     final plates = calcPlatesPerSide(
       displayWeightFromPounds(weightLb, unit),
       unit,
+      bar: bar,
     );
     final heaviest = standardPlates(unit).first;
     final steel = height * 0.07;
     final weight = displayWeightFromPounds(weightLb, unit);
-    if (isFixedBar(weight, unit)) {
+    if (isFixedBar(weight, bar: bar)) {
       // A fixed barbell: its solid end, then the bar.
       final parts = <Widget>[
         FixedBarEnd(
@@ -459,14 +463,14 @@ class PlateVisualization extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Rebuild when the plate colours change.
-    context.watch<SettingsProvider>();
-    final unit = context.read<SettingsProvider>().weightUnit;
+    // Rebuilds when the unit, the bar or the plate colours change.
+    final SettingsProvider(weightUnit: unit, barWeight: bar) = context
+        .watch<SettingsProvider>();
     final weight = displayWeightFromPounds(weightLb, unit);
-    final plates = calcPlatesPerSide(weight, unit);
+    final plates = calcPlatesPerSide(weight, unit, bar: bar);
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: isFixedBar(weight, unit)
+      child: isFixedBar(weight, bar: bar)
           ? _buildFixedBar(context, fixedBarSize(weight, unit))
           : _buildBarbell(context, plates, unit),
     );

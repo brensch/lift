@@ -98,7 +98,16 @@ class _WeightSelectorState extends State<WeightSelector> {
   /// [display] (in the display unit) snapped to the small step and in
   /// range, in pounds.
   double _settled(double display) {
-    final snapped = ((display / _small).round() * _small).clamp(_min, _max);
+    // A barbell's steps go up from the bar, whatever it weighs.
+    final stepped = widget.barbell
+        ? snapBarbell(
+            display,
+            _unit,
+            bar: context.read<SettingsProvider>().barWeight,
+            step: _small,
+          )
+        : (display / _small).round() * _small;
+    final snapped = stepped.clamp(_min, _max);
     return poundsFromDisplayWeight(snapped.toDouble(), _unit);
   }
 

@@ -271,6 +271,7 @@ class _GymBroScreenState extends State<GymBroScreen> {
             onTap: () => openHistory(
               context,
               filter: HistoryFilter.trainedWith(widget.userId),
+              people: [user],
             ),
           ),
           StatTile(c.togetherStreak, weeksText(t.streakWeeks)),

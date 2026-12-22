@@ -29,15 +29,23 @@ import '../logic/clock.dart';
 class HistoryLoaded {
   final List<WorkoutWithSummary> workouts;
   final List<SessionRoster> rosters;
-  const HistoryLoaded(this.workouts, this.rosters);
+
+  /// People the filter may be on whom no roster has yet: the names of
+  /// their chips.
+  final List<User> people;
+  const HistoryLoaded(this.workouts, this.rosters, {this.people = const []});
 
   /// Both, from the core.
-  static Future<HistoryLoaded> read(WorkoutServiceWrapper service) async {
+  static Future<HistoryLoaded> read(
+    WorkoutServiceWrapper service, {
+    List<User> people = const [],
+  }) async {
     final workouts = await service.listWorkoutSummaries();
     final sessions = _sessionIds(workouts.map((w) => w.workout));
     return HistoryLoaded(
       workouts,
       sessions.isEmpty ? const [] : await service.keptSessionRosters(sessions),
+      people: people,
     );
   }
 }
@@ -49,9 +57,11 @@ Set<String> _sessionIds(Iterable<Workout> workouts) => {
 
 /// Open History loaded ([openLoaded]), showing the workouts [filter]
 /// lets through; its filters can be changed there, and Back comes back.
+/// [people] are who [filter] is on, for their names.
 Future<void> openHistory(
   BuildContext context, {
   HistoryFilter filter = HistoryFilter.none,
+  List<User> people = const [],
 }) {
   final service = context.read<WorkoutServiceWrapper>();
   return openLoaded(
@@ -60,7 +70,7 @@ Future<void> openHistory(
       path: '/history',
       queryParameters: filter.isEmpty ? null : filter.query,
     ).toString(),
-    () => HistoryLoaded.read(service),
+    () => HistoryLoaded.read(service, people: people),
   );
 }
 
@@ -141,6 +151,9 @@ class _HistoryScreenState extends State<HistoryScreen>
   void _showRosters(List<SessionRoster> rosters) {
     _partners = {for (final r in rosters) r.sessionId: r.partners};
     final people = <String, User>{};
+    for (final u in widget.loaded?.people ?? const <User>[]) {
+      people[u.id] = u;
+    }
     for (final item in _items ?? const <_HistoryItem>[]) {
       for (final u in _partners[item.workout.sessionId] ?? const <User>[]) {
         if (u.name.isNotEmpty) people.putIfAbsent(u.id, () => u);

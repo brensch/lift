@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/settings.proto.
  */
 export const file_workout_v1_settings: GenFile = /*@__PURE__*/
-  fileDesc("Chl3b3Jrb3V0L3YxL3NldHRpbmdzLnByb3RvEgp3b3Jrb3V0LnYxIi8KClBsYXRlQ29sb3ISDgoGd2VpZ2h0GAEgASgCEhEKCWhleF9jb2xvchgCIAEoCSI7ChFQbGF0ZUNvbG9yc0NvbmZpZxImCgZwbGF0ZXMYASADKAsyFi53b3Jrb3V0LnYxLlBsYXRlQ29sb3IiOAoQV2VpZ2h0VW5pdENvbmZpZxIkCgR1bml0GAEgASgOMhYud29ya291dC52MS5XZWlnaHRVbml0Ih0KDkZvb2RVbml0Q29uZmlnEgsKA2tleRgBIAEoCSIhCgRGb29kEgsKA2tleRgBIAEoCRIMCgRrY2FsGAIgASgFIiIKEEJvZHlGaWd1cmVDb25maWcSDgoGZmlndXJlGAEgASgJIuoBCgtVc2VyU2V0dGluZxI1CgxwbGF0ZV9jb2xvcnMYCiABKAsyHS53b3Jrb3V0LnYxLlBsYXRlQ29sb3JzQ29uZmlnSAASMwoLd2VpZ2h0X3VuaXQYDCABKAsyHC53b3Jrb3V0LnYxLldlaWdodFVuaXRDb25maWdIABIvCglmb29kX3VuaXQYDSABKAsyGi53b3Jrb3V0LnYxLkZvb2RVbml0Q29uZmlnSAASMwoLYm9keV9maWd1cmUYDiABKAsyHC53b3Jrb3V0LnYxLkJvZHlGaWd1cmVDb25maWdIAEIJCgdzZXR0aW5nIkAKFFVwZGF0ZVNldHRpbmdSZXF1ZXN0EigKB3NldHRpbmcYASABKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nIhcKFVVwZGF0ZVNldHRpbmdSZXNwb25zZSIUChJHZXRTZXR0aW5nc1JlcXVlc3QiQAoTR2V0U2V0dGluZ3NSZXNwb25zZRIpCghzZXR0aW5ncxgBIAMoCzIXLndvcmtvdXQudjEuVXNlclNldHRpbmciEgoQTGlzdEZvb2RzUmVxdWVzdCJXChFMaXN0Rm9vZHNSZXNwb25zZRIfCgVmb29kcxgBIAMoCzIQLndvcmtvdXQudjEuRm9vZBIhCgdjdXJyZW50GAIgASgLMhAud29ya291dC52MS5Gb29kKlEKCldlaWdodFVuaXQSGwoXV0VJR0hUX1VOSVRfVU5TUEVDSUZJRUQQABISCg5XRUlHSFRfVU5JVF9MQhABEhIKDldFSUdIVF9VTklUX0tHEAIyYQoPU2V0dGluZ3NTZXJ2aWNlEk4KC0dldFNldHRpbmdzEh4ud29ya291dC52MS5HZXRTZXR0aW5nc1JlcXVlc3QaHy53b3Jrb3V0LnYxLkdldFNldHRpbmdzUmVzcG9uc2ViBnByb3RvMw");
+  fileDesc("Chl3b3Jrb3V0L3YxL3NldHRpbmdzLnByb3RvEgp3b3Jrb3V0LnYxIi8KClBsYXRlQ29sb3ISDgoGd2VpZ2h0GAEgASgCEhEKCWhleF9jb2xvchgCIAEoCSI7ChFQbGF0ZUNvbG9yc0NvbmZpZxImCgZwbGF0ZXMYASADKAsyFi53b3Jrb3V0LnYxLlBsYXRlQ29sb3IiOAoQV2VpZ2h0VW5pdENvbmZpZxIkCgR1bml0GAEgASgOMhYud29ya291dC52MS5XZWlnaHRVbml0Ih0KDkZvb2RVbml0Q29uZmlnEgsKA2tleRgBIAEoCSIhCgRGb29kEgsKA2tleRgBIAEoCRIMCgRrY2FsGAIgASgFIiIKEEJvZHlGaWd1cmVDb25maWcSDgoGZmlndXJlGAEgASgJIicKDUJhcmJlbGxDb25maWcSCgoCbGIYASABKAISCgoCa2cYAiABKAIimAIKC1VzZXJTZXR0aW5nEjUKDHBsYXRlX2NvbG9ycxgKIAEoCzIdLndvcmtvdXQudjEuUGxhdGVDb2xvcnNDb25maWdIABIzCgt3ZWlnaHRfdW5pdBgMIAEoCzIcLndvcmtvdXQudjEuV2VpZ2h0VW5pdENvbmZpZ0gAEi8KCWZvb2RfdW5pdBgNIAEoCzIaLndvcmtvdXQudjEuRm9vZFVuaXRDb25maWdIABIzCgtib2R5X2ZpZ3VyZRgOIAEoCzIcLndvcmtvdXQudjEuQm9keUZpZ3VyZUNvbmZpZ0gAEiwKB2JhcmJlbGwYDyABKAsyGS53b3Jrb3V0LnYxLkJhcmJlbGxDb25maWdIAEIJCgdzZXR0aW5nIkAKFFVwZGF0ZVNldHRpbmdSZXF1ZXN0EigKB3NldHRpbmcYASABKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nIhcKFVVwZGF0ZVNldHRpbmdSZXNwb25zZSIUChJHZXRTZXR0aW5nc1JlcXVlc3QiQAoTR2V0U2V0dGluZ3NSZXNwb25zZRIpCghzZXR0aW5ncxgBIAMoCzIXLndvcmtvdXQudjEuVXNlclNldHRpbmciEgoQTGlzdEZvb2RzUmVxdWVzdCJXChFMaXN0Rm9vZHNSZXNwb25zZRIfCgVmb29kcxgBIAMoCzIQLndvcmtvdXQudjEuRm9vZBIhCgdjdXJyZW50GAIgASgLMhAud29ya291dC52MS5Gb29kKlEKCldlaWdodFVuaXQSGwoXV0VJR0hUX1VOSVRfVU5TUEVDSUZJRUQQABISCg5XRUlHSFRfVU5JVF9MQhABEhIKDldFSUdIVF9VTklUX0tHEAIyYQoPU2V0dGluZ3NTZXJ2aWNlEk4KC0dldFNldHRpbmdzEh4ud29ya291dC52MS5HZXRTZXR0aW5nc1JlcXVlc3QaHy53b3Jrb3V0LnYxLkdldFNldHRpbmdzUmVzcG9uc2ViBnByb3RvMw");
 
 /**
  * @generated from message workout.v1.PlateColor
@@ -136,6 +136,32 @@ export const BodyFigureConfigSchema: GenMessage<BodyFigureConfig> = /*@__PURE__*
   messageDesc(file_workout_v1_settings, 5);
 
 /**
+ * What the person's empty barbell weighs, in each unit's own scale: 45 lb
+ * and 20 kg until they say. Theirs whatever programme they are on: it goes
+ * in the place of each programme's own (`equipment.plates.bar`).
+ *
+ * @generated from message workout.v1.BarbellConfig
+ */
+export type BarbellConfig = Message<"workout.v1.BarbellConfig"> & {
+  /**
+   * @generated from field: float lb = 1;
+   */
+  lb: number;
+
+  /**
+   * @generated from field: float kg = 2;
+   */
+  kg: number;
+};
+
+/**
+ * Describes the message workout.v1.BarbellConfig.
+ * Use `create(BarbellConfigSchema)` to create a new message.
+ */
+export const BarbellConfigSchema: GenMessage<BarbellConfig> = /*@__PURE__*/
+  messageDesc(file_workout_v1_settings, 6);
+
+/**
  * @generated from message workout.v1.UserSetting
  */
 export type UserSetting = Message<"workout.v1.UserSetting"> & {
@@ -166,6 +192,12 @@ export type UserSetting = Message<"workout.v1.UserSetting"> & {
      */
     value: BodyFigureConfig;
     case: "bodyFigure";
+  } | {
+    /**
+     * @generated from field: workout.v1.BarbellConfig barbell = 15;
+     */
+    value: BarbellConfig;
+    case: "barbell";
   } | { case: undefined; value?: undefined };
 };
 
@@ -174,7 +206,7 @@ export type UserSetting = Message<"workout.v1.UserSetting"> & {
  * Use `create(UserSettingSchema)` to create a new message.
  */
 export const UserSettingSchema: GenMessage<UserSetting> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 6);
+  messageDesc(file_workout_v1_settings, 7);
 
 /**
  * @generated from message workout.v1.UpdateSettingRequest
@@ -191,7 +223,7 @@ export type UpdateSettingRequest = Message<"workout.v1.UpdateSettingRequest"> & 
  * Use `create(UpdateSettingRequestSchema)` to create a new message.
  */
 export const UpdateSettingRequestSchema: GenMessage<UpdateSettingRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 7);
+  messageDesc(file_workout_v1_settings, 8);
 
 /**
  * @generated from message workout.v1.UpdateSettingResponse
@@ -204,7 +236,7 @@ export type UpdateSettingResponse = Message<"workout.v1.UpdateSettingResponse"> 
  * Use `create(UpdateSettingResponseSchema)` to create a new message.
  */
 export const UpdateSettingResponseSchema: GenMessage<UpdateSettingResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 8);
+  messageDesc(file_workout_v1_settings, 9);
 
 /**
  * @generated from message workout.v1.GetSettingsRequest
@@ -217,7 +249,7 @@ export type GetSettingsRequest = Message<"workout.v1.GetSettingsRequest"> & {
  * Use `create(GetSettingsRequestSchema)` to create a new message.
  */
 export const GetSettingsRequestSchema: GenMessage<GetSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 9);
+  messageDesc(file_workout_v1_settings, 10);
 
 /**
  * @generated from message workout.v1.GetSettingsResponse
@@ -234,7 +266,7 @@ export type GetSettingsResponse = Message<"workout.v1.GetSettingsResponse"> & {
  * Use `create(GetSettingsResponseSchema)` to create a new message.
  */
 export const GetSettingsResponseSchema: GenMessage<GetSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 10);
+  messageDesc(file_workout_v1_settings, 11);
 
 /**
  * The foods a total can be counted in (the core's `ListFoods`).
@@ -249,7 +281,7 @@ export type ListFoodsRequest = Message<"workout.v1.ListFoodsRequest"> & {
  * Use `create(ListFoodsRequestSchema)` to create a new message.
  */
 export const ListFoodsRequestSchema: GenMessage<ListFoodsRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 11);
+  messageDesc(file_workout_v1_settings, 12);
 
 /**
  * @generated from message workout.v1.ListFoodsResponse
@@ -276,7 +308,7 @@ export type ListFoodsResponse = Message<"workout.v1.ListFoodsResponse"> & {
  * Use `create(ListFoodsResponseSchema)` to create a new message.
  */
 export const ListFoodsResponseSchema: GenMessage<ListFoodsResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 12);
+  messageDesc(file_workout_v1_settings, 13);
 
 /**
  * @generated from enum workout.v1.WeightUnit

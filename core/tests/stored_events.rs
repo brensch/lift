@@ -22,6 +22,7 @@ use prost_types::field_descriptor_proto::Type;
 use prost_types::{DescriptorProto, FileDescriptorSet};
 use schlift_core::account::Account;
 use schlift_core::events::{wire, Event, Fact};
+use schlift_core::pb::{user_setting, BarbellConfig, SettingUpdated, UserSetting};
 use serde_json::Value;
 
 const STORED: &str = include_str!("testdata/stored_events.json");
@@ -44,7 +45,19 @@ fn moved(json: &str) -> Vec<Event> {
 /// The events of kinds added since 26.52.3, after the JSON's: a new kind
 /// gets one here (numbered on from the last), and the bytes written again.
 fn since() -> Vec<Event> {
-    Vec::new()
+    vec![Event {
+        seq: 60,
+        id: "every-field-barbell".into(),
+        at_ms: 1_800_000_600_000,
+        fact: Fact::SettingUpdated(SettingUpdated {
+            setting: Some(UserSetting {
+                setting: Some(user_setting::Setting::Barbell(BarbellConfig {
+                    lb: 35.0,
+                    kg: 15.0,
+                })),
+            }),
+        }),
+    }]
 }
 
 /// Every stored event, as this core reads it.

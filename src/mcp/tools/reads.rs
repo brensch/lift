@@ -441,8 +441,7 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
         "suggested_next": home.suggested_template_id,
         "finished_workouts": view.finished().len(),
         "starting_weights_lb": account.starting_weights,
-        // Theirs alone: a friend's comes null.
-        "body_weight_lb": account.body_weights.last().filter(|_| !mark).map(|b| round(kg_to_pounds(b.weight_kg))),
+        "body_weight_lb": account.body_weights.last().map(|b| round(kg_to_pounds(b.weight_kg))),
         "weights_set": account.overrides.iter().map(|(k, o)| json!({
             "exercise": k, "weight_lb": round(o.weight), "reps": o.reps, "sets": o.sets, "on": date(o.at_ms),
         })).collect::<Vec<_>>(),

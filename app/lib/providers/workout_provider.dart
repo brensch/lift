@@ -908,6 +908,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// The user's display unit; the watch snapshot formats weights with it.
   WeightUnit get weightUnit => _settingsProvider.weightUnit;
 
+  /// What their empty barbell weighs, in [weightUnit].
+  double get barWeight => _settingsProvider.barWeight;
+
   /// The user's colour for a plate of [weight] (in their unit).
   Color plateColor(double weight) => _settingsProvider.plateColor(weight);
 

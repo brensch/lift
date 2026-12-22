@@ -7721,7 +7721,16 @@
     "total_volume": 175750.0,
     "workout_count": 36
   },
-  "settings": {},
+  "settings": {
+    "settings": [
+      {
+        "barbell": {
+          "kg": 20.0,
+          "lb": 45.0
+        }
+      }
+    ]
+  },
   "workouts": {
     "workouts": [
       {

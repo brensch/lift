@@ -154,7 +154,11 @@ pub fn together_stats(
         }
     });
     TogetherStats {
-        workouts: together.len() as i32,
+        // As History lists them, which the count opens: not one under way.
+        workouts: together
+            .iter()
+            .filter(|r| r.workout.ended_at_ms > 0)
+            .count() as i32,
         streak_weeks: streak(week(now_ms), first_week, |w| weeks.contains(&w)),
         yap_percent: yap,
         huger_percent: None,

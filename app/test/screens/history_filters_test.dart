@@ -59,7 +59,11 @@ void main() {
 
   /// History in a page of its own, opened from a button on the page under
   /// it.
-  Future<void> boot(WidgetTester tester, {HistoryFilter? filter}) async {
+  Future<void> boot(
+    WidgetTester tester, {
+    HistoryFilter? filter,
+    HistoryLoaded? shown,
+  }) async {
     final grpc = GrpcClient(host: '127.0.0.1', port: 1);
     final h = (await tester.runAsync(ProviderHarness.boot))!;
     addTearDown(h.dispose);
@@ -83,7 +87,7 @@ void main() {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) =>
-                        HistoryScreen(loaded: loaded, filter: filter),
+                        HistoryScreen(loaded: shown ?? loaded, filter: filter),
                   ),
                 ),
                 child: const Text('home'),
@@ -180,5 +184,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('home')), findsOneWidget);
     expect(find.byType(HistoryScreen), findsNothing);
+  });
+
+  testWidgets('opened for someone with no finished workout: still their name', (
+    tester,
+  ) async {
+    await boot(
+      tester,
+      filter: HistoryFilter.trainedWith('u-new'),
+      shown: HistoryLoaded(
+        loaded.workouts,
+        loaded.rosters,
+        people: [User(id: 'u-new', name: 'ladish')],
+      ),
+    );
+    expect(find.textContaining('ladish'), findsOneWidget);
+    expect(find.textContaining(copy.history.someone), findsNothing);
   });
 }
