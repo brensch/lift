@@ -1,5 +1,33 @@
 [
  {
+  "version": "26.52.3",
+  "date": "2026-12-22",
+  "changes": [
+   "An app too old for the server, opened before your account is on the phone, says to update instead of spinning.",
+   "Setting up with your AI, the example message says it is only an example and to go and chat with your AI, and copying the MCP address says what to do with it.",
+   "The example message to send your AI has a copy button in place of the send arrow.",
+   "Barbell lifts can go lighter than the 45 lb bar, down to 10 lb fixed barbells, drawn as one.",
+   "An app too old to load your account says so on a page of its own, with a present, and no banner over it.",
+   "Multiplayer in an app too old for the server says to update, instead of failing.",
+   "Setting up asks which body looks most like you instead of how strong you are; your first sessions find your weights from there.",
+   "Your AI can set a lift you already know your weight for, so it skips finding it.",
+   "Nothing opens as a sheet from the bottom any more: each is a page with a back arrow, so on an iPhone the lift guide and the rest close with a swipe back. Picking one of a few opens a small menu under the row, and two or three short ones (like lb or kg) switch right on the row.",
+   "Numbers in your programme's rules, phases, muscles and lift settings are set right on their line, with a slider and a box to type in, instead of opening a page.",
+   "During a workout its bar along the bottom always stays in view: the lift guide, other pages and pop-ups open above it. Only the side menu slides over it.",
+   "Your emoji sits on the face of your body chart; a switch beside it on the body page turns it off.",
+   "Saving your emoji and colour closes the page.",
+   "In a group, a partner's workout shows first on Home: tap it to do the same lifts with them, with your own weights, and your workout follows their changes until you break up.",
+   "The Train together card now just asks \"Got friend?\" above Scan and Share link.",
+   "Picking a partner's workout on Home says you'll follow them, and its chip is framed in orange like the rest.",
+   "The lifts on Home have an info button beside them, in place of the open-page arrow.",
+   "Gym bros can see each other's training and send each other changes, with no switch to turn on; removing a gym bro ends it for both of you, and if you're training together you leave the werkout. Your invite link changes too, so an old one doesn't let them back in.",
+   "Gym bros and their AI never see your body weight or measurements.",
+   "Someone you removed as a gym bro is no longer told when you train.",
+   "A friend's page says Share workout, and each workout goes to them once.",
+   "Your training is stored in a sturdier format; opening the new app moves what is on your phone over once."
+  ]
+ },
+ {
   "version": "26.52.1",
   "date": "2026-12-21",
   "changes": [
