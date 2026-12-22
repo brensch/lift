@@ -196,3 +196,33 @@ async fn gym_bro_stats_are_the_callers_gym_bros_and_their_own() {
     assert_eq!(one.bros.len(), 1, "Dave isn't hers to ask about");
     assert_eq!(one.bros[0].user.as_ref().unwrap().id, carol_id);
 }
+
+/// A page has all it shows, asked for by id: the totals, the achievements
+/// and both sides of training together. The leaderboard has none of it.
+#[tokio::test]
+async fn a_page_asked_for_by_id_has_more_than_the_leaderboard() {
+    let svc = setup().await;
+    let (alice_id, alice_tok) = user(&svc, "alice").await;
+    let (bob_id, _) = user(&svc, "bob").await;
+    svc.db.befriend(&alice_id, &bob_id).await.unwrap();
+    start_training(&svc, &bob_id).await;
+    let ask = |user_ids: Vec<String>| {
+        svc.get_gym_bro_stats(authed(
+            &alice_tok,
+            GetGymBroStatsRequest {
+                user_ids,
+                utc_offset_seconds: 0,
+            },
+        ))
+    };
+    let ranked = ask(vec![]).await.unwrap().into_inner().bros.remove(0);
+    let (stats, together) = (ranked.stats.unwrap(), ranked.together.unwrap());
+    assert!(stats.achievements.is_empty() && stats.food.is_none());
+    assert!(together.mine.is_none() && together.theirs.is_none());
+
+    let page = ask(vec![bob_id]).await.unwrap().into_inner().bros.remove(0);
+    let (stats, together) = (page.stats.unwrap(), page.together.unwrap());
+    assert!(stats.food.is_some());
+    assert!(stats.achievements.iter().any(|a| a.key == "workouts_10"));
+    assert!(together.mine.is_some() && together.theirs.is_some());
+}

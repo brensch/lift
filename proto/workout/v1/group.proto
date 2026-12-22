@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package workout.v1;
 
+import "workout/v1/settings.proto";
 import "workout/v1/workout.proto";
 
 service MultiplayerService {
@@ -59,7 +60,7 @@ service MultiplayerService {
 
   // The caller's gym bros as their pages and the leaderboard show them, and
   // the caller as well: streaks, days trained and how much huger each has
-  // got, every number against the person's own past, never a weight.
+  // got; for one asked for by id, all their page shows as well.
   // Worked out when asked (schlift_core::gym_stats), only for the caller's
   // gym bros, from the accounts friends may read already.
   rpc GetGymBroStats(GetGymBroStatsRequest) returns (GetGymBroStatsResponse);
@@ -288,10 +289,10 @@ message GymStats {
   // Under four weeks since their first workout (or none yet): too soon to
   // be ranked.
   bool warming_up = 7;
-  // The change in their estimated one-rep maxes, in percent, averaged over
-  // the lifts with one at both ends of the last six months: from where it
-  // stood then (or, for a lift first done since, its first) to now. Unset
-  // when no lift has one at both ends.
+  // The change in their estimated one-rep maxes, in percent: the middle of
+  // the lifts done enough at both ends of the last six months, from where it
+  // stood then (or, for a lift first done since, its first few) to now. Unset
+  // when no lift was.
   optional float huger_percent = 8;
   // They started under eight weeks ago: huger_percent is since then.
   bool huger_since_start = 9;
@@ -301,15 +302,48 @@ message GymStats {
   // the median over their workouts of the last six months. Unset with
   // under three such workouts.
   optional float yap_percent = 11;
+  // The rest is for one person's page: set when they were asked for by id.
+  // Working sets done, ever.
+  int32 total_sets = 12;
+  // The calories every finished workout burned, and the food they count
+  // them in.
+  int32 total_kcal = 13;
+  Food food = 14;
+  // As recent_weeks, for muscle_streak_weeks.
+  repeated bool recent_muscle_weeks = 15;
+  // Every achievement there is, those earned first, latest first. A secret
+  // one not earned has no key.
+  repeated Achievement achievements = 16;
+  // Workouts done, ever.
+  int32 total_workouts = 17;
 }
 
-// How much huger one lift got: its estimated one-rep max's change, in
-// percent. Never the weight.
+// Something earned by training: a weight plate of its own on their page.
+message Achievement {
+  // Its name for good: the app's words and its plate's look go by it.
+  string key = 1;
+  // When the workout (or week) that earned it was; 0 until then.
+  int64 earned_at_ms = 2;
+  // How far along it is, of how much; both 0 for one that just happens.
+  int32 have = 3;
+  int32 need = 4;
+}
+
+// How much huger one lift got: its estimated one-rep max's change.
 message LiftGain {
   string exercise = 1;
   // As their programme names it.
   string name = 2;
   float percent = 3;
+  // The two maxes the percent is between, each the middle of a few
+  // sessions: pounds, or for a lift without weight its reps, seconds or
+  // metres (`measure`, `bodyweight`).
+  float from_max = 4;
+  float max = 5;
+  bool bodyweight = 6;
+  Measure measure = 7;
+  // Its max after each session between the two, oldest first.
+  repeated float trend = 8;
 }
 
 // The caller's training with one gym bro.
@@ -327,6 +361,34 @@ message TogetherStats {
   optional float huger_percent = 4;
   // When the two first trained together.
   int64 first_at_ms = 5;
+  // What each does with the other there: set with the page's (GymStats).
+  TogetherSide mine = 6;
+  TogetherSide theirs = 7;
+}
+
+// One of the two, with the other and without.
+message TogetherSide {
+  // Working sets done in the workouts they shared.
+  int32 sets = 1;
+  // How long they rested past what was prescribed in those, in all.
+  int64 yapped_ms = 2;
+  // The rest a set of theirs is prescribed, on average.
+  int32 planned_rest_seconds = 3;
+  // Unset with under three finished workouts of either kind: too few to
+  // compare.
+  WorkoutAverages together = 4;
+  WorkoutAverages apart = 5;
+}
+
+message WorkoutAverages {
+  // planned_rest_seconds as they really rested it; 0 when unknown.
+  int32 rest_seconds = 1;
+  // Of the working reps planned, how many were done, in percent.
+  float reps_done_percent = 2;
+  // Working sets a workout.
+  float sets = 3;
+  // New best estimated maxes in ten workouts.
+  float records_in_ten = 4;
 }
 
 // ── Motivation ──

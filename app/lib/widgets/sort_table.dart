@@ -4,6 +4,7 @@
 /// headings stay pinned over the rows; a tap sorts by one.
 library;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
@@ -205,9 +206,10 @@ class SortTableRow extends StatelessWidget {
                   SizedBox(
                     width: _sparkWidth,
                     height: 20,
-                    child: CustomPaint(
-                      painter: _Spark(points: trend, color: t.muted),
-                    ),
+                    child: TrendLine([
+                      for (final p in trend)
+                        (p.at.millisecondsSinceEpoch.toDouble(), p.value),
+                    ]),
                   ),
                 ] else
                   SizedBox(
@@ -229,28 +231,36 @@ class SortTableRow extends StatelessWidget {
 }
 
 /// A trend as one thin line, the latest a dot: its shape, not its numbers
-/// (the columns have those).
-class _Spark extends CustomPainter {
-  final List<TrendPoint> points;
+/// (the columns have those). Each point is how far along it is, and what.
+class TrendLine extends StatelessWidget {
+  final List<(double, double)> points;
+  const TrendLine(this.points, {super.key});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _Trend(points: points, color: context.tokens.muted),
+  );
+}
+
+class _Trend extends CustomPainter {
+  final List<(double, double)> points;
   final Color color;
-  _Spark({required this.points, required this.color});
+  _Trend({required this.points, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
-    final t0 = points.first.at.millisecondsSinceEpoch.toDouble();
-    final t1 = points.last.at.millisecondsSinceEpoch.toDouble();
-    var lo = points.first.value, hi = lo;
-    for (final p in points) {
-      if (p.value < lo) lo = p.value;
-      if (p.value > hi) hi = p.value;
+    final (from, to) = (points.first.$1, points.last.$1);
+    var lo = points.first.$2, hi = lo;
+    for (final (_, value) in points) {
+      if (value < lo) lo = value;
+      if (value > hi) hi = value;
     }
     const inset = 3.0;
     final w = size.width - 2 * inset, h = size.height - 2 * inset;
-    Offset at(TrendPoint p) => Offset(
-      inset +
-          (t1 == t0 ? w : w * (p.at.millisecondsSinceEpoch - t0) / (t1 - t0)),
-      inset + (hi == lo ? h / 2 : h * (1 - (p.value - lo) / (hi - lo))),
+    Offset at((double, double) p) => Offset(
+      inset + (to == from ? w : w * (p.$1 - from) / (to - from)),
+      inset + (hi == lo ? h / 2 : h * (1 - (p.$2 - lo) / (hi - lo))),
     );
     final line = Path()..moveTo(at(points.first).dx, at(points.first).dy);
     for (final p in points.skip(1)) {
@@ -269,6 +279,6 @@ class _Spark extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Spark old) =>
-      old.color != color || !identical(old.points, points);
+  bool shouldRepaint(_Trend old) =>
+      old.color != color || !listEquals(old.points, points);
 }

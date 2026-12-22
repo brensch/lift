@@ -1,7 +1,6 @@
-/// A gym bro's page: whether they're training now (and a way to motivate
-/// them), who they are, their streaks, how much huger they got, what the
-/// two of you have done together, and what you can do with them. Every
-/// number is against their own past, never anyone's weights.
+/// A gym bro's page: who they are and how they're going, whether they're
+/// training now (and a way to motivate them), their lifts, and what the two
+/// of you do to each other.
 library;
 
 import 'dart:async';
@@ -12,11 +11,11 @@ import 'package:provider/provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
 import '../gen/workout/v1/workout.pb.dart' show User, WorkoutTemplate;
-import '../logic/gym_stats_text.dart';
 import '../logic/history_filter.dart';
-import '../logic/user_profile.dart';
 import '../logic/utils.dart' show monthYear;
+import '../providers/auth_provider.dart';
 import '../providers/multiplayer_provider.dart';
+import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/grpc_client.dart';
 import '../services/push_service.dart';
@@ -24,9 +23,14 @@ import '../services/toast.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
+import '../widgets/common/person_bar.dart';
 import '../widgets/read_failed.dart';
 import '../widgets/dialogs/confirm_dialog.dart';
 import '../widgets/dialogs/motivate_dialog.dart';
+import '../widgets/gym_bro/hero.dart';
+import '../widgets/gym_bro/lift_table.dart';
+import '../widgets/gym_bro/together.dart';
+import 'achievements_screen.dart';
 import 'history_screen.dart';
 import 'open_loaded.dart';
 
@@ -159,32 +163,52 @@ class _GymBroScreenState extends State<GymBroScreen> {
     final mine =
         context.watch<WorkoutProvider?>()?.home?.templates ??
         const <WorkoutTemplate>[];
-    final cs = Theme.of(context).colorScheme;
+    final since = stats?.stats.firstTrainedAtMs.toInt() ?? 0;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: PersonBar(
+        user: user,
+        open: stats != null,
+        detail: since > 0
+            ? copy.gymBro.liftingSince.replaceAll(
+                '{month}',
+                monthYear(DateTime.fromMillisecondsSinceEpoch(since)),
+              )
+            : '',
+        actions: [if (partner != null) _bell(partner)],
+      ),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
+          // Pulled past its top there would be page between the colours.
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (stats != null)
+                GymBroHero(
+                  user: user,
+                  stats: stats.stats,
+                  onAchievements: () => pushPage<void>(
+                    context,
+                    name: '/gym-bro/achievements',
+                    page: (_) => AchievementsScreen(
+                      user: user,
+                      achievements: stats.stats.achievements,
+                    ),
+                  ),
+                ),
               if (stats != null && stats.training)
                 TrainingStrip(
-                  name: user.name,
                   workout: stats.workoutName,
                   onMotivate: () => showMotivateDialog(context, widget.userId),
                 ),
-              GymBroHeader(
-                user: user,
-                firstTrainedAtMs: stats?.stats.firstTrainedAtMs.toInt() ?? 0,
-                told: partner == null
-                    ? null
-                    : MultiplayerProvider.toldOfStart(partner),
-                onBell: partner == null
-                    ? null
-                    : () => _toggleStartAlert(partner),
-              ),
+              if (mine.isNotEmpty && partner != null)
+                FlatRow(
+                  icon: AppIcons.workout,
+                  label: copy.multiplayer.suggestWorkout,
+                  onTap: () => _shareWorkout(mine),
+                ),
               if (stats != null)
                 ..._numbers(user, stats)
               else if (_failed)
@@ -194,24 +218,18 @@ class _GymBroScreenState extends State<GymBroScreen> {
                   padding: EdgeInsets.all(24),
                   child: Center(child: CircularProgressIndicator()),
                 ),
-              const SizedBox(height: 12),
-              if (mine.isNotEmpty && partner != null)
-                FlatRow(
-                  icon: AppIcons.workout,
-                  label: copy.multiplayer.suggestWorkout,
-                  onTap: () => _shareWorkout(mine),
-                ),
               if (partner != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: cs.error,
-                      side: BorderSide(color: cs.error),
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Center(
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: context.tokens.muted,
+                      ),
+                      onPressed: _remove,
+                      icon: const Icon(AppIcons.delete),
+                      label: Text(copy.multiplayer.removeFriend),
                     ),
-                    onPressed: _remove,
-                    icon: const Icon(AppIcons.delete),
-                    label: Text(copy.multiplayer.removeFriend),
                   ),
                 ),
             ],
@@ -221,66 +239,37 @@ class _GymBroScreenState extends State<GymBroScreen> {
     );
   }
 
-  /// Their streaks, tiles and gains, then the two of you.
+  Widget _bell(TrainingPartner partner) {
+    final told = MultiplayerProvider.toldOfStart(partner);
+    return IconButton(
+      key: const Key('gym-bro-bell'),
+      tooltip: told ? copy.gymBro.notifyOn : copy.gymBro.notifyOff,
+      onPressed: () => _toggleStartAlert(partner),
+      icon: Icon(told ? AppIcons.bellOn : AppIcons.bellOff),
+    );
+  }
+
+  /// Their lifts, then the two of you.
   List<Widget> _numbers(User user, GymBroStats bro) {
-    final c = copy.gymBro;
-    final s = bro.stats;
-    final t = bro.together;
-    final none = c.none;
+    final auth = context.watch<AuthProvider>();
     return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-        child: GymStreakCard(weeks: s.gymStreakWeeks, recent: s.recentWeeks),
+      LiftTable(
+        lifts: bro.stats.lifts,
+        sinceStart: bro.stats.hugerSinceStart,
+        unit: context.watch<SettingsProvider>().weightUnit,
       ),
-      StatTiles(
-        tiles: [
-          StatTile(c.muscleStreak, weeksText(s.muscleStreakWeeks)),
-          StatTile(c.gymDays, '${s.gymDaysThisMonth}'),
-          StatTile(
-            c.lastTrained,
-            s.lastTrainedAtMs > 0
-                ? relativeDay(s.lastTrainedAtMs.toInt())
-                : none,
-          ),
-          StatTile(
-            s.hugerSinceStart ? c.hugerSinceStart : c.huger,
-            s.hasHugerPercent() ? percentText(s.hugerPercent) : none,
-          ),
-        ],
-      ),
-      FlatHeading(s.hugerSinceStart ? c.liftsSinceStart : c.lifts),
-      if (s.lifts.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            c.liftsNone,
-            style: TextStyle(
-              color: context.tokens.muted,
-              fontSize: context.tokens.size.body,
-            ),
-          ),
-        )
-      else
-        LiftGains(lifts: s.lifts),
-      FlatHeading(c.youAnd.replaceAll('{name}', user.name)),
-      StatTiles(
-        tiles: [
-          StatTile(
-            c.together,
-            '${t.workouts}',
-            onTap: () => openHistory(
-              context,
-              filter: HistoryFilter.trainedWith(widget.userId),
-              people: [user],
-            ),
-          ),
-          StatTile(c.togetherStreak, weeksText(t.streakWeeks)),
-          if (t.hasYapPercent()) StatTile(c.yap, percentText(t.yapPercent)),
-          StatTile(
-            c.hugerTogether,
-            t.hasHugerPercent() ? percentText(t.hugerPercent) : none,
-          ),
-        ],
+      TogetherSection(
+        me: User(
+          profileEmoji: auth.profileEmoji,
+          profileColorHex: auth.profileColorHex,
+        ),
+        them: user,
+        stats: bro.together,
+        onWorkouts: () => openHistory(
+          context,
+          filter: HistoryFilter.trainedWith(widget.userId),
+          people: [user],
+        ),
       ),
     ];
   }
@@ -289,13 +278,11 @@ class _GymBroScreenState extends State<GymBroScreen> {
 /// Along the very top while they train: that they are, the workout, and
 /// the button to motivate them.
 class TrainingStrip extends StatelessWidget {
-  final String name;
   final String workout;
   final VoidCallback onMotivate;
 
   const TrainingStrip({
     super.key,
-    required this.name,
     required this.workout,
     required this.onMotivate,
   });
@@ -305,10 +292,7 @@ class TrainingStrip extends StatelessWidget {
     final t = context.tokens;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: t.panel,
-        border: Border(bottom: BorderSide(color: t.lifting, width: 2)),
-      ),
+      color: t.primary,
       child: Row(
         children: [
           Expanded(
@@ -316,11 +300,11 @@ class TrainingStrip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  copy.gymBro.training.replaceAll('{name}', name),
+                  copy.gymBro.training,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: t.text,
+                    color: t.onPrimary,
                     fontWeight: t.weight.bold,
                     fontSize: t.size.body,
                   ),
@@ -330,316 +314,25 @@ class TrainingStrip extends StatelessWidget {
                     workout,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: t.muted, fontSize: t.size.small),
+                    style: TextStyle(
+                      color: t.onPrimary,
+                      fontSize: t.size.small,
+                    ),
                   ),
               ],
             ),
           ),
           const SizedBox(width: 12),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: t.onPrimary,
+              foregroundColor: t.primary,
+            ),
             onPressed: onMotivate,
             child: Text(copy.gymBro.motivate),
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Who they are, on their colour: their emoji, name and since when they
-/// lift, and the bell that says whether you're told when they start
-/// ([told]; no bell when null).
-class GymBroHeader extends StatelessWidget {
-  final User user;
-  final int firstTrainedAtMs;
-  final bool? told;
-  final VoidCallback? onBell;
-
-  const GymBroHeader({
-    super.key,
-    required this.user,
-    required this.firstTrainedAtMs,
-    required this.told,
-    required this.onBell,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final colour = profileColorFromHex(user.profileColorHex);
-    final ink = t.inkOn(colour);
-    final told = this.told;
-    return Container(
-      color: colour,
-      padding: const EdgeInsets.fromLTRB(16, 16, 8, 20),
-      child: Row(
-        children: [
-          Text(
-            normalizedProfileEmoji(user.profileEmoji),
-            style: TextStyle(fontSize: t.size.display, height: 1),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: t.size.titleLg,
-                    fontWeight: t.weight.heavy,
-                    height: 1.15,
-                    color: ink,
-                  ),
-                ),
-                if (firstTrainedAtMs > 0)
-                  Text(
-                    copy.gymBro.liftingSince.replaceAll(
-                      '{month}',
-                      monthYear(
-                        DateTime.fromMillisecondsSinceEpoch(firstTrainedAtMs),
-                      ),
-                    ),
-                    style: TextStyle(fontSize: t.size.small, color: ink),
-                  ),
-              ],
-            ),
-          ),
-          if (told != null)
-            IconButton(
-              key: const Key('gym-bro-bell'),
-              tooltip: told ? copy.gymBro.notifyOn : copy.gymBro.notifyOff,
-              onPressed: onBell,
-              icon: Icon(told ? AppIcons.bellOn : AppIcons.bellOff, color: ink),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "N week gym streak", big, over the last ten weeks as flames: lit for a
-/// week with every planned workout done, grey otherwise.
-class GymStreakCard extends StatelessWidget {
-  final int weeks;
-
-  /// Oldest first, this week last.
-  final List<bool> recent;
-
-  const GymStreakCard({super.key, required this.weeks, required this.recent});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: t.panel, borderRadius: t.brLg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            copy.gymBro.gymStreak.replaceAll('{n}', '$weeks'),
-            style: TextStyle(
-              fontSize: t.size.headline,
-              fontWeight: t.weight.heavy,
-              height: 1.1,
-              color: t.text,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            copy.gymBro.gymStreakBody,
-            style: TextStyle(fontSize: t.size.small, color: t.muted),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              for (final (i, lit) in recent.indexed) ...[
-                if (i > 0) const SizedBox(width: 4),
-                Expanded(
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: lit ? t.primary : t.hairline,
-                        borderRadius: t.brSm,
-                      ),
-                      child: Icon(
-                        AppIcons.streak,
-                        size: t.size.body,
-                        color: lit ? t.onPrimary : t.muted,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One figure: what it is over its value, tappable when [onTap] is set.
-class StatTile {
-  final String label;
-  final String value;
-  final VoidCallback? onTap;
-
-  const StatTile(this.label, this.value, {this.onTap});
-}
-
-/// Figures two to a row, split by hairlines, as plain tiles.
-class StatTiles extends StatelessWidget {
-  final List<StatTile> tiles;
-
-  const StatTiles({super.key, required this.tiles});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    Widget tile(StatTile? s, {required bool left}) => Expanded(
-      child: s == null
-          ? const SizedBox()
-          : Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: s.onTap,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      right: left
-                          ? BorderSide(color: t.hairline)
-                          : BorderSide.none,
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(child: Text(s.label, style: t.label())),
-                          if (s.onTap != null)
-                            Icon(
-                              AppIcons.forward,
-                              size: t.size.small,
-                              color: t.muted,
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          s.value,
-                          maxLines: 1,
-                          style: t.mono(
-                            TextStyle(
-                              fontSize: t.size.titleLg,
-                              fontWeight: t.weight.bold,
-                              color: t.text,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-    );
-    return Column(
-      children: [
-        for (var i = 0; i < tiles.length; i += 2)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: RowLines(t.hairline, under: i + 2 >= tiles.length),
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  tile(tiles[i], left: true),
-                  tile(i + 1 < tiles.length ? tiles[i + 1] : null, left: false),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Each lift's gain as a bar, the biggest gain the longest, and its
-/// percent: never a weight.
-class LiftGains extends StatelessWidget {
-  final List<LiftGain> lifts;
-
-  const LiftGains({super.key, required this.lifts});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final most = lifts.fold<double>(0, (m, l) => l.percent > m ? l.percent : m);
-    return Column(
-      children: [
-        for (final lift in lifts)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 5,
-                  child: Text(
-                    lift.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: t.size.body,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 4,
-                  child: ClipRRect(
-                    borderRadius: t.brSm,
-                    child: LinearProgressIndicator(
-                      value: most > 0 && lift.percent > 0
-                          ? lift.percent / most
-                          : 0,
-                      minHeight: 8,
-                      color: t.primary,
-                      backgroundColor: t.hairline,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 56,
-                  child: Text(
-                    percentText(lift.percent),
-                    textAlign: TextAlign.end,
-                    style: t.mono(
-                      TextStyle(
-                        fontSize: t.size.body,
-                        fontWeight: t.weight.bold,
-                        color: lift.percent > 0 ? t.text : t.muted,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
     );
   }
 }

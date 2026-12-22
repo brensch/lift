@@ -16,6 +16,7 @@ import 'package:fixnum/fixnum.dart' as $fixnum;
 import 'package:protobuf/protobuf.dart' as $pb;
 
 import 'group.pbenum.dart';
+import 'settings.pb.dart' as $2;
 import 'workout.pb.dart' as $1;
 
 export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
@@ -2056,6 +2057,12 @@ class GymStats extends $pb.GeneratedMessage {
     $core.bool? hugerSinceStart,
     $core.Iterable<LiftGain>? lifts,
     $core.double? yapPercent,
+    $core.int? totalSets,
+    $core.int? totalKcal,
+    $2.Food? food,
+    $core.Iterable<$core.bool>? recentMuscleWeeks,
+    $core.Iterable<Achievement>? achievements,
+    $core.int? totalWorkouts,
   }) {
     final result = create();
     if (gymStreakWeeks != null) result.gymStreakWeeks = gymStreakWeeks;
@@ -2069,6 +2076,13 @@ class GymStats extends $pb.GeneratedMessage {
     if (hugerSinceStart != null) result.hugerSinceStart = hugerSinceStart;
     if (lifts != null) result.lifts.addAll(lifts);
     if (yapPercent != null) result.yapPercent = yapPercent;
+    if (totalSets != null) result.totalSets = totalSets;
+    if (totalKcal != null) result.totalKcal = totalKcal;
+    if (food != null) result.food = food;
+    if (recentMuscleWeeks != null)
+      result.recentMuscleWeeks.addAll(recentMuscleWeeks);
+    if (achievements != null) result.achievements.addAll(achievements);
+    if (totalWorkouts != null) result.totalWorkouts = totalWorkouts;
     return result;
   }
 
@@ -2098,6 +2112,15 @@ class GymStats extends $pb.GeneratedMessage {
     ..pPM<LiftGain>(10, _omitFieldNames ? '' : 'lifts',
         subBuilder: LiftGain.create)
     ..aD(11, _omitFieldNames ? '' : 'yapPercent', fieldType: $pb.PbFieldType.OF)
+    ..aI(12, _omitFieldNames ? '' : 'totalSets')
+    ..aI(13, _omitFieldNames ? '' : 'totalKcal')
+    ..aOM<$2.Food>(14, _omitFieldNames ? '' : 'food',
+        subBuilder: $2.Food.create)
+    ..p<$core.bool>(
+        15, _omitFieldNames ? '' : 'recentMuscleWeeks', $pb.PbFieldType.KB)
+    ..pPM<Achievement>(16, _omitFieldNames ? '' : 'achievements',
+        subBuilder: Achievement.create)
+    ..aI(17, _omitFieldNames ? '' : 'totalWorkouts')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2187,10 +2210,10 @@ class GymStats extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   void clearWarmingUp() => $_clearField(7);
 
-  /// The change in their estimated one-rep maxes, in percent, averaged over
-  /// the lifts with one at both ends of the last six months: from where it
-  /// stood then (or, for a lift first done since, its first) to now. Unset
-  /// when no lift has one at both ends.
+  /// The change in their estimated one-rep maxes, in percent: the middle of
+  /// the lifts done enough at both ends of the last six months, from where it
+  /// stood then (or, for a lift first done since, its first few) to now. Unset
+  /// when no lift was.
   @$pb.TagNumber(8)
   $core.double get hugerPercent => $_getN(7);
   @$pb.TagNumber(8)
@@ -2225,20 +2248,175 @@ class GymStats extends $pb.GeneratedMessage {
   $core.bool hasYapPercent() => $_has(10);
   @$pb.TagNumber(11)
   void clearYapPercent() => $_clearField(11);
+
+  /// The rest is for one person's page: set when they were asked for by id.
+  /// Working sets done, ever.
+  @$pb.TagNumber(12)
+  $core.int get totalSets => $_getIZ(11);
+  @$pb.TagNumber(12)
+  set totalSets($core.int value) => $_setSignedInt32(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasTotalSets() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearTotalSets() => $_clearField(12);
+
+  /// The calories every finished workout burned, and the food they count
+  /// them in.
+  @$pb.TagNumber(13)
+  $core.int get totalKcal => $_getIZ(12);
+  @$pb.TagNumber(13)
+  set totalKcal($core.int value) => $_setSignedInt32(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasTotalKcal() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearTotalKcal() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $2.Food get food => $_getN(13);
+  @$pb.TagNumber(14)
+  set food($2.Food value) => $_setField(14, value);
+  @$pb.TagNumber(14)
+  $core.bool hasFood() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearFood() => $_clearField(14);
+  @$pb.TagNumber(14)
+  $2.Food ensureFood() => $_ensure(13);
+
+  /// As recent_weeks, for muscle_streak_weeks.
+  @$pb.TagNumber(15)
+  $pb.PbList<$core.bool> get recentMuscleWeeks => $_getList(14);
+
+  /// Every achievement there is, those earned first, latest first. A secret
+  /// one not earned has no key.
+  @$pb.TagNumber(16)
+  $pb.PbList<Achievement> get achievements => $_getList(15);
+
+  /// Workouts done, ever.
+  @$pb.TagNumber(17)
+  $core.int get totalWorkouts => $_getIZ(16);
+  @$pb.TagNumber(17)
+  set totalWorkouts($core.int value) => $_setSignedInt32(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasTotalWorkouts() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearTotalWorkouts() => $_clearField(17);
 }
 
-/// How much huger one lift got: its estimated one-rep max's change, in
-/// percent. Never the weight.
+/// Something earned by training: a weight plate of its own on their page.
+class Achievement extends $pb.GeneratedMessage {
+  factory Achievement({
+    $core.String? key,
+    $fixnum.Int64? earnedAtMs,
+    $core.int? have,
+    $core.int? need,
+  }) {
+    final result = create();
+    if (key != null) result.key = key;
+    if (earnedAtMs != null) result.earnedAtMs = earnedAtMs;
+    if (have != null) result.have = have;
+    if (need != null) result.need = need;
+    return result;
+  }
+
+  Achievement._();
+
+  factory Achievement.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory Achievement.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Achievement',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'key')
+    ..aInt64(2, _omitFieldNames ? '' : 'earnedAtMs')
+    ..aI(3, _omitFieldNames ? '' : 'have')
+    ..aI(4, _omitFieldNames ? '' : 'need')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Achievement clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Achievement copyWith(void Function(Achievement) updates) =>
+      super.copyWith((message) => updates(message as Achievement))
+          as Achievement;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static Achievement create() => Achievement._();
+  @$core.override
+  Achievement createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static Achievement getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Achievement>(create);
+  static Achievement? _defaultInstance;
+
+  /// Its name for good: the app's words and its plate's look go by it.
+  @$pb.TagNumber(1)
+  $core.String get key => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set key($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKey() => $_clearField(1);
+
+  /// When the workout (or week) that earned it was; 0 until then.
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get earnedAtMs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set earnedAtMs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEarnedAtMs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEarnedAtMs() => $_clearField(2);
+
+  /// How far along it is, of how much; both 0 for one that just happens.
+  @$pb.TagNumber(3)
+  $core.int get have => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set have($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHave() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHave() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get need => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set need($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasNeed() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearNeed() => $_clearField(4);
+}
+
+/// How much huger one lift got: its estimated one-rep max's change.
 class LiftGain extends $pb.GeneratedMessage {
   factory LiftGain({
     $core.String? exercise,
     $core.String? name,
     $core.double? percent,
+    $core.double? fromMax,
+    $core.double? max,
+    $core.bool? bodyweight,
+    $1.Measure? measure,
+    $core.Iterable<$core.double>? trend,
   }) {
     final result = create();
     if (exercise != null) result.exercise = exercise;
     if (name != null) result.name = name;
     if (percent != null) result.percent = percent;
+    if (fromMax != null) result.fromMax = fromMax;
+    if (max != null) result.max = max;
+    if (bodyweight != null) result.bodyweight = bodyweight;
+    if (measure != null) result.measure = measure;
+    if (trend != null) result.trend.addAll(trend);
     return result;
   }
 
@@ -2258,6 +2436,12 @@ class LiftGain extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'exercise')
     ..aOS(2, _omitFieldNames ? '' : 'name')
     ..aD(3, _omitFieldNames ? '' : 'percent', fieldType: $pb.PbFieldType.OF)
+    ..aD(4, _omitFieldNames ? '' : 'fromMax', fieldType: $pb.PbFieldType.OF)
+    ..aD(5, _omitFieldNames ? '' : 'max', fieldType: $pb.PbFieldType.OF)
+    ..aOB(6, _omitFieldNames ? '' : 'bodyweight')
+    ..aE<$1.Measure>(7, _omitFieldNames ? '' : 'measure',
+        enumValues: $1.Measure.values)
+    ..p<$core.double>(8, _omitFieldNames ? '' : 'trend', $pb.PbFieldType.KF)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2305,6 +2489,49 @@ class LiftGain extends $pb.GeneratedMessage {
   $core.bool hasPercent() => $_has(2);
   @$pb.TagNumber(3)
   void clearPercent() => $_clearField(3);
+
+  /// The two maxes the percent is between, each the middle of a few
+  /// sessions: pounds, or for a lift without weight its reps, seconds or
+  /// metres (`measure`, `bodyweight`).
+  @$pb.TagNumber(4)
+  $core.double get fromMax => $_getN(3);
+  @$pb.TagNumber(4)
+  set fromMax($core.double value) => $_setFloat(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasFromMax() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearFromMax() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.double get max => $_getN(4);
+  @$pb.TagNumber(5)
+  set max($core.double value) => $_setFloat(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasMax() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearMax() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get bodyweight => $_getBF(5);
+  @$pb.TagNumber(6)
+  set bodyweight($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasBodyweight() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearBodyweight() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $1.Measure get measure => $_getN(6);
+  @$pb.TagNumber(7)
+  set measure($1.Measure value) => $_setField(7, value);
+  @$pb.TagNumber(7)
+  $core.bool hasMeasure() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearMeasure() => $_clearField(7);
+
+  /// Its max after each session between the two, oldest first.
+  @$pb.TagNumber(8)
+  $pb.PbList<$core.double> get trend => $_getList(7);
 }
 
 /// The caller's training with one gym bro.
@@ -2315,6 +2542,8 @@ class TogetherStats extends $pb.GeneratedMessage {
     $core.double? yapPercent,
     $core.double? hugerPercent,
     $fixnum.Int64? firstAtMs,
+    TogetherSide? mine,
+    TogetherSide? theirs,
   }) {
     final result = create();
     if (workouts != null) result.workouts = workouts;
@@ -2322,6 +2551,8 @@ class TogetherStats extends $pb.GeneratedMessage {
     if (yapPercent != null) result.yapPercent = yapPercent;
     if (hugerPercent != null) result.hugerPercent = hugerPercent;
     if (firstAtMs != null) result.firstAtMs = firstAtMs;
+    if (mine != null) result.mine = mine;
+    if (theirs != null) result.theirs = theirs;
     return result;
   }
 
@@ -2344,6 +2575,10 @@ class TogetherStats extends $pb.GeneratedMessage {
     ..aD(4, _omitFieldNames ? '' : 'hugerPercent',
         fieldType: $pb.PbFieldType.OF)
     ..aInt64(5, _omitFieldNames ? '' : 'firstAtMs')
+    ..aOM<TogetherSide>(6, _omitFieldNames ? '' : 'mine',
+        subBuilder: TogetherSide.create)
+    ..aOM<TogetherSide>(7, _omitFieldNames ? '' : 'theirs',
+        subBuilder: TogetherSide.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2417,6 +2652,240 @@ class TogetherStats extends $pb.GeneratedMessage {
   $core.bool hasFirstAtMs() => $_has(4);
   @$pb.TagNumber(5)
   void clearFirstAtMs() => $_clearField(5);
+
+  /// What each does with the other there: set with the page's (GymStats).
+  @$pb.TagNumber(6)
+  TogetherSide get mine => $_getN(5);
+  @$pb.TagNumber(6)
+  set mine(TogetherSide value) => $_setField(6, value);
+  @$pb.TagNumber(6)
+  $core.bool hasMine() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearMine() => $_clearField(6);
+  @$pb.TagNumber(6)
+  TogetherSide ensureMine() => $_ensure(5);
+
+  @$pb.TagNumber(7)
+  TogetherSide get theirs => $_getN(6);
+  @$pb.TagNumber(7)
+  set theirs(TogetherSide value) => $_setField(7, value);
+  @$pb.TagNumber(7)
+  $core.bool hasTheirs() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearTheirs() => $_clearField(7);
+  @$pb.TagNumber(7)
+  TogetherSide ensureTheirs() => $_ensure(6);
+}
+
+/// One of the two, with the other and without.
+class TogetherSide extends $pb.GeneratedMessage {
+  factory TogetherSide({
+    $core.int? sets,
+    $fixnum.Int64? yappedMs,
+    $core.int? plannedRestSeconds,
+    WorkoutAverages? together,
+    WorkoutAverages? apart,
+  }) {
+    final result = create();
+    if (sets != null) result.sets = sets;
+    if (yappedMs != null) result.yappedMs = yappedMs;
+    if (plannedRestSeconds != null)
+      result.plannedRestSeconds = plannedRestSeconds;
+    if (together != null) result.together = together;
+    if (apart != null) result.apart = apart;
+    return result;
+  }
+
+  TogetherSide._();
+
+  factory TogetherSide.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory TogetherSide.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TogetherSide',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'sets')
+    ..aInt64(2, _omitFieldNames ? '' : 'yappedMs')
+    ..aI(3, _omitFieldNames ? '' : 'plannedRestSeconds')
+    ..aOM<WorkoutAverages>(4, _omitFieldNames ? '' : 'together',
+        subBuilder: WorkoutAverages.create)
+    ..aOM<WorkoutAverages>(5, _omitFieldNames ? '' : 'apart',
+        subBuilder: WorkoutAverages.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TogetherSide clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TogetherSide copyWith(void Function(TogetherSide) updates) =>
+      super.copyWith((message) => updates(message as TogetherSide))
+          as TogetherSide;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static TogetherSide create() => TogetherSide._();
+  @$core.override
+  TogetherSide createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static TogetherSide getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<TogetherSide>(create);
+  static TogetherSide? _defaultInstance;
+
+  /// Working sets done in the workouts they shared.
+  @$pb.TagNumber(1)
+  $core.int get sets => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set sets($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSets() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSets() => $_clearField(1);
+
+  /// How long they rested past what was prescribed in those, in all.
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get yappedMs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set yappedMs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasYappedMs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearYappedMs() => $_clearField(2);
+
+  /// The rest a set of theirs is prescribed, on average.
+  @$pb.TagNumber(3)
+  $core.int get plannedRestSeconds => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set plannedRestSeconds($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPlannedRestSeconds() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPlannedRestSeconds() => $_clearField(3);
+
+  /// Unset with under three finished workouts of either kind: too few to
+  /// compare.
+  @$pb.TagNumber(4)
+  WorkoutAverages get together => $_getN(3);
+  @$pb.TagNumber(4)
+  set together(WorkoutAverages value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTogether() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTogether() => $_clearField(4);
+  @$pb.TagNumber(4)
+  WorkoutAverages ensureTogether() => $_ensure(3);
+
+  @$pb.TagNumber(5)
+  WorkoutAverages get apart => $_getN(4);
+  @$pb.TagNumber(5)
+  set apart(WorkoutAverages value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasApart() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearApart() => $_clearField(5);
+  @$pb.TagNumber(5)
+  WorkoutAverages ensureApart() => $_ensure(4);
+}
+
+class WorkoutAverages extends $pb.GeneratedMessage {
+  factory WorkoutAverages({
+    $core.int? restSeconds,
+    $core.double? repsDonePercent,
+    $core.double? sets,
+    $core.double? recordsInTen,
+  }) {
+    final result = create();
+    if (restSeconds != null) result.restSeconds = restSeconds;
+    if (repsDonePercent != null) result.repsDonePercent = repsDonePercent;
+    if (sets != null) result.sets = sets;
+    if (recordsInTen != null) result.recordsInTen = recordsInTen;
+    return result;
+  }
+
+  WorkoutAverages._();
+
+  factory WorkoutAverages.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory WorkoutAverages.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WorkoutAverages',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'restSeconds')
+    ..aD(2, _omitFieldNames ? '' : 'repsDonePercent',
+        fieldType: $pb.PbFieldType.OF)
+    ..aD(3, _omitFieldNames ? '' : 'sets', fieldType: $pb.PbFieldType.OF)
+    ..aD(4, _omitFieldNames ? '' : 'recordsInTen',
+        fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WorkoutAverages clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WorkoutAverages copyWith(void Function(WorkoutAverages) updates) =>
+      super.copyWith((message) => updates(message as WorkoutAverages))
+          as WorkoutAverages;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static WorkoutAverages create() => WorkoutAverages._();
+  @$core.override
+  WorkoutAverages createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static WorkoutAverages getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<WorkoutAverages>(create);
+  static WorkoutAverages? _defaultInstance;
+
+  /// planned_rest_seconds as they really rested it; 0 when unknown.
+  @$pb.TagNumber(1)
+  $core.int get restSeconds => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set restSeconds($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasRestSeconds() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearRestSeconds() => $_clearField(1);
+
+  /// Of the working reps planned, how many were done, in percent.
+  @$pb.TagNumber(2)
+  $core.double get repsDonePercent => $_getN(1);
+  @$pb.TagNumber(2)
+  set repsDonePercent($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasRepsDonePercent() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearRepsDonePercent() => $_clearField(2);
+
+  /// Working sets a workout.
+  @$pb.TagNumber(3)
+  $core.double get sets => $_getN(2);
+  @$pb.TagNumber(3)
+  set sets($core.double value) => $_setFloat(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasSets() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearSets() => $_clearField(3);
+
+  /// New best estimated maxes in ten workouts.
+  @$pb.TagNumber(4)
+  $core.double get recordsInTen => $_getN(3);
+  @$pb.TagNumber(4)
+  set recordsInTen($core.double value) => $_setFloat(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasRecordsInTen() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearRecordsInTen() => $_clearField(4);
 }
 
 class MotivateRequest extends $pb.GeneratedMessage {

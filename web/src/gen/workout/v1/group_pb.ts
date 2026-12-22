@@ -4,7 +4,9 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { CompletedSet, ExerciseInfo, ProposedSet, User, Workout, WorkoutStateSnapshot } from "./workout_pb";
+import type { Food } from "./settings_pb";
+import { file_workout_v1_settings } from "./settings_pb";
+import type { CompletedSet, ExerciseInfo, Measure, ProposedSet, User, Workout, WorkoutStateSnapshot } from "./workout_pb";
 import { file_workout_v1_workout } from "./workout_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -12,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/group.proto.
  */
 export const file_workout_v1_group: GenFile = /*@__PURE__*/
-  fileDesc("ChZ3b3Jrb3V0L3YxL2dyb3VwLnByb3RvEgp3b3Jrb3V0LnYxIlwKFVNldEZyaWVuZEFsZXJ0UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEiYKBWFsZXJ0GAIgASgOMhcud29ya291dC52MS5GcmllbmRBbGVydBIKCgJvbhgDIAEoCCIYChZTZXRGcmllbmRBbGVydFJlc3BvbnNlIiYKE1JlbW92ZUZyaWVuZFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCSIWChRSZW1vdmVGcmllbmRSZXNwb25zZSJLChVTdWdnZXN0V29ya291dFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCRITCgt0ZW1wbGF0ZV9pZBgCIAEoCRIMCgRub3RlGAMgASgJIhgKFlN1Z2dlc3RXb3Jrb3V0UmVzcG9uc2UiLAoUSm9pblZpYUludml0ZVJlcXVlc3QSFAoMaW52aXRlX3Rva2VuGAEgASgJIisKFUpvaW5WaWFJbnZpdGVSZXNwb25zZRISCgpzZXNzaW9uX2lkGAEgASgJIhkKF0dldE15SW52aXRlVG9rZW5SZXF1ZXN0IjAKGEdldE15SW52aXRlVG9rZW5SZXNwb25zZRIUCgxpbnZpdGVfdG9rZW4YASABKAkiHAoaTGVhdmVDdXJyZW50U2Vzc2lvblJlcXVlc3QiHQobTGVhdmVDdXJyZW50U2Vzc2lvblJlc3BvbnNlIi8KGEdldFNlc3Npb25Sb3N0ZXJzUmVxdWVzdBITCgtzZXNzaW9uX2lkcxgBIAMoCSJHChlHZXRTZXNzaW9uUm9zdGVyc1Jlc3BvbnNlEioKB3Jvc3RlcnMYASADKAsyGS53b3Jrb3V0LnYxLlNlc3Npb25Sb3N0ZXIiXAoZS2VlcFNlc3Npb25Sb3N0ZXJzUmVxdWVzdBITCgtzZXNzaW9uX2lkcxgBIAMoCRIqCgdyb3N0ZXJzGAIgAygLMhkud29ya291dC52MS5TZXNzaW9uUm9zdGVyIhwKGktlZXBTZXNzaW9uUm9zdGVyc1Jlc3BvbnNlIkcKDVNlc3Npb25Sb3N0ZXISEgoKc2Vzc2lvbl9pZBgBIAEoCRIiCghwYXJ0bmVycxgCIAMoCzIQLndvcmtvdXQudjEuVXNlciJJCgdTZXNzaW9uEhIKCnNlc3Npb25faWQYASABKAkSKgoHbWVtYmVycxgCIAMoCzIZLndvcmtvdXQudjEuU2Vzc2lvbk1lbWJlciJaCg1TZXNzaW9uTWVtYmVyEh4KBHVzZXIYASABKAsyEC53b3Jrb3V0LnYxLlVzZXISFAoMam9pbmVkX2F0X21zGAIgASgDEhMKC2VuZGVkX2F0X21zGAMgASgDIqkDChFQYXJ0aWNpcGFudFN0YXR1cxIeCgR1c2VyGAEgASgLMhAud29ya291dC52MS5Vc2VyEhkKEWFjdGl2ZV93b3Jrb3V0X2lkGAIgASgJEisKDmFjdGl2ZV93b3Jrb3V0GAMgASgLMhMud29ya291dC52MS5Xb3Jrb3V0Ei4KDXByb3Bvc2VkX3NldHMYBSADKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjAKDmNvbXBsZXRlZF9zZXRzGAYgAygLMhgud29ya291dC52MS5Db21wbGV0ZWRTZXQSLAoLbmV4dF91cF9zZXQYByABKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjgKDnN0YXRlX3NuYXBzaG90GAogASgLMiAud29ya291dC52MS5Xb3Jrb3V0U3RhdGVTbmFwc2hvdBIZChFwYXNzZWRfd2FybXVwX2lkcxgLIAMoCRIaChJmaXJzdF90aW1lX3NldF9pZHMYDCADKAkSKwoJZXhlcmNpc2VzGA0gAygLMhgud29ya291dC52MS5FeGVyY2lzZUluZm8i3gEKD1RyYWluaW5nUGFydG5lchIeCgR1c2VyGAEgASgLMhAud29ya291dC52MS5Vc2VyEhkKEXNlc3Npb25zX3RvZ2V0aGVyGAIgASgFEhoKEmxhc3RfdHJhaW5lZF9hdF9tcxgDIAEoAxInCgZhbGVydHMYBiADKA4yFy53b3Jrb3V0LnYxLkZyaWVuZEFsZXJ0EhsKE3NoYXJlZF90ZW1wbGF0ZV9pZHMYByADKAlKBAgEEAVKBAgFEAZSEWNhbl9zdWdnZXN0X3RvX21lUg9sZXRzX21lX3N1Z2dlc3QiHAoaR2V0VHJhaW5pbmdQYXJ0bmVyc1JlcXVlc3QiTAobR2V0VHJhaW5pbmdQYXJ0bmVyc1Jlc3BvbnNlEi0KCHBhcnRuZXJzGAEgAygLMhsud29ya291dC52MS5UcmFpbmluZ1BhcnRuZXIiNAoZUmVxdWVzdEpvaW5QYXJ0bmVyUmVxdWVzdBIXCg9wYXJ0bmVyX3VzZXJfaWQYASABKAkiMAoaUmVxdWVzdEpvaW5QYXJ0bmVyUmVzcG9uc2USEgoKcmVxdWVzdF9pZBgBIAEoCSJdCgtKb2luUmVxdWVzdBISCgpyZXF1ZXN0X2lkGAEgASgJEiMKCWZyb21fdXNlchgCIAEoCzIQLndvcmtvdXQudjEuVXNlchIVCg1jcmVhdGVkX2F0X21zGAMgASgDIhgKFkdldEpvaW5SZXF1ZXN0c1JlcXVlc3QiRAoXR2V0Sm9pblJlcXVlc3RzUmVzcG9uc2USKQoIcmVxdWVzdHMYASADKAsyFy53b3Jrb3V0LnYxLkpvaW5SZXF1ZXN0Ij8KGVJlc3BvbmRKb2luUmVxdWVzdFJlcXVlc3QSEgoKcmVxdWVzdF9pZBgBIAEoCRIOCgZhY2NlcHQYAiABKAgiMAoaUmVzcG9uZEpvaW5SZXF1ZXN0UmVzcG9uc2USEgoKc2Vzc2lvbl9pZBgBIAEoCSJFChVHZXRHeW1Ccm9TdGF0c1JlcXVlc3QSEAoIdXNlcl9pZHMYASADKAkSGgoSdXRjX29mZnNldF9zZWNvbmRzGAIgASgFImMKFkdldEd5bUJyb1N0YXRzUmVzcG9uc2USIgoEbWluZRgBIAEoCzIULndvcmtvdXQudjEuR3ltU3RhdHMSJQoEYnJvcxgCIAMoCzIXLndvcmtvdXQudjEuR3ltQnJvU3RhdHMipwEKC0d5bUJyb1N0YXRzEh4KBHVzZXIYASABKAsyEC53b3Jrb3V0LnYxLlVzZXISIwoFc3RhdHMYAiABKAsyFC53b3Jrb3V0LnYxLkd5bVN0YXRzEisKCHRvZ2V0aGVyGAMgASgLMhkud29ya291dC52MS5Ub2dldGhlclN0YXRzEhAKCHRyYWluaW5nGAQgASgIEhQKDHdvcmtvdXRfbmFtZRgFIAEoCSLZAgoIR3ltU3RhdHMSGAoQZ3ltX3N0cmVha193ZWVrcxgBIAEoBRIUCgxyZWNlbnRfd2Vla3MYAiADKAgSGwoTbXVzY2xlX3N0cmVha193ZWVrcxgDIAEoBRIbChNneW1fZGF5c190aGlzX21vbnRoGAQgASgFEhoKEmxhc3RfdHJhaW5lZF9hdF9tcxgFIAEoAxIbChNmaXJzdF90cmFpbmVkX2F0X21zGAYgASgDEhIKCndhcm1pbmdfdXAYByABKAgSGgoNaHVnZXJfcGVyY2VudBgIIAEoAkgAiAEBEhkKEWh1Z2VyX3NpbmNlX3N0YXJ0GAkgASgIEiMKBWxpZnRzGAogAygLMhQud29ya291dC52MS5MaWZ0R2FpbhIYCgt5YXBfcGVyY2VudBgLIAEoAkgBiAEBQhAKDl9odWdlcl9wZXJjZW50Qg4KDF95YXBfcGVyY2VudCI7CghMaWZ0R2FpbhIQCghleGVyY2lzZRgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB3BlcmNlbnQYAyABKAIipAEKDVRvZ2V0aGVyU3RhdHMSEAoId29ya291dHMYASABKAUSFAoMc3RyZWFrX3dlZWtzGAIgASgFEhgKC3lhcF9wZXJjZW50GAMgASgCSACIAQESGgoNaHVnZXJfcGVyY2VudBgEIAEoAkgBiAEBEhMKC2ZpcnN0X2F0X21zGAUgASgDQg4KDF95YXBfcGVyY2VudEIQCg5faHVnZXJfcGVyY2VudCIwCg9Nb3RpdmF0ZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCRIMCgR0ZXh0GAIgASgJIhIKEE1vdGl2YXRlUmVzcG9uc2UiWgoKTW90aXZhdGlvbhIKCgJpZBgBIAEoCRIeCgRmcm9tGAIgASgLMhAud29ya291dC52MS5Vc2VyEgwKBHRleHQYAyABKAkSEgoKc2VudF9hdF9tcxgEIAEoAypFCgtGcmllbmRBbGVydBIcChhGUklFTkRfQUxFUlRfVU5TUEVDSUZJRUQQABIYChRGUklFTkRfQUxFUlRfU1RBUlRFRBABMsYJChJNdWx0aXBsYXllclNlcnZpY2USVAoNSm9pblZpYUludml0ZRIgLndvcmtvdXQudjEuSm9pblZpYUludml0ZVJlcXVlc3QaIS53b3Jrb3V0LnYxLkpvaW5WaWFJbnZpdGVSZXNwb25zZRJdChBHZXRNeUludml0ZVRva2VuEiMud29ya291dC52MS5HZXRNeUludml0ZVRva2VuUmVxdWVzdBokLndvcmtvdXQudjEuR2V0TXlJbnZpdGVUb2tlblJlc3BvbnNlEmYKE0xlYXZlQ3VycmVudFNlc3Npb24SJi53b3Jrb3V0LnYxLkxlYXZlQ3VycmVudFNlc3Npb25SZXF1ZXN0Gicud29ya291dC52MS5MZWF2ZUN1cnJlbnRTZXNzaW9uUmVzcG9uc2USYAoRR2V0U2Vzc2lvblJvc3RlcnMSJC53b3Jrb3V0LnYxLkdldFNlc3Npb25Sb3N0ZXJzUmVxdWVzdBolLndvcmtvdXQudjEuR2V0U2Vzc2lvblJvc3RlcnNSZXNwb25zZRJmChNHZXRUcmFpbmluZ1BhcnRuZXJzEiYud29ya291dC52MS5HZXRUcmFpbmluZ1BhcnRuZXJzUmVxdWVzdBonLndvcmtvdXQudjEuR2V0VHJhaW5pbmdQYXJ0bmVyc1Jlc3BvbnNlEmMKElJlcXVlc3RKb2luUGFydG5lchIlLndvcmtvdXQudjEuUmVxdWVzdEpvaW5QYXJ0bmVyUmVxdWVzdBomLndvcmtvdXQudjEuUmVxdWVzdEpvaW5QYXJ0bmVyUmVzcG9uc2USWgoPR2V0Sm9pblJlcXVlc3RzEiIud29ya291dC52MS5HZXRKb2luUmVxdWVzdHNSZXF1ZXN0GiMud29ya291dC52MS5HZXRKb2luUmVxdWVzdHNSZXNwb25zZRJjChJSZXNwb25kSm9pblJlcXVlc3QSJS53b3Jrb3V0LnYxLlJlc3BvbmRKb2luUmVxdWVzdFJlcXVlc3QaJi53b3Jrb3V0LnYxLlJlc3BvbmRKb2luUmVxdWVzdFJlc3BvbnNlElcKDlN1Z2dlc3RXb3Jrb3V0EiEud29ya291dC52MS5TdWdnZXN0V29ya291dFJlcXVlc3QaIi53b3Jrb3V0LnYxLlN1Z2dlc3RXb3Jrb3V0UmVzcG9uc2USVwoOU2V0RnJpZW5kQWxlcnQSIS53b3Jrb3V0LnYxLlNldEZyaWVuZEFsZXJ0UmVxdWVzdBoiLndvcmtvdXQudjEuU2V0RnJpZW5kQWxlcnRSZXNwb25zZRJRCgxSZW1vdmVGcmllbmQSHy53b3Jrb3V0LnYxLlJlbW92ZUZyaWVuZFJlcXVlc3QaIC53b3Jrb3V0LnYxLlJlbW92ZUZyaWVuZFJlc3BvbnNlElcKDkdldEd5bUJyb1N0YXRzEiEud29ya291dC52MS5HZXRHeW1Ccm9TdGF0c1JlcXVlc3QaIi53b3Jrb3V0LnYxLkdldEd5bUJyb1N0YXRzUmVzcG9uc2USRQoITW90aXZhdGUSGy53b3Jrb3V0LnYxLk1vdGl2YXRlUmVxdWVzdBocLndvcmtvdXQudjEuTW90aXZhdGVSZXNwb25zZWIGcHJvdG8z", [file_workout_v1_workout]);
+  fileDesc("ChZ3b3Jrb3V0L3YxL2dyb3VwLnByb3RvEgp3b3Jrb3V0LnYxIlwKFVNldEZyaWVuZEFsZXJ0UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEiYKBWFsZXJ0GAIgASgOMhcud29ya291dC52MS5GcmllbmRBbGVydBIKCgJvbhgDIAEoCCIYChZTZXRGcmllbmRBbGVydFJlc3BvbnNlIiYKE1JlbW92ZUZyaWVuZFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCSIWChRSZW1vdmVGcmllbmRSZXNwb25zZSJLChVTdWdnZXN0V29ya291dFJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCRITCgt0ZW1wbGF0ZV9pZBgCIAEoCRIMCgRub3RlGAMgASgJIhgKFlN1Z2dlc3RXb3Jrb3V0UmVzcG9uc2UiLAoUSm9pblZpYUludml0ZVJlcXVlc3QSFAoMaW52aXRlX3Rva2VuGAEgASgJIisKFUpvaW5WaWFJbnZpdGVSZXNwb25zZRISCgpzZXNzaW9uX2lkGAEgASgJIhkKF0dldE15SW52aXRlVG9rZW5SZXF1ZXN0IjAKGEdldE15SW52aXRlVG9rZW5SZXNwb25zZRIUCgxpbnZpdGVfdG9rZW4YASABKAkiHAoaTGVhdmVDdXJyZW50U2Vzc2lvblJlcXVlc3QiHQobTGVhdmVDdXJyZW50U2Vzc2lvblJlc3BvbnNlIi8KGEdldFNlc3Npb25Sb3N0ZXJzUmVxdWVzdBITCgtzZXNzaW9uX2lkcxgBIAMoCSJHChlHZXRTZXNzaW9uUm9zdGVyc1Jlc3BvbnNlEioKB3Jvc3RlcnMYASADKAsyGS53b3Jrb3V0LnYxLlNlc3Npb25Sb3N0ZXIiXAoZS2VlcFNlc3Npb25Sb3N0ZXJzUmVxdWVzdBITCgtzZXNzaW9uX2lkcxgBIAMoCRIqCgdyb3N0ZXJzGAIgAygLMhkud29ya291dC52MS5TZXNzaW9uUm9zdGVyIhwKGktlZXBTZXNzaW9uUm9zdGVyc1Jlc3BvbnNlIkcKDVNlc3Npb25Sb3N0ZXISEgoKc2Vzc2lvbl9pZBgBIAEoCRIiCghwYXJ0bmVycxgCIAMoCzIQLndvcmtvdXQudjEuVXNlciJJCgdTZXNzaW9uEhIKCnNlc3Npb25faWQYASABKAkSKgoHbWVtYmVycxgCIAMoCzIZLndvcmtvdXQudjEuU2Vzc2lvbk1lbWJlciJaCg1TZXNzaW9uTWVtYmVyEh4KBHVzZXIYASABKAsyEC53b3Jrb3V0LnYxLlVzZXISFAoMam9pbmVkX2F0X21zGAIgASgDEhMKC2VuZGVkX2F0X21zGAMgASgDIqkDChFQYXJ0aWNpcGFudFN0YXR1cxIeCgR1c2VyGAEgASgLMhAud29ya291dC52MS5Vc2VyEhkKEWFjdGl2ZV93b3Jrb3V0X2lkGAIgASgJEisKDmFjdGl2ZV93b3Jrb3V0GAMgASgLMhMud29ya291dC52MS5Xb3Jrb3V0Ei4KDXByb3Bvc2VkX3NldHMYBSADKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjAKDmNvbXBsZXRlZF9zZXRzGAYgAygLMhgud29ya291dC52MS5Db21wbGV0ZWRTZXQSLAoLbmV4dF91cF9zZXQYByABKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjgKDnN0YXRlX3NuYXBzaG90GAogASgLMiAud29ya291dC52MS5Xb3Jrb3V0U3RhdGVTbmFwc2hvdBIZChFwYXNzZWRfd2FybXVwX2lkcxgLIAMoCRIaChJmaXJzdF90aW1lX3NldF9pZHMYDCADKAkSKwoJZXhlcmNpc2VzGA0gAygLMhgud29ya291dC52MS5FeGVyY2lzZUluZm8i3gEKD1RyYWluaW5nUGFydG5lchIeCgR1c2VyGAEgASgLMhAud29ya291dC52MS5Vc2VyEhkKEXNlc3Npb25zX3RvZ2V0aGVyGAIgASgFEhoKEmxhc3RfdHJhaW5lZF9hdF9tcxgDIAEoAxInCgZhbGVydHMYBiADKA4yFy53b3Jrb3V0LnYxLkZyaWVuZEFsZXJ0EhsKE3NoYXJlZF90ZW1wbGF0ZV9pZHMYByADKAlKBAgEEAVKBAgFEAZSEWNhbl9zdWdnZXN0X3RvX21lUg9sZXRzX21lX3N1Z2dlc3QiHAoaR2V0VHJhaW5pbmdQYXJ0bmVyc1JlcXVlc3QiTAobR2V0VHJhaW5pbmdQYXJ0bmVyc1Jlc3BvbnNlEi0KCHBhcnRuZXJzGAEgAygLMhsud29ya291dC52MS5UcmFpbmluZ1BhcnRuZXIiNAoZUmVxdWVzdEpvaW5QYXJ0bmVyUmVxdWVzdBIXCg9wYXJ0bmVyX3VzZXJfaWQYASABKAkiMAoaUmVxdWVzdEpvaW5QYXJ0bmVyUmVzcG9uc2USEgoKcmVxdWVzdF9pZBgBIAEoCSJdCgtKb2luUmVxdWVzdBISCgpyZXF1ZXN0X2lkGAEgASgJEiMKCWZyb21fdXNlchgCIAEoCzIQLndvcmtvdXQudjEuVXNlchIVCg1jcmVhdGVkX2F0X21zGAMgASgDIhgKFkdldEpvaW5SZXF1ZXN0c1JlcXVlc3QiRAoXR2V0Sm9pblJlcXVlc3RzUmVzcG9uc2USKQoIcmVxdWVzdHMYASADKAsyFy53b3Jrb3V0LnYxLkpvaW5SZXF1ZXN0Ij8KGVJlc3BvbmRKb2luUmVxdWVzdFJlcXVlc3QSEgoKcmVxdWVzdF9pZBgBIAEoCRIOCgZhY2NlcHQYAiABKAgiMAoaUmVzcG9uZEpvaW5SZXF1ZXN0UmVzcG9uc2USEgoKc2Vzc2lvbl9pZBgBIAEoCSJFChVHZXRHeW1Ccm9TdGF0c1JlcXVlc3QSEAoIdXNlcl9pZHMYASADKAkSGgoSdXRjX29mZnNldF9zZWNvbmRzGAIgASgFImMKFkdldEd5bUJyb1N0YXRzUmVzcG9uc2USIgoEbWluZRgBIAEoCzIULndvcmtvdXQudjEuR3ltU3RhdHMSJQoEYnJvcxgCIAMoCzIXLndvcmtvdXQudjEuR3ltQnJvU3RhdHMipwEKC0d5bUJyb1N0YXRzEh4KBHVzZXIYASABKAsyEC53b3Jrb3V0LnYxLlVzZXISIwoFc3RhdHMYAiABKAsyFC53b3Jrb3V0LnYxLkd5bVN0YXRzEisKCHRvZ2V0aGVyGAMgASgLMhkud29ya291dC52MS5Ub2dldGhlclN0YXRzEhAKCHRyYWluaW5nGAQgASgIEhQKDHdvcmtvdXRfbmFtZRgFIAEoCSKFBAoIR3ltU3RhdHMSGAoQZ3ltX3N0cmVha193ZWVrcxgBIAEoBRIUCgxyZWNlbnRfd2Vla3MYAiADKAgSGwoTbXVzY2xlX3N0cmVha193ZWVrcxgDIAEoBRIbChNneW1fZGF5c190aGlzX21vbnRoGAQgASgFEhoKEmxhc3RfdHJhaW5lZF9hdF9tcxgFIAEoAxIbChNmaXJzdF90cmFpbmVkX2F0X21zGAYgASgDEhIKCndhcm1pbmdfdXAYByABKAgSGgoNaHVnZXJfcGVyY2VudBgIIAEoAkgAiAEBEhkKEWh1Z2VyX3NpbmNlX3N0YXJ0GAkgASgIEiMKBWxpZnRzGAogAygLMhQud29ya291dC52MS5MaWZ0R2FpbhIYCgt5YXBfcGVyY2VudBgLIAEoAkgBiAEBEhIKCnRvdGFsX3NldHMYDCABKAUSEgoKdG90YWxfa2NhbBgNIAEoBRIeCgRmb29kGA4gASgLMhAud29ya291dC52MS5Gb29kEhsKE3JlY2VudF9tdXNjbGVfd2Vla3MYDyADKAgSLQoMYWNoaWV2ZW1lbnRzGBAgAygLMhcud29ya291dC52MS5BY2hpZXZlbWVudBIWCg50b3RhbF93b3Jrb3V0cxgRIAEoBUIQCg5faHVnZXJfcGVyY2VudEIOCgxfeWFwX3BlcmNlbnQiTAoLQWNoaWV2ZW1lbnQSCwoDa2V5GAEgASgJEhQKDGVhcm5lZF9hdF9tcxgCIAEoAxIMCgRoYXZlGAMgASgFEgwKBG5lZWQYBCABKAUiowEKCExpZnRHYWluEhAKCGV4ZXJjaXNlGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHcGVyY2VudBgDIAEoAhIQCghmcm9tX21heBgEIAEoAhILCgNtYXgYBSABKAISEgoKYm9keXdlaWdodBgGIAEoCBIkCgdtZWFzdXJlGAcgASgOMhMud29ya291dC52MS5NZWFzdXJlEg0KBXRyZW5kGAggAygCIvYBCg1Ub2dldGhlclN0YXRzEhAKCHdvcmtvdXRzGAEgASgFEhQKDHN0cmVha193ZWVrcxgCIAEoBRIYCgt5YXBfcGVyY2VudBgDIAEoAkgAiAEBEhoKDWh1Z2VyX3BlcmNlbnQYBCABKAJIAYgBARITCgtmaXJzdF9hdF9tcxgFIAEoAxImCgRtaW5lGAYgASgLMhgud29ya291dC52MS5Ub2dldGhlclNpZGUSKAoGdGhlaXJzGAcgASgLMhgud29ya291dC52MS5Ub2dldGhlclNpZGVCDgoMX3lhcF9wZXJjZW50QhAKDl9odWdlcl9wZXJjZW50IqgBCgxUb2dldGhlclNpZGUSDAoEc2V0cxgBIAEoBRIRCgl5YXBwZWRfbXMYAiABKAMSHAoUcGxhbm5lZF9yZXN0X3NlY29uZHMYAyABKAUSLQoIdG9nZXRoZXIYBCABKAsyGy53b3Jrb3V0LnYxLldvcmtvdXRBdmVyYWdlcxIqCgVhcGFydBgFIAEoCzIbLndvcmtvdXQudjEuV29ya291dEF2ZXJhZ2VzImgKD1dvcmtvdXRBdmVyYWdlcxIUCgxyZXN0X3NlY29uZHMYASABKAUSGQoRcmVwc19kb25lX3BlcmNlbnQYAiABKAISDAoEc2V0cxgDIAEoAhIWCg5yZWNvcmRzX2luX3RlbhgEIAEoAiIwCg9Nb3RpdmF0ZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCRIMCgR0ZXh0GAIgASgJIhIKEE1vdGl2YXRlUmVzcG9uc2UiWgoKTW90aXZhdGlvbhIKCgJpZBgBIAEoCRIeCgRmcm9tGAIgASgLMhAud29ya291dC52MS5Vc2VyEgwKBHRleHQYAyABKAkSEgoKc2VudF9hdF9tcxgEIAEoAypFCgtGcmllbmRBbGVydBIcChhGUklFTkRfQUxFUlRfVU5TUEVDSUZJRUQQABIYChRGUklFTkRfQUxFUlRfU1RBUlRFRBABMsYJChJNdWx0aXBsYXllclNlcnZpY2USVAoNSm9pblZpYUludml0ZRIgLndvcmtvdXQudjEuSm9pblZpYUludml0ZVJlcXVlc3QaIS53b3Jrb3V0LnYxLkpvaW5WaWFJbnZpdGVSZXNwb25zZRJdChBHZXRNeUludml0ZVRva2VuEiMud29ya291dC52MS5HZXRNeUludml0ZVRva2VuUmVxdWVzdBokLndvcmtvdXQudjEuR2V0TXlJbnZpdGVUb2tlblJlc3BvbnNlEmYKE0xlYXZlQ3VycmVudFNlc3Npb24SJi53b3Jrb3V0LnYxLkxlYXZlQ3VycmVudFNlc3Npb25SZXF1ZXN0Gicud29ya291dC52MS5MZWF2ZUN1cnJlbnRTZXNzaW9uUmVzcG9uc2USYAoRR2V0U2Vzc2lvblJvc3RlcnMSJC53b3Jrb3V0LnYxLkdldFNlc3Npb25Sb3N0ZXJzUmVxdWVzdBolLndvcmtvdXQudjEuR2V0U2Vzc2lvblJvc3RlcnNSZXNwb25zZRJmChNHZXRUcmFpbmluZ1BhcnRuZXJzEiYud29ya291dC52MS5HZXRUcmFpbmluZ1BhcnRuZXJzUmVxdWVzdBonLndvcmtvdXQudjEuR2V0VHJhaW5pbmdQYXJ0bmVyc1Jlc3BvbnNlEmMKElJlcXVlc3RKb2luUGFydG5lchIlLndvcmtvdXQudjEuUmVxdWVzdEpvaW5QYXJ0bmVyUmVxdWVzdBomLndvcmtvdXQudjEuUmVxdWVzdEpvaW5QYXJ0bmVyUmVzcG9uc2USWgoPR2V0Sm9pblJlcXVlc3RzEiIud29ya291dC52MS5HZXRKb2luUmVxdWVzdHNSZXF1ZXN0GiMud29ya291dC52MS5HZXRKb2luUmVxdWVzdHNSZXNwb25zZRJjChJSZXNwb25kSm9pblJlcXVlc3QSJS53b3Jrb3V0LnYxLlJlc3BvbmRKb2luUmVxdWVzdFJlcXVlc3QaJi53b3Jrb3V0LnYxLlJlc3BvbmRKb2luUmVxdWVzdFJlc3BvbnNlElcKDlN1Z2dlc3RXb3Jrb3V0EiEud29ya291dC52MS5TdWdnZXN0V29ya291dFJlcXVlc3QaIi53b3Jrb3V0LnYxLlN1Z2dlc3RXb3Jrb3V0UmVzcG9uc2USVwoOU2V0RnJpZW5kQWxlcnQSIS53b3Jrb3V0LnYxLlNldEZyaWVuZEFsZXJ0UmVxdWVzdBoiLndvcmtvdXQudjEuU2V0RnJpZW5kQWxlcnRSZXNwb25zZRJRCgxSZW1vdmVGcmllbmQSHy53b3Jrb3V0LnYxLlJlbW92ZUZyaWVuZFJlcXVlc3QaIC53b3Jrb3V0LnYxLlJlbW92ZUZyaWVuZFJlc3BvbnNlElcKDkdldEd5bUJyb1N0YXRzEiEud29ya291dC52MS5HZXRHeW1Ccm9TdGF0c1JlcXVlc3QaIi53b3Jrb3V0LnYxLkdldEd5bUJyb1N0YXRzUmVzcG9uc2USRQoITW90aXZhdGUSGy53b3Jrb3V0LnYxLk1vdGl2YXRlUmVxdWVzdBocLndvcmtvdXQudjEuTW90aXZhdGVSZXNwb25zZWIGcHJvdG8z", [file_workout_v1_settings, file_workout_v1_workout]);
 
 /**
  * @generated from message workout.v1.SetFriendAlertRequest
@@ -827,10 +829,10 @@ export type GymStats = Message<"workout.v1.GymStats"> & {
   warmingUp: boolean;
 
   /**
-   * The change in their estimated one-rep maxes, in percent, averaged over
-   * the lifts with one at both ends of the last six months: from where it
-   * stood then (or, for a lift first done since, its first) to now. Unset
-   * when no lift has one at both ends.
+   * The change in their estimated one-rep maxes, in percent: the middle of
+   * the lifts done enough at both ends of the last six months, from where it
+   * stood then (or, for a lift first done since, its first few) to now. Unset
+   * when no lift was.
    *
    * @generated from field: optional float huger_percent = 8;
    */
@@ -858,6 +860,49 @@ export type GymStats = Message<"workout.v1.GymStats"> & {
    * @generated from field: optional float yap_percent = 11;
    */
   yapPercent?: number | undefined;
+
+  /**
+   * The rest is for one person's page: set when they were asked for by id.
+   * Working sets done, ever.
+   *
+   * @generated from field: int32 total_sets = 12;
+   */
+  totalSets: number;
+
+  /**
+   * The calories every finished workout burned, and the food they count
+   * them in.
+   *
+   * @generated from field: int32 total_kcal = 13;
+   */
+  totalKcal: number;
+
+  /**
+   * @generated from field: workout.v1.Food food = 14;
+   */
+  food?: Food | undefined;
+
+  /**
+   * As recent_weeks, for muscle_streak_weeks.
+   *
+   * @generated from field: repeated bool recent_muscle_weeks = 15;
+   */
+  recentMuscleWeeks: boolean[];
+
+  /**
+   * Every achievement there is, those earned first, latest first. A secret
+   * one not earned has no key.
+   *
+   * @generated from field: repeated workout.v1.Achievement achievements = 16;
+   */
+  achievements: Achievement[];
+
+  /**
+   * Workouts done, ever.
+   *
+   * @generated from field: int32 total_workouts = 17;
+   */
+  totalWorkouts: number;
 };
 
 /**
@@ -868,8 +913,47 @@ export const GymStatsSchema: GenMessage<GymStats> = /*@__PURE__*/
   messageDesc(file_workout_v1_group, 33);
 
 /**
- * How much huger one lift got: its estimated one-rep max's change, in
- * percent. Never the weight.
+ * Something earned by training: a weight plate of its own on their page.
+ *
+ * @generated from message workout.v1.Achievement
+ */
+export type Achievement = Message<"workout.v1.Achievement"> & {
+  /**
+   * Its name for good: the app's words and its plate's look go by it.
+   *
+   * @generated from field: string key = 1;
+   */
+  key: string;
+
+  /**
+   * When the workout (or week) that earned it was; 0 until then.
+   *
+   * @generated from field: int64 earned_at_ms = 2;
+   */
+  earnedAtMs: bigint;
+
+  /**
+   * How far along it is, of how much; both 0 for one that just happens.
+   *
+   * @generated from field: int32 have = 3;
+   */
+  have: number;
+
+  /**
+   * @generated from field: int32 need = 4;
+   */
+  need: number;
+};
+
+/**
+ * Describes the message workout.v1.Achievement.
+ * Use `create(AchievementSchema)` to create a new message.
+ */
+export const AchievementSchema: GenMessage<Achievement> = /*@__PURE__*/
+  messageDesc(file_workout_v1_group, 34);
+
+/**
+ * How much huger one lift got: its estimated one-rep max's change.
  *
  * @generated from message workout.v1.LiftGain
  */
@@ -890,6 +974,37 @@ export type LiftGain = Message<"workout.v1.LiftGain"> & {
    * @generated from field: float percent = 3;
    */
   percent: number;
+
+  /**
+   * The two maxes the percent is between, each the middle of a few
+   * sessions: pounds, or for a lift without weight its reps, seconds or
+   * metres (`measure`, `bodyweight`).
+   *
+   * @generated from field: float from_max = 4;
+   */
+  fromMax: number;
+
+  /**
+   * @generated from field: float max = 5;
+   */
+  max: number;
+
+  /**
+   * @generated from field: bool bodyweight = 6;
+   */
+  bodyweight: boolean;
+
+  /**
+   * @generated from field: workout.v1.Measure measure = 7;
+   */
+  measure: Measure;
+
+  /**
+   * Its max after each session between the two, oldest first.
+   *
+   * @generated from field: repeated float trend = 8;
+   */
+  trend: number[];
 };
 
 /**
@@ -897,7 +1012,7 @@ export type LiftGain = Message<"workout.v1.LiftGain"> & {
  * Use `create(LiftGainSchema)` to create a new message.
  */
 export const LiftGainSchema: GenMessage<LiftGain> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 34);
+  messageDesc(file_workout_v1_group, 35);
 
 /**
  * The caller's training with one gym bro.
@@ -942,6 +1057,18 @@ export type TogetherStats = Message<"workout.v1.TogetherStats"> & {
    * @generated from field: int64 first_at_ms = 5;
    */
   firstAtMs: bigint;
+
+  /**
+   * What each does with the other there: set with the page's (GymStats).
+   *
+   * @generated from field: workout.v1.TogetherSide mine = 6;
+   */
+  mine?: TogetherSide | undefined;
+
+  /**
+   * @generated from field: workout.v1.TogetherSide theirs = 7;
+   */
+  theirs?: TogetherSide | undefined;
 };
 
 /**
@@ -949,7 +1076,95 @@ export type TogetherStats = Message<"workout.v1.TogetherStats"> & {
  * Use `create(TogetherStatsSchema)` to create a new message.
  */
 export const TogetherStatsSchema: GenMessage<TogetherStats> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 35);
+  messageDesc(file_workout_v1_group, 36);
+
+/**
+ * One of the two, with the other and without.
+ *
+ * @generated from message workout.v1.TogetherSide
+ */
+export type TogetherSide = Message<"workout.v1.TogetherSide"> & {
+  /**
+   * Working sets done in the workouts they shared.
+   *
+   * @generated from field: int32 sets = 1;
+   */
+  sets: number;
+
+  /**
+   * How long they rested past what was prescribed in those, in all.
+   *
+   * @generated from field: int64 yapped_ms = 2;
+   */
+  yappedMs: bigint;
+
+  /**
+   * The rest a set of theirs is prescribed, on average.
+   *
+   * @generated from field: int32 planned_rest_seconds = 3;
+   */
+  plannedRestSeconds: number;
+
+  /**
+   * Unset with under three finished workouts of either kind: too few to
+   * compare.
+   *
+   * @generated from field: workout.v1.WorkoutAverages together = 4;
+   */
+  together?: WorkoutAverages | undefined;
+
+  /**
+   * @generated from field: workout.v1.WorkoutAverages apart = 5;
+   */
+  apart?: WorkoutAverages | undefined;
+};
+
+/**
+ * Describes the message workout.v1.TogetherSide.
+ * Use `create(TogetherSideSchema)` to create a new message.
+ */
+export const TogetherSideSchema: GenMessage<TogetherSide> = /*@__PURE__*/
+  messageDesc(file_workout_v1_group, 37);
+
+/**
+ * @generated from message workout.v1.WorkoutAverages
+ */
+export type WorkoutAverages = Message<"workout.v1.WorkoutAverages"> & {
+  /**
+   * planned_rest_seconds as they really rested it; 0 when unknown.
+   *
+   * @generated from field: int32 rest_seconds = 1;
+   */
+  restSeconds: number;
+
+  /**
+   * Of the working reps planned, how many were done, in percent.
+   *
+   * @generated from field: float reps_done_percent = 2;
+   */
+  repsDonePercent: number;
+
+  /**
+   * Working sets a workout.
+   *
+   * @generated from field: float sets = 3;
+   */
+  sets: number;
+
+  /**
+   * New best estimated maxes in ten workouts.
+   *
+   * @generated from field: float records_in_ten = 4;
+   */
+  recordsInTen: number;
+};
+
+/**
+ * Describes the message workout.v1.WorkoutAverages.
+ * Use `create(WorkoutAveragesSchema)` to create a new message.
+ */
+export const WorkoutAveragesSchema: GenMessage<WorkoutAverages> = /*@__PURE__*/
+  messageDesc(file_workout_v1_group, 38);
 
 /**
  * @generated from message workout.v1.MotivateRequest
@@ -973,7 +1188,7 @@ export type MotivateRequest = Message<"workout.v1.MotivateRequest"> & {
  * Use `create(MotivateRequestSchema)` to create a new message.
  */
 export const MotivateRequestSchema: GenMessage<MotivateRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 36);
+  messageDesc(file_workout_v1_group, 39);
 
 /**
  * @generated from message workout.v1.MotivateResponse
@@ -986,7 +1201,7 @@ export type MotivateResponse = Message<"workout.v1.MotivateResponse"> & {
  * Use `create(MotivateResponseSchema)` to create a new message.
  */
 export const MotivateResponseSchema: GenMessage<MotivateResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 37);
+  messageDesc(file_workout_v1_group, 40);
 
 /**
  * Words from a gym bro while you train (Motivate): shown over the app, with
@@ -1021,7 +1236,7 @@ export type Motivation = Message<"workout.v1.Motivation"> & {
  * Use `create(MotivationSchema)` to create a new message.
  */
 export const MotivationSchema: GenMessage<Motivation> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 38);
+  messageDesc(file_workout_v1_group, 41);
 
 /**
  * What a person can be told of a friend.
@@ -1184,7 +1399,7 @@ export const MultiplayerService: GenService<{
   /**
    * The caller's gym bros as their pages and the leaderboard show them, and
    * the caller as well: streaks, days trained and how much huger each has
-   * got, every number against the person's own past, never a weight.
+   * got; for one asked for by id, all their page shows as well.
    * Worked out when asked (schlift_core::gym_stats), only for the caller's
    * gym bros, from the accounts friends may read already.
    *

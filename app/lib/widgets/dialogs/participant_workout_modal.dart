@@ -14,7 +14,7 @@ import '../../screens/workout/exercise_section.dart';
 import '../../screens/workout/section_workout.dart';
 import '../../theme/theme_spec.dart';
 import '../common/flat.dart';
-import '../participant_ticker.dart';
+import '../common/person_bar.dart';
 import '../seconds_builder.dart';
 
 Future<void> showParticipantWorkoutModal(
@@ -71,89 +71,38 @@ class _ParticipantWorkoutPage extends StatelessWidget {
       return working.isNotEmpty && working.every((s) => workout.isDone(s.id));
     }
 
-    return FlatPage(
-      scrolls: false,
-      header: _Who(participant: p),
-      child: blocks.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                copy.participant.noWorkout,
-                style: TextStyle(fontSize: t.size.body, color: t.muted),
-              ),
-            )
-          : ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                for (final section in sectionsOf(blocks))
-                  DecoratedBox(
-                    // Over the section, not behind it: the one in
-                    // focus fills itself with the panel colour, which
-                    // was covering the line under it.
-                    position: DecorationPosition.foreground,
-                    decoration: BoxDecoration(border: RowLines(t.hairline)),
-                    child: ExerciseSection(
-                      blocks: section,
-                      workout: workout,
-                      focused: section.any((b) => b.exercise == nextExercise),
-                      finished: section.every(finished),
-                    ),
-                  ),
-              ],
-            ),
-    );
-  }
-}
-
-/// Whose workout it is, beside the back arrow: their emoji on their colour,
-/// the bar's height, then their name over the workout they are doing.
-class _Who extends StatelessWidget {
-  final ParticipantStatus participant;
-
-  const _Who({required this.participant});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final workout = participant.activeWorkout.name;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          width: FlatPage.headerHeight,
-          alignment: Alignment.center,
-          color: participantProfileColor(participant),
-          child: Text(
-            participantProfileEmoji(participant),
-            style: TextStyle(
-              fontSize: t.size.headline,
-              height: 1,
-              color: t.text,
-            ),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PageTitle(participantDisplayName(participant)),
-              if (workout.isNotEmpty)
-                Text(
-                  workout,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: t.size.small,
-                    fontWeight: t.weight.bold,
-                    color: t.muted,
-                  ),
+    return Scaffold(
+      appBar: PersonBar(user: p.user, detail: p.activeWorkout.name),
+      body: SafeArea(
+        top: false,
+        child: blocks.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  copy.participant.noWorkout,
+                  style: TextStyle(fontSize: t.size.body, color: t.muted),
                 ),
-            ],
-          ),
-        ),
-      ],
+              )
+            : ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  for (final section in sectionsOf(blocks))
+                    DecoratedBox(
+                      // Over the section, not behind it: the one in
+                      // focus fills itself with the panel colour, which
+                      // was covering the line under it.
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(border: RowLines(t.hairline)),
+                      child: ExerciseSection(
+                        blocks: section,
+                        workout: workout,
+                        focused: section.any((b) => b.exercise == nextExercise),
+                        finished: section.every(finished),
+                      ),
+                    ),
+                ],
+              ),
+      ),
     );
   }
 }

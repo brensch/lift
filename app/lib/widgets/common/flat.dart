@@ -362,7 +362,10 @@ class HeadStat extends StatelessWidget {
 class PageTitle extends StatelessWidget {
   final String text;
 
-  const PageTitle(this.text, {super.key});
+  /// On a coloured bar; null for the theme's.
+  final Color? color;
+
+  const PageTitle(this.text, {super.key, this.color});
 
   @override
   Widget build(BuildContext context) => Text(
@@ -370,7 +373,7 @@ class PageTitle extends StatelessWidget {
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     // The app bar's title style, so a sheet's title matches a page's.
-    style: Theme.of(context).appBarTheme.titleTextStyle,
+    style: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(color: color),
   );
 }
 
@@ -464,10 +467,6 @@ class FlatMetricGrid extends StatelessWidget {
 /// has its own list.
 class FlatPage extends StatelessWidget {
   final String? title;
-
-  /// In place of [title], [headerHeight] tall and right beside the back
-  /// arrow.
-  final Widget? header;
   final List<Widget>? actions;
   final bool scrolls;
   final Widget child;
@@ -475,24 +474,15 @@ class FlatPage extends StatelessWidget {
   const FlatPage({
     super.key,
     this.title,
-    this.header,
     this.actions,
     this.scrolls = true,
     required this.child,
   });
 
-  static const double headerHeight = 64;
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      toolbarHeight: header == null ? null : headerHeight,
-      titleSpacing: header == null ? null : 0,
-      title: header != null
-          ? SizedBox(height: headerHeight, child: header)
-          : title == null
-          ? null
-          : PageTitle(title!),
+      title: title == null ? null : PageTitle(title!),
       actions: actions,
     ),
     body: SafeArea(

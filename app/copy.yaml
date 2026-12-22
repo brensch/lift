@@ -979,18 +979,18 @@ multiplayer:
   months_ago: "{n}mo ago"
   # Your own code, shown big when its small copy is tapped.
   your_code: Your code
-  remove_friend: Remove gym bro
+  remove_friend: Not bros anymore
   remove_title: Saying goodbye?
   remove_body: Parting ways is such sweet sorrow
   remove_confirm: Remove
   remove_cancel: Keep
   # On a friend's page: send them one of your workouts.
-  suggest_workout: Share workout
+  suggest_workout: Suggest a workout
   # Beside the Gym bros heading: opens the leaderboard.
   leaderboard: Leaderboard
 
 # A gym bro's page, opened by the arrow on their row in Multiplayer. Every
-# number on it is against their own past, never anyone's weights.
+# number at its top is against their own past.
 gym_bro:
   # Under their name. {month} is a month and year, like "Mar 2025".
   lifting_since: "Lifting since {month}"
@@ -998,36 +998,173 @@ gym_bro:
   notify_on: Telling you when they start. Tap to stop.
   notify_off: Tell me when they start training
   # The strip along the top while they train, over the workout's name.
-  training: "{name} is training"
+  training: Training right now
   motivate: Motivate!
-  # The gym streak card's big line, over a row of the last ten weeks.
-  gym_streak: "{n} week gym streak"
-  gym_streak_body: Weeks in a row with every planned workout done.
-  # The tiles under it.
-  muscle_streak: Muscle streak
-  gym_days: Gym days this month
-  last_trained: Last trained
-  huger: Huger in 6 months
+  # The big number at the top is a percentage; these two lines are beside
+  # it. {month} is the month six months ago ("June").
+  huger: |-
+    huger
+    since {month}
   # In place of `huger`, for someone who started under eight weeks ago.
-  huger_since_start: Huger since starting
-  # A tile's value in weeks.
+  huger_since_start: |-
+    huger
+    since starting
+  # In its place when they aren't huger (yet): beside the weeks of their
+  # streak.
+  streak_big: |-
+    weeks straight,
+    nothing skipped
+  # Under a number each, at the top; the first of each pair is for one.
+  # {emoji} is the food they count their calories in.
+  workout_done: workout
+  workouts_done: workouts
+  set_done: set
+  sets_done: sets
+  burned: "{emoji} burned off"
+  day_this_month: day this month
+  days_this_month: days this month
+  # After the weeks of each streak, over a bar for each of the last ten.
+  gym_streak: wk gym streak
+  muscle_streak: wk muscle streak
+  # A streak in the leaderboard, in weeks.
   weeks: "{n} wk"
-  # A tile with nothing to say yet.
+  # In a list of numbers, someone with nothing to say yet.
   none: "–"
-  # Over each main lift's gain, as a bar and a percent.
-  lifts: Huger, last 6 months
-  lifts_since_start: Huger since starting
-  # Under that heading when no lift has been done twice.
-  lifts_none: Not enough lifts done twice yet to say.
+  # Read out for the row of plates that opens their achievements.
+  achievements: "{n} achievements"
+  # The lifts' columns: their estimated one-rep max six months ago (or when
+  # they started), now, and the change.
+  lift: Lift
+  ago: 6M ago
+  at_start: Start
+  max: 1RM
+  change: Change
+  # After the name of a lift whose best is counted, not weighed.
+  unit_reps: reps
+  unit_seconds: sec
+  unit_metres: m
+  # In place of the lifts, when none has been done enough.
+  lifts_none: Their lifts show up here after a couple of weeks of each.
   # The section about the two of you. {name} is theirs.
   you_and: "You and {name}"
-  together: Werkouts together
-  together_streak: Together streak
-  # How much longer you rest with them than without.
-  yap: Yap with them
-  huger_together: Huger since teaming up
+  you: You
+  # After the number of sets the two did in those workouts.
+  sets_in: sets in {n} workouts
+  sets_in_one: sets in 1 workout
+  together_none: Train together and what you do to each other shows up here.
+  # The yap block: a percentage before the first line.
+  more_yap: more yap together
+  less_yap: less yap together
+  rest_key_before: "An average rest, "
+  rest_key_planned: planned
+  rest_key_between: " then "
+  rest_key_yapping: yapping
+  # Each bar is one of you, with the other or without.
+  you_alone: You alone
+  you_with: "You with {name}"
+  name_alone: "{name} alone"
+  name_with: "{name} with you"
+  # After a time, like "4h 50m".
+  pure_chat: " of pure chat so far."
+  # A table of each of you, alone against together.
+  better: Better together?
+  alone: Alone
+  together: Together
+  reps_done: Planned reps done
+  sets_a_workout: Sets a workout
+  records_in_ten: Records in 10 workouts
+  # In place of the bars and that table.
+  compare_none: Three workouts together and three apart, and you'll see what you do to each other.
   # When their numbers couldn't be fetched, beside a button to try again.
   failed: Couldn't get their numbers.
+
+# What a person has earned, each a weight plate of its own: a page opened by
+# the row of plates at the top of a gym bro's.
+achievements:
+  count: "{n} of {all} achievements"
+  nearly: Nearly there
+  not_yet: Not yet
+  secret_name: Secret
+  secret_body: You find out when you do it
+  # Each one's name and what it takes.
+  workouts_10:
+    name: Double digits
+    body: 10 workouts
+  workouts_50:
+    name: Half ton
+    body: 50 workouts
+  workouts_100:
+    name: Centurion
+    body: 100 workouts
+  workouts_250:
+    name: Part of the furniture
+    body: 250 workouts
+  streak_4:
+    name: On a roll
+    body: "Every planned workout, 4 weeks straight"
+  streak_13:
+    name: Quarter of a year
+    body: "Every planned workout, 13 weeks straight"
+  streak_26:
+    name: Half a year
+    body: "Every planned workout, 26 weeks straight"
+  streak_52:
+    name: Married to it
+    body: Every planned workout for a whole year
+  muscles_4:
+    name: Nothing left out
+    body: "Every muscle trained, 4 weeks straight"
+  legs_8:
+    name: Leg day truther
+    body: "8 weeks, no legs skipped"
+  sets_1000:
+    name: A grand
+    body: "1,000 sets"
+  sets_5000:
+    name: Five large
+    body: "5,000 sets"
+  lift_25:
+    name: Quarter pounder
+    body: One lift up 25%
+  lift_50:
+    name: Half as huge again
+    body: One lift up 50%
+  lift_100:
+    name: Twice the human
+    body: One lift doubled
+  records_3:
+    name: Hat trick
+    body: Three new bests in one workout
+  dawn:
+    name: Dawn patrol
+    body: Lifting before 6am
+  night:
+    name: Night shift
+    body: Lifting after 10pm
+  yapper:
+    name: Certified yapper
+    body: "Double the rest, all workout"
+  bro_25:
+    name: Joined at the hip
+    body: 25 workouts with the same gym bro
+  rack_4:
+    name: Full rack
+    body: Four of you training at once
+  comeback:
+    name: The comeback
+    body: Back after three weeks off
+  christmas:
+    name: No days off
+    body: Trained on Christmas Day
+  two_a_day:
+    name: "Seconds, please"
+    body: Two workouts in one day
+  moved_in:
+    name: Moved in
+    body: Three hours in one workout
+  workouts_69:
+    name: Nice
+    body: 69 workouts
 
 # Sending a gym bro who's training a few words, and getting some.
 motivate:

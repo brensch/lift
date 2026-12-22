@@ -124,10 +124,43 @@ pub struct AccountSpec {
     /// Accounts training with this one: they are in its session.
     #[serde(default)]
     pub together: Vec<String>,
+    /// Someone else here it did some of its past workouts with. Both
+    /// accounts say so of each other, alike, with one `last_hours_ago`.
+    #[serde(default)]
+    pub trained_with: Option<TrainedWith>,
+    /// How much longer than prescribed it rests: 0.2 is a fifth.
+    #[serde(default)]
+    pub yap: f32,
     /// Lifts changed by hand in the live workout before anything is lifted,
     /// as the pencil on a lift in a workout changes them.
     #[serde(default)]
     pub set_lifts: Vec<SetLift>,
+}
+
+/// Past workouts done with someone: every `every`th, the latest `times` of
+/// them, with a set more of each lift and `yap` more rest.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrainedWith {
+    pub name: String,
+    pub every: usize,
+    pub times: usize,
+    #[serde(default)]
+    pub yap: f32,
+}
+
+impl TrainedWith {
+    /// The session `ago` workouts before the last, if they shared it.
+    fn session(&self, username: &str, ago: usize) -> Option<String> {
+        let nth = ago / self.every;
+        (ago.is_multiple_of(self.every) && nth < self.times).then(|| self.session_id(username, nth))
+    }
+
+    fn session_id(&self, username: &str, nth: usize) -> String {
+        let other = self.name.as_str();
+        let (a, b) = (username.min(other), username.max(other));
+        format!("demo-{a}-{b}-{nth}")
+    }
 }
 
 /// One lift's weight and reps in the live workout, changed by hand.
@@ -243,6 +276,15 @@ struct History<'a> {
     walks: HashMap<String, LiftWalk>,
 }
 
+/// Who a past session was with, as it shows in the training.
+struct Company {
+    /// The session shared, or "".
+    session_id: String,
+    extra_sets: i32,
+    /// How much longer than prescribed the rests ran.
+    yap: f32,
+}
+
 /// One finished session of `template`, starting at `start`, `weeks` into
 /// the lifter's history.
 fn session(
@@ -250,6 +292,7 @@ fn session(
     template: &WorkoutDef,
     start: i64,
     weeks: f32,
+    company: &Company,
 ) -> ImportedWorkout {
     let p = Program::builtin();
     let workout_id = Uuid::new_v4().to_string();
@@ -272,7 +315,7 @@ fn session(
             .iter()
             .map(|f| (p.snap_lb(ex, weight * f, AppWeightUnit::Lb), 5, 5, true))
             .collect();
-        for set_no in 0..SETS {
+        for set_no in 0..SETS + company.extra_sets {
             let actual = if missed && set_no == SETS - 1 {
                 reps - 1
             } else {
@@ -305,7 +348,7 @@ fn session(
                 rest_until_ms: clock + 35_000 + i64::from(rest) * 1000,
                 ..Default::default()
             });
-            clock += 35_000 + i64::from(rest) * 1000;
+            clock += 35_000 + (rest as f32 * (1.0 + company.yap) * 1000.0) as i64;
         }
         logs.push(ExerciseLog {
             answer: 0,
@@ -334,6 +377,7 @@ fn session(
             started_at_ms: start,
             ended_at_ms: clock + 60_000,
             template_id: template.id.clone(),
+            session_id: company.session_id.clone(),
             ..Default::default()
         }),
         proposed_sets: proposed,
@@ -574,7 +618,14 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
                     None => now - days_ago * DAY_MS - 9 * 3_600_000 + (i as i64 % 3) * 600_000,
                 };
                 let weeks = (spec.weeks * 7 - days_ago) as f32 / 7.0;
-                session(&mut history, template, start, weeks)
+                let with = spec.trained_with.as_ref();
+                let shared = with.and_then(|w| Some((w, w.session(username, total - 1 - i)?)));
+                let company = Company {
+                    extra_sets: i32::from(shared.is_some()),
+                    yap: spec.yap + shared.as_ref().map_or(0.0, |(w, _)| w.yap),
+                    session_id: shared.map(|(_, id)| id).unwrap_or_default(),
+                };
+                session(&mut history, template, start, weeks, &company)
             })
             .collect();
         let mut call = Call::new(&mut account, now, Uuid::new_v4().to_string());
@@ -655,6 +706,33 @@ pub async fn seed_scenes(
     for spec in &scenes.accounts {
         seed_one(db, spec, sessions.get(&spec.name).map(String::as_str)).await?;
     }
+    for spec in &scenes.accounts {
+        let Some(with) = &spec.trained_with else {
+            continue;
+        };
+        let (me, them) = (
+            db.get_user_by_name(&spec.name).await?,
+            db.get_user_by_name(&with.name).await?,
+        );
+        let (Some(me), Some(them)) = (me, them) else {
+            return Err(format!("{}: {} isn't in the scene file", spec.name, with.name).into());
+        };
+        // Once for the pair, and only when just seeded: into each session
+        // and on to the next, then out of the last.
+        if spec.name > with.name || db.are_friends(&me.id, &them.id).await? {
+            continue;
+        }
+        for nth in (0..with.times).rev() {
+            let session_id = with.session_id(&spec.name, nth);
+            for user in [&me.id, &them.id] {
+                db.join_session(&session_id, user).await?;
+            }
+        }
+        for user in [&me.id, &them.id] {
+            db.leave_session(&with.session_id(&spec.name, 0), user)
+                .await?;
+        }
+    }
     // Written now, not when the ledger next goes quiet.
     db.flush().await?;
     Ok(())
@@ -674,6 +752,8 @@ pub async fn seed_demo_user(db: &ServerDb, username: &str) -> DbResult<()> {
         strength: default_strength(),
         live: None,
         together: Vec::new(),
+        trained_with: None,
+        yap: 0.0,
         set_lifts: Vec::new(),
     };
     seed_one(db, &spec, None).await?;
@@ -727,6 +807,27 @@ mod tests {
             .exercise_logs
             .iter()
             .all(|log| log.decision.is_some()));
+    }
+
+    /// The gym bro page's pair: friends, with the workouts they shared.
+    #[tokio::test]
+    async fn the_gym_bros_trained_together() {
+        let dir = std::env::temp_dir().join(format!("lift-bros-{}", Uuid::new_v4()));
+        let db = ServerDb::new_in_dir(&dir).await.unwrap();
+        let scenes = concat!(env!("CARGO_MANIFEST_DIR"), "/store/scenes.yaml");
+        seed_scenes(&db, scenes).await.unwrap();
+        let (sam, me) = ("demo-sam", "demo-demo-bro");
+        assert!(db.are_friends(sam, me).await.unwrap());
+        for (user, other) in [(sam, me), (me, sam)] {
+            let shared = db.trained_with(user).await.unwrap().remove(other).unwrap();
+            let account = db.read_account(user, Clone::clone).await.unwrap();
+            let together = account
+                .workouts
+                .iter()
+                .filter(|w| shared.sessions.contains(&w.workout.session_id))
+                .count();
+            assert_eq!(together, 23, "{user}");
+        }
     }
 
     /// The store's scenes: each partner in a session is seen mid-workout,

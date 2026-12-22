@@ -141,7 +141,7 @@ class MultiplayerServiceClient extends $grpc.Client {
 
   /// The caller's gym bros as their pages and the leaderboard show them, and
   /// the caller as well: streaks, days trained and how much huger each has
-  /// got, every number against the person's own past, never a weight.
+  /// got; for one asked for by id, all their page shows as well.
   /// Worked out when asked (schlift_core::gym_stats), only for the caller's
   /// gym bros, from the accounts friends may read already.
   $grpc.ResponseFuture<$0.GetGymBroStatsResponse> getGymBroStats(

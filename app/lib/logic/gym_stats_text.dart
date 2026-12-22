@@ -1,5 +1,5 @@
-/// A gym bro's numbers as their page and the leaderboard say them. Every
-/// one is a count or a percentage of the person's own past: never a weight.
+/// A gym bro's numbers as their page and the leaderboard say them. The
+/// percentages are of the person's own past.
 library;
 
 import '../gen/copy.dart';
