@@ -12,6 +12,7 @@ import '../../logic/program_doc.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/common/choice.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/common/number_line.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/program_lines.dart';
 import 'rule_fields.dart';
@@ -153,21 +154,21 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
           onChanged: (v) => set('count', v ? 'rest' : 1),
         ),
       if (!rest)
-        NumberRow(
+        NumberLine(
           label: r.count,
           value: s['count'] as num,
           min: 0,
           max: 20,
           onChanged: (v) => set('count', v),
         ),
-      NumberRow(
+      NumberLine(
         label: r.stepReps,
         value: s['reps'] as num? ?? 0,
         min: 0,
         max: 100,
         onChanged: (v) => set('reps', v == 0 ? null : v),
       ),
-      NumberRow(
+      NumberLine(
         label: r.fraction,
         value: ((s['fraction'] as num? ?? 1) * 100).round(),
         min: 5,
@@ -175,7 +176,7 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
         step: 5,
         onChanged: (v) => set('fraction', v == 100 ? null : v / 100),
       ),
-      NumberRow(
+      NumberLine(
         label: r.stepRest,
         value: s['rest_seconds'] as num? ?? 0,
         min: 0,
@@ -183,7 +184,7 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
         step: 15,
         onChanged: (v) => set('rest_seconds', v == 0 ? null : v),
       ),
-      NumberRow(
+      NumberLine(
         label: r.every,
         value: s['every_seconds'] as num? ?? 0,
         min: 0,

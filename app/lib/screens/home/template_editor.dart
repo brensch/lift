@@ -27,7 +27,8 @@ import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
 import '../../logic/program_doc.dart';
 import '../program/settings_screen.dart';
-import '../program/rule_fields.dart' show NumberRow, saveDocument;
+import '../../widgets/common/number_line.dart';
+import '../program/rule_fields.dart' show saveDocument;
 import '../../theme/theme_spec.dart';
 import '../../widgets/exercise_picker.dart';
 import '../../widgets/template_row.dart' show SelectBox;
@@ -189,7 +190,7 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              NumberRow(
+              NumberLine(
                 label: c.supersetRest,
                 value: rest ?? 90,
                 min: 0,

@@ -12,9 +12,9 @@ import '../../logic/program_doc.dart';
 import '../../providers/workout_provider.dart';
 import '../../widgets/common/choice.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/common/number_line.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/phase_strip.dart' show weeksText;
-import '../../widgets/program_lines.dart';
 import 'rule_fields.dart';
 
 class ProgramRulesScreen extends StatefulWidget {
@@ -84,7 +84,7 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
     ];
   }
 
-  /// A row that opens its number in a page.
+  /// A number set on its line, kept once it settles.
   Widget _number(
     String label,
     num value, {
@@ -93,22 +93,14 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
     int step = 1,
     required String Function(int) show,
     required void Function(int) set,
-  }) => ProgramLine(
+  }) => NumberLine(
     label: label,
-    labelWidth: _label,
-    value: show(value.round()),
-    onTap: () async {
-      final picked = await askNumber(
-        context,
-        label,
-        value.round(),
-        min: min,
-        max: max,
-        step: step,
-        show: show,
-      );
-      if (mounted && picked != value.round()) setState(() => set(picked));
-    },
+    value: value.round(),
+    min: min,
+    max: max,
+    step: step,
+    show: (v) => show(v.round()),
+    onChanged: (v) => setState(() => set(v.round())),
   );
 
   static const _label = 150.0;
@@ -151,13 +143,23 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
                         show: _hours,
                         set: (v) => _d['rest_hours'] = v,
                       ),
-                      ProgramLine(
-                        label: r.targetsHeading,
-                        labelWidth: _label,
-                        value: r.targetsRow
-                            .replaceAll('{low}', '${_volume['target_low']}')
-                            .replaceAll('{high}', '${_volume['target_high']}'),
-                        onTap: _editTargets,
+                      // The fewest and most sets a muscle should get in a
+                      // week.
+                      _number(
+                        r.targetLow,
+                        _volume['target_low'] as num,
+                        min: 0,
+                        max: (_volume['target_high'] as num).toInt(),
+                        show: (v) => '$v',
+                        set: (v) => _volume['target_low'] = v,
+                      ),
+                      _number(
+                        r.targetHigh,
+                        _volume['target_high'] as num,
+                        min: (_volume['target_low'] as num).toInt(),
+                        max: 100,
+                        show: (v) => '$v',
+                        set: (v) => _volume['target_high'] = v,
                       ),
                       _number(
                         r.recoveryDefault,
@@ -226,43 +228,4 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
           ),
     ];
   }
-
-  /// The fewest and most sets a muscle should get in a week.
-  Future<void> _editTargets() => pushPage<void>(
-    context,
-    page: (_) => StatefulBuilder(
-      builder: (_, redraw) {
-        final r = copy.rules;
-        final low = (_volume['target_low'] as num).toInt();
-        final high = (_volume['target_high'] as num).toInt();
-        void set(String field, num v) {
-          setState(() => _volume[field] = v.toInt());
-          redraw(() {});
-        }
-
-        return FlatPage(
-          title: r.targetsTitle,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              NumberRow(
-                label: r.targetLow,
-                value: low,
-                min: 0,
-                max: high,
-                onChanged: (v) => set('target_low', v),
-              ),
-              NumberRow(
-                label: r.targetHigh,
-                value: high,
-                min: low,
-                max: 100,
-                onChanged: (v) => set('target_high', v),
-              ),
-            ],
-          ),
-        );
-      },
-    ),
-  );
 }

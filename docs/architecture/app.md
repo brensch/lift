@@ -413,8 +413,11 @@ are the same weight (DM Sans's bold).
 hairline between them. Where a page needs a heading it is `FlatHeading`,
 plain bold text, never a filled bar. Something with a value to set is one
 line saying what it is now, and a tap changes it: one of a few is a
-`Choice` (below); anything else opens a page to change it (`askText`,
-`askNumber`, `editRows` for a few together).
+`Choice` (below); a number is a `NumberLine`
+(`widgets/common/number_line.dart`), a slider and a box to type in set on
+the line itself, kept once it settles (a range too wide to slide through
+is the box alone); anything else opens a page to change it (`askText`,
+`editRows` for a few together).
 
 **No bottom sheets.** On an iPhone a tall sheet can't be pulled away: a
 pull down from its top opens Control Center. Anything that would have been
@@ -466,7 +469,7 @@ widgets/heart_rate/    heart_rate_chart, models (zones/viewport — pure),
                        zone_summary, legend
 widgets/dialogs/       end-workout, participant workout,
                        template update, weight adjust, workout page
-widgets/common/        flat, choice, horizontal_shaker, primary_button,
+widgets/common/        flat, choice, number_line, horizontal_shaker, primary_button,
                        weight_selector — generic, screen-agnostic
 ```
 

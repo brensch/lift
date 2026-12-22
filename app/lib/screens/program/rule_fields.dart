@@ -1,6 +1,6 @@
-/// The controls the hand editors of the program are built from: a number
-/// with − and + as a full-width row, a switch row, the save bar, and
-/// saving a changed document with its problems shown.
+/// The controls the hand editors of the program are built from: a switch
+/// row, the save bar, and saving a changed document with its problems
+/// shown. Numbers are number lines, choices are choices (widgets/common).
 library;
 
 import 'dart:convert';
@@ -11,112 +11,8 @@ import 'package:provider/provider.dart';
 import '../../logic/say_error.dart';
 import '../../gen/copy.dart';
 import '../../providers/workout_provider.dart';
-import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
-
-/// A number as a full-width row: its label, − and +, the value between.
-/// [step] each tap, within [min]–[max]; [show] formats it.
-class NumberRow extends StatelessWidget {
-  final String label;
-  final num value;
-  final num min;
-  final num max;
-  final num step;
-  final ValueChanged<num> onChanged;
-  final String Function(num)? show;
-
-  const NumberRow({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-    this.step = 1,
-    this.show,
-  });
-
-  num _clamp(num v) => v < min ? min : (v > max ? max : v);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final text = show?.call(value) ?? _plain(value);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(FlatSection.margin, 4, 4, 4),
-      decoration: BoxDecoration(border: RowLines(t.hairline)),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(fontSize: t.size.body, color: t.text),
-            ),
-          ),
-          IconButton(
-            onPressed: value > min
-                ? () => onChanged(_round(_clamp(value - step)))
-                : null,
-            icon: const Icon(AppIcons.removeCircle),
-          ),
-          SizedBox(
-            width: 64,
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: t.mono(
-                TextStyle(fontSize: t.size.bodyLg, fontWeight: t.weight.bold),
-              ),
-            ),
-          ),
-          IconButton(
-            onPressed: value < max
-                ? () => onChanged(_round(_clamp(value + step)))
-                : null,
-            icon: const Icon(AppIcons.addCircle),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static num _round(num v) => v is int ? v : (v * 1000).roundToDouble() / 1000;
-
-  static String _plain(num v) =>
-      v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
-}
-
-/// A number changed on a page; what it was left at.
-Future<int> askNumber(
-  BuildContext context,
-  String label,
-  int value, {
-  required int min,
-  required int max,
-  int step = 1,
-  required String Function(int) show,
-}) async {
-  var picked = value;
-  await pushPage<void>(
-    context,
-    page: (_) => StatefulBuilder(
-      builder: (_, redraw) => FlatPage(
-        title: label,
-        child: NumberRow(
-          label: label,
-          value: picked,
-          min: min,
-          max: max,
-          step: step,
-          show: (v) => show(v.toInt()),
-          onChanged: (v) => redraw(() => picked = v.toInt()),
-        ),
-      ),
-    ),
-  );
-  return picked;
-}
 
 /// A yes-or-no as a full-width row.
 class SwitchRow extends StatelessWidget {
