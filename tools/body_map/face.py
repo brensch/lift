@@ -11,7 +11,7 @@ from pathlib import Path
 BODY = Path(__file__).resolve().parents[2] / "app/lib/widgets/body"
 # The emoji's side over the head's height: it spills well past the head, so
 # it reads at the size the figure is drawn on Home.
-SIZE = 1.6
+SIZE = 2.2
 # The neck is at most this much of the head's widest.
 NECK = 0.7
 # The head is this much of the chart's height from its top, at most.
