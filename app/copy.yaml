@@ -984,8 +984,8 @@ multiplayer:
   friend_ask: Ask to train
   friend_notify: Tell me when they start training
   remove_friend: Remove gym bro
-  remove_title: "Remove {name}?"
-  remove_body: "You come off each other's gym bros: neither of you can see the other's training or send changes, and you stop hearing when they train. Train together again and you're back."
+  remove_title: Saying goodbye?
+  remove_body: Parting ways is such sweet sorrow
   remove_confirm: Remove
   remove_cancel: Keep
   # On a friend's panel: send them one of your workouts.

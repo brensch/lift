@@ -465,7 +465,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     final mp = context.read<MultiplayerProvider>();
     final yes = await confirmDialog(
       sheet,
-      title: c.removeTitle.replaceAll('{name}', p.user.name),
+      title: c.removeTitle,
       body: c.removeBody,
       confirm: c.removeConfirm,
       cancel: c.removeCancel,
