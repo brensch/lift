@@ -147,14 +147,15 @@ The backend deploys with every signed merge to `main`; the apps reach people whe
 each store releases them, Play in hours and the App Store after a review of
 a day or more. Two things keep that safe:
 
-- **The server serves every app version** (`src/server/sync.rs`): a phone
+- **The server serves every app version from the gate on** (`src/server/sync.rs`): a phone
   whose core folds by other rules than the server's is caught up with
   events, not the server's snapshot, and folds them itself
   ([local-first.md](architecture/local-first.md#sync)). An older core
   reads every event a newer one wrote (a kind it doesn't know folds as
   nothing), so nobody sees "Update needed" because a release is part-way
   out. `MIN_APP_VERSION` (`deploy/servers/production/schlift.env`, applied with `make servers`) is the deliberate
-  gate, set when a new kind of fact is about to be written that an older
+  gate (the server never goes under the floor in its own code,
+  `MIN_APP_VERSION_FLOOR`), set when a new kind of fact is about to be written that an older
   app would drop, and in the release that changes a stored shape (a step
   in `core/src/rewrite.rs`). Once it is set, a native call without
   `x-app-version` is refused as too old; the website (grpc-web) sends none
@@ -164,7 +165,9 @@ a day or more. Two things keep that safe:
   usually within hours, then it is live) and submits the App Store version
   for review with an automatic release, so it is live the moment Apple
   approves it, a day or more later. Android is normally out first, and
-  that is intended: don't hold Play back for Apple.
+  that is intended: don't hold Play back for Apple. The exception is a
+  release that raises the gate with its own merge (26.52.3): both stores
+  approve it first, or people are told to update with nothing to update to.
 
 To stage a release instead (both written but not released), dispatch Store
 Promote with `hold=true`, then dispatch Store Go Live with the `version`

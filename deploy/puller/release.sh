@@ -70,20 +70,21 @@ chown -R "${LIFT_USER}:${LIFT_GROUP}" "${RELEASE_DIR}" "${INSTALL_ROOT}/shared" 
 ln -sfn "${RELEASE_DIR}" "${INSTALL_ROOT}/current"
 
 # Whether the last release can read the data as it is now: it knows every
-# move done (asked of this build, without opening the database to write).
+# move asked for, done or still waiting (it would mark one it doesn't know
+# done, having moved nothing; asked of this build, without opening the database to write).
 # One this build can't answer for is no.
 previous_reads_the_data() {
-	local moves_done known move
+	local moves_asked known move
 	ledger_cli "${RELEASE_DIR}/schlift" || return 0
-	moves_done="$(cd "${INSTALL_ROOT}/shared" && DATA_DIR="${INSTALL_ROOT}/shared/data" "${RELEASE_DIR}/schlift" ledger rewrites-done)" || return 1
+	moves_asked="$(cd "${INSTALL_ROOT}/shared" && DATA_DIR="${INSTALL_ROOT}/shared/data" "${RELEASE_DIR}/schlift" ledger rewrites-asked)" || return 1
 	if [[ -f "${PREVIOUS_TARGET}/rewrites-known" ]]; then
 		known="$(cat "${PREVIOUS_TARGET}/rewrites-known")"
 	else
 		known="$(tr ' ' '\n' <<<"${BEFORE_THE_CHECK}")"
 	fi
-	for move in ${moves_done}; do
+	for move in ${moves_asked}; do
 		if ! grep -qxF "${move}" <<<"${known}"; then
-			echo "the last release doesn't know the move '${move}' done since: not going back to it" >&2
+			echo "the last release doesn't know the move '${move}' asked for since: not going back to it" >&2
 			return 1
 		fi
 	done
@@ -113,13 +114,16 @@ if ! systemctl is-active --quiet "${SERVICE_NAME}"; then
 	exit 1
 fi
 
-# The server runs migrations before it listens, so poll rather than probe once.
+# The server runs migrations and moves stored events before it listens, so
+# poll rather than probe once: well past the minute the puller's try on a
+# copy is given, as the disk is busier now.
 healthcheck_ok=0
-for _ in $(seq 1 60); do
+for _ in $(seq 1 300); do
 	if curl -fsS "${HEALTHCHECK_URL}" >/dev/null 2>&1; then
 		healthcheck_ok=1
 		break
 	fi
+	systemctl is-failed --quiet "${SERVICE_NAME}" && break
 	sleep 1
 done
 

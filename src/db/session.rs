@@ -567,6 +567,7 @@ impl ServerDb {
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
+        self.withdraw_join_requests(user, friend);
         let mine = self.access_removed(user, friend).await;
         let theirs = self.access_removed(friend, user).await;
         mine.and(theirs)
@@ -677,11 +678,14 @@ impl ServerDb {
         Ok(shared)
     }
 
-    /// `from` shared this workout with `to`.
+    /// `from` shared this workout with `to`; nothing if they stopped being
+    /// friends meanwhile.
     pub async fn record_shared(&self, from: &str, to: &str, template_id: &str) -> DbResult<()> {
         sqlx::query(
             "INSERT INTO shared_workouts (from_id, to_id, template_id, at_ms)
-             VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
+             SELECT ?1, ?2, ?3, ?4 FROM friendships
+             WHERE user_a = MIN(?1, ?2) AND user_b = MAX(?1, ?2)
+             ON CONFLICT DO NOTHING",
         )
         .bind(from)
         .bind(to)
@@ -711,20 +715,6 @@ impl ServerDb {
             return Ok(false);
         };
         Ok(a.session_id == b.session_id)
-    }
-
-    /// Whether two users have ever shared a session (used to gate partner re-pair).
-    pub async fn have_trained_together(&self, a: &str, b: &str) -> DbResult<bool> {
-        let together: bool = sqlx::query_scalar(
-            "SELECT COUNT(*) > 0 FROM session_members m1
-             JOIN session_members m2 ON m2.session_id = m1.session_id
-             WHERE m1.user_id = ? AND m2.user_id = ?",
-        )
-        .bind(a)
-        .bind(b)
-        .fetch_one(&self.read_pool)
-        .await?;
-        Ok(together)
     }
 
     // ── Join requests (request / approve to train together) ──
@@ -806,6 +796,21 @@ impl ServerDb {
             self.notify(Topic::User(request.to), Change::JoinRequests);
         }
         Ok(())
+    }
+
+    /// What either of `a` and `b` asked the other goes.
+    fn withdraw_join_requests(&self, a: &str, b: &str) {
+        let mut asked = Vec::new();
+        self.join_requests.lock().retain(|_, r| {
+            let theirs = (r.from == a && r.to == b) || (r.from == b && r.to == a);
+            if theirs {
+                asked.push(r.to.clone());
+            }
+            !theirs
+        });
+        for to in asked {
+            self.notify(Topic::User(to), Change::JoinRequests);
+        }
     }
 
     /// Requests a deleted account made or was asked. Those it asked hear

@@ -34,11 +34,11 @@ use crate::program::{Program, ProgramRef};
 use crate::weight_units::AppWeightUnit;
 
 /// zstd's fastest levels lose little here: snapshots are written often.
-const LEVEL: i32 = 1;
+pub(crate) const LEVEL: i32 = 1;
 
 /// The most a snapshot may decompress to: far above any account, so a bad
 /// one can't make a reader hold more than this.
-const MAX_SNAPSHOT_BYTES: u64 = 512 << 20;
+pub(crate) const MAX_SNAPSHOT_BYTES: u64 = 512 << 20;
 
 /// Each distinct program once, by the place it was first met.
 #[derive(Default)]

@@ -16,9 +16,12 @@
 - Picking a partner's workout on Home says you'll follow them, and its chip is framed in orange like the rest.
 - The lifts on Home have an info button beside them, in place of the open-page arrow.
 - Gym bros can see each other's training and send each other changes, with no switch to turn on; removing a gym bro ends it for both of you, and if you're training together you leave the werkout. Your invite link changes too, so an old one doesn't let them back in.
+- Gym bros and their AI never see your body weight or measurements.
+- Someone you removed as a gym bro is no longer told when you train.
 - A friend's page says Share workout, and each workout goes to them once.
 - A gym bro's arrow opens their page: their gym streak, muscle streak, gym days, how much huger they got as percentages (never their weights), what the two of you have done together, and a bell to hear when they start.
 - The leaderboard ranks you and your gym bros by gym streak, muscle streak, yap and huger, each against your own yesterday.
 - While a gym bro trains you can tap Motivate! and send them a few words: they show over their app with your emoji raining down until they say thanks.
 - Your training is stored and sent in a smaller, faster format; opening the new app moves what is on your phone over once.
 - History has a filter button beside its counts: pick gym bros, workouts and exercises on a page of their own, and what you picked shows on History, a tap to take off.
+- Your training is stored in a sturdier format; opening the new app moves what is on your phone over once.

@@ -1109,6 +1109,12 @@ mod session_history_tests {
             .unwrap_err();
         assert_eq!(yourself.code(), tonic::Code::InvalidArgument);
 
+        // What Bob asked her goes with him.
+        svc.db
+            .create_join_request("asked", &bob_id, &alice_id)
+            .await
+            .unwrap()
+            .unwrap();
         svc.remove_friend(authed(
             &alice_tok,
             RemoveFriendRequest {
@@ -1117,6 +1123,7 @@ mod session_history_tests {
         ))
         .await
         .unwrap();
+        assert_eq!(svc.db.get_join_request("asked", 0).await.unwrap(), None);
         assert!(
             friends(&alice_tok).await.is_empty(),
             "gone from Alice's list"
@@ -1150,6 +1157,30 @@ mod session_history_tests {
             .unwrap_err();
         assert_eq!(back.code(), tonic::Code::NotFound);
         assert!(friends(&bob_tok).await.is_empty());
+
+        // Nor is he told when she starts, nor can he ask her to train.
+        let alert = svc
+            .set_friend_alert(authed(
+                &bob_tok,
+                SetFriendAlertRequest {
+                    user_id: alice_id.clone(),
+                    alert: FriendAlert::Started as i32,
+                    on: true,
+                },
+            ))
+            .await
+            .unwrap_err();
+        assert_eq!(alert.code(), tonic::Code::FailedPrecondition);
+        let ask = svc
+            .request_join_partner(authed(
+                &bob_tok,
+                RequestJoinPartnerRequest {
+                    partner_user_id: alice_id.clone(),
+                },
+            ))
+            .await
+            .unwrap_err();
+        assert_eq!(ask.code(), tonic::Code::FailedPrecondition);
 
         // Training together again makes them friends again, both ways.
         svc.leave_current_session(authed(&bob_tok, LeaveCurrentSessionRequest {}))

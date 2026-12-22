@@ -819,3 +819,18 @@ async fn workouts_sent_from_the_app_are_in_the_profile() {
     assert_eq!(waiting["from"]["theirs"], "Sam");
     assert!(waiting.get("via").is_none(), "sent in the app: {mine}");
 }
+
+/// A friend's body weight is theirs alone; the person's own is there.
+#[tokio::test]
+async fn a_friends_body_weight_is_not_shown() {
+    let mcp = mcp().await;
+    mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
+    mcp.db.befriend("u2", "u1").await.unwrap();
+    accepted(&mcp, "record_body_weight", json!({ "weight_lb": 180 })).await;
+    let own = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    assert_eq!(own["body_weight_lb"], 180.0, "{own}");
+    let seen = tool_as(&mcp, "u2", "get_profile", json!({ "user": "u1" }))
+        .await
+        .unwrap();
+    assert!(seen["body_weight_lb"].is_null(), "{seen}");
+}

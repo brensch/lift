@@ -283,11 +283,11 @@ impl MultiplayerService for ServerMultiplayerService {
             _ => return Err(Status::invalid_argument("which alert?")),
         };
         info!(rpc = "SetFriendAlert", %caller_id, friend = %req.user_id, alert = alert.as_str(), on = req.on, "request");
-        // Only of someone the caller has trained with; anyone may be let go.
+        // Only of a friend; anyone may be let go.
         if req.on
             && !self
                 .db
-                .have_trained_together(&caller_id, &req.user_id)
+                .are_friends(&caller_id, &req.user_id)
                 .await
                 .map_err(internal_error)?
         {
@@ -466,11 +466,11 @@ impl MultiplayerService for ServerMultiplayerService {
             return Err(Status::invalid_argument("cannot request yourself"));
         }
         info!(rpc = "RequestJoinPartner", %caller_id, %partner_id, "request");
-        // Gate on an existing relationship — you must have paired (via QR) at least
-        // once before you can ping someone to train.
+        // Only a friend can be asked: someone never trained with, or removed,
+        // is met by code first.
         if !self
             .db
-            .have_trained_together(&caller_id, &partner_id)
+            .are_friends(&caller_id, &partner_id)
             .await
             .map_err(internal_error)?
         {

@@ -247,6 +247,12 @@ WHERE NOT EXISTS (
     WHERE r.user_id = p.b AND r.friend_id = p.a AND r.removed_at_ms >= p.last_b
 );
 DROP TABLE removed_friends;
+-- Being told of someone's starts goes with the friendship: a removal used
+-- to leave the other side's.
+DELETE FROM friend_alerts WHERE NOT EXISTS (
+    SELECT 1 FROM friendships f
+    WHERE f.user_a = MIN(user_id, friend_id) AND f.user_b = MAX(user_id, friend_id)
+);
 "#;
 
 /// Programs say what an answer to how a lift went does, a target of reps
@@ -805,7 +811,20 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
         .execute(&old)
         .await
         .unwrap();
+        // b is still told of a, who removed them; c of a, a friend.
+        sqlx::raw_sql(
+            "INSERT INTO friend_alerts (user_id, friend_id, kind, created_at)
+             VALUES ('b', 'a', 'started', 1), ('c', 'a', 'started', 1);",
+        )
+        .execute(&old)
+        .await
+        .unwrap();
         super::migrate(&old).await.unwrap();
+        let told: Vec<String> = sqlx::query_scalar("SELECT user_id FROM friend_alerts")
+            .fetch_all(&old)
+            .await
+            .unwrap();
+        assert_eq!(told, ["c"]);
         let pairs: Vec<(String, String, i64)> = sqlx::query_as(
             "SELECT user_a, user_b, made_at_ms FROM friendships ORDER BY user_a, user_b",
         )

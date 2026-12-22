@@ -74,8 +74,8 @@ class FollowProvider extends ChangeNotifier {
   /// the app reopened), when yours catches up to it.
   WorkoutShape? _seen;
 
-  /// They have been on show since this app opened: once they aren't,
-  /// they've left the session.
+  /// Their workout has been on show since this app opened: once it isn't,
+  /// they've left it, or the session.
   bool _heard = false;
 
   bool _disposed = false;
@@ -228,6 +228,8 @@ class FollowProvider extends ChangeNotifier {
       if (_heard) stop();
       return;
     }
+    // Just reopened, the session comes before what each is doing in it.
+    if (!_heard && partner.activeWorkoutId.isEmpty) return;
     _heard = true;
     if (partner.activeWorkoutId != _theirs ||
         !partner.activeWorkout.endedAtMs.isZero) {
@@ -342,6 +344,15 @@ class FollowProvider extends ChangeNotifier {
         mine.doneSets[lift] ?? 0,
       );
       if (target == have) continue;
+      if (target < have) {
+        // The last of those to do go; the rest are left as you have them.
+        final toDo = _toDo(lift);
+        await _workout.planSets([
+          for (final set in toDo.skip(max(0, toDo.length - (have - target))))
+            SetPlan(proposedSetId: set.id, cancelled: true),
+        ]);
+        continue;
+      }
       final weight = _workingWeight(lift);
       if (weight == null) continue;
       await _workout.adjustExerciseWeight(
@@ -353,12 +364,29 @@ class FollowProvider extends ChangeNotifier {
     }
   }
 
-  /// [lift]'s working weight in your workout, as its sets have it: the
-  /// weight a plain working set has (a back-off's, over its share).
+  /// [lift]'s working sets in your workout, in order.
+  List<ProposedSet> _working(String lift) =>
+      _workout.proposedSets
+          .where((s) => s.exercise == lift && !s.cancelled && isWorkingSet(s))
+          .toList()
+        ..sort((a, b) => a.workoutOrder.compareTo(b.workoutOrder));
+
+  /// Those of them still to do.
+  List<ProposedSet> _toDo(String lift) {
+    final done = WorkoutShape.doneIds(_workout.completedSets);
+    return [
+      for (final set in _working(lift))
+        if (!done.contains(set.id)) set,
+    ];
+  }
+
+  /// [lift]'s working weight in your workout, as its sets to do have it
+  /// (what you've changed it to since the ones done), or its last done
+  /// with none left: the weight a plain working set has (a back-off's,
+  /// over its share).
   double? _workingWeight(String lift) {
-    final working = _workout.proposedSets
-        .where((s) => s.exercise == lift && !s.cancelled && isWorkingSet(s))
-        .toList();
+    final toDo = _toDo(lift);
+    final working = toDo.isNotEmpty ? toDo : _working(lift).reversed.toList();
     if (working.isEmpty) return null;
     final plain = working.where((s) => s.fraction <= 0 || s.fraction == 1);
     final set = plain.isNotEmpty ? plain.first : working.first;

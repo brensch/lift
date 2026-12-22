@@ -321,13 +321,15 @@ impl Follow {
     /// their training and their own words, and of what others sent them
     /// only what the person sent: someone else's change or answer
     /// to one is left out, and a programme set or workout thrown
-    /// away from someone else's change comes without who or why.
+    /// away from someone else's change comes without who or why. Their body
+    /// (weight, measurements) is theirs alone.
     async fn for_this_stream<'a>(&self, event: &'a Event) -> Option<Cow<'a, Event>> {
         if self.owner.me {
             return Some(Cow::Borrowed(event));
         }
         let from = format!("person:{}", self.user_id);
         let sent_by_them = match &event.fact {
+            Fact::BodyWeightMeasured(_) | Fact::BodyMeasured(_) => false,
             Fact::ChangeProposed(c) => c.from == from,
             Fact::ChangeAnswered(a) => {
                 let id = a.change_id.clone();

@@ -274,6 +274,12 @@ fn exported_account(path: &Path) -> StoreResult<Account> {
         .map_err(storage)?;
     let mut account = match base {
         Some(state) => {
+            let state = if format < FORMAT {
+                schlift_core::legacy::base(&state)
+                    .map_err(|e| format!("file_old: its account doesn't read ({e})"))?
+            } else {
+                state
+            };
             schlift_core::snapshot::restore_by_any_rules(&state)
                 .map_err(|e| format!("file_old: its account doesn't read ({e})"))?
                 .0

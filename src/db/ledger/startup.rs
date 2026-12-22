@@ -77,9 +77,9 @@ impl Ledger {
                     "deleting files whose events are in the files the index names"
                 );
             }
-            // Events files are kept aside, out of the folder, for the owner to
-            // delete: a rewrite's old files are the only copy in the old
-            // shape. Heart-rate files go.
+            // Events files are kept aside, out of the folder, for a while
+            // (`drop_retired`): a rewrite's old files are the only copy in
+            // the old shape. Heart-rate files go.
             let aside = match kind {
                 Kind::Events => Some(retired_dir(&dir)),
                 Kind::Beats => None,
@@ -103,6 +103,23 @@ impl Ledger {
         }
         self.unnamed_left.store(left, Ordering::Relaxed);
         Ok(())
+    }
+
+    /// Delete the events files kept aside longer than [RETIRED_DAYS]: they
+    /// hold deleted accounts' events too, which are to be gone in a month.
+    pub(super) async fn drop_retired(&self) {
+        let kept = retired_dir(&self.events_dir());
+        let Some(all) = kept.ancestors().nth(2).map(Path::to_path_buf) else {
+            return;
+        };
+        let last = crate::time::now_unix() / 86_400 - RETIRED_DAYS;
+        let dropped = tokio::task::spawn_blocking(move || drop_days_before(&all, last)).await;
+        match dropped {
+            Ok(Ok(0)) => {}
+            Ok(Ok(days)) => tracing::info!(days, "deleted the old events files kept aside"),
+            Ok(Err(error)) => tracing::error!(%error, "deleting the old events files kept aside"),
+            Err(error) => tracing::error!(%error, "deleting the old events files kept aside"),
+        }
     }
 
     /// The files in `kind`'s folder the index doesn't name.
@@ -358,6 +375,33 @@ impl Ledger {
         );
         Ok(())
     }
+}
+
+/// How many days events files no longer needed are kept aside.
+const RETIRED_DAYS: i64 = 28;
+
+/// Delete the `day-<n>` folders in `retired` from before day `last`; how
+/// many went. Anything else there is left alone.
+pub(super) fn drop_days_before(retired: &Path, last: i64) -> std::io::Result<usize> {
+    let days = match std::fs::read_dir(retired) {
+        Ok(days) => days,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(e) => return Err(e),
+    };
+    let mut dropped = 0;
+    for day in days {
+        let day = day?;
+        let name = day.file_name();
+        let number = name
+            .to_str()
+            .and_then(|name| name.strip_prefix("day-"))
+            .and_then(|n| n.parse::<i64>().ok());
+        if number.is_some_and(|n| n < last) {
+            std::fs::remove_dir_all(day.path())?;
+            dropped += 1;
+        }
+    }
+    Ok(dropped)
 }
 
 /// Where `reconcile` keeps the events files it no longer needs: beside the

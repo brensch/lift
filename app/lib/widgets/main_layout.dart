@@ -302,6 +302,9 @@ class _MenuDrawer extends StatelessWidget {
                           IconButton(
                             tooltip: copy.menu.logout,
                             onPressed: () async {
+                              // Closed first: it covers the pages, and
+                              // the question over them.
+                              menu.close();
                               final sure = await confirmDialog(
                                 nav,
                                 title: copy.menu.logoutTitle,
@@ -311,7 +314,6 @@ class _MenuDrawer extends StatelessWidget {
                                 destructive: true,
                               );
                               if (!sure || !nav.mounted) return;
-                              menu.close();
                               authProvider.logout();
                               nav.go('/login');
                             },

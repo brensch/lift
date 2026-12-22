@@ -227,11 +227,11 @@ decoding, for the phone's `placed`. `rewrite::readable_before` (sending to
 - **Snapshots** are all folded again from the moved events, in the same
   transaction, with the new `FOLD`. None is deleted.
 - **Old files are moved aside, not deleted**: `reconcile` moves files the
-  index no longer names into `events/retired/<date>/` (kept until a person
-  deletes them after the release is safe). The backups hold them too.
+  index no longer names into `events/retired/<date>/` (kept four weeks,
+  then deleted). The backups hold them too.
 - **Rollback.** A binary from before 26.52.3 can't read the files after
   the rewrite. `deploy/puller/release.sh` asks the new binary which
-  rewrites are done (`schlift ledger rewrites-done`) and the previous one
+  rewrites the data asks for (`schlift ledger rewrites-asked`) and the previous one
   which it knows (`schlift ledger rewrites-known`, which a binary before
   26.52.3 doesn't have); if the previous binary doesn't know a done
   rewrite, it does not roll back to it and says so (the new one stays, and
@@ -246,7 +246,7 @@ decoding, for the phone's `placed`. `rewrite::readable_before` (sending to
     (every account's home, history and progress read before and after),
     byte idempotence (decode → encode is the same bytes), wall time,
     peak RSS and the disk before and after.
-  - `census <data_dir>`: events per kind across every account, to check
+  - `census` (the folder in `DATA_DIR`): events per kind across every account, to check
     the numbering and what the rewrite will meet.
   - `events <data_dir> <user>`: an account's events, one JSON line each.
 
@@ -275,9 +275,15 @@ decoding, for the phone's `placed`. `rewrite::readable_before` (sending to
    `deploy/servers/production/schlift.env`, and the code floor.
 2. Before merging: `schlift ledger census` and `verify-rewrite` on a copy
    of production's data dir (taken from the backup, on another machine).
+   Then the puller's new `release.sh` is put on the server **before** the
+   merge: a merge deploys at once with whichever is there, and the old one
+   would go back to a build that can't read the moved files. It lands on
+   `main` in a pull request of its own and goes out with `make servers`.
 3. **26.52.3 is tagged on the held branch** (with #361–#363 landed
    into it or main), built and uploaded; both stores review it and hold
-   it for manual release.
+   it for manual release. Play reviews a release only once it is sent, so
+   *managed publishing* is on in the Play Console first: approved, it
+   waits there. (`hold=true` alone leaves a draft Google hasn't seen.)
 4. Once both are approved: back up, rebase, CI, `make land`. The deploy
    runs migration 29 → the rewrite at startup → the server speaks
    protobuf only and turns apps before 26.52.3 to the update page.

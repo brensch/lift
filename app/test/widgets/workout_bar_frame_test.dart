@@ -6,7 +6,9 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/clock.dart';
+import 'package:schlift/screens/workout/fullscreen_timer.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/providers/multiplayer_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
@@ -207,5 +209,37 @@ void main() {
     tester.view.viewInsets = FakeViewPadding(bottom: height / 2);
     await settle(tester);
     expect(pageKeyboard, 0);
+  });
+
+  testWidgets('the log-out question comes up over the pages, the menu closed', (
+    tester,
+  ) async {
+    await pump(tester);
+    tester.state<AppMenuHostState>(find.byType(AppMenuHost)).open();
+    await settle(tester);
+    await tester.tap(find.byTooltip(copy.menu.logout));
+    await settle(tester);
+    expect(find.byType(Drawer), findsNothing);
+    expect(find.text(copy.menu.logoutBody).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a full-screen timer has the whole screen, the bar back after', (
+    tester,
+  ) async {
+    await pump(tester);
+    final height = tester.getRect(bar).height;
+    openFullscreenTimer(
+      tester.element(find.text('info')),
+      (_, _) => (label: 'Timer', text: '0:30', color: const Color(0xFF000000)),
+    );
+    await settle(tester);
+    expect(tester.getSize(find.byType(FullscreenTimer)), screen);
+    expect(bar.hitTestable(), findsNothing);
+    ErrorModalService.rootNavigatorKey.currentState!.pop();
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(FullscreenTimer), findsNothing);
+    expect(tester.getRect(bar).height, height);
+    expect(tester.getRect(bar).bottom, screen.height);
   });
 }

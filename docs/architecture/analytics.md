@@ -31,7 +31,7 @@ flowchart LR
 | Kind of page | What to do | Name recorded |
 |---|---|---|
 | A `GoRoute` in `app_router.dart` | Nothing. `PageTrackObserver` is on the router and the `ShellRoute`. | The path template: `/settings`, `/exercise/:ex` |
-| An imperative route or a bottom sheet | Pass `settings: RouteSettings(name: 'science')` / `routeSettings:` | That name. Sheets use `sheet/<slug>` |
+| An imperative route | `pushPage(name: …)`, or `settings: RouteSettings(name: 'science')` | That name. A page over another to change something on it uses `sheet/<slug>` |
 | A step inside one screen | Wrap it in `TrackedPage(name: …)`, or call `PageTracker.instance.enter(…)` | `onboarding/2-unit`, `tutorial/03-home_add` |
 
 Unnamed routes — every dialog — are ignored, and their time counts toward the

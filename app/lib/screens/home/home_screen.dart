@@ -422,14 +422,18 @@ class PartnerChip extends StatelessWidget {
           style: TextStyle(fontSize: t.size.body, height: 1),
         ),
         const SizedBox(width: 4),
-        Text(
-          copy.follow.chip
-              .replaceAll('{username}', participantDisplayName(partner))
-              .replaceAll('{workout}', partner.activeWorkout.name),
-          style: TextStyle(
-            fontSize: t.size.body,
-            fontWeight: t.weight.heavy,
-            color: ink,
+        Flexible(
+          child: Text(
+            copy.follow.chip
+                .replaceAll('{username}', participantDisplayName(partner))
+                .replaceAll('{workout}', partner.activeWorkout.name),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: t.size.body,
+              fontWeight: t.weight.heavy,
+              color: ink,
+            ),
           ),
         ),
       ],

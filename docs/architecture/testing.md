@@ -226,9 +226,9 @@ confirm it trips.
   when the workout ends, a file from before 1.0 keeps only whose it is and
   its pending events, moved to 1.0, for the server to resend the rest, an
   export opens as the same account.
-- `src/db/ledger/tests/refold.rs` — among the ledger's, the 1.0 rewrite: the
-  files' events, stored before it, are written again in ms, numbered from
-  1, with a snapshot by these rules; the old files are deleted, and it runs
+- `src/db/ledger/tests/refold.rs` — among the ledger's, the move to protobuf:
+  the files' events, stored as JSON, are written again in their places,
+  with a snapshot by these rules; the old files are kept aside, and it runs
   once.
 - `src/db/ledger/tests/unnamed.rs` — a file the index doesn't name goes at
   start only once its events are in those it does: one from a write that
