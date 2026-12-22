@@ -111,6 +111,10 @@ class MotivationBanner extends StatelessWidget {
                         // Another person's words: shown as plain text.
                         Text(
                           motivation.text,
+                          // The way to say thanks stays on screen, whatever
+                          // the text size.
+                          maxLines: 5,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: t.text,
                             fontWeight: t.weight.bold,

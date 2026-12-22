@@ -209,9 +209,13 @@ class HistoryFilterChip extends StatelessWidget {
           UserSquare(user: person, size: 28, emojiSize: t.size.body),
           const SizedBox(width: 8),
         ],
-        Text(
-          option.label,
-          style: TextStyle(fontSize: t.size.body, fontWeight: t.weight.heavy),
+        Flexible(
+          child: Text(
+            option.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: t.size.body, fontWeight: t.weight.heavy),
+          ),
         ),
         const SizedBox(width: 6),
         Text(

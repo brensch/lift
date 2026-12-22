@@ -105,7 +105,9 @@ pub(super) async fn motivate(
     caller_id: &str,
     req: MotivateRequest,
 ) -> ServerResult<()> {
-    let text = req.text.trim().to_string();
+    // One line, however it was typed: it is shown over the app they are
+    // training with.
+    let text = req.text.split_whitespace().collect::<Vec<_>>().join(" ");
     if text.is_empty() || text.chars().count() > MOTIVATION_MOST_CHARS {
         return Err(Status::invalid_argument("say something, in 140 characters or fewer").into());
     }

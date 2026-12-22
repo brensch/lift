@@ -60,13 +60,15 @@ fn reason(status: &Status) -> &str {
 }
 
 /// Only a gym bro, only while they train, in 140 characters, once a
-/// minute; it reaches their stream as it is, and nobody else's.
+/// minute; it reaches their stream as one line, and nobody else's.
 #[tokio::test]
 async fn motivating_is_for_a_gym_bro_training_now_once_a_minute() {
     let svc = setup().await;
     let (alice_id, alice_tok) = user(&svc, "alice").await;
     let (bob_id, bob_tok) = user(&svc, "bob").await;
+    let (carol_id, _) = user(&svc, "carol").await;
     let mut bobs = svc.db.watch(Topic::User(bob_id.clone()));
+    let mut carols = svc.db.watch(Topic::User(carol_id));
 
     let stranger = svc
         .motivate(motivate(&alice_tok, &bob_id, "Lift!"))
@@ -108,7 +110,8 @@ async fn motivating_is_for_a_gym_bro_training_now_once_a_minute() {
         "not yourself"
     );
 
-    svc.motivate(motivate(&alice_tok, &bob_id, &"b".repeat(140)))
+    let typed = format!("One\n\n\n\nmore  {}", "b".repeat(131));
+    svc.motivate(motivate(&alice_tok, &bob_id, &typed))
         .await
         .unwrap();
     let heard = loop {
@@ -117,7 +120,13 @@ async fn motivating_is_for_a_gym_bro_training_now_once_a_minute() {
             _ => continue,
         }
     };
-    assert_eq!(heard.text, "b".repeat(140));
+    assert_eq!(heard.text, format!("One more {}", "b".repeat(131)));
+    while let Ok(change) = carols.try_recv() {
+        assert!(
+            !matches!(change, Change::Motivated(_)),
+            "Carol hears nothing"
+        );
+    }
     assert_eq!(heard.from.as_ref().unwrap().id, alice_id);
     assert_eq!(heard.from.as_ref().unwrap().body_weight_kg, 0.0);
 

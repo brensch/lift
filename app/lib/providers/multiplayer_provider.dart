@@ -43,12 +43,19 @@ class MultiplayerProvider extends ChangeNotifier {
   StreamSubscription<Motivation>? _motivationsHeard;
   final List<Motivation> _motivations = [];
 
+  /// The most waiting to be thanked for: more, after an hour with the
+  /// phone away, would be a chore.
+  static const _motivationsKept = 5;
+
   /// The words from a gym bro on show over the app, until thanked; then
   /// the next, if more came meanwhile.
   Motivation? get motivation => _motivations.firstOrNull;
 
   void _motivated(Motivation motivation) {
-    if (_motivations.any((m) => m.id == motivation.id)) return;
+    if (_motivations.length >= _motivationsKept ||
+        _motivations.any((m) => m.id == motivation.id)) {
+      return;
+    }
     _motivations.add(motivation);
     if (!_disposed) notifyListeners();
   }

@@ -101,8 +101,10 @@ void main() {
     final screen = tester.getSize(find.byType(MaterialApp));
     expect(tester.getSize(find.byKey(app)), screen);
 
-    feed.send(_from('m1', 'Go'));
+    // However many lines they typed, the way to say thanks is on screen.
+    feed.send(_from('m1', 'Go${'\n' * 100}!'));
     await tester.pump();
+    expect(find.text(copy.motivate.thanks).hitTestable(), findsOneWidget);
     final banner = tester.getRect(find.byType(MotivationBanner));
     final page = tester.getRect(find.byKey(app));
     expect(page.top, banner.bottom);
