@@ -285,6 +285,7 @@ void main() {
         builder: (context, setState) => Scaffold(
           body: FigureStep(
             figure: figure,
+            emoji: '🤸',
             onPick: (f) => setState(() => figure = f),
             onBack: () {},
             onNext: () => nexts++,

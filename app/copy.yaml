@@ -2279,6 +2279,9 @@ workouts:
 # one's weekly target and recovery, and muscles of your own.
 muscles:
   row: Muscles
+  # The switch beside your emoji on the body page: whether the body wears
+  # it as a face.
+  show_face: Your emoji on the body
   # Which body the muscle map draws: the buttons in its corner, and
   # in Settings.
   figure_m: M
