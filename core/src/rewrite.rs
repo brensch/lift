@@ -15,6 +15,19 @@
 
 use crate::events::{wire, Event};
 
+/// Every rewrite this core makes, by its name in `ledger_rewrites`: the
+/// JSON moves before 26.52.3 (each made by [read], through
+/// `crate::legacy`) and those since. A server never runs on a database
+/// that waits on one it doesn't know, nor goes back to a build that doesn't
+/// know one done (`deploy/puller/release.sh`).
+pub const STEPS: &[&str] = &[
+    "2.0",
+    "muscle-names",
+    "lift-answers",
+    "set-weight",
+    "proto-events",
+];
+
 /// An event as stored: JSON, before 26.52.3, or its bytes.
 #[derive(Clone, Copy, Debug)]
 pub enum Stored<'a> {

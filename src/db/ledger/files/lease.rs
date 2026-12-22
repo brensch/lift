@@ -91,6 +91,15 @@ pub struct Leased {
 }
 
 impl Leased {
+    /// `name` in `dir`, read with no lease: only for a tool over a copy of
+    /// the data, or one nothing compacts (`ledger::cli`).
+    pub fn unleased(dir: &std::path::Path, name: &str) -> Self {
+        Self {
+            name: name.to_string(),
+            path: dir.join(name),
+        }
+    }
+
     /// Its name, relative to its kind's folder: as the index names it.
     pub fn name(&self) -> &str {
         &self.name

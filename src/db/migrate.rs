@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 29;
+const LATEST: i64 = 30;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -107,10 +107,10 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
-    if version < 29 {
+    if version < 30 {
         let mut tx = pool.begin().await?;
-        sqlx::raw_sql(V29).execute(&mut *tx).await?;
-        sqlx::query("PRAGMA user_version = 29")
+        sqlx::raw_sql(V30).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 30")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -190,11 +190,12 @@ const V28: &str = r#"
 INSERT INTO ledger_rewrites (name) VALUES ('lift-answers');
 "#;
 
-/// A change that sets a lift's weight is a `SetWeight`, not a `SetByHand`:
-/// every account's events are moved so (`schlift_core::rewrite`) by the
-/// ledger when it opens, once.
-const V29: &str = r#"
-INSERT INTO ledger_rewrites (name) VALUES ('set-weight');
+/// Events are stored as protobuf (events.proto), not JSON, and a change
+/// that sets a lift's weight is a `SetWeight`, not a `SetByHand`: every
+/// account's events are moved so (`schlift_core::rewrite`) by the ledger
+/// when it opens, once, with any JSON move still waiting.
+const V30: &str = r#"
+INSERT INTO ledger_rewrites (name) VALUES ('proto-events');
 "#;
 
 /// The motivational quotes people suggest, and what became of each
@@ -681,7 +682,7 @@ mod tests {
                 .unwrap();
         assert_eq!(
             pending,
-            ["2.0", "lift-answers", "muscle-names", "set-weight"]
+            ["2.0", "lift-answers", "muscle-names", "proto-events"]
         );
     }
 

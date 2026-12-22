@@ -78,12 +78,8 @@ fn check_push(events: &[Event]) -> ServerResult<()> {
             .into());
         }
         match &event.fact {
-            // Past the most readings the core unpacks, they don't read at
-            // all.
             Fact::HeartRateRecorded(recorded)
-                if recorded
-                    .readings()
-                    .is_none_or(|(_, bpm)| bpm.len() > MAX_HEART_RATE_SAMPLES_PER_EVENT) =>
+                if recorded.bpm_changes.len() > MAX_HEART_RATE_SAMPLES_PER_EVENT =>
             {
                 return too_big(
                     "heart-rate samples in one event",
@@ -833,22 +829,29 @@ mod tests {
         assert!(check_push(&[import]).is_ok());
     }
 
-    /// A pushed number past f32's range reads as infinity, which would be
-    /// stored as `null` and never read again: the push is refused whole.
+    /// A number that isn't one (infinity, NaN) can't be stored to read
+    /// again as itself: the push is refused whole.
     #[test]
     fn a_push_with_a_number_that_cant_be_stored_is_refused() {
-        let pushed = |weight: &str| -> Vec<Event> {
-            let json = format!(
-                r#"[{{"seq":0,"id":"ok","at_ms":1,"WorkoutDiscarded":{{"workout_id":"t"}}}},
-                {{"seq":0,"id":"e","at_ms":1,"SetCompleted":{{"workout_id":"w",
-                "proposed_set_id":"s","actual_reps":5,"actual_weight":{weight},
-                "completed_at_ms":1}}}}]"#
-            );
-            // Read as unpack_push reads a push: the same deserialiser.
-            serde_json::from_str(&json).unwrap()
+        let pushed = |weight: f32| -> Vec<Event> {
+            vec![
+                event(Fact::WorkoutDiscarded(
+                    schlift_core::events::WorkoutDiscarded {
+                        workout_id: "t".into(),
+                        author: String::new(),
+                    },
+                )),
+                event(Fact::SetCompleted(schlift_core::events::SetCompleted {
+                    workout_id: "w".into(),
+                    proposed_set_id: "s".into(),
+                    actual_reps: 5,
+                    actual_weight: weight,
+                    completed_at_ms: 1,
+                })),
+            ]
         };
-        assert!(check_push(&pushed("3.4e38")).is_ok());
-        let error = check_push(&pushed("1e39")).err();
+        assert!(check_push(&pushed(3.4e38)).is_ok());
+        let error = check_push(&pushed(f32::INFINITY)).err();
         let status = Status::from(error.unwrap());
         assert_eq!(status.code(), tonic::Code::InvalidArgument);
         let not_a_number = event(Fact::SetCompleted(schlift_core::events::SetCompleted {

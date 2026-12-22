@@ -153,13 +153,13 @@ async fn a_rewrite_never_writes_over_a_file() {
     let (dir, first, second) = a_database_older_than_its_files().await;
     let events_dir = dir.join("events");
     let newer = files::list(&events_dir).unwrap().pop().unwrap();
-    let there = "rewrite/again/r-000000.parquet";
-    std::fs::create_dir_all(events_dir.join("rewrite/again")).unwrap();
+    let there = "rewrite/proto-events/r-000000.parquet";
+    std::fs::create_dir_all(events_dir.join("rewrite/proto-events")).unwrap();
     std::fs::rename(events_dir.join(newer), events_dir.join(there)).unwrap();
     let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
         .await
         .unwrap();
-    sqlx::query("INSERT INTO ledger_rewrites (name) VALUES ('again')")
+    sqlx::query("INSERT INTO ledger_rewrites (name) VALUES ('proto-events')")
         .execute(&pool)
         .await
         .unwrap();
@@ -168,8 +168,8 @@ async fn a_rewrite_never_writes_over_a_file() {
     let db = open(&dir, holding()).await;
     assert_eq!(
         files::list(&events_dir).unwrap(),
-        ["rewrite/again/r-000000-1.parquet", there],
-        "the old file deleted, the one there left"
+        ["rewrite/proto-events/r-000000-1.parquet", there],
+        "the old file moved aside, the one there left"
     );
     let ids: HashSet<String> = first.iter().chain(&second).map(|e| e.id.clone()).collect();
     assert_eq!(on_disk(&events_dir), ids);

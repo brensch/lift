@@ -174,61 +174,32 @@ async fn a_refold_on_open_saves_the_snapshot_under_the_new_fold() {
     pool.close().await;
 }
 
-/// The built-in program as 1.x stored it.
-const PROGRAM_BEFORE_2_0: &str =
-    include_str!("../../../../core/tests/testdata/program_before_2_0.json");
+/// Events as stored before 2.0, one of every fact then.
+const STORED_BEFORE_2_0: &str =
+    include_str!("../../../../core/tests/testdata/stored_events_before_2_0.json");
 
-/// The move to 2.0: the files' events, as stored before it (a program of
-/// classes, decisions naming their rule), are written again in 2.0's
-/// shapes, in their places, with a snapshot by these rules; the old files
-/// are deleted, and it runs once.
-#[tokio::test]
-async fn events_move_to_2_0_once() {
-    let dir = dir();
-    drop(open(&dir, holding()).await);
-    let mut phone = Phone::new();
-    let now = now_ms() - 3_600_000;
-    let program: serde_json::Value = serde_json::from_str(PROGRAM_BEFORE_2_0).unwrap();
-    let mut stored = vec![serde_json::json!({
-        "seq": 1, "id": Uuid::new_v4().to_string(), "at_ms": now - 60_000,
-        "ProgramSet": { "program": program, "author": "app", "note": "before 2.0" }
-    })];
-    for event in phone.workout(now, 2, true) {
-        let mut value = serde_json::to_value(&event).unwrap();
-        // A decision named its rule.
-        if let Some(decisions) = value
-            .get_mut("WorkoutStarted")
-            .and_then(|f| f.get_mut("decisions"))
-            .and_then(serde_json::Value::as_array_mut)
-        {
-            for d in decisions {
-                d["progression"] = "estimated_max".into();
-            }
-        }
-        value["seq"] = (stored.len() as i64 + 1).into();
-        stored.push(value);
-    }
+/// A data folder whose one account's events are `stored` as JSON, in a
+/// file from before 26.52.3 the index names, with `rewrites` waiting.
+async fn stored_as_json(dir: &Path, stored: &[serde_json::Value], rewrites: &[&str]) -> String {
+    drop(open(dir, holding()).await);
     let rows: Vec<files::Row> = stored
         .iter()
-        .map(|value| {
-            let event: Event = serde_json::from_value(value.clone())
-                .unwrap_or_else(|_| schlift_core::rewrite::event(value).unwrap());
-            files::Row {
-                user_id: "u".into(),
-                seq: event.seq,
-                id: event.id.clone(),
-                at_ms: event.at_ms,
-                kind: event.fact.name().to_string(),
-                workout_id: event.workout_id().unwrap_or_default().to_string(),
-                heart_rate: is_heart_rate(&event),
-                event: value.to_string(),
-            }
+        .map(|value| files::Row {
+            user_id: "u".into(),
+            seq: value["seq"].as_i64().unwrap(),
+            id: value["id"].as_str().unwrap().to_string(),
+            at_ms: value["at_ms"].as_i64().unwrap(),
+            kind: String::new(),
+            workout_id: String::new(),
+            heart_rate: value.get("HeartRateRecorded").is_some(),
+            event: Vec::new(),
         })
         .collect();
-    // Where the 1.0 move left the events: a move after it must not clear
+    let json: Vec<String> = stored.iter().map(|v| v.to_string()).collect();
+    // Where the last move left the events: a move after it must not clear
     // them before reading them.
-    let old = "rewrite/r-000000.parquet";
-    files::write_events(&dir.join("events").join(old), &rows, 3).unwrap();
+    let old = "rewrite/lift-answers/r-000000.parquet";
+    files::write_json_events(&dir.join("events").join(old), &rows, &json).unwrap();
     let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
         .await
         .unwrap();
@@ -245,40 +216,45 @@ async fn events_move_to_2_0_once() {
     }
     sqlx::query(
         "INSERT INTO account_snapshots (user_id, seq, fold, state, updated_at)
-         VALUES ('u', ?, 'before 2.0', x'', 0)",
+         VALUES ('u', ?, 'before 26.52.3', x'', 0)",
     )
     .bind(rows.len() as i64)
     .execute(&pool)
     .await
     .unwrap();
-    sqlx::query("INSERT INTO ledger_rewrites (name) VALUES ('2.0')")
-        .execute(&pool)
-        .await
-        .unwrap();
+    for name in rewrites {
+        sqlx::query("INSERT INTO ledger_rewrites (name) VALUES (?)")
+            .bind(name)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
     pool.close().await;
+    old.to_string()
+}
+
+/// The move to protobuf, with a JSON move still waiting: the files'
+/// events, as stored before 2.0, are written again as protobuf, in their
+/// places, with a snapshot by these rules; every move is marked done, the
+/// old file is kept aside (not in the events folder), and it runs once.
+#[tokio::test]
+async fn events_stored_as_json_move_to_protobuf_once() {
+    let dir = dir();
+    let stored: Vec<serde_json::Value> = serde_json::from_str(STORED_BEFORE_2_0).unwrap();
+    let old = stored_as_json(&dir, &stored, &["2.0", "proto-events"]).await;
+    let moved: Vec<Event> = stored
+        .iter()
+        .map(|v| schlift_core::legacy::read(v.clone()).unwrap())
+        .collect();
 
     let db = open(&dir, holding()).await;
-    let moved = schlift_core::rewrite::account(&stored);
-    let place = |seq: i64, id: &str| (seq, id.to_string());
     assert_eq!(
-        db.events_after("u", 0, i64::MAX)
-            .await
-            .unwrap()
-            .iter()
-            .map(|e| place(e.seq, &e.id))
-            .collect::<Vec<_>>(),
-        stored
-            .iter()
-            .map(|v| place(v["seq"].as_i64().unwrap(), v["id"].as_str().unwrap()))
-            .collect::<Vec<_>>(),
+        db.events_after("u", 0, i64::MAX).await.unwrap(),
+        moved,
         "every event, in its place"
     );
     let read = db.read_account("u", Clone::clone).await.unwrap();
     assert_eq!(read, Account::fold_without_heart_rate(&moved));
-    assert_eq!(
-        read.program.defaults,
-        schlift_core::program::Program::builtin().defaults
-    );
     let (snapshot, seq, _) = db.snapshot_now("u").await.unwrap();
     assert_eq!(seq, stored.len() as i64);
     assert_eq!(schlift_core::snapshot::restore(&snapshot).unwrap().0, read);
@@ -287,13 +263,21 @@ async fn events_move_to_2_0_once() {
         .await
         .unwrap();
     assert_eq!(fold, schlift_core::FOLD);
-    let done: i64 = sqlx::query_scalar("SELECT done_at FROM ledger_rewrites WHERE name = '2.0'")
+    let waiting: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ledger_rewrites WHERE done_at = 0")
         .fetch_one(&db.read_pool)
         .await
         .unwrap();
-    assert!(done > 0);
+    assert_eq!(waiting, 0);
     let events_dir = dir.join("events");
-    assert!(!events_dir.join(old).exists(), "the old file is deleted");
+    assert!(
+        !events_dir.join(&old).exists(),
+        "the old file is out of the folder"
+    );
+    let retired = files::list(&dir.join("retired")).unwrap();
+    assert!(
+        retired.iter().any(|f| f.ends_with(&old)),
+        "and kept aside: {retired:?}"
+    );
     let written = files::list(&events_dir).unwrap();
     drop(db);
 
@@ -301,6 +285,60 @@ async fn events_move_to_2_0_once() {
     let db = open(&dir, holding()).await;
     assert_eq!(files::list(&events_dir).unwrap(), written);
     assert_eq!(db.read_account("u", Clone::clone).await.unwrap(), read);
+}
+
+/// An event that doesn't move whole stops the start, and leaves everything
+/// as it was: the index, the files, the move still waiting.
+#[tokio::test]
+async fn a_rewrite_that_cant_move_an_event_changes_nothing() {
+    let dir = dir();
+    let mut stored: Vec<serde_json::Value> = serde_json::from_str(STORED_BEFORE_2_0).unwrap();
+    stored[3] = serde_json::json!({
+        "seq": 4, "id": stored[3]["id"], "at_ms": 1, "NoSuchKind": {}
+    });
+    let old = stored_as_json(&dir, &stored, &["proto-events"]).await;
+    let before = files::list(&dir.join("events")).unwrap();
+    let opened = ServerDb::new_with_timing(&dir, holding()).await;
+    let Err(error) = opened else {
+        panic!("the start went on");
+    };
+    assert!(
+        error.to_string().contains("stopped at account u"),
+        "{error}"
+    );
+    let events_dir = dir.join("events");
+    assert!(events_dir.join(&old).exists());
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+        .await
+        .unwrap();
+    let waiting: Vec<String> =
+        sqlx::query_scalar("SELECT name FROM ledger_rewrites WHERE done_at = 0")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(waiting, ["proto-events"]);
+    let named: Vec<String> = sqlx::query_scalar("SELECT DISTINCT file FROM event_files")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(named, [old]);
+    pool.close().await;
+    // The files it began are beside the old, unnamed, for the next start.
+    let after = files::list(&events_dir).unwrap();
+    assert!(before.iter().all(|f| after.contains(f)));
+}
+
+/// A database waiting on a move this build doesn't know (a newer build's)
+/// isn't opened.
+#[tokio::test]
+async fn a_rewrite_this_build_doesnt_know_stops_the_start() {
+    let dir = dir();
+    let stored: Vec<serde_json::Value> = serde_json::from_str(STORED_BEFORE_2_0).unwrap();
+    stored_as_json(&dir, &stored, &["from-the-future"]).await;
+    let Err(error) = ServerDb::new_with_timing(&dir, holding()).await else {
+        panic!("the start went on");
+    };
+    assert!(error.to_string().contains("from-the-future"), "{error}");
 }
 
 /// An account whose snapshot row is gone (lost, or from a build that

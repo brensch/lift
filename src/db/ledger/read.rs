@@ -66,7 +66,7 @@ impl Ledger {
             let mut ids = Vec::with_capacity(rows.len());
             for row in &rows {
                 if !row.heart_rate {
-                    account.replay(&serde_json::from_str::<Event>(&row.event)?);
+                    account.replay(&wire::decode(&row.event)?);
                 }
                 ids.push(row.id.clone());
             }
@@ -241,7 +241,7 @@ impl Ledger {
         let mut rows = self.read_user(user_id, after_seq, true).await?;
         rows.truncate(limit);
         rows.into_iter()
-            .map(|r| Ok(serde_json::from_str(&r.event)?))
+            .map(|r| Ok(wire::decode(&r.event)?))
             .collect()
     }
 
@@ -385,7 +385,7 @@ impl Ledger {
         rows.dedup_by_key(|r| r.seq);
         let mut events = Vec::new();
         for row in rows {
-            let event: Event = serde_json::from_str(&row.event)?;
+            let event = wire::decode(&row.event)?;
             if shared_with_partners(&event.fact) {
                 events.push(event);
             }
