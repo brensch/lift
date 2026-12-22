@@ -256,3 +256,20 @@ fn a_program_that_asks_nothing_still_asks_nothing() {
     schlift_core::rewrite::program_now(&mut program);
     assert_eq!(program["defaults"]["answers"], "none");
 }
+
+/// A change stored as setting a lift's weight by hand (`SetByHand`, until
+/// 26.52) reads as a `SetWeight`, the same numbers.
+#[test]
+fn a_weight_set_by_hand_is_a_set_weight() {
+    let stored = json!({"seq": 1, "id": "e1", "at_ms": 1, "ChangeProposed": {"ops": [
+        {"SetByHand": {"exercise": "squat", "weight": 225.0, "reps": 5, "sets": 3}}
+    ]}});
+    let moved = schlift_core::rewrite::account(&[stored]);
+    let json = serde_json::to_value(&moved[0]).unwrap();
+    assert_eq!(
+        json["ChangeProposed"]["ops"][0]["SetWeight"],
+        json!({"exercise": "squat", "weight": 225.0, "reps": 5, "sets": 3}),
+        "{json}"
+    );
+    assert!(json["ChangeProposed"]["ops"][0].get("SetByHand").is_none());
+}

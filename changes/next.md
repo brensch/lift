@@ -6,3 +6,4 @@
 - Multiplayer in an app too old for the server says to update, instead of failing.
 - Setting up asks which body looks most like you instead of how strong you are; your first sessions find your weights from there.
 - Your AI can set a lift you already know your weight for, so it skips finding it.
+- Behind the scenes, a weight your AI sets is called that everywhere (it was "set by hand"); this release is needed to keep syncing.

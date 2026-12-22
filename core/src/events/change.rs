@@ -84,8 +84,8 @@ pub enum ChangeOp {
         #[serde(default, skip_serializing_if = "crate::is_default")]
         note: String,
     },
-    /// A lift's weight and reps by hand (as `OverrideSet`).
-    SetByHand(OverrideSet),
+    /// A lift's weight and reps set (as `OverrideSet`).
+    SetWeight(OverrideSet),
     BodyWeight {
         #[serde(default, skip_serializing_if = "crate::is_default")]
         weight_kg: f32,
