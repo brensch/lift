@@ -15,6 +15,7 @@ mod assistants;
 mod auth;
 pub mod bug_reports;
 mod changes;
+mod corrections;
 pub mod ledger;
 mod migrate;
 mod quotes;

@@ -54,7 +54,8 @@ fn every_event_moves_in_its_place() {
 
 /// The built-in program as 1.x stored it moves to the built-in program:
 /// every lift is planned as it was, from settings now. (Only its notes,
-/// written for people, were written again.)
+/// written for people, were written again, and the lifts that counted the
+/// wrong thing put right.)
 #[test]
 fn the_built_in_program_moves_to_the_built_in_program() {
     let mut program: serde_json::Map<String, Value> = serde_json::from_str(PROGRAM_BEFORE).unwrap();
@@ -63,7 +64,8 @@ fn the_built_in_program_moves_to_the_built_in_program() {
     let builtin = Program::builtin();
     moved.notes = builtin.notes.clone();
     // The lifts added since 1.x come from the account (`set_program`).
-    assert_eq!(moved.with_every_builtin(), *builtin);
+    let moved = moved.with_every_builtin();
+    assert_eq!(moved.corrected(), Some((*builtin).clone()));
 }
 
 /// A built-in muscle still named as the built-in program once named it is
