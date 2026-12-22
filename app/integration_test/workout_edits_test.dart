@@ -1,5 +1,5 @@
 // Everything about a workout under way can be changed in the app: a lift's
-// rest (and every lift's), two lifts made a superset from the lift's sheet,
+// rest, two lifts made a superset from the lift's sheet,
 // one set changed from a long press on its circle, and the rest running
 // now made longer or ended from a tap on the band.
 //
@@ -52,23 +52,31 @@ void main() {
       bool undone(ProposedSet set) =>
           !set.cancelled && !s.workout.isSetDone(set.id);
 
-      // Every lift's rest, from the first lift's sheet.
+      // The first lift's rest, from its sheet: the other lifts keep theirs.
+      Map<String, int> restsOfOthers() => {
+        for (final x in s.workout.proposedSets)
+          if (undone(x) && x.exercise != first) x.id: x.restSeconds,
+      };
+      final others = restsOfOthers();
       final restBefore = blocks[0].workingSets.first.restSeconds;
       await s.tap(find.byTooltip(copy.workoutPage.weightAndReps).first);
       await s.tap(plusOf(copy.adjustWeight.rest));
-      await s.tap(find.text(copy.adjustWeight.restEveryLift));
-      await s.shot('Rest for every lift');
+      await s.shot('Rest for the lift');
       await s.tap(find.text(copy.adjustWeight.save).last);
       await s.eventually(
         () => s.workout.proposedSets
-            .where(undone)
+            .where((x) => undone(x) && x.exercise == first)
             .every((x) => x.restSeconds == restBefore + restStepSeconds),
       );
       expect(
-        s.workout.proposedSets.where(undone).map((x) => x.restSeconds).toSet(),
+        s.workout.proposedSets
+            .where((x) => undone(x) && x.exercise == first)
+            .map((x) => x.restSeconds)
+            .toSet(),
         {restBefore + restStepSeconds},
-        reason: 'every set still to do rests the new rest',
+        reason: 'every set of the lift still to do rests the new rest',
       );
+      expect(restsOfOthers(), others, reason: 'the other lifts as they were');
 
       // A superset of the first two lifts, from the first one's sheet.
       await s.tap(find.byTooltip(copy.workoutPage.weightAndReps).first);
@@ -126,7 +134,7 @@ void main() {
       s.note(
         'Changed mid-way',
         detail:
-            'every lift rests ${restBefore + restStepSeconds} s; '
+            '${exerciseName(first)} rests ${restBefore + restStepSeconds} s; '
             '${exerciseName(first)} and ${exerciseName(second)} a superset; '
             'one set a rep more; the rest running now longer, then over.',
         kind: 'assert',
