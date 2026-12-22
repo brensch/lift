@@ -1999,7 +1999,7 @@ changes:
   # A card's title: what kind of change it is.
   heading_workout: Workout update suggestion
   heading_program: Programme update suggestion
-  heading_by_hand: Next weight suggestion
+  heading_set_weight: Next weight suggestion
   heading_body_weight: Body weight suggestion
   heading_phase: Programme phase suggestion
   heading_discard: Delete workout suggestion

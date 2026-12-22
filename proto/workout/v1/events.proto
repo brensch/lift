@@ -1,0 +1,551 @@
+syntax = "proto3";
+package workout.v1;
+
+import "workout/v1/account.proto";
+import "workout/v1/settings.proto";
+import "workout/v1/workout.proto";
+
+// ─── The account's events ────────────────────────────────────────────────────
+//
+// What happened to an account: the facts the core decided when it recorded
+// them, in the order the server gave them (core/src/events.rs). This is what
+// is stored, on the phone and the server, and what sync carries; never the
+// requests that led to it, which are free to change with the app. See
+// docs/architecture/local-first.md.
+//
+// Every time is unix ms; an exercise is the program's key for it (`squat`).
+// A program, or a part of one (a workout, a lift's definition, the rules a
+// workout lays its sets out by), is held as the JSON document it is
+// (core/src/program), as the assistants edit it: a field `*_json`.
+//
+// A field may be added freely (older events read it as its default) and one
+// renamed freely (only its number is stored). A field dropped, or a change to
+// what one means, is a step in core/src/rewrite.rs and a MIN_APP_VERSION bump.
+// Never reuse a number: reserve it.
+//
+// A kind of fact a reader doesn't know (a newer app's) reads as no kind set
+// and folds as nothing; a phone keeps every event as the server sent it
+// (RawBatch), so it reads as its kind once the app knows it. The server, the
+// newest reader, refuses one.
+
+message Event {
+  // Its place in the account's history, given by the server: 1, 2, 3…, no
+  // gaps. 0 while it is still only on the device that recorded it.
+  int64 seq = 1;
+  // Unique, made by the device. Ids of what the event creates derive from it.
+  string id = 2;
+  // Unix ms, on the recording device's clock.
+  int64 at_ms = 3;
+  Fact fact = 4;
+}
+
+// What happened: one of these. Numbered by how often each is stored (a
+// number up to 15 is a one-byte tag): the sets of a workout are most of
+// every account. A reader that doesn't know a kind reads none set, and folds
+// it as nothing.
+message Fact {
+  oneof kind {
+    SetCompleted set_completed = 1;
+    SetStarted set_started = 2;
+    WorkoutStarted workout_started = 3;
+    WorkoutEnded workout_ended = 4;
+    HeartRateRecorded heart_rate_recorded = 5;
+    RungAnswered rung_answered = 6;
+    LiftAnswered lift_answered = 7;
+    SetsPlanned sets_planned = 8;
+    ExerciseAdjusted exercise_adjusted = 9;
+    WarmupsSkipped warmups_skipped = 10;
+    SetEdited set_edited = 11;
+    SetUndone set_undone = 12;
+    BodyWeightMeasured body_weight_measured = 13;
+    WorkoutNoted workout_noted = 14;
+    ExercisesAdded exercises_added = 15;
+    ExerciseRemoved exercise_removed = 16;
+    ExercisesReordered exercises_reordered = 17;
+    ExercisesGrouped exercises_grouped = 18;
+    ExercisesUngrouped exercises_ungrouped = 19;
+    SessionSet session_set = 20;
+    WorkoutDiscarded workout_discarded = 21;
+    WorkoutEndMoved workout_end_moved = 22;
+    EffortAnswered effort_answered = 23;
+    ProgramSet program_set = 24;
+    ProgramEdited program_edited = 25;
+    OverrideSet override_set = 26;
+    SettingUpdated setting_updated = 27;
+    BodyMeasured body_measured = 28;
+    BodyMeasureAdded body_measure_added = 29;
+    BodyMeasureEdited body_measure_edited = 30;
+    BodyMeasureRemoved body_measure_removed = 31;
+    PhaseStarted phase_started = 32;
+    ChangeProposed change_proposed = 33;
+    ChangeAnswered change_answered = 34;
+    Onboarded onboarded = 35;
+    HistoryImported history_imported = 36;
+    Retired retired = 37;
+  }
+}
+
+// Events as sync carries them (core/src/sync.rs), zstd-compressed.
+message EventBatch {
+  repeated Event events = 1;
+}
+
+// An EventBatch, its events left as their bytes: the same bytes on the
+// wire. A phone keeps each event as the server sent it, so one of a kind it
+// doesn't know yet reads as that kind once it does.
+message RawBatch {
+  repeated bytes events = 1;
+}
+
+// ─── A workout ───────────────────────────────────────────────────────────────
+
+// A workout began, its id the event's: each lift's decision, in order,
+// planned when it started. Everything it needs to fold is in its own events
+// (its name and unit too), so a session partner's phone folds it from those
+// alone.
+message WorkoutStarted {
+  // The template's name then, or "Workout" without one.
+  string name = 1;
+  // The unit it was planned in.
+  WeightUnit unit = 2;
+  int64 started_at_ms = 3;
+  string template_id = 4;
+  repeated ExerciseDecision decisions = 5;
+  // The workout's motivational quote, as picked at the start.
+  string motivation = 6;
+  // Who came up with it, by username.
+  string motivation_by = 7;
+  // What laying its sets out reads, as that program had it
+  // (`program::Rules`, JSON); empty for the built-in rules.
+  string rules_json = 8;
+}
+
+// A set was begun: the lift is under way.
+message SetStarted {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  int64 started_at_ms = 3;
+}
+
+message SetCompleted {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  int32 actual_reps = 3;
+  float actual_weight = 4;
+  int64 completed_at_ms = 5;
+}
+
+// A done set's reps or weight corrected.
+message SetEdited {
+  string workout_id = 1;
+  string completed_set_id = 2;
+  int32 actual_reps = 3;
+  float actual_weight = 4;
+}
+
+// A done set taken back.
+message SetUndone {
+  string workout_id = 1;
+  string completed_set_id = 2;
+}
+
+// The ramp's question after a full rung: how many more reps were left, or a
+// jump in pounds to take instead.
+message RungAnswered {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  RepsLeft reps_left = 3;
+  float jump_lb = 4;
+}
+
+// The reps left in the tank after a set, recorded on the done set. Only apps
+// before 26.51.8 asked.
+message EffortAnswered {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  RepsLeft reps_left = 3;
+}
+
+// How the person said a lift went, once its sets were done with every rep
+// hit. The last one said before the workout ended counts.
+message LiftAnswered {
+  string workout_id = 1;
+  string exercise = 2;
+  LiftAnswer answer = 3;
+}
+
+message WarmupsSkipped {
+  string workout_id = 1;
+  string exercise = 2;
+  // The one warmup skipped; empty for every undone warmup of the exercise.
+  string proposed_set_id = 3;
+}
+
+// Lifts added to a workout under way, each planned when added, in order.
+message ExercisesAdded {
+  string workout_id = 1;
+  repeated ExerciseDecision decisions = 2;
+  // The added lifts as the program defined them (`program::ExerciseDef`,
+  // JSON each), for laying them out.
+  repeated string definitions_json = 3;
+}
+
+// A lift's weight (pounds) and reps changed by hand mid-workout.
+message ExerciseAdjusted {
+  string workout_id = 1;
+  string exercise = 2;
+  float working_weight = 3;
+  int32 target_reps = 4;
+  // How many working sets the exercise has from here on; 0 leaves them.
+  int32 sets = 5;
+}
+
+message ExerciseRemoved {
+  string workout_id = 1;
+  string exercise = 2;
+}
+
+message ExercisesReordered {
+  string workout_id = 1;
+  repeated string exercises = 2;
+}
+
+// The multiplayer session a workout was trained in.
+message SessionSet {
+  string workout_id = 1;
+  string session_id = 2;
+}
+
+message WorkoutEnded {
+  string workout_id = 1;
+  int64 ended_at_ms = 2;
+  // How it went, 0 to 4, as said when it was saved; none when not said.
+  optional int32 rating = 3;
+}
+
+// A finished workout's heart rate, whole: every reading, in time order,
+// replacing any recorded before. The first reading's time, the gap to each
+// reading after it, and each reading's bpm as its change from the one before
+// (the first's from 0): small numbers, about two bytes a reading.
+message HeartRateRecorded {
+  string workout_id = 1;
+  int64 start_ms = 2;
+  repeated uint32 gaps_ms = 3;
+  repeated sint32 bpm_changes = 4;
+}
+
+// A workout thrown away, under way or finished: it is gone from the account,
+// as if it never happened. Its events stay in the history.
+message WorkoutDiscarded {
+  string workout_id = 1;
+  // Who threw it away when it wasn't the person: `person:<name>` for a
+  // change someone sent them that they accepted. Empty: the person.
+  string author = 2;
+}
+
+// A finished workout's end moved: a correction, for one left running long
+// after its training. Its heart rate after the new end goes with it.
+message WorkoutEndMoved {
+  string workout_id = 1;
+  int64 ended_at_ms = 2;
+}
+
+// A note written during a workout, or one changed: `note_id` is the event's
+// own for a new note, another's to replace its text (empty text removes it).
+// A new one was written at the event's time; `set_id` is the proposed set it
+// is about ("" for the whole workout). `draft`: written but not submitted,
+// kept to go back to; a change without it submits it.
+message WorkoutNoted {
+  string workout_id = 1;
+  string note_id = 2;
+  string text = 3;
+  string set_id = 4;
+  bool draft = 5;
+}
+
+// Undone sets of a workout under way changed one by one: what a change leaves
+// out stays. A rest given for a done set is the rest after it.
+message SetsPlanned {
+  string workout_id = 1;
+  repeated SetPlanned sets = 2;
+}
+
+// One set's changes, by the proposed set's id.
+message SetPlanned {
+  string proposed_set_id = 1;
+  // Pounds.
+  optional float target_weight = 2;
+  optional int32 target_reps = 3;
+  optional int32 rest_seconds = 4;
+  optional bool amrap = 5;
+  optional string tempo = 6;
+  optional bool skipped = 7;
+  optional bool cancelled = 8;
+}
+
+// Lifts of a workout under way made one group (superset, circuit): their
+// undone sets alternate. `rest_seconds` ends the last lift's round (0: its
+// own rest); the others' end on the program's transition rest.
+message ExercisesGrouped {
+  string workout_id = 1;
+  repeated string exercises = 2;
+  int32 rest_seconds = 3;
+}
+
+// Lifts of a workout under way taken out of their groups.
+message ExercisesUngrouped {
+  string workout_id = 1;
+  repeated string exercises = 2;
+}
+
+// ─── The program ─────────────────────────────────────────────────────────────
+
+// The account's program, whole, as validated when it was set: every exercise,
+// workout, progression and number the planner reads. The latest one plans;
+// workouts started under an earlier one keep it.
+message ProgramSet {
+  // The program document (`program::Program`), JSON.
+  string program_json = 1;
+  // Who set it: `app`, `builtin`, `person:<name>` for a change they sent
+  // (their own assistant's too), or `mcp:<client>`, an assistant's from
+  // before its changes waited for a yes.
+  string author = 2;
+  // Their one line on why.
+  string note = 3;
+}
+
+// One change to the program's workouts, made in the app (the template editor,
+// the rotation, the library). It applies to whatever program is current when
+// it folds, so an edit made offline lands on a program set meanwhile instead
+// of undoing it. One that would leave the program invalid folds as nothing.
+message ProgramEdited {
+  oneof edit {
+    SaveWorkout save = 1;
+    DeleteWorkout delete = 2;
+    ReorderWorkouts reorder = 3;
+    AddWorkouts add = 4;
+  }
+
+  // The workout as given: in its place when the program has its id, at the
+  // end when not.
+  message SaveWorkout {
+    // `program::WorkoutDef`, JSON.
+    string workout_json = 1;
+  }
+
+  message DeleteWorkout {
+    string workout_id = 1;
+  }
+
+  // The workouts in this order (any not named after, as they were); with
+  // `rotation_count`, those named in the first that many places are the
+  // rotation and the others named are reserves.
+  message ReorderWorkouts {
+    repeated string workout_ids = 1;
+    optional int32 rotation_count = 2;
+  }
+
+  // Copies (of library entries) at the end; one whose id the program has
+  // already is skipped.
+  message AddWorkouts {
+    // `program::WorkoutDef`, JSON each.
+    repeated string workouts_json = 1;
+  }
+}
+
+// The programme's phases run from here (the event's time): `phase_id` first,
+// then the rest in order, round and round. A week counts when a workout is
+// started in it (a calendar week, Monday first, at `utc_offset_seconds` east
+// of UTC: the phone's when it was written, so every reader counts the same
+// weeks). With `resume`, a detour ("deload now"): when it is over, back to
+// that phase with its weeks done. `phase_id` "" with `resume` is the
+// programme's own deload, for a programme with no phase that deloads.
+message PhaseStarted {
+  string phase_id = 1;
+  int32 utc_offset_seconds = 2;
+  PhaseResume resume = 3;
+}
+
+// Where a detour returns to.
+message PhaseResume {
+  string phase_id = 1;
+  int32 weeks_done = 2;
+}
+
+// The user's own weight (pounds) and reps for a lift, and maybe its sets,
+// replacing any before; reps of 0 removes it.
+message OverrideSet {
+  string exercise = 1;
+  float weight = 2;
+  int32 reps = 3;
+  optional int32 sets = 4;
+}
+
+// ─── The account ─────────────────────────────────────────────────────────────
+
+// Sign-up's choices: the unit, a starting weight per lift, and the workouts
+// picked (library copies, the rotation), which join the program when it has
+// none yet.
+message Onboarded {
+  WeightUnit unit = 1;
+  repeated ExerciseWeight starting_weights = 2;
+  // `program::WorkoutDef`, JSON each.
+  repeated string workouts_json = 3;
+}
+
+message SettingUpdated {
+  UserSetting setting = 1;
+}
+
+// Finished workouts brought in from elsewhere, whole.
+message HistoryImported {
+  repeated ImportedWorkout workouts = 1;
+  repeated ExerciseWeight starting_weights = 2;
+}
+
+// ─── The body ────────────────────────────────────────────────────────────────
+
+// A body weight: one the person entered, at the tap's time, or one read from
+// Health, at when Health measured it. The account keeps every one; the latest
+// measured is the person's weight. Not a workout's, so it stays off what
+// session partners get.
+message BodyWeightMeasured {
+  float weight_kg = 1;
+  int64 measured_at_ms = 2;
+  bool from_health = 3;
+}
+
+// Something the person starts measuring of their body besides their weight
+// (a waist, an arm, body fat): named by them, in a unit they say (cm, in, %;
+// or none). Its id is the event's.
+message BodyMeasureAdded {
+  string name = 1;
+  string unit = 2;
+}
+
+// A body measure's name and unit, changed; its readings stay as they were.
+message BodyMeasureEdited {
+  string measure_id = 1;
+  string name = 2;
+  string unit = 3;
+}
+
+// A body measure no longer kept: it goes from the account, readings and all.
+message BodyMeasureRemoved {
+  string measure_id = 1;
+}
+
+// What was measured at one time (the tap's): a value for each of some of the
+// body measures, in its unit.
+message BodyMeasured {
+  int64 measured_at_ms = 1;
+  repeated BodyMeasuredValue values = 2;
+}
+
+message BodyMeasuredValue {
+  string measure_id = 1;
+  float value = 2;
+}
+
+// ─── Changes sent to the account ─────────────────────────────────────────────
+
+// Changes sent to the account, by the person's own assistant, a friend they
+// let in or that friend's assistant, waiting for the person: nothing of it
+// happens until they say yes (ChangeAnswered), and then all of it, or none.
+// Recorded by the server in the account it's for. Its id is the event's.
+message ChangeProposed {
+  // What it does, in order, as decided when it was sent.
+  repeated ChangeOp ops = 1;
+  // Their one line on why, to the person.
+  string note = 2;
+  // What it's called where it's listed.
+  string title = 3;
+  // Whose it is: `person:<user id>`, the account's own person for a change
+  // by their own assistant.
+  string from = 4;
+  // What to call them, as they were then.
+  string from_name = 5;
+  // The assistant that made it, as it calls itself (a claim, not checked);
+  // empty when the person made it themselves.
+  string via = 6;
+  // The programme it was made against (the ProgramSet event's id; empty for
+  // the built-in one).
+  string program_id = 7;
+}
+
+// One thing a sent change does: a call the person could have made themselves,
+// decided when it was sent.
+message ChangeOp {
+  oneof op {
+    SetProgram set_program = 1;
+    // A lift's weight and reps set.
+    OverrideSet set_weight = 2;
+    BodyWeight body_weight = 3;
+    StartPhase start_phase = 4;
+    Discard discard = 5;
+    SortLift sort_lift = 6;
+    WorkoutChanges workout = 7;
+  }
+
+  // The whole programme, set by the sender with their note. Made as edits to
+  // the one they had then, it holds those too, and they are what is accepted,
+  // on the programme as it is by then.
+  message SetProgram {
+    // `program::Program`, JSON.
+    string program_json = 1;
+    // Each edit (`program::edit`), JSON.
+    repeated string edits_json = 2;
+    string note = 3;
+  }
+
+  message BodyWeight {
+    float weight_kg = 1;
+    int64 measured_at_ms = 2;
+  }
+
+  // As StartPhaseRequest: a phase from now, or a deload now.
+  message StartPhase {
+    string phase_id = 1;
+    bool deload = 2;
+    optional int32 utc_offset_seconds = 3;
+  }
+
+  message Discard {
+    string workout_id = 1;
+  }
+
+  // What a lift an import made is (as SortExerciseRequest): `into`, another
+  // lift all along; else one of its own, with the muscles it trains and what
+  // loads it.
+  message SortLift {
+    string exercise = 1;
+    string into = 2;
+    map<string, float> weights = 3;
+    string equipment = 4;
+  }
+
+  // Changes to one workout (the one under way, or a finished one's done sets
+  // corrected).
+  message WorkoutChanges {
+    string workout_id = 1;
+    repeated WorkoutMutation mutations = 2;
+  }
+}
+
+// The answer to a sent change: accepted (what it does recorded just before
+// this), declined, or withdrawn.
+message ChangeAnswered {
+  string change_id = 1;
+  bool accepted = 2;
+  bool withdrawn = 3;
+  // Accepted: what it does to the account, as decided when it was accepted,
+  // folded with the answer or not at all.
+  repeated Fact facts = 4;
+}
+
+// ─── Retired ─────────────────────────────────────────────────────────────────
+
+// A kind no version writes or folds any more, kept so that no event's seq
+// moves: ProgramSuggested and SuggestionAnswered, what ChangeProposed and
+// ChangeAnswered were first. What it held is gone; nothing read it.
+message Retired {}

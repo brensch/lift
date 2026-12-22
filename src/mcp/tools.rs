@@ -465,7 +465,7 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                 };
                 (weight as f32, reps as i32, sets)
             };
-            let op = ChangeOp::SetByHand(OverrideSet {
+            let op = ChangeOp::SetWeight(OverrideSet {
                 exercise: lift.clone(),
                 weight,
                 reps,

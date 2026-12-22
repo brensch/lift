@@ -260,7 +260,8 @@ fn heart_rate_from_the_server_fills_in() {
     let sent = schlift_core::pb::RecordedHeartRate {
         workout_id: workout.clone(),
         start_ms: recorded.start_ms,
-        packed: recorded.packed,
+        gaps_ms: recorded.gaps_ms,
+        bpm_changes: recorded.bpm_changes,
     };
     keep(
         &mut phone,

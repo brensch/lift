@@ -576,7 +576,7 @@ fn place(
         if !is_heart_rate(&event) {
             account.replay(&event);
         }
-        let json = json(&event);
+        let bytes = encoded(&event);
         rows.push(Row {
             user_id: user_id.clone(),
             seq,
@@ -585,7 +585,7 @@ fn place(
             kind: event.fact.name().to_string(),
             workout_id: event.workout_id().unwrap_or_default().to_string(),
             heart_rate: is_heart_rate(&event),
-            event: json,
+            event: bytes,
         });
         recent.push(event.id.clone());
         placed.push(event);

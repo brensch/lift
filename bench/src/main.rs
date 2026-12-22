@@ -20,13 +20,13 @@ use clap::Parser;
 use prost::Message;
 use schlift_core::account::Account;
 use schlift_core::api::{call, Call};
-use schlift_core::events::Event;
+use schlift_core::events::{wire, Event};
 use schlift_core::pb::{GetHomeRequest, GetWorkoutRequest, StartWorkoutRequest};
 use schlift_core::snapshot;
 
 #[derive(Parser)]
 struct Args {
-    /// A directory of event logs (JSON arrays of events), one per account.
+    /// A directory of event logs (`EventBatch`es), one per account.
     #[arg(long)]
     accounts: PathBuf,
     /// How long to spend timing each call on each account.
@@ -171,7 +171,7 @@ fn main() {
     let mut paths: Vec<PathBuf> = std::fs::read_dir(&args.accounts)
         .expect("accounts directory reads")
         .map(|e| e.expect("entry reads").path())
-        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .filter(|p| p.extension().is_some_and(|x| x == "pb"))
         .collect();
     paths.sort();
     assert!(
@@ -187,9 +187,10 @@ fn main() {
 
     let mut totals = vec![Duration::ZERO; cases.len()];
     for path in &paths {
-        let events: Vec<Event> =
-            serde_json::from_str(&std::fs::read_to_string(path).expect("log reads"))
-                .expect("log is events");
+        let batch = std::fs::read(path).expect("log reads");
+        let events: Vec<Event> = wire::split(&batch)
+            .map(|e| wire::decode(e.expect("log is a batch")).expect("log is events"))
+            .collect();
         let mut fixture = Fixture::new(events);
         for (case, total) in cases.iter().zip(&mut totals) {
             *total += median(budget, || (case.run)(&mut fixture));

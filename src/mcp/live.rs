@@ -30,7 +30,6 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::convert::Infallible;
 use std::hash::{Hash, Hasher};
-use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -458,24 +457,6 @@ impl Recent {
     }
 }
 
-/// A writer that stops past a limit, so a huge fact isn't written out
-/// whole only to be found too big.
-struct Capped(Vec<u8>);
-
-impl Write for Capped {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        if self.0.len() + bytes.len() > MAX_SERIALIZED {
-            return Err(std::io::Error::other("too big"));
-        }
-        self.0.extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
 /// One event as the stream sends it: `{id, at_ms, kind, text?, fact}`, the
 /// fact as stored less what only the planner reads; past
 /// `MAX_EVENT_BYTES`, `truncated: true` instead of the fact.
@@ -488,16 +469,20 @@ pub fn event_json(event: &Event) -> Value {
     if let Some(text) = text(&event.fact) {
         out.insert("text".into(), json!(text));
     }
-    let mut written = Capped(Vec::new());
-    let fact = serde_json::to_writer(&mut written, event)
-        .ok()
-        .and_then(|()| serde_json::from_slice::<Map<String, Value>>(&written.0).ok())
-        .and_then(|mut whole| whole.remove(kind))
-        .map(|mut fact| {
-            slim(kind, &mut fact);
-            fact
-        })
-        .filter(|fact| fact.to_string().len() <= MAX_EVENT_BYTES);
+    // The fact's message as JSON (one member, named for the kind); a huge
+    // one isn't written out only to be found too big.
+    let message = event.fact.to_message();
+    let fact = match (prost::Message::encoded_len(&message) <= MAX_SERIALIZED)
+        .then(|| schlift_core::pb::ToJson::to_json(&message))
+    {
+        Some(Value::Object(whole)) => whole.into_iter().next().map(|(_, fact)| fact),
+        _ => None,
+    }
+    .map(|mut fact| {
+        slim(kind, &mut fact);
+        fact
+    })
+    .filter(|fact| fact.to_string().len() <= MAX_EVENT_BYTES);
     match fact {
         Some(fact) => {
             out.insert("fact".into(), fact);
@@ -511,7 +496,7 @@ pub fn event_json(event: &Event) -> Value {
 
 /// What only the planner (or a chart) reads, left out: the rules a start
 /// lays its sets out by, why each lift was planned as it was, added lifts'
-/// definitions, the packed heart rate.
+/// definitions, the heart rate's readings.
 fn slim(kind: &str, fact: &mut Value) {
     let Some(fact) = fact.as_object_mut() else {
         return;
@@ -527,7 +512,8 @@ fn slim(kind: &str, fact: &mut Value) {
             }
         }
         "HeartRateRecorded" => {
-            fact.remove("packed");
+            fact.remove("gaps_ms");
+            fact.remove("bpm_changes");
         }
         _ => {}
     }
@@ -675,6 +661,6 @@ fn text(fact: &Fact) -> Option<String> {
         Fact::ExercisesUngrouped(f) => {
             format!("Out of their superset: {}", f.exercises.join(", "))
         }
-        Fact::Unknown(_) => return None,
+        Fact::Unknown | Fact::Retired(_) => return None,
     })
 }

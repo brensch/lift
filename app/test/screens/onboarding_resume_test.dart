@@ -266,32 +266,29 @@ void main() {
       final program = await h.service.getProgram();
       await h.core.receive(
         packed([
-          {
-            'seq': 1,
-            'id': 'first',
-            'at_ms': DateTime.now().millisecondsSinceEpoch,
-            'ChangeProposed': {
+          event(1, 'first', DateTime.now().millisecondsSinceEpoch, {
+            'changeProposed': {
               'ops': [
                 {
-                  'SetProgram': {
-                    'program': jsonDecode(program.programJson),
-                    'edits': [
-                      {
+                  'setProgram': {
+                    'programJson': program.programJson,
+                    'editsJson': [
+                      jsonEncode({
                         'set': 'workouts[push]',
                         'value': {
                           'name': 'Push',
                           'exercises': ['bench_press', 'overhead_press'],
                         },
-                      },
+                      }),
                     ],
                   },
                 },
               ],
               'from': 'person:$_user',
-              'from_name': 'lifter',
+              'fromName': 'lifter',
               'via': 'Claude',
             },
-          },
+          }),
         ]),
       );
     });

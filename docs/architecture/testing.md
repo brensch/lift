@@ -134,7 +134,7 @@ And after each user: **replaying the event log rebuilds the account**.
 make fuzz-api                                   # random seed
 make fuzz-api FUZZ_USERS=20 FUZZ_SESSIONS=25    # heavier
 cargo run --release -p schlift-core --example fuzz -- --seed 42   # replay a failure
-cargo run --release -p schlift-core --example fuzz -- --seed 42 --dump-dir out/   # each user's log as JSON
+cargo run --release -p schlift-core --example fuzz -- --seed 42 --dump-dir out/   # each user's log, an EventBatch
 ```
 
 `--dump-dir` writes every user's event log, so two builds can be checked
@@ -183,13 +183,16 @@ confirm it trips.
   PKCE verifier) and refreshes its tokens, validates and sets a program
   (a broken one refused); a grant from consent to revocation.
 - `core/tests/stored_events.rs` — one of every fact, as stored
-  (`core/tests/testdata/stored_events.json`), still reads and writes back
-  the same: no field renamed or removed without a rewrite. A new fact must
-  be added there.
-- `core/tests/rewrite.rs` — the events stored before 1.0, one of every fact
-  (`stored_events_before_1_0.json`, never changed), move to exactly
-  `stored_events.json`, every time in ms; an event already moved stays as
-  it is. `GOLDEN=rewrite` writes `stored_events.json` again from the move.
+  (`core/tests/testdata/stored_events.pb`, moved from the JSON stored
+  before 26.52.3, `stored_events.json`), is the same bytes written again:
+  no field renumbered or retyped without a rewrite. Every field of every
+  message a fact holds is set in it or the every-fact history. A new fact
+  must be added there.
+- `core/tests/rewrite.rs` — the events stored before 2.0, one of every fact
+  (`stored_events_before_2_0.json`, never changed), move to exactly the
+  start of `stored_events.json`.
+- `make fuzz-decode` — random and damaged bytes through every reader of
+  events: nothing panics, and what reads writes the same bytes again.
 - `testkit/tests/golden.rs` — twelve weeks of a seeded lifter's training, as
   stored (`testkit/tests/testdata/golden_events.json.zst`), still fold to
   the same account, read as the app reads it (home, workouts, progress,

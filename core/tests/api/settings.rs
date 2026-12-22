@@ -97,8 +97,16 @@ fn an_unknown_food_is_refused_but_folds_as_the_default() {
     }
     assert!(app.log.is_empty());
 
-    let newer = r#"{"seq":1,"id":"e1","at_ms":1,"SettingUpdated":{"setting":{"setting":{"FoodUnit":{"key":"space_icecream"}}}}}"#;
-    let event: Event = serde_json::from_str(newer).unwrap();
+    let event = Event {
+        seq: 1,
+        id: "e1".into(),
+        at_ms: 1,
+        fact: Fact::SettingUpdated(SettingUpdated {
+            setting: Some(UserSetting {
+                setting: Some(food("space_icecream")),
+            }),
+        }),
+    };
     let account = Account::fold([&event]);
     assert_eq!(account.settings.len(), 1, "kept as chosen");
     assert_eq!(account.food().key, "burger");

@@ -84,7 +84,8 @@ impl WorkoutService for ServerWorkoutService {
                 RecordedHeartRate {
                     workout_id: b.workout_id,
                     start_ms: recorded.start_ms,
-                    packed: recorded.packed,
+                    gaps_ms: recorded.gaps_ms,
+                    bpm_changes: recorded.bpm_changes,
                 }
             })
             .collect();

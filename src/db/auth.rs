@@ -846,10 +846,17 @@ mod tests {
         .await
         .unwrap();
         // An event, stored: its file indexed under the account.
-        let event: schlift_core::events::Event = serde_json::from_str(
-            r#"{"seq":0,"id":"e","at_ms":1,"WorkoutDiscarded":{"workout_id":"w"}}"#,
-        )
-        .unwrap();
+        let event = schlift_core::events::Event {
+            seq: 0,
+            id: "e".into(),
+            at_ms: 1,
+            fact: schlift_core::events::Fact::WorkoutDiscarded(
+                schlift_core::events::WorkoutDiscarded {
+                    workout_id: "w".into(),
+                    author: String::new(),
+                },
+            ),
+        };
         db.push_events(u, vec![event]).await.unwrap();
         for sql in [
             "INSERT INTO page_views (user_id, app_session_id, seq, page, entered_at_ms)
