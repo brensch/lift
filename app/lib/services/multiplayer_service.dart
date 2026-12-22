@@ -51,14 +51,6 @@ class MultiplayerServiceWrapper {
     return response.partners;
   }
 
-  /// Let a partner suggest workouts to you, or stop them.
-  Future<void> setCanSuggest(String userId, bool allowed) async {
-    await _client.multiplayerService.setCanSuggest(
-      SetCanSuggestRequest(userId: userId, allowed: allowed),
-      options: _defaultCallOptions,
-    );
-  }
-
   /// Leave the session you're in; your workout carries on, solo.
   Future<void> leaveCurrentSession() async {
     await _client.multiplayerService.leaveCurrentSession(

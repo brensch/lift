@@ -105,10 +105,6 @@ void main() {
       shot: "A friend's panel",
     );
     await s.tap(
-      find.text(copy.multiplayer.canSuggest),
-      shot: 'A friend may suggest workouts',
-    );
-    await s.tap(
       find.text(copy.multiplayer.friendNotify),
       shot: 'Told when they start',
     );

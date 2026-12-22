@@ -2,9 +2,9 @@
 //!
 //! Every tool but `read_guide` and `send_feedback` takes `user`: left out,
 //! `"me"`, or the person's own id or username, it is the assistant's own
-//! person; otherwise the id or username of someone who lets that person in
-//! (`program_editors`, the friend switch "can send me changes"), checked on
-//! every call by [`ServerDb::can_act_for`]. Reads are the same for anyone
+//! person; otherwise the id or username of one of that person's friends
+//! (`friendships`: every gym bro may),
+//! checked on every call by [`ServerDb::can_act_for`]. Reads are the same for anyone
 //! the person may act for, and so are writes: each is recorded on the
 //! account as a change waiting for its person's yes (`ChangeProposed`,
 //! [`propose`]), which only their phone answers.
@@ -35,7 +35,7 @@ impl User {
 }
 
 /// The account `given` names for `caller`'s assistant: theirs (left out,
-/// `"me"`, their own id or username), or that of someone who lets them in,
+/// `"me"`, their own id or username), or that of one of their friends,
 /// by id or username (any case). `required`: a write, which must say whose.
 /// Anyone else is refused, with who they may act for.
 pub async fn resolve(
@@ -89,7 +89,7 @@ pub async fn resolve(
         }
     }
     Err(Failure::Tool(format!(
-        "{given:?} hasn't let your person act for them. You may act for \"me\" (your own person), or {}",
+        "{given:?} isn't one of your person's friends (someone they trained with who hasn't removed them). You may act for \"me\" (your own person), or {}",
         may_act_for(db, caller).await?
     )))
 }
@@ -98,7 +98,7 @@ pub async fn resolve(
 async fn may_act_for(db: &ServerDb, caller: &str) -> Result<String, Failure> {
     let people = people(db, caller).await?;
     if people.is_empty() {
-        return Ok("no one else: nobody has let your person in".into());
+        return Ok("no one else: your person has no friends here yet".into());
     }
     let names: Vec<String> = people
         .iter()
@@ -113,10 +113,10 @@ async fn may_act_for(db: &ServerDb, caller: &str) -> Result<String, Failure> {
     Ok(format!("one of: {}", names.join(", ")))
 }
 
-/// The people who let `caller` in: their id and username.
+/// `caller`'s friends: their id and username.
 pub async fn people(db: &ServerDb, caller: &str) -> Result<Vec<Value>, Failure> {
     let mut people = Vec::new();
-    for id in db.owners_for(caller).await? {
+    for id in db.friends_of(caller).await? {
         if let Some(user) = db.get_user(&id).await? {
             people.push(json!({ "id": user.id, "name": user.name }));
         }
@@ -141,7 +141,7 @@ pub fn retired(name: &str) -> Option<&'static str> {
 /// person may send another ([`Mcp::proposals`]; their own assistant's
 /// calls are limited already, and a workout has more to it), then `user`'s lock
 /// ([`ServerDb::lock_owner`]), held by the guard until what is sent is
-/// placed, and with it held, `user` still letting `caller` in. So two
+/// placed, and with it held, `caller` still on `user`'s friends. So two
 /// sends at once can't both pass the core's caps, and one decided as
 /// access goes is withdrawn with the rest or refused.
 pub async fn hold(
@@ -166,7 +166,7 @@ pub async fn hold(
     let held = mcp.db.lock_owner(&user.id).await;
     if !mcp.db.can_act_for(caller, &user.id).await? {
         return Err(Failure::Tool(format!(
-            "not sent: {} no longer lets your person act for them",
+            "not sent: {} no longer has your person as a friend",
             user.name
         )));
     }

@@ -36,7 +36,7 @@ and reps, not a one-rep max; on a lift never done it skips the session that find
 record_body_weight keeps their weight; discard_workout throws away a finished workout, only \
 when they ask. \
 Every tool but read_guide and send_feedback takes `user`, whose account it is for: \
-\"me\" (your own person), or the id or username of a friend who lets your person in \
+\"me\" (your own person), or the id or username of one of your person's friends \
 (get_profile's `people`). It is required on every tool that changes something. Every change \
 is asked about, your own person's too: a tool that changes something sends the change, and \
 it is made when the person whose account it is taps Accept on their phone. The answer says \
@@ -77,7 +77,7 @@ the packed heart rate). A fact over 4 KB comes as `truncated: true` with no
 
 A stream lasts up to an hour (no longer than the access token), and ends
 when the server restarts, the person revokes you or opens a third stream
-for assistants, or the friend it follows stops letting your person in: reconnect (after the `retry` it gives) and, if it was down a
+for assistants, or the friend it follows removes your person from their friends: reconnect (after the `retry` it gives) and, if it was down a
 while, read again. A message with `data.missed: true` means events were
 lost: read again with get_history (the workout under way comes first) and
 get_profile. A message with an empty `events` and a `note` means many arrived

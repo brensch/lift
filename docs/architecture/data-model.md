@@ -244,6 +244,7 @@ erDiagram
     users ||--|| account_snapshots : "is folded as"
     users ||--o{ heart_rate_files : "records"
     users ||--o{ session_members : "trains in"
+    users ||--o{ friendships : "is friends in"
     users ||--o{ page_views : "visits"
     users ||--o{ assistant_grants : "allows"
     assistant_clients ||--o{ assistant_grants : "is granted"
@@ -312,6 +313,11 @@ erDiagram
         INTEGER ended_at_ms "left by ending a workout; 0 = not"
         TEXT workout_id
     }
+    friendships {
+        TEXT user_a PK, FK "user_a < user_b"
+        TEXT user_b PK, FK
+        INTEGER made_at_ms
+    }
     page_views {
         TEXT user_id PK, FK
         TEXT app_session_id PK
@@ -357,6 +363,7 @@ erDiagram
 | `passkey_recoveries` | Passkeys made for accounts whose owner lost theirs, held until an admin approves the code. Waiting ones lapse after 7 days; decided ones are kept 30. See [auth.md](auth.md#getting-back-in-without-a-passkey) |
 | `event_files`, `account_snapshots`, `heart_rate_files` | Where each account's events and heart rate are, and the account folded as of its last. See [above](#the-event-log) and [local-first.md](local-first.md#on-the-server) |
 | `session_members` | Every `(session, user)` that joined. The current session is the row with `left_at_ms = 0`, at most one per user (a partial unique index). See [multiplayer.md](multiplayer.md) |
+| `friendships` | Gym bros: one row a pair (`user_a < user_b`), made when the two first share a session, deleted when either removes the other, for both, until they train together again. Friends may see each other's training and send each other changes (no switch) |
 | `page_views` | One row per screen visit, keyed `(user_id, app_session_id, seq)` so a retried upload is ignored. See [analytics.md](analytics.md) |
 | `assistant_clients`, `assistant_codes`, `assistant_grants`, `assistant_tokens` | Assistants connected over MCP (`src/db/assistants.rs`): the OAuth clients that registered (or, keyed by its URL, one that connected by its client ID metadata document, as that document last said), the one-use codes a consent issued (bound to the PKCE challenge, 10 minutes), the grants a person made, and each grant's access (1 hour) and refresh (60 days, replaced on each use) tokens. Codes and tokens are stored as their SHA-256. See [backend.md](backend.md#mcp-assistants) |
 | `bug_reports` | What someone sent from Bug/feature, with the app's log. Like `page_views` and `auth_attempts`, its old months move to files: see [analytics.md](analytics.md#the-archive). At most 3 an hour each (`src/db/bug_reports.rs`) |

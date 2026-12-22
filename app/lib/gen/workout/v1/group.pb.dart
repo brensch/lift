@@ -141,111 +141,6 @@ class SetFriendAlertResponse extends $pb.GeneratedMessage {
   static SetFriendAlertResponse? _defaultInstance;
 }
 
-class SetCanSuggestRequest extends $pb.GeneratedMessage {
-  factory SetCanSuggestRequest({
-    $core.String? userId,
-    $core.bool? allowed,
-  }) {
-    final result = create();
-    if (userId != null) result.userId = userId;
-    if (allowed != null) result.allowed = allowed;
-    return result;
-  }
-
-  SetCanSuggestRequest._();
-
-  factory SetCanSuggestRequest.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory SetCanSuggestRequest.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'SetCanSuggestRequest',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..aOS(1, _omitFieldNames ? '' : 'userId')
-    ..aOB(2, _omitFieldNames ? '' : 'allowed')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetCanSuggestRequest clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetCanSuggestRequest copyWith(void Function(SetCanSuggestRequest) updates) =>
-      super.copyWith((message) => updates(message as SetCanSuggestRequest))
-          as SetCanSuggestRequest;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static SetCanSuggestRequest create() => SetCanSuggestRequest._();
-  @$core.override
-  SetCanSuggestRequest createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static SetCanSuggestRequest getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<SetCanSuggestRequest>(create);
-  static SetCanSuggestRequest? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get userId => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set userId($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasUserId() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearUserId() => $_clearField(1);
-
-  @$pb.TagNumber(2)
-  $core.bool get allowed => $_getBF(1);
-  @$pb.TagNumber(2)
-  set allowed($core.bool value) => $_setBool(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasAllowed() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearAllowed() => $_clearField(2);
-}
-
-class SetCanSuggestResponse extends $pb.GeneratedMessage {
-  factory SetCanSuggestResponse() => create();
-
-  SetCanSuggestResponse._();
-
-  factory SetCanSuggestResponse.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory SetCanSuggestResponse.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'SetCanSuggestResponse',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetCanSuggestResponse clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SetCanSuggestResponse copyWith(
-          void Function(SetCanSuggestResponse) updates) =>
-      super.copyWith((message) => updates(message as SetCanSuggestResponse))
-          as SetCanSuggestResponse;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static SetCanSuggestResponse create() => SetCanSuggestResponse._();
-  @$core.override
-  SetCanSuggestResponse createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static SetCanSuggestResponse getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<SetCanSuggestResponse>(create);
-  static SetCanSuggestResponse? _defaultInstance;
-}
-
 class RemoveFriendRequest extends $pb.GeneratedMessage {
   factory RemoveFriendRequest({
     $core.String? userId,
@@ -1306,22 +1201,18 @@ class ParticipantStatus extends $pb.GeneratedMessage {
   $pb.PbList<$1.ExerciseInfo> get exercises => $_getList(9);
 }
 
-/// Someone the caller has shared at least one session with.
+/// A friend of the caller's: someone they have shared a session with.
 class TrainingPartner extends $pb.GeneratedMessage {
   factory TrainingPartner({
     $1.User? user,
     $core.int? sessionsTogether,
     $fixnum.Int64? lastTrainedAtMs,
-    $core.bool? canSuggestToMe,
-    $core.bool? letsMeSuggest,
     $core.Iterable<FriendAlert>? alerts,
   }) {
     final result = create();
     if (user != null) result.user = user;
     if (sessionsTogether != null) result.sessionsTogether = sessionsTogether;
     if (lastTrainedAtMs != null) result.lastTrainedAtMs = lastTrainedAtMs;
-    if (canSuggestToMe != null) result.canSuggestToMe = canSuggestToMe;
-    if (letsMeSuggest != null) result.letsMeSuggest = letsMeSuggest;
     if (alerts != null) result.alerts.addAll(alerts);
     return result;
   }
@@ -1342,8 +1233,6 @@ class TrainingPartner extends $pb.GeneratedMessage {
     ..aOM<$1.User>(1, _omitFieldNames ? '' : 'user', subBuilder: $1.User.create)
     ..aI(2, _omitFieldNames ? '' : 'sessionsTogether')
     ..aInt64(3, _omitFieldNames ? '' : 'lastTrainedAtMs')
-    ..aOB(4, _omitFieldNames ? '' : 'canSuggestToMe')
-    ..aOB(5, _omitFieldNames ? '' : 'letsMeSuggest')
     ..pc<FriendAlert>(6, _omitFieldNames ? '' : 'alerts', $pb.PbFieldType.KE,
         valueOf: FriendAlert.valueOf,
         enumValues: FriendAlert.values,
@@ -1398,29 +1287,9 @@ class TrainingPartner extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearLastTrainedAtMs() => $_clearField(3);
 
-  /// The caller lets them suggest changes to the caller's workouts.
-  @$pb.TagNumber(4)
-  $core.bool get canSuggestToMe => $_getBF(3);
-  @$pb.TagNumber(4)
-  set canSuggestToMe($core.bool value) => $_setBool(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasCanSuggestToMe() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearCanSuggestToMe() => $_clearField(4);
-
-  /// They let the caller suggest changes to theirs.
-  @$pb.TagNumber(5)
-  $core.bool get letsMeSuggest => $_getBF(4);
-  @$pb.TagNumber(5)
-  set letsMeSuggest($core.bool value) => $_setBool(4, value);
-  @$pb.TagNumber(5)
-  $core.bool hasLetsMeSuggest() => $_has(4);
-  @$pb.TagNumber(5)
-  void clearLetsMeSuggest() => $_clearField(5);
-
   /// What the caller is told of them.
   @$pb.TagNumber(6)
-  $pb.PbList<FriendAlert> get alerts => $_getList(5);
+  $pb.PbList<FriendAlert> get alerts => $_getList(3);
 }
 
 class GetTrainingPartnersRequest extends $pb.GeneratedMessage {

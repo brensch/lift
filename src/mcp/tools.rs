@@ -162,7 +162,7 @@ pub async fn call(
     if !tools().iter().any(|t| t["name"] == name) {
         return Err(Failure::Unknown);
     }
-    // Whose account: checked on every call, so a friend who stops letting
+    // Whose account: checked on every call, so a friend who removes
     // the person in is refused from the next one.
     let user = people::resolve(
         &mcp.db,

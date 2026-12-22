@@ -295,9 +295,10 @@ none is the current program. Retired names (`get_earlier_program`,
 any call given the retired argument `person` (now `user`).
 
 Every tool but `read_guide` and `send_feedback` takes `user` (required on
-writes): `"me"`, or the id or username of someone who lets the person in
-(`program_editors`, the friend switch), checked on every call by
-`ServerDb::can_act_for` (`mcp/people.rs`). Every answer starts with `user`.
+writes): `"me"`, or the id or username of one of the person's friends
+(`friendships`: one row a pair, made by training together, gone for both
+when either removes the other; there is no switch), checked
+on every call by `ServerDb::can_act_for` (`mcp/people.rs`). Every answer starts with `user`.
 Reads are the same for anyone. A write is never made: whoever's account it
 is for, the caller's own included, it is recorded there as a
 `ChangeProposed` (`Call::propose_change`, from `person:<caller>`, via the
@@ -327,8 +328,8 @@ of their own assistants'; text another
 person wrote comes as `{"theirs": …}`: notes, the names they gave and, in
 a friend's programme document, every name, note, description and form cue
 (keys stay plain; an edit's `{"theirs": text}` is read back as the text).
-Taking access away (`SetCanSuggest` off, `RemoveFriend`, or the sender's
-account deleted) withdraws what that person sent still waiting
+Taking access away (`RemoveFriend`, which withdraws both ways, or the
+sender's account deleted) withdraws what that person sent still waiting
 (`Call::withdraw_changes`, under the owner's lock) and sends
 `Change::AccessRemoved` even if that fails, which ends their assistants'
 streams of the account.

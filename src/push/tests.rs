@@ -564,7 +564,6 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
     let w = world().await;
     let (alice, alice_token, bob, _) = alice_and_bob(&w).await;
     w.register(&alice_token, PushPlatform::Apns, "a1").await;
-    w.db.set_can_suggest(&bob, &alice, true).await.unwrap();
     let google = Arc::new(Recorder::default());
     let apple = Arc::new(Recorder::default());
     let notifier = Notifier::default()

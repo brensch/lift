@@ -15,3 +15,5 @@
 - The Train together card now just asks "Got friend?" above Scan and Share link.
 - Picking a partner's workout on Home says you'll follow them, and its chip is framed in orange like the rest.
 - The lifts on Home have an info button beside them, in place of the open-page arrow.
+- Gym bros can see each other's training and send each other changes, with no switch to turn on; removing a gym bro ends it for both of you, and if you're training together you leave the werkout.
+- A friend's page says Share workout, and each workout goes to them once.
