@@ -337,8 +337,60 @@ Baseline, the committed goldens as JSON:
 | `golden_events.json.zst` (months of training) | 1,408 | 592,283 B | 220,194 B |
 | `golden_every_fact_events.json.zst` | 162 | 149,149 B | 20,179 B |
 
-The same as protobuf, the phone's move, the open and the rewrite's time
-are in the PR description (measured on the branch).
+Measured on the branch (this machine, release builds):
+
+| history | protobuf batch | zstd 19 | zstd 3 (JSON's zstd 3) |
+|---|---|---|---|
+| `golden_events` | 407,776 B (−31%) | 210,780 B (−4%) | 233,566 B (228,374 B) |
+| `golden_every_fact_events` | 126,832 B (−15%) | 20,472 B (+1.5%) | 22,962 B (21,907 B) |
+
+Raw, protobuf is a third smaller; compressed, the two are within a few
+percent, as most of the bytes are program documents, JSON either way. In the
+server's Parquet (zstd 3), 300 accounts of the golden history take
+14.8 MB as protobuf against 14.2 MB as JSON (+4%).
+
+- Reading: every golden event encoded and decoded, 1.1 ms for 1,408;
+  moving them from JSON (`legacy::read`), 2.6 ms.
+- The phone's move of a file of format 7 holding the golden history (200
+  placed, 1,208 waiting, 36 workouts' heart rate): the open that moves it
+  18 ms, against 4.6 ms for the open after and 10 ms for main's first open
+  of the same JSON file: about 8–13 ms for the move. A phone is a few times
+  slower: about 30–60 ms, once. The open of a moved file is 4.6 ms against
+  main's 5.5 ms for the same events as JSON (−16%).
+- The server's rewrite: 422,400 events (300 accounts × the golden history)
+  in 3.9 s; peak memory 708 MB in a test process that held 365 MB before it
+  began. `schlift ledger verify-rewrite` gives the real figures on a copy
+  of production, and every deploy's preflight runs the rewrite on a copy
+  before it is released.
+
+## As built
+
+Where the branch differs from the plan above:
+
+- The migration step is **30** (`proto-events`), not 29: #364 takes 29.
+  This lands after #364, rebased onto it.
+- A phone keeps the bytes the server sent for a placed event
+  (`Store::receive_as_sent`), so a kind it doesn't know is whole when the
+  next app folds it.
+- testkit's goldens compare the views as `pb::ToJson` writes them
+  (defaults left out). The views files were written again once; a script
+  checked the new are the old with defaults left out and f32s as f32, and
+  nothing else (no value moved). The histories stay JSON, read through
+  `legacy`; recorded again they are written as `*.pb.zst` beside them.
+- `stored_events.pb` is the JSON corpus moved, then `since()`: the kinds
+  added after 26.52.3, built in Rust (the JSON is frozen).
+- `release.sh` asks a build `schlift ledger rewrites-known` only when the
+  binary holds that command (an older one would start a server), keeps the
+  answer beside the release, and treats a release without it as knowing
+  the moves done before the check (`2.0`, `muscle-names`, `lift-answers`).
+  A rollback it refuses leaves the new release in place, stopped.
+- `MIN_APP_VERSION_FLOOR` applies only where `MIN_APP_VERSION` is set: a
+  local backend's debug apps say 0.0.0.
+- `buf breaking` uses WIRE against the merge base with main
+  (`scripts/proto_breaking.sh`, in the lint job); this branch passes it.
+- `pb::*` globs are gone from the core's code (`api.rs`, `simulate.rs`);
+  the tests, the load test and the server's `workout::v1` re-export keep
+  theirs.
 
 ## 10. What gets deleted
 

@@ -7,3 +7,4 @@
 - Setting up asks which body looks most like you instead of how strong you are; your first sessions find your weights from there.
 - Your AI can set a lift you already know your weight for, so it skips finding it.
 - A weight your AI sets for a lift is stored under a clearer name, behind the scenes.
+- Your training is stored and sent in a smaller, faster format; opening the new app moves what is on your phone over once.

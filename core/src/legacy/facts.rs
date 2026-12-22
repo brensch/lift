@@ -104,7 +104,7 @@ impl Fact {
             Fact::ExercisesUngrouped(f) => Kind::ExercisesUngrouped(f),
             Fact::PhaseStarted(f) => Kind::PhaseStarted(f),
             Fact::ChangeProposed(f) => Kind::ChangeProposed(f.message()),
-            Fact::ChangeAnswered(f) => Kind::ChangeAnswered(f.message()?.into()),
+            Fact::ChangeAnswered(f) => Kind::ChangeAnswered(f.message()?),
             Fact::ProgramSuggested(_) | Fact::SuggestionAnswered(_) => {
                 Kind::Retired(pb::Retired {})
             }

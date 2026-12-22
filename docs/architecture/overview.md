@@ -140,7 +140,7 @@ sequenceDiagram
     P->>P: notifyListeners()
     Note over P: on screen; no network involved
     N-->>Y: writes stream fires
-    Y->>S: SyncRequest{events: pending, zstd JSON}
+    Y->>S: SyncRequest{events: pending, zstd EventBatch}
     S->>S: push_events: place, store
     S-->>Y: Events{the placed events, head}
     Y->>N: receive — they leave pending

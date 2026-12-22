@@ -22,14 +22,14 @@ graph LR
 | Phone | `pending(n PK, id UNIQUE, event)` | Events recorded here that the server hasn't placed yet, oldest first |
 | Phone | `meta(key PK, value)` | Whose account (user id, name), the last placed event's id |
 | Phone | `heart_rate(workout_id, sampled_at_ms, bpm)` | Heart rate of a workout under way, never synced: recorded as one `HeartRateRecorded` when it ends |
-| Phone | `workout_heart_rate(workout_id PK, start_ms, packed)` | Each finished workout's heart rate as recorded (packed as in `HeartRateRecorded`), kept apart from the account; `packed = ''` is "the server holds none" |
+| Phone | `workout_heart_rate(workout_id PK, start_ms, readings)` | Each finished workout's heart rate as recorded (a `HeartRateRecorded` holding only its readings), kept apart from the account; empty `readings` is "the server holds none" |
 | Phone | `session_roster(session_id PK, roster)` | Who else was in each group session, as the server last said (a `SessionRoster`) |
 | Server | `events/date=…/hour=…/*.parquet`: `user_id, seq, id, at_ms, kind, workout_id, heart_rate, event` | Every account's history, as placed, in the ledger's batch files (merged by hour and day) |
 | Server | `event_files(file, user_id, min_seq, max_seq, events)` | Which files hold each account's events |
 | Server | `account_snapshots(user_id PK, seq, fold, state, recent_ids, active_workout)` | Each account folded as of its last written event: its head |
 | Server | `heart_rate/…/*.parquet` and `heart_rate_files(user_id, workout_id, file)` | Each finished workout's heart rate, typed, found by workout |
 
-`event` is an `Event` as JSON (`core/src/events.rs`): `seq`, `id`, `at_ms`
+`event` is an `Event`, encoded (`proto/workout/v1/events.proto`, `core/src/events.rs`): `seq`, `id`, `at_ms`
 (unix ms, as every time in an account is) and one fact — `WorkoutStarted`
 (with each lift's decision), `SetStarted`,
 `SetCompleted`, `SetEdited`, `SetUndone`, `RungAnswered`, `WarmupsSkipped`,
@@ -220,8 +220,9 @@ of it.
 ## Rewrites
 
 A change to a stored shape moves every account's events once
-(`core/src/rewrite.rs`: an event as stored, as JSON, to the event it is
-now; ids kept, seqs from 1; one that no longer reads is dropped). The
+(`core/src/rewrite.rs`: an event as stored, as JSON before 26.52.3 or
+protobuf, to the event it is now; ids and seqs kept; one that no longer
+reads stops the move). The
 server runs it at startup over its event files (see
 [local-first.md](local-first.md#on-the-server)), the phone over its
 pending events on opening a file of an older `FORMAT`.

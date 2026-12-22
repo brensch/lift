@@ -149,7 +149,7 @@ single-instance.
 ### Storage follows authority
 
 What the phone (or an assistant, through the core) makes is account events: each
-is the event as JSON in the ledger's files, stored as placed and never
+is the event as protobuf in the ledger's files, stored as placed and never
 interpreted by SQL. What
 the server owns (users, passkeys, logins, who trained together, telemetry)
 is plain columns, with no proto blobs, and every `user_id` references
@@ -361,8 +361,8 @@ is a `notifications/message` (MCP logging; `initialize` advertises
 ```
 
 `fact` is the fact as stored, less what only the planner reads (a start's
-`rules`, each decision's `reasons`, added lifts' `definitions`, the packed
-heart rate); past 4 KB it is left out and `truncated: true` says so (an
+`rules`, each decision's `reasons`, added lifts' `definitions`, the heart
+rate's readings); past 4 KB it is left out and `truncated: true` says so (an
 import, a whole program: the guide names the tool). `text` is a line made
 from the fact alone. The server folds nothing for the stream and replays
 nothing: the guide's Live section tells the assistant how to fold the
