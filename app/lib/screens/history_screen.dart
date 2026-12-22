@@ -17,10 +17,10 @@ import '../services/account_sync.dart';
 import '../services/server_fill.dart';
 import '../services/workout_service.dart';
 import '../widgets/common/flat.dart';
-import '../widgets/dialogs/history_filter_dialog.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import 'completed_workout_screen.dart';
+import 'history_filter_screen.dart';
 import 'open_loaded.dart';
 import '../logic/clock.dart';
 
@@ -86,9 +86,9 @@ class _HistoryScreenState extends State<HistoryScreen>
   /// session id.
   Map<String, List<User>> _partners = const {};
 
-  /// Everyone trained with: each one's name, by user id, as the newest
-  /// workout with them has it.
-  Map<String, String> _names = const {};
+  /// Everyone trained with, by user id, as the newest workout with them
+  /// has them.
+  Map<String, User> _people = const {};
   bool _isLoading = true;
 
   @override
@@ -140,13 +140,13 @@ class _HistoryScreenState extends State<HistoryScreen>
 
   void _showRosters(List<SessionRoster> rosters) {
     _partners = {for (final r in rosters) r.sessionId: r.partners};
-    final names = <String, String>{};
+    final people = <String, User>{};
     for (final item in _items ?? const <_HistoryItem>[]) {
       for (final u in _partners[item.workout.sessionId] ?? const <User>[]) {
-        if (u.name.isNotEmpty) names.putIfAbsent(u.id, () => u.name);
+        if (u.name.isNotEmpty) people.putIfAbsent(u.id, () => u);
       }
     }
-    _names = names;
+    _people = people;
   }
 
   /// The rosters as the server has them now, kept for the next open and
@@ -167,56 +167,75 @@ class _HistoryScreenState extends State<HistoryScreen>
     }
   }
 
-  /// The items the filter lets through, newest first.
-  List<_HistoryItem> _shown() => [
+  /// The items [filter] lets through, newest first.
+  List<_HistoryItem> _shown([HistoryFilter? filter]) => [
     for (final item in _items ?? const <_HistoryItem>[])
-      if (_filter.matches(
-        name: item.workout.name,
-        people: {
-          for (final u in _partners[item.workout.sessionId] ?? const <User>[])
-            u.id,
-        },
+      if ((filter ?? _filter).matches(
+        template: item.workout.templateId,
+        people: _peopleIn(item),
         lifts: item.exercises.toSet(),
       ))
         item,
   ];
 
-  /// How [value] of [kind] reads on its chip and in the picker.
-  String _label(HistoryFilterKind kind, String value) => switch (kind) {
-    HistoryFilterKind.person => _names[value] ?? copy.history.someone,
-    HistoryFilterKind.workout => value,
-    HistoryFilterKind.lift => exerciseName(value),
+  Set<String> _peopleIn(_HistoryItem item) => {
+    for (final u in _partners[item.workout.sessionId] ?? const <User>[]) u.id,
   };
 
-  /// What the picker offers: everyone trained with, every workout's name
-  /// and every lift done, by name, and whatever the filter is on besides.
-  Map<HistoryFilterKind, List<HistoryFilterOption>> _options() {
+  /// What can be filtered on: everyone trained with, each workout started
+  /// from (named as its newest one is) and every lift done, each with how
+  /// many workouts have it, most first; and whatever the filter is on.
+  List<HistoryFilterOption> _options() {
     final items = _items ?? const <_HistoryItem>[];
-    final values = {
-      HistoryFilterKind.person: {..._names.keys},
-      HistoryFilterKind.workout: {
-        for (final i in items)
-          if (i.workout.name.isNotEmpty) i.workout.name,
-      },
-      HistoryFilterKind.lift: {for (final i in items) ...i.exercises},
+    final counts = {
+      for (final kind in HistoryFilterKind.values) kind: <String, int>{},
     };
-    return {
-      for (final MapEntry(key: kind, value: offered) in values.entries)
-        kind:
-            [
-              for (final value in {...offered, ..._filter.of(kind)})
-                (value: value, label: _label(kind, value)),
-            ]..sort(
-              (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
+    final workoutNames = <String, String>{};
+    void add(HistoryFilterKind kind, String value) =>
+        counts[kind]![value] = (counts[kind]![value] ?? 0) + 1;
+    for (final i in items) {
+      for (final id in _peopleIn(i)) {
+        add(HistoryFilterKind.person, id);
+      }
+      final template = i.workout.templateId;
+      if (template.isNotEmpty) {
+        add(HistoryFilterKind.workout, template);
+        workoutNames.putIfAbsent(template, () => i.workout.name);
+      }
+      for (final lift in i.exercises.toSet()) {
+        add(HistoryFilterKind.lift, lift);
+      }
+    }
+    String label(HistoryFilterKind kind, String value) => switch (kind) {
+      HistoryFilterKind.person => _people[value]?.name ?? copy.history.someone,
+      HistoryFilterKind.workout => workoutNames[value] ?? copy.history.untitled,
+      HistoryFilterKind.lift => exerciseName(value),
+    };
+    return [
+      for (final kind in HistoryFilterKind.values)
+        ...([
+          for (final value in {...counts[kind]!.keys, ..._filter.of(kind)})
+            HistoryFilterOption(
+              kind: kind,
+              value: value,
+              label: label(kind, value),
+              count: counts[kind]![value] ?? 0,
+              person: kind == HistoryFilterKind.person ? _people[value] : null,
             ),
-    };
+        ]..sort(
+          (a, b) => a.count != b.count
+              ? b.count.compareTo(a.count)
+              : a.label.toLowerCase().compareTo(b.label.toLowerCase()),
+        )),
+    ];
   }
 
-  Future<void> _pickFilter() async {
-    final picked = await pickHistoryFilter(
+  Future<void> _pickFilter(List<HistoryFilterOption> options) async {
+    final picked = await openHistoryFilter(
       context,
       filter: _filter,
-      options: _options(),
+      options: options,
+      count: (f) => _shown(f).length,
     );
     if (picked != null && mounted) setState(() => _filter = picked);
   }
@@ -266,23 +285,17 @@ class _HistoryScreenState extends State<HistoryScreen>
       return now.difference(d).inDays < 7;
     }).length;
 
-    final filterBar = _FilterBar(
-      chips: [
-        for (final kind in HistoryFilterKind.values)
-          for (final value in _filter.of(kind))
-            (
-              key: '${kind.name}-$value',
-              label: kind == HistoryFilterKind.person
-                  ? copy.history.withPerson.replaceAll(
-                      '{name}',
-                      _label(kind, value),
-                    )
-                  : _label(kind, value),
-              onRemove: () =>
-                  setState(() => _filter = _filter.toggled(kind, value)),
-            ),
+    final options = _options();
+    final head = _HistoryHead(
+      workouts: rows.length,
+      thisWeek: thisWeek,
+      on: [
+        for (final o in options)
+          if (_filter.has(o.kind, o.value)) o,
       ],
-      onFilter: _pickFilter,
+      onFilter: () => _pickFilter(options),
+      onRemove: (o) =>
+          setState(() => _filter = _filter.toggled(o.kind, o.value)),
     );
 
     if (rows.isEmpty) {
@@ -290,7 +303,7 @@ class _HistoryScreenState extends State<HistoryScreen>
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            filterBar,
+            head,
             Expanded(
               child: Center(
                 child: Padding(
@@ -315,24 +328,13 @@ class _HistoryScreenState extends State<HistoryScreen>
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          filterBar,
+          head,
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.only(bottom: 24),
-              itemCount: rows.length + 1,
+              itemCount: rows.length,
               itemBuilder: (context, index) {
-                if (index == 0) {
-                  return FlatSection(
-                    child: Row(
-                      children: [
-                        HeadStat('${rows.length}', copy.history.workouts),
-                        const SizedBox(width: 24),
-                        HeadStat('$thisWeek', copy.history.thisWeek),
-                      ],
-                    ),
-                  );
-                }
-                final item = rows[index - 1];
+                final item = rows[index];
                 return _HistoryCard(
                   item: item,
                   partners: [
@@ -353,72 +355,70 @@ class _HistoryScreenState extends State<HistoryScreen>
   }
 }
 
-/// One filter that is on, as its chip: tapping it takes it off.
-typedef _FilterChipData = ({String key, String label, VoidCallback onRemove});
-
-/// The filters that are on, a chip each, then the button that picks them:
-/// one row under the app bar, scrolling sideways.
-class _FilterBar extends StatelessWidget {
-  final List<_FilterChipData> chips;
+/// History's head: how many workouts are shown and how many this week,
+/// the filter button beside them, and under them each filter that is on
+/// as a chip that takes it off.
+class _HistoryHead extends StatelessWidget {
+  final int workouts;
+  final int thisWeek;
+  final List<HistoryFilterOption> on;
   final VoidCallback onFilter;
-  const _FilterBar({required this.chips, required this.onFilter});
+  final ValueChanged<HistoryFilterOption> onRemove;
+
+  const _HistoryHead({
+    required this.workouts,
+    required this.thisWeek,
+    required this.on,
+    required this.onFilter,
+    required this.onRemove,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-      child: Row(
+    final cs = Theme.of(context).colorScheme;
+    return FlatSection(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final chip in chips)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: Semantics(
-                button: true,
-                excludeSemantics: true,
-                label: copy.history.removeFilter.replaceAll(
-                  '{filter}',
-                  chip.label,
+          Row(
+            children: [
+              HeadStat('$workouts', copy.history.workouts),
+              const SizedBox(width: 24),
+              HeadStat('$thisWeek', copy.history.thisWeek),
+              const Spacer(),
+              IconButton(
+                key: const ValueKey('history-filter'),
+                tooltip: copy.history.filter,
+                onPressed: onFilter,
+                isSelected: on.isNotEmpty,
+                style: IconButton.styleFrom(
+                  backgroundColor: on.isEmpty
+                      ? null
+                      : cs.primary.withValues(alpha: 0.12),
                 ),
-                child: Material(
-                  color: t.primary.withValues(alpha: 0.12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: t.brSm,
-                    side: BorderSide(color: t.primary),
-                  ),
-                  child: InkWell(
-                    key: ValueKey('history-chip-${chip.key}'),
-                    borderRadius: t.brSm,
-                    onTap: chip.onRemove,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            chip.label,
-                            style: TextStyle(
-                              fontSize: t.size.small,
-                              fontWeight: t.weight.bold,
-                              color: t.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(AppIcons.close, size: 14, color: t.primary),
-                        ],
-                      ),
-                    ),
-                  ),
+                icon: Icon(
+                  AppIcons.filter,
+                  color: on.isEmpty ? cs.onSurface : cs.primary,
                 ),
               ),
-            ),
-          TextButton.icon(
-            key: const ValueKey('history-filter'),
-            onPressed: onFilter,
-            icon: const Icon(AppIcons.filter, size: 18),
-            label: Text(copy.history.filter),
+            ],
           ),
+          if (on.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final o in on)
+                  HistoryFilterChip(
+                    key: ValueKey('history-chip-${o.kind.name}-${o.value}'),
+                    option: o,
+                    selected: true,
+                    onTap: () => onRemove(o),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

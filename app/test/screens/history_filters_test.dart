@@ -6,6 +6,7 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/group.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/history_filter.dart';
+import 'package:schlift/screens/history_filter_screen.dart';
 import 'package:schlift/screens/history_screen.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -33,6 +34,7 @@ void main() {
       workout: Workout(
         id: id,
         name: name,
+        templateId: name.toLowerCase(),
         sessionId: sessionId,
         startedAtMs: Int64(start),
         endedAtMs: Int64(start + 3600000),
@@ -95,8 +97,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String withName(String name) =>
-      copy.history.withPerson.replaceAll('{name}', name);
+  /// A gym bro's chip on History reads their name.
+  String withName(String name) => name;
 
   void expectRows(WidgetTester tester, {required int push, required int legs}) {
     expect(find.text('Push'), findsNWidgets(push));
@@ -121,12 +123,12 @@ void main() {
     await boot(tester);
     await tester.tap(find.byKey(const ValueKey('history-filter')));
     await tester.pumpAndSettle();
-    expect(find.text(copy.history.trainedWith), findsOneWidget);
+    expect(find.text(copy.history.gymBros), findsOneWidget);
     expect(find.text(copy.history.workoutNames), findsOneWidget);
-    expect(find.text(copy.history.lifts), findsOneWidget);
+    expect(find.text(copy.history.exercises), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('history-pick-person-u-lad')));
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('history-filter-done')));
+    await tester.tap(find.byKey(const ValueKey('history-filter-show')));
     await tester.pumpAndSettle();
 
     expect(find.text(withName('laderino')), findsOneWidget);
@@ -145,13 +147,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('history-filter')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('history-pick-person-u-sam')));
-    await tester.tap(find.byKey(const ValueKey('history-pick-workout-Legs')));
+    await tester.tap(find.byKey(const ValueKey('history-pick-workout-legs')));
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('history-filter-done')));
+    await tester.tap(find.byKey(const ValueKey('history-filter-show')));
     await tester.pumpAndSettle();
     expect(find.text(copy.history.noneMatch), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('history-chip-workout-Legs')));
+    await tester.tap(find.byKey(const ValueKey('history-chip-workout-legs')));
     await tester.pumpAndSettle();
     expectRows(tester, push: 1, legs: 0);
   });
@@ -164,13 +166,13 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('history-filter')));
     await tester.pumpAndSettle();
-    final ticked = tester.widget<CheckboxListTile>(
+    final ticked = tester.widget<HistoryFilterChip>(
       find.byKey(const ValueKey('history-pick-person-u-lad')),
     );
-    expect(ticked.value, isTrue);
+    expect(ticked.selected, isTrue);
     await tester.tap(find.byKey(const ValueKey('history-pick-person-u-lad')));
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('history-filter-done')));
+    await tester.tap(find.byKey(const ValueKey('history-filter-show')));
     await tester.pumpAndSettle();
     expectRows(tester, push: 2, legs: 1);
 

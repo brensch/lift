@@ -1,5 +1,5 @@
 /// Which of the finished workouts History shows: the people trained with,
-/// the workouts' names and the lifts done, in any mix.
+/// the workouts they were and the lifts done, in any mix.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -9,7 +9,7 @@ enum HistoryFilterKind {
   /// A person trained with, by user id.
   person,
 
-  /// A workout's name.
+  /// The workout a workout was started from, by template id.
   workout,
 
   /// A lift done, by exercise key.
@@ -18,15 +18,15 @@ enum HistoryFilterKind {
 
 /// A filter on History. Immutable: every change makes a new one.
 ///
-/// A workout shows when it was trained with every one of [people], is
-/// named any one of [workouts], and has every one of [lifts]. An empty
+/// A workout shows when it was trained with every one of [people], was
+/// started from any one of [workouts], and has every one of [lifts]. An empty
 /// group doesn't narrow, so [none] shows everything.
 @immutable
 class HistoryFilter {
   /// User ids: a workout must include all of them.
   final Set<String> people;
 
-  /// Workout names: a workout must have one of them.
+  /// Template ids: a workout must be started from one of them.
   final Set<String> workouts;
 
   /// Exercise keys: a workout must include all of them.
@@ -95,14 +95,14 @@ class HistoryFilter {
     );
   }
 
-  /// Whether a workout named [name], trained with the user ids in
-  /// [people], doing the exercise keys in [lifts], shows.
+  /// Whether a workout started from [template], trained with the user ids
+  /// in [people], doing the exercise keys in [lifts], shows.
   bool matches({
-    required String name,
+    required String template,
     required Set<String> people,
     required Set<String> lifts,
   }) =>
-      (workouts.isEmpty || workouts.contains(name)) &&
+      (workouts.isEmpty || workouts.contains(template)) &&
       people.containsAll(this.people) &&
       lifts.containsAll(this.lifts);
 

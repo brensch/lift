@@ -2,19 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/logic/history_filter.dart';
 
 /// Which workouts a History filter lets through: every person, any
-/// workout name, every lift.
+/// workout it was started from, every lift.
 void main() {
   bool shows(
     HistoryFilter filter, {
-    String name = 'Push',
+    String template = 'push',
     Set<String> people = const {},
     Set<String> lifts = const {},
-  }) => filter.matches(name: name, people: people, lifts: lifts);
+  }) => filter.matches(template: template, people: people, lifts: lifts);
 
   test('no filter shows everything', () {
     expect(HistoryFilter.none.isEmpty, isTrue);
     expect(shows(HistoryFilter.none), isTrue);
-    expect(shows(HistoryFilter.none, name: '', people: {'a'}), isTrue);
+    expect(shows(HistoryFilter.none, template: '', people: {'a'}), isTrue);
   });
 
   test('people: a workout with every one of them', () {
@@ -24,12 +24,13 @@ void main() {
     expect(shows(filter), isFalse);
   });
 
-  test('workouts: a workout named any one of them', () {
-    final filter = HistoryFilter(workouts: ['Push', 'Legs']);
-    expect(shows(filter, name: 'Push'), isTrue);
-    expect(shows(filter, name: 'Legs'), isTrue);
-    expect(shows(filter, name: 'Pull'), isFalse);
-    expect(shows(filter, name: ''), isFalse);
+  test('workouts: a workout started from any one of them', () {
+    final filter = HistoryFilter(workouts: ['push', 'legs']);
+    expect(shows(filter, template: 'push'), isTrue);
+    expect(shows(filter, template: 'legs'), isTrue);
+    expect(shows(filter, template: 'pull'), isFalse);
+    // Started empty: no workout to match.
+    expect(shows(filter, template: ''), isFalse);
   });
 
   test('lifts: a workout with every one of them', () {
@@ -41,19 +42,19 @@ void main() {
   test('the groups combine: a workout must pass each', () {
     final filter = HistoryFilter(
       people: ['a'],
-      workouts: ['Push', 'Legs'],
+      workouts: ['push', 'legs'],
       lifts: ['squat'],
     );
     expect(
-      shows(filter, name: 'Legs', people: {'a'}, lifts: {'squat'}),
+      shows(filter, template: 'legs', people: {'a'}, lifts: {'squat'}),
       isTrue,
     );
     expect(
-      shows(filter, name: 'Pull', people: {'a'}, lifts: {'squat'}),
+      shows(filter, template: 'pull', people: {'a'}, lifts: {'squat'}),
       isFalse,
     );
-    expect(shows(filter, name: 'Legs', lifts: {'squat'}), isFalse);
-    expect(shows(filter, name: 'Legs', people: {'a'}), isFalse);
+    expect(shows(filter, template: 'legs', lifts: {'squat'}), isFalse);
+    expect(shows(filter, template: 'legs', people: {'a'}), isFalse);
   });
 
   test('toggling puts a value on, then takes it off again', () {

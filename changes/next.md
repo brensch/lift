@@ -8,4 +8,4 @@
 - Your AI can set a lift you already know your weight for, so it skips finding it.
 - Gym bros can see each other's training and send each other changes, with no switch to turn on; removing a gym bro ends it for both of you, and if you're training together you leave the werkout.
 - A friend's page says Share workout, and each workout goes to them once.
-- History has filters: show only the workouts with certain gym bros, workouts or lifts.
+- History has a filter button beside its counts: pick gym bros, workouts and exercises on a page of their own, and what you picked shows on History, a tap to take off.

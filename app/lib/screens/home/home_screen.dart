@@ -26,6 +26,7 @@ import '../../providers/workout_provider.dart';
 import '../../services/wearable_bridge_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
+import '../../widgets/common/chip_shell.dart';
 import '../../widgets/menu_button.dart';
 import '../../widgets/multiplayer_button.dart';
 import '../../widgets/wordmark.dart';
@@ -487,42 +488,6 @@ class _EmptyWorkoutCard extends StatelessWidget {
   }
 }
 
-/// The shell every Home chip shares: tinted and framed in the primary
-/// colour when [selected].
-class _ChipShell extends StatelessWidget {
-  final bool selected;
-  final VoidCallback onTap;
-  final List<Widget> children;
-
-  const _ChipShell({
-    required this.selected,
-    required this.onTap,
-    required this.children,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected
-              ? cs.primary.withValues(alpha: 0.12)
-              : context.tokens.panel,
-          borderRadius: context.tokens.brSm,
-          border: Border.all(
-            color: selected ? cs.primary : cs.outline.withValues(alpha: 0.5),
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: children),
-      ),
-    );
-  }
-}
-
 /// A chip-shaped button that sits inline with the template chips.
 class _ActionChip extends StatelessWidget {
   final IconData icon;
@@ -540,7 +505,7 @@ class _ActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return _ChipShell(
+    return ChipShell(
       selected: selected,
       onTap: onTap,
       children: [
@@ -615,7 +580,7 @@ class TemplateChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return _ChipShell(
+    return ChipShell(
       selected: selected,
       onTap: onTap,
       children: [
