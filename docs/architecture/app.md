@@ -219,12 +219,16 @@ pops back to where it came from. No page builds its own back button or
 reads the current path to decide how back behaves; only signing in or out
 replaces the stack (`context.go`).
 
-**The workout bar is under everything.** While a workout runs its bar
-(`WorkoutBottomBar`) is the one thing nothing covers. It is not in the
+**The workout bar is under everything.** While a workout runs nothing
+covers its bar (`WorkoutBottomBar`) but the side menu. It is not in the
 shell: `WorkoutBarFrame` (`widgets/workout_bar/workout_bar_frame.dart`),
 in `MaterialApp.router`'s `builder`, lays the router's navigator out above
-it, so every route on every navigator (the root one too), dialog, menu and
-drawer lays out in the space above the bar. The space above is told so:
+it, so every route on every navigator (the root one too), dialog and
+choice menu lays out in the space above the bar. The side menu is the one
+thing over it: `AppMenuHost` (`main_layout.dart`) holds the drawer around
+the frame, the menu button opens it through `AppMenuHost.maybeOf`, back
+closes it (a child of the router's back button dispatcher), and its rows
+open their pages from the app's navigator. The space above is told so:
 no bottom inset (the bar keeps clear of the system's edge itself), and of
 the keyboard, which rises over the bar, only what is above it. Being
 beside the navigator, the bar opens its pages and dialogs from the app's

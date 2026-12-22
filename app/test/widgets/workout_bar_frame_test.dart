@@ -1,6 +1,6 @@
-/// While a workout runs its bar is the one thing nothing covers: every
-/// page, dialog, menu and drawer lays out above it, and the keyboard
-/// rises over it.
+/// While a workout runs nothing covers its bar but the side menu: every
+/// page, dialog and choice lays out above it, and the keyboard rises over
+/// it.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,9 +14,11 @@ import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/error_modal_service.dart';
 import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/multiplayer_service.dart';
+import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/widgets/common/choice.dart';
 import 'package:schlift/widgets/lift_guide.dart';
+import 'package:schlift/widgets/main_layout.dart';
 import 'package:schlift/widgets/workout_bar/workout_bar_frame.dart';
 import 'package:schlift/widgets/workout_bar/workout_bottom_bar.dart';
 
@@ -26,7 +28,6 @@ void main() {
   const screen = Size(390, 844);
   late ProviderHarness h;
   final bar = find.byType(WorkoutBottomBar);
-  final scaffold = GlobalKey<ScaffoldState>();
 
   /// The page's keyboard inset, as the page sees it.
   late double pageKeyboard;
@@ -59,6 +60,7 @@ void main() {
         providers: [
           ChangeNotifierProvider.value(value: h.settings),
           ChangeNotifierProvider<WorkoutProvider>.value(value: h.provider),
+          Provider<WorkoutServiceWrapper>.value(value: h.provider.service),
           ChangeNotifierProvider<MultiplayerProvider>(
             create: (_) => MultiplayerProvider(MultiplayerServiceWrapper(grpc)),
           ),
@@ -72,14 +74,13 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.theme,
           navigatorKey: ErrorModalService.rootNavigatorKey,
-          builder: (context, child) => WorkoutBarFrame(child: child!),
+          builder: (context, child) =>
+              AppMenuHost(child: WorkoutBarFrame(child: child!)),
           home: Builder(
             builder: (context) {
               // Read over the page's Scaffold, which takes the inset.
               pageKeyboard = MediaQuery.viewInsetsOf(context).bottom;
               return Scaffold(
-                key: scaffold,
-                endDrawer: const Drawer(child: Text('menu')),
                 body: Builder(
                   builder: (context) {
                     return Column(
@@ -171,11 +172,20 @@ void main() {
     barClear(tester, find.byKey(const Key('choice-menu')));
   });
 
-  testWidgets('the menu drawer stops at the bar', (tester) async {
+  testWidgets('the side menu, alone, covers the bar', (tester) async {
     await pump(tester);
-    scaffold.currentState!.openEndDrawer();
+    tester.state<AppMenuHostState>(find.byType(AppMenuHost)).open();
     await settle(tester);
-    barClear(tester, find.byType(Drawer));
+    final drawer = tester.getRect(find.byType(Drawer));
+    final r = tester.getRect(bar);
+    expect(drawer.overlaps(r), isTrue);
+    expect(drawer.bottom, screen.height);
+    // Under its shade, the bar can't be tapped.
+    expect(bar.hitTestable(), findsNothing);
+    tester.state<AppMenuHostState>(find.byType(AppMenuHost)).close();
+    await settle(tester);
+    expect(find.byType(Drawer), findsNothing);
+    expect(bar.hitTestable(), findsOneWidget);
   });
 
   testWidgets('the keyboard rises over the bar: the page makes room for '
