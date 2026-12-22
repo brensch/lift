@@ -142,6 +142,7 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
                       heightFactor: _down.value,
                       // Said by a screen reader as it comes.
                       child: Semantics(
+                        container: true,
                         liveRegion: true,
                         child: MotivationBanner(
                           motivation: shown,
@@ -165,14 +166,16 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
                         top: media.viewPadding.top * (1 - _down.value),
                       ),
                     ),
-                    child: child!,
+                    // Apart from the banner, or the page's route hides it
+                    // from a screen reader.
+                    child: Semantics(container: true, child: child!),
                   ),
                 ),
               ],
             );
           },
         ),
-        if (shown != null && _landed)
+        if (shown != null && _landed && !_still)
           Positioned.fill(
             child: DancingEmojis(
               key: ValueKey(shown.id),

@@ -176,4 +176,40 @@ void main() {
       },
     );
   }
+
+  testWidgets('a screen reader is told of it, and can say thanks', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final feed = _Feed();
+    final mp = MultiplayerProvider(
+      MultiplayerServiceWrapper(GrpcClient(host: '127.0.0.1', port: 1)),
+      feed: feed,
+    );
+    addTearDown(mp.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MultiplayerProvider>.value(
+        value: mp,
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          builder: (_, child) => MotivationOverlay(child: child!),
+          home: const Text('the page'),
+        ),
+      ),
+    );
+    feed.send(_from('m1', 'Go'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.bySemanticsLabel(RegExp('Go')), findsOneWidget);
+    expect(find.bySemanticsLabel('the page'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text(copy.motivate.thanks)),
+      isSemantics(hasTapAction: true, isButton: true),
+    );
+    mp.thank();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    semantics.dispose();
+  });
 }
