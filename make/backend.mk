@@ -2,7 +2,7 @@
 # Split from the top-level Makefile; variables live there.
 
 .PHONY: run-backend run-backend-release run-backend-scratch seed-workouts ask partner agent-backend-start agent-backend-stop \
-	fuzz-api fuzz-api-ci bench-core progression-explorer check
+	fuzz-api fuzz-api-ci fuzz-decode fuzz-decode-ci bench-core progression-explorer check
 
 STOP_LOCAL_BACKENDS = pkill -f "[t]arget/(debug|release)/schlift" || true
 
@@ -34,7 +34,7 @@ run-backend-scratch:
 # again; REPLACE=1 first discards what earlier imports brought in.
 #   make seed-workouts ACCOUNT=ya [WEEKS=16] [PER_WEEK=3] [SEED=1] [REPLACE=1]
 # LAST=n adds only the newest n; NAME="Workout B" names them that.
-# EVENTS=<file.json> adds the finished workouts those stored events make
+# EVENTS=<file.pb> (an EventBatch) adds the finished workouts those events make
 # instead (a real workout, heart rate and all).
 seed-workouts:
 	@test -n "$(ACCOUNT)" || { echo "usage: make seed-workouts ACCOUNT=<name> [WEEKS=16] [PER_WEEK=3] [SEED=1] [REPLACE=1]"; exit 1; }
@@ -103,7 +103,7 @@ fuzz-api:
 # How long each call the app makes into the core takes (bench/src/main.rs),
 # on accounts fuzz writes once: 8 people of 60 workouts each. Run it on two
 # builds to compare them.
-BENCH_ACCOUNTS ?= .tmp/bench-accounts
+BENCH_ACCOUNTS ?= .tmp/bench-accounts-pb
 bench-core:
 	@if [ ! -d "$(BENCH_ACCOUNTS)" ]; then \
 		rm -rf "$(BENCH_ACCOUNTS).part" && mkdir -p "$(BENCH_ACCOUNTS).part" && \
@@ -117,6 +117,19 @@ bench-core:
 fuzz-api-ci:
 	cargo run --release -p schlift-core --example fuzz -- \
 		--users 6 --sessions 8 --seed 20240101
+
+# Bytes from anywhere read as events (core/examples/fuzz_decode.rs): every
+# stored event cut, flipped, spliced and nested deep, through every reader.
+# Non-zero exit on a panic.
+fuzz-decode:
+	cargo run --release -p schlift-core --example fuzz_decode -- \
+		--iterations $(or $(FUZZ_ITERATIONS),2000000) \
+		--seed $(or $(FUZZ_SEED),$(shell date +%s))
+
+# A fixed-seed run small enough for CI.
+fuzz-decode-ci:
+	cargo run --release -p schlift-core --example fuzz_decode -- \
+		--iterations 100000 --seed 20261221
 
 # What the planning rules tell scripted lifters: rewrite the snapshot
 # (testdata/progression_scenarios.json) from the core and build the page

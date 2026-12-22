@@ -87,7 +87,7 @@ fn the_program_says_the_typical_weights() {
 /// A lift never done that is set by hand skips the ramp: the next session
 /// is the weight and reps set, as working sets.
 #[test]
-fn set_by_hand_skips_the_ramp() {
+fn a_weight_set_skips_the_ramp() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
     assert!(plan(&app, "bench_press").calibration);

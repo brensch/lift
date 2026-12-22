@@ -26,11 +26,17 @@ graph LR
 
 `core/src/account.rs`. Every write the app makes records an `Event`
 (`core/src/events.rs`): a workout started, a set done, a program set or a
-template edited, a setting changed. An event is a fact, stored and synced as JSON:
+template edited, a setting changed. An event is a fact, stored and synced as
+protobuf (`Event` in `proto/workout/v1/events.proto`: `seq`, `id`, `at_ms`
+and one `Fact`), and read as JSON only by people (`schlift ledger events`,
+an assistant's live feed):
 
-```json
-{"seq":12,"id":"9b1c…","at_ms":1793680431250,"SetCompleted":{"workout_id":"…","proposed_set_id":"…","actual_reps":5,"actual_weight":135.0,"completed_at_ms":1793680431250}}
+```text
+12  1793680431250  9b1c…  SetCompleted  {"workout_id":"…","proposed_set_id":"…","actual_reps":5,"actual_weight":135,"completed_at_ms":1793680431250}
 ```
+
+Until 26.52.3 events were stored as JSON; only `core/src/legacy/` reads
+that, for the one-time move (`proto-events`) and an old export brought in.
 
 - `seq` — its place in the account's history, given by the server: 1, 2,
   3…, no gaps. 0 while it is only on the device that recorded it.
@@ -79,28 +85,30 @@ holds only that workout's events, and on a replay where a program set
 elsewhere was placed before a workout started offline.
 
 A field may be added to a fact freely (old events take its default). A
-change to a fact's shape — a field renamed or dropped, in a fact or in a
-proto message a fact holds — is a step in `core/src/rewrite.rs`, which
+change to a fact's shape — a field renumbered, retyped or dropped, in a fact
+or in a proto message a fact holds — is a step in `core/src/rewrite.rs`, which
 moves what is stored to the new shape, and a `MIN_APP_VERSION` bump in the
 same release, so no app writes the old shape again. The server runs a
 pending rewrite once over every account at startup
 ([below](#on-the-server)); the phone runs it over the events it still
 holds unsent, and is sent the rest again. `core/tests/stored_events.rs`
-reads `core/tests/testdata/stored_events.json`, one of every fact as the
-core writes it, and fails on a shape that no longer reads; a new fact goes
+holds `core/tests/testdata/stored_events.pb`, one of every fact as the
+core writes it, and fails on bytes that change; a new fact goes
 there.
 
-The two are never updated at the same moment, so what travels between them
-is moved too (`core/src/sync.rs`): `pack` sends a shape the version before
-still reads (`rewrite::readable_before`), and `unpack` moves whatever arrives
-to today's. A shape an older core would refuse (a word its enum lacks) needs
-its way back there. What an older one merely doesn't know, it drops when it
-stores the event again: a hint set from a new app on a server before 26.51.8
-is lost.
+The two are never updated at the same moment. What travels between them is
+what is stored (`core/src/sync.rs`: an `EventBatch`, zstd), so an app and a
+server a field apart read each other as proto3 does: a field one doesn't
+know is skipped, one it lacks takes its default. A change past that (a
+field renumbered or retyped) is a rewrite, with `MIN_APP_VERSION` raised in
+the same release, and the sync fields moved to new numbers, so an app and a
+server on either side of it see nothing from each other rather than
+misread it (26.52.3 did so for the move from JSON).
 
-A new kind of fact is safe for older apps: one they don't know is kept as it
-came (`Fact::Unknown`) and folds as nothing, so they carry on syncing and
-fold it once updated. Before anything depends on the new kind — before the
+A new kind of fact is safe for older apps: one they don't know reads as
+`Fact::Unknown` and folds as nothing, its bytes kept as the server sent
+them (`Store::receive_as_sent`), so they carry on syncing and fold it once
+updated. The server refuses a push of a kind it doesn't know. Before anything depends on the new kind — before the
 server or a tool writes one into accounts — require the app that knows it
 (`MIN_APP_VERSION`).
 
@@ -191,9 +199,9 @@ history and forward N sessions; nothing is recorded) and `ListExercises`
   and the one shown, so refolding after a write copies only what changed.
 - Heart rate is gathered in the file's own `heart_rate` table while a
   workout runs, and recorded once it ends: one `HeartRateRecorded` with
-  every reading, packed by the core (gaps and bpm deltas as varints,
-  zstd). It is never folded into the phone's account: what each workout
-  recorded is kept apart, packed, in `workout_heart_rate` (by workout,
+  every reading (each gap and each change of bpm, packed repeated
+  fields). It is never folded into the phone's account: what each workout
+  recorded is kept apart, its readings encoded, in `workout_heart_rate` (by workout,
   written in the same transaction as the event that says it; a discard
   deletes it), so the account whole the server sends (which leaves heart
   rate out, and comes after every release that changes the core) never
@@ -251,7 +259,7 @@ order of an account's events; the phone records without waiting for it.
   (`Store::receive`). So the backend and each store's app can ship on their
   own days; `MIN_APP_VERSION` is what turns an old app away, when a new
   kind of fact is about to be written.
-- **Up:** the pending events, packed as zstd JSON (`core/src/sync.rs`),
+- **Up:** the pending events, an `EventBatch`, zstd (`core/src/sync.rs`),
   after each write and on every new stream.
 - **Server:** each pushed event it doesn't hold (by id, against what it
   holds, what it wrote in the last five minutes and, on a stream's first
@@ -314,10 +322,18 @@ The ledger (`src/db/ledger/`) keeps the accounts:
 - **A rewrite** (a stored shape changed, `core/src/rewrite.rs`) runs once
   at startup, before anything is served, when `ledger_rewrites` names one
   not done (`Ledger::rewrite`): every account's events are read from the
-  files the index names, written again in the new shape (numbered from 1)
-  as new files under `events/rewrite/`, and in one transaction the index
-  points at those, each snapshot is folded from them and the rewrite is
-  marked done. The old files, no longer indexed, are then deleted, as below.
+  files the index names, one account at a time, written again in the new
+  shape (each in its place) as new files under `events/rewrite/`, and in one
+  transaction the index points at those, each snapshot is folded from them
+  and every rewrite waiting is marked done. An event that doesn't move
+  whole (doesn't read, isn't its seq and id, isn't the same bytes written
+  again, a count not the index's) stops the start with nothing changed. The
+  old files, no longer indexed, are then moved aside to `retired/`, as below,
+  and deleted after four weeks (`Ledger::drop_retired`), so nothing of a
+  deleted account outlasts the month the policy gives it.
+  A database waiting on a rewrite the build doesn't know isn't opened, and
+  `deploy/puller/release.sh` never goes back to a build that doesn't know
+  one asked for, done or waiting (`schlift ledger rewrites-known`, `rewrites-asked`).
   A crash before the commit leaves the old index whole, and the rewrite
   runs again.
 - **A file the index doesn't name** is looked at when the server starts

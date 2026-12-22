@@ -54,7 +54,7 @@ fn to_workout(id: &str, m: Mutation) -> ChangeOp {
 }
 
 fn by_hand(exercise: &str, weight: f32, reps: i32) -> ChangeOp {
-    ChangeOp::SetByHand(OverrideSet {
+    ChangeOp::SetWeight(OverrideSet {
         exercise: exercise.into(),
         weight,
         reps,

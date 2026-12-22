@@ -16,6 +16,8 @@ use crate::account::Account;
 pub fn adopt(source: &Program, target: &Account) -> Program {
     let mine = &target.program;
     let mut program = source.clone();
+    // The bar is the one in the target's gym.
+    program.equipment.plates.bar = mine.equipment.plates.bar;
     // A lift the target has by another key (the same name): the target's
     // key, so its history is this lift's.
     let source_keys: BTreeSet<String> = source.exercises.iter().map(|e| e.key.clone()).collect();

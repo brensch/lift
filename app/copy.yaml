@@ -290,7 +290,7 @@ onboarding:
       - my bodyweight
     # Under the message: it's only an example; the chat is where it happens.
     ask_example: "The nonsense above is just an example, but you can use it if you want. Go back to your agent and chat with it about what you want. It will put a workout routine into Schlift for you. (Woah sweet!)"
-    ask_after: It can control everything for you, before or during a workout, including suggesting workouts to other people if you're friends with them and they give you permission.
+    ask_after: It can control everything for you, before or during a workout, including sharing workouts with your gym bros.
     # Once the bot sent what it built, under the line saying it connected,
     # like it. {name}: the bot ("Claude"); `built_someone` when none is.
     talked: "Even nicer, you talked to {name}"
@@ -483,11 +483,14 @@ errors:
   # Training together.
   own_invite: That's your own code. Scan theirs.
   not_trained_together: You haven't trained with this person yet. Scan their code first.
-  not_let_in: They haven't let you suggest workouts.
+  not_let_in: You're not gym bros any more.
   already_asked: You've already asked them. Give them a chance to answer.
   asked_recently: You asked them not long ago. Give it a few minutes.
   too_many_reports: That's 3 in an hour. Try again later.
   too_many_quotes: That's 3 in an hour. Have a lift and try again later.
+  # Motivating a gym bro.
+  not_training: They've stopped training. Save it for next time.
+  motivated_recently: Easy. One every 5 minutes.
   # The account was swapped while something was loading.
   account_changed: The account changed before that finished. Try again.
   # Opening an exported account file.
@@ -952,7 +955,6 @@ multiplayer:
   share_link: Share link
   # The text shared with the link. {url} is the invite link.
   share_text: "Join my workout on Schlift: {url}"
-  in_session: In current werkout
   # When you and the person you scan (or who answers your ask) are both
   # already in groups.
   two_groups: Two groups can't be joined together. Leave your group if you want to join.
@@ -965,8 +967,7 @@ multiplayer:
   friends: Gym bros
   friends_empty: No gym bros yet. Do a session with someone (scan their code or open their link) and they’ll show up here to re-invite in one tap.
   # The card at the top of the page: your code, Scan, Share link.
-  together_title: Train together
-  together_body: They scan this, or you scan theirs.
+  together_title: Got friend?
   ask: Ask
   # In place of Ask, while a request to them is still waiting.
   pending: Pending
@@ -978,21 +979,241 @@ multiplayer:
   months_ago: "{n}mo ago"
   # Your own code, shown big when its small copy is tapped.
   your_code: Your code
-  # A friend's panel, opened by tapping their row.
-  friend_sessions: Sessions together
-  friend_last: Last trained
-  friend_ask: Ask to train
-  friend_notify: Tell me when they start training
-  remove_friend: Remove gym bro
-  remove_title: "Remove {name}?"
-  remove_body: "They come off your gym bros, can't suggest workouts to you, and you stop hearing when they train. Train together again and they're back."
+  remove_friend: Not bros anymore
+  remove_title: Saying goodbye?
+  remove_body: Parting ways is such sweet sorrow
   remove_confirm: Remove
   remove_cancel: Keep
-  # On a friend's panel: let them (and their AI) send you changes, and send
-  # them one of your workouts.
-  can_suggest: Can send me changes
-  can_suggest_body: They and their AI can see your training (body weight included) and send you changes to your programme, weights and today's workout. Nothing changes until you say yes.
+  # On a friend's page: send them one of your workouts.
   suggest_workout: Suggest a workout
+  # Beside the Gym bros heading: opens the leaderboard.
+  leaderboard: Leaderboard
+
+# A gym bro's page, opened by the arrow on their row in Multiplayer. Every
+# number at its top is against their own past.
+gym_bro:
+  # Under their name. {month} is a month and year, like "Mar 2025".
+  lifting_since: "Lifting since {month}"
+  # The bell in the header, as its tooltip says while on and while off.
+  notify_on: Telling you when they start. Tap to stop.
+  notify_off: Tell me when they start training
+  # The strip under that while they train, over the workout's name.
+  training: Training literally right now!!!!!
+  # All their workouts' time, beside how much was lifting, resting, yapping.
+  total_time: Total
+  motivate: Motivate!
+  # The big number at the top is a percentage; these two lines are beside
+  # it. {month} is the month six months ago ("June").
+  huger: |-
+    huger
+    since {month}
+  # In place of `huger`, for someone who started under six months ago.
+  huger_since_start: |-
+    huger
+    since starting
+  # In its place when they aren't huger (yet): beside the weeks of their
+  # streak.
+  streak_big: |-
+    weeks straight,
+    nothing skipped
+  # Under a number each, at the top; the first of each pair is for one.
+  workout_done: workout
+  workouts_done: workouts
+  set_done: set
+  sets_done: sets
+  day_this_month: day this month
+  days_this_month: days this month
+  # After the weeks of each streak, over a bar for each of the last ten.
+  gym_streak: wk gym streak
+  muscle_streak: wk muscle streak
+  # A streak in the leaderboard, in weeks.
+  weeks: "{n} wk"
+  # In a list of numbers, someone with nothing to say yet.
+  none: "–"
+  # Read out for the row of plates that opens their achievements.
+  achievement: 1 achievement
+  achievements: "{n} achievements"
+  # The lifts' columns: their estimated one-rep max six months ago (or when
+  # they started), now, and the change.
+  lift: Lift
+  ago: 6M ago
+  at_start: Start
+  max: 1RM
+  change: Change
+  # After the name of a lift whose best is counted, not weighed.
+  unit_reps: reps
+  unit_seconds: sec
+  unit_metres: m
+  # In place of the lifts, when none has been done enough.
+  lifts_none: Their lifts show up here after a couple of weeks of each.
+  lifts_none_own: Your lifts show up here after a couple of weeks of each.
+  # The section about the two of you. {name} is theirs.
+  you_and: "You and {name} together"
+  you: You
+  # After the number of sets the two did in those workouts.
+  sets_in: sets in {n} workouts
+  sets_in_one: sets in 1 workout
+  together_none: Train together and what you do to each other shows up here.
+  # The yap block: a percentage before the first line.
+  more_yap: more yap together
+  less_yap: less yap together
+  rest_key_before: "An average rest, "
+  rest_key_planned: planned
+  rest_key_between: " then "
+  rest_key_yapping: yapping
+  # Each bar is one of you, with the other or without.
+  you_alone: You alone
+  you_with: "You with {name}"
+  name_alone: "{name} alone"
+  name_with: "{name} with you"
+  # After a time, like "4h 50m".
+  pure_chat: " of pure chat so far."
+  # A table of each of you, alone against together.
+  better: Better together?
+  alone: Alone
+  together: Together
+  reps_done: Planned reps done
+  sets_a_workout: Sets a workout
+  records_in_ten: Records per 10 workouts
+  # In place of the bars and that table.
+  compare_none: Three workouts together and three apart, and you'll see what you do to each other.
+  # When their numbers couldn't be fetched, beside a button to try again.
+  failed: Couldn't get their numbers.
+  failed_own: Couldn't get your numbers.
+  # The pencil on your own page, as its tooltip says.
+  edit_profile: Change your emoji and colour
+
+# What a person has earned, each a weight plate of its own: a page opened by
+# the row of plates at the top of a gym bro's.
+achievements:
+  count: "{n} of {all} achievements"
+  # At the top of the page, over a rack of secret ones, until any can be
+  # earned.
+  coming_soon: Achievements coming soon
+  nearly: Nearly there
+  not_yet: Not yet
+  secret_name: Secret
+  secret_body: Don't worry about it
+  # Each one's name and what it takes.
+  workouts_10:
+    name: Double digits
+    body: 10 workouts
+  workouts_50:
+    name: Half ton
+    body: 50 workouts
+  workouts_100:
+    name: Centurion
+    body: 100 workouts
+  workouts_250:
+    name: Part of the furniture
+    body: 250 workouts
+  streak_4:
+    name: On a roll
+    body: "Every planned workout, 4 weeks straight"
+  streak_13:
+    name: Quarter of a year
+    body: "Every planned workout, 13 weeks straight"
+  streak_26:
+    name: Half a year
+    body: "Every planned workout, 26 weeks straight"
+  streak_52:
+    name: Married to it
+    body: Every planned workout for a whole year
+  muscles_4:
+    name: Nothing left out
+    body: "Every muscle trained, 4 weeks straight"
+  legs_8:
+    name: Leg day truther
+    body: "8 weeks, no legs skipped"
+  sets_1000:
+    name: A grand
+    body: "1,000 sets"
+  sets_5000:
+    name: Five large
+    body: "5,000 sets"
+  lift_25:
+    name: Quarter pounder
+    body: One lift up 25%
+  lift_50:
+    name: Half as huge again
+    body: One lift up 50%
+  lift_100:
+    name: Twice the human
+    body: One lift doubled
+  records_3:
+    name: Hat trick
+    body: Three new bests in one workout
+  dawn:
+    name: Dawn patrol
+    body: Lifting before 6am
+  night:
+    name: Night shift
+    body: Lifting after 10pm
+  yapper:
+    name: Certified yapper
+    body: "Double the rest, all workout"
+  bro_25:
+    name: Joined at the hip
+    body: 25 workouts with the same gym bro
+  rack_4:
+    name: Full rack
+    body: Four of you training at once
+  comeback:
+    name: The comeback
+    body: Back after three weeks off
+  christmas:
+    name: No days off
+    body: Trained on Christmas Day
+  two_a_day:
+    name: "Seconds, please"
+    body: Two workouts in one day
+  moved_in:
+    name: Moved in
+    body: Three hours in one workout
+  workouts_69:
+    name: Nice
+    body: 69 workouts
+
+# Sending a gym bro who's training a few words, and getting some.
+motivate:
+  title: Motivate them, but not too hard
+  # Shown in the empty box one after another.
+  hints:
+    - e.g. i respect you more because you're lifting right now.
+    - e.g. that weight might seem heavy but it's actually light weight baby
+    - e.g. i'm so proud of you
+    - e.g. good job on all the lifting mate
+    - e.g. if you were a dinosaur you'd be the diplodocus (confusion motivation)
+  send: Send
+  # Said once it has gone.
+  sent: Your gym bro has just been motivated, this is nice.
+  cancel: Cancel
+  # The banner over the app when a gym bro sends you some. {name} is theirs.
+  from: "From {name}"
+  thanks: Ok, thanks?
+
+# Gym bros, and you, ranked: opened from Multiplayer.
+leaderboard:
+  title: Leaderboard
+  motto: The only person you need to be better than is you yesterday.
+  motto_also: And also someone else compared to their yesterday.
+  # The tabs.
+  gym_streak: Gym streak
+  muscle_streak: Muscle streak
+  yap: Yap
+  huger: Huger
+  # Under the tabs: what each ranks.
+  gym_streak_about: Weeks in a row with every planned workout done.
+  muscle_streak_about: Weeks in a row with every muscle's sets in.
+  yap_about: How far over the prescribed rest they go. Lowest wins.
+  huger_about: How much stronger than 6 months ago, on average.
+  # Someone too new to rank (under four weeks). {name} is theirs.
+  warming_up: "Warming up: {name}"
+  # Your own row's name.
+  you: You
+  # When nobody has a number for the tab yet.
+  nobody: Nobody has a number for this yet.
+  failed: Couldn't get the leaderboard.
 
 # The side menu.
 menu:
@@ -1254,6 +1475,22 @@ template_update:
 # A partner's workout, opened from their box in the bottom bar.
 participant:
   no_workout: No workout yet.
+# Doing a session partner's workout with them, and following their changes
+# to it. {username}: theirs.
+follow:
+  # Home's chip for a partner's workout. {workout}: its name.
+  chip: "{username}: {workout}"
+  # Under a partner's workout on Home, when some of its lifts aren't in
+  # your programme. {lifts}: their names.
+  skipped: "Not in your programme, so left out: {lifts}"
+  # On Home, under a partner's workout's name: what doing it means.
+  intro: "You'll be following {username}. Any changes they make during the workout will automatically appear on your phone. You also have to be nice to them and give them compliments."
+  # The line at the top of your workout while it follows theirs.
+  following: "Following {username}"
+  # Asked when you change which lifts it has, their order or supersets.
+  break_up_body: "You are following {username}. Do you want to break up? If not but you want that change, ask them to make the change and it will update for you too. What a great feature."
+  break_up: Break up
+  keep_following: Keep following
 # After a workout is written to the phone's health store. {store} is the
 # store's name, below.
 health:
@@ -1379,6 +1616,22 @@ history:
   yesterday: Yesterday
   days_ago: "{days} days ago"
   last_week: Last week
+  # The filters. The button beside the counts that opens the filter page,
+  # and that page's title.
+  filter: Filter
+  # The filter page's three groups.
+  gym_bros: Gym bros
+  workout_names: Workouts
+  exercises: Exercises
+  search_exercises: Search exercises
+  # Takes every filter off.
+  clear_filters: Clear
+  # The page's button, with how many workouts the filters leave.
+  show_workouts: "Show {n} workouts"
+  show_one: Show 1 workout
+  # A gym bro filtered on whose name the phone doesn't have.
+  someone: A gym bro
+  none_match: Nothing matches these filters.
 
 # Lifts: a table of every lift, sorted and filtered. {…} are substituted
 # by the code.
@@ -1680,6 +1933,8 @@ settings:
   pounds_sub: Standard US gym loading
   kilograms: Kilograms (🌍)
   kilograms_sub: Standard international gym loading
+  # What the empty bar weighs, on a line with a slider; the unit follows it.
+  barbell: Barbell weight
   # Beside its M and F buttons.
   body: Body
   body_sub: Who you see in your muscles and exercise guides
@@ -1988,7 +2243,7 @@ changes:
   # A card's title: what kind of change it is.
   heading_workout: Workout update suggestion
   heading_program: Programme update suggestion
-  heading_by_hand: Next weight suggestion
+  heading_set_weight: Next weight suggestion
   heading_body_weight: Body weight suggestion
   heading_phase: Programme phase suggestion
   heading_discard: Delete workout suggestion
@@ -2204,9 +2459,7 @@ rules:
   # {hours} like 48.
   rest_hours_value: "{hours}h"
   schedule_rest: Rest
-  # The row, and the title of the sheet it opens.
-  targets_heading: Sets per muscle
-  targets_title: Weekly sets per muscle
+  # A muscle's weekly sets on its line.
   targets_row: "{low}–{high} a week"
   target_low: Fewest sets a week
   target_high: Most sets a week
@@ -2281,6 +2534,9 @@ workouts:
 # one's weekly target and recovery, and muscles of your own.
 muscles:
   row: Muscles
+  # The switch beside your emoji on the body page: whether the body wears
+  # it as a face.
+  show_face: Your emoji on the body
   # Which body the muscle map draws: the buttons in its corner, and
   # in Settings.
   figure_m: M
@@ -2396,6 +2652,8 @@ app_import:
   choose_new: A new lift of my own
   choose_skip: Leave it out
   choose_other: One of my lifts…
+  # The title over the list of lifts that one goes to.
+  pick_lift: Which of your lifts
   problems_heading: Lines it couldn't read
   import: Import
   importing: Importing…

@@ -58,6 +58,10 @@ class SplitBar extends StatelessWidget {
   /// none), in seconds; the bar is the parts alone if null.
   final ({int done, int ahead, int planned})? projection;
 
+  /// The bar on top and the words under it: for right under a block of
+  /// colour, which the words would part it from.
+  final bool barFirst;
+
   /// The line under the bar; none if null.
   final String? legend;
 
@@ -69,6 +73,7 @@ class SplitBar extends StatelessWidget {
     this.large = false,
     this.projection,
     this.legend,
+    this.barFirst = false,
   });
 
   /// The track: the parts filling [done] seconds, then [ahead] in a light
@@ -156,78 +161,86 @@ class SplitBar extends StatelessWidget {
     final workout = total;
     final projected = projection;
     final line = legend;
+    final labels = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: FlatSection.margin),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // One line always: too long for the width, it shrinks to fit
+          // rather than wrapping under itself.
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomLeft,
+              child: Row(
+                spacing: 22,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < shown.length; i++)
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(shown[i].$1, style: name(shown[i].$3)),
+                        Text(
+                          '${percents[i]}% ${format(shown[i].$2)}',
+                          style: figure.copyWith(color: shown[i].$3),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (workout != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(workout.$1, maxLines: 1, style: name(t.text)),
+                  Text(
+                    workout.$2,
+                    maxLines: 1,
+                    style: figure.copyWith(color: t.text),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    // True to the shares.
+    final bar = SizedBox(
+      height: 40,
+      // Stretched: a colour with nothing in it is otherwise no height
+      // at all.
+      child: projected != null
+          ? _track(context, shown, projected)
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final p in shown)
+                  Expanded(
+                    flex: max(1, p.$2),
+                    child: ColoredBox(color: p.$3),
+                  ),
+              ],
+            ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 14),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: FlatSection.margin),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              // One line always: too long for the width, it shrinks to fit
-              // rather than wrapping under itself.
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.bottomLeft,
-                  child: Row(
-                    spacing: 22,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (var i = 0; i < shown.length; i++)
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(shown[i].$1, style: name(shown[i].$3)),
-                            Text(
-                              '${percents[i]}% ${format(shown[i].$2)}',
-                              style: figure.copyWith(color: shown[i].$3),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              if (workout != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(workout.$1, maxLines: 1, style: name(t.text)),
-                      Text(
-                        workout.$2,
-                        maxLines: 1,
-                        style: figure.copyWith(color: t.text),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        // The bar: true to the shares.
-        SizedBox(
-          height: 40,
-          // Stretched: a colour with nothing in it is otherwise no height
-          // at all.
-          child: projected != null
-              ? _track(context, shown, projected)
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final p in shown)
-                      Expanded(
-                        flex: max(1, p.$2),
-                        child: ColoredBox(color: p.$3),
-                      ),
-                  ],
-                ),
-        ),
+        if (barFirst) ...[
+          bar,
+          const SizedBox(height: 8),
+          labels,
+        ] else ...[
+          const SizedBox(height: 14),
+          labels,
+          const SizedBox(height: 6),
+          bar,
+        ],
         if (line != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(

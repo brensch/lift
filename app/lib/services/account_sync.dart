@@ -131,6 +131,11 @@ class AccountSync extends ChangeNotifier
   Session get session => _session;
   GetJoinRequestsResponse get joinRequests => _joinRequests;
 
+  final _motivations = StreamController<Motivation>.broadcast();
+
+  /// Words gym bros send while you train, as they come: kept nowhere.
+  Stream<Motivation> get motivations => _motivations.stream;
+
   /// The stream is up and the server answered within [_silenceLimit].
   bool get connected => _connected;
   bool _connected = false;
@@ -468,6 +473,8 @@ class AccountSync extends ChangeNotifier
       case SyncResponse_Kind.joinRequests:
         _joinRequests = message.joinRequests;
         notifyListeners();
+      case SyncResponse_Kind.motivation:
+        _motivations.add(message.motivation);
       case SyncResponse_Kind.notSet:
         break;
     }
@@ -788,6 +795,7 @@ class AccountSync extends ChangeNotifier
   void dispose() {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_motivations.close());
     unawaited(signOut());
     super.dispose();
   }

@@ -149,7 +149,7 @@ single-instance.
 ### Storage follows authority
 
 What the phone (or an assistant, through the core) makes is account events: each
-is the event as JSON in the ledger's files, stored as placed and never
+is the event as protobuf in the ledger's files, stored as placed and never
 interpreted by SQL. What
 the server owns (users, passkeys, logins, who trained together, telemetry)
 is plain columns, with no proto blobs, and every `user_id` references
@@ -295,9 +295,10 @@ none is the current program. Retired names (`get_earlier_program`,
 any call given the retired argument `person` (now `user`).
 
 Every tool but `read_guide` and `send_feedback` takes `user` (required on
-writes): `"me"`, or the id or username of someone who lets the person in
-(`program_editors`, the friend switch), checked on every call by
-`ServerDb::can_act_for` (`mcp/people.rs`). Every answer starts with `user`.
+writes): `"me"`, or the id or username of one of the person's friends
+(`friendships`: one row a pair, made by training together, gone for both
+when either removes the other; there is no switch), checked
+on every call by `ServerDb::can_act_for` (`mcp/people.rs`). Every answer starts with `user`.
 Reads are the same for anyone. A write is never made: whoever's account it
 is for, the caller's own included, it is recorded there as a
 `ChangeProposed` (`Call::propose_change`, from `person:<caller>`, via the
@@ -327,8 +328,8 @@ of their own assistants'; text another
 person wrote comes as `{"theirs": …}`: notes, the names they gave and, in
 a friend's programme document, every name, note, description and form cue
 (keys stay plain; an edit's `{"theirs": text}` is read back as the text).
-Taking access away (`SetCanSuggest` off, `RemoveFriend`, or the sender's
-account deleted) withdraws what that person sent still waiting
+Taking access away (`RemoveFriend`, which withdraws both ways, or the
+sender's account deleted) withdraws what that person sent still waiting
 (`Call::withdraw_changes`, under the owner's lock) and sends
 `Change::AccessRemoved` even if that fails, which ends their assistants'
 streams of the account.
@@ -342,7 +343,7 @@ An always-on assistant follows the person's training as it happens
 (`mcp/live.rs`): `GET /api/mcp` with `Accept: text/event-stream` and its
 bearer token opens MCP's listening stream (a GET without that Accept is
 405, as the transport says for a stream not offered; no token, 401 as for a
-POST); `?user=` follows a friend who lets the person in (403 otherwise),
+POST); `?user=` follows a friend (403 otherwise),
 checked again with the token and ended at once by `Change::AccessRemoved`,
 and carries none of the changes others sent them (nor the
 author and note of a programme set or workout discarded from one). It watches `Topic::User`, as the person's phones' Sync streams do,
@@ -361,8 +362,8 @@ is a `notifications/message` (MCP logging; `initialize` advertises
 ```
 
 `fact` is the fact as stored, less what only the planner reads (a start's
-`rules`, each decision's `reasons`, added lifts' `definitions`, the packed
-heart rate); past 4 KB it is left out and `truncated: true` says so (an
+`rules`, each decision's `reasons`, added lifts' `definitions`, the heart
+rate's readings); past 4 KB it is left out and `truncated: true` says so (an
 import, a whole program: the guide names the tool). `text` is a line made
 from the fact alone. The server folds nothing for the stream and replays
 nothing: the guide's Live section tells the assistant how to fold the

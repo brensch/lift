@@ -130,7 +130,7 @@ impl World {
 }
 
 #[tokio::test]
-async fn a_friend_who_asked_is_told_on_each_phone_and_no_one_else() {
+async fn a_friend_who_wants_it_is_told_on_each_phone_and_no_one_else() {
     let w = world().await;
     let (alice, _) = w.user("alice").await;
     let (bob, bob_token) = w.user("bob").await;
@@ -140,8 +140,10 @@ async fn a_friend_who_asked_is_told_on_each_phone_and_no_one_else() {
     w.register(&bob_token, PushPlatform::Apns, "b1").await;
     w.register(&bob_token, PushPlatform::Fcm, "b2").await;
     w.register(&carol_token, PushPlatform::Fcm, "c1").await;
-    // Bob asks to hear when Alice starts; Carol doesn't.
-    w.alert(&bob_token, &alice, true).await.unwrap();
+    // New friends hear when the other starts; Carol would rather not, and
+    // training together again doesn't turn it back on.
+    w.alert(&carol_token, &alice, false).await.unwrap();
+    w.train_together(&alice, &carol_token).await;
     assert_eq!(
         w.partner(&bob_token, &alice).await.alerts,
         [FriendAlert::Started as i32]
@@ -564,7 +566,6 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
     let w = world().await;
     let (alice, alice_token, bob, _) = alice_and_bob(&w).await;
     w.register(&alice_token, PushPlatform::Apns, "a1").await;
-    w.db.set_can_suggest(&bob, &alice, true).await.unwrap();
     let google = Arc::new(Recorder::default());
     let apple = Arc::new(Recorder::default());
     let notifier = Notifier::default()
@@ -728,4 +729,22 @@ fn a_quote_decided_says_which_and_opens_the_quotes() {
     assert_eq!(denied.title, "This is not motivational enough, denied.");
     assert_eq!(denied.body, "lift it");
     assert_eq!(denied.payload["open"], "/quotes");
+}
+
+/// A gym bro's words: their emoji and name over what they said, one a gym
+/// bro at a time, and not shown while the app is open (it has its banner).
+#[test]
+fn motivation_says_who_and_what() {
+    let message = Notification::Motivated {
+        from_id: "a".into(),
+        from: "alice".into(),
+        emoji: "🦍".into(),
+        text: "One more rep".into(),
+    }
+    .message();
+    assert_eq!(message.title, "🦍 From alice");
+    assert_eq!(message.body, "One more rep");
+    assert_eq!(message.group, "motivated-a");
+    assert_eq!(message.payload["show_in_app"], false);
+    assert_eq!(message.payload["kind"], "motivated");
 }

@@ -250,10 +250,10 @@ async fn training_for(mcp: &Mcp, user: &str) -> String {
 
 // ── Acting for someone else (docs/plans/act-for.md) ──
 
-/// "u2" (Sam) lets "u1" (Lyss) in.
+/// "u2" (Sam) and "u1" (Lyss) are friends.
 async fn with_sam(mcp: &Mcp) {
     mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
-    mcp.db.set_can_suggest("u2", "u1", true).await.unwrap();
+    mcp.db.befriend("u2", "u1").await.unwrap();
 }
 
 /// A finished workout of `user`'s: its id.

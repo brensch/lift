@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 28;
+const LATEST: i64 = 30;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -107,6 +107,24 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
+    if version < 29 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V29).execute(&mut *tx).await?;
+        sqlx::raw_sql(FRIENDSHIPS).execute(&mut *tx).await?;
+        sqlx::raw_sql(V29_FRIENDS).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 29")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 30 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V30).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 30")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
     Ok(())
 }
 
@@ -174,12 +192,83 @@ CREATE TABLE closed_tickets (
 );
 "#;
 
+/// Friends are one thing between two people (`FRIENDSHIPS`), made by
+/// training together, gone for both when either removes it; every friend
+/// may see the other's training and send them changes, so the switch's
+/// table goes. A pair is kept if neither had removed the other since they
+/// last trained together.
+const V29: &str = r#"
+DROP TABLE program_editors;
+"#;
+
+/// The friendships 29 makes, and what friends share, as [BASELINE] has them.
+const FRIENDSHIPS: &str = r#"
+-- Two people who are friends (gym bros), one row a pair, user_a < user_b:
+-- made when they train together, deleted when either removes the other.
+CREATE TABLE friendships (
+    user_a TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_b TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    -- When they became friends (trained together), unix ms.
+    made_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (user_a, user_b),
+    CHECK (user_a < user_b)
+) WITHOUT ROWID;
+CREATE INDEX friendships_b ON friendships(user_b);
+-- The workouts one friend has shared with another: each once, for as long as
+-- they are friends.
+CREATE TABLE shared_workouts (
+    from_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    template_id TEXT NOT NULL,
+    at_ms INTEGER NOT NULL,
+    PRIMARY KEY (from_id, to_id, template_id)
+) WITHOUT ROWID;
+CREATE INDEX shared_workouts_to ON shared_workouts(to_id);
+"#;
+
+/// 29's friendships from who trained together and who removed whom.
+const V29_FRIENDS: &str = r#"
+INSERT INTO friendships (user_a, user_b, made_at_ms)
+SELECT p.a, p.b, p.made FROM (
+    SELECT m1.user_id AS a, m2.user_id AS b,
+           MIN(MAX(m1.joined_at_ms, m2.joined_at_ms)) AS made,
+           MAX(m1.joined_at_ms) AS last_a,
+           MAX(m2.joined_at_ms) AS last_b
+    FROM session_members m1
+    JOIN session_members m2
+      ON m2.session_id = m1.session_id AND m1.user_id < m2.user_id
+    GROUP BY m1.user_id, m2.user_id
+) p
+WHERE NOT EXISTS (
+    SELECT 1 FROM removed_friends r
+    WHERE r.user_id = p.a AND r.friend_id = p.b AND r.removed_at_ms >= p.last_a
+) AND NOT EXISTS (
+    SELECT 1 FROM removed_friends r
+    WHERE r.user_id = p.b AND r.friend_id = p.a AND r.removed_at_ms >= p.last_b
+);
+DROP TABLE removed_friends;
+-- Being told of someone's starts goes with the friendship: a removal used
+-- to leave the other side's.
+DELETE FROM friend_alerts WHERE NOT EXISTS (
+    SELECT 1 FROM friendships f
+    WHERE f.user_a = MIN(user_id, friend_id) AND f.user_b = MAX(user_id, friend_id)
+);
+"#;
+
 /// Programs say what an answer to how a lift went does, a target of reps
 /// left is a hint, and an as-many-as-you-can set is a kind of set: every
 /// account's events are moved so (`schlift_core::rewrite`) by the ledger
 /// when it opens, once.
 const V28: &str = r#"
 INSERT INTO ledger_rewrites (name) VALUES ('lift-answers');
+"#;
+
+/// Events are stored as protobuf (events.proto), not JSON, and a change
+/// that sets a lift's weight is a `SetWeight`, not a `SetByHand`: every
+/// account's events are moved so (`schlift_core::rewrite`) by the ledger
+/// when it opens, once, with any JSON move still waiting.
+const V30: &str = r#"
+INSERT INTO ledger_rewrites (name) VALUES ('proto-events');
 "#;
 
 /// The motivational quotes people suggest, and what became of each
@@ -376,15 +465,6 @@ CREATE TABLE assistant_feedback (
 );
 CREATE INDEX assistant_feedback_user ON assistant_feedback(user_id, created_at);
 
--- Who may suggest changes to whose program.
-CREATE TABLE program_editors (
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    editor_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    created_at INTEGER NOT NULL,
-    PRIMARY KEY (user_id, editor_id)
-);
-CREATE INDEX program_editors_editor ON program_editors(editor_id);
-
 -- The ledger's index (`ledger`): what of each account each events file
 -- holds, and which file holds each workout's heart rate.
 CREATE TABLE event_files (
@@ -515,14 +595,27 @@ CREATE TABLE friend_alerts (
 );
 CREATE INDEX friend_alerts_friend ON friend_alerts(friend_id, kind);
 
-CREATE TABLE removed_friends (
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    -- When they were removed, unix ms: they come back once the two start
-    -- a session together after it.
-    removed_at_ms INTEGER NOT NULL,
-    PRIMARY KEY (user_id, friend_id)
-);
+-- Two people who are friends (gym bros), one row a pair, user_a < user_b:
+-- made when they train together, deleted when either removes the other.
+CREATE TABLE friendships (
+    user_a TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_b TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    -- When they became friends (trained together), unix ms.
+    made_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (user_a, user_b),
+    CHECK (user_a < user_b)
+) WITHOUT ROWID;
+CREATE INDEX friendships_b ON friendships(user_b);
+-- The workouts one friend has shared with another: each once, for as long as
+-- they are friends.
+CREATE TABLE shared_workouts (
+    from_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    template_id TEXT NOT NULL,
+    at_ms INTEGER NOT NULL,
+    PRIMARY KEY (from_id, to_id, template_id)
+) WITHOUT ROWID;
+CREATE INDEX shared_workouts_to ON shared_workouts(to_id);
 "#;
 
 #[cfg(test)]
@@ -537,8 +630,26 @@ mod tests {
         dir
     }
 
+    /// The tables 29 drops.
+    const DROPPED_IN_29: &str = "
+CREATE TABLE removed_friends (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    removed_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (user_id, friend_id)
+);
+CREATE TABLE program_editors (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    editor_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, editor_id)
+);
+CREATE INDEX program_editors_editor ON program_editors(editor_id);
+";
+
     /// The schema at 21 (and 20; 21 only marked a rewrite): the baseline
-    /// without the column 22 adds and the indexes 23 does.
+    /// without the column 22 adds, the indexes 23 does and the table 29
+    /// does, and with the tables 29 drops.
     fn v21_schema() -> String {
         let column = "created_ip TEXT,\n    -- 1: made before passkeys were asked to be discoverable, and not\n    -- synced, so a sign-in that names no passkey may never find it (V22).\n    undiscoverable INTEGER NOT NULL DEFAULT 0\n";
         assert!(super::BASELINE.contains(column));
@@ -551,7 +662,8 @@ mod tests {
             assert!(schema.contains(step.trim()));
             schema = schema.replace(step.trim(), "");
         }
-        schema
+        assert!(schema.contains(super::FRIENDSHIPS.trim()));
+        schema.replace(super::FRIENDSHIPS.trim(), "") + DROPPED_IN_29
     }
 
     async fn version(pool: &sqlx::SqlitePool) -> i64 {
@@ -664,7 +776,65 @@ mod tests {
                 .fetch_all(&old)
                 .await
                 .unwrap();
-        assert_eq!(pending, ["2.0", "lift-answers", "muscle-names"]);
+        assert_eq!(
+            pending,
+            ["2.0", "lift-answers", "muscle-names", "proto-events"]
+        );
+    }
+
+    /// 29 makes one friendship a pair that trained together, unless either
+    /// had removed the other since they last did.
+    #[tokio::test]
+    async fn friends_become_one_friendship_a_pair() {
+        let old = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(v21_schema()))
+            .execute(&old)
+            .await
+            .unwrap();
+        sqlx::raw_sql(
+            "PRAGMA user_version = 20;
+             INSERT INTO users (id, username, invite_token, created_at, emoji, color_hex)
+             VALUES ('a', 'a', 'ia', 0, '', ''), ('b', 'b', 'ib', 0, '', ''),
+                    ('c', 'c', 'ic', 0, '', ''), ('d', 'd', 'id', 0, '', ''),
+                    ('e', 'e', 'ie', 0, '', '');
+             INSERT INTO session_members (session_id, user_id, joined_at_ms, left_at_ms)
+             VALUES ('s1', 'a', 100, 1), ('s1', 'b', 110, 1),
+                    ('s2', 'a', 100, 1), ('s2', 'c', 120, 1),
+                    ('s3', 'a', 100, 1), ('s3', 'd', 100, 1),
+                    ('s4', 'd', 300, 1), ('s4', 'a', 310, 1),
+                    ('s5', 'e', 100, 1), ('s5', 'b', 100, 1);
+             -- a removed b after s1; c removed a before s2; a removed d
+             -- between s3 and s4; b removed e after s5.
+             INSERT INTO removed_friends (user_id, friend_id, removed_at_ms)
+             VALUES ('a', 'b', 200), ('c', 'a', 50), ('a', 'd', 200), ('b', 'e', 200);",
+        )
+        .execute(&old)
+        .await
+        .unwrap();
+        // b is still told of a, who removed them; c of a, a friend.
+        sqlx::raw_sql(
+            "INSERT INTO friend_alerts (user_id, friend_id, kind, created_at)
+             VALUES ('b', 'a', 'started', 1), ('c', 'a', 'started', 1);",
+        )
+        .execute(&old)
+        .await
+        .unwrap();
+        super::migrate(&old).await.unwrap();
+        let told: Vec<String> = sqlx::query_scalar("SELECT user_id FROM friend_alerts")
+            .fetch_all(&old)
+            .await
+            .unwrap();
+        assert_eq!(told, ["c"]);
+        let pairs: Vec<(String, String, i64)> = sqlx::query_as(
+            "SELECT user_a, user_b, made_at_ms FROM friendships ORDER BY user_a, user_b",
+        )
+        .fetch_all(&old)
+        .await
+        .unwrap();
+        assert_eq!(
+            pairs,
+            [("a".into(), "c".into(), 120), ("a".into(), "d".into(), 100)]
+        );
     }
 
     /// 27 gives the quotes the app came with to whoever wrote them, where

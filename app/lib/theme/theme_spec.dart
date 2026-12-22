@@ -124,6 +124,8 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     required this.dumbbellPlate,
     required this.dumbbellHandle,
     required this.scrim,
+    required this.menuScrim,
+    required this.menuShadow,
     required this.series,
     required this.pride,
     required this.bodyFont,
@@ -232,6 +234,12 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   /// The shade over the screen around the tutorial's spotlight.
   final Color scrim;
 
+  /// The light shade over the page while a choice's menu is open.
+  final Color menuScrim;
+
+  /// The soft shadow under a choice's menu.
+  final Color menuShadow;
+
   // ─── Categorical ───────────────────────────────────────────────────
   /// Chart lines, one per exercise (cycled), first one for single charts.
   final List<Color> series;
@@ -300,6 +308,9 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
 
   /// Whether the ground is light or dark, from its colour.
   Brightness get brightness => ThemeData.estimateBrightnessForColor(background);
+
+  /// [primary] as text on the page: darker, so it reads at any size.
+  Color get primaryText => Color.lerp(primary, text, 0.38)!;
 
   /// Text that reads on [fill]: white on a dark fill; on a light one, the
   /// darker of the page's ink and its ground.
@@ -399,6 +410,8 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     Color? dumbbellPlate,
     Color? dumbbellHandle,
     Color? scrim,
+    Color? menuScrim,
+    Color? menuShadow,
     List<Color>? series,
     List<Color>? pride,
   }) => ThemeSpec(
@@ -435,6 +448,8 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     dumbbellPlate: dumbbellPlate ?? this.dumbbellPlate,
     dumbbellHandle: dumbbellHandle ?? this.dumbbellHandle,
     scrim: scrim ?? this.scrim,
+    menuScrim: menuScrim ?? this.menuScrim,
+    menuShadow: menuShadow ?? this.menuShadow,
     series: series ?? this.series,
     pride: pride ?? this.pride,
     bodyFont: bodyFont,

@@ -115,7 +115,12 @@ fn times_at_the_ends_of_i64_fold() {
     for mut flip in [false, true] {
         let mut corpus = stored.clone();
         push_out(&mut corpus, &mut flip);
-        let events: Vec<Event> = serde_json::from_value(corpus).unwrap();
+        let events: Vec<Event> = corpus
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| schlift_core::legacy::read(v.clone()).unwrap())
+            .collect();
         let account = Account::fold(&events);
         // The clock is the phone's or the server's own, not the events'.
         for now_ms in [0, 1_700_000_000_000, 4_000_000_000_000] {

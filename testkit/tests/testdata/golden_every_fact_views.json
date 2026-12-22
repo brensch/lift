@@ -144,12 +144,12 @@
             },
             "estimated_seconds": 720,
             "exercise": "squat",
-            "max": 193.45562744140625,
+            "max": 193.45563,
             "progression_kind": "linear",
             "reasons": [
               {
-                "after": 159.83514404296875,
-                "before": 148.81202697753906,
+                "after": 159.83514,
+                "before": 148.81203,
                 "cause": 7,
                 "kind": 8,
                 "reps_after": 5,
@@ -169,11 +169,11 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 159.83514404296875
+            "weight": 159.83514
           },
           "equipment": 1,
           "last_performed_at_ms": 1789240440000,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -183,12 +183,12 @@
             },
             "estimated_seconds": 940,
             "exercise": "bench_press",
-            "max": 137.1550750732422,
+            "max": 137.15508,
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 104.71957397460938,
-                "before": 115.74269104003906,
+                "after": 104.719574,
+                "before": 115.74269,
                 "cause": 5,
                 "days_off": 25,
                 "kind": 9,
@@ -198,16 +198,16 @@
                 "sets_before": 4
               },
               {
-                "after": 152.39453125,
+                "after": 152.39453,
                 "at_ms": 1787760920000,
-                "before": 151.41665649414062,
+                "before": 151.41666,
                 "kind": 1,
                 "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
               },
               {
-                "after": 137.1550750732422,
+                "after": 137.15508,
                 "at_ms": 1787760920000,
-                "before": 152.39453125,
+                "before": 152.39453,
                 "days_off": 25,
                 "kind": 4
               }
@@ -219,12 +219,12 @@
             "scale": 1.0,
             "sets": 4,
             "warmups": true,
-            "weight": 104.71957397460938
+            "weight": 104.719574
           },
           "equipment": 1,
           "last_performed_at_ms": 1787760920000,
           "overridden": true,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -238,7 +238,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 110.23113250732422,
+                "after": 110.23113,
                 "before": 185.0,
                 "kind": 5
               }
@@ -250,10 +250,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 110.23113250732422
+            "weight": 110.23113
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -264,12 +264,12 @@
             "estimated_seconds": 720,
             "exercise": "overhead_press",
             "hint": "Aim to leave 2 reps in the tank on the back-offs.",
-            "max": 58.698081970214844,
+            "max": 58.698082,
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
-                "before": 49.60401153564453,
+                "after": 44.092453,
+                "before": 49.60401,
                 "cause": 5,
                 "days_off": 25,
                 "kind": 9,
@@ -279,15 +279,15 @@
                 "sets_before": 2
               },
               {
-                "after": 65.2200927734375,
+                "after": 65.22009,
                 "at_ms": 1787760920000,
                 "kind": 3,
                 "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
               },
               {
-                "after": 58.698081970214844,
+                "after": 58.698082,
                 "at_ms": 1787760920000,
-                "before": 65.2200927734375,
+                "before": 65.22009,
                 "days_off": 25,
                 "kind": 4
               }
@@ -305,13 +305,13 @@
                 "role": 1
               },
               {
-                "fraction": 0.8500000238418579,
+                "fraction": 0.85,
                 "reps": 8,
                 "rest_seconds": 180,
                 "role": 2
               },
               {
-                "fraction": 0.8500000238418579,
+                "fraction": 0.85,
                 "reps": 8,
                 "rest_seconds": 180,
                 "role": 2
@@ -319,11 +319,11 @@
             ],
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
           "last_performed_at_ms": 1787760920000,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -337,7 +337,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 60.62712478637695,
+                "after": 60.627125,
                 "before": 105.0,
                 "kind": 5
               }
@@ -349,10 +349,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 60.62712478637695
+            "weight": 60.627125
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -366,7 +366,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -377,10 +377,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -394,7 +394,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -404,10 +404,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -421,7 +421,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -432,10 +432,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -449,7 +449,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -460,10 +460,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -477,7 +477,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -487,10 +487,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -504,7 +504,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -514,10 +514,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -531,7 +531,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -542,10 +542,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -559,7 +559,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -569,10 +569,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -582,12 +582,12 @@
             },
             "estimated_seconds": 360,
             "exercise": "incline_dumbbell_press",
-            "max": 23.54537010192871,
+            "max": 23.54537,
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 17.636981964111328,
-                "before": 17.636981964111328,
+                "after": 17.636982,
+                "before": 17.636982,
                 "cause": 5,
                 "days_off": 25,
                 "kind": 11,
@@ -597,15 +597,15 @@
                 "sets_before": 2
               },
               {
-                "after": 26.161523818969727,
+                "after": 26.161524,
                 "at_ms": 1787760920000,
                 "kind": 1,
                 "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
               },
               {
-                "after": 23.54537010192871,
+                "after": 23.54537,
                 "at_ms": 1787760920000,
-                "before": 26.161523818969727,
+                "before": 26.161524,
                 "days_off": 25,
                 "kind": 4
               }
@@ -616,11 +616,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 17.636981964111328
+            "weight": 17.636982
           },
           "equipment": 2,
           "last_performed_at_ms": 1787760920000,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -634,7 +634,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -644,10 +644,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -661,7 +661,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -671,10 +671,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -734,7 +734,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -744,10 +744,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -761,7 +761,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -771,10 +771,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -834,7 +834,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -844,10 +844,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -861,7 +861,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -871,10 +871,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -888,7 +888,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -898,10 +898,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -915,7 +915,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -926,10 +926,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -943,7 +943,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -954,10 +954,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -971,7 +971,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -981,10 +981,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -998,7 +998,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1008,10 +1008,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1048,7 +1048,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1058,10 +1058,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1075,7 +1075,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1085,10 +1085,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1098,12 +1098,12 @@
             },
             "estimated_seconds": 360,
             "exercise": "lateral_raise",
-            "max": 20.63526725769043,
+            "max": 20.635267,
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 13.227736473083496,
-                "before": 17.636981964111328,
+                "after": 13.227736,
+                "before": 17.636982,
                 "cause": 5,
                 "days_off": 25,
                 "kind": 9,
@@ -1113,17 +1113,17 @@
                 "sets_before": 2
               },
               {
-                "after": 22.928075790405273,
+                "after": 22.928076,
                 "at_ms": 1787760920000,
-                "before": 23.666667938232422,
+                "before": 23.666668,
                 "kind": 2,
                 "set_id": "2159a409-b538-5545-b6d5-1c097a5d4f84",
                 "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
               },
               {
-                "after": 20.63526725769043,
+                "after": 20.635267,
                 "at_ms": 1787760920000,
-                "before": 22.928075790405273,
+                "before": 22.928076,
                 "days_off": 25,
                 "kind": 4
               }
@@ -1134,11 +1134,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 13.227736473083496
+            "weight": 13.227736
           },
           "equipment": 2,
           "last_performed_at_ms": 1787760920000,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1152,7 +1152,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1162,10 +1162,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1179,7 +1179,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1189,10 +1189,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1206,7 +1206,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1216,10 +1216,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1233,7 +1233,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1243,10 +1243,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1256,11 +1256,11 @@
             },
             "estimated_seconds": 360,
             "exercise": "dumbbell_curl",
-            "max": 26.700000762939453,
+            "max": 26.7,
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 17.636981964111328,
+                "after": 17.636982,
                 "before": 20.0,
                 "cause": 5,
                 "days_off": 27,
@@ -1271,15 +1271,15 @@
                 "sets_before": 2
               },
               {
-                "after": 29.666667938232422,
+                "after": 29.666668,
                 "at_ms": 1787584230000,
                 "kind": 1,
                 "workout_id": "50e3164a-42ba-4fd8-a2be-f728df52f4bd"
               },
               {
-                "after": 26.700000762939453,
+                "after": 26.7,
                 "at_ms": 1787584230000,
-                "before": 29.666667938232422,
+                "before": 29.666668,
                 "days_off": 27,
                 "kind": 4
               }
@@ -1290,11 +1290,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 17.636981964111328
+            "weight": 17.636982
           },
           "equipment": 2,
           "last_performed_at_ms": 1787584230000,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1308,7 +1308,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1318,10 +1318,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1335,7 +1335,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1345,10 +1345,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1362,7 +1362,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1372,10 +1372,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1389,7 +1389,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1399,10 +1399,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1416,7 +1416,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1426,10 +1426,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1443,7 +1443,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1453,10 +1453,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1466,12 +1466,12 @@
             },
             "estimated_seconds": 360,
             "exercise": "skull_crusher",
-            "max": 44.974300384521484,
+            "max": 44.9743,
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 33.069339752197266,
-                "before": 44.09245300292969,
+                "after": 33.06934,
+                "before": 44.092453,
                 "cause": 5,
                 "days_off": 25,
                 "kind": 9,
@@ -1481,16 +1481,16 @@
                 "sets_before": 2
               },
               {
-                "after": 49.9714469909668,
+                "after": 49.971447,
                 "at_ms": 1787760920000,
                 "kind": 2,
                 "set_id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
                 "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
               },
               {
-                "after": 44.974300384521484,
+                "after": 44.9743,
                 "at_ms": 1787760920000,
-                "before": 49.9714469909668,
+                "before": 49.971447,
                 "days_off": 25,
                 "kind": 4
               }
@@ -1501,11 +1501,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 33.069339752197266
+            "weight": 33.06934
           },
           "equipment": 1,
           "last_performed_at_ms": 1787760920000,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1519,7 +1519,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1530,10 +1530,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1570,7 +1570,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1580,10 +1580,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1597,7 +1597,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1608,10 +1608,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1625,7 +1625,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1635,10 +1635,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1652,7 +1652,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1662,10 +1662,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1679,7 +1679,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1689,10 +1689,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1706,7 +1706,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1716,10 +1716,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1733,7 +1733,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1743,10 +1743,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1760,7 +1760,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1770,10 +1770,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1787,7 +1787,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1797,10 +1797,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1814,7 +1814,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1824,10 +1824,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1864,7 +1864,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1875,10 +1875,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1892,7 +1892,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1902,10 +1902,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1919,7 +1919,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -1930,10 +1930,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -1947,7 +1947,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1957,10 +1957,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -1974,7 +1974,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -1984,10 +1984,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -2047,7 +2047,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -2057,10 +2057,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2074,7 +2074,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2084,10 +2084,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2101,7 +2101,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2111,10 +2111,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2174,7 +2174,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -2184,10 +2184,10 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2201,7 +2201,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -2211,10 +2211,10 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -2320,7 +2320,7 @@
             "progression_kind": "linear",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               },
               {
@@ -2335,10 +2335,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2352,7 +2352,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2363,10 +2363,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2380,7 +2380,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2391,10 +2391,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2408,7 +2408,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2419,10 +2419,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2436,7 +2436,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2447,10 +2447,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2464,7 +2464,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2474,10 +2474,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2492,7 +2492,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -2502,10 +2502,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -2520,7 +2520,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -2530,10 +2530,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -2548,7 +2548,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2558,10 +2558,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2576,7 +2576,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -2586,11 +2586,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -2768,7 +2768,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2778,10 +2778,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2796,7 +2796,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2806,10 +2806,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2823,7 +2823,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2833,10 +2833,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2850,7 +2850,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2860,10 +2860,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2877,7 +2877,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -2887,11 +2887,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -2905,7 +2905,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2916,10 +2916,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2933,7 +2933,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2944,10 +2944,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2961,7 +2961,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -2972,10 +2972,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -2989,7 +2989,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3000,10 +3000,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3017,7 +3017,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3027,10 +3027,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -3045,7 +3045,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3055,11 +3055,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -3073,7 +3073,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3083,11 +3083,11 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -3125,7 +3125,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3135,10 +3135,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3152,7 +3152,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3162,10 +3162,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3180,7 +3180,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3190,10 +3190,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3254,7 +3254,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3264,10 +3264,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3304,7 +3304,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3314,10 +3314,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3332,7 +3332,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3342,10 +3342,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3383,7 +3383,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3393,10 +3393,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3410,7 +3410,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3420,10 +3420,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3437,7 +3437,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3447,10 +3447,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3488,7 +3488,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3498,10 +3498,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3515,7 +3515,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3526,10 +3526,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3543,7 +3543,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3553,10 +3553,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -3570,7 +3570,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3581,10 +3581,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3598,7 +3598,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3608,10 +3608,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -3625,7 +3625,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3636,10 +3636,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3653,7 +3653,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3663,10 +3663,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3680,7 +3680,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3690,10 +3690,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3707,7 +3707,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3717,10 +3717,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3734,7 +3734,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3744,10 +3744,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -3761,7 +3761,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3771,10 +3771,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3788,7 +3788,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3798,10 +3798,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3815,7 +3815,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3825,10 +3825,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -3842,7 +3842,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3852,11 +3852,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -3870,7 +3870,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -3880,11 +3880,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -3899,7 +3899,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -3909,10 +3909,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4041,7 +4041,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4052,10 +4052,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4069,7 +4069,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4079,10 +4079,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -4096,7 +4096,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4107,10 +4107,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4125,7 +4125,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4135,10 +4135,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4152,7 +4152,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4162,10 +4162,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4180,7 +4180,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4190,10 +4190,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4230,7 +4230,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4240,10 +4240,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4257,7 +4257,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4267,10 +4267,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4284,7 +4284,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4294,10 +4294,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4312,7 +4312,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4322,10 +4322,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4339,7 +4339,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4349,10 +4349,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4412,7 +4412,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4422,10 +4422,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4556,7 +4556,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4567,10 +4567,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4584,7 +4584,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4595,10 +4595,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4612,7 +4612,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4623,10 +4623,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4640,7 +4640,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4651,10 +4651,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4668,7 +4668,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4679,10 +4679,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4696,7 +4696,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4706,10 +4706,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4723,7 +4723,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4733,10 +4733,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4751,7 +4751,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4761,11 +4761,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -4779,7 +4779,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4790,10 +4790,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4808,7 +4808,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4818,10 +4818,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4835,7 +4835,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -4845,10 +4845,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4863,7 +4863,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4873,11 +4873,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -4891,7 +4891,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4901,10 +4901,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -4918,7 +4918,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4928,11 +4928,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -4946,7 +4946,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4956,10 +4956,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -4974,7 +4974,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -4984,10 +4984,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5001,7 +5001,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -5011,10 +5011,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5028,7 +5028,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5038,10 +5038,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -5055,7 +5055,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5065,10 +5065,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -5082,7 +5082,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -5092,10 +5092,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5109,7 +5109,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -5119,10 +5119,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5136,7 +5136,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5146,10 +5146,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -5164,7 +5164,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5174,10 +5174,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -5191,7 +5191,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5201,10 +5201,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5219,7 +5219,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5229,10 +5229,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5246,7 +5246,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -5256,10 +5256,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5273,7 +5273,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5283,10 +5283,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5301,7 +5301,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5311,10 +5311,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5328,7 +5328,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5338,10 +5338,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5355,7 +5355,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5365,10 +5365,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -5382,7 +5382,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -5393,10 +5393,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5433,7 +5433,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -5443,10 +5443,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5460,7 +5460,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -5470,10 +5470,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5768,7 +5768,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -5778,10 +5778,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5796,7 +5796,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5806,10 +5806,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5824,7 +5824,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5834,10 +5834,10 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 4,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -5852,7 +5852,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5862,11 +5862,11 @@
             "rest_seconds": 120,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -5975,7 +5975,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -5985,10 +5985,10 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -6004,7 +6004,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -6014,11 +6014,11 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -6033,7 +6033,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -6043,10 +6043,10 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -6061,7 +6061,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -6071,10 +6071,10 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -6089,7 +6089,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -6099,10 +6099,10 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 3,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -6163,7 +6163,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 44.09245300292969,
+                "after": 44.092453,
                 "kind": 5
               }
             ],
@@ -6174,10 +6174,10 @@
             "scale": 1.0,
             "sets": 3,
             "warmups": true,
-            "weight": 44.09245300292969
+            "weight": 44.092453
           },
           "equipment": 1,
-          "step": 5.511556625366211
+          "step": 5.5115566
         },
         {
           "decision": {
@@ -6192,7 +6192,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -6202,11 +6202,11 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -6220,7 +6220,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -6230,11 +6230,11 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -6248,7 +6248,7 @@
             "progression_kind": "estimated_max",
             "reasons": [
               {
-                "after": 22.046226501464844,
+                "after": 22.046227,
                 "kind": 5
               }
             ],
@@ -6258,11 +6258,11 @@
             "rest_seconds": 90,
             "scale": 1.0,
             "sets": 3,
-            "weight": 22.046226501464844
+            "weight": 22.046227
           },
           "equipment": 2,
           "one_dumbbell": true,
-          "step": 4.409245491027832
+          "step": 4.4092455
         },
         {
           "decision": {
@@ -6562,12 +6562,12 @@
                 },
                 "estimated_seconds": 940,
                 "exercise": "bench_press",
-                "max": 137.1550750732422,
+                "max": 137.15508,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 104.71957397460938,
-                    "before": 115.74269104003906,
+                    "after": 104.719574,
+                    "before": 115.74269,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 9,
@@ -6577,16 +6577,16 @@
                     "sets_before": 4
                   },
                   {
-                    "after": 152.39453125,
+                    "after": 152.39453,
                     "at_ms": 1787760920000,
-                    "before": 151.41665649414062,
+                    "before": 151.41666,
                     "kind": 1,
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 137.1550750732422,
+                    "after": 137.15508,
                     "at_ms": 1787760920000,
-                    "before": 152.39453125,
+                    "before": 152.39453,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -6598,12 +6598,12 @@
                 "scale": 1.0,
                 "sets": 4,
                 "warmups": true,
-                "weight": 104.71957397460938
+                "weight": 104.719574
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
               "overridden": true,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -6614,12 +6614,12 @@
                 "estimated_seconds": 840,
                 "exercise": "overhead_press",
                 "hint": "Aim to leave 2 reps in the tank on the back-offs.",
-                "max": 58.698081970214844,
+                "max": 58.698082,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 44.09245300292969,
-                    "before": 49.60401153564453,
+                    "after": 44.092453,
+                    "before": 49.60401,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 9,
@@ -6629,15 +6629,15 @@
                     "sets_before": 2
                   },
                   {
-                    "after": 65.2200927734375,
+                    "after": 65.22009,
                     "at_ms": 1787760920000,
                     "kind": 3,
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 58.698081970214844,
+                    "after": 58.698082,
                     "at_ms": 1787760920000,
-                    "before": 65.2200927734375,
+                    "before": 65.22009,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -6655,13 +6655,13 @@
                     "role": 1
                   },
                   {
-                    "fraction": 0.8500000238418579,
+                    "fraction": 0.85,
                     "reps": 8,
                     "rest_seconds": 180,
                     "role": 2
                   },
                   {
-                    "fraction": 0.8500000238418579,
+                    "fraction": 0.85,
                     "reps": 8,
                     "rest_seconds": 180,
                     "role": 2
@@ -6669,11 +6669,11 @@
                 ],
                 "sets": 3,
                 "warmups": true,
-                "weight": 44.09245300292969
+                "weight": 44.092453
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -6683,12 +6683,12 @@
                 },
                 "estimated_seconds": 480,
                 "exercise": "incline_dumbbell_press",
-                "max": 23.54537010192871,
+                "max": 23.54537,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 17.636981964111328,
-                    "before": 17.636981964111328,
+                    "after": 17.636982,
+                    "before": 17.636982,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 11,
@@ -6698,15 +6698,15 @@
                     "sets_before": 2
                   },
                   {
-                    "after": 26.161523818969727,
+                    "after": 26.161524,
                     "at_ms": 1787760920000,
                     "kind": 1,
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 23.54537010192871,
+                    "after": 23.54537,
                     "at_ms": 1787760920000,
-                    "before": 26.161523818969727,
+                    "before": 26.161524,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -6717,11 +6717,11 @@
                 "rest_seconds": 120,
                 "scale": 1.0,
                 "sets": 3,
-                "weight": 17.636981964111328
+                "weight": 17.636982
               },
               "equipment": 2,
               "last_performed_at_ms": 1787760920000,
-              "step": 4.409245491027832
+              "step": 4.4092455
             },
             {
               "decision": {
@@ -6731,12 +6731,12 @@
                 },
                 "estimated_seconds": 480,
                 "exercise": "lateral_raise",
-                "max": 20.63526725769043,
+                "max": 20.635267,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 13.227736473083496,
-                    "before": 17.636981964111328,
+                    "after": 13.227736,
+                    "before": 17.636982,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 9,
@@ -6746,17 +6746,17 @@
                     "sets_before": 2
                   },
                   {
-                    "after": 22.928075790405273,
+                    "after": 22.928076,
                     "at_ms": 1787760920000,
-                    "before": 23.666667938232422,
+                    "before": 23.666668,
                     "kind": 2,
                     "set_id": "2159a409-b538-5545-b6d5-1c097a5d4f84",
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 20.63526725769043,
+                    "after": 20.635267,
                     "at_ms": 1787760920000,
-                    "before": 22.928075790405273,
+                    "before": 22.928076,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -6767,11 +6767,11 @@
                 "rest_seconds": 120,
                 "scale": 1.0,
                 "sets": 3,
-                "weight": 13.227736473083496
+                "weight": 13.227736
               },
               "equipment": 2,
               "last_performed_at_ms": 1787760920000,
-              "step": 4.409245491027832
+              "step": 4.4092455
             },
             {
               "decision": {
@@ -6781,12 +6781,12 @@
                 },
                 "estimated_seconds": 480,
                 "exercise": "skull_crusher",
-                "max": 44.974300384521484,
+                "max": 44.9743,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 33.069339752197266,
-                    "before": 44.09245300292969,
+                    "after": 33.06934,
+                    "before": 44.092453,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 9,
@@ -6796,16 +6796,16 @@
                     "sets_before": 2
                   },
                   {
-                    "after": 49.9714469909668,
+                    "after": 49.971447,
                     "at_ms": 1787760920000,
                     "kind": 2,
                     "set_id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 44.974300384521484,
+                    "after": 44.9743,
                     "at_ms": 1787760920000,
-                    "before": 49.9714469909668,
+                    "before": 49.971447,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -6816,11 +6816,11 @@
                 "rest_seconds": 120,
                 "scale": 1.0,
                 "sets": 3,
-                "weight": 33.069339752197266
+                "weight": 33.06934
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
-              "step": 5.511556625366211
+              "step": 5.5115566
             }
           ],
           "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
@@ -6836,12 +6836,12 @@
                 },
                 "estimated_seconds": 720,
                 "exercise": "squat",
-                "max": 193.45562744140625,
+                "max": 193.45563,
                 "progression_kind": "linear",
                 "reasons": [
                   {
-                    "after": 159.83514404296875,
-                    "before": 148.81202697753906,
+                    "after": 159.83514,
+                    "before": 148.81203,
                     "cause": 7,
                     "kind": 8,
                     "reps_after": 5,
@@ -6861,11 +6861,11 @@
                 "scale": 1.0,
                 "sets": 3,
                 "warmups": true,
-                "weight": 159.83514404296875
+                "weight": 159.83514
               },
               "equipment": 1,
               "last_performed_at_ms": 1789240440000,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -6876,12 +6876,12 @@
                 "estimated_seconds": 840,
                 "exercise": "overhead_press",
                 "hint": "Aim to leave 2 reps in the tank on the back-offs.",
-                "max": 58.698081970214844,
+                "max": 58.698082,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 44.09245300292969,
-                    "before": 49.60401153564453,
+                    "after": 44.092453,
+                    "before": 49.60401,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 9,
@@ -6891,15 +6891,15 @@
                     "sets_before": 2
                   },
                   {
-                    "after": 65.2200927734375,
+                    "after": 65.22009,
                     "at_ms": 1787760920000,
                     "kind": 3,
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 58.698081970214844,
+                    "after": 58.698082,
                     "at_ms": 1787760920000,
-                    "before": 65.2200927734375,
+                    "before": 65.22009,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -6917,13 +6917,13 @@
                     "role": 1
                   },
                   {
-                    "fraction": 0.8500000238418579,
+                    "fraction": 0.85,
                     "reps": 8,
                     "rest_seconds": 180,
                     "role": 2
                   },
                   {
-                    "fraction": 0.8500000238418579,
+                    "fraction": 0.85,
                     "reps": 8,
                     "rest_seconds": 180,
                     "role": 2
@@ -6931,11 +6931,11 @@
                 ],
                 "sets": 3,
                 "warmups": true,
-                "weight": 44.09245300292969
+                "weight": 44.092453
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -6949,7 +6949,7 @@
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 110.23113250732422,
+                    "after": 110.23113,
                     "before": 185.0,
                     "kind": 5
                   }
@@ -6961,10 +6961,10 @@
                 "scale": 1.0,
                 "sets": 3,
                 "warmups": true,
-                "weight": 110.23113250732422
+                "weight": 110.23113
               },
               "equipment": 1,
-              "step": 5.511556625366211
+              "step": 5.5115566
             }
           ],
           "template_id": "a1c803a1-76c3-5626-a408-75859d8809e9"
@@ -6981,12 +6981,12 @@
                 "estimated_seconds": 720,
                 "exercise": "squat",
                 "group": "g1",
-                "max": 193.45562744140625,
+                "max": 193.45563,
                 "progression_kind": "linear",
                 "reasons": [
                   {
-                    "after": 159.83514404296875,
-                    "before": 148.81202697753906,
+                    "after": 159.83514,
+                    "before": 148.81203,
                     "cause": 7,
                     "kind": 8,
                     "reps_after": 5,
@@ -7020,11 +7020,11 @@
                 ],
                 "sets": 3,
                 "warmups": true,
-                "weight": 159.83514404296875
+                "weight": 159.83514
               },
               "equipment": 1,
               "last_performed_at_ms": 1789240440000,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -7039,7 +7039,7 @@
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 60.62712478637695,
+                    "after": 60.627125,
                     "before": 105.0,
                     "kind": 5
                   }
@@ -7065,10 +7065,10 @@
                 ],
                 "sets": 3,
                 "warmups": true,
-                "weight": 60.62712478637695
+                "weight": 60.627125
               },
               "equipment": 1,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -7078,12 +7078,12 @@
                 },
                 "estimated_seconds": 1060,
                 "exercise": "bench_press",
-                "max": 137.1550750732422,
+                "max": 137.15508,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 104.71957397460938,
-                    "before": 115.74269104003906,
+                    "after": 104.719574,
+                    "before": 115.74269,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 9,
@@ -7093,16 +7093,16 @@
                     "sets_before": 4
                   },
                   {
-                    "after": 152.39453125,
+                    "after": 152.39453,
                     "at_ms": 1787760920000,
-                    "before": 151.41665649414062,
+                    "before": 151.41666,
                     "kind": 1,
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 137.1550750732422,
+                    "after": 137.15508,
                     "at_ms": 1787760920000,
-                    "before": 152.39453125,
+                    "before": 152.39453,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -7114,12 +7114,12 @@
                 "scale": 1.0,
                 "sets": 4,
                 "warmups": true,
-                "weight": 104.71957397460938
+                "weight": 104.719574
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
               "overridden": true,
-              "step": 5.511556625366211
+              "step": 5.5115566
             }
           ],
           "template_id": "0c04a304-89b9-5463-88bf-7d307e8019f5"
@@ -7135,12 +7135,12 @@
                 },
                 "estimated_seconds": 720,
                 "exercise": "squat",
-                "max": 193.45562744140625,
+                "max": 193.45563,
                 "progression_kind": "linear",
                 "reasons": [
                   {
-                    "after": 159.83514404296875,
-                    "before": 148.81202697753906,
+                    "after": 159.83514,
+                    "before": 148.81203,
                     "cause": 7,
                     "kind": 8,
                     "reps_after": 5,
@@ -7160,11 +7160,11 @@
                 "scale": 1.0,
                 "sets": 3,
                 "warmups": true,
-                "weight": 159.83514404296875
+                "weight": 159.83514
               },
               "equipment": 1,
               "last_performed_at_ms": 1789240440000,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -7178,7 +7178,7 @@
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 44.09245300292969,
+                    "after": 44.092453,
                     "kind": 5
                   }
                 ],
@@ -7189,10 +7189,10 @@
                 "scale": 1.0,
                 "sets": 3,
                 "warmups": true,
-                "weight": 44.09245300292969
+                "weight": 44.092453
               },
               "equipment": 1,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -7206,7 +7206,7 @@
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 44.09245300292969,
+                    "after": 44.092453,
                     "kind": 5
                   }
                 ],
@@ -7217,10 +7217,10 @@
                 "scale": 1.0,
                 "sets": 3,
                 "warmups": true,
-                "weight": 44.09245300292969
+                "weight": 44.092453
               },
               "equipment": 1,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -7234,7 +7234,7 @@
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 22.046226501464844,
+                    "after": 22.046227,
                     "kind": 5
                   }
                 ],
@@ -7244,10 +7244,10 @@
                 "rest_seconds": 120,
                 "scale": 1.0,
                 "sets": 3,
-                "weight": 22.046226501464844
+                "weight": 22.046227
               },
               "equipment": 2,
-              "step": 4.409245491027832
+              "step": 4.4092455
             },
             {
               "decision": {
@@ -7286,12 +7286,12 @@
                 },
                 "estimated_seconds": 940,
                 "exercise": "bench_press",
-                "max": 137.1550750732422,
+                "max": 137.15508,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 104.71957397460938,
-                    "before": 115.74269104003906,
+                    "after": 104.719574,
+                    "before": 115.74269,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 9,
@@ -7301,16 +7301,16 @@
                     "sets_before": 4
                   },
                   {
-                    "after": 152.39453125,
+                    "after": 152.39453,
                     "at_ms": 1787760920000,
-                    "before": 151.41665649414062,
+                    "before": 151.41666,
                     "kind": 1,
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 137.1550750732422,
+                    "after": 137.15508,
                     "at_ms": 1787760920000,
-                    "before": 152.39453125,
+                    "before": 152.39453,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -7322,12 +7322,12 @@
                 "scale": 1.0,
                 "sets": 4,
                 "warmups": true,
-                "weight": 104.71957397460938
+                "weight": 104.719574
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
               "overridden": true,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -7341,7 +7341,7 @@
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 60.62712478637695,
+                    "after": 60.627125,
                     "before": 105.0,
                     "kind": 5
                   }
@@ -7353,10 +7353,10 @@
                 "scale": 1.0,
                 "sets": 3,
                 "warmups": true,
-                "weight": 60.62712478637695
+                "weight": 60.627125
               },
               "equipment": 1,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -7367,12 +7367,12 @@
                 "estimated_seconds": 840,
                 "exercise": "overhead_press",
                 "hint": "Aim to leave 2 reps in the tank on the back-offs.",
-                "max": 58.698081970214844,
+                "max": 58.698082,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 44.09245300292969,
-                    "before": 49.60401153564453,
+                    "after": 44.092453,
+                    "before": 49.60401,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 9,
@@ -7382,15 +7382,15 @@
                     "sets_before": 2
                   },
                   {
-                    "after": 65.2200927734375,
+                    "after": 65.22009,
                     "at_ms": 1787760920000,
                     "kind": 3,
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 58.698081970214844,
+                    "after": 58.698082,
                     "at_ms": 1787760920000,
-                    "before": 65.2200927734375,
+                    "before": 65.22009,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -7408,13 +7408,13 @@
                     "role": 1
                   },
                   {
-                    "fraction": 0.8500000238418579,
+                    "fraction": 0.85,
                     "reps": 8,
                     "rest_seconds": 180,
                     "role": 2
                   },
                   {
-                    "fraction": 0.8500000238418579,
+                    "fraction": 0.85,
                     "reps": 8,
                     "rest_seconds": 180,
                     "role": 2
@@ -7422,11 +7422,11 @@
                 ],
                 "sets": 3,
                 "warmups": true,
-                "weight": 44.09245300292969
+                "weight": 44.092453
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -7459,12 +7459,12 @@
                 },
                 "estimated_seconds": 480,
                 "exercise": "skull_crusher",
-                "max": 44.974300384521484,
+                "max": 44.9743,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 33.069339752197266,
-                    "before": 44.09245300292969,
+                    "after": 33.06934,
+                    "before": 44.092453,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 9,
@@ -7474,16 +7474,16 @@
                     "sets_before": 2
                   },
                   {
-                    "after": 49.9714469909668,
+                    "after": 49.971447,
                     "at_ms": 1787760920000,
                     "kind": 2,
                     "set_id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 44.974300384521484,
+                    "after": 44.9743,
                     "at_ms": 1787760920000,
-                    "before": 49.9714469909668,
+                    "before": 49.971447,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -7494,11 +7494,11 @@
                 "rest_seconds": 120,
                 "scale": 1.0,
                 "sets": 3,
-                "weight": 33.069339752197266
+                "weight": 33.06934
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
-              "step": 5.511556625366211
+              "step": 5.5115566
             }
           ],
           "template_id": "3a8baae7-9e9a-5846-a25c-6693be36684c"
@@ -7518,7 +7518,7 @@
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 44.09245300292969,
+                    "after": 44.092453,
                     "kind": 5
                   }
                 ],
@@ -7528,10 +7528,10 @@
                 "rest_seconds": 120,
                 "scale": 1.0,
                 "sets": 3,
-                "weight": 44.09245300292969
+                "weight": 44.092453
               },
               "equipment": 1,
-              "step": 5.511556625366211
+              "step": 5.5115566
             },
             {
               "decision": {
@@ -7541,12 +7541,12 @@
                 },
                 "estimated_seconds": 480,
                 "exercise": "skull_crusher",
-                "max": 44.974300384521484,
+                "max": 44.9743,
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
-                    "after": 33.069339752197266,
-                    "before": 44.09245300292969,
+                    "after": 33.06934,
+                    "before": 44.092453,
                     "cause": 5,
                     "days_off": 25,
                     "kind": 9,
@@ -7556,16 +7556,16 @@
                     "sets_before": 2
                   },
                   {
-                    "after": 49.9714469909668,
+                    "after": 49.971447,
                     "at_ms": 1787760920000,
                     "kind": 2,
                     "set_id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
                     "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                   },
                   {
-                    "after": 44.974300384521484,
+                    "after": 44.9743,
                     "at_ms": 1787760920000,
-                    "before": 49.9714469909668,
+                    "before": 49.971447,
                     "days_off": 25,
                     "kind": 4
                   }
@@ -7576,11 +7576,11 @@
                 "rest_seconds": 120,
                 "scale": 1.0,
                 "sets": 3,
-                "weight": 33.069339752197266
+                "weight": 33.06934
               },
               "equipment": 1,
               "last_performed_at_ms": 1787760920000,
-              "step": 5.511556625366211
+              "step": 5.5115566
             }
           ],
           "template_id": "sam_arms"
@@ -7805,7 +7805,7 @@
             },
             {
               "date_ms": 1787580800000,
-              "estimated_max": 183.6666717529297,
+              "estimated_max": 183.66667,
               "sets": 3,
               "top_reps": 5,
               "top_weight": 145.0,
@@ -7816,17 +7816,17 @@
               "date_ms": 1788632780000,
               "sets": 3,
               "top_reps": 5,
-              "top_weight": 88.18490600585938,
-              "volume": 1322.7735595703125,
+              "top_weight": 88.184906,
+              "volume": 1322.7736,
               "workout_id": "golden-squats-1788632780000"
             },
             {
               "date_ms": 1789237580000,
-              "estimated_max": 193.45562744140625,
+              "estimated_max": 193.45563,
               "sets": 3,
               "top_reps": 5,
-              "top_weight": 148.81202697753906,
-              "volume": 2232.180419921875,
+              "top_weight": 148.81203,
+              "volume": 2232.1804,
               "workout_id": "golden-squats-1789237580000"
             }
           ]
@@ -7837,7 +7837,7 @@
           "points": [
             {
               "date_ms": 1787580800000,
-              "estimated_max": 23.666667938232422,
+              "estimated_max": 23.666668,
               "sets": 2,
               "top_reps": 12,
               "top_weight": 15.0,
@@ -7846,11 +7846,11 @@
             },
             {
               "date_ms": 1787757690000,
-              "estimated_max": 22.928075790405273,
+              "estimated_max": 22.928076,
               "sets": 2,
               "top_reps": 8,
-              "top_weight": 17.636981964111328,
-              "volume": 264.55474853515625,
+              "top_weight": 17.636982,
+              "volume": 264.55475,
               "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
             }
           ]
@@ -7861,7 +7861,7 @@
           "points": [
             {
               "date_ms": 1787580800000,
-              "estimated_max": 151.41665649414062,
+              "estimated_max": 151.41666,
               "sets": 4,
               "top_reps": 6,
               "top_weight": 115.0,
@@ -7870,11 +7870,11 @@
             },
             {
               "date_ms": 1787757690000,
-              "estimated_max": 152.39453125,
+              "estimated_max": 152.39453,
               "sets": 4,
               "top_reps": 6,
-              "top_weight": 115.74269104003906,
-              "volume": 2777.82470703125,
+              "top_weight": 115.74269,
+              "volume": 2777.8247,
               "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
             }
           ]
@@ -7885,7 +7885,7 @@
           "points": [
             {
               "date_ms": 1787580800000,
-              "estimated_max": 29.666667938232422,
+              "estimated_max": 29.666668,
               "sets": 2,
               "top_reps": 12,
               "top_weight": 20.0,
@@ -7900,11 +7900,11 @@
           "points": [
             {
               "date_ms": 1787757690000,
-              "estimated_max": 26.161523818969727,
+              "estimated_max": 26.161524,
               "sets": 2,
               "top_reps": 12,
-              "top_weight": 17.636981964111328,
-              "volume": 423.2875671386719,
+              "top_weight": 17.636982,
+              "volume": 423.28757,
               "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
             }
           ]
@@ -7915,11 +7915,11 @@
           "points": [
             {
               "date_ms": 1787757690000,
-              "estimated_max": 65.2200927734375,
+              "estimated_max": 65.22009,
               "sets": 2,
               "top_reps": 7,
-              "top_weight": 49.60401153564453,
-              "volume": 699.9677124023438,
+              "top_weight": 49.60401,
+              "volume": 699.9677,
               "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
             }
           ]
@@ -7930,39 +7930,41 @@
           "points": [
             {
               "date_ms": 1787757690000,
-              "estimated_max": 49.9714469909668,
+              "estimated_max": 49.971447,
               "sets": 2,
               "top_reps": 8,
-              "top_weight": 44.09245300292969,
-              "volume": 705.479248046875,
+              "top_weight": 44.092453,
+              "volume": 705.47925,
               "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
             }
           ]
         }
       ],
       "since_ms": 1787231600000,
-      "total_volume": 16226.068359375,
+      "total_volume": 16226.068,
       "workout_count": 6
     },
     "settings": {
       "settings": [
         {
-          "setting": {
-            "PlateColors": {
-              "plates": [
-                {
-                  "hex_color": "#1565C0",
-                  "weight": 45.0
-                }
-              ]
-            }
+          "plate_colors": {
+            "plates": [
+              {
+                "hex_color": "#1565C0",
+                "weight": 45.0
+              }
+            ]
           }
         },
         {
-          "setting": {
-            "WeightUnit": {
-              "unit": 2
-            }
+          "weight_unit": {
+            "unit": 2
+          }
+        },
+        {
+          "barbell": {
+            "kg": 20.0,
+            "lb": 45.0
           }
         }
       ]
@@ -7975,16 +7977,16 @@
             "exercises": [
               {
                 "exercise": "squat",
-                "heaviest_set_weight": 148.81202697753906,
+                "heaviest_set_weight": 148.81203,
                 "name": "Squat",
                 "total_reps": 15,
                 "total_sets": 3,
-                "total_volume": 2232.180419921875
+                "total_volume": 2232.1804
               }
             ],
             "kcal": 245.0,
             "resting_ms": 690000,
-            "total_volume": 2232.180419921875,
+            "total_volume": 2232.1804,
             "yapping_ms": 1770000
           },
           "workout": {
@@ -8002,16 +8004,16 @@
             "exercises": [
               {
                 "exercise": "squat",
-                "heaviest_set_weight": 88.18490600585938,
+                "heaviest_set_weight": 88.184906,
                 "name": "Squat",
                 "total_reps": 15,
                 "total_sets": 3,
-                "total_volume": 1322.7735595703125
+                "total_volume": 1322.7736
               }
             ],
             "kcal": 211.0,
             "resting_ms": 660000,
-            "total_volume": 1322.7735595703125,
+            "total_volume": 1322.7736,
             "yapping_ms": 1400000
           },
           "workout": {
@@ -8044,49 +8046,49 @@
             "exercises": [
               {
                 "exercise": "bench_press",
-                "heaviest_set_weight": 115.74269104003906,
+                "heaviest_set_weight": 115.74269,
                 "name": "Bench Press",
                 "total_reps": 24,
                 "total_sets": 4,
-                "total_volume": 2777.82470703125
+                "total_volume": 2777.8247
               },
               {
                 "exercise": "skull_crusher",
-                "heaviest_set_weight": 44.09245300292969,
+                "heaviest_set_weight": 44.092453,
                 "name": "Skull Crusher",
                 "total_reps": 16,
                 "total_sets": 2,
-                "total_volume": 705.479248046875
+                "total_volume": 705.47925
               },
               {
                 "exercise": "overhead_press",
-                "heaviest_set_weight": 49.60401153564453,
+                "heaviest_set_weight": 49.60401,
                 "name": "Overhead Press",
                 "total_reps": 15,
                 "total_sets": 2,
-                "total_volume": 699.9677124023438
+                "total_volume": 699.9677
               },
               {
                 "exercise": "incline_dumbbell_press",
-                "heaviest_set_weight": 17.636981964111328,
+                "heaviest_set_weight": 17.636982,
                 "name": "Incline Dumbbell Press",
                 "total_reps": 24,
                 "total_sets": 2,
-                "total_volume": 423.2875671386719
+                "total_volume": 423.28757
               },
               {
                 "exercise": "lateral_raise",
-                "heaviest_set_weight": 17.636981964111328,
+                "heaviest_set_weight": 17.636982,
                 "name": "Lateral Raise",
                 "total_reps": 15,
                 "total_sets": 2,
-                "total_volume": 264.55474853515625
+                "total_volume": 264.55475
               }
             ],
             "kcal": 279.0,
             "lifting_ms": 800000,
             "resting_ms": 1950000,
-            "total_volume": 4871.1142578125,
+            "total_volume": 4871.1143,
             "yapping_ms": 360000
           },
           "workout": {
@@ -15559,11 +15561,11 @@
             "decision": {
               "estimated_seconds": 1060,
               "exercise": "bench_press",
-              "max": 147.5833282470703,
+              "max": 147.58333,
               "progression_kind": "estimated_max",
               "reasons": [
                 {
-                  "after": 147.5833282470703,
+                  "after": 147.58333,
                   "at_ms": 1787494400000,
                   "kind": 6
                 }
@@ -15988,7 +15990,7 @@
           "duration_ms": 3430000,
           "exercises": [
             {
-              "estimated_max_after": 151.41665649414062,
+              "estimated_max_after": 151.41666,
               "exercise": "bench_press",
               "heaviest_set_weight": 115.0,
               "name": "Bench Press",
@@ -15997,7 +15999,7 @@
               "total_volume": 2760.0
             },
             {
-              "estimated_max_after": 183.6666717529297,
+              "estimated_max_after": 183.66667,
               "exercise": "squat",
               "heaviest_set_weight": 145.0,
               "name": "Squat",
@@ -16006,7 +16008,7 @@
               "total_volume": 2175.0
             },
             {
-              "estimated_max_after": 29.666667938232422,
+              "estimated_max_after": 29.666668,
               "exercise": "dumbbell_curl",
               "heaviest_set_weight": 20.0,
               "name": "Dumbbell Curl",
@@ -16015,7 +16017,7 @@
               "total_volume": 480.0
             },
             {
-              "estimated_max_after": 23.666667938232422,
+              "estimated_max_after": 23.666668,
               "exercise": "lateral_raise",
               "heaviest_set_weight": 15.0,
               "name": "Lateral Raise",
@@ -22517,7 +22519,7 @@
         "completed_sets": [
           {
             "actual_reps": 5,
-            "actual_weight": 44.09245300292969,
+            "actual_weight": 44.092453,
             "ended_at_ms": 1787757850000,
             "id": "14d3549e-8603-5caf-80cb-1c2468c26bd2",
             "proposed_set_id": "a02e5010-66b6-516d-b711-5b4798f95ceb",
@@ -22527,7 +22529,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 66.13867950439453,
+            "actual_weight": 66.13868,
             "ended_at_ms": 1787757920000,
             "id": "7c731829-fdbc-5c2e-a5b3-15d4f15b8eab",
             "proposed_set_id": "e6de9ce6-4b05-51df-843c-17618d6e1f6f",
@@ -22537,7 +22539,7 @@
           },
           {
             "actual_reps": 3,
-            "actual_weight": 88.18490600585938,
+            "actual_weight": 88.184906,
             "ended_at_ms": 1787757990000,
             "id": "ca8747a8-d563-57b3-952e-9e64f3c79f92",
             "proposed_set_id": "6d9036ef-5695-5d79-8821-b9523eb33918",
@@ -22547,7 +22549,7 @@
           },
           {
             "actual_reps": 2,
-            "actual_weight": 99.20802307128906,
+            "actual_weight": 99.20802,
             "ended_at_ms": 1787758060000,
             "id": "f3e67aa1-c0e1-59b7-8404-07940913cc85",
             "proposed_set_id": "18af2b86-d3ff-5974-aaf0-75593a81dfb2",
@@ -22557,7 +22559,7 @@
           },
           {
             "actual_reps": 6,
-            "actual_weight": 115.74269104003906,
+            "actual_weight": 115.74269,
             "ended_at_ms": 1787758280000,
             "id": "2bb9bef6-54ab-50ad-9f2a-c348b2f9f76e",
             "proposed_set_id": "0d78bd14-bd15-508c-8b3d-5169304005d6",
@@ -22567,7 +22569,7 @@
           },
           {
             "actual_reps": 6,
-            "actual_weight": 115.74269104003906,
+            "actual_weight": 115.74269,
             "ended_at_ms": 1787758500000,
             "id": "2b3b3939-f5ac-5e0e-becf-b884cc760b91",
             "proposed_set_id": "924df067-9bbc-5477-9a8c-dc0d1d0107b6",
@@ -22577,7 +22579,7 @@
           },
           {
             "actual_reps": 6,
-            "actual_weight": 115.74269104003906,
+            "actual_weight": 115.74269,
             "ended_at_ms": 1787758720000,
             "id": "5ec3beb4-9fbe-5274-97e3-2575c2e03f4c",
             "proposed_set_id": "e81408ec-be86-5f5e-abf4-9103f747df3f",
@@ -22587,7 +22589,7 @@
           },
           {
             "actual_reps": 6,
-            "actual_weight": 115.74269104003906,
+            "actual_weight": 115.74269,
             "ended_at_ms": 1787758940000,
             "id": "c9feb708-5268-508d-864e-a1bbee2c83c9",
             "proposed_set_id": "1780b78e-2aa3-59d8-a466-7a06e17419ac",
@@ -22597,7 +22599,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 49.60401153564453,
+            "actual_weight": 49.60401,
             "ended_at_ms": 1787759160000,
             "id": "de0c5251-05af-5300-9bc8-b0c611add0ba",
             "proposed_set_id": "fa36506b-9357-51ac-9d63-97b0079c8bc3",
@@ -22608,7 +22610,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 55.11556625366211,
+            "actual_weight": 55.115566,
             "ended_at_ms": 1787759290000,
             "id": "c4cd2ab4-4e7a-5ca4-bf2a-d109d9618e49",
             "proposed_set_id": "65d99da1-07f8-56e6-a0db-33c240ce5fae",
@@ -22619,7 +22621,7 @@
           },
           {
             "actual_reps": 7,
-            "actual_weight": 49.60401153564453,
+            "actual_weight": 49.60401,
             "ended_at_ms": 1787759420000,
             "id": "904f2423-dbbc-5ee6-bab8-a9f7499787c3",
             "proposed_set_id": "d1e334f2-7a8d-540c-a3ff-04d53c369680",
@@ -22629,7 +22631,7 @@
           },
           {
             "actual_reps": 8,
-            "actual_weight": 44.09245300292969,
+            "actual_weight": 44.092453,
             "ended_at_ms": 1787759640000,
             "id": "212280b1-0982-5892-8d9b-0ce0f81d9473",
             "proposed_set_id": "e0baeb1e-a61a-5eb2-83da-c18a74ca0388",
@@ -22640,7 +22642,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 22.046226501464844,
+            "actual_weight": 22.046227,
             "ended_at_ms": 1787759860000,
             "id": "c520e4ce-d037-545c-bac7-447b6b46394f",
             "proposed_set_id": "55c5f7fa-5944-5ad1-9478-d5f3a45a9834",
@@ -22651,7 +22653,7 @@
           },
           {
             "actual_reps": 12,
-            "actual_weight": 17.636981964111328,
+            "actual_weight": 17.636982,
             "ended_at_ms": 1787759990000,
             "id": "0a52d778-8a1e-56c1-8a78-2f30307b2bec",
             "proposed_set_id": "59c4228a-fa99-54ea-baf0-8d5ffeb5923b",
@@ -22661,7 +22663,7 @@
           },
           {
             "actual_reps": 12,
-            "actual_weight": 17.636981964111328,
+            "actual_weight": 17.636982,
             "ended_at_ms": 1787760150000,
             "id": "360340e2-7349-5d0b-8831-cdd4d18c7bfa",
             "proposed_set_id": "beb40a7e-c6aa-55bc-acfd-ca6c4e1120cc",
@@ -22671,7 +22673,7 @@
           },
           {
             "actual_reps": 8,
-            "actual_weight": 17.636981964111328,
+            "actual_weight": 17.636982,
             "ended_at_ms": 1787760310000,
             "id": "cf38894c-90e6-59fa-a339-6b2fd749608a",
             "proposed_set_id": "2159a409-b538-5545-b6d5-1c097a5d4f84",
@@ -22681,7 +22683,7 @@
           },
           {
             "actual_reps": 7,
-            "actual_weight": 17.636981964111328,
+            "actual_weight": 17.636982,
             "ended_at_ms": 1787760470000,
             "id": "eb8508ef-dc29-5d24-915f-b03012eb103e",
             "proposed_set_id": "082ca91a-bf7e-548a-9220-1b0194d2c125",
@@ -22691,7 +22693,7 @@
           },
           {
             "actual_reps": 4,
-            "actual_weight": 44.09245300292969,
+            "actual_weight": 44.092453,
             "ended_at_ms": 1787760630000,
             "id": "c11951f0-8072-5067-964c-b028c3816c25",
             "proposed_set_id": "4fd9607a-5359-5fbc-9ba4-48ceb70134fc",
@@ -22701,7 +22703,7 @@
           },
           {
             "actual_reps": 8,
-            "actual_weight": 44.09245300292969,
+            "actual_weight": 44.092453,
             "ended_at_ms": 1787760760000,
             "id": "08d9e07f-fc3e-551d-a8cd-21f06f3b15ca",
             "proposed_set_id": "a5d3dfe0-1536-517e-a92b-b7c34253322d",
@@ -22711,7 +22713,7 @@
           },
           {
             "actual_reps": 8,
-            "actual_weight": 44.09245300292969,
+            "actual_weight": 44.092453,
             "ended_at_ms": 1787760920000,
             "id": "3e2d62c7-0f46-578d-9955-ef411a475266",
             "proposed_set_id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
@@ -22725,11 +22727,11 @@
             "decision": {
               "estimated_seconds": 940,
               "exercise": "bench_press",
-              "max": 151.41665649414062,
+              "max": 151.41666,
               "progression_kind": "estimated_max",
               "reasons": [
                 {
-                  "after": 115.74269104003906,
+                  "after": 115.74269,
                   "before": 115.0,
                   "cause": 1,
                   "kind": 8,
@@ -22739,9 +22741,9 @@
                   "sets_before": 4
                 },
                 {
-                  "after": 151.41665649414062,
+                  "after": 151.41666,
                   "at_ms": 1787584230000,
-                  "before": 147.5833282470703,
+                  "before": 147.58333,
                   "kind": 1,
                   "workout_id": "50e3164a-42ba-4fd8-a2be-f728df52f4bd"
                 }
@@ -22752,22 +22754,22 @@
               "rest_seconds": 180,
               "sets": 4,
               "warmups": true,
-              "weight": 115.74269104003906
+              "weight": 115.74269
             }
           },
           {
             "changes": [
               {
-                "after": 55.11556625366211,
+                "after": 55.115566,
                 "at_ms": 1787759250000,
-                "before": 49.60401153564453,
+                "before": 49.60401,
                 "cause": 2,
                 "from_set_id": "65d99da1-07f8-56e6-a0db-33c240ce5fae"
               },
               {
-                "after": 49.60401153564453,
+                "after": 49.60401,
                 "at_ms": 1787759380000,
-                "before": 55.11556625366211,
+                "before": 55.115566,
                 "cause": 3,
                 "from_set_id": "d1e334f2-7a8d-540c-a3ff-04d53c369680"
               }
@@ -22779,7 +22781,7 @@
               "progression_kind": "estimated_max",
               "reasons": [
                 {
-                  "after": 49.60401153564453,
+                  "after": 49.60401,
                   "before": 80.0,
                   "kind": 5
                 }
@@ -22796,7 +22798,7 @@
                   "role": 1
                 },
                 {
-                  "fraction": 0.8500000238418579,
+                  "fraction": 0.85,
                   "reps": 8,
                   "rest_seconds": 180,
                   "role": 2
@@ -22804,15 +22806,15 @@
               ],
               "sets": 2,
               "warmups": true,
-              "weight": 49.60401153564453
+              "weight": 49.60401
             }
           },
           {
             "changes": [
               {
-                "after": 17.636981964111328,
+                "after": 17.636982,
                 "at_ms": 1787759950000,
-                "before": 22.046226501464844,
+                "before": 22.046227,
                 "cause": 3,
                 "from_set_id": "59c4228a-fa99-54ea-baf0-8d5ffeb5923b"
               }
@@ -22824,7 +22826,7 @@
               "progression_kind": "estimated_max",
               "reasons": [
                 {
-                  "after": 22.046226501464844,
+                  "after": 22.046227,
                   "kind": 5
                 }
               ],
@@ -22833,18 +22835,18 @@
               "reps": 8,
               "rest_seconds": 120,
               "sets": 2,
-              "weight": 22.046226501464844
+              "weight": 22.046227
             }
           },
           {
             "decision": {
               "estimated_seconds": 320,
               "exercise": "lateral_raise",
-              "max": 23.666667938232422,
+              "max": 23.666668,
               "progression_kind": "estimated_max",
               "reasons": [
                 {
-                  "after": 17.636981964111328,
+                  "after": 17.636982,
                   "before": 15.0,
                   "cause": 1,
                   "kind": 8,
@@ -22854,7 +22856,7 @@
                   "sets_before": 2
                 },
                 {
-                  "after": 23.666667938232422,
+                  "after": 23.666668,
                   "at_ms": 1787584230000,
                   "kind": 3,
                   "workout_id": "50e3164a-42ba-4fd8-a2be-f728df52f4bd"
@@ -22865,15 +22867,15 @@
               "reps": 8,
               "rest_seconds": 120,
               "sets": 2,
-              "weight": 17.636981964111328
+              "weight": 17.636982
             }
           },
           {
             "changes": [
               {
-                "after": 33.069339752197266,
+                "after": 33.06934,
                 "at_ms": 1787760630000,
-                "before": 44.09245300292969,
+                "before": 44.092453,
                 "cause": 3,
                 "from_set_id": "a5d3dfe0-1536-517e-a92b-b7c34253322d"
               }
@@ -22885,7 +22887,7 @@
               "progression_kind": "estimated_max",
               "reasons": [
                 {
-                  "after": 44.09245300292969,
+                  "after": 44.092453,
                   "kind": 5
                 }
               ],
@@ -22894,7 +22896,7 @@
               "reps": 8,
               "rest_seconds": 120,
               "sets": 2,
-              "weight": 44.09245300292969
+              "weight": 44.092453
             }
           }
         ],
@@ -22996,7 +22998,7 @@
             "id": "a02e5010-66b6-516d-b711-5b4798f95ceb",
             "rest_seconds": 30,
             "target_reps": 5,
-            "target_weight": 44.09245300292969,
+            "target_weight": 44.092453,
             "warmup": true,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
           },
@@ -23005,7 +23007,7 @@
             "id": "e6de9ce6-4b05-51df-843c-17618d6e1f6f",
             "rest_seconds": 30,
             "target_reps": 5,
-            "target_weight": 66.13867950439453,
+            "target_weight": 66.13868,
             "warmup": true,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 1
@@ -23015,7 +23017,7 @@
             "id": "6d9036ef-5695-5d79-8821-b9523eb33918",
             "rest_seconds": 30,
             "target_reps": 3,
-            "target_weight": 88.18490600585938,
+            "target_weight": 88.184906,
             "warmup": true,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 2
@@ -23025,7 +23027,7 @@
             "id": "18af2b86-d3ff-5974-aaf0-75593a81dfb2",
             "rest_seconds": 180,
             "target_reps": 2,
-            "target_weight": 99.20802307128906,
+            "target_weight": 99.20802,
             "warmup": true,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 3
@@ -23035,7 +23037,7 @@
             "id": "0d78bd14-bd15-508c-8b3d-5169304005d6",
             "rest_seconds": 180,
             "target_reps": 6,
-            "target_weight": 115.74269104003906,
+            "target_weight": 115.74269,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 4
           },
@@ -23044,7 +23046,7 @@
             "id": "924df067-9bbc-5477-9a8c-dc0d1d0107b6",
             "rest_seconds": 180,
             "target_reps": 6,
-            "target_weight": 115.74269104003906,
+            "target_weight": 115.74269,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 5
           },
@@ -23053,7 +23055,7 @@
             "id": "e81408ec-be86-5f5e-abf4-9103f747df3f",
             "rest_seconds": 180,
             "target_reps": 6,
-            "target_weight": 115.74269104003906,
+            "target_weight": 115.74269,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 6
           },
@@ -23062,7 +23064,7 @@
             "id": "1780b78e-2aa3-59d8-a466-7a06e17419ac",
             "rest_seconds": 180,
             "target_reps": 6,
-            "target_weight": 115.74269104003906,
+            "target_weight": 115.74269,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 7
           },
@@ -23072,7 +23074,7 @@
             "id": "fa36506b-9357-51ac-9d63-97b0079c8bc3",
             "rest_seconds": 90,
             "target_reps": 5,
-            "target_weight": 49.60401153564453,
+            "target_weight": 49.60401,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 8
           },
@@ -23082,7 +23084,7 @@
             "id": "65d99da1-07f8-56e6-a0db-33c240ce5fae",
             "rest_seconds": 90,
             "target_reps": 5,
-            "target_weight": 55.11556625366211,
+            "target_weight": 55.115566,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 9
           },
@@ -23093,18 +23095,18 @@
             "rest_seconds": 180,
             "role": 1,
             "target_reps": 7,
-            "target_weight": 49.60401153564453,
+            "target_weight": 49.60401,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 10
           },
           {
             "exercise": "overhead_press",
-            "fraction": 0.8500000238418579,
+            "fraction": 0.85,
             "id": "e0baeb1e-a61a-5eb2-83da-c18a74ca0388",
             "rest_seconds": 180,
             "role": 2,
             "target_reps": 8,
-            "target_weight": 44.09245300292969,
+            "target_weight": 44.092453,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 11
           },
@@ -23114,7 +23116,7 @@
             "id": "55c5f7fa-5944-5ad1-9478-d5f3a45a9834",
             "rest_seconds": 90,
             "target_reps": 5,
-            "target_weight": 22.046226501464844,
+            "target_weight": 22.046227,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 12
           },
@@ -23123,7 +23125,7 @@
             "id": "59c4228a-fa99-54ea-baf0-8d5ffeb5923b",
             "rest_seconds": 120,
             "target_reps": 12,
-            "target_weight": 17.636981964111328,
+            "target_weight": 17.636982,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 13
           },
@@ -23132,7 +23134,7 @@
             "id": "beb40a7e-c6aa-55bc-acfd-ca6c4e1120cc",
             "rest_seconds": 120,
             "target_reps": 12,
-            "target_weight": 17.636981964111328,
+            "target_weight": 17.636982,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 14
           },
@@ -23141,7 +23143,7 @@
             "id": "2159a409-b538-5545-b6d5-1c097a5d4f84",
             "rest_seconds": 120,
             "target_reps": 8,
-            "target_weight": 17.636981964111328,
+            "target_weight": 17.636982,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 15
           },
@@ -23150,7 +23152,7 @@
             "id": "082ca91a-bf7e-548a-9220-1b0194d2c125",
             "rest_seconds": 120,
             "target_reps": 8,
-            "target_weight": 17.636981964111328,
+            "target_weight": 17.636982,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 16
           },
@@ -23160,7 +23162,7 @@
             "id": "4fd9607a-5359-5fbc-9ba4-48ceb70134fc",
             "rest_seconds": 90,
             "target_reps": 5,
-            "target_weight": 44.09245300292969,
+            "target_weight": 44.092453,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 17
           },
@@ -23169,7 +23171,7 @@
             "id": "a5d3dfe0-1536-517e-a92b-b7c34253322d",
             "rest_seconds": 120,
             "target_reps": 12,
-            "target_weight": 33.069339752197266,
+            "target_weight": 33.06934,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 18
           },
@@ -23178,7 +23180,7 @@
             "id": "78b456c7-1399-5b7a-98a2-76d6f053adca",
             "rest_seconds": 120,
             "target_reps": 12,
-            "target_weight": 33.069339752197266,
+            "target_weight": 33.06934,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 19
           }
@@ -23216,55 +23218,55 @@
           "duration_ms": 3230000,
           "exercises": [
             {
-              "estimated_max_after": 152.39453125,
+              "estimated_max_after": 152.39453,
               "exercise": "bench_press",
-              "heaviest_set_weight": 115.74269104003906,
+              "heaviest_set_weight": 115.74269,
               "name": "Bench Press",
               "total_reps": 24,
               "total_sets": 4,
-              "total_volume": 2777.82470703125
+              "total_volume": 2777.8247
             },
             {
-              "estimated_max_after": 49.9714469909668,
+              "estimated_max_after": 49.971447,
               "exercise": "skull_crusher",
-              "heaviest_set_weight": 44.09245300292969,
+              "heaviest_set_weight": 44.092453,
               "name": "Skull Crusher",
               "total_reps": 16,
               "total_sets": 2,
-              "total_volume": 705.479248046875
+              "total_volume": 705.47925
             },
             {
-              "estimated_max_after": 65.2200927734375,
+              "estimated_max_after": 65.22009,
               "exercise": "overhead_press",
-              "heaviest_set_weight": 49.60401153564453,
+              "heaviest_set_weight": 49.60401,
               "name": "Overhead Press",
               "total_reps": 15,
               "total_sets": 2,
-              "total_volume": 699.9677124023438
+              "total_volume": 699.9677
             },
             {
-              "estimated_max_after": 26.161523818969727,
+              "estimated_max_after": 26.161524,
               "exercise": "incline_dumbbell_press",
-              "heaviest_set_weight": 17.636981964111328,
+              "heaviest_set_weight": 17.636982,
               "name": "Incline Dumbbell Press",
               "total_reps": 24,
               "total_sets": 2,
-              "total_volume": 423.2875671386719
+              "total_volume": 423.28757
             },
             {
-              "estimated_max_after": 22.928075790405273,
+              "estimated_max_after": 22.928076,
               "exercise": "lateral_raise",
-              "heaviest_set_weight": 17.636981964111328,
+              "heaviest_set_weight": 17.636982,
               "name": "Lateral Raise",
               "total_reps": 15,
               "total_sets": 2,
-              "total_volume": 264.55474853515625
+              "total_volume": 264.55475
             }
           ],
           "kcal": 279.0,
           "lifting_ms": 800000,
           "resting_ms": 1950000,
-          "total_volume": 4871.1142578125,
+          "total_volume": 4871.1143,
           "yapping_ms": 360000
         },
         "workout": {
@@ -23290,7 +23292,7 @@
         "completed_sets": [
           {
             "actual_reps": 5,
-            "actual_weight": 44.09245300292969,
+            "actual_weight": 44.092453,
             "ended_at_ms": 1787855000000,
             "id": "64ba8169-2637-5afb-b643-87d90e63e127",
             "proposed_set_id": "bfb307f7-dc54-5de2-a1e8-b47a87189b25",
@@ -23303,11 +23305,11 @@
             "decision": {
               "estimated_seconds": 720,
               "exercise": "squat",
-              "max": 183.6666717529297,
+              "max": 183.66667,
               "progression_kind": "linear",
               "reasons": [
                 {
-                  "after": 148.81202697753906,
+                  "after": 148.81203,
                   "before": 145.0,
                   "cause": 1,
                   "kind": 8,
@@ -23327,19 +23329,19 @@
               "rest_seconds": 180,
               "sets": 3,
               "warmups": true,
-              "weight": 148.81202697753906
+              "weight": 148.81203
             }
           },
           {
             "decision": {
               "estimated_seconds": 1060,
               "exercise": "bench_press",
-              "max": 152.39453125,
+              "max": 152.39453,
               "progression_kind": "estimated_max",
               "reasons": [
                 {
-                  "after": 115.74269104003906,
-                  "before": 115.74269104003906,
+                  "after": 115.74269,
+                  "before": 115.74269,
                   "cause": 1,
                   "kind": 10,
                   "reps_after": 7,
@@ -23348,9 +23350,9 @@
                   "sets_before": 4
                 },
                 {
-                  "after": 152.39453125,
+                  "after": 152.39453,
                   "at_ms": 1787760920000,
-                  "before": 151.41665649414062,
+                  "before": 151.41666,
                   "kind": 1,
                   "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
                 }
@@ -23361,7 +23363,7 @@
               "rest_seconds": 180,
               "sets": 4,
               "warmups": true,
-              "weight": 115.74269104003906
+              "weight": 115.74269
             }
           },
           {
@@ -23372,7 +23374,7 @@
               "progression_kind": "estimated_max",
               "reasons": [
                 {
-                  "after": 60.62712478637695,
+                  "after": 60.627125,
                   "before": 105.0,
                   "kind": 5
                 }
@@ -23383,7 +23385,7 @@
               "rest_seconds": 180,
               "sets": 3,
               "warmups": true,
-              "weight": 60.62712478637695
+              "weight": 60.627125
             }
           }
         ],
@@ -23456,7 +23458,7 @@
           "id": "531ee900-c1e4-5d2d-8958-5524c06629d7",
           "rest_seconds": 30,
           "target_reps": 5,
-          "target_weight": 44.09245300292969,
+          "target_weight": 44.092453,
           "warmup": true,
           "workout_id": "golden-regrouped",
           "workout_order": 1
@@ -23468,7 +23470,7 @@
             "rest_fixed": true,
             "rest_seconds": 240,
             "target_reps": 5,
-            "target_weight": 44.09245300292969,
+            "target_weight": 44.092453,
             "warmup": true,
             "workout_id": "golden-regrouped"
           },
@@ -23478,7 +23480,7 @@
             "id": "531ee900-c1e4-5d2d-8958-5524c06629d7",
             "rest_seconds": 30,
             "target_reps": 5,
-            "target_weight": 44.09245300292969,
+            "target_weight": 44.092453,
             "warmup": true,
             "workout_id": "golden-regrouped",
             "workout_order": 1
@@ -23489,7 +23491,7 @@
             "id": "357c08c4-9fd0-5222-93ab-ac2833f9d3df",
             "rest_seconds": 30,
             "target_reps": 5,
-            "target_weight": 66.13867950439453,
+            "target_weight": 66.13868,
             "warmup": true,
             "workout_id": "golden-regrouped",
             "workout_order": 2
@@ -23500,7 +23502,7 @@
             "id": "0aad5201-a2bf-5e5a-b5c0-e4563702e8fe",
             "rest_seconds": 30,
             "target_reps": 3,
-            "target_weight": 88.18490600585938,
+            "target_weight": 88.184906,
             "warmup": true,
             "workout_id": "golden-regrouped",
             "workout_order": 3
@@ -23511,7 +23513,7 @@
             "id": "55f3c9c0-19af-5a26-86e9-e5be94f466fc",
             "rest_seconds": 180,
             "target_reps": 2,
-            "target_weight": 99.20802307128906,
+            "target_weight": 99.20802,
             "warmup": true,
             "workout_id": "golden-regrouped",
             "workout_order": 4
@@ -23523,7 +23525,7 @@
             "id": "29452faa-1257-56ff-b1dd-bed7302dc47d",
             "rest_seconds": 90,
             "target_reps": 5,
-            "target_weight": 60.62712478637695,
+            "target_weight": 60.627125,
             "workout_id": "golden-regrouped",
             "workout_order": 5
           },
@@ -23546,7 +23548,7 @@
             "id": "ec888060-5508-5906-9781-041835e4d4bd",
             "rest_seconds": 15,
             "target_reps": 7,
-            "target_weight": 115.74269104003906,
+            "target_weight": 115.74269,
             "workout_id": "golden-regrouped",
             "workout_order": 7
           },
@@ -23556,7 +23558,7 @@
             "id": "b36a47d9-f7cc-5842-bf81-64b671a3c9cd",
             "rest_seconds": 15,
             "target_reps": 7,
-            "target_weight": 115.74269104003906,
+            "target_weight": 115.74269,
             "workout_id": "golden-regrouped",
             "workout_order": 8
           },
@@ -23566,7 +23568,7 @@
             "id": "b8e5a68b-e531-516d-ac27-2436ecfbdda1",
             "rest_seconds": 15,
             "target_reps": 7,
-            "target_weight": 115.74269104003906,
+            "target_weight": 115.74269,
             "workout_id": "golden-regrouped",
             "workout_order": 9
           },
@@ -23575,7 +23577,7 @@
             "id": "739986a4-f998-5044-9509-f59f700d4da4",
             "rest_seconds": 30,
             "target_reps": 5,
-            "target_weight": 88.18490600585938,
+            "target_weight": 88.184906,
             "warmup": true,
             "workout_id": "golden-regrouped",
             "workout_order": 10
@@ -23585,7 +23587,7 @@
             "id": "9febb122-2646-5486-9a3d-83f2b27ad4fc",
             "rest_seconds": 30,
             "target_reps": 3,
-            "target_weight": 110.23113250732422,
+            "target_weight": 110.23113,
             "warmup": true,
             "workout_id": "golden-regrouped",
             "workout_order": 11
@@ -23595,7 +23597,7 @@
             "id": "7b67a886-22d5-5846-9a00-421246ea2c65",
             "rest_seconds": 180,
             "target_reps": 2,
-            "target_weight": 132.27735900878906,
+            "target_weight": 132.27736,
             "warmup": true,
             "workout_id": "golden-regrouped",
             "workout_order": 12
@@ -23605,7 +23607,7 @@
             "id": "cf0aeacd-09dd-562b-bb02-a7c0860389e8",
             "rest_seconds": 180,
             "target_reps": 5,
-            "target_weight": 148.81202697753906,
+            "target_weight": 148.81203,
             "workout_id": "golden-regrouped",
             "workout_order": 13
           },
@@ -23614,7 +23616,7 @@
             "id": "927a555b-d598-55d5-8e5d-7321770f92c5",
             "rest_seconds": 180,
             "target_reps": 5,
-            "target_weight": 148.81202697753906,
+            "target_weight": 148.81203,
             "workout_id": "golden-regrouped",
             "workout_order": 14
           },
@@ -23623,7 +23625,7 @@
             "id": "3e2da0a9-2313-5896-a0f3-ba9d01e2ce40",
             "rest_seconds": 180,
             "target_reps": 5,
-            "target_weight": 148.81202697753906,
+            "target_weight": 148.81203,
             "workout_id": "golden-regrouped",
             "workout_order": 15
           }
@@ -23635,7 +23637,7 @@
             "id": "531ee900-c1e4-5d2d-8958-5524c06629d7",
             "rest_seconds": 30,
             "target_reps": 5,
-            "target_weight": 44.09245300292969,
+            "target_weight": 44.092453,
             "warmup": true,
             "workout_id": "golden-regrouped",
             "workout_order": 1
@@ -23664,7 +23666,7 @@
         "completed_sets": [
           {
             "actual_reps": 5,
-            "actual_weight": 44.09245300292969,
+            "actual_weight": 44.092453,
             "ended_at_ms": 1788633180000,
             "id": "ed229c17-60e7-53ac-b7b4-03d0e4453959",
             "proposed_set_id": "75181f3c-28d8-51bb-8d9e-b96b08a7e540",
@@ -23673,7 +23675,7 @@
           },
           {
             "actual_reps": 3,
-            "actual_weight": 66.13867950439453,
+            "actual_weight": 66.13868,
             "ended_at_ms": 1788633580000,
             "id": "372a9e28-49a9-5879-adcc-4562710c78ae",
             "proposed_set_id": "92961ed8-0d02-5897-8c6c-1b7f209a0281",
@@ -23682,7 +23684,7 @@
           },
           {
             "actual_reps": 2,
-            "actual_weight": 77.16179656982422,
+            "actual_weight": 77.1618,
             "ended_at_ms": 1788633980000,
             "id": "ebd6c4d9-4496-568d-9159-e144042917c1",
             "proposed_set_id": "ee8b1f97-e525-52a2-ae96-5e75e2b11745",
@@ -23691,7 +23693,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 88.18490600585938,
+            "actual_weight": 88.184906,
             "ended_at_ms": 1788634380000,
             "id": "31d585f0-023c-5481-b513-68ae952b2650",
             "proposed_set_id": "77698b0b-e2c6-5c66-a33a-6bff9f24297d",
@@ -23700,7 +23702,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 88.18490600585938,
+            "actual_weight": 88.184906,
             "ended_at_ms": 1788634780000,
             "id": "db07f108-22bf-5979-bff8-7dd00560d83b",
             "proposed_set_id": "8d8d1ad0-35b0-511c-976e-442456c87adc",
@@ -23709,7 +23711,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 88.18490600585938,
+            "actual_weight": 88.184906,
             "ended_at_ms": 1788635180000,
             "id": "704a32b7-02bf-52af-b2e3-956bfad074b0",
             "proposed_set_id": "cea3fd9d-df90-500c-96b1-35ddff69be40",
@@ -23722,11 +23724,11 @@
             "decision": {
               "estimated_seconds": 720,
               "exercise": "squat",
-              "max": 183.6666717529297,
+              "max": 183.66667,
               "progression_kind": "linear",
               "reasons": [
                 {
-                  "after": 148.81202697753906,
+                  "after": 148.81203,
                   "before": 145.0,
                   "cause": 1,
                   "kind": 8,
@@ -23740,8 +23742,8 @@
                   "rule": "linear"
                 },
                 {
-                  "after": 88.18490600585938,
-                  "before": 148.81202697753906,
+                  "after": 88.184906,
+                  "before": 148.81203,
                   "kind": 14
                 }
               ],
@@ -23749,10 +23751,10 @@
               "rep_low": 5,
               "reps": 5,
               "rest_seconds": 180,
-              "scale": 0.6000000238418579,
+              "scale": 0.6,
               "sets": 3,
               "warmups": true,
-              "weight": 88.18490600585938
+              "weight": 88.184906
             }
           }
         ],
@@ -23782,7 +23784,7 @@
             "id": "75181f3c-28d8-51bb-8d9e-b96b08a7e540",
             "rest_seconds": 30,
             "target_reps": 5,
-            "target_weight": 44.09245300292969,
+            "target_weight": 44.092453,
             "warmup": true,
             "workout_id": "golden-squats-1788632780000"
           },
@@ -23791,7 +23793,7 @@
             "id": "92961ed8-0d02-5897-8c6c-1b7f209a0281",
             "rest_seconds": 30,
             "target_reps": 3,
-            "target_weight": 66.13867950439453,
+            "target_weight": 66.13868,
             "warmup": true,
             "workout_id": "golden-squats-1788632780000",
             "workout_order": 1
@@ -23801,7 +23803,7 @@
             "id": "ee8b1f97-e525-52a2-ae96-5e75e2b11745",
             "rest_seconds": 180,
             "target_reps": 2,
-            "target_weight": 77.16179656982422,
+            "target_weight": 77.1618,
             "warmup": true,
             "workout_id": "golden-squats-1788632780000",
             "workout_order": 2
@@ -23811,7 +23813,7 @@
             "id": "77698b0b-e2c6-5c66-a33a-6bff9f24297d",
             "rest_seconds": 180,
             "target_reps": 5,
-            "target_weight": 88.18490600585938,
+            "target_weight": 88.184906,
             "workout_id": "golden-squats-1788632780000",
             "workout_order": 3
           },
@@ -23820,7 +23822,7 @@
             "id": "8d8d1ad0-35b0-511c-976e-442456c87adc",
             "rest_seconds": 180,
             "target_reps": 5,
-            "target_weight": 88.18490600585938,
+            "target_weight": 88.184906,
             "workout_id": "golden-squats-1788632780000",
             "workout_order": 4
           },
@@ -23829,7 +23831,7 @@
             "id": "cea3fd9d-df90-500c-96b1-35ddff69be40",
             "rest_seconds": 180,
             "target_reps": 5,
-            "target_weight": 88.18490600585938,
+            "target_weight": 88.184906,
             "workout_id": "golden-squats-1788632780000",
             "workout_order": 5
           }
@@ -23842,16 +23844,16 @@
           "exercises": [
             {
               "exercise": "squat",
-              "heaviest_set_weight": 88.18490600585938,
+              "heaviest_set_weight": 88.184906,
               "name": "Squat",
               "total_reps": 15,
               "total_sets": 3,
-              "total_volume": 1322.7735595703125
+              "total_volume": 1322.7736
             }
           ],
           "kcal": 211.0,
           "resting_ms": 660000,
-          "total_volume": 1322.7735595703125,
+          "total_volume": 1322.7736,
           "yapping_ms": 1400000
         },
         "template_offer": {
@@ -23875,7 +23877,7 @@
         "completed_sets": [
           {
             "actual_reps": 5,
-            "actual_weight": 44.09245300292969,
+            "actual_weight": 44.092453,
             "ended_at_ms": 1789237980000,
             "id": "1d187916-4312-5ef3-9d05-b5d7b6455b44",
             "proposed_set_id": "0b27deae-9087-5013-8004-a51dd943d779",
@@ -23884,7 +23886,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 88.18490600585938,
+            "actual_weight": 88.184906,
             "ended_at_ms": 1789238380000,
             "id": "95224906-602d-5ae4-ba45-96592a864f2a",
             "proposed_set_id": "1b80a67c-79e1-544a-8dfc-3ddb29b135d3",
@@ -23893,7 +23895,7 @@
           },
           {
             "actual_reps": 3,
-            "actual_weight": 110.23113250732422,
+            "actual_weight": 110.23113,
             "ended_at_ms": 1789238780000,
             "id": "50efd01e-a705-59a3-bafc-ae72b4509400",
             "proposed_set_id": "49b839ad-3f33-562a-8749-ef24c87a45db",
@@ -23902,7 +23904,7 @@
           },
           {
             "actual_reps": 2,
-            "actual_weight": 132.27735900878906,
+            "actual_weight": 132.27736,
             "ended_at_ms": 1789239180000,
             "id": "49c59e60-13c8-5fc3-8996-71778b01a46c",
             "proposed_set_id": "92cc20dd-dfb1-5fe5-9fd2-ba533cbba4e4",
@@ -23911,7 +23913,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 148.81202697753906,
+            "actual_weight": 148.81203,
             "ended_at_ms": 1789239580000,
             "id": "4b795360-a98c-5fec-b9cf-f2d3bf858733",
             "proposed_set_id": "1835fd51-c507-5ca0-a077-6e7834ee8ccb",
@@ -23920,7 +23922,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 148.81202697753906,
+            "actual_weight": 148.81203,
             "ended_at_ms": 1789239980000,
             "id": "0357798c-4648-5c98-b9b1-f6509998ca19",
             "proposed_set_id": "6f03a428-42a1-5fae-984f-09432fde20ad",
@@ -23929,7 +23931,7 @@
           },
           {
             "actual_reps": 5,
-            "actual_weight": 148.81202697753906,
+            "actual_weight": 148.81203,
             "ended_at_ms": 1789240380000,
             "id": "67d80c9f-5395-56f9-b9d8-1531a0c3a96c",
             "proposed_set_id": "677f4c63-b4f1-599f-afec-d849b92c8521",
@@ -23947,11 +23949,11 @@
               },
               "estimated_seconds": 720,
               "exercise": "squat",
-              "max": 183.6666717529297,
+              "max": 183.66667,
               "progression_kind": "linear",
               "reasons": [
                 {
-                  "after": 148.81202697753906,
+                  "after": 148.81203,
                   "before": 145.0,
                   "cause": 1,
                   "kind": 8,
@@ -23972,7 +23974,7 @@
               "scale": 1.0,
               "sets": 3,
               "warmups": true,
-              "weight": 148.81202697753906
+              "weight": 148.81203
             }
           }
         ],
@@ -24002,7 +24004,7 @@
             "id": "0b27deae-9087-5013-8004-a51dd943d779",
             "rest_seconds": 30,
             "target_reps": 5,
-            "target_weight": 44.09245300292969,
+            "target_weight": 44.092453,
             "warmup": true,
             "workout_id": "golden-squats-1789237580000"
           },
@@ -24011,7 +24013,7 @@
             "id": "1b80a67c-79e1-544a-8dfc-3ddb29b135d3",
             "rest_seconds": 30,
             "target_reps": 5,
-            "target_weight": 88.18490600585938,
+            "target_weight": 88.184906,
             "warmup": true,
             "workout_id": "golden-squats-1789237580000",
             "workout_order": 1
@@ -24021,7 +24023,7 @@
             "id": "49b839ad-3f33-562a-8749-ef24c87a45db",
             "rest_seconds": 30,
             "target_reps": 3,
-            "target_weight": 110.23113250732422,
+            "target_weight": 110.23113,
             "warmup": true,
             "workout_id": "golden-squats-1789237580000",
             "workout_order": 2
@@ -24031,7 +24033,7 @@
             "id": "92cc20dd-dfb1-5fe5-9fd2-ba533cbba4e4",
             "rest_seconds": 180,
             "target_reps": 2,
-            "target_weight": 132.27735900878906,
+            "target_weight": 132.27736,
             "warmup": true,
             "workout_id": "golden-squats-1789237580000",
             "workout_order": 3
@@ -24041,7 +24043,7 @@
             "id": "1835fd51-c507-5ca0-a077-6e7834ee8ccb",
             "rest_seconds": 180,
             "target_reps": 5,
-            "target_weight": 148.81202697753906,
+            "target_weight": 148.81203,
             "workout_id": "golden-squats-1789237580000",
             "workout_order": 4
           },
@@ -24050,7 +24052,7 @@
             "id": "6f03a428-42a1-5fae-984f-09432fde20ad",
             "rest_seconds": 180,
             "target_reps": 5,
-            "target_weight": 148.81202697753906,
+            "target_weight": 148.81203,
             "workout_id": "golden-squats-1789237580000",
             "workout_order": 5
           },
@@ -24059,7 +24061,7 @@
             "id": "677f4c63-b4f1-599f-afec-d849b92c8521",
             "rest_seconds": 180,
             "target_reps": 5,
-            "target_weight": 148.81202697753906,
+            "target_weight": 148.81203,
             "workout_id": "golden-squats-1789237580000",
             "workout_order": 6
           }
@@ -24091,18 +24093,18 @@
           "duration_ms": 2860000,
           "exercises": [
             {
-              "estimated_max_after": 193.45562744140625,
+              "estimated_max_after": 193.45563,
               "exercise": "squat",
-              "heaviest_set_weight": 148.81202697753906,
+              "heaviest_set_weight": 148.81203,
               "name": "Squat",
               "total_reps": 15,
               "total_sets": 3,
-              "total_volume": 2232.180419921875
+              "total_volume": 2232.1804
             }
           ],
           "kcal": 245.0,
           "resting_ms": 690000,
-          "total_volume": 2232.180419921875,
+          "total_volume": 2232.1804,
           "yapping_ms": 1770000
         },
         "template_offer": {

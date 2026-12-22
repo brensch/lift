@@ -1,4 +1,4 @@
-/// The edit sheet for an exercise mid-workout: its weight, reps, how many
+/// The edit page for an exercise mid-workout: its weight, reps, how many
 /// sets and the rest between them for the rest of this workout (the rest
 /// for every lift, with its switch), a superset with other lifts or out of
 /// one, or remove it. Warmups regenerate for the new
@@ -19,18 +19,18 @@ import '../../logic/weight_units.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../plate_visualization.dart';
-import '../../theme/app_theme.dart';
 import '../common/flat.dart';
+import '../common/unsaved_guard.dart';
 import '../common/weight_selector.dart';
 import 'confirm_dialog.dart';
 import 'sheet_stepper.dart';
 import 'superset_picker.dart';
 import '../../logic/session_state.dart' show formatRestClock;
-import 'workout_sheet.dart';
+import 'workout_page.dart';
 import '../../theme/theme_spec.dart';
 import '../../theme/app_icons.dart';
 
-/// Open the edit sheet for [block] of the live workout; its bin asks before
+/// Open the edit page for [block] of the live workout; its bin asks before
 /// removing the exercise. The pencil on the exercise and the one by the
 /// weight in the status box both come here.
 void editExercise(
@@ -59,10 +59,10 @@ Future<void> showWeightAdjustSheet(
   required WorkoutProvider provider,
   required VoidCallback onDelete,
 }) {
-  return showWorkoutSheet(
+  return pushWorkoutPage(
     context,
     provider: provider,
-    child: _WeightAdjustSheet(block: block, onDelete: onDelete),
+    page: _WeightAdjustSheet(block: block, onDelete: onDelete),
   );
 }
 
@@ -140,7 +140,7 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
     final working = widget.block.workingSets.toList();
     // The reps the row shows: the working sets', or mid-ramp the rung's.
     // A ramp's reps are its own and the working sets' come from where it
-    // settles, so this sheet shows no reps to change until then.
+    // settles, so this page shows no reps to change until then.
     _reps = sets.isEmpty ? 0 : sets.last.targetReps;
     _startWeight = _weight;
     _startReps = _reps;
@@ -188,12 +188,16 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
     return '';
   }
 
-  /// This workout's remaining sets take the new numbers.
+  /// Save, and leave.
   Future<void> _apply() async {
-    if (!_dirty || _isSaving) {
-      if (mounted && !_isSaving) Navigator.pop(context);
-      return;
-    }
+    if (_isSaving) return;
+    await _save();
+    if (mounted) Navigator.pop(context);
+  }
+
+  /// This workout's remaining sets take the new numbers.
+  Future<void> _save() async {
+    if (!_dirty) return;
     setState(() => _isSaving = true);
     final wp = context.read<WorkoutProvider>();
     final exercise = widget.block.exercise;
@@ -211,23 +215,27 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
       if (_restDirty) {
         await wp.setRest(_rest, exercise: _everyLift ? null : exercise);
       }
-      if (mounted) Navigator.pop(context);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
   }
 
-  /// Out of its superset, or into one with the lifts picked.
+  /// Out of its superset, or into one with the lifts picked. It leaves the
+  /// page, so what was changed on it is saved first.
   Future<void> _superset() async {
     final wp = context.read<WorkoutProvider>();
     final exercise = widget.block.exercise;
     if (_group.isNotEmpty) {
+      await _save();
+      if (!mounted) return;
       Navigator.pop(context);
       await wp.ungroupExercises([exercise]);
       return;
     }
     final picked = await pickSupersetLifts(context, wp, exercise);
     if (picked == null || picked.isEmpty || !mounted) return;
+    await _save();
+    if (!mounted) return;
     Navigator.pop(context);
     await wp.groupExercises([exercise, ...picked]);
   }
@@ -250,36 +258,24 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
     final warmupLb =
         _previewWarmupLb ?? warmupNow?.targetWeight.toDouble() ?? 0;
 
-    return Container(
-      color: AppTheme.sheetColor(context),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-      ),
-      // It scrolls when it is taller than the screen (two sections during a
-      // warmup, on a short phone) rather than running off the bottom.
-      child: SingleChildScrollView(
+    return UnsavedGuard(
+      edited: _dirty,
+      child: FlatPage(
+        title: name,
+        actions: [
+          IconButton(
+            tooltip: copy.adjustWeight.removeTooltip,
+            onPressed: () {
+              Navigator.pop(context);
+              widget.onDelete();
+            },
+            icon: Icon(AppIcons.delete, color: t.error),
+          ),
+        ],
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppTheme.sheetHandle(context, gap: 0),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 4, 0),
-              child: Row(
-                children: [
-                  Expanded(child: PageTitle(name)),
-                  IconButton(
-                    tooltip: copy.adjustWeight.removeTooltip,
-                    onPressed: () {
-                      Navigator.pop(context);
-                      widget.onDelete();
-                    },
-                    icon: Icon(AppIcons.delete, color: t.error),
-                  ),
-                ],
-              ),
-            ),
-            // During a warmup the set in hand is not the one this sheet
+            // During a warmup the set in hand is not the one this page
             // sets: it says what the warmup is, then what it changes.
             // One line for it: "This warmup", its weight, the end of the
             // bar with its plates. The selector under it is the working sets.
@@ -370,7 +366,7 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
                   ),
                 ),
                 Expanded(
-                  // Its own Material: the sheet's colour would hide the
+                  // Its own Material: the page's colour would hide the
                   // tile's ink.
                   child: Material(
                     type: MaterialType.transparency,

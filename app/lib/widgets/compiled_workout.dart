@@ -17,7 +17,6 @@ import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../screens/next_lift_screen.dart';
 import '../screens/program/settings_screen.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'phase_strip.dart' show phaseLine;
@@ -215,7 +214,7 @@ class _Lift {
 bool _changed(SettingsLevel level) =>
     level.workout != null || level.phase != null;
 
-/// Where [f] comes from, in a sheet, with the way there.
+/// Where [f] comes from, on a page, with the way there.
 Future<void> _explain(
   BuildContext context,
   _Lift lift,
@@ -224,26 +223,15 @@ Future<void> _explain(
 ) async {
   final t = context.tokens;
   final w = copy.workouts;
-  final go = await showModalBottomSheet<bool>(
-    context: context,
-    builder: (sheet) => SafeArea(
+  final go = await pushPage<bool>(
+    context,
+    page: (sheet) => FlatPage(
+      title: '${lift.name} · ${f.name}',
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          FlatSection.margin,
-          0,
-          FlatSection.margin,
-          FlatSection.margin,
-        ),
+        padding: const EdgeInsets.all(FlatSection.margin),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppTheme.sheetHandle(sheet, inset: FlatSection.margin),
-            Text(
-              '${lift.name} · ${f.name}',
-              style: TextStyle(fontSize: t.size.small, color: t.muted),
-            ),
-            const SizedBox(height: 4),
             Text(
               f.value,
               style: TextStyle(

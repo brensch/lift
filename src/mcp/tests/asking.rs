@@ -260,7 +260,7 @@ async fn two_assistants_do_not_take_each_others_place() {
 async fn the_profile_says_what_became_of_them() {
     let mcp = mcp().await;
     with_sam(&mcp).await;
-    mcp.db.set_can_suggest("u1", "u2", true).await.unwrap();
+    mcp.db.befriend("u1", "u2").await.unwrap();
     for _ in 0..schlift_core::api::MAX_WAITING_PER_SENDER {
         tool_as(
             &mcp,

@@ -71,9 +71,9 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$getSessionRosters, request, options: options);
   }
 
-  /// People the caller has trained with (shared a session), most-recent first.
-  /// Backed by the durable session_members roster, so it survives leaving a
-  /// session and doubles as the "recent friends" list for quick re-pairing.
+  /// The caller's friends (made by training together, until either removes
+  /// the other), most-recent first, with their sessions together from the
+  /// durable session_members roster.
   $grpc.ResponseFuture<$0.GetTrainingPartnersResponse> getTrainingPartners(
     $0.GetTrainingPartnersRequest request, {
     $grpc.CallOptions? options,
@@ -109,17 +109,8 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$respondJoinRequest, request, options: options);
   }
 
-  /// Let a training partner suggest changes to the caller's workouts, or
-  /// stop them. Only someone the caller has trained with.
-  $grpc.ResponseFuture<$0.SetCanSuggestResponse> setCanSuggest(
-    $0.SetCanSuggestRequest request, {
-    $grpc.CallOptions? options,
-  }) {
-    return $createUnaryCall(_$setCanSuggest, request, options: options);
-  }
-
-  /// Suggest one of the caller's workouts to a partner who lets them: it
-  /// arrives in the partner's account as a suggestion they accept or decline.
+  /// Suggest one of the caller's workouts to a friend: it arrives in the
+  /// friend's account as a suggestion they accept or decline.
   $grpc.ResponseFuture<$0.SuggestWorkoutResponse> suggestWorkout(
     $0.SuggestWorkoutRequest request, {
     $grpc.CallOptions? options,
@@ -137,14 +128,37 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$setFriendAlert, request, options: options);
   }
 
-  /// Take a training partner off the caller's friends: they no longer
-  /// suggest workouts to the caller or set off its alerts, and come back
-  /// only once the two train together again.
+  /// End a friendship, for both: neither is on the other's friends, sees
+  /// the other's training, sends them changes or is told of them (what
+  /// either sent the other that still waits is withdrawn), until the two
+  /// train together again.
   $grpc.ResponseFuture<$0.RemoveFriendResponse> removeFriend(
     $0.RemoveFriendRequest request, {
     $grpc.CallOptions? options,
   }) {
     return $createUnaryCall(_$removeFriend, request, options: options);
+  }
+
+  /// The caller's gym bros as their pages and the leaderboard show them, and
+  /// the caller as well: streaks, days trained and how much huger each has
+  /// got; for one asked for by id, all their page shows as well.
+  /// Worked out when asked (schlift_core::gym_stats), only for the caller's
+  /// gym bros, from the accounts friends may read already.
+  $grpc.ResponseFuture<$0.GetGymBroStatsResponse> getGymBroStats(
+    $0.GetGymBroStatsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getGymBroStats, request, options: options);
+  }
+
+  /// A few words to a gym bro who is training right now: down their Sync
+  /// stream (account.proto) if it is open, and as a notification. Not kept
+  /// anywhere. One every five minutes from one person to another.
+  $grpc.ResponseFuture<$0.MotivateResponse> motivate(
+    $0.MotivateRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$motivate, request, options: options);
   }
 
   // method descriptors
@@ -189,11 +203,6 @@ class MultiplayerServiceClient extends $grpc.Client {
       '/workout.v1.MultiplayerService/RespondJoinRequest',
       ($0.RespondJoinRequestRequest value) => value.writeToBuffer(),
       $0.RespondJoinRequestResponse.fromBuffer);
-  static final _$setCanSuggest =
-      $grpc.ClientMethod<$0.SetCanSuggestRequest, $0.SetCanSuggestResponse>(
-          '/workout.v1.MultiplayerService/SetCanSuggest',
-          ($0.SetCanSuggestRequest value) => value.writeToBuffer(),
-          $0.SetCanSuggestResponse.fromBuffer);
   static final _$suggestWorkout =
       $grpc.ClientMethod<$0.SuggestWorkoutRequest, $0.SuggestWorkoutResponse>(
           '/workout.v1.MultiplayerService/SuggestWorkout',
@@ -209,6 +218,16 @@ class MultiplayerServiceClient extends $grpc.Client {
           '/workout.v1.MultiplayerService/RemoveFriend',
           ($0.RemoveFriendRequest value) => value.writeToBuffer(),
           $0.RemoveFriendResponse.fromBuffer);
+  static final _$getGymBroStats =
+      $grpc.ClientMethod<$0.GetGymBroStatsRequest, $0.GetGymBroStatsResponse>(
+          '/workout.v1.MultiplayerService/GetGymBroStats',
+          ($0.GetGymBroStatsRequest value) => value.writeToBuffer(),
+          $0.GetGymBroStatsResponse.fromBuffer);
+  static final _$motivate =
+      $grpc.ClientMethod<$0.MotivateRequest, $0.MotivateResponse>(
+          '/workout.v1.MultiplayerService/Motivate',
+          ($0.MotivateRequest value) => value.writeToBuffer(),
+          $0.MotivateResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('workout.v1.MultiplayerService')
@@ -288,15 +307,6 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.RespondJoinRequestRequest.fromBuffer(value),
         ($0.RespondJoinRequestResponse value) => value.writeToBuffer()));
-    $addMethod(
-        $grpc.ServiceMethod<$0.SetCanSuggestRequest, $0.SetCanSuggestResponse>(
-            'SetCanSuggest',
-            setCanSuggest_Pre,
-            false,
-            false,
-            ($core.List<$core.int> value) =>
-                $0.SetCanSuggestRequest.fromBuffer(value),
-            ($0.SetCanSuggestResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.SuggestWorkoutRequest,
             $0.SuggestWorkoutResponse>(
         'SuggestWorkout',
@@ -324,6 +334,22 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
             ($core.List<$core.int> value) =>
                 $0.RemoveFriendRequest.fromBuffer(value),
             ($0.RemoveFriendResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.GetGymBroStatsRequest,
+            $0.GetGymBroStatsResponse>(
+        'GetGymBroStats',
+        getGymBroStats_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.GetGymBroStatsRequest.fromBuffer(value),
+        ($0.GetGymBroStatsResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.MotivateRequest, $0.MotivateResponse>(
+        'Motivate',
+        motivate_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.MotivateRequest.fromBuffer(value),
+        ($0.MotivateResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.JoinViaInviteResponse> joinViaInvite_Pre(
@@ -398,15 +424,6 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
   $async.Future<$0.RespondJoinRequestResponse> respondJoinRequest(
       $grpc.ServiceCall call, $0.RespondJoinRequestRequest request);
 
-  $async.Future<$0.SetCanSuggestResponse> setCanSuggest_Pre(
-      $grpc.ServiceCall $call,
-      $async.Future<$0.SetCanSuggestRequest> $request) async {
-    return setCanSuggest($call, await $request);
-  }
-
-  $async.Future<$0.SetCanSuggestResponse> setCanSuggest(
-      $grpc.ServiceCall call, $0.SetCanSuggestRequest request);
-
   $async.Future<$0.SuggestWorkoutResponse> suggestWorkout_Pre(
       $grpc.ServiceCall $call,
       $async.Future<$0.SuggestWorkoutRequest> $request) async {
@@ -433,4 +450,21 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
 
   $async.Future<$0.RemoveFriendResponse> removeFriend(
       $grpc.ServiceCall call, $0.RemoveFriendRequest request);
+
+  $async.Future<$0.GetGymBroStatsResponse> getGymBroStats_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetGymBroStatsRequest> $request) async {
+    return getGymBroStats($call, await $request);
+  }
+
+  $async.Future<$0.GetGymBroStatsResponse> getGymBroStats(
+      $grpc.ServiceCall call, $0.GetGymBroStatsRequest request);
+
+  $async.Future<$0.MotivateResponse> motivate_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.MotivateRequest> $request) async {
+    return motivate($call, await $request);
+  }
+
+  $async.Future<$0.MotivateResponse> motivate(
+      $grpc.ServiceCall call, $0.MotivateRequest request);
 }

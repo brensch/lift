@@ -153,7 +153,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final description = lift?.description ?? '';
     final t = context.tokens;
     // The program's words on it: below the numbers, not above them. What
-    // a set counts for is in its info sheet.
+    // a set counts for is in its info page.
     final about = <Widget>[
       if (description.isNotEmpty)
         Padding(

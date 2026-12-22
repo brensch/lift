@@ -1,5 +1,4 @@
-import 'dart:math';
-
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -7,20 +6,21 @@ import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
 import '../providers/auth_provider.dart';
-import '../providers/workout_provider.dart';
 import '../providers/multiplayer_provider.dart';
 import 'common/flat.dart';
 import 'dialogs/confirm_dialog.dart';
 import 'join_request_banner.dart';
 import 'menu_profile.dart';
 import 'menu_button.dart';
-import 'workout_bar/workout_bottom_bar.dart';
+import '../services/app_navigation.dart';
+import 'workout_bar/workout_bar_frame.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import '../screens/quotes_screen.dart';
 import '../screens/tickets_screen.dart';
 import '../screens/your_data_screen.dart' show precacheYourData;
 import '../screens/food_screen.dart';
+import '../screens/gym_bro_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/program_screen.dart';
 import '../screens/body_screen.dart';
@@ -28,9 +28,10 @@ import '../screens/lifts_screen.dart';
 import '../screens/muscle_map_screen.dart';
 import '../screens/changelog_screen.dart';
 
-/// The shell every signed-in page sits in: the menu (a drawer from the
-/// right), the banner for a join request, and the workout's status box along
-/// the bottom. It has no bar of its own. Home (or the live workout) is the
+/// The shell every signed-in page sits in: the menu's button ([AppMenu];
+/// the menu itself is over the whole app, [AppMenuHost]) and the banner
+/// for a join request. It has no bar of its own; the workout's bar is
+/// under the whole app ([WorkoutBarFrame]). Home (or the live workout) is the
 /// one page at the bottom of the stack, with the menu button; the menu
 /// pushes its pages over it, and each has a title bar with a back arrow.
 class MainLayout extends StatelessWidget {
@@ -40,28 +41,142 @@ class MainLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.watch<AuthProvider>();
-    final wp = context.watch<WorkoutProvider>();
     final mp = context.watch<MultiplayerProvider>();
-    final colorScheme = Theme.of(context).colorScheme;
     final inSession = mp.isInSession ? mp.participants.length + 1 : 0;
+    // The menu is over the whole app ([AppMenuHost]); outside it (a test,
+    // the tutorial's sandbox) the button opens nothing.
+    final host = AppMenuHost.maybeOf(context);
+    final page = AppMenu(
+      open: host?.open ?? () {},
+      inSession: inSession,
+      child: child,
+    );
+    // The shell has no bar, so what's first on screen keeps clear of
+    // the status bar itself: the join request when there is one (and
+    // the page under it then starts below it), else the page, by its
+    // title bar or (home, the workout) its own safe area.
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: mp.incomingRequests.isEmpty
+          ? page
+          : Column(
+              children: [
+                SafeArea(
+                  bottom: false,
+                  child: JoinRequestBanner(request: mp.incomingRequests.first),
+                ),
+                Expanded(
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    child: page,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// The menu, a drawer from the right over the whole app: the one thing
+/// that covers the workout bar. Around [child], the app with its bar
+/// ([WorkoutBarFrame]); [AppMenuHost.maybeOf] opens and closes it. While
+/// open, back closes it, through [backButtons] (the router's).
+class AppMenuHost extends StatefulWidget {
+  final Widget child;
+  final BackButtonDispatcher? backButtons;
+
+  const AppMenuHost({super.key, required this.child, this.backButtons});
+
+  static AppMenuHostState? maybeOf(BuildContext context) =>
+      context.findAncestorStateOfType<AppMenuHostState>();
+
+  @override
+  State<AppMenuHost> createState() => AppMenuHostState();
+}
+
+class AppMenuHostState extends State<AppMenuHost> {
+  final _drawer = GlobalKey<DrawerControllerState>();
+  ChildBackButtonDispatcher? _back;
+
+  void open() => _drawer.currentState?.open();
+
+  void close() => _drawer.currentState?.close();
+
+  Future<bool> _onBack() {
+    close();
+    return SynchronousFuture(true);
+  }
+
+  void _changed(bool opened) {
+    if (opened) {
+      // Every page past the menu is reached through it: what one shows
+      // that must load first loads while it opens.
+      precacheYourData(context);
+      _back ??= widget.backButtons?.createChildBackButtonDispatcher()
+        ?..addCallback(_onBack)
+        ..takePriority();
+    } else {
+      _forgetBack();
+    }
+  }
+
+  void _forgetBack() {
+    if (_back case final back?) {
+      back.removeCallback(_onBack);
+      widget.backButtons?.forget(back);
+      _back = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _forgetBack();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    // The app fills the screen; a closed menu takes no room, so the stack
+    // must not size itself to it.
+    fit: StackFit.expand,
+    children: [
+      widget.child,
+      DrawerController(
+        key: _drawer,
+        alignment: DrawerAlignment.end,
+        enableOpenDragGesture: false,
+        drawerCallback: _changed,
+        child: const _MenuDrawer(),
+      ),
+    ],
+  );
+}
+
+/// What the menu holds: you, your totals, the pages, then Settings, the
+/// version and logging out. It sits beside the app's navigator, so it
+/// opens pages from it ([pageContext]).
+class _MenuDrawer extends StatelessWidget {
+  const _MenuDrawer();
+
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+    final colorScheme = Theme.of(context).colorScheme;
+    final menu = AppMenuHost.maybeOf(context)!;
+    final nav = pageContext(context);
 
     // The menu opens only from home, so its pages go over home: back
     // from any of them is home again.
     void open(String path) {
-      Navigator.pop(context);
-      context.push(path);
+      menu.close();
+      nav.push(path);
     }
 
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      endDrawerEnableOpenDragGesture: false,
-      // Every page past the menu is reached through it: what one shows
-      // that must load first loads while it opens.
-      onEndDrawerChanged: (opened) {
-        if (opened) precacheYourData(context);
-      },
-      endDrawer: Drawer(
+    return Drawer(
+      // Beside the navigator: its own overlay, for its tooltips. Inside the
+      // drawer, so the drawer keeps its own width.
+      child: Overlay.wrap(
         child: SafeArea(
           // The menu, then Settings along the bottom; on a screen too short
           // for both, the whole menu scrolls.
@@ -76,14 +191,19 @@ class MainLayout extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // You, and your totals. Tap to edit your profile.
+                        // You, and your totals. Tap for your own page.
                         MenuProfile(
-                          onEditProfile: () => open('/settings/profile-marker'),
+                          onOpen: () {
+                            final me = authProvider.userId;
+                            if (me == null) return;
+                            menu.close();
+                            openGymBro(nav, me);
+                          },
                         ),
                         MenuLifetime(
                           onPickFood: (kcal) {
-                            Navigator.pop(context);
-                            openFoods(context, kcal: kcal);
+                            menu.close();
+                            openFoods(nav, kcal: kcal);
                           },
                         ),
                         // The pages, as rows like every other list in the app (the
@@ -93,8 +213,8 @@ class MainLayout extends StatelessWidget {
                           large: true,
                           label: copy.menu.lifts,
                           onTap: () {
-                            Navigator.pop(context);
-                            openLifts(context);
+                            menu.close();
+                            openLifts(nav);
                           },
                         ),
                         FlatRow(
@@ -102,8 +222,8 @@ class MainLayout extends StatelessWidget {
                           large: true,
                           label: copy.menu.body,
                           onTap: () {
-                            Navigator.pop(context);
-                            openBody(context);
+                            menu.close();
+                            openBody(nav);
                           },
                         ),
                         FlatRow(
@@ -111,8 +231,8 @@ class MainLayout extends StatelessWidget {
                           large: true,
                           label: copy.menu.history,
                           onTap: () {
-                            Navigator.pop(context);
-                            openHistory(context);
+                            menu.close();
+                            openHistory(nav);
                           },
                         ),
                         FlatRow(
@@ -120,8 +240,8 @@ class MainLayout extends StatelessWidget {
                           large: true,
                           label: copy.menu.programme,
                           onTap: () {
-                            Navigator.pop(context);
-                            openProgram(context);
+                            menu.close();
+                            openProgram(nav);
                           },
                         ),
                         FlatRow(
@@ -129,8 +249,8 @@ class MainLayout extends StatelessWidget {
                           large: true,
                           label: copy.menu.muscles,
                           onTap: () {
-                            Navigator.pop(context);
-                            openMuscleMap(context);
+                            menu.close();
+                            openMuscleMap(nav);
                           },
                         ),
                         FlatRow(
@@ -150,8 +270,8 @@ class MainLayout extends StatelessWidget {
                           large: true,
                           label: copy.menu.motivation,
                           onTap: () {
-                            Navigator.pop(context);
-                            openQuotes(context);
+                            menu.close();
+                            openQuotes(nav);
                           },
                         ),
                         FlatRow(
@@ -159,8 +279,8 @@ class MainLayout extends StatelessWidget {
                           large: true,
                           label: copy.menu.reportBug,
                           onTap: () {
-                            Navigator.pop(context);
-                            openTickets(context);
+                            menu.close();
+                            openTickets(nav);
                           },
                         ),
                       ],
@@ -180,26 +300,28 @@ class MainLayout extends StatelessWidget {
                           Expanded(
                             child: _VersionLine(
                               onTap: () {
-                                Navigator.pop(context);
-                                openChangelog(context);
+                                menu.close();
+                                openChangelog(nav);
                               },
                             ),
                           ),
                           IconButton(
                             tooltip: copy.menu.logout,
                             onPressed: () async {
+                              // Closed first: it covers the pages, and
+                              // the question over them.
+                              menu.close();
                               final sure = await confirmDialog(
-                                context,
+                                nav,
                                 title: copy.menu.logoutTitle,
                                 body: copy.menu.logoutBody,
                                 confirm: copy.menu.logout,
                                 cancel: copy.menu.logoutCancel,
                                 destructive: true,
                               );
-                              if (!sure || !context.mounted) return;
-                              Navigator.pop(context);
+                              if (!sure || !nav.mounted) return;
                               authProvider.logout();
-                              context.go('/login');
+                              nav.go('/login');
                             },
                             icon: Icon(
                               AppIcons.logout,
@@ -217,88 +339,6 @@ class MainLayout extends StatelessWidget {
           ),
         ),
       ),
-      // The shell has no bar, so what's first on screen keeps clear of
-      // the status bar itself: the join request when there is one (and
-      // the page under it then starts below it), else the page, by its
-      // title bar or (home, the workout) its own safe area.
-      body: Builder(
-        builder: (context) {
-          final menu = AppMenu(
-            open: Scaffold.of(context).openEndDrawer,
-            inSession: inSession,
-            child: child,
-          );
-          // The keyboard covers the workout bar: the page makes room for
-          // only what of it is above the bar.
-          final page = _KeyboardOverBar(child: menu);
-          if (mp.incomingRequests.isEmpty) return page;
-          return Column(
-            children: [
-              SafeArea(
-                bottom: false,
-                child: JoinRequestBanner(request: mp.incomingRequests.first),
-              ),
-              Expanded(
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop: true,
-                  child: page,
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-      // Only while a workout runs: the bar takes the bottom of the screen
-      // and keeps clear of the system's edge itself. With none, the slot
-      // stays empty so the pages and sheets keep that edge (the gesture
-      // bar, the screen's rounded corners) by their own safe areas.
-      bottomNavigationBar: wp.hasActiveWorkout
-          ? WorkoutBottomBar(key: ValueKey(wp.workout?.id ?? 'none'))
-          : null,
-    );
-  }
-}
-
-/// [child] with the keyboard as it stands over it: the keyboard rises
-/// over the workout bar under [child] (the bar stays put), so a page makes
-/// room only for what of the keyboard is above the bar, not its whole
-/// height, which would leave a gap the bar's height over the keys.
-class _KeyboardOverBar extends StatefulWidget {
-  final Widget child;
-
-  const _KeyboardOverBar({required this.child});
-
-  @override
-  State<_KeyboardOverBar> createState() => _KeyboardOverBarState();
-}
-
-class _KeyboardOverBarState extends State<_KeyboardOverBar> {
-  /// How far the screen goes on below [child]: the bar, and the system's
-  /// edge under it.
-  double _below = 0;
-
-  void _measure() {
-    if (!mounted) return;
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return;
-    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
-    final below = max(0.0, MediaQuery.sizeOf(context).height - bottom);
-    if ((below - _below).abs() > 0.5) setState(() => _below = below);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    final media = MediaQuery.of(context);
-    final keyboard = media.viewInsets.bottom;
-    return MediaQuery(
-      data: media.copyWith(
-        viewInsets: media.viewInsets.copyWith(
-          bottom: max(0.0, keyboard - _below),
-        ),
-      ),
-      child: widget.child,
     );
   }
 }

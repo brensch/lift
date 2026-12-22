@@ -261,14 +261,14 @@ fn listen_to(token: &str, user: &str) -> Request<Body> {
         .unwrap()
 }
 
-/// `?user=` follows a friend who lets the person in: their training, not
-/// what others send them; it ends the moment they stop letting them in.
+/// `?user=` follows one of the person's friends: their training, not
+/// what others send them; it ends the moment they remove the person from their friends.
 #[tokio::test]
 async fn a_friends_stream_carries_their_training_until_they_let_go() {
     let mcp = mcp().await;
     with_sam(&mcp).await;
     mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
-    mcp.db.set_can_suggest("u2", "u3", true).await.unwrap();
+    mcp.db.befriend("u2", "u3").await.unwrap();
     let token = grant(&mcp, "u1").await;
     let (status, _, _) = send(&mcp, listen_to(&token, "Kim")).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
@@ -299,7 +299,7 @@ async fn a_friends_stream_carries_their_training_until_they_let_go() {
     assert_eq!(events.len(), 1, "{message}");
     assert_eq!(events[0]["id"], "sams");
     assert_eq!(message["params"]["data"]["user"]["name"], "Sam");
-    mcp.db.set_can_suggest("u2", "u1", false).await.unwrap();
+    mcp.db.remove_friend("u2", "u1").await.unwrap();
     assert!(stream.ended().await);
 }
 

@@ -32,6 +32,18 @@ void main() {
     }
   }
 
+  test('the emoji face is on until turned off, and stays off', () async {
+    await h.settings.load();
+    expect(h.settings.showFace, isTrue);
+    await h.settings.setShowFace(false);
+    expect(h.settings.showFace, isFalse);
+
+    // Kept on this phone: a fresh provider reads it back.
+    final fresh = SettingsProvider(h.service);
+    await fresh.load();
+    expect(fresh.showFace, isFalse);
+  });
+
   test('a kg account with no plate colours gets the kg defaults', () async {
     await h.service.updateSetting(
       UserSetting(weightUnit: WeightUnitConfig(unit: kg)),
@@ -110,5 +122,21 @@ void main() {
     await h.settings.updateWeightUnit(kg);
     h.settings.clear();
     expectDefaults(h.settings, lb);
+  });
+
+  test('the barbell is 45 lb and 20 kg until set, each unit its own', () async {
+    await h.settings.load();
+    expect(h.settings.barWeight, 45);
+    await h.settings.updateBarWeight(33);
+    expect(h.settings.barWeight, 33);
+    await h.settings.updateWeightUnit(kg);
+    expect(h.settings.barWeight, 20);
+    await h.settings.updateBarWeight(15);
+
+    final fresh = SettingsProvider(h.service);
+    await fresh.load();
+    expect(fresh.barWeight, 15);
+    await fresh.updateWeightUnit(lb);
+    expect(fresh.barWeight, 33);
   });
 }

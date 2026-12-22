@@ -18,7 +18,7 @@ use crate::pb::{
     WorkoutNote,
 };
 use crate::plan::Override;
-use crate::program::{Program, ProgramRef};
+use crate::program::{PerUnit, Program, ProgramRef};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
 use crate::workout::{self as reducer, WorkoutError};
 
@@ -95,6 +95,11 @@ pub struct Change {
     pub base: u64,
 }
 
+/// What an empty barbell can weigh: from a light training bar to a heavy
+/// speciality one.
+const BARBELL_LB: std::ops::RangeInclusive<f32> = 10.0..=100.0;
+const BARBELL_KG: std::ops::RangeInclusive<f32> = 5.0..=45.0;
+
 /// The answered changes an account keeps, the newest: the log has the rest.
 pub const MAX_ANSWERED_CHANGES: usize = 20;
 
@@ -128,7 +133,7 @@ pub struct ProgramVersion {
 }
 
 /// A `PhaseStarted`, and when.
-#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PhaseStart {
     pub at_ms: i64,
     pub started: PhaseStarted,
@@ -321,7 +326,9 @@ impl Account {
                 }
                 self.onboarded = true;
             }
-            Fact::SettingUpdated(updated) => self.set_setting(updated.setting.clone())?,
+            Fact::SettingUpdated(updated) => {
+                self.set_setting(updated.setting.clone().unwrap_or_default())?
+            }
             Fact::HistoryImported(imported) => self.import(imported),
             Fact::WorkoutDiscarded(discarded) => {
                 let index = self
@@ -343,12 +350,9 @@ impl Account {
             }
             Fact::BodyMeasured(measured) => self.measure_body(measured)?,
             // Recorded by a newer app: it folds once this one is updated.
-            Fact::Unknown(unknown) => {
-                return Err(invalid(format!(
-                    "{} is not known to this version",
-                    unknown.name
-                )))
-            }
+            Fact::Unknown => return Err(invalid("a kind not known to this version")),
+            // Kept so no seq moves; nothing reads it.
+            Fact::Retired(_) => return Err(invalid("a kind no longer folded")),
             workout_fact => self.change_workout(workout_fact, at, &mut ids)?,
         }
         Ok(())
@@ -365,6 +369,15 @@ impl Account {
                 _ => None,
             })
             .unwrap_or(AppWeightUnit::Lb)
+    }
+
+    /// What the person said their empty barbell weighs; none: the
+    /// programme's.
+    fn barbell(&self) -> Option<PerUnit> {
+        self.settings.iter().find_map(|s| match &s.setting {
+            Some(user_setting::Setting::Barbell(c)) => Some(PerUnit { lb: c.lb, kg: c.kg }),
+            _ => None,
+        })
     }
 
     /// The food the person counts their calories in (`crate::foods`): the
@@ -723,8 +736,12 @@ impl Account {
     /// a pushed one); the fold takes what was recorded.
     fn set_program(&mut self, set: &ProgramSet, id: &str, at: i64) {
         // The history keeps the document as set; what the account lifts by
-        // has the built-in lifts added since, too.
-        self.program = ProgramRef::new((*set.program).clone().with_every_builtin());
+        // has the built-in lifts added since, too, and is on their barbell.
+        let mut program = (*set.program).clone().with_every_builtin();
+        if let Some(bar) = self.barbell() {
+            program.equipment.plates.bar = bar;
+        }
+        self.program = ProgramRef::new(program);
         self.programs.push(ProgramVersion {
             id: id.to_string(),
             at_ms: at,
@@ -750,8 +767,20 @@ impl Account {
 
     fn set_setting(&mut self, setting: UserSetting) -> Result<(), CoreError> {
         let kind = setting_kind(&setting).ok_or_else(|| invalid("setting is empty"))?;
+        if let Some(user_setting::Setting::Barbell(bar)) = &setting.setting {
+            if !BARBELL_LB.contains(&bar.lb) || !BARBELL_KG.contains(&bar.kg) {
+                return Err(invalid("no barbell weighs that"));
+            }
+        }
         self.settings.retain(|s| setting_kind(s) != Some(kind));
         self.settings.push(setting);
+        if let Some(bar) = self.barbell() {
+            if self.program.equipment.plates.bar != bar {
+                let mut program = (*self.program).clone();
+                program.equipment.plates.bar = bar;
+                self.program = ProgramRef::new(program);
+            }
+        }
         Ok(())
     }
 
@@ -821,6 +850,7 @@ enum SettingKind {
     WeightUnit,
     FoodUnit,
     BodyFigure,
+    Barbell,
 }
 
 fn setting_kind(setting: &UserSetting) -> Option<SettingKind> {
@@ -829,6 +859,7 @@ fn setting_kind(setting: &UserSetting) -> Option<SettingKind> {
         Some(user_setting::Setting::WeightUnit(_)) => Some(SettingKind::WeightUnit),
         Some(user_setting::Setting::FoodUnit(_)) => Some(SettingKind::FoodUnit),
         Some(user_setting::Setting::BodyFigure(_)) => Some(SettingKind::BodyFigure),
+        Some(user_setting::Setting::Barbell(_)) => Some(SettingKind::Barbell),
         None => None,
     }
 }

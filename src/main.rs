@@ -70,12 +70,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     discord::init();
     push::init();
     let data_dir = std::env::var("DATA_DIR").unwrap_or_else(|_| "data".to_string());
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // `schlift ledger …` looks at the events and their rewrites, then
+    // exits; most of it before the database is opened (and migrated).
+    if args.first().map(String::as_str) == Some("ledger") {
+        return ledger_command(std::path::Path::new(&data_dir), &args[1..]).await;
+    }
     let server_db = ServerDb::new_in_dir(data_dir).await?;
 
     // `schlift admin add|remove|list [username]` manages who may read the
     // stats page, then exits. It opens the same DATA_DIR, and is safe to run
     // beside a live server (WAL + busy timeout).
-    let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("admin") {
         return admin_command(&server_db, &args[1..]).await;
     }
@@ -339,6 +344,32 @@ async fn apple_app_site_association_handler() -> Json<serde_json::Value> {
 
 /// Admins are granted by username but stored by user id, so the name has to
 /// belong to a real account at the moment of the grant.
+/// `schlift ledger rewrites-known | rewrites-asked | census | events
+/// <account> | verify-rewrite <copy of a data folder>` (`db::ledger::cli`).
+async fn ledger_command(
+    data_dir: &std::path::Path,
+    args: &[String],
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    use db::ledger::cli;
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let out = match args.as_slice() {
+        ["rewrites-known"] => cli::rewrites_known(),
+        ["rewrites-asked"] => cli::rewrites_asked(data_dir).await?,
+        ["census"] => cli::census(data_dir)?,
+        ["events", account] => {
+            let db = ServerDb::new_in_dir(data_dir).await?;
+            cli::events(&db, account).await?
+        }
+        ["verify-rewrite", copy] => cli::verify_rewrite(std::path::Path::new(copy)).await?,
+        _ => return Err(
+            "usage: schlift ledger rewrites-known | rewrites-asked | census | events <account> | verify-rewrite <copy of a data folder>"
+                .into(),
+        ),
+    };
+    println!("{}", out.trim_end());
+    Ok(())
+}
+
 async fn admin_command(
     db: &ServerDb,
     args: &[String],

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/widgets/participant_ticker.dart';
+import 'package:schlift/widgets/plate_visualization.dart';
 import 'package:schlift/widgets/workout_status_box.dart';
 
 import '../support/provider_harness.dart';
@@ -64,4 +65,52 @@ void main() {
       });
     }
   }
+
+  /// The box for a set of [weight] lb, yours or a partner's ([compact]).
+  Future<void> pumpBox(
+    WidgetTester tester,
+    double weight, {
+    required bool barbell,
+    required bool compact,
+  }) => tester.pumpWidget(
+    ChangeNotifierProvider.value(
+      value: h.settings,
+      child: MaterialApp(
+        theme: AppTheme.theme,
+        home: Scaffold(
+          body: StatusBox(
+            emoji: '🎃',
+            profileColor: Colors.green,
+            status: (_) => const ParticipantVisualStatus(
+              stateLabel: 'Resting',
+              stateColor: Colors.blue,
+              timerText: '0:25',
+            ),
+            compact: compact,
+            barbell: barbell,
+            set: ProposedSet(
+              exercise: 'lift',
+              targetReps: 5,
+              targetWeight: weight,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  testWidgets('a barbell under the bar is drawn fixed; a dumbbell never is a '
+      'barbell', (tester) async {
+    for (final compact in [false, true]) {
+      await pumpBox(tester, 30, barbell: true, compact: compact);
+      expect(find.byType(FixedBarEnd), findsOneWidget);
+      await pumpBox(tester, 95, barbell: true, compact: compact);
+      expect(find.byType(HalfBarbell), findsOneWidget);
+      expect(find.byType(FixedBarEnd), findsNothing);
+      for (final weight in [30.0, 95.0]) {
+        await pumpBox(tester, weight, barbell: false, compact: compact);
+        expect(find.byType(HalfBarbell), findsNothing);
+      }
+    }
+  });
 }

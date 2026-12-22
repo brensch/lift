@@ -1,5 +1,5 @@
 /// One exercise of the live workout, full width: its name, what it's set
-/// to (weight × reps) with a pencil for the weight sheet and a grip to drag
+/// to (weight × reps) with a pencil for the weight page and a grip to drag
 /// it to a new place in the order, then its sets as circles in two rows —
 /// the warmups, then the working sets — each labelled down its left edge.
 /// A superset or circuit is one section: its lifts' names stacked, each
@@ -55,7 +55,7 @@ class ExerciseSection extends StatefulWidget {
   /// Set for a section that can be dragged to a new place in the order.
   final int? dragIndex;
 
-  /// Opens a lift's weight sheet (change the weight, or remove it).
+  /// Opens a lift's weight page (change the weight, or remove it).
   final void Function(ExerciseBlock block)? onEdit;
 
   /// A line about the set in hand, under the name: on the exercise in focus.
@@ -336,7 +336,7 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     const tight = BoxConstraints(minWidth: 32, minHeight: 28);
 
     // The header, the same folded or open: the name (a finished one with a
-    // tick after it), the pencil for the weight sheet, what it's set to.
+    // tick after it), the pencil for the weight page, what it's set to.
     // Tapping the name edits a live exercise and folds a finished one.
     // A group has one per lift; the first has the fold and the grip.
     Widget headerFor(ExerciseBlock m, {required bool first}) {
@@ -385,7 +385,7 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                   ),
                 ),
               ),
-              // The lift's info sheet, then the pencil, then the target
+              // The lift's info page, then the pencil, then the target
               // flush with the right margin.
               if (!folded && hasLiftInfo(m.exercise))
                 IconButton(

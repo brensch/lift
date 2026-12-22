@@ -15,7 +15,7 @@ import '../theme/app_icons.dart';
 /// edited and to one under way. Search and the body parts narrow the list;
 /// tap to pick as many as wanted; nothing is added until the button at the
 /// bottom, which says how many. Going back with some picked asks first. On
-/// the root navigator, so it covers the workout's bottom bar.
+/// the root navigator, over the menu and any join request's banner.
 ///
 /// [already] are the lifts in the workout: not offered (a lift is in a
 /// workout once). [onAdd] gets the picks, in the order they were tapped.

@@ -35,7 +35,7 @@ fn a_setting_replaces_only_its_own_kind() {
     set(&mut app, unit(WeightUnit::Kg));
     set(&mut app, plates(2));
     let settings = app.view().get_settings().settings;
-    assert_eq!(settings.len(), 2);
+    assert_eq!(settings.len(), 3, "and the barbell, always");
     assert!(settings.contains(&UserSetting {
         setting: Some(plates(2))
     }));
@@ -60,7 +60,7 @@ fn a_food_is_kept_by_its_key_beside_the_other_settings() {
     set(&mut app, food("octopus"));
     assert_eq!(app.account.food().key, "octopus");
     let settings = app.view().get_settings().settings;
-    assert_eq!(settings.len(), 2, "{settings:?}");
+    assert_eq!(settings.len(), 3, "{settings:?}");
     assert!(settings.contains(&UserSetting {
         setting: Some(food("octopus"))
     }));
@@ -97,8 +97,16 @@ fn an_unknown_food_is_refused_but_folds_as_the_default() {
     }
     assert!(app.log.is_empty());
 
-    let newer = r#"{"seq":1,"id":"e1","at_ms":1,"SettingUpdated":{"setting":{"setting":{"FoodUnit":{"key":"space_icecream"}}}}}"#;
-    let event: Event = serde_json::from_str(newer).unwrap();
+    let event = Event {
+        seq: 1,
+        id: "e1".into(),
+        at_ms: 1,
+        fact: Fact::SettingUpdated(SettingUpdated {
+            setting: Some(UserSetting {
+                setting: Some(food("space_icecream")),
+            }),
+        }),
+    };
     let account = Account::fold([&event]);
     assert_eq!(account.settings.len(), 1, "kept as chosen");
     assert_eq!(account.food().key, "burger");
@@ -289,7 +297,7 @@ fn a_body_figure_is_m_or_f() {
     set(&mut app, figure("f"));
     set(&mut app, figure("m"));
     let settings = app.view().get_settings().settings;
-    assert_eq!(settings.len(), 2, "{settings:?}");
+    assert_eq!(settings.len(), 3, "{settings:?}");
     assert!(settings.contains(&UserSetting {
         setting: Some(figure("m"))
     }));
@@ -326,4 +334,53 @@ fn a_built_in_muscle_without_names_reads_with_the_built_in_ones() {
     let glutes = read.muscle("glutes").unwrap();
     assert_eq!(glutes, builtin.muscle("glutes").unwrap());
     assert_eq!(read.muscle("chest").unwrap().name, "Pecs");
+}
+
+fn barbell(lb: f32, kg: f32) -> user_setting::Setting {
+    user_setting::Setting::Barbell(BarbellConfig { lb, kg })
+}
+
+/// The barbell is 45 lb and 20 kg until it's set. Set, warmups and weights
+/// load on it, it stays through a new programme, and it folds the same.
+#[test]
+fn a_barbell_of_their_own_is_what_every_programme_loads() {
+    let mut app = App::new();
+    onboard(&mut app, WeightUnit::Lb);
+    let read = |app: &App| app.view().get_settings().settings.last().cloned();
+    assert_eq!(read(&app).unwrap().setting, Some(barbell(45.0, 20.0)));
+
+    set(&mut app, barbell(33.0, 15.0));
+    assert_eq!(read(&app).unwrap().setting, Some(barbell(33.0, 15.0)));
+    let loads = |app: &App| {
+        let p = &app.account.program;
+        assert_eq!(p.snap_lb("squat", 34.0, AppWeightUnit::Lb), 33.0);
+        assert_eq!(p.snap_lb("squat", 122.0, AppWeightUnit::Lb), 123.0);
+        assert_eq!(p.snap_lb("squat", 21.0, AppWeightUnit::Lb), 20.0, "fixed");
+        assert_eq!(p.opener_lb("squat", AppWeightUnit::Lb), 33.0);
+    };
+    loads(&app);
+    app.call()
+        .apply_library_plan(ApplyLibraryPlanRequest {
+            plan_id: schlift_core::template_library::plans()[0].id.clone(),
+        })
+        .unwrap();
+    loads(&app);
+    let folded = Account::fold(&app.log);
+    assert_eq!(folded.program, app.account.program);
+}
+
+/// No barbell weighs nothing, or not a number.
+#[test]
+fn a_barbell_out_of_range_is_refused() {
+    let mut app = App::new();
+    for (lb, kg) in [(0.0, 20.0), (45.0, 0.0), (500.0, 20.0), (f32::NAN, 20.0)] {
+        app.call()
+            .update_setting(UpdateSettingRequest {
+                setting: Some(UserSetting {
+                    setting: Some(barbell(lb, kg)),
+                }),
+            })
+            .unwrap_err();
+    }
+    assert!(app.log.is_empty());
 }

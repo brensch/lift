@@ -14,6 +14,7 @@ import '../../logic/program_doc.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
+import '../../widgets/common/choice.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/program_lines.dart';
 import 'muscles_screen.dart';
@@ -212,27 +213,23 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
     }
   }
 
-  Future<void> _addMuscle() async {
+  /// A muscle picked from a menu under [anchor], the row tapped.
+  Future<void> _addMuscle(BuildContext anchor) async {
     final doc = _doc!;
     final have = {for (final (m, _) in _weights) m};
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: SheetScroll(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final m in doc.muscles)
-                if (!have.contains(m['key']))
-                  FlatRow(
-                    label: m['name'] as String,
-                    subtitle: regionName(m['region'] as String),
-                    onTap: () => Navigator.pop(context, m['key'] as String),
-                  ),
-            ],
-          ),
-        ),
-      ),
+    final picked = await askChoice<String>(
+      anchor,
+      copy.exerciseEditor.addMuscle,
+      selected: null,
+      options: [
+        for (final m in doc.muscles)
+          if (!have.contains(m['key']))
+            (
+              m['key'] as String,
+              m['name'] as String,
+              regionName(m['region'] as String),
+            ),
+      ],
     );
     if (picked == null || !mounted) return;
     setState(() => _weights.add((picked, _weights.isEmpty ? 1.0 : 0.5)));
@@ -263,7 +260,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
     );
   }
 
-  /// Each thing about the lift on a line, changed in a sheet.
+  /// Each thing about the lift on a line, changed in a page.
   List<Widget> _lines(ProgramDoc doc) {
     final c = copy.exerciseEditor;
     return [
@@ -304,7 +301,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
     onTap: onTap,
   );
 
-  /// Words typed in a sheet; [unset] is what stands in for none.
+  /// Words typed in a page; [unset] is what stands in for none.
   Widget _text(
     String label,
     TextEditingController field,
@@ -330,34 +327,28 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
     List<String> keys,
     String field,
     String Function(String) name,
-  ) {
-    final now = _e[field] as String? ?? keys.first;
-    return _line(label, name(now), () async {
-      final picked = await askChoice(
-        context,
-        label,
-        selected: now,
-        options: [for (final k in keys) (k, name(k), '')],
-      );
-      if (picked != null && mounted) setState(() => _e[field] = picked);
-    });
-  }
+  ) => ChoiceLine<String>(
+    label: label,
+    labelWidth: 120,
+    selected: _e[field] as String? ?? keys.first,
+    options: [for (final k in keys) (k, name(k), '')],
+    onPicked: (picked) => setState(() => _e[field] = picked),
+  );
 
-  /// On or off: tapped, it flips, and nothing opens.
+  /// On or off, set on the line itself.
   Widget _flip(String label, String field, [String? detail]) {
     final on = _e[field] == true;
-    return ProgramLine(
+    return ChoiceLine<bool>(
       label: label,
       labelWidth: 120,
-      value: on ? copy.rules.on : copy.rules.off,
+      selected: on,
+      options: [(true, copy.rules.on, ''), (false, copy.rules.off, '')],
       detail: on ? detail : null,
-      quiet: !on,
-      trailing: const SizedBox.shrink(),
-      onTap: () => setState(() {
-        if (on) {
-          _e.remove(field);
-        } else {
+      onPicked: (now) => setState(() {
+        if (now) {
           _e[field] = true;
+        } else {
+          _e.remove(field);
         }
       }),
     );
@@ -376,26 +367,26 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
     final now = likes
         .where((k) => jsonEncode(doc.exercise(k)!['settings']) == own)
         .firstOrNull;
-    return _line(c.likeHeading, now == null ? '' : exerciseName(now), () async {
-      final picked = await askChoice(
-        context,
-        c.likeHeading,
-        selected: now,
-        options: [
-          for (final key in likes)
-            (key, exerciseName(key), _settingsLine(doc.resolved(key))),
-        ],
-      );
-      if (picked == null || !mounted) return;
-      setState(() {
+    return Choice<String>(
+      title: c.likeHeading,
+      selected: now,
+      options: [
+        for (final key in likes)
+          (key, exerciseName(key), _settingsLine(doc.resolved(key))),
+      ],
+      valueStart: FlatSection.margin + 120,
+      onPicked: (picked) => setState(() {
         final settings = doc.exercise(picked)!['settings'];
         if (settings == null) {
           _e.remove('settings');
         } else {
           _e['settings'] = jsonCopy(settings);
         }
-      });
-    });
+      }),
+      // Each has a line of what it sets: always the menu.
+      row: (_, open) =>
+          _line(c.likeHeading, now == null ? '' : exerciseName(now), open!),
+    );
   }
 
   static String _settingsLine(Json s) {
@@ -437,13 +428,15 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
             onChanged: (v) => set(() => _weights[i] = (m, v)),
             onRemove: () => set(() => _weights.removeAt(i)),
           ),
-        FlatRow(
-          icon: AppIcons.add,
-          label: c.addMuscle,
-          onTap: () async {
-            await _addMuscle();
-            if (mounted) set(() {});
-          },
+        Builder(
+          builder: (anchor) => FlatRow(
+            icon: AppIcons.add,
+            label: c.addMuscle,
+            onTap: () async {
+              await _addMuscle(anchor);
+              if (mounted) set(() {});
+            },
+          ),
         ),
       ],
     );

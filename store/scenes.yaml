@@ -65,6 +65,31 @@ accounts:
       workout: stronglifts_a
       sets_done: 6
 
+  # Two gym bros with a year of it, and what they do to each other: sign in
+  # as demo-bro and open sam's page.
+  - name: demo-bro
+    emoji: "🔥"
+    colour: "#24AAA1"
+    rotation: [stronglifts_a, stronglifts_b]
+    weeks: 44
+    strength: 0.3
+    last_hours_ago: 26
+    yap: 0.11
+    trained_with: {name: sam, every: 4, times: 23, yap: 0.35}
+
+  - name: sam
+    emoji: "🌯"
+    colour: "#4A90E2"
+    rotation: [stronglifts_a, stronglifts_b]
+    weeks: 60
+    strength: 0.45
+    last_hours_ago: 26
+    yap: 0.04
+    trained_with: {name: demo-bro, every: 4, times: 23, yap: 0.28}
+    live:
+      workout: stronglifts_b
+      sets_done: 6
+
 # Each shot: the account it is signed in as, then where it goes:
 # `route` (one of the app's routes), or `open` (workouts: Your
 # workouts, by the pencil on Home; import: a Strong export shared to the app; plates: the

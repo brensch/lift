@@ -2,7 +2,7 @@
 /// programme's defaults, a phase, a lift's usual, or a lift in one
 /// workout. Each setting is a row: its value, whose it is (this level's
 /// own, or the level under it's), and what a running phase makes it now.
-/// Tapped, its editor in a sheet: a change makes it this level's own;
+/// Tapped, its editor in a page: a change makes it this level's own;
 /// "Use every lift's" gives it back to the level under. Nothing changes
 /// until Save, which sets the program as a whole.
 library;
@@ -21,6 +21,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/common/number_line.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/program_lines.dart';
 import 'rule_fields.dart';
@@ -53,7 +54,7 @@ Future<void> showSettings(
 class SettingsScreen extends StatefulWidget {
   final SettingsLevel level;
 
-  /// Set this lift's own next numbers (the override sheet); no row if null.
+  /// Set this lift's own next numbers (the override page); no row if null.
   final VoidCallback? onOverride;
 
   /// The program's document, read before this opened
@@ -79,7 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   ProgramDoc? _doc;
   bool _busy = false;
 
-  /// Bumped on every change, for an open editor sheet to show it.
+  /// Bumped on every change, for an open editor page to show it.
   final _changed = ValueNotifier(0);
 
   @override
@@ -237,59 +238,57 @@ class _SettingsScreenState extends State<SettingsScreen>
     // Read when a control builds, not now: opening a setting the level
     // doesn't have yet gives the level its own copy to change.
     Json here() => doc.settingsAt(_level) ?? const <String, dynamic>{};
+    final sets = _number(doc, below, 'sets', (v) => '$v');
+    final reps = _number(doc, below, 'reps', repsText);
+    final (low, high) = repRange(reps.value);
+    final rest = _number(
+      doc,
+      below,
+      'rest_seconds',
+      (v) => _clock((v as num).toInt()),
+    );
     return [
-      _field(
-        doc,
-        below,
-        'sets',
-        r.sets,
-        (v) => '$v',
-        () => [
-          NumberRow(
-            label: r.sets,
-            value: here()['sets'] as num,
-            min: 1,
-            max: 20,
-            onChanged: (v) => _set('sets', v.toInt()),
-          ),
-        ],
+      // The numbers, set on their lines.
+      NumberLine(
+        label: r.sets,
+        value: sets.value as num,
+        min: 1,
+        max: 20,
+        detail: sets.detail,
+        quiet: sets.quiet,
+        trailing: sets.back,
+        onChanged: (v) => _set('sets', v.toInt()),
       ),
-      _field(doc, below, 'reps', r.reps, repsText, () {
-        final (low, high) = repRange(here()['reps']);
-        return [
-          NumberRow(
-            label: r.repLow,
-            value: low,
-            min: 1,
-            max: high,
-            onChanged: (v) => _set('reps', repsValue(v.toInt(), high)),
-          ),
-          NumberRow(
-            label: r.repHigh,
-            value: high,
-            min: low,
-            max: 100,
-            onChanged: (v) => _set('reps', repsValue(low, v.toInt())),
-          ),
-        ];
-      }),
-      _field(
-        doc,
-        below,
-        'rest_seconds',
-        r.rest,
-        (v) => _clock((v as num).toInt()),
-        () => [
-          NumberRow(
-            label: r.rest,
-            value: here()['rest_seconds'] as num,
-            min: 0,
-            max: 1800,
-            step: 15,
-            show: (v) => _clock(v.toInt()),
-            onChanged: (v) => _set('rest_seconds', v.toInt()),
-          ),
-        ],
+      NumberLine(
+        label: r.repLow,
+        value: low,
+        min: 1,
+        max: high,
+        detail: reps.detail,
+        quiet: reps.quiet,
+        trailing: reps.back,
+        onChanged: (v) => _set('reps', repsValue(v.toInt(), high)),
+      ),
+      NumberLine(
+        label: r.repHigh,
+        value: high,
+        min: low,
+        max: 100,
+        detail: reps.detail,
+        quiet: reps.quiet,
+        onChanged: (v) => _set('reps', repsValue(low, v.toInt())),
+      ),
+      NumberLine(
+        label: r.rest,
+        value: rest.value as num,
+        min: 0,
+        max: 1800,
+        step: 15,
+        show: (v) => _clock(v.toInt()),
+        detail: rest.detail,
+        quiet: rest.quiet,
+        trailing: rest.back,
+        onChanged: (v) => _set('rest_seconds', v.toInt()),
       ),
       _field(
         doc,
@@ -336,14 +335,39 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   /// Each setting's name on its line, short enough for the column.
   static final _short = {
-    'sets': copy.rules.lineSets,
-    'reps': copy.rules.lineReps,
-    'rest_seconds': copy.rules.lineRest,
     'warmups': copy.rules.lineWarmups,
     'progression': copy.rules.lineProgression,
     'scheme': copy.rules.lineScheme,
     'answers': copy.rules.lineAnswers,
   };
+
+  /// A number setting as its line shows it: this level's, else the level
+  /// under's ([detail] says whose, and it's [quiet]); while this level has
+  /// its own, [back] is the button back to the level under's.
+  ({Object? value, String? detail, bool quiet, Widget? back}) _number(
+    ProgramDoc doc,
+    List<SettingsLevel> below,
+    String field,
+    String Function(Object?) show,
+  ) {
+    final here = doc.settingsAt(_level)?[field];
+    final (inherited, from) = doc.from(field, below);
+    final borrowed = here == null && !_level.isDefaults;
+    return (
+      value: here ?? inherited,
+      detail: borrowed ? levelName(doc, from) : null,
+      quiet: borrowed,
+      back: here == null || _level.isDefaults
+          ? null
+          : IconButton(
+              tooltip: copy.rules.useLevel
+                  .replaceAll('{level}', levelName(doc, from))
+                  .replaceAll('{value}', show(inherited)),
+              onPressed: () => setState(() => doc.unset(_level, field)),
+              icon: const Icon(AppIcons.refresh),
+            ),
+    );
+  }
 
   /// One setting on a line: what, and its value (grey when borrowed, with
   /// whose after it). Tapped, its editor.
@@ -368,7 +392,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
-  /// [field]'s editor, in a sheet. Not set here, it starts as the level
+  /// [field]'s editor, in a page. Not set here, it starts as the level
   /// under has it and becomes this level's own only if it is changed.
   Future<void> _edit(
     ProgramDoc doc,
@@ -385,39 +409,31 @@ class _SettingsScreenState extends State<SettingsScreen>
       setState(() => doc.settingsFor(_level)[field] = jsonCopy(inherited));
     }
     final start = jsonEncode(doc.settingsAt(_level)?[field]);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheet) => ListenableBuilder(
+    await pushPage<void>(
+      context,
+      page: (sheet) => ListenableBuilder(
         listenable: _changed,
         builder: (_, _) {
           final own = doc.settingsAt(_level)?[field];
-          return SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
-              ),
-              child: SheetScroll(
-                top: SheetTop(title: label),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (own != null) ...controls(),
-                    // Back to the level under, saying what that gives.
-                    if (!_level.isDefaults && (wasSet || own == null))
-                      FlatRow(
-                        icon: AppIcons.refresh,
-                        label: r.useLevel
-                            .replaceAll('{level}', levelName(doc, from))
-                            .replaceAll('{value}', show(inherited)),
-                        onTap: () {
-                          setState(() => doc.unset(_level, field));
-                          Navigator.pop(sheet);
-                        },
-                      ),
-                  ],
-                ),
-              ),
+          return FlatPage(
+            title: label,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (own != null) ...controls(),
+                // Back to the level under, saying what that gives.
+                if (!_level.isDefaults && (wasSet || own == null))
+                  FlatRow(
+                    icon: AppIcons.refresh,
+                    label: r.useLevel
+                        .replaceAll('{level}', levelName(doc, from))
+                        .replaceAll('{value}', show(inherited)),
+                    onTap: () {
+                      setState(() => doc.unset(_level, field));
+                      Navigator.pop(sheet);
+                    },
+                  ),
+              ],
             ),
           );
         },
@@ -455,7 +471,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           ('perfect', '${w.quickPerfect}  ${w.quickPerfectSpoken}'),
           ('hard', '${w.quickHard}  ${w.quickHardSpoken}'),
         ])
-          NumberRow(
+          NumberLine(
             label: label,
             value: steps[key] as num,
             min: -5,
@@ -543,7 +559,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       includeUnit: false,
     );
     Widget weightRow(String k, String label, {bool zeroAuto = false}) =>
-        NumberRow(
+        NumberLine(
           label: label.replaceAll('{unit}', weightUnitSuffix(unit)),
           value: displayWeightFromPounds(n(k, 0).toDouble(), unit),
           min: 0,
@@ -552,7 +568,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           show: (v) => zeroAuto && v == 0 ? '—' : w(v),
           onChanged: (v) => set(k, poundsFromDisplayWeight(v.toDouble(), unit)),
         );
-    Widget percentRow(String k, String label, {num lowest = 5}) => NumberRow(
+    Widget percentRow(String k, String label, {num lowest = 5}) => NumberLine(
       label: label,
       value: (n(k, 0.5) * 100).round(),
       min: lowest,
@@ -563,7 +579,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     return switch (rule['kind']) {
       'linear' => [
         weightRow('increment_lb', r.increment, zeroAuto: true),
-        NumberRow(
+        NumberLine(
           label: r.deloadAfter,
           value: n('deload_after_fails', 3),
           min: 0,
@@ -573,7 +589,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         percentRow('deload_factor', r.deloadTo, lowest: 50),
       ],
       'double' => [
-        NumberRow(
+        NumberLine(
           label: r.repStep,
           value: n('rep_step', 1),
           min: 1,
@@ -603,21 +619,21 @@ class _SettingsScreenState extends State<SettingsScreen>
                 )
               : null,
         ),
-        NumberRow(
+        NumberLine(
           label: r.sets,
           value: steps[i]['sets'] as num,
           min: 1,
           max: 20,
           onChanged: (v) => setState(() => steps[i]['sets'] = v),
         ),
-        NumberRow(
+        NumberLine(
           label: r.reps,
           value: steps[i]['reps'] as num,
           min: 1,
           max: 100,
           onChanged: (v) => setState(() => steps[i]['reps'] = v),
         ),
-        NumberRow(
+        NumberLine(
           label: r.cycleFraction,
           value: ((steps[i]['fraction'] as num) * 100).round(),
           min: 5,
@@ -702,7 +718,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     ];
   }
 
-  /// The tempo cue, typed in a sheet.
+  /// The tempo cue, typed in a page.
   Future<void> _editTempo(Json ex) async {
     final tempo = await askText(
       context,

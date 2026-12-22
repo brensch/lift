@@ -9,7 +9,12 @@
 //!
 //! For 1.0, both histories were moved by `schlift_core::rewrite` rather
 //! than recorded again, and their views checked to be the earlier core's
-//! with every time in ms.
+//! with every time in ms. Since 26.52.3 the histories, as recorded, are
+//! JSON read as the rewrite reads it (`schlift_core::legacy`); recorded
+//! again they are written as protobuf beside them (`*.pb.zst`), which is
+//! read first. The views are the messages' JSON (`pb::ToJson`), defaults
+//! left out: moved from the serde JSON before by leaving out its defaults,
+//! nothing else.
 //!
 //! A second history, `golden_every_fact_*`, holds every kind of fact and is
 //! read in full (see the end of this file).
@@ -19,9 +24,9 @@ use std::path::{Path, PathBuf};
 use schlift_core::account::Account;
 use schlift_core::api::{Call, View};
 use schlift_core::events::{Event, Fact};
-use schlift_core::pb::{GetHomeRequest, GetWorkoutHeartRateRequest, GetWorkoutRequest};
+use schlift_core::pb::{GetHomeRequest, GetWorkoutHeartRateRequest, GetWorkoutRequest, ToJson};
 use schlift_native::store::Store;
-use schlift_testkit::{edits, history, onboard, Lifter};
+use schlift_testkit::{edits, history, onboard, read_history, write_history, Lifter};
 use serde_json::{json, Value};
 
 /// When the views are read: the day after the last workout.
@@ -57,28 +62,20 @@ fn record() -> Vec<Event> {
 fn views(account: &Account) -> Value {
     let view = View::new(account, NOW);
     json!({
-        "home": view.get_home(GetHomeRequest::default()).unwrap(),
-        "workouts": view.list_workout_summaries(),
-        "progress": view.get_exercise_progress(),
-        "settings": view.get_settings(),
+        "home": view.get_home(GetHomeRequest::default()).unwrap().to_json(),
+        "workouts": view.list_workout_summaries().to_json(),
+        "progress": view.get_exercise_progress().to_json(),
+        "settings": view.get_settings().to_json(),
     })
 }
 
 #[test]
 fn the_golden_history_folds_to_the_same_account() {
     let mode = std::env::var("GOLDEN").unwrap_or_default();
-    let history_path = testdata("golden_events.json.zst");
     if mode == "history" {
-        let json = serde_json::to_vec(&record()).unwrap();
-        std::fs::write(
-            &history_path,
-            zstd::encode_all(json.as_slice(), 19).unwrap(),
-        )
-        .unwrap();
+        write_history(&testdata(""), "golden_events", &record());
     }
-    let packed = std::fs::read(&history_path).expect("testdata/golden_events.json.zst");
-    let events: Vec<Event> =
-        serde_json::from_slice(&zstd::decode_all(packed.as_slice()).unwrap()).unwrap();
+    let events = read_history(&testdata(""), "golden_events");
     let account = Account::fold(&events);
     assert!(
         account.workouts.len() as u32 >= WEEKS * PER_WEEK - 1,
@@ -110,14 +107,7 @@ fn a_seed_trains_the_same_way() {
     let shape = |events: &[Event]| -> Vec<String> {
         events
             .iter()
-            .map(|e| {
-                let fact = serde_json::to_value(&e.fact).unwrap();
-                format!(
-                    "{} {}",
-                    e.at_ms,
-                    fact.as_object().unwrap().keys().next().unwrap()
-                )
-            })
+            .map(|e| format!("{} {}", e.at_ms, e.fact.name()))
             .collect()
     };
     assert_eq!(shape(&record()), shape(&record()));
@@ -167,7 +157,7 @@ fn record_every_fact() -> Vec<Event> {
         "id": "golden-answered", "at_ms": ended + 7_300_000, "SuggestionAnswered": {
             "suggestion_id": "golden-suggested", "accepted": true } });
     for event in [&suggested, &answered] {
-        events.push(serde_json::from_value(event.clone()).unwrap());
+        events.push(schlift_core::legacy::read(event.clone()).unwrap());
     }
     let doc = schlift_core::program::edit::apply(
         &account.program,
@@ -211,7 +201,7 @@ fn record_changes(account: &mut Account, at_ms: i64) -> Vec<Event> {
     let change = call
         .propose_change(
             ChangeProposed {
-                ops: vec![ChangeOp::SetByHand(OverrideSet {
+                ops: vec![ChangeOp::SetWeight(OverrideSet {
                     exercise: "squat".into(),
                     weight: 225.0,
                     reps: 5,
@@ -485,10 +475,14 @@ fn views_full(account: &Account) -> Value {
         .map(|record| {
             let id = record.workout.id.clone();
             json!({
-                "workout": view.get_workout(GetWorkoutRequest { workout_id: id.clone() }).unwrap(),
+                "workout": view
+                    .get_workout(GetWorkoutRequest { workout_id: id.clone() })
+                    .unwrap()
+                    .to_json(),
                 "heart_rate": view
                     .get_workout_heart_rate(GetWorkoutHeartRateRequest { workout_id: id })
-                    .unwrap(),
+                    .unwrap()
+                    .to_json(),
             })
         })
         .collect();
@@ -498,19 +492,20 @@ fn views_full(account: &Account) -> Value {
         "templates": account.program.workouts,
         "starting_weights": account.starting_weights,
         "overrides": format!("{:?}", account.overrides),
-        "body_weight": view.get_body_weight(),
-        "body_measures": view.get_body_measures(),
+        "body_weight": view.get_body_weight().to_json(),
+        "body_measures": view.get_body_measures().to_json(),
     })
 }
 
 fn every_fact_events(record: bool) -> Vec<Event> {
-    let path = testdata("golden_every_fact_events.json.zst");
     if record {
-        let json = serde_json::to_vec(&record_every_fact()).unwrap();
-        std::fs::write(&path, zstd::encode_all(json.as_slice(), 19).unwrap()).unwrap();
+        write_history(
+            &testdata(""),
+            "golden_every_fact_events",
+            &record_every_fact(),
+        );
     }
-    let packed = std::fs::read(&path).expect("testdata/golden_every_fact_events.json.zst");
-    serde_json::from_slice(&zstd::decode_all(packed.as_slice()).unwrap()).unwrap()
+    read_history(&testdata(""), "golden_every_fact_events")
 }
 
 #[test]
@@ -518,7 +513,7 @@ fn the_every_fact_history_holds_every_fact() {
     // Every kind (core's stored_events.rs proves the list is complete).
     let events = every_fact_events(false);
     let kinds: Vec<String> = events.iter().map(|e| e.fact.name().to_string()).collect();
-    for name in Fact::KINDS {
+    for name in Fact::NAMES {
         assert!(
             kinds.iter().any(|k| k == name),
             "no {name} in testdata/golden_every_fact_events.json.zst"
@@ -527,8 +522,10 @@ fn the_every_fact_history_holds_every_fact() {
     // Each folds: none is refused by the account it lands in, but the kinds
     // no version writes any more, which fold as nothing.
     let mut account = Account::default();
-    let retired = ["ProgramSuggested", "SuggestionAnswered"];
-    for event in events.iter().filter(|e| !retired.contains(&e.fact.name())) {
+    for event in events
+        .iter()
+        .filter(|e| !matches!(e.fact, Fact::Retired(_)))
+    {
         if let Some(refused) = account.replay(event) {
             panic!("{} ({}) is refused: {refused}", event.id, event.fact.name());
         }

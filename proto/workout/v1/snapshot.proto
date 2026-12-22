@@ -1,6 +1,7 @@
 syntax = "proto3";
 package workout.v1;
 
+import "workout/v1/events.proto";
 import "workout/v1/settings.proto";
 import "workout/v1/workout.proto";
 
@@ -38,9 +39,11 @@ message AccountSnapshot {
   repeated BodyWeightReading body_weights = 14;
   // In the order they were added.
   repeated BodyMeasure measures = 15;
-  // The last PhaseStarted, as JSON with its time (`at_ms`); "" for none.
-  string phase_start = 16;
+  reserved 16;
   repeated SnapshotChange changes = 17;
+  // The last PhaseStarted, and its event's time; none for none.
+  PhaseStarted phase_started = 18;
+  int64 phase_started_at_ms = 19;
 }
 
 message SnapshotProgramVersion {
@@ -78,8 +81,8 @@ message SnapshotWorkout {
 message SnapshotChange {
   string id = 1;
   int64 at_ms = 2;
-  // The ChangeProposed fact, as JSON.
-  string proposed = 3;
+  reserved 3;
+  ChangeProposed proposed = 9;
   bool answered = 4;
   bool accepted = 5;
   bool withdrawn = 6;

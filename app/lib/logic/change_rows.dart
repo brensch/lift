@@ -21,7 +21,7 @@ String changeHeading(Change change) {
   return switch (kinds.length == 1 ? kinds.single : '') {
     'workout' => c.headingWorkout,
     'set_program' => c.headingProgram,
-    'set_by_hand' => c.headingByHand,
+    'set_weight' => c.headingSetWeight,
     'body_weight' => c.headingBodyWeight,
     'start_phase' => c.headingPhase,
     'discard' => c.headingDiscard,

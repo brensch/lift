@@ -122,7 +122,7 @@ class Scenario {
 
   // ── Lifecycle ──
 
-  /// Pump the real app. It reaches the backend at localhost:50051.
+  /// Pump the real app. It reaches the backend at localhost, on E2E_PORT.
   Future<void> launch() async {
     // Mirror main()'s pre-runApp setup that pumpWidget bypasses: tz + plugin
     // init, without which scheduling a rest notification (on set completion)

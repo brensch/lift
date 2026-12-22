@@ -19,7 +19,7 @@ export function PrivacyPage() {
   return (
     <div className="max-w-2xl mx-auto px-5 py-12 leading-relaxed text-muted [&_p]:mt-3 [&_p]:mb-0">
       <h1 className="m-0 text-2xl font-bold text-text">Privacy policy</h1>
-      <p>Effective date: February 20, 2026</p>
+      <p>Effective date: December 22, 2026</p>
       <p>
         This policy explains what data Schlift collects, why we collect it, and how you can control
         or delete it.
@@ -70,6 +70,17 @@ export function PrivacyPage() {
       <p>
         We do not sell your personal data. We only share data when required to run the service, meet
         legal obligations, or protect users and the platform.
+      </p>
+      <p>
+        When you train with someone in the app you become gym bros. A gym bro, and an AI assistant
+        they connect, can see your username, workouts, programme and progress, and any body weight
+        or measurements you record, and can send you changes that you accept or decline. Your page
+        in their app shows how your training is going: your estimated one-rep maxes, the calories
+        you have burned, how long you have lifted, rested and yapped, your streaks and achievements,
+        and how the two of you rest and train together. They see when you are training and which
+        workout, and can send you a few words while you do, which are not kept. Your streaks and
+        progress rank beside theirs on their leaderboard. Remove a gym bro in the app and they can
+        no longer see any of it.
       </p>
 
       <Heading>Data retention</Heading>

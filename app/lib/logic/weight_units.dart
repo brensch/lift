@@ -44,16 +44,12 @@ enum Dumbbells {
 String plateLabel(double weight) =>
     weight % 1 == 0 ? '${weight.toInt()}' : '$weight';
 
+/// What a barbell weighs until the person says (`SettingsProvider.barWeight`).
 double standardBarWeight(WeightUnit unit) => isMetricUnit(unit) ? 20 : 45;
 
 List<double> standardPlates(WeightUnit unit) => isMetricUnit(unit)
     ? const [25, 20, 15, 10, 5, 2.5, 1.25]
     : const [45, 35, 25, 10, 5, 2.5];
-
-/// Exactly the bar, no plates — in [unit], from a stored pound weight.
-bool isEmptyBar(double pounds, WeightUnit unit) =>
-    (displayWeightFromPounds(pounds, unit) - standardBarWeight(unit)).abs() <
-    0.05;
 
 /// A total lifted, short ([compactNumber]), in the user's unit, from
 /// stored pounds.

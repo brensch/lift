@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../logic/user_profile.dart';
 import '../logic/weight_units.dart';
@@ -37,8 +38,13 @@ class SettingsProvider extends ChangeNotifier {
   Map<double, Color> _chosenColors = {};
   Map<double, Color> _plateColors = defaultPlateColors();
   WeightUnit _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
+  BarbellConfig _barbell = _standardBarbell;
   String _bodyFigure = 'm';
   bool _bodyFigureChosen = false;
+  bool _showFace = true;
+
+  /// Where this phone keeps [showFace].
+  static const _showFaceKey = 'schlift-show-face';
 
   /// What a lifetime's calories can be counted in, the default first, and
   /// the one they are counted in, as the core says.
@@ -47,8 +53,16 @@ class SettingsProvider extends ChangeNotifier {
 
   SettingsProvider(this._account);
 
+  static final _standardBarbell = BarbellConfig(
+    lb: standardBarWeight(WeightUnit.WEIGHT_UNIT_LB),
+    kg: standardBarWeight(WeightUnit.WEIGHT_UNIT_KG),
+  )..freeze();
+
   WeightUnit get weightUnit => _weightUnit;
   List<Food> get foods => _foods;
+
+  /// What their empty barbell weighs, in [weightUnit].
+  double get barWeight => isMetricUnit(_weightUnit) ? _barbell.kg : _barbell.lb;
 
   /// The body the muscle charts draw: "m" or "f"; "m" for an account that
   /// never chose.
@@ -57,6 +71,17 @@ class SettingsProvider extends ChangeNotifier {
   /// Whether the account has a body figure of its own ([bodyFigure] is
   /// "m" until it does).
   bool get bodyFigureChosen => _bodyFigureChosen;
+
+  /// Whether the body charts wear the person's emoji as a face: on until
+  /// they turn it off, on this phone.
+  bool get showFace => _showFace;
+
+  Future<void> setShowFace(bool on) async {
+    if (_showFace == on) return;
+    _showFace = on;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setBool(_showFaceKey, on);
+  }
 
   /// The food totals are counted in (the core's `Account::food`); null
   /// until the foods are read.
@@ -82,6 +107,8 @@ class SettingsProvider extends ChangeNotifier {
   /// what it shows stays as it was.
   Future<void> load() async {
     await _loadFoods();
+    _showFace =
+        (await SharedPreferences.getInstance()).getBool(_showFaceKey) ?? true;
     final List<UserSetting> settings;
     try {
       settings = await _account.getSettings();
@@ -93,6 +120,7 @@ class SettingsProvider extends ChangeNotifier {
       return;
     }
     var unit = WeightUnit.WEIGHT_UNIT_LB;
+    var barbell = _standardBarbell;
     var figure = 'm';
     var figureChosen = false;
     var chosen = <double, Color>{};
@@ -101,12 +129,15 @@ class SettingsProvider extends ChangeNotifier {
         chosen = _parsePlateColors(setting.plateColors);
       } else if (setting.whichSetting() == UserSetting_Setting.weightUnit) {
         unit = setting.weightUnit.unit;
+      } else if (setting.whichSetting() == UserSetting_Setting.barbell) {
+        barbell = setting.barbell;
       } else if (setting.whichSetting() == UserSetting_Setting.bodyFigure) {
         figure = setting.bodyFigure.figure == 'f' ? 'f' : 'm';
         figureChosen = true;
       }
     }
     _weightUnit = unit;
+    _barbell = barbell;
     _bodyFigure = figure;
     _bodyFigureChosen = figureChosen;
     _chosenColors = chosen;
@@ -128,6 +159,7 @@ class SettingsProvider extends ChangeNotifier {
 
   void clear() {
     _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
+    _barbell = _standardBarbell;
     _bodyFigure = 'm';
     _bodyFigureChosen = false;
     _food = null;
@@ -157,6 +189,27 @@ class SettingsProvider extends ChangeNotifier {
       AppLogger.instance.warn('Settings', 'weight unit update failed', {
         'error': e.toString(),
       });
+    }
+  }
+
+  /// Their empty barbell weighs [weight] (in [weightUnit]) from now on:
+  /// shown at once, and back to the one before if the core doesn't record
+  /// it. The other unit's stays as it was.
+  Future<void> updateBarWeight(double weight) async {
+    if (barWeight == weight) return;
+    final before = _barbell;
+    _barbell = isMetricUnit(_weightUnit)
+        ? BarbellConfig(lb: before.lb, kg: weight)
+        : BarbellConfig(lb: weight, kg: before.kg);
+    notifyListeners();
+    try {
+      await _account.updateSetting(UserSetting(barbell: _barbell));
+    } catch (e) {
+      AppLogger.instance.warn('Settings', 'barbell update failed', {
+        'error': e.toString(),
+      });
+      _barbell = before;
+      notifyListeners();
     }
   }
 

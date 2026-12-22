@@ -18,7 +18,44 @@ use crate::events::*;
 use crate::history::WorkoutRecord;
 use crate::ids::derived_id;
 use crate::import;
-use crate::pb::*;
+use crate::pb::{
+    user_setting, workout_mutation, AddBodyMeasureRequest, AddBodyMeasureResponse,
+    AddExercisesRequest, AddLibraryTemplatesRequest, AddLibraryTemplatesResponse,
+    AdjustExerciseWeightRequest, AnswerChangeRequest, AnswerChangeResponse, AnswerEffortRequest,
+    AnswerRungRequest, AppendWorkoutMutationsRequest, AppendWorkoutMutationsResponse,
+    ApplyLibraryPlanRequest, ApplyLibraryPlanResponse, BarbellConfig, BodyMeasure,
+    BodyMeasureAdded, BodyMeasureEdited, BodyMeasureRemoved, BodyMeasured, BodyMeasuredValue,
+    BodyWeightMeasured, Change, ChangeState, ChangeStep, ChangeVerb, CompleteOnboardingRequest,
+    CompleteOnboardingResponse, CompletedSet, DeleteTemplateRequest, DeleteTemplateResponse,
+    DiscardWorkoutRequest, DiscardWorkoutResponse, EditBodyMeasureRequest, EditBodyMeasureResponse,
+    EffortAnswered, EndWorkoutRequest, EndWorkoutResponse, ExerciseAdjusted, ExerciseDecision,
+    ExerciseInfo, ExercisePlan, ExerciseProgress, ExerciseRemoved, ExercisesGrouped,
+    ExercisesReordered, ExercisesUngrouped, GetActiveWorkoutResponse, GetBodyMeasuresResponse,
+    GetBodyWeightResponse, GetChangesResponse, GetExerciseProgressResponse, GetHomeRequest,
+    GetHomeResponse, GetProgramResponse, GetProgramVersionRequest, GetProgramVersionResponse,
+    GetSettingsResponse, GetTemplatePlanRequest, GetTemplatePlanResponse, GetWorkoutFileRequest,
+    GetWorkoutFileResponse, GetWorkoutHeartRateRequest, GetWorkoutHeartRateResponse,
+    GetWorkoutRequest, GetWorkoutResponse, HeartRateRecorded, HistoryImported, ImportFileRequest,
+    ImportFileResponse, ImportHistory, ImportHistoryResponse, ImportedWorkout, LibraryPlan,
+    LibraryTemplate, LiftAnswer, LiftAnswered, LiftRuleChange, ListExerciseNotesRequest,
+    ListExerciseNotesResponse, ListExercisesResponse, ListFoodsResponse,
+    ListTemplateLibraryResponse, ListWorkoutSummariesResponse, MuscleInfo, MuscleRecoveryStatus,
+    MuscleWeight, NextTime, NumberChange, OverrideSet, PastNote, PersonalRecord, PhaseResume,
+    PhaseStarted, PhaseStatus, PlateProfile, PreviewImportRequest, PreviewImportResponse,
+    ProgramDiff, ProgramProblem, ProgramSummary, RecordBodyWeightRequest, RecordBodyWeightResponse,
+    RecordKind, RecordMeasurementsRequest, RecordMeasurementsResponse, RemoveBodyMeasureRequest,
+    RemoveBodyMeasureResponse, ReorderTemplatesRequest, ReorderTemplatesResponse, RepsLeft,
+    ResetProgramRequest, ResetProgramResponse, RuleSummary, RungAnswered, SaveTemplateRequest,
+    SaveTemplateResponse, SessionSet, SetCompleted, SetEdited, SetOverrideRequest,
+    SetOverrideResponse, SetPlan, SetPlanned, SetProgramRequest, SetProgramResponse, SetStarted,
+    SetUndone, SetsPlanned, SettingUpdated, SimulateProgramRequest, SimulateProgramResponse,
+    SortExerciseRequest, SortExerciseResponse, StartPhaseRequest, StartPhaseResponse,
+    StartWorkoutRequest, StartWorkoutResponse, TemplateOffer, TemplatePlan, UpcomingWorkout,
+    UpdateSettingRequest, UpdateSettingResponse, UserSetting, ValidateProgramRequest,
+    ValidateProgramResponse, WarmupsSkipped, Workout, WorkoutChange, WorkoutDiscarded,
+    WorkoutEndMoved, WorkoutEnded, WorkoutHeartRatePoint, WorkoutLeft, WorkoutMutation,
+    WorkoutNoted, WorkoutTemplate, WorkoutWithSummary, WriteWorkoutNoteRequest,
+};
 use crate::plan::Planner;
 use crate::program::{self, GroupDef, Problem, Program, ProgramRef, WorkoutDef, GUIDE};
 use crate::progress::{compute_exercise_progress, compute_workout_summary, name_lifts};
@@ -245,7 +282,9 @@ impl<'a> Call<'a> {
                 )));
             }
         }
-        self.record(Fact::SettingUpdated(SettingUpdated { setting }))?;
+        self.record(Fact::SettingUpdated(SettingUpdated {
+            setting: Some(setting),
+        }))?;
         Ok(UpdateSettingResponse {})
     }
 }
@@ -267,9 +306,19 @@ impl<'a> View<'a> {
     }
 
     pub fn get_settings(&self) -> GetSettingsResponse {
-        GetSettingsResponse {
-            settings: self.account.settings.clone(),
-        }
+        // The barbell always, set or not: the app draws the one the plan
+        // is worked out on.
+        let bar = self.program().equipment.plates.bar;
+        let barbell = user_setting::Setting::Barbell(BarbellConfig {
+            lb: bar.lb,
+            kg: bar.kg,
+        });
+        let mut settings = self.account.settings.clone();
+        settings.retain(|s| !matches!(s.setting, Some(user_setting::Setting::Barbell(_))));
+        settings.push(UserSetting {
+            setting: Some(barbell),
+        });
+        GetSettingsResponse { settings }
     }
 
     /// The foods a total can be counted in, the default first, and the one

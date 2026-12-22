@@ -52,6 +52,9 @@ int calendarDaysBetween(DateTime a, DateTime b) => DateTime.utc(
   b.day,
 ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
+/// "Mar 2025": a month as "lifting since" says it.
+String monthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+
 /// "Oct 3": a day as the charts and plan reasons show it.
 String shortDate(DateTime d) => '${_months[d.month - 1]} ${d.day}';
 

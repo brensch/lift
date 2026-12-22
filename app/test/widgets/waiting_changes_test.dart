@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/gen/workout/v1/events.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/change_rows.dart';
 import 'package:schlift/providers/multiplayer_provider.dart';
@@ -29,25 +30,22 @@ Change _change(
 );
 
 ChangeStep _byHand(String line) =>
-    ChangeStep(kind: 'set_by_hand', lines: [line]);
+    ChangeStep(kind: 'set_weight', lines: [line]);
 
 /// A change of a lift's next numbers, as the server places it in the account.
-Map<String, Object> _sent(int seq, String id, String exercise) => {
-  'seq': seq,
-  'id': id,
-  'at_ms': DateTime.now().millisecondsSinceEpoch,
-  'ChangeProposed': {
-    'ops': [
-      {
-        'SetByHand': {'exercise': exercise, 'weight': 225.0, 'reps': 5},
+Event _sent(int seq, String id, String exercise) =>
+    event(seq, id, DateTime.now().millisecondsSinceEpoch, {
+      'changeProposed': {
+        'ops': [
+          {
+            'setWeight': {'exercise': exercise, 'weight': 225.0, 'reps': 5},
+          },
+        ],
+        'from': 'person:u2',
+        'fromName': 'Sam',
+        'via': 'Claude',
       },
-    ],
-    'title': '',
-    'from': 'person:u2',
-    'from_name': 'Sam',
-    'via': 'Claude',
-  },
-};
+    });
 
 void main() {
   late ProviderHarness h;

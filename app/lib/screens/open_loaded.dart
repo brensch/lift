@@ -8,19 +8,29 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../logic/busy.dart';
 
+/// How long a tap waits for it: what the server is asked for can take far
+/// longer on a gym's signal, and the page then says it is loading.
+const _patience = Duration(seconds: 1);
+
+/// The pages being read for: tapped again meanwhile, one opens, not two.
+final _opening = <String>{};
+
 /// Read [read], then open [path] with it as the route's `extra` (the
-/// page's `loaded`). If it can't be read the page opens without it and
+/// page's `loaded`). If it can't be read, or not soon, the page opens without it and
 /// reads it itself, saying if it can't.
 Future<T?> openLoaded<T>(
   BuildContext context,
   String path,
   Future<Object?> Function() read,
 ) async {
+  if (!_opening.add(path)) return null;
   Object? loaded;
   try {
-    loaded = await Busy.during(read());
+    loaded = await Busy.during(read().timeout(_patience));
   } catch (e) {
     debugPrint('Reading $path before opening it failed: $e');
+  } finally {
+    _opening.remove(path);
   }
   if (!context.mounted) return null;
   return context.push<T>(path, extra: loaded);

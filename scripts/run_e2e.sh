@@ -13,8 +13,10 @@
 #                                      # the second quarter, on a binary
 #                                      # built before (CI's build job)
 #
-# Needs: the backend up on localhost:50051 with --features test-auth
+# Needs: the backend up on localhost with --features test-auth
 # (`make e2e-up`), and Xvfb (`apt install xvfb`; XVFB names another).
+# The backend's port is built into the binary: E2E_PORT (default 50051), so
+# a run can have a backend of its own beside one already up.
 # E2E_JOBS scenarios run at once (default: half the cores); each gets
 # E2E_TIMEOUT seconds (default 300).
 set -uo pipefail
@@ -100,6 +102,7 @@ if [ "$build" -eq 1 ]; then
 	echo "=> building every scenario into one binary"
 	mkdir -p "$WORK"
 	(cd "$APP" && "${FLUTTER:-flutter}" build linux --debug --target "$ENTRY" \
+		--dart-define=SERVER_PORT="${E2E_PORT:-50051}" \
 		--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false) >"$WORK.build.log" 2>&1 ||
 		{
 			tail -30 "$WORK.build.log"

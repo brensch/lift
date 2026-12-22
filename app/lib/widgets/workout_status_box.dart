@@ -47,6 +47,9 @@ class StatusBox extends StatelessWidget {
   final ProposedSet? set;
   final Iterable<ProposedSet> plan;
 
+  /// Whether [set] is a barbell's: its load is drawn beside its weight.
+  final bool barbell;
+
   /// Their turn on the rack: UP NEXT! in the band.
   final bool upNext;
 
@@ -61,10 +64,10 @@ class StatusBox extends StatelessWidget {
   /// yet, so the box says so instead of weight and plates.
   final bool firstTime;
 
-  /// Opens the exercise's edit sheet: a pencil left of the weight.
+  /// Opens the exercise's edit page: a pencil left of the weight.
   final VoidCallback? onEdit;
 
-  /// A tap on the band: yours, while resting, opens the rest's sheet.
+  /// A tap on the band: yours, while resting, opens the rest's page.
   final VoidCallback? onBandTap;
 
   /// Yours, after a set that asks how it went: it takes the weight and
@@ -79,6 +82,7 @@ class StatusBox extends StatelessWidget {
     this.clockOrigins = const [],
     this.set,
     this.plan = const [],
+    this.barbell = false,
     this.upNext = false,
     this.compact = false,
     this.circle,
@@ -87,6 +91,16 @@ class StatusBox extends StatelessWidget {
     this.onBandTap,
     this.question,
   });
+
+  /// Whether a partner's row draws [set]'s load: anything but the empty bar.
+  static bool _drawsSmall(BuildContext context, ProposedSet set) {
+    final settings = context.watch<SettingsProvider>();
+    final weight = displayWeightFromPounds(
+      set.targetWeight.toDouble(),
+      settings.weightUnit,
+    );
+    return weight > 0 && (weight - settings.barWeight).abs() > 0.05;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -203,7 +217,7 @@ class StatusBox extends StatelessWidget {
               ),
             ),
           // The plates and the weight they add up to, as one button against
-          // × and the circle: it opens the exercise's edit sheet. The bar
+          // × and the circle: it opens the exercise's edit page. The bar
           // runs out of the button's far side, away from the number.
           if (!firstTime)
             // The button is never scaled as a whole: it stays the circle's
@@ -216,6 +230,7 @@ class StatusBox extends StatelessWidget {
                     : Alignment.centerRight,
                 child: _LoadButton(
                   weight: set.targetWeight.toDouble(),
+                  barbell: barbell,
                   onTap: onEdit,
                   child: load,
                 ),
@@ -271,9 +286,9 @@ class StatusBox extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            // Only plates on the bar: not the empty bar, nor under it.
-            if (displayWeightFromPounds(set.targetWeight.toDouble(), unit) >
-                standardBarWeight(unit) + 0.05) ...[
+            // The bar as loaded, or the fixed barbell; not the empty bar,
+            // which says nothing here.
+            if (barbell && _drawsSmall(context, set)) ...[
               HalfBarbell(
                 weightLb: set.targetWeight.toDouble(),
                 height: 30,
@@ -462,15 +477,19 @@ class StatusBox extends StatelessWidget {
 
 /// Your set's load as one button: the end of the bar with its plates, the
 /// bar running out through the button's left edge, then the weight. A tap
-/// opens the exercise's edit sheet ([onTap]; null when there is nothing to
+/// opens the exercise's edit page ([onTap]; null when there is nothing to
 /// edit, and then it is only a readout).
 class _LoadButton extends StatelessWidget {
   final double weight;
+
+  /// A barbell's: drawn, a fixed one too. Anything else is its number.
+  final bool barbell;
   final VoidCallback? onTap;
   final Widget child;
 
   const _LoadButton({
     required this.weight,
+    required this.barbell,
     required this.onTap,
     required this.child,
   });
@@ -478,9 +497,6 @@ class _LoadButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final unit = context.watch<SettingsProvider>().weightUnit;
-    final below =
-        displayWeightFromPounds(weight, unit) < standardBarWeight(unit);
     return Semantics(
       button: onTap != null,
       label: copy.workoutPage.weightAndReps,
@@ -502,7 +518,7 @@ class _LoadButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (weight > 0 && !below) ...[
+                  if (barbell && weight > 0) ...[
                     // Always this tall: a heavy bar is wider, not smaller.
                     InLight(
                       child: HalfBarbell(

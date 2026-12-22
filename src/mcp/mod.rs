@@ -551,7 +551,7 @@ async fn no_stream() -> Response {
 }
 
 /// The live stream (`live.rs`), for a GET that accepts one. Signed in as
-/// a POST is; `?user=` follows someone who lets the person in.
+/// a POST is; `?user=` follows one of the person's friends.
 async fn listen(State(mcp): State<Mcp>, RawQuery(query): RawQuery, headers: HeaderMap) -> Response {
     if !live::wants_stream(&headers) {
         return no_stream().await;

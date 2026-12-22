@@ -41,6 +41,7 @@
 //! rows leave the shared files when compaction next rewrites them
 //! (`purge_files`).
 
+pub mod cli;
 pub mod compact;
 pub mod files;
 mod log;
@@ -58,7 +59,7 @@ use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use schlift_core::account::Account;
-use schlift_core::events::{Event, Fact};
+use schlift_core::events::{wire, Event, Fact};
 use schlift_core::session::{shared_with_partners, SHOWN_FOR_MS};
 use sqlx::{Pool, Sqlite};
 use tokio::sync::{oneshot, Notify};
@@ -175,9 +176,8 @@ pub struct Ledger {
     stopped: std::sync::atomic::AtomicBool,
 }
 
-fn json(event: &Event) -> String {
-    // Plain data to a string: can't fail.
-    serde_json::to_string(event).expect("an event serialises")
+fn encoded(event: &Event) -> Vec<u8> {
+    wire::encode(event)
 }
 
 fn is_heart_rate(event: &Event) -> bool {
@@ -185,27 +185,16 @@ fn is_heart_rate(event: &Event) -> bool {
 }
 
 fn approx_bytes(event: &Event) -> usize {
-    // What the event holds, as its JSON (a phone chose its strings and
+    // What the event holds, as its encoding (a phone chose its strings and
     // lists: a guess by kind let a few huge events count as small ones),
-    // and at least the guess by kind.
-    struct Count(usize);
-    impl std::io::Write for Count {
-        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-            self.0 += buf.len();
-            Ok(buf.len())
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-    let mut count = Count(0);
-    let _ = serde_json::to_writer(&mut count, event);
+    // and at least the guess by kind: held in memory, an event takes more
+    // than its bytes.
     let floor = match &event.fact {
-        Fact::HeartRateRecorded(h) => 128 + h.packed.len(),
+        Fact::HeartRateRecorded(h) => 128 + 4 * h.gaps_ms.len(),
         Fact::WorkoutStarted(_) => 8_192,
         _ => 384,
     };
-    count.0.max(floor)
+    prost::Message::encoded_len(&event.to_message()).max(floor)
 }
 
 /// The sets a held event plans: a workout's start and its added lifts,
@@ -295,6 +284,7 @@ impl Ledger {
         let every = self.timing.batch_every;
         tokio::spawn(async move {
             let mut swept = Instant::now();
+            let mut dropped: Option<Instant> = None;
             // At a fixed rate: a write that took a while is followed by the
             // next at once, not by a whole interval more (an end would wait
             // up to twice the interval for its ack).
@@ -319,6 +309,10 @@ impl Ledger {
                 if swept.elapsed() > Duration::from_secs(60) {
                     this.sweep();
                     swept = Instant::now();
+                }
+                if dropped.is_none_or(|at| at.elapsed() > Duration::from_secs(3_600)) {
+                    this.drop_retired().await;
+                    dropped = Some(Instant::now());
                 }
             }
         });

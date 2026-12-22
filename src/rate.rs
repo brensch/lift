@@ -31,6 +31,21 @@ impl Limiter {
         self.take(client).is_ok()
     }
 
+    /// How long until `client` has any allowance: zero when it does now.
+    /// Spends nothing.
+    pub fn wait(&self, client: &str) -> Duration {
+        let clients = self.clients.lock().unwrap_or_else(|e| e.into_inner());
+        let left = clients
+            .get(client)
+            .map_or(self.burst, |entry| self.refilled(*entry));
+        self.refill.mul_f64((1.0 - left).max(0.0))
+    }
+
+    /// The allowance of a client who had `left` of it `at` then, now.
+    fn refilled(&self, (left, at): (f64, Instant)) -> f64 {
+        (left + at.elapsed().as_secs_f64() / self.refill.as_secs_f64()).min(self.burst)
+    }
+
     /// Spend up to `want` of `client`'s allowance: how many it had.
     pub fn up_to(&self, client: &str, want: usize) -> usize {
         (0..want).take_while(|_| self.allow(client)).count()
@@ -40,18 +55,15 @@ impl Limiter {
     /// there is one.
     pub fn take(&self, client: &str) -> Result<(), Duration> {
         let mut clients = self.clients.lock().unwrap_or_else(|e| e.into_inner());
-        let refilled = |(left, at): (f64, Instant)| {
-            (left + at.elapsed().as_secs_f64() / self.refill.as_secs_f64()).min(self.burst)
-        };
         if clients.len() >= MAX_CLIENTS && !clients.contains_key(client) {
-            clients.retain(|_, entry| refilled(*entry) < self.burst);
+            clients.retain(|_, entry| self.refilled(*entry) < self.burst);
             if clients.len() >= MAX_CLIENTS {
                 return Err(self.refill);
             }
         }
         let left = clients
             .get(client)
-            .map_or(self.burst, |entry| refilled(*entry));
+            .map_or(self.burst, |entry| self.refilled(*entry));
         if left < 1.0 {
             return Err(self.refill.mul_f64(1.0 - left));
         }
@@ -82,6 +94,9 @@ mod tests {
         assert!((0..3).all(|_| limiter.allow("a")));
         assert!(!limiter.allow("a"), "past the burst");
         assert!(limiter.allow("b"), "others have their own");
+        assert_eq!(limiter.wait("b"), Duration::ZERO, "two left");
+        let wait = limiter.wait("a");
+        assert!(wait > Duration::from_secs(3590) && wait <= Duration::from_secs(3600));
         let wait = limiter.take("a").unwrap_err();
         assert!(wait > Duration::from_secs(3590) && wait <= Duration::from_secs(3600));
     }

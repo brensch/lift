@@ -7,9 +7,12 @@
 //! Used by the load test (clients that train live, or restore a history
 //! before they start) and by the golden history test.
 
+use std::path::Path;
+
 use prost::Message;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
+use schlift_core::events::{wire, Event};
 use schlift_core::pb::workout_mutation::Mutation;
 use schlift_core::pb::{
     user_setting, AddExercisesRequest, AddLibraryTemplatesRequest, AdjustExerciseWeightRequest,
@@ -640,4 +643,32 @@ pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> 
         ended,
     )?;
     Ok(ended)
+}
+
+/// A golden history as stored: `<name>.pb.zst` (an `EventBatch`, zstd), if
+/// there is one, else `<name>.json.zst` (the JSON stored before 26.52.3,
+/// read as the rewrite reads it). The JSON files are never written again.
+pub fn read_history(dir: &Path, name: &str) -> Vec<Event> {
+    let proto = dir.join(format!("{name}.pb.zst"));
+    if let Ok(packed) = std::fs::read(&proto) {
+        let batch = zstd::decode_all(packed.as_slice()).expect("a zstd history");
+        return wire::split(&batch)
+            .map(|bytes| wire::decode(bytes.expect("an EventBatch")).expect("an event"))
+            .collect();
+    }
+    let json = dir.join(format!("{name}.json.zst"));
+    let packed = std::fs::read(&json).unwrap_or_else(|e| panic!("{}: {e}", json.display()));
+    let stored: Vec<serde_json::Value> =
+        serde_json::from_slice(&zstd::decode_all(packed.as_slice()).expect("a zstd history"))
+            .expect("a JSON history");
+    stored
+        .into_iter()
+        .map(|v| schlift_core::legacy::read(v).expect("an event as stored"))
+        .collect()
+}
+
+/// A history recorded again, as `<name>.pb.zst`.
+pub fn write_history(dir: &Path, name: &str, events: &[Event]) {
+    let packed = zstd::encode_all(wire::batch(events).as_slice(), 19).expect("zstd");
+    std::fs::write(dir.join(format!("{name}.pb.zst")), packed).expect("written");
 }

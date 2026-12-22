@@ -1,4 +1,4 @@
-/// One set's sheet mid-workout, from a long press on its circle. A set to
+/// One set's page mid-workout, from a long press on its circle. A set to
 /// do: its weight, reps and the rest after it, as many as you can, and
 /// skipping (a warmup) or removing it. A done set: what was done, the rest
 /// after it, and undoing it. And the rest running now, from a tap on the
@@ -12,27 +12,28 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/clock.dart';
+import '../../logic/exercise_blocks.dart' show isWorkingSet;
 import '../../logic/exercises.dart';
 import '../../logic/session_state.dart' show formatRestClock;
 import '../../logic/set_labels.dart' show isAmrap;
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/app_theme.dart';
 import '../common/flat.dart';
+import '../common/unsaved_guard.dart';
 import '../common/weight_selector.dart';
 import 'sheet_stepper.dart';
-import 'workout_sheet.dart';
+import 'workout_page.dart';
 
-/// Open [set]'s sheet on the live workout.
+/// Open [set]'s page on the live workout.
 Future<void> editSet(
   BuildContext context,
   WorkoutProvider wp,
   ProposedSet set,
 ) {
-  return showWorkoutSheet(
+  return pushWorkoutPage(
     context,
     provider: wp,
-    child: _SetEditSheet(set: set),
+    page: _SetEditSheet(set: set),
   );
 }
 
@@ -117,6 +118,10 @@ class _SetEditSheetState extends State<_SetEditSheet> {
   /// A set to do: skipped, or put back (a warmup), or taken out.
   Future<void> _plan(SetPlan plan) async {
     final wp = context.read<WorkoutProvider>();
+    // One working set fewer is a change of shape: asked about while
+    // following a partner, or their next change would bring it back.
+    if (plan.cancelled && isWorkingSet(set) && !await wp.mayEditShape()) return;
+    if (!mounted) return;
     Navigator.pop(context);
     await wp.planSets([plan..proposedSetId = set.id]);
   }
@@ -138,21 +143,13 @@ class _SetEditSheetState extends State<_SetEditSheet> {
         : set.warmup
         ? c.warmup
         : c.working;
-    return Container(
-      color: AppTheme.sheetColor(context),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-      ),
-      child: SingleChildScrollView(
+    return UnsavedGuard(
+      edited: _dirty,
+      child: FlatPage(
+        title: '${exerciseName(set.exercise)} · $kind',
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppTheme.sheetHandle(context, gap: 0),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-              child: PageTitle('${exerciseName(set.exercise)} · $kind'),
-            ),
             WeightSelector(
               weightLb: _weight,
               stepLb: wp.weightStepOf(set.exercise),
@@ -186,7 +183,7 @@ class _SetEditSheetState extends State<_SetEditSheet> {
               ],
             ),
             if (done == null && !set.warmup)
-              // Its own Material: the sheet's colour would hide its ink.
+              // Its own Material: the page's colour would hide its ink.
               Material(
                 type: MaterialType.transparency,
                 child: SwitchListTile(
@@ -236,7 +233,7 @@ class _SetEditSheetState extends State<_SetEditSheet> {
 /// The rest running now: its length in all, a step shorter or longer at a
 /// tap (each tap lands at once), or over now.
 Future<void> editRestNow(BuildContext context, WorkoutProvider wp) {
-  return showWorkoutSheet(context, provider: wp, child: const _RestNowSheet());
+  return pushWorkoutPage(context, provider: wp, page: const _RestNowSheet());
 }
 
 class _RestNowSheet extends StatelessWidget {
@@ -247,20 +244,11 @@ class _RestNowSheet extends StatelessWidget {
     final wp = context.watch<WorkoutProvider>();
     final c = copy.restNow;
     final rest = wp.restNowSeconds;
-    return Container(
-      color: AppTheme.sheetColor(context),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-      ),
+    return FlatPage(
+      title: c.title,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppTheme.sheetHandle(context, gap: 0),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-            child: PageTitle(c.title),
-          ),
           SheetStepperRow(
             children: [
               SheetStepper(

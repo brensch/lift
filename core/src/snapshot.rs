@@ -21,7 +21,9 @@ use std::sync::Arc;
 
 use prost::Message;
 
-use crate::account::{Account, Change, ChangeAnswer, ProgramVersion};
+use crate::account::{Account, Change, ChangeAnswer, PhaseStart, ProgramVersion};
+use crate::events::wire::AsMessage;
+use crate::events::ChangeProposed;
 use crate::history::WorkoutRecord;
 use crate::pb::{
     AccountSnapshot, SnapshotChange, SnapshotOverride, SnapshotProgramVersion,
@@ -32,11 +34,11 @@ use crate::program::{Program, ProgramRef};
 use crate::weight_units::AppWeightUnit;
 
 /// zstd's fastest levels lose little here: snapshots are written often.
-const LEVEL: i32 = 1;
+pub(crate) const LEVEL: i32 = 1;
 
 /// The most a snapshot may decompress to: far above any account, so a bad
 /// one can't make a reader hold more than this.
-const MAX_SNAPSHOT_BYTES: u64 = 512 << 20;
+pub(crate) const MAX_SNAPSHOT_BYTES: u64 = 512 << 20;
 
 /// Each distinct program once, by the place it was first met.
 #[derive(Default)]
@@ -172,9 +174,8 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         without_heart_rate: *without_heart_rate,
         body_weights: body_weights.clone(),
         measures: measures.clone(),
-        phase_start: phase_start.as_ref().map_or(String::new(), |p| {
-            serde_json::to_string(p).expect("a phase start serialises")
-        }),
+        phase_started: phase_start.as_ref().map(|p| p.started.clone()),
+        phase_started_at_ms: phase_start.as_ref().map_or(0, |p| p.at_ms),
         changes: changes
             .iter()
             .map(|c| {
@@ -188,7 +189,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
                 SnapshotChange {
                     id: id.clone(),
                     at_ms: *at_ms,
-                    proposed: serde_json::to_string(proposed).expect("a change serialises"),
+                    proposed: Some(proposed.to_message()),
                     answered: answer.is_some(),
                     accepted: matches!(answer, Some((ChangeAnswer::Accepted, _))),
                     withdrawn: matches!(answer, Some((ChangeAnswer::Withdrawn, _))),
@@ -289,7 +290,7 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
                 Ok(Change {
                     id: c.id,
                     at_ms: c.at_ms,
-                    proposed: serde_json::from_str(&c.proposed).map_err(|e| e.to_string())?,
+                    proposed: ChangeProposed::from_message(c.proposed.unwrap_or_default())?,
                     answer: c.answered.then_some((answer, c.answered_at_ms)),
                     base: c.base,
                 })
@@ -300,10 +301,10 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
         without_heart_rate: snapshot.without_heart_rate,
         body_weights: snapshot.body_weights,
         measures: snapshot.measures,
-        phase_start: match snapshot.phase_start.as_str() {
-            "" => None,
-            json => Some(serde_json::from_str(json).map_err(|e| e.to_string())?),
-        },
+        phase_start: snapshot.phase_started.map(|started| PhaseStart {
+            at_ms: snapshot.phase_started_at_ms,
+            started,
+        }),
     };
     Ok((account, snapshot.seq))
 }

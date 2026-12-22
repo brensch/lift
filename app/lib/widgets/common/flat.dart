@@ -7,7 +7,6 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_icons.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
 import 'even_row.dart';
 
@@ -363,7 +362,10 @@ class HeadStat extends StatelessWidget {
 class PageTitle extends StatelessWidget {
   final String text;
 
-  const PageTitle(this.text, {super.key});
+  /// On a coloured bar; null for the theme's.
+  final Color? color;
+
+  const PageTitle(this.text, {super.key, this.color});
 
   @override
   Widget build(BuildContext context) => Text(
@@ -371,7 +373,7 @@ class PageTitle extends StatelessWidget {
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     // The app bar's title style, so a sheet's title matches a page's.
-    style: Theme.of(context).appBarTheme.titleTextStyle,
+    style: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(color: color),
   );
 }
 
@@ -458,107 +460,165 @@ class FlatMetricGrid extends StatelessWidget {
   }
 }
 
-/// A sheet that may be taller than the screen leaves it: [top] (its
-/// handle and title) stays put and [child] scrolls under it. The scroll
-/// takes a drag only when [child] overflows (not a primary scroll view,
-/// which always would), so on a sheet that fits a drag anywhere pulls it
-/// down, and on one that doesn't a drag on [top] does.
-class SheetScroll extends StatelessWidget {
-  final Widget top;
+/// A page pushed over the one it's opened from: the app's one way to ask
+/// for something or show more. The app's page header ([title] in the app
+/// bar, its back arrow, any [actions]) over [child]. [child] scrolls when
+/// it's longer than the screen, unless [scrolls] is false for a child that
+/// has its own list.
+class FlatPage extends StatelessWidget {
+  final String? title;
+  final List<Widget>? actions;
+  final bool scrolls;
   final Widget child;
 
-  const SheetScroll({
+  const FlatPage({
     super.key,
-    this.top = const SheetTop(),
+    this.title,
+    this.actions,
+    this.scrolls = true,
     required this.child,
   });
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      top,
-      Flexible(child: SingleChildScrollView(primary: false, child: child)),
-    ],
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: title == null ? null : PageTitle(title!),
+      actions: actions,
+    ),
+    body: SafeArea(
+      top: false,
+      child: scrolls
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: child,
+            )
+          : child,
+    ),
   );
 }
 
-/// The top of a sheet: the app's handle ([AppTheme.sheetHandle]), and
-/// under it [title] if there is one, plain, no band.
-class SheetTop extends StatelessWidget {
-  final String? title;
+/// [page] (a [FlatPage]) pushed over the page [context] is on, whole
+/// screen: back, a swipe back on iOS, or `Navigator.pop(context, value)`
+/// from inside closes it, and what it was popped with is returned. [root]
+/// puts it over the whole app (the menu and a join request's banner too);
+/// never over the workout bar, which is below every page. [name] names
+/// the route for page tracking (unnamed routes aren't tracked).
+Future<T?> pushPage<T>(
+  BuildContext context, {
+  required WidgetBuilder page,
+  bool root = false,
+  String? name,
+}) => Navigator.of(context, rootNavigator: root).push<T>(
+  MaterialPageRoute<T>(
+    settings: RouteSettings(name: name),
+    builder: page,
+  ),
+);
 
-  const SheetTop({super.key, this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppTheme.sheetHandle(context, gap: title == null ? 12 : 4),
-        if (title case final title?)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              FlatSection.margin,
-              8,
-              FlatSection.margin,
-              8,
-            ),
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: t.size.bodyLg,
-                fontWeight: t.weight.heavy,
-                color: t.text,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Rows changed in a sheet. [rows] is given what to change them with: it
-/// makes the change on the page ([change]) and draws both again; and the
-/// sheet's own context, to close it.
+/// Rows changed on a page. [rows] is given what to change them with: it
+/// makes the change on the page underneath ([change]) and draws both
+/// again; and the page's own context, to close it.
 Future<void> editRows(
   BuildContext context,
   String title, {
   required void Function(VoidCallback) change,
   required List<Widget> Function(
-    BuildContext sheet,
+    BuildContext page,
     void Function(VoidCallback) set,
   )
   rows,
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  builder: (sheet) => StatefulBuilder(
-    builder: (_, redraw) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(sheet).height * 0.85,
-        ),
-        child: SheetScroll(
-          top: SheetTop(title: title),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: rows(sheet, (made) {
-              change(made);
-              redraw(() {});
-            }),
-          ),
-        ),
+}) => pushPage<void>(
+  context,
+  page: (page) => StatefulBuilder(
+    builder: (_, redraw) => FlatPage(
+      title: title,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: rows(page, (made) {
+          change(made);
+          redraw(() {});
+        }),
       ),
     ),
   ),
 );
 
-/// A line of text typed in a sheet, opening on [initial]: what it holds
-/// when the sheet closes, however it closes. With [lines] over 1 it is room
+/// One of a few choices as a full-width row: its label over a quieter
+/// line, and a tick when it's the one chosen (no chevron: it opens
+/// nothing). Without [onTap] it's shown but not choosable.
+class PickRow extends StatelessWidget {
+  final String label;
+  final String sub;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const PickRow({
+    super.key,
+    required this.label,
+    required this.sub,
+    required this.selected,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Material(
+      color: selected ? t.primary.withValues(alpha: 0.08) : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: FlatSection.margin,
+            vertical: 12,
+          ),
+          decoration: BoxDecoration(border: RowLines(t.hairline)),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: t.size.bodyLg,
+                        fontWeight: t.weight.bold,
+                        color: t.text,
+                      ),
+                    ),
+                    if (sub.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        sub,
+                        style: TextStyle(
+                          fontSize: t.size.small,
+                          color: t.muted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Visibility.maintain(
+                visible: selected,
+                child: Icon(
+                  AppIcons.check,
+                  size: t.size.title,
+                  color: t.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A line of text typed on a page, opening on [initial]: what it holds
+/// when the page closes, however it closes. With [lines] over 1 it is room
 /// for that many, and Enter starts a new one.
 Future<String> askText(
   BuildContext context, {
@@ -569,10 +629,9 @@ Future<String> askText(
   int lines = 1,
 }) async {
   var text = initial;
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (sheet) => _TextSheet(
+  await pushPage<void>(
+    context,
+    page: (_) => _TextPage(
       title: title,
       initial: initial,
       hint: hint,
@@ -584,9 +643,9 @@ Future<String> askText(
   return text;
 }
 
-/// [askText]'s sheet. It owns the field's controller, so the field keeps
-/// it while the sheet slides away.
-class _TextSheet extends StatefulWidget {
+/// [askText]'s page. It owns the field's controller, so the field keeps
+/// it while the page slides away.
+class _TextPage extends StatefulWidget {
   final String title;
   final String initial;
   final String? hint;
@@ -594,7 +653,7 @@ class _TextSheet extends StatefulWidget {
   final int lines;
   final ValueChanged<String> onChanged;
 
-  const _TextSheet({
+  const _TextPage({
     required this.title,
     required this.initial,
     required this.hint,
@@ -604,10 +663,10 @@ class _TextSheet extends StatefulWidget {
   });
 
   @override
-  State<_TextSheet> createState() => _TextSheetState();
+  State<_TextPage> createState() => _TextPageState();
 }
 
-class _TextSheetState extends State<_TextSheet> {
+class _TextPageState extends State<_TextPage> {
   late final _field = TextEditingController(text: widget.initial);
 
   @override
@@ -617,35 +676,24 @@ class _TextSheetState extends State<_TextSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetTop(title: widget.title),
-            FlatSection(
-              child: TextField(
-                controller: _field,
-                autofocus: true,
-                minLines: widget.lines,
-                maxLines: widget.lines,
-                maxLength: widget.maxLength,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  hintText: widget.hint,
-                  counterText: '',
-                  border: const OutlineInputBorder(),
-                ),
-                onChanged: widget.onChanged,
-                onSubmitted: (_) => Navigator.pop(context),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => FlatPage(
+    title: widget.title,
+    child: FlatSection(
+      child: TextField(
+        controller: _field,
+        autofocus: true,
+        minLines: widget.lines,
+        maxLines: widget.lines,
+        maxLength: widget.maxLength,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          counterText: '',
+          border: const OutlineInputBorder(),
         ),
+        onChanged: widget.onChanged,
+        onSubmitted: (_) => Navigator.pop(context),
       ),
-    );
-  }
+    ),
+  );
 }

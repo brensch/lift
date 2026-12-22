@@ -79,4 +79,22 @@ void main() {
     expect(find.text(copy.adjustWeight.reps), findsNothing);
     expect(find.text(copy.adjustWeight.sets), findsNothing);
   });
+
+  testWidgets('back with a weight not saved asks first', (tester) async {
+    await open(tester, history: true);
+    await tester.tap(find.text('+5'));
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(copy.unsaved.title), findsOneWidget);
+    await tester.tap(find.text(copy.unsaved.stay));
+    await tester.pumpAndSettle();
+    expect(find.text(copy.adjustWeight.save), findsOneWidget);
+
+    await tester.tap(find.text('−5'));
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget, reason: 'nothing to lose');
+  });
 }

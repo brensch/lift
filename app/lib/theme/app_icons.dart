@@ -11,6 +11,9 @@ abstract final class AppIcons {
   static const _family = 'PhosphorRegular';
   static const _package = 'phosphor_flutter';
 
+  /// The filled weight, for the few icons that say "on" by being solid.
+  static const _fill = 'PhosphorFill';
+
   /// Phosphor `plus`.
   static const add = IconData(
     0xe3d4,
@@ -298,6 +301,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `funnelSimple`: narrow a list down.
+  static const filter = IconData(
+    0xe268,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `slidersHorizontal`.
   static const manage = IconData(
     0xe434,
@@ -350,6 +360,34 @@ abstract final class AppIcons {
   /// Phosphor `bellSlash`: not told.
   static const notifyOff = IconData(
     0xe0d4,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `bell`, filled: a gym bro's start is told.
+  static const bellOn = IconData(
+    0xe0ce,
+    fontFamily: _fill,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `bell`: a gym bro's start isn't told.
+  static const bellOff = IconData(
+    0xe0ce,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `fire`, filled: a week of a streak.
+  static const streak = IconData(
+    0xe242,
+    fontFamily: _fill,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `ranking`: the leaderboard.
+  static const leaderboard = IconData(
+    0xed62,
     fontFamily: _family,
     fontPackage: _package,
   );

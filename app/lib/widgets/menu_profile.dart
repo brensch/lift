@@ -1,5 +1,5 @@
 /// The menu's own parts: you at the top, as a banner in your colour with
-/// your emoji (tap to edit your profile), and under it your lifetime
+/// your emoji (tap for your page), and under it your lifetime
 /// totals.
 library;
 
@@ -21,9 +21,9 @@ import 'common/even_row.dart';
 import 'split_bar.dart';
 
 class MenuProfile extends StatelessWidget {
-  final VoidCallback onEditProfile;
+  final VoidCallback onOpen;
 
-  const MenuProfile({super.key, required this.onEditProfile});
+  const MenuProfile({super.key, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
@@ -31,11 +31,11 @@ class MenuProfile extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final bannerColor = profileColorFromHex(auth.profileColorHex);
     return // You, as the workout's status box has you: your emoji on a block of
-    // your colour, your name beside it. Tap to edit your profile.
+    // your colour, your name beside it. Tap for your own page.
     Material(
       color: t.panel,
       child: InkWell(
-        onTap: onEditProfile,
+        onTap: onOpen,
         child: Container(
           height: 56,
           decoration: BoxDecoration(border: RowLines(t.hairline)),
@@ -67,10 +67,13 @@ class MenuProfile extends StatelessWidget {
                   ),
                 ),
               ),
-              // Says the row edits your profile.
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Icon(AppIcons.edit, size: t.size.title, color: t.muted),
+                child: Icon(
+                  AppIcons.forward,
+                  size: t.size.title,
+                  color: t.muted,
+                ),
               ),
             ],
           ),

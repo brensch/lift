@@ -228,7 +228,7 @@ impl ServerDb {
     pub async fn delete_user_account_and_data(&self, user_id: &str) -> DbResult<()> {
         let session = self.get_user_session_pointer(user_id).await?;
         // Those who let them in, read before the cascade takes the rows.
-        let owners = self.owners_for(user_id).await?;
+        let owners = self.friends_of(user_id).await?;
         // On the one write connection: a push already under way lands
         // before it (and goes with it), one after finds no account.
         let mut tx = self.write_pool.begin().await?;
@@ -830,9 +830,6 @@ mod tests {
         db.record_assistant_feedback(u, "Claude", "", "Edits were easy.")
             .await
             .unwrap();
-        // First: removing a friend clears what they were let do.
-        db.remove_friend(u, u, 1).await.unwrap();
-        db.set_can_suggest(u, u, true).await.unwrap();
         db.save_push_token(u, "fcm", &format!("{u}-phone"))
             .await
             .unwrap();
@@ -849,10 +846,17 @@ mod tests {
         .await
         .unwrap();
         // An event, stored: its file indexed under the account.
-        let event: schlift_core::events::Event = serde_json::from_str(
-            r#"{"seq":0,"id":"e","at_ms":1,"WorkoutDiscarded":{"workout_id":"w"}}"#,
-        )
-        .unwrap();
+        let event = schlift_core::events::Event {
+            seq: 0,
+            id: "e".into(),
+            at_ms: 1,
+            fact: schlift_core::events::Fact::WorkoutDiscarded(
+                schlift_core::events::WorkoutDiscarded {
+                    workout_id: "w".into(),
+                    author: String::new(),
+                },
+            ),
+        };
         db.push_events(u, vec![event]).await.unwrap();
         for sql in [
             "INSERT INTO page_views (user_id, app_session_id, seq, page, entered_at_ms)
@@ -883,7 +887,12 @@ mod tests {
         let db = temp_db().await;
         seed(&db, "gone").await;
         seed(&db, "stays").await;
+        db.befriend("gone", "stays").await.unwrap();
         db.delete_user_account_and_data("gone").await.unwrap();
+        assert!(
+            db.friends_of("stays").await.unwrap().is_empty(),
+            "the friendship goes with them"
+        );
         assert!(db.get_user("gone").await.unwrap().is_none());
         assert!(db.get_user("stays").await.unwrap().is_some());
         for table in tables_with_user_id(&db).await {

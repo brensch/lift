@@ -62,13 +62,21 @@ void main() {
       const lb = WeightUnit.WEIGHT_UNIT_LB;
       const kg = WeightUnit.WEIGHT_UNIT_KG;
       for (final w in [10.0, 25.0, 40.0]) {
-        expect(isFixedBar(w, lb), isTrue, reason: '$w lb');
+        expect(
+          isFixedBar(w, bar: standardBarWeight(lb)),
+          isTrue,
+          reason: '$w lb',
+        );
       }
       for (final w in [0.0, 45.0, 95.0]) {
-        expect(isFixedBar(w, lb), isFalse, reason: '$w lb');
+        expect(
+          isFixedBar(w, bar: standardBarWeight(lb)),
+          isFalse,
+          reason: '$w lb',
+        );
       }
-      expect(isFixedBar(17.5, kg), isTrue);
-      expect(isFixedBar(20, kg), isFalse);
+      expect(isFixedBar(17.5, bar: standardBarWeight(kg)), isTrue);
+      expect(isFixedBar(20, bar: standardBarWeight(kg)), isFalse);
       expect(lightestFixedBar(lb), 10);
       expect(lightestFixedBar(kg), 5);
       expect(fixedBarSize(40, lb), 1);

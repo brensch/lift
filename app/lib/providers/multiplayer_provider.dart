@@ -37,6 +37,71 @@ class MultiplayerProvider extends ChangeNotifier {
   /// which trains alone.
   MultiplayerProvider(this._service, {AccountSync? feed}) : _feed = feed {
     _feed?.addListener(_heard);
+    _motivationsHeard = _feed?.motivations.listen(_motivated);
+  }
+
+  StreamSubscription<Motivation>? _motivationsHeard;
+  final List<Motivation> _motivations = [];
+
+  /// The most waiting to be thanked for: more, after an hour with the
+  /// phone away, would be a chore.
+  static const _motivationsKept = 5;
+
+  /// The words from a gym bro on show over the app, until thanked; then
+  /// the next, if more came meanwhile.
+  Motivation? get motivation => _motivations.firstOrNull;
+
+  void _motivated(Motivation motivation) {
+    if (_motivations.length >= _motivationsKept ||
+        _motivations.any((m) => m.id == motivation.id)) {
+      return;
+    }
+    _motivations.add(motivation);
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Thanked: the words on show go.
+  void thank() {
+    if (_motivations.isEmpty) return;
+    _motivations.removeAt(0);
+    if (!_disposed) notifyListeners();
+  }
+
+  /// How long before someone can be motivated again (the server's
+  /// MOTIVATIONS), and when each next can be, from sending one here or
+  /// from the server with their stats.
+  static const _motivateEvery = Duration(minutes: 5);
+  final Map<String, DateTime> _motivateFrom = {};
+
+  /// Not motivated in the last five minutes: they can be again.
+  bool canMotivate(String userId) {
+    final from = _motivateFrom[userId];
+    return from == null || !Clock.now().isBefore(from);
+  }
+
+  /// Send a gym bro who is training [text]. Null when sent, else why not.
+  Future<String?> motivate(String userId, String text) async {
+    try {
+      await _service.motivate(userId, text.trim());
+      _motivateFrom[userId] = Clock.now().add(_motivateEvery);
+      return null;
+    } catch (e) {
+      return sayError(e);
+    }
+  }
+
+  /// Your gym bros' stats ([only] that one, or all) and your own, weeks
+  /// and months on this phone's clock.
+  Future<GetGymBroStatsResponse> gymBroStats({String? only}) async {
+    final response = await _service.getGymBroStats([
+      ?only,
+    ], Clock.now().timeZoneOffset.inSeconds);
+    for (final bro in response.bros) {
+      _motivateFrom[bro.user.id] = Clock.now().add(
+        Duration(seconds: bro.motivateInSeconds),
+      );
+    }
+    return response;
   }
 
   String? get sessionId => _sessionId;
@@ -55,6 +120,21 @@ class MultiplayerProvider extends ChangeNotifier {
     _inviteTokenFailed = false;
     notifyListeners();
     await _ensureInviteToken();
+  }
+
+  /// Ask for the invite token again: removing a gym bro, here or on another
+  /// phone, replaces it. The one held stays on show until then.
+  Future<void> refreshInviteToken() async {
+    try {
+      final token = await _service.getMyInviteToken();
+      if (_disposed || token == _myInviteToken) return;
+      _myInviteToken = token;
+      notifyListeners();
+    } catch (e) {
+      AppLogger.instance.warn('Multiplayer', 'refreshInviteToken failed', {
+        'error': '$e',
+      });
+    }
   }
 
   List<TrainingPartner> _trainingPartners = [];
@@ -196,18 +276,6 @@ class MultiplayerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Let a partner suggest workouts to you, or stop them. Null when it
-  /// worked, else why not.
-  Future<String?> setCanSuggest(String userId, bool allowed) async {
-    try {
-      await _service.setCanSuggest(userId, allowed);
-      await loadTrainingPartners();
-      return null;
-    } catch (e) {
-      return sayError(e);
-    }
-  }
-
   /// Leave the session you're in; your workout carries on, solo. The
   /// server sends the session without you down the Sync stream. Null when
   /// done, else why not.
@@ -231,6 +299,8 @@ class MultiplayerProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _service.removeFriend(userId);
+      // The server gave me a new invite link, so theirs opens nothing.
+      unawaited(refreshInviteToken());
       return null;
     } catch (e) {
       _trainingPartners = before;
@@ -273,10 +343,26 @@ class MultiplayerProvider extends ChangeNotifier {
     }
   }
 
-  /// Suggest one of your workouts to a partner. Null when sent, else why not.
+  /// Whether my workout [templateId] has gone to this friend: each does
+  /// once, as the server keeps it.
+  bool sharedWith(String userId, String templateId) => _trainingPartners.any(
+    (p) => p.user.id == userId && p.sharedTemplateIds.contains(templateId),
+  );
+
+  /// Shares one of my workouts with a friend, once: shared already, it
+  /// does nothing.
   Future<String?> suggestWorkout(String userId, String templateId) async {
+    if (sharedWith(userId, templateId)) return null;
     try {
       await _service.suggestWorkout(userId, templateId);
+      _trainingPartners = [
+        for (final p in _trainingPartners)
+          if (p.user.id != userId)
+            p
+          else
+            (p.deepCopy()..sharedTemplateIds.add(templateId)),
+      ];
+      notifyListeners();
       return null;
     } catch (e) {
       return sayError(e);
@@ -427,9 +513,13 @@ class MultiplayerProvider extends ChangeNotifier {
     _clearSession();
     _myInviteToken = null;
     _inviteTokenFailed = false;
-    // The next account on this phone sees nothing of this one's.
+    // The next account on this phone sees nothing of this one's, nor an
+    // answer still on its way.
+    _partnersAsked++;
     _trainingPartners = [];
     _incomingRequests = [];
+    _motivations.clear();
+    _motivateFrom.clear();
     _expiry?.cancel();
     if (!_disposed) notifyListeners();
   }
@@ -442,6 +532,7 @@ class MultiplayerProvider extends ChangeNotifier {
       timer.cancel();
     }
     _feed?.removeListener(_heard);
+    unawaited(_motivationsHeard?.cancel());
     super.dispose();
   }
 }

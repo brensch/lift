@@ -36,7 +36,7 @@ pub struct PhaseAt {
 
 /// The Monday-first week `at_ms` is in, `offset_seconds` east of UTC, as
 /// a count of weeks (1970-01-01 was a Thursday).
-fn week_of(at_ms: i64, offset_seconds: i32) -> i64 {
+pub(crate) fn week_of(at_ms: i64, offset_seconds: i32) -> i64 {
     // At the ends of i64 a time is whatever it saturates to.
     let day = at_ms
         .saturating_add(offset_seconds as i64 * 1000)

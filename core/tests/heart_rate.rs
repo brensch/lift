@@ -1,8 +1,7 @@
-//! A workout's heart rate, packed: what a phone sends reads back as the
-//! readings it recorded, and a packed series is a fraction of the size of
-//! the same readings as JSON arrays.
+//! A workout's heart rate: what a phone sends reads back as the readings it
+//! recorded, in about two bytes a reading.
 
-use schlift_core::events::{Event, Fact, HeartRateRecorded};
+use schlift_core::events::{wire, Event, Fact, HeartRateRecorded};
 use schlift_core::pb::WorkoutHeartRatePoint;
 
 fn readings(count: usize) -> Vec<WorkoutHeartRatePoint> {
@@ -31,32 +30,24 @@ fn packed_heart_rate_reads_back_as_recorded() {
         at_ms: 1,
         fact: Fact::HeartRateRecorded(recorded.clone()),
     };
-    let json = serde_json::to_string(&event).unwrap();
-    let read: Event = serde_json::from_str(&json).unwrap();
-    assert_eq!(read, event);
-    // Far smaller than the arrays it replaces.
-    let (gaps_ms, bpm) = recorded.readings().unwrap();
-    let arrays = serde_json::to_string(&serde_json::json!({
-        "workout_id": recorded.workout_id,
-        "start_ms": recorded.start_ms,
-        "gaps_ms": gaps_ms,
-        "bpm": bpm,
-    }))
-    .unwrap()
-    .len();
+    let bytes = wire::encode(&event);
+    assert_eq!(wire::decode(&bytes).unwrap(), event);
+    // About two bytes a reading: a gap of a couple of seconds and a change
+    // of a few beats.
     assert!(
-        recorded.packed.len() * 3 < arrays,
-        "packed {} bytes, arrays {arrays}",
-        recorded.packed.len()
+        bytes.len() < samples.len() * 4,
+        "{} bytes for {} readings",
+        bytes.len(),
+        samples.len()
     );
 }
 
 #[test]
-fn a_damaged_packed_series_reads_as_nothing() {
+fn readings_that_dont_make_a_series_read_as_nothing() {
     let recorded = HeartRateRecorded {
-        packed: "not base64 at all!".into(),
+        gaps_ms: vec![1_000, 1_000],
+        bpm_changes: vec![90],
         ..Default::default()
     };
     assert!(recorded.samples().is_none());
-    assert!(recorded.readings().is_none());
 }

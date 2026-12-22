@@ -44,18 +44,27 @@ pub(super) fn refused(code: tonic::Code, reason: &'static str, message: &str) ->
     status
 }
 
+/// The oldest app a server that gates versions at all lets in, whatever
+/// `MIN_APP_VERSION` says: the first that sends and stores its events as
+/// protobuf. An app before it speaks JSON, which this server no longer
+/// reads, so a setting left lower must not let one in.
+const MIN_APP_VERSION_FLOOR: &str = "26.52.3";
+
 /// The version gate. When `MIN_APP_VERSION` is set (e.g. "1.2.0"), any
-/// authed call from an app older than it is rejected with
-/// FAILED_PRECONDITION and the sentinel message `app_update_required`,
-/// which the app renders as an update prompt. An app that sends no
-/// `x-app-version` is older than every version that does; the website
-/// (grpc-web) sends none and has no version to be behind.
+/// authed call from an app older than it (or than
+/// [MIN_APP_VERSION_FLOOR]) is rejected with FAILED_PRECONDITION and the
+/// sentinel message `app_update_required`, which the app renders as an
+/// update prompt. An app that sends no `x-app-version` is older than every
+/// version that does; the website (grpc-web) sends none and has no version
+/// to be behind. Unset (a local backend, whose debug apps say 0.0.0), it
+/// lets every app in.
 fn check_app_version<T>(request: &Request<T>) -> ServerResult<()> {
-    let Ok(min) = std::env::var("MIN_APP_VERSION") else {
+    let Ok(set) = std::env::var("MIN_APP_VERSION") else {
         return Ok(());
     };
+    let min = least(&set);
     let metadata = request.metadata();
-    if too_old(metadata, &min) {
+    if too_old(metadata, min) {
         let version = metadata
             .get("x-app-version")
             .and_then(|v| v.to_str().ok())
@@ -64,6 +73,16 @@ fn check_app_version<T>(request: &Request<T>) -> ServerResult<()> {
         return Err(Status::failed_precondition("app_update_required").into());
     }
     Ok(())
+}
+
+/// The version the gate holds to: `MIN_APP_VERSION`, or the floor if that
+/// is lower.
+fn least(set: &str) -> &str {
+    if version_below(set, MIN_APP_VERSION_FLOOR) {
+        MIN_APP_VERSION_FLOOR
+    } else {
+        set
+    }
 }
 
 /// Whether the caller is an app older than `min`.
@@ -257,6 +276,15 @@ mod version_gate_tests {
         assert!(too_old(&with(&[]), "1.0.0"));
         assert!(!too_old(&with(&[("x-platform", "web")]), "1.0.0"));
         assert!(!too_old(&with(&[("x-grpc-web", "1")]), "1.0.0"));
+    }
+
+    /// A setting lower than the floor is the floor; one higher stands.
+    #[test]
+    fn the_gate_never_lets_in_an_app_before_protobuf_events() {
+        assert_eq!(least("26.52.2"), "26.52.3");
+        assert_eq!(least("1.0.0"), "26.52.3");
+        assert_eq!(least("26.52.3"), "26.52.3");
+        assert_eq!(least("27.1.0"), "27.1.0");
     }
 
     #[test]

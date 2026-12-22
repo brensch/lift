@@ -5,6 +5,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import 'gen/workout/v1/group.pb.dart' show GetGymBroStatsResponse;
 import 'gen/workout/v1/workout.pb.dart'
     show
         ExercisePlan,
@@ -16,11 +17,13 @@ import 'gen/workout/v1/workout.pb.dart'
         WorkoutWithSummary;
 import 'services/app_icon.dart' show AppIconChoice;
 import 'services/app_logger.dart';
+import 'services/app_navigation.dart';
 import 'services/onboarding_draft.dart';
 import 'services/permissions_service.dart';
 import 'services/page_tracker.dart';
 import 'services/error_modal_service.dart';
 import 'widgets/multiplayer_modal.dart';
+import 'logic/history_filter.dart';
 import 'providers/auth_provider.dart';
 import 'providers/workout_provider.dart';
 import 'screens/launch_page.dart';
@@ -40,7 +43,9 @@ import 'screens/body_measure_screen.dart';
 import 'screens/body_record_screen.dart';
 import 'screens/body_screen.dart';
 import 'screens/lifts_screen.dart';
+import 'screens/gym_bro_screen.dart';
 import 'screens/history_screen.dart';
+import 'screens/leaderboard_screen.dart';
 import 'screens/muscle_map_screen.dart';
 import 'screens/next_lift_screen.dart';
 import 'screens/next_workout_screen.dart';
@@ -95,6 +100,7 @@ GoRouter appRouter({
     _route(path: '/permissions', builder: (_, __) => const PermissionsScreen()),
     _route(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
     ShellRoute(
+      navigatorKey: shellNavigatorKey,
       observers: [PageTrackObserver(), RouteMotion()],
       // The banner here, not in MainLayout: the tutorial's sandbox
       // layout has no session to lose.
@@ -187,6 +193,19 @@ GoRouter appRouter({
           path: '/multiplayer',
           builder: (_, __) => const MultiplayerModal(),
         ),
+        _route(
+          path: '/gym-bro/:id',
+          builder: (_, state) => GymBroScreen(
+            userId: state.pathParameters['id']!,
+            loaded: loadedAs<GetGymBroStatsResponse>(state),
+          ),
+        ),
+        _route(
+          path: '/leaderboard',
+          builder: (_, state) => LeaderboardScreen(
+            loaded: loadedAs<GetGymBroStatsResponse>(state),
+          ),
+        ),
         _route(path: '/body', builder: (_, __) => const BodyScreen()),
         _route(
           path: '/body/record',
@@ -223,8 +242,10 @@ GoRouter appRouter({
         ),
         _route(
           path: '/history',
-          builder: (_, state) =>
-              HistoryScreen(loaded: loadedAs<List<WorkoutWithSummary>>(state)),
+          builder: (_, state) => HistoryScreen(
+            loaded: loadedAs<HistoryLoaded>(state),
+            filter: HistoryFilter.fromQuery(state.uri.queryParametersAll),
+          ),
         ),
         _route(
           path: '/connect-ai',

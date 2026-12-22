@@ -368,11 +368,81 @@ class BodyFigureConfig extends $pb.GeneratedMessage {
   void clearFigure() => $_clearField(1);
 }
 
+/// What the person's empty barbell weighs, in each unit's own scale: 45 lb
+/// and 20 kg until they say. Theirs whatever programme they are on: it goes
+/// in the place of each programme's own (`equipment.plates.bar`).
+class BarbellConfig extends $pb.GeneratedMessage {
+  factory BarbellConfig({
+    $core.double? lb,
+    $core.double? kg,
+  }) {
+    final result = create();
+    if (lb != null) result.lb = lb;
+    if (kg != null) result.kg = kg;
+    return result;
+  }
+
+  BarbellConfig._();
+
+  factory BarbellConfig.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory BarbellConfig.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'BarbellConfig',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aD(1, _omitFieldNames ? '' : 'lb', fieldType: $pb.PbFieldType.OF)
+    ..aD(2, _omitFieldNames ? '' : 'kg', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BarbellConfig clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BarbellConfig copyWith(void Function(BarbellConfig) updates) =>
+      super.copyWith((message) => updates(message as BarbellConfig))
+          as BarbellConfig;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static BarbellConfig create() => BarbellConfig._();
+  @$core.override
+  BarbellConfig createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static BarbellConfig getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<BarbellConfig>(create);
+  static BarbellConfig? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.double get lb => $_getN(0);
+  @$pb.TagNumber(1)
+  set lb($core.double value) => $_setFloat(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasLb() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearLb() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get kg => $_getN(1);
+  @$pb.TagNumber(2)
+  set kg($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasKg() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearKg() => $_clearField(2);
+}
+
 enum UserSetting_Setting {
   plateColors,
   weightUnit,
   foodUnit,
   bodyFigure,
+  barbell,
   notSet
 }
 
@@ -382,12 +452,14 @@ class UserSetting extends $pb.GeneratedMessage {
     WeightUnitConfig? weightUnit,
     FoodUnitConfig? foodUnit,
     BodyFigureConfig? bodyFigure,
+    BarbellConfig? barbell,
   }) {
     final result = create();
     if (plateColors != null) result.plateColors = plateColors;
     if (weightUnit != null) result.weightUnit = weightUnit;
     if (foodUnit != null) result.foodUnit = foodUnit;
     if (bodyFigure != null) result.bodyFigure = bodyFigure;
+    if (barbell != null) result.barbell = barbell;
     return result;
   }
 
@@ -406,13 +478,14 @@ class UserSetting extends $pb.GeneratedMessage {
     12: UserSetting_Setting.weightUnit,
     13: UserSetting_Setting.foodUnit,
     14: UserSetting_Setting.bodyFigure,
+    15: UserSetting_Setting.barbell,
     0: UserSetting_Setting.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'UserSetting',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..oo(0, [10, 12, 13, 14])
+    ..oo(0, [10, 12, 13, 14, 15])
     ..aOM<PlateColorsConfig>(10, _omitFieldNames ? '' : 'plateColors',
         subBuilder: PlateColorsConfig.create)
     ..aOM<WeightUnitConfig>(12, _omitFieldNames ? '' : 'weightUnit',
@@ -421,6 +494,8 @@ class UserSetting extends $pb.GeneratedMessage {
         subBuilder: FoodUnitConfig.create)
     ..aOM<BodyFigureConfig>(14, _omitFieldNames ? '' : 'bodyFigure',
         subBuilder: BodyFigureConfig.create)
+    ..aOM<BarbellConfig>(15, _omitFieldNames ? '' : 'barbell',
+        subBuilder: BarbellConfig.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -446,12 +521,14 @@ class UserSetting extends $pb.GeneratedMessage {
   @$pb.TagNumber(12)
   @$pb.TagNumber(13)
   @$pb.TagNumber(14)
+  @$pb.TagNumber(15)
   UserSetting_Setting whichSetting() =>
       _UserSetting_SettingByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(10)
   @$pb.TagNumber(12)
   @$pb.TagNumber(13)
   @$pb.TagNumber(14)
+  @$pb.TagNumber(15)
   void clearSetting() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(10)
@@ -497,6 +574,17 @@ class UserSetting extends $pb.GeneratedMessage {
   void clearBodyFigure() => $_clearField(14);
   @$pb.TagNumber(14)
   BodyFigureConfig ensureBodyFigure() => $_ensure(3);
+
+  @$pb.TagNumber(15)
+  BarbellConfig get barbell => $_getN(4);
+  @$pb.TagNumber(15)
+  set barbell(BarbellConfig value) => $_setField(15, value);
+  @$pb.TagNumber(15)
+  $core.bool hasBarbell() => $_has(4);
+  @$pb.TagNumber(15)
+  void clearBarbell() => $_clearField(15);
+  @$pb.TagNumber(15)
+  BarbellConfig ensureBarbell() => $_ensure(4);
 }
 
 class UpdateSettingRequest extends $pb.GeneratedMessage {

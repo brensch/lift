@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -36,7 +37,7 @@ void openFullscreenTimer(
 }) {
   FocusManager.instance.primaryFocus?.unfocus();
   Navigator.of(context, rootNavigator: true).push(
-    PageRouteBuilder<void>(
+    _TimerRoute(
       settings: const RouteSettings(name: fullscreenTimerName),
       opaque: true,
       transitionDuration: FullscreenTimer.fade,
@@ -48,6 +49,37 @@ void openFullscreenTimer(
           FullscreenTimer(read: read, controls: controls),
     ),
   );
+}
+
+/// Whether a timer is full screen now: the one page the workout bar makes
+/// way for.
+final ValueListenable<bool> timerIsFullscreen = _fullscreen;
+final _fullscreen = ValueNotifier(false);
+
+/// The full-screen timer's route: [timerIsFullscreen] for as long as it is
+/// there, however it goes.
+class _TimerRoute extends PageRouteBuilder<void> {
+  _TimerRoute({
+    super.settings,
+    super.opaque,
+    super.transitionDuration,
+    super.reverseTransitionDuration,
+    super.transitionsBuilder,
+    required super.pageBuilder,
+  });
+
+  @override
+  void install() {
+    super.install();
+    _fullscreen.value = true;
+  }
+
+  @override
+  void dispose() {
+    // It can go while the tree is being built: said once that's done.
+    scheduleMicrotask(() => _fullscreen.value = false);
+    super.dispose();
+  }
 }
 
 /// The set in hand: its lift, which of how many, and its weight and reps

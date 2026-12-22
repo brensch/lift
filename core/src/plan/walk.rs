@@ -26,6 +26,10 @@ pub struct Walk {
     pub reason: Option<PlanReason>,
     /// The max after each session, oldest first: (workout id, max).
     pub points: Vec<(String, f32)>,
+    /// The max each of those sessions itself showed. Unlike `points`, a
+    /// weight set by hand, or one session's typo, carries into no other:
+    /// this is what was lifted, not what to plan from.
+    pub shown: Vec<(String, f32)>,
     /// The last session's working numbers, which the next plan is compared
     /// with. None after an override, or when the last session was a ramp
     /// alone.
@@ -222,6 +226,19 @@ impl Walker<'_> {
         ))
     }
 
+    /// The max `session` itself showed, on the terms `after`, the max it
+    /// left, is on. A percent-of-max session asks less than the lifter has,
+    /// and a ramp or a rushed session has no set to say: those show what
+    /// the walk makes of them.
+    fn shown(&self, session: &SessionOutcome, after: f32) -> f32 {
+        if session.percent.is_some() {
+            return after;
+        }
+        let steps = if session.all_hit() { session.steps } else { 0 };
+        self.most_shown(&session.sets, steps)
+            .map_or(after, |(shown, _)| shown)
+    }
+
     fn step(&self, walk: &mut Walk, session: &SessionOutcome) {
         let ramp = if walk.max.is_none() {
             self.ramp_max(&session.rungs, session.planned_sets)
@@ -297,6 +314,8 @@ impl Walker<'_> {
         walk.last_at_ms = session.at_ms;
         walk.from_override = false;
         walk.points.push((session.workout_id.clone(), after));
+        let shown = self.shown(session, after);
+        walk.shown.push((session.workout_id.clone(), shown));
         walk.last = last_session(session);
     }
 }

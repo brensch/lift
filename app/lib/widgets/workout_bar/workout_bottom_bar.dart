@@ -18,7 +18,7 @@ import 'quick_question.dart';
 
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/group.pb.dart';
-import '../../gen/workout/v1/workout.pb.dart' show WorkoutState;
+import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/session_state.dart';
 import '../../logic/user_profile.dart';
 import '../../providers/auth_provider.dart';
@@ -28,6 +28,7 @@ import '../../screens/workout/live_set_circle.dart';
 import '../../logic/workout_timers.dart';
 import '../../screens/workout/section_workout.dart';
 import '../../screens/workout/timer_row.dart';
+import '../../services/app_navigation.dart';
 import '../../screens/workout/workout_pages.dart';
 import '../../screens/workout/workout_panels.dart';
 import '../../theme/app_icons.dart';
@@ -146,17 +147,10 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
     if (!wp.hasActiveWorkout) return const SizedBox.shrink();
     // Typing on a page (a note, say): the keyboard comes up over the bar,
     // which stays where it is (the page above makes room for the rest of
-    // the keyboard: `KeyboardOverBar`), so nothing jumps.
+    // the keyboard: `WorkoutBarFrame`), so nothing jumps.
 
-    // Outside a routed subtree (the tutorial's sandbox is a plain pushed
-    // page) the banner is on the workout page by construction.
-    String currentUri;
-    try {
-      currentUri = GoRouterState.of(context).uri.toString();
-    } on GoError {
-      currentUri = '/';
-    }
-    final onWorkoutPage = currentUri == '/';
+    // The tutorial's sandbox, outside the router, is the workout page.
+    final onWorkoutPage = (routerPath(context) ?? '/') == '/';
 
     return MomentsBuilder(
       // Who is up next, the order of the partners' boxes and the sets in
@@ -218,6 +212,11 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
           nextSet: wp.nextPendingSet,
         );
 
+        bool barbell(ProposedSet? set) =>
+            set != null &&
+            wp.equipmentOf(set.exercise) ==
+                EquipmentKind.EQUIPMENT_KIND_BARBELL;
+
         Widget partnerCard(ParticipantStatus p, {Key? key}) {
           final status = describeParticipantStatus(p, tokens: t, nowMs: nowMs);
           final upNext = nextToLift == p.user.id;
@@ -225,8 +224,11 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
             key: key,
             behavior: HitTestBehavior.opaque,
             onTap: onWorkoutPage
-                ? () => showParticipantWorkoutModal(context, p)
-                : () => context.go('/'),
+                ? () => fromBar(
+                    context,
+                    (page) => showParticipantWorkoutModal(page, p),
+                  )
+                : () => fromBar(context, (page) => page.go('/'), home: true),
             child: HorizontalShaker(
               active: upNext,
               child: StatusBox(
@@ -240,6 +242,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                 upNext: upNext,
                 compact: true,
                 set: status.proposedSet,
+                barbell: barbell(status.proposedSet),
                 plan: p.proposedSets,
               ),
             ),
@@ -287,10 +290,10 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
         return GestureDetector(
           // The banner is the way back to where you're up to: the workout
           // page, scrolled to the exercise in hand.
-          onTap: () {
-            if (!onWorkoutPage) context.go('/');
+          onTap: () => fromBar(context, (page) {
+            if (!onWorkoutPage) page.go('/');
             requestWorkoutFocus();
-          },
+          }, home: true),
           onVerticalDragUpdate: drawer ? _onDragUpdate : null,
           onVerticalDragEnd: drawer ? _onDragEnd : null,
           child: _OverKeyboard(
@@ -416,7 +419,8 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                     children: [
                                       OpenBox(
                                         tooltip: copy.workoutPage.tabLog,
-                                        onTap: () => openWorkoutLog(context),
+                                        onTap: () =>
+                                            fromBar(context, openWorkoutLog),
                                         children: [
                                           Icon(
                                             AppIcons.log,
@@ -439,9 +443,12 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                         const SizedBox(width: _gap),
                                         OpenBox(
                                           tooltip: copy.motivation.title,
-                                          onTap: () => showMotivationDialog(
+                                          onTap: () => fromBar(
                                             context,
-                                            motivationFor(workout),
+                                            (page) => showMotivationDialog(
+                                              page,
+                                              motivationFor(workout),
+                                            ),
                                           ),
                                           children: [
                                             Text(
@@ -459,7 +466,8 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                       const SizedBox(width: _gap),
                                       OpenBox(
                                         tooltip: copy.workoutPage.tabHeart,
-                                        onTap: () => openWorkoutHeart(context),
+                                        onTap: () =>
+                                            fromBar(context, openWorkoutHeart),
                                         children: [
                                           Icon(
                                             AppIcons.heart,
@@ -490,7 +498,8 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                       const SizedBox(width: _gap),
                                       OpenBox(
                                         tooltip: copy.clockPage.title,
-                                        onTap: () => openWorkoutClock(context),
+                                        onTap: () =>
+                                            fromBar(context, openWorkoutClock),
                                         children: [
                                           Icon(
                                             AppIcons.clock,
@@ -606,6 +615,12 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                 questioned ??
                                 toldSet ??
                                 you.proposedSet,
+                            barbell: barbell(
+                              justDone ??
+                                  questioned ??
+                                  toldSet ??
+                                  you.proposedSet,
+                            ),
                             plan: wp.proposedSets,
                             circle: justDone != null
                                 ? JustDoneCircle(setId: justDone.id)
@@ -617,13 +632,19 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                   ),
                             onEdit: ended || editBlock == null
                                 ? null
-                                : () => editExercise(context, wp, editBlock),
+                                : () => fromBar(
+                                    context,
+                                    (page) => editExercise(page, wp, editBlock),
+                                  ),
                             onBandTap:
                                 ended ||
                                     snapshot?.state !=
                                         WorkoutState.WORKOUT_STATE_RESTING
                                 ? null
-                                : () => editRestNow(context, wp),
+                                : () => fromBar(
+                                    context,
+                                    (page) => editRestNow(page, wp),
+                                  ),
                             // Not while a set is still held in the banner: the
                             // first-time card waits until that set is behind you.
                             firstTime:
@@ -644,7 +665,8 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                           SizedBox(
                             height: 56,
                             child: FilledButton(
-                              onPressed: () => openSaveWorkout(context),
+                              onPressed: () =>
+                                  fromBar(context, openSaveWorkout),
                               // In the band's own type, as big as its stage over
                               // it ("Nice"): the page's text, not the buttons'.
                               child: FittedBox(

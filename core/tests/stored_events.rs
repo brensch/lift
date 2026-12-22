@@ -1,113 +1,328 @@
 //! Events already stored, on phones and the server, must keep reading the
-//! same. `testdata/stored_events.json` holds one of every fact as 1.0
-//! stores it (made by `schlift_core::rewrite` from the events stored
-//! before, `rewrite.rs`). A field renamed or removed (in a fact, or in a
-//! message one holds) would be dropped on reading, and fails here; a field
-//! added is fine, taking its default. Changing a fact's shape on purpose is
-//! a step in `schlift_core::rewrite`, run over every stored account, with
-//! `MIN_APP_VERSION` raised to the app that knows it.
+//! same.
+//!
+//! - `testdata/stored_events.json` holds one of every fact as JSON stored
+//!   it, before 26.52.3: what the rewrite to protobuf reads
+//!   (`schlift_core::legacy`). It is never changed.
+//! - `testdata/stored_events.pb` holds the same events as 26.52.3 stores
+//!   them, an `EventBatch`, then those of [since]: the kinds added since,
+//!   written as protobuf. A field renumbered or retyped, in a fact or in a
+//!   message one holds, changes these bytes and fails here; a field added is
+//!   fine (its default isn't written). Changing a fact's shape on purpose is
+//!   a step in `schlift_core::rewrite`, with `MIN_APP_VERSION` raised to the
+//!   app that knows it, and new bytes here.
+//! - Every field of every message a fact can hold is set somewhere in these
+//!   events or the every-fact history the views are checked on (testkit's
+//!   golden), so no field's number or type goes unchecked.
 
+use std::collections::BTreeSet;
+
+use prost::Message;
+use prost_types::field_descriptor_proto::Type;
+use prost_types::{DescriptorProto, FileDescriptorSet};
 use schlift_core::account::Account;
-use schlift_core::events::{Event, Fact};
+use schlift_core::events::{wire, Event, Fact};
+use schlift_core::pb::{user_setting, BarbellConfig, SettingUpdated, UserSetting};
 use serde_json::Value;
 
 const STORED: &str = include_str!("testdata/stored_events.json");
+const STORED_PB: &[u8] = include_bytes!("testdata/stored_events.pb");
+const EVERY_FACT: &[u8] =
+    include_bytes!("../../testkit/tests/testdata/golden_every_fact_events.json.zst");
 
-/// Kinds no version writes any more, still in accounts: a friend's workout
-/// sent before it was a `ChangeProposed`, and its answer.
-const RETIRED: [&str; 2] = ["ProgramSuggested", "SuggestionAnswered"];
-
-/// Sent and received, every fact is the same event; and on the way it holds
-/// nothing the version before can't read (it refuses a role `amrap`).
-#[test]
-fn every_fact_travels_in_a_shape_the_version_before_reads() {
-    let events: Vec<Event> = serde_json::from_str(STORED).unwrap();
-    let packed = schlift_core::sync::pack(&events);
-    let sent = String::from_utf8(zstd::decode_all(packed.as_slice()).unwrap()).unwrap();
-    assert!(STORED.contains(r#""role": "amrap""#) && sent.contains(r#""amrap":true"#));
-    for unread in [r#""role":"amrap""#, r#""role":5"#] {
-        assert!(!sent.contains(unread), "{unread} was sent");
-    }
-    assert_eq!(schlift_core::sync::unpack(&packed).unwrap(), events);
+/// The JSON events, as they are now.
+fn moved(json: &str) -> Vec<Event> {
+    let stored: Vec<Value> = serde_json::from_str(json).unwrap();
+    stored
+        .into_iter()
+        .map(|v| {
+            let id = v["id"].clone();
+            schlift_core::legacy::read(v).unwrap_or_else(|e| panic!("{id} no longer reads: {e}"))
+        })
+        .collect()
 }
 
-/// Everything in `stored` is in `read`, the same: `read` may hold more.
-fn holds(read: &Value, stored: &Value, path: &str) -> Result<(), String> {
-    match (read, stored) {
-        (Value::Object(read), Value::Object(stored)) => {
-            for (key, value) in stored {
-                let path = format!("{path}.{key}");
-                let read = read.get(key).ok_or(format!("{path} was dropped"))?;
-                holds(read, value, &path)?;
-            }
-            Ok(())
-        }
-        (Value::Array(read), Value::Array(stored)) if read.len() == stored.len() => read
-            .iter()
-            .zip(stored)
-            .enumerate()
-            .try_for_each(|(i, (read, stored))| holds(read, stored, &format!("{path}[{i}]"))),
-        _ if read == stored => Ok(()),
-        _ => Err(format!("{path} reads as {read}, stored as {stored}")),
-    }
+/// The events of kinds added since 26.52.3, after the JSON's: a new kind
+/// gets one here (numbered on from the last), and the bytes written again.
+fn since() -> Vec<Event> {
+    vec![Event {
+        seq: 60,
+        id: "every-field-barbell".into(),
+        at_ms: 1_800_000_600_000,
+        fact: Fact::SettingUpdated(SettingUpdated {
+            setting: Some(UserSetting {
+                setting: Some(user_setting::Setting::Barbell(BarbellConfig {
+                    lb: 35.0,
+                    kg: 15.0,
+                })),
+            }),
+        }),
+    }]
 }
 
+/// Every stored event, as this core reads it.
+fn stored() -> Vec<Event> {
+    let mut events = moved(STORED);
+    events.extend(since());
+    events
+}
+
+/// `STORED_EVENTS=write cargo test -p schlift-core --test stored_events`
+/// writes `stored_events.pb` again: only for events added in [since], or a
+/// change of shape made on purpose (a rewrite step), never to make this
+/// pass.
 #[test]
-fn stored_events_read_the_same() {
-    let stored: Vec<Value> = serde_json::from_str(STORED).unwrap();
-    for value in &stored {
-        let event: Event = serde_json::from_value(value.clone())
-            .unwrap_or_else(|e| panic!("{value} no longer reads: {e}"));
-        // With every_fact_is_stored, this proves each variant is in
-        // Fact::KINDS: one missing would read back as Unknown and fold as
-        // nothing.
-        assert!(
-            !matches!(&event.fact, Fact::Unknown(u) if !RETIRED.contains(&u.name.as_str())),
-            "{value} reads as a kind this version doesn't know: add it to Fact::KINDS"
+fn stored_events_are_these_bytes() {
+    let events = stored();
+    let batch = wire::batch(&events);
+    if std::env::var("STORED_EVENTS").as_deref() == Ok("write") {
+        std::fs::write(
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/testdata/stored_events.pb"
+            ),
+            &batch,
+        )
+        .unwrap();
+        return;
+    }
+    let stored: Vec<&[u8]> = wire::split(STORED_PB).collect::<Result<_, _>>().unwrap();
+    assert_eq!(stored.len(), events.len());
+    for (event, bytes) in events.iter().zip(stored) {
+        assert_eq!(
+            wire::encode(event),
+            bytes,
+            "{} ({}) is no longer stored as it was",
+            event.id,
+            event.fact.name()
         );
-        // Through text, as it is stored: a value would widen each f32.
-        let read: Value = serde_json::from_str(&serde_json::to_string(&event).unwrap()).unwrap();
-        if let Err(problem) = holds(&read, value, &event.id) {
-            panic!("{problem}");
-        }
+        assert_eq!(&wire::decode(bytes).unwrap(), event);
     }
+    assert_eq!(
+        Account::fold(&events),
+        Account::fold(&schlift_core::sync::unpack(&schlift_core::sync::pack(&events)).unwrap())
+    );
 }
 
 #[test]
-fn every_fact_is_stored() {
-    // Serde names every variant when refusing one it doesn't know.
-    let refused = serde_json::from_str::<Fact>(r#"{"":null}"#)
-        .unwrap_err()
-        .to_string();
-    let (_, names) = refused.split_once("expected one of ").unwrap();
-    let stored: Vec<Value> = serde_json::from_str(STORED).unwrap();
-    for name in names.split(", ") {
-        let name = name.split('`').nth(1).unwrap();
+fn every_kind_is_stored() {
+    let events = stored();
+    for name in Fact::NAMES {
         assert!(
-            stored.iter().any(|event| event.get(name).is_some()),
-            "no {name} in testdata/stored_events.json: add one"
+            events.iter().any(|e| e.fact.name() == *name),
+            "no {name} stored: add one to since()"
         );
+    }
+    // And each reads back as itself, as recorded.
+    for event in &events {
+        assert!(event.reads_back(), "{} doesn't read back", event.id);
     }
 }
 
-/// A retired kind stays in the account as it came, and changes nothing. The
-/// programme an accepted suggestion made is its own `ProgramSet`, so no
-/// programme goes with it.
+/// A retired kind stays in the account, holding nothing, and changes
+/// nothing. The programme an accepted suggestion made is its own
+/// `ProgramSet`, so no programme goes with it.
 #[test]
 fn a_retired_fact_folds_as_nothing() {
-    let stored: Vec<Event> = serde_json::from_str(STORED).unwrap();
-    let without: Vec<Event> = stored
-        .iter()
-        .filter(|e| !RETIRED.contains(&e.fact.name()))
-        .cloned()
-        .collect();
-    assert_eq!(stored.len() - without.len(), RETIRED.len(), "both are kept");
+    let stored = moved(STORED);
+    let retired = |e: &&Event| matches!(e.fact, Fact::Retired(_));
+    let without: Vec<Event> = stored.iter().filter(|e| !retired(e)).cloned().collect();
+    assert_eq!(stored.len() - without.len(), 2, "both are kept");
     assert_eq!(Account::fold(&stored), Account::fold(&without));
     let mut account = Account::default();
-    for event in stored.iter().filter(|e| RETIRED.contains(&e.fact.name())) {
+    for event in stored.iter().filter(retired) {
         assert!(account.replay(event).is_some(), "folded as nothing");
         assert_eq!(account, Account::default());
-        // A phone's, still unsent: taken as it is, it holds up no push.
-        assert!(event.reads_back() && event.plans_are_sane());
+    }
+}
+
+/// The JSON stored before is the same account as protobuf: the move of
+/// every event, encoded and decoded, folds as the JSON read.
+#[test]
+fn the_every_fact_history_folds_the_same_through_protobuf() {
+    let json = zstd::decode_all(EVERY_FACT).unwrap();
+    let events = moved(std::str::from_utf8(&json).unwrap());
+    let through: Vec<Event> = events
+        .iter()
+        .map(|e| wire::decode(&wire::encode(e)).unwrap())
+        .collect();
+    assert_eq!(through, events);
+    assert_eq!(Account::fold(&through), Account::fold(&events));
+    for event in &events {
+        let bytes = wire::encode(event);
+        assert_eq!(
+            wire::encode(&wire::decode(&bytes).unwrap()),
+            bytes,
+            "{} is not the same bytes written again",
+            event.id
+        );
+    }
+}
+
+/// Every field of every message a fact can hold, set (not at its default)
+/// in some event of the every-fact history or of `stored_events.json`: a
+/// field nothing sets is a field no test reads back. A field this fails on
+/// is covered by appending an event that sets it to either (never by
+/// recording the history again).
+#[test]
+fn every_field_is_stored_somewhere() {
+    let set = FileDescriptorSet::decode(schlift_core::pb::DESCRIPTORS).unwrap();
+    let schema = Schema::new(&set);
+    let json = zstd::decode_all(EVERY_FACT).unwrap();
+    let mut seen = BTreeSet::new();
+    for event in moved(std::str::from_utf8(&json).unwrap())
+        .into_iter()
+        .chain(stored())
+    {
+        let fact = event.fact.to_message().encode_to_vec();
+        schema.walk(".workout.v1.Fact", &fact, &mut seen);
+    }
+    let mut missing = Vec::new();
+    for (name, field) in schema.reachable(".workout.v1.Fact") {
+        if !seen.contains(&(name.clone(), field.clone())) {
+            missing.push(format!("{name}.{field}"));
+        }
+    }
+    assert!(missing.is_empty(), "never set: {missing:#?}");
+}
+
+/// The messages, by full name, read from their descriptors.
+struct Schema<'a> {
+    messages: Vec<(String, &'a DescriptorProto)>,
+}
+
+impl<'a> Schema<'a> {
+    fn new(set: &'a FileDescriptorSet) -> Self {
+        fn add<'a>(
+            prefix: &str,
+            m: &'a DescriptorProto,
+            out: &mut Vec<(String, &'a DescriptorProto)>,
+        ) {
+            let name = format!("{prefix}.{}", m.name());
+            for nested in &m.nested_type {
+                add(&name, nested, out);
+            }
+            out.push((name, m));
+        }
+        let mut messages = Vec::new();
+        for file in &set.file {
+            for m in &file.message_type {
+                add(&format!(".{}", file.package()), m, &mut messages);
+            }
+        }
+        Schema { messages }
+    }
+
+    fn message(&self, name: &str) -> &'a DescriptorProto {
+        self.messages
+            .iter()
+            .find(|(n, _)| n == name)
+            .unwrap_or_else(|| panic!("no message {name}"))
+            .1
+    }
+
+    fn is_map(&self, m: &DescriptorProto) -> bool {
+        m.options.as_ref().is_some_and(|o| o.map_entry())
+    }
+
+    /// Every field of every message reachable from `root`, as (message,
+    /// field); a map is its field, not its entries'.
+    fn reachable(&self, root: &str) -> BTreeSet<(String, String)> {
+        let mut out = BTreeSet::new();
+        let mut visited = BTreeSet::new();
+        let mut stack = vec![root.to_string()];
+        while let Some(name) = stack.pop() {
+            if !visited.insert(name.clone()) {
+                continue;
+            }
+            for f in &self.message(&name).field {
+                out.insert((name.clone(), f.name().to_string()));
+                if f.r#type() == Type::Message {
+                    let inner = self.message(f.type_name());
+                    if self.is_map(inner) {
+                        let value = &inner.field[1];
+                        if value.r#type() == Type::Message {
+                            stack.push(value.type_name().to_string());
+                        }
+                    } else {
+                        stack.push(f.type_name().to_string());
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// Each field `bytes` (a `name` message) sets, at any depth, into
+    /// `seen`. proto3 writes no field at its default, so a field on the
+    /// wire is a field set.
+    fn walk(&self, name: &str, mut bytes: &[u8], seen: &mut BTreeSet<(String, String)>) {
+        use prost::encoding::{decode_key, decode_varint, WireType};
+        let message = self.message(name);
+        while !bytes.is_empty() {
+            let (number, wire_type) = decode_key(&mut bytes).unwrap();
+            let field = message.field.iter().find(|f| f.number() == number as i32);
+            let body: &[u8] = match wire_type {
+                WireType::Varint => {
+                    decode_varint(&mut bytes).unwrap();
+                    &[]
+                }
+                WireType::SixtyFourBit => {
+                    bytes = &bytes[8..];
+                    &[]
+                }
+                WireType::ThirtyTwoBit => {
+                    bytes = &bytes[4..];
+                    &[]
+                }
+                WireType::LengthDelimited => {
+                    let len = decode_varint(&mut bytes).unwrap() as usize;
+                    let (body, rest) = bytes.split_at(len);
+                    bytes = rest;
+                    body
+                }
+                WireType::StartGroup | WireType::EndGroup => panic!("a group"),
+            };
+            let field = field.unwrap_or_else(|| panic!("{name} has no field {number}"));
+            // An empty string, or an empty packed list, is no value.
+            if wire_type == WireType::LengthDelimited
+                && body.is_empty()
+                && field.r#type() != Type::Message
+            {
+                continue;
+            }
+            seen.insert((name.to_string(), field.name().to_string()));
+            if field.r#type() == Type::Message {
+                let inner = self.message(field.type_name());
+                if self.is_map(inner) {
+                    let value = &inner.field[1];
+                    if value.r#type() == Type::Message {
+                        self.walk_map_value(field.type_name(), body, seen);
+                    }
+                } else {
+                    self.walk(field.type_name(), body, seen);
+                }
+            }
+        }
+    }
+
+    /// A map entry's value message, walked.
+    fn walk_map_value(&self, entry: &str, body: &[u8], seen: &mut BTreeSet<(String, String)>) {
+        let value = &self.message(entry).field[1];
+        let mut inner = Vec::new();
+        let mut rest = body;
+        while !rest.is_empty() {
+            use prost::encoding::{decode_key, decode_varint};
+            let (number, _) = decode_key(&mut rest).unwrap();
+            let len = decode_varint(&mut rest).unwrap() as usize;
+            let (b, r) = rest.split_at(len);
+            rest = r;
+            if number == 2 {
+                inner.push(b);
+            }
+        }
+        for b in inner {
+            self.walk(value.type_name(), b, seen);
+        }
     }
 }

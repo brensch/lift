@@ -502,7 +502,7 @@ List<_Flake> _shell(Random r, Offset from, Size screen, int s) {
 
 /// [emoji] drawn once to an image [px] pixels square, kept for the next
 /// shower of it: every flake is that image, placed, turned and faded.
-ui.Image _sprite(String emoji, int px) {
+ui.Image emojiSprite(String emoji, int px) {
   final key = '$emoji@$px';
   final kept = _sprites[key];
   if (kept != null) return kept;
@@ -586,7 +586,7 @@ class _ShowerState extends State<_Shower> with SingleTickerProviderStateMixin {
             seconds: _seconds,
             flakes: widget.flakes,
             size: widget.size,
-            sprite: _sprite(widget.emoji, px),
+            sprite: emojiSprite(widget.emoji, px),
           ),
         ),
       ),
@@ -636,7 +636,7 @@ class _ShowerPainter extends CustomPainter {
       final grow = Curves.easeOutBack.transform((t / 0.2).clamp(0.0, 1.0));
       final side = size * f.scale;
       // Off a side and back: kept within the screen's width.
-      final x = _bounce(
+      final x = bounceWithin(
         f.origin.dx + f.velocity.dx * t,
         side / 2,
         screen.width - side / 2,
@@ -677,7 +677,7 @@ class _ShowerPainter extends CustomPainter {
 
 /// [x] as if bouncing between [min] and [max]: whatever goes past one
 /// edge comes back off it, as far in as it went out.
-double _bounce(double x, double min, double max) {
+double bounceWithin(double x, double min, double max) {
   final span = max - min;
   if (span <= 0) return min;
   final m = (x - min) % (2 * span);

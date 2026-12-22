@@ -242,7 +242,8 @@ fn a_number_that_cant_be_stored_is_refused() {
     app.call().update_setting(plates(-5.0)).unwrap();
     assert_eq!(app.log.len(), logged + 2);
     for event in &app.log {
-        let json = serde_json::to_string(event).unwrap();
-        assert_eq!(&serde_json::from_str::<Event>(&json).unwrap(), event);
+        assert!(event.reads_back());
+        let bytes = schlift_core::events::wire::encode(event);
+        assert_eq!(&schlift_core::events::wire::decode(&bytes).unwrap(), event);
     }
 }

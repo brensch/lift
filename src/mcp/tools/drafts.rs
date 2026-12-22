@@ -227,7 +227,7 @@ pub(super) async fn source(
                 }
                 if !ctx.mcp.db.can_act_for(ctx.caller, &saved.account).await? {
                     return Err(Failure::Tool(format!(
-                        "draft {id:?} was made for {made_for}, who no longer lets your person in"
+                        "draft {id:?} was made for {made_for}, who no longer has your person as a friend"
                     )));
                 }
                 let made =

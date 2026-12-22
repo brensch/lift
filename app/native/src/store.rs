@@ -22,7 +22,7 @@ use prost::Message;
 use rusqlite::{params, Connection, OptionalExtension};
 use schlift_core::account::Account;
 use schlift_core::api::{self, Call};
-use schlift_core::events::{Event, Fact, HeartRateRecorded};
+use schlift_core::events::{wire, Event, Fact, HeartRateRecorded};
 use schlift_core::pb::{
     AppendWorkoutHeartRateRequest, AppendWorkoutHeartRateResponse, GetSessionRostersRequest,
     GetSessionRostersResponse, GetWorkoutFileRequest, GetWorkoutHeartRateRequest,
@@ -39,8 +39,8 @@ mod tests;
 
 pub use export::file_owner;
 
-use format::{from_before, FORMAT, SCHEMA};
-use heart_rate::{keep_heart_rate, keep_recorded, take_heart_rate};
+use format::{from_before, from_json, moved, texts, FORMAT, JSON, SCHEMA};
+use heart_rate::{keep_heart_rate, keep_recorded, readings, recorded, take_heart_rate};
 
 /// Placed events held before they're folded into the base and let go.
 const FOLD_PLACED_AT: i64 = 256;
@@ -95,7 +95,9 @@ impl Store {
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .map_err(storage)?;
         let mut conn = conn;
-        if format != FORMAT {
+        if format == JSON {
+            from_json(&mut conn)?;
+        } else if format != FORMAT {
             from_before(&mut conn)?;
         }
         // Tables added since a file was made (each `IF NOT EXISTS`).
@@ -534,7 +536,7 @@ impl Store {
             .map_err(storage)?;
         let rows = query
             .query_map([after, PUSH_EVENTS], |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+                Ok((r.get::<_, i64>(0)?, r.get::<_, Vec<u8>>(1)?))
             })
             .map_err(storage)?
             .collect::<Result<Vec<_>, _>>()
@@ -542,7 +544,7 @@ impl Store {
         let last = rows.last().map_or(after, |(n, _)| *n);
         let events = rows
             .iter()
-            .map(|(_, json)| serde_json::from_str(json).map_err(storage))
+            .map(|(_, bytes)| wire::decode(bytes).map_err(storage))
             .collect::<StoreResult<Vec<Event>>>()?;
         Ok((events, last))
     }
@@ -564,10 +566,17 @@ impl Store {
     /// gap after what this file holds is refused and changes nothing (the
     /// next stream picks up from here).
     pub fn receive(&mut self, events: Vec<Event>) -> StoreResult<bool> {
+        self.receive_as_sent(events.into_iter().map(|e| (wire::encode(&e), e)).collect())
+    }
+
+    /// [Store::receive], each event with its bytes as the server sent them:
+    /// kept as they came, so a kind this app doesn't know (read as
+    /// `Unknown`) is still whole when the next app folds it.
+    pub fn receive_as_sent(&mut self, events: Vec<(Vec<u8>, Event)>) -> StoreResult<bool> {
         // A base by other rules, and a server sending every event from the
         // first (one on other rules than this app's, which can't send the
         // account whole in them): folded again from the start, here.
-        if self.stale && events.first().is_some_and(|e| e.seq == 1) {
+        if self.stale && events.first().is_some_and(|(_, e)| e.seq == 1) {
             let tx = self.conn.transaction().map_err(storage)?;
             tx.execute("DELETE FROM base", []).map_err(storage)?;
             tx.execute("DELETE FROM placed", []).map_err(storage)?;
@@ -581,8 +590,9 @@ impl Store {
         let held = self.confirmed_seq;
         // Events held already, sent again as the stream opened from nothing
         // (`opens_after`): those an import brought back wait no more.
-        let (known, new): (Vec<Event>, Vec<Event>) =
-            events.into_iter().partition(|e| e.seq <= held);
+        let (known, new): (Vec<_>, Vec<_>) = events.into_iter().partition(|(_, e)| e.seq <= held);
+        let known: Vec<Event> = known.into_iter().map(|(_, e)| e).collect();
+        let (sent, new): (Vec<Vec<u8>>, Vec<Event>) = new.into_iter().unzip();
         let mut let_go = 0;
         if !known.is_empty() {
             let tx = self.conn.transaction().map_err(storage)?;
@@ -615,11 +625,10 @@ impl Store {
         let ours =
             new.len() <= pending.len() && new.iter().zip(&pending).all(|(n, p)| n.id == p.id);
         let tx = self.conn.transaction().map_err(storage)?;
-        for event in &new {
-            let json = serde_json::to_string(event).map_err(storage)?;
+        for (event, bytes) in new.iter().zip(&sent) {
             tx.execute(
                 "INSERT OR REPLACE INTO placed (seq, id, event) VALUES (?, ?, ?)",
-                params![event.seq, event.id, json],
+                params![event.seq, event.id, bytes],
             )
             .map_err(storage)?;
             tx.execute("DELETE FROM pending WHERE id = ?", [&event.id])
@@ -706,30 +715,20 @@ fn write_base(tx: &rusqlite::Transaction, seq: i64, state: &[u8]) -> StoreResult
     Ok(())
 }
 
-/// The events `sql` selects, one JSON event a row.
+/// The events `sql` selects, one `Event` a row.
 fn read(conn: &Connection, sql: &str) -> StoreResult<Vec<Event>> {
-    rows(conn, sql)?
-        .iter()
-        .map(|json| serde_json::from_str(json).map_err(storage))
-        .collect()
-}
-
-/// The text `sql` selects, a row each.
-fn rows(conn: &Connection, sql: &str) -> StoreResult<Vec<String>> {
     let mut query = conn.prepare_cached(sql).map_err(storage)?;
     let rows = query
-        .query_map([], |r| r.get::<_, String>(0))
-        .map_err(storage)?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(storage);
-    rows
+        .query_map([], |r| r.get::<_, Vec<u8>>(0))
+        .map_err(storage)?;
+    rows.map(|bytes| wire::decode(&bytes.map_err(storage)?).map_err(storage))
+        .collect()
 }
 
 fn add_pending(tx: &rusqlite::Transaction, events: &[Event]) -> StoreResult<()> {
     for event in events {
-        let json = serde_json::to_string(event).map_err(storage)?;
         tx.prepare_cached("INSERT INTO pending (id, event) VALUES (?, ?)")
-            .and_then(|mut insert| insert.execute(params![event.id, json]))
+            .and_then(|mut insert| insert.execute(params![event.id, wire::encode(event)]))
             .map_err(storage)?;
     }
     keep_heart_rate(tx, events)

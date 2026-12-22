@@ -236,20 +236,6 @@ impl MultiplayerService for ServerMultiplayerService {
             .list_training_partners(&caller_id)
             .await
             .map_err(internal_error)?;
-        let mine: std::collections::HashSet<String> = self
-            .db
-            .editors_of(&caller_id)
-            .await
-            .map_err(internal_error)?
-            .into_iter()
-            .collect();
-        let theirs: std::collections::HashSet<String> = self
-            .db
-            .owners_for(&caller_id)
-            .await
-            .map_err(internal_error)?
-            .into_iter()
-            .collect();
         let started: std::collections::HashSet<String> = self
             .db
             .alerted_about(&caller_id, crate::push::Alert::Started.as_str())
@@ -257,6 +243,11 @@ impl MultiplayerService for ServerMultiplayerService {
             .map_err(internal_error)?
             .into_iter()
             .collect();
+        let mut shared = self
+            .db
+            .shared_workouts(&caller_id)
+            .await
+            .map_err(internal_error)?;
         let mut partners = Vec::with_capacity(rows.len());
         for (partner_id, sessions_together, last_trained_at_ms) in rows {
             if let Some(user) = self
@@ -269,46 +260,16 @@ impl MultiplayerService for ServerMultiplayerService {
                     user: Some(as_seen_by_others(user)),
                     sessions_together: sessions_together as i32,
                     last_trained_at_ms,
-                    can_suggest_to_me: mine.contains(&partner_id),
-                    lets_me_suggest: theirs.contains(&partner_id),
                     alerts: if started.contains(&partner_id) {
                         vec![FriendAlert::Started as i32]
                     } else {
                         vec![]
                     },
+                    shared_template_ids: shared.remove(&partner_id).unwrap_or_default(),
                 });
             }
         }
         Ok(Response::new(GetTrainingPartnersResponse { partners }))
-    }
-
-    async fn set_can_suggest(
-        &self,
-        request: Request<SetCanSuggestRequest>,
-    ) -> Result<Response<SetCanSuggestResponse>, Status> {
-        let caller_id = authed_user_id(&request, &self.db).await?;
-        let req = request.into_inner();
-        info!(rpc = "SetCanSuggest", %caller_id, editor = %req.user_id, allowed = req.allowed, "request");
-        // Only someone the caller has trained with may be let in; anyone may
-        // be let out.
-        if req.allowed
-            && !self
-                .db
-                .have_trained_together(&caller_id, &req.user_id)
-                .await
-                .map_err(internal_error)?
-        {
-            return Err(refused(
-                Code::FailedPrecondition,
-                "not_trained_together",
-                "only someone you've trained with",
-            ));
-        }
-        self.db
-            .set_can_suggest(&caller_id, &req.user_id, req.allowed)
-            .await
-            .map_err(internal_error)?;
-        Ok(Response::new(SetCanSuggestResponse {}))
     }
 
     async fn set_friend_alert(
@@ -322,11 +283,11 @@ impl MultiplayerService for ServerMultiplayerService {
             _ => return Err(Status::invalid_argument("which alert?")),
         };
         info!(rpc = "SetFriendAlert", %caller_id, friend = %req.user_id, alert = alert.as_str(), on = req.on, "request");
-        // Only of someone the caller has trained with; anyone may be let go.
+        // Only of a friend; anyone may be let go.
         if req.on
             && !self
                 .db
-                .have_trained_together(&caller_id, &req.user_id)
+                .are_friends(&caller_id, &req.user_id)
                 .await
                 .map_err(internal_error)?
         {
@@ -354,7 +315,7 @@ impl MultiplayerService for ServerMultiplayerService {
             return Err(Status::invalid_argument("which friend?"));
         }
         self.db
-            .remove_friend(&caller_id, &req.user_id, crate::time::now_ms())
+            .remove_friend(&caller_id, &req.user_id)
             .await
             .map_err(internal_error)?;
         Ok(Response::new(RemoveFriendResponse {}))
@@ -369,14 +330,14 @@ impl MultiplayerService for ServerMultiplayerService {
         info!(rpc = "SuggestWorkout", %caller_id, owner = %req.user_id, "request");
         if !self
             .db
-            .can_suggest(&req.user_id, &caller_id)
+            .are_friends(&req.user_id, &caller_id)
             .await
             .map_err(internal_error)?
         {
             return Err(refused(
                 Code::PermissionDenied,
                 "not_let_in",
-                "they haven't let you suggest workouts",
+                "you're not gym bros",
             ));
         }
         let from = self
@@ -392,18 +353,28 @@ impl MultiplayerService for ServerMultiplayerService {
             .map(|u| u.name)
             .unwrap_or_default();
         let _held = self.db.lock_owner(&req.user_id).await;
-        // Let in still, now that nothing else is being sent or withdrawn.
+        // Still their friend, now that nothing else is being sent or withdrawn.
         if !self
             .db
-            .can_suggest(&req.user_id, &caller_id)
+            .are_friends(&req.user_id, &caller_id)
             .await
             .map_err(internal_error)?
         {
             return Err(refused(
                 Code::PermissionDenied,
                 "not_let_in",
-                "they haven't let you suggest workouts",
+                "you're not gym bros",
             ));
+        }
+        // Each workout goes to a friend once: asked again (another phone, a
+        // lost answer), it is there already.
+        if self
+            .db
+            .has_shared(&caller_id, &req.user_id, &req.template_id)
+            .await
+            .map_err(internal_error)?
+        {
+            return Ok(Response::new(SuggestWorkoutResponse {}));
         }
         let mut account = self
             .db
@@ -473,6 +444,10 @@ impl MultiplayerService for ServerMultiplayerService {
             .push_events(&req.user_id, events)
             .await
             .map_err(internal_error)?;
+        self.db
+            .record_shared(&caller_id, &req.user_id, &req.template_id)
+            .await
+            .map_err(internal_error)?;
         crate::push::changes_sent(&self.db, &req.user_id, &placed);
         Ok(Response::new(SuggestWorkoutResponse {}))
     }
@@ -491,11 +466,11 @@ impl MultiplayerService for ServerMultiplayerService {
             return Err(Status::invalid_argument("cannot request yourself"));
         }
         info!(rpc = "RequestJoinPartner", %caller_id, %partner_id, "request");
-        // Gate on an existing relationship — you must have paired (via QR) at least
-        // once before you can ping someone to train.
+        // Only a friend can be asked: someone never trained with, or removed,
+        // is met by code first.
         if !self
             .db
-            .have_trained_together(&caller_id, &partner_id)
+            .are_friends(&caller_id, &partner_id)
             .await
             .map_err(internal_error)?
         {
@@ -544,6 +519,28 @@ impl MultiplayerService for ServerMultiplayerService {
     ) -> Result<Response<GetJoinRequestsResponse>, Status> {
         let caller_id = authed_user_id(&request, &self.db).await?;
         Ok(Response::new(join_requests(&self.db, &caller_id).await?))
+    }
+
+    async fn get_gym_bro_stats(
+        &self,
+        request: Request<GetGymBroStatsRequest>,
+    ) -> Result<Response<GetGymBroStatsResponse>, Status> {
+        let caller_id = authed_user_id(&request, &self.db).await?;
+        info!(rpc = "GetGymBroStats", %caller_id, "request");
+        let stats =
+            super::gym_bros::gym_bro_stats(&self.db, &caller_id, request.into_inner()).await?;
+        Ok(Response::new(stats))
+    }
+
+    async fn motivate(
+        &self,
+        request: Request<MotivateRequest>,
+    ) -> Result<Response<MotivateResponse>, Status> {
+        let caller_id = authed_user_id(&request, &self.db).await?;
+        let req = request.into_inner();
+        info!(rpc = "Motivate", %caller_id, friend = %req.user_id, "request");
+        super::gym_bros::motivate(&self.db, &caller_id, req).await?;
+        Ok(Response::new(MotivateResponse {}))
     }
 
     async fn respond_join_request(

@@ -37,27 +37,8 @@ void main() {
       await me.leaveSession();
       expect(await s.waitForSolo(seconds: 12), isTrue);
 
-      // Before they're let in, their Claude is refused.
+      // Friends, their Claude may send changes: no switch to let them in.
       final claude = await Assistant.connect(s.api, pal);
-      final early = await claude.call('set_weight', {
-        'user': username,
-        'lift': 'squat',
-        'weight_lb': 185,
-        'reps': 5,
-      });
-      expect(early.refused, isTrue, reason: 'not let in yet');
-
-      await s.openMultiplayer();
-      await s.mustSee(copy.multiplayer.friends);
-      await s.tap(find.textContaining('pal_$stamp').first);
-      await s.tap(
-        find.text(copy.multiplayer.canSuggest),
-        shot: 'The friend may send changes',
-      );
-      await tester.pageBack();
-      await s.quiet();
-      await tester.pageBack();
-      await s.quiet();
 
       // Their Claude sends two changes: each waits.
       final weight = await claude.call('set_weight', {

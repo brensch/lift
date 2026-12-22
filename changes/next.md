@@ -1,8 +1,0 @@
-- An app too old for the server, opened before your account is on the phone, says to update instead of spinning.
-- Setting up with your AI, the example message says it is only an example and to go and chat with your AI, and copying the MCP address says what to do with it.
-- The example message to send your AI has a copy button in place of the send arrow.
-- Barbell lifts can go lighter than the 45 lb bar, down to 10 lb fixed barbells, drawn as one.
-- An app too old to load your account says so on a page of its own, with a present, and no banner over it.
-- Multiplayer in an app too old for the server says to update, instead of failing.
-- Setting up asks which body looks most like you instead of how strong you are; your first sessions find your weights from there.
-- Your AI can set a lift you already know your weight for, so it skips finding it.

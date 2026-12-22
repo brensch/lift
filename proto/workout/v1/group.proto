@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package workout.v1;
 
+import "workout/v1/settings.proto";
 import "workout/v1/workout.proto";
 
 service MultiplayerService {
@@ -24,9 +25,9 @@ service MultiplayerService {
   // and a past workout's summary ("who did I train with").
   rpc GetSessionRosters(GetSessionRostersRequest) returns (GetSessionRostersResponse);
 
-  // People the caller has trained with (shared a session), most-recent first.
-  // Backed by the durable session_members roster, so it survives leaving a
-  // session and doubles as the "recent friends" list for quick re-pairing.
+  // The caller's friends (made by training together, until either removes
+  // the other), most-recent first, with their sessions together from the
+  // durable session_members roster.
   rpc GetTrainingPartners(GetTrainingPartnersRequest) returns (GetTrainingPartnersResponse);
 
   // Ask a partner the caller has trained with before to train together, without
@@ -42,12 +43,8 @@ service MultiplayerService {
   // requester's current session, or a fresh one if the requester has none.
   rpc RespondJoinRequest(RespondJoinRequestRequest) returns (RespondJoinRequestResponse);
 
-  // Let a training partner suggest changes to the caller's workouts, or
-  // stop them. Only someone the caller has trained with.
-  rpc SetCanSuggest(SetCanSuggestRequest) returns (SetCanSuggestResponse);
-
-  // Suggest one of the caller's workouts to a partner who lets them: it
-  // arrives in the partner's account as a suggestion they accept or decline.
+  // Suggest one of the caller's workouts to a friend: it arrives in the
+  // friend's account as a suggestion they accept or decline.
   rpc SuggestWorkout(SuggestWorkoutRequest) returns (SuggestWorkoutResponse);
 
   // Be told, or no longer, when a training partner does something: a
@@ -55,10 +52,23 @@ service MultiplayerService {
   // trained with.
   rpc SetFriendAlert(SetFriendAlertRequest) returns (SetFriendAlertResponse);
 
-  // Take a training partner off the caller's friends: they no longer
-  // suggest workouts to the caller or set off its alerts, and come back
-  // only once the two train together again.
+  // End a friendship, for both: neither is on the other's friends, sees
+  // the other's training, sends them changes or is told of them (what
+  // either sent the other that still waits is withdrawn), until the two
+  // train together again.
   rpc RemoveFriend(RemoveFriendRequest) returns (RemoveFriendResponse);
+
+  // The caller's gym bros as their pages and the leaderboard show them, and
+  // the caller as well: streaks, days trained and how much huger each has
+  // got; for one asked for by id, all their page shows as well.
+  // Worked out when asked (schlift_core::gym_stats), only for the caller's
+  // gym bros, from the accounts friends may read already.
+  rpc GetGymBroStats(GetGymBroStatsRequest) returns (GetGymBroStatsResponse);
+
+  // A few words to a gym bro who is training right now: down their Sync
+  // stream (account.proto) if it is open, and as a notification. Not kept
+  // anywhere. One every five minutes from one person to another.
+  rpc Motivate(MotivateRequest) returns (MotivateResponse);
 }
 
 // What a person can be told of a friend.
@@ -74,12 +84,6 @@ message SetFriendAlertRequest {
   bool on = 3;
 }
 message SetFriendAlertResponse {}
-
-message SetCanSuggestRequest {
-  string user_id = 1;
-  bool allowed = 2;
-}
-message SetCanSuggestResponse {}
 
 message RemoveFriendRequest {
   string user_id = 1;
@@ -188,17 +192,19 @@ message ParticipantStatus {
 
 // ── Training-together history ──
 
-// Someone the caller has shared at least one session with.
+// A friend of the caller's: someone they have shared a session with.
 message TrainingPartner {
   User user = 1;
   int32 sessions_together = 2; // how many distinct sessions they shared
   int64 last_trained_at_ms = 3; // unix ms of the most recent shared session
-  // The caller lets them suggest changes to the caller's workouts.
-  bool can_suggest_to_me = 4;
-  // They let the caller suggest changes to theirs.
-  bool lets_me_suggest = 5;
+  // Friends may see each other's training and send each other changes:
+  // no switch any more, and a friendship is both people's.
+  reserved 4, 5;
+  reserved "can_suggest_to_me", "lets_me_suggest";
   // What the caller is told of them.
   repeated FriendAlert alerts = 6;
+  // The caller's workouts already shared with them: each goes once.
+  repeated string shared_template_ids = 7;
 }
 
 message GetTrainingPartnersRequest {}
@@ -231,4 +237,175 @@ message RespondJoinRequestRequest {
 }
 message RespondJoinRequestResponse {
   string session_id = 1; // set when accepted
+}
+
+// ── Gym bros' stats ──
+
+message GetGymBroStatsRequest {
+  // Only these gym bros, or the caller (at most 50), each with all their page shows;
+  // none: every one, with what the leaderboard ranks.
+  repeated string user_ids = 1;
+  // The caller's clock, seconds east of UTC: weeks start on its Mondays and
+  // months on its firsts, for everyone.
+  int32 utc_offset_seconds = 2;
+}
+
+message GetGymBroStatsResponse {
+  // The caller's own, for the leaderboard; all their own page shows when
+  // they asked for themselves by id.
+  GymStats mine = 1;
+  // Those asked for that are the caller's gym bros, most recently trained
+  // with first.
+  repeated GymBroStats bros = 2;
+}
+
+// A gym bro's page: their training, and the caller's with them.
+message GymBroStats {
+  User user = 1;
+  GymStats stats = 2;
+  // Set when they were asked for by id.
+  TogetherStats together = 3;
+  // They are training right now.
+  bool training = 4;
+  // What, while they are: the workout's name ("" for one started empty).
+  string workout_name = 5;
+  // How long until the caller can motivate them again: 0 when they can now.
+  uint32 motivate_in_seconds = 6;
+}
+
+// One person's training.
+message GymStats {
+  // Calendar weeks in a row, Monday first, in which they did as many
+  // workouts as their programme planned a week. This week counts once it is
+  // done; until then the streak runs to last week.
+  int32 gym_streak_weeks = 1;
+  // Calendar weeks in a row in which every muscle their programme tracked
+  // got the low end of its weekly band of sets (as the body chart counts
+  // them). This week counts once it has.
+  int32 muscle_streak_weeks = 2;
+  // The change in their estimated one-rep maxes, in percent: the middle of
+  // the lifts with a weight done enough at both ends of the last six
+  // months, from where it stood then (or, for a lift newer than that, its
+  // first few sessions) to now. Unset when no lift was.
+  optional float huger_percent = 3;
+  // How much longer than prescribed they rest between sets, in percent:
+  // the median over their workouts of the last six months. Unset with
+  // under three such workouts.
+  optional float yap_percent = 4;
+  // Under four weeks since their first workout (or none yet): too soon to
+  // be ranked.
+  bool warming_up = 5;
+
+  // The rest is for one person's page: set when they were asked for by id.
+
+  // When their first workout started; 0 before it.
+  int64 first_trained_at_ms = 6;
+  // They started under six months ago: huger_percent and the lifts are
+  // since then.
+  bool huger_since_start = 7;
+  // Workouts and working sets done, ever, and the calories every finished
+  // workout burned, with the food they count them in.
+  int32 total_workouts = 8;
+  int32 total_sets = 9;
+  int32 total_kcal = 10;
+  Food food = 11;
+  // Days of this calendar month they trained on.
+  int32 gym_days_this_month = 12;
+  // The last ten weeks, oldest first and this one last: whether each
+  // counted for the gym streak, and for the muscle streak.
+  repeated bool recent_weeks = 13;
+  repeated bool recent_muscle_weeks = 14;
+  // Their most done lifts of the last six months, most done first.
+  repeated LiftGain lifts = 15;
+  // Every achievement there is, those earned first, latest first. A secret
+  // one not earned has no key.
+  repeated Achievement achievements = 16;
+  // How long they lifted, rested and yapped over every finished workout.
+  int64 lifting_ms = 17;
+  int64 resting_ms = 18;
+  int64 yapping_ms = 19;
+  // How long those workouts took, start to end: more than the three, which
+  // leave out the time before the first set and after the last.
+  int64 total_ms = 20;
+}
+
+// Something earned by training: a weight plate of its own on their page.
+message Achievement {
+  // Its name for good: the app's words and its plate's look go by it.
+  string key = 1;
+  // When the workout (or week) that earned it was; 0 until then.
+  int64 earned_at_ms = 2;
+  // How far along it is, of how much; both 0 for one that just happens.
+  int32 have = 3;
+  int32 need = 4;
+}
+
+// How much huger one lift got: its estimated one-rep max's change.
+message LiftGain {
+  string exercise = 1;
+  // As their programme names it.
+  string name = 2;
+  float percent = 3;
+  // The two maxes the percent is between, each the middle of a few
+  // sessions: pounds, or for a lift without weight its reps, seconds or
+  // metres (`measure`, `bodyweight`).
+  float from_max = 4;
+  float max = 5;
+  bool bodyweight = 6;
+  Measure measure = 7;
+  // The max each session from the one to the other showed, oldest first.
+  repeated float trend = 8;
+}
+
+// The caller and one gym bro, and what each does with the other there.
+message TogetherStats {
+  // The caller's finished workouts with them.
+  int32 workouts = 1;
+  TogetherSide mine = 2;
+  TogetherSide theirs = 3;
+}
+
+// One of the two, with the other and without.
+message TogetherSide {
+  // Working sets done in the workouts they shared.
+  int32 sets = 1;
+  // How long they rested past what was prescribed in those, in all. A gap
+  // of an hour or more isn't a rest.
+  int64 yapped_ms = 2;
+  // The rest a set of theirs is prescribed, on average.
+  int32 planned_rest_seconds = 3;
+  // Unset with under three finished workouts of either kind: too few to
+  // compare.
+  WorkoutAverages together = 4;
+  WorkoutAverages apart = 5;
+}
+
+message WorkoutAverages {
+  // planned_rest_seconds as they really rested it; 0 when unknown.
+  int32 rest_seconds = 1;
+  // Of the working reps planned, how many were done, in percent; unset
+  // with none planned (every lift timed, say).
+  optional float reps_done_percent = 2;
+  // Working sets a workout.
+  float sets = 3;
+  // New best estimated maxes in ten workouts.
+  float records_in_ten = 4;
+}
+
+// ── Motivation ──
+
+message MotivateRequest {
+  string user_id = 1;
+  // At most 140 characters.
+  string text = 2;
+}
+message MotivateResponse {}
+
+// Words from a gym bro while you train (Motivate): shown over the app, with
+// their emoji dancing, until you say thanks.
+message Motivation {
+  string id = 1;
+  User from = 2;
+  string text = 3;
+  int64 sent_at_ms = 4;
 }

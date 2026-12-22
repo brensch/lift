@@ -15,6 +15,7 @@ import 'dart:core' as $core;
 import 'package:fixnum/fixnum.dart' as $fixnum;
 import 'package:protobuf/protobuf.dart' as $pb;
 
+import 'events.pb.dart' as $2;
 import 'settings.pb.dart' as $0;
 import 'workout.pb.dart' as $1;
 
@@ -36,8 +37,9 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     $core.bool? withoutHeartRate,
     $core.Iterable<$1.BodyWeightReading>? bodyWeights,
     $core.Iterable<$1.BodyMeasure>? measures,
-    $core.String? phaseStart,
     $core.Iterable<SnapshotChange>? changes,
+    $2.PhaseStarted? phaseStarted,
+    $fixnum.Int64? phaseStartedAtMs,
   }) {
     final result = create();
     if (fold != null) result.fold = fold;
@@ -54,8 +56,9 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     if (withoutHeartRate != null) result.withoutHeartRate = withoutHeartRate;
     if (bodyWeights != null) result.bodyWeights.addAll(bodyWeights);
     if (measures != null) result.measures.addAll(measures);
-    if (phaseStart != null) result.phaseStart = phaseStart;
     if (changes != null) result.changes.addAll(changes);
+    if (phaseStarted != null) result.phaseStarted = phaseStarted;
+    if (phaseStartedAtMs != null) result.phaseStartedAtMs = phaseStartedAtMs;
     return result;
   }
 
@@ -93,9 +96,11 @@ class AccountSnapshot extends $pb.GeneratedMessage {
         subBuilder: $1.BodyWeightReading.create)
     ..pPM<$1.BodyMeasure>(15, _omitFieldNames ? '' : 'measures',
         subBuilder: $1.BodyMeasure.create)
-    ..aOS(16, _omitFieldNames ? '' : 'phaseStart')
     ..pPM<SnapshotChange>(17, _omitFieldNames ? '' : 'changes',
         subBuilder: SnapshotChange.create)
+    ..aOM<$2.PhaseStarted>(18, _omitFieldNames ? '' : 'phaseStarted',
+        subBuilder: $2.PhaseStarted.create)
+    ..aInt64(19, _omitFieldNames ? '' : 'phaseStartedAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -202,18 +207,29 @@ class AccountSnapshot extends $pb.GeneratedMessage {
   @$pb.TagNumber(15)
   $pb.PbList<$1.BodyMeasure> get measures => $_getList(13);
 
-  /// The last PhaseStarted, as JSON with its time (`at_ms`); "" for none.
-  @$pb.TagNumber(16)
-  $core.String get phaseStart => $_getSZ(14);
-  @$pb.TagNumber(16)
-  set phaseStart($core.String value) => $_setString(14, value);
-  @$pb.TagNumber(16)
-  $core.bool hasPhaseStart() => $_has(14);
-  @$pb.TagNumber(16)
-  void clearPhaseStart() => $_clearField(16);
-
   @$pb.TagNumber(17)
-  $pb.PbList<SnapshotChange> get changes => $_getList(15);
+  $pb.PbList<SnapshotChange> get changes => $_getList(14);
+
+  /// The last PhaseStarted, and its event's time; none for none.
+  @$pb.TagNumber(18)
+  $2.PhaseStarted get phaseStarted => $_getN(15);
+  @$pb.TagNumber(18)
+  set phaseStarted($2.PhaseStarted value) => $_setField(18, value);
+  @$pb.TagNumber(18)
+  $core.bool hasPhaseStarted() => $_has(15);
+  @$pb.TagNumber(18)
+  void clearPhaseStarted() => $_clearField(18);
+  @$pb.TagNumber(18)
+  $2.PhaseStarted ensurePhaseStarted() => $_ensure(15);
+
+  @$pb.TagNumber(19)
+  $fixnum.Int64 get phaseStartedAtMs => $_getI64(16);
+  @$pb.TagNumber(19)
+  set phaseStartedAtMs($fixnum.Int64 value) => $_setInt64(16, value);
+  @$pb.TagNumber(19)
+  $core.bool hasPhaseStartedAtMs() => $_has(16);
+  @$pb.TagNumber(19)
+  void clearPhaseStartedAtMs() => $_clearField(19);
 }
 
 class SnapshotProgramVersion extends $pb.GeneratedMessage {
@@ -613,22 +629,22 @@ class SnapshotChange extends $pb.GeneratedMessage {
   factory SnapshotChange({
     $core.String? id,
     $fixnum.Int64? atMs,
-    $core.String? proposed,
     $core.bool? answered,
     $core.bool? accepted,
     $core.bool? withdrawn,
     $fixnum.Int64? answeredAtMs,
     $fixnum.Int64? base,
+    $2.ChangeProposed? proposed,
   }) {
     final result = create();
     if (id != null) result.id = id;
     if (atMs != null) result.atMs = atMs;
-    if (proposed != null) result.proposed = proposed;
     if (answered != null) result.answered = answered;
     if (accepted != null) result.accepted = accepted;
     if (withdrawn != null) result.withdrawn = withdrawn;
     if (answeredAtMs != null) result.answeredAtMs = answeredAtMs;
     if (base != null) result.base = base;
+    if (proposed != null) result.proposed = proposed;
     return result;
   }
 
@@ -647,13 +663,14 @@ class SnapshotChange extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'id')
     ..aInt64(2, _omitFieldNames ? '' : 'atMs')
-    ..aOS(3, _omitFieldNames ? '' : 'proposed')
     ..aOB(4, _omitFieldNames ? '' : 'answered')
     ..aOB(5, _omitFieldNames ? '' : 'accepted')
     ..aOB(6, _omitFieldNames ? '' : 'withdrawn')
     ..aInt64(7, _omitFieldNames ? '' : 'answeredAtMs')
     ..a<$fixnum.Int64>(8, _omitFieldNames ? '' : 'base', $pb.PbFieldType.OU6,
         defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aOM<$2.ChangeProposed>(9, _omitFieldNames ? '' : 'proposed',
+        subBuilder: $2.ChangeProposed.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -693,62 +710,63 @@ class SnapshotChange extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearAtMs() => $_clearField(2);
 
-  /// The ChangeProposed fact, as JSON.
-  @$pb.TagNumber(3)
-  $core.String get proposed => $_getSZ(2);
-  @$pb.TagNumber(3)
-  set proposed($core.String value) => $_setString(2, value);
-  @$pb.TagNumber(3)
-  $core.bool hasProposed() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearProposed() => $_clearField(3);
-
   @$pb.TagNumber(4)
-  $core.bool get answered => $_getBF(3);
+  $core.bool get answered => $_getBF(2);
   @$pb.TagNumber(4)
-  set answered($core.bool value) => $_setBool(3, value);
+  set answered($core.bool value) => $_setBool(2, value);
   @$pb.TagNumber(4)
-  $core.bool hasAnswered() => $_has(3);
+  $core.bool hasAnswered() => $_has(2);
   @$pb.TagNumber(4)
   void clearAnswered() => $_clearField(4);
 
   @$pb.TagNumber(5)
-  $core.bool get accepted => $_getBF(4);
+  $core.bool get accepted => $_getBF(3);
   @$pb.TagNumber(5)
-  set accepted($core.bool value) => $_setBool(4, value);
+  set accepted($core.bool value) => $_setBool(3, value);
   @$pb.TagNumber(5)
-  $core.bool hasAccepted() => $_has(4);
+  $core.bool hasAccepted() => $_has(3);
   @$pb.TagNumber(5)
   void clearAccepted() => $_clearField(5);
 
   @$pb.TagNumber(6)
-  $core.bool get withdrawn => $_getBF(5);
+  $core.bool get withdrawn => $_getBF(4);
   @$pb.TagNumber(6)
-  set withdrawn($core.bool value) => $_setBool(5, value);
+  set withdrawn($core.bool value) => $_setBool(4, value);
   @$pb.TagNumber(6)
-  $core.bool hasWithdrawn() => $_has(5);
+  $core.bool hasWithdrawn() => $_has(4);
   @$pb.TagNumber(6)
   void clearWithdrawn() => $_clearField(6);
 
   @$pb.TagNumber(7)
-  $fixnum.Int64 get answeredAtMs => $_getI64(6);
+  $fixnum.Int64 get answeredAtMs => $_getI64(5);
   @$pb.TagNumber(7)
-  set answeredAtMs($fixnum.Int64 value) => $_setInt64(6, value);
+  set answeredAtMs($fixnum.Int64 value) => $_setInt64(5, value);
   @$pb.TagNumber(7)
-  $core.bool hasAnsweredAtMs() => $_has(6);
+  $core.bool hasAnsweredAtMs() => $_has(5);
   @$pb.TagNumber(7)
   void clearAnsweredAtMs() => $_clearField(7);
 
   /// The programme it was sent against, as a digest: another now means the
   /// programme changed since.
   @$pb.TagNumber(8)
-  $fixnum.Int64 get base => $_getI64(7);
+  $fixnum.Int64 get base => $_getI64(6);
   @$pb.TagNumber(8)
-  set base($fixnum.Int64 value) => $_setInt64(7, value);
+  set base($fixnum.Int64 value) => $_setInt64(6, value);
   @$pb.TagNumber(8)
-  $core.bool hasBase() => $_has(7);
+  $core.bool hasBase() => $_has(6);
   @$pb.TagNumber(8)
   void clearBase() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $2.ChangeProposed get proposed => $_getN(7);
+  @$pb.TagNumber(9)
+  set proposed($2.ChangeProposed value) => $_setField(9, value);
+  @$pb.TagNumber(9)
+  $core.bool hasProposed() => $_has(7);
+  @$pb.TagNumber(9)
+  void clearProposed() => $_clearField(9);
+  @$pb.TagNumber(9)
+  $2.ChangeProposed ensureProposed() => $_ensure(7);
 }
 
 const $core.bool _omitFieldNames =

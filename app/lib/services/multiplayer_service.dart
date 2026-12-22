@@ -51,14 +51,6 @@ class MultiplayerServiceWrapper {
     return response.partners;
   }
 
-  /// Let a partner suggest workouts to you, or stop them.
-  Future<void> setCanSuggest(String userId, bool allowed) async {
-    await _client.multiplayerService.setCanSuggest(
-      SetCanSuggestRequest(userId: userId, allowed: allowed),
-      options: _defaultCallOptions,
-    );
-  }
-
   /// Leave the session you're in; your workout carries on, solo.
   Future<void> leaveCurrentSession() async {
     await _client.multiplayerService.leaveCurrentSession(
@@ -115,6 +107,31 @@ class MultiplayerServiceWrapper {
           options: _joinCallOptions,
         ),
       );
+
+  /// Your gym bros' stats ([userIds] only, or all of them) and your own,
+  /// weeks and months on this phone's clock.
+  Future<GetGymBroStatsResponse> getGymBroStats(
+    Iterable<String> userIds,
+    int utcOffsetSeconds,
+  ) => retryReadAfterReconnect(
+    operation: 'GetGymBroStats',
+    resetChannel: _client.resetChannel,
+    rpc: () => _client.multiplayerService.getGymBroStats(
+      GetGymBroStatsRequest(
+        userIds: userIds,
+        utcOffsetSeconds: utcOffsetSeconds,
+      ),
+      options: _defaultCallOptions,
+    ),
+  );
+
+  /// A few words to a gym bro who is training.
+  Future<void> motivate(String userId, String text) async {
+    await _client.multiplayerService.motivate(
+      MotivateRequest(userId: userId, text: text),
+      options: _defaultCallOptions,
+    );
+  }
 
   /// Who else was in each of [sessionIds] the caller was in, in one call.
   Future<List<SessionRoster>> getSessionRosters(
