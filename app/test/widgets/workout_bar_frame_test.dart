@@ -1,0 +1,193 @@
+/// While a workout runs its bar is the one thing nothing covers: every
+/// page, dialog, menu and drawer lays out above it, and the keyboard
+/// rises over it.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:schlift/logic/clock.dart';
+import 'package:schlift/providers/auth_provider.dart';
+import 'package:schlift/providers/multiplayer_provider.dart';
+import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/services/auth_service.dart';
+import 'package:schlift/services/error_modal_service.dart';
+import 'package:schlift/services/grpc_client.dart';
+import 'package:schlift/services/multiplayer_service.dart';
+import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/common/choice.dart';
+import 'package:schlift/widgets/lift_guide.dart';
+import 'package:schlift/widgets/workout_bar/workout_bar_frame.dart';
+import 'package:schlift/widgets/workout_bar/workout_bottom_bar.dart';
+
+import '../support/provider_harness.dart';
+
+void main() {
+  const screen = Size(390, 844);
+  late ProviderHarness h;
+  final bar = find.byType(WorkoutBottomBar);
+  final scaffold = GlobalKey<ScaffoldState>();
+
+  /// The page's keyboard inset, as the page sees it.
+  late double pageKeyboard;
+
+  /// The bar's clocks keep running, so it never settles: long enough for
+  /// anything opening to be open.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  /// A workout of squats under way, the app built as it is: the bar under
+  /// the navigator. Its page opens the lift's info, a dialog, a menu and
+  /// the end drawer.
+  Future<void> pump(WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = screen;
+    addTearDown(tester.view.reset);
+    addTearDown(Clock.reset);
+    await tester.runAsync(() async {
+      h = await ProviderHarness.boot();
+      await h.seedHistory({'squat': (200, 5)});
+      await h.start(['squat']);
+    });
+    addTearDown(h.dispose);
+    final grpc = GrpcClient(host: '127.0.0.1', port: 1);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: h.settings),
+          ChangeNotifierProvider<WorkoutProvider>.value(value: h.provider),
+          ChangeNotifierProvider<MultiplayerProvider>(
+            create: (_) => MultiplayerProvider(MultiplayerServiceWrapper(grpc)),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => AuthProvider(
+              authService: AuthService(grpcClient: grpc),
+              grpcClient: grpc,
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          navigatorKey: ErrorModalService.rootNavigatorKey,
+          builder: (context, child) => WorkoutBarFrame(child: child!),
+          home: Builder(
+            builder: (context) {
+              // Read over the page's Scaffold, which takes the inset.
+              pageKeyboard = MediaQuery.viewInsetsOf(context).bottom;
+              return Scaffold(
+                key: scaffold,
+                endDrawer: const Drawer(child: Text('menu')),
+                body: Builder(
+                  builder: (context) {
+                    return Column(
+                      children: [
+                        TextButton(
+                          onPressed: () => showLiftInfo(context, 'squat'),
+                          child: const Text('info'),
+                        ),
+                        TextButton(
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) =>
+                                const AlertDialog(content: Text('dialog')),
+                          ),
+                          child: const Text('dialog'),
+                        ),
+                        const Spacer(),
+                        // At the bottom of the page: its menu has to go up.
+                        Choice<int>(
+                          title: 'Pick',
+                          selected: 0,
+                          options: [
+                            for (var i = 0; i < 6; i++) (i, 'Opt $i', ''),
+                          ],
+                          onPicked: (_) {},
+                          row: (_, open) => SizedBox(
+                            height: 48,
+                            child: InkWell(
+                              onTap: open,
+                              child: const Text('menu'),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  /// The bar is whole along the bottom, can be tapped, and [over] (what
+  /// opened) ends above it.
+  void barClear(WidgetTester tester, Finder over) {
+    final r = tester.getRect(bar);
+    expect(r.bottom, screen.height);
+    expect(r.height, greaterThan(0));
+    expect(bar.hitTestable(), findsOneWidget);
+    expect(over, findsWidgets);
+    for (final e in over.evaluate()) {
+      final box = e.renderObject! as RenderBox;
+      final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+      expect(bottom, lessThanOrEqualTo(r.top + 0.01));
+    }
+  }
+
+  testWidgets('the lift\'s info opens above the bar', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('info'));
+    // The guide is read before the page opens.
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    barClear(tester, find.byKey(const Key('lift-info')));
+  });
+
+  testWidgets('a dialog and its shade stop at the bar', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('dialog'));
+    await settle(tester);
+    barClear(tester, find.byType(ModalBarrier));
+    barClear(tester, find.byType(AlertDialog));
+  });
+
+  testWidgets('a choice\'s menu opens above the bar', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('menu'));
+    await settle(tester);
+    barClear(tester, find.byKey(const Key('choice-menu')));
+  });
+
+  testWidgets('the menu drawer stops at the bar', (tester) async {
+    await pump(tester);
+    scaffold.currentState!.openEndDrawer();
+    await settle(tester);
+    barClear(tester, find.byType(Drawer));
+  });
+
+  testWidgets('the keyboard rises over the bar: the page makes room for '
+      'only what is above it', (tester) async {
+    await pump(tester);
+    final height = tester.getRect(bar).height;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 400);
+    await settle(tester);
+    expect(pageKeyboard, closeTo(400 - height, 0.5));
+    expect(tester.getRect(bar).bottom, screen.height);
+    tester.view.viewInsets = FakeViewPadding(bottom: height / 2);
+    await settle(tester);
+    expect(pageKeyboard, 0);
+  });
+}

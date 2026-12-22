@@ -497,8 +497,9 @@ class FlatPage extends StatelessWidget {
 /// [page] (a [FlatPage]) pushed over the page [context] is on, whole
 /// screen: back, a swipe back on iOS, or `Navigator.pop(context, value)`
 /// from inside closes it, and what it was popped with is returned. [root]
-/// puts it over the whole app, the workout bar included. [name] names the
-/// route for page tracking (unnamed routes aren't tracked).
+/// puts it over the whole app (the menu and a join request's banner too);
+/// never over the workout bar, which is below every page. [name] names
+/// the route for page tracking (unnamed routes aren't tracked).
 Future<T?> pushPage<T>(
   BuildContext context, {
   required WidgetBuilder page,

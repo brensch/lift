@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -7,14 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
 import '../providers/auth_provider.dart';
-import '../providers/workout_provider.dart';
 import '../providers/multiplayer_provider.dart';
 import 'common/flat.dart';
 import 'dialogs/confirm_dialog.dart';
 import 'join_request_banner.dart';
 import 'menu_profile.dart';
 import 'menu_button.dart';
-import 'workout_bar/workout_bottom_bar.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import '../screens/quotes_screen.dart';
@@ -29,8 +25,8 @@ import '../screens/muscle_map_screen.dart';
 import '../screens/changelog_screen.dart';
 
 /// The shell every signed-in page sits in: the menu (a drawer from the
-/// right), the banner for a join request, and the workout's status box along
-/// the bottom. It has no bar of its own. Home (or the live workout) is the
+/// right) and the banner for a join request. It has no bar of its own; the
+/// workout's bar is under the whole app (`WorkoutBarFrame`). Home (or the live workout) is the
 /// one page at the bottom of the stack, with the menu button; the menu
 /// pushes its pages over it, and each has a title bar with a back arrow.
 class MainLayout extends StatelessWidget {
@@ -41,7 +37,6 @@ class MainLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
-    final wp = context.watch<WorkoutProvider>();
     final mp = context.watch<MultiplayerProvider>();
     final colorScheme = Theme.of(context).colorScheme;
     final inSession = mp.isInSession ? mp.participants.length + 1 : 0;
@@ -228,9 +223,7 @@ class MainLayout extends StatelessWidget {
             inSession: inSession,
             child: child,
           );
-          // The keyboard covers the workout bar: the page makes room for
-          // only what of it is above the bar.
-          final page = _KeyboardOverBar(child: menu);
+          final page = menu;
           if (mp.incomingRequests.isEmpty) return page;
           return Column(
             children: [
@@ -249,56 +242,6 @@ class MainLayout extends StatelessWidget {
           );
         },
       ),
-      // Only while a workout runs: the bar takes the bottom of the screen
-      // and keeps clear of the system's edge itself. With none, the slot
-      // stays empty so the pages and sheets keep that edge (the gesture
-      // bar, the screen's rounded corners) by their own safe areas.
-      bottomNavigationBar: wp.hasActiveWorkout
-          ? WorkoutBottomBar(key: ValueKey(wp.workout?.id ?? 'none'))
-          : null,
-    );
-  }
-}
-
-/// [child] with the keyboard as it stands over it: the keyboard rises
-/// over the workout bar under [child] (the bar stays put), so a page makes
-/// room only for what of the keyboard is above the bar, not its whole
-/// height, which would leave a gap the bar's height over the keys.
-class _KeyboardOverBar extends StatefulWidget {
-  final Widget child;
-
-  const _KeyboardOverBar({required this.child});
-
-  @override
-  State<_KeyboardOverBar> createState() => _KeyboardOverBarState();
-}
-
-class _KeyboardOverBarState extends State<_KeyboardOverBar> {
-  /// How far the screen goes on below [child]: the bar, and the system's
-  /// edge under it.
-  double _below = 0;
-
-  void _measure() {
-    if (!mounted) return;
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return;
-    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
-    final below = max(0.0, MediaQuery.sizeOf(context).height - bottom);
-    if ((below - _below).abs() > 0.5) setState(() => _below = below);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    final media = MediaQuery.of(context);
-    final keyboard = media.viewInsets.bottom;
-    return MediaQuery(
-      data: media.copyWith(
-        viewInsets: media.viewInsets.copyWith(
-          bottom: max(0.0, keyboard - _below),
-        ),
-      ),
-      child: widget.child,
     );
   }
 }

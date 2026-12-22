@@ -217,8 +217,19 @@ and Heart) is a `GoRoute` of the shell opened with `context.push`, so it sits
 over the page that opened it, has a title bar with the theme's back arrow and
 pops back to where it came from. No page builds its own back button or
 reads the current path to decide how back behaves; only signing in or out
-replaces the stack (`context.go`). The workout's status box is the shell's
-bottom bar, so it stays under every pushed page.
+replaces the stack (`context.go`).
+
+**The workout bar is under everything.** While a workout runs its bar
+(`WorkoutBottomBar`) is the one thing nothing covers. It is not in the
+shell: `WorkoutBarFrame` (`widgets/workout_bar/workout_bar_frame.dart`),
+in `MaterialApp.router`'s `builder`, lays the router's navigator out above
+it, so every route on every navigator (the root one too), dialog, menu and
+drawer lays out in the space above the bar. The space above is told so:
+no bottom inset (the bar keeps clear of the system's edge itself), and of
+the keyboard, which rises over the bar, only what is above it. Being
+beside the navigator, the bar opens its pages and dialogs from the app's
+navigator (`pageContext`), and has its own overlay and Material. The
+tutorial puts a frame of its own around its sandbox app.
 
 `OnboardingScreen` is six steps (marker, unit, which body looks most like
 you, optional bodyweight for calories, a bot to write the program,
@@ -422,8 +433,8 @@ is the box alone); anything else opens a page to change it (`askText`,
 **No bottom sheets.** On an iPhone a tall sheet can't be pulled away: a
 pull down from its top opens Control Center. Anything that would have been
 one is a page pushed over the one it's opened from (`pushPage` and
-`FlatPage` in `flat.dart`; `pushWorkoutPage` mid-workout, over the workout
-bar, on the tutorial's sandbox provider when the tutorial opened it), with
+`FlatPage` in `flat.dart`; `pushWorkoutPage` mid-workout, on the
+tutorial's sandbox provider when the tutorial opened it), with
 the app bar's back arrow, Android's back and iOS's swipe back.
 
 **Choices** (`widgets/common/choice.dart`) are one of a few picked. Two or

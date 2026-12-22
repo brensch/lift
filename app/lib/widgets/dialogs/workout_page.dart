@@ -4,9 +4,10 @@ import 'package:provider/provider.dart';
 import '../../providers/workout_provider.dart';
 import '../common/flat.dart';
 
-/// [page] pushed over the whole app (the workout bar included), working
-/// on [provider]: the app's, or the tutorial's sandbox one when the
-/// tutorial opened it. [name] names the route for page tracking.
+/// [page] pushed over the whole app (never the workout bar, which is
+/// below every page), working on [provider]: the app's, or the tutorial's
+/// sandbox one when the tutorial opened it. [name] names the route for
+/// page tracking.
 Future<T?> pushWorkoutPage<T>(
   BuildContext context, {
   required WorkoutProvider provider,

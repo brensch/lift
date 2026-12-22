@@ -37,6 +37,7 @@ import 'providers/auth_provider.dart';
 import 'providers/body_provider.dart';
 import 'widgets/common/transition_done.dart';
 import 'widgets/update_required_banner.dart';
+import 'widgets/workout_bar/workout_bar_frame.dart';
 import 'providers/workout_provider.dart';
 import 'providers/multiplayer_provider.dart';
 import 'providers/settings_provider.dart';
@@ -584,8 +585,14 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         scaffoldMessengerKey: appMessengerKey,
         theme: AppTheme.theme,
         routerConfig: _router,
-        builder: (context, child) =>
-            UpdateRequiredBanner(child: child ?? const SizedBox.shrink()),
+        // Every page, dialog and menu is laid out above the workout bar,
+        // which nothing covers while a workout runs.
+        builder: (context, child) => UpdateRequiredBanner(
+          child: WorkoutBarFrame(
+            route: _router.routerDelegate,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
       ),
     );
   }

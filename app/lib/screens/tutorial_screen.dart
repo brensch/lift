@@ -23,6 +23,7 @@ import '../services/workout_service.dart';
 import '../tutorial/tutorial_account.dart';
 import '../tutorial/tutorial_target.dart';
 import '../widgets/main_layout.dart';
+import '../widgets/workout_bar/workout_bar_frame.dart';
 import 'workout_tab.dart';
 
 /// The sample account and home planned on it, built before the walkthrough
@@ -291,7 +292,11 @@ class _TutorialScreenState extends State<TutorialScreen>
                 children: [
                   // The real app on the sandbox account, not tappable:
                   // header, home and the bottom bar.
-                  const IgnorePointer(child: MainLayout(child: WorkoutTab())),
+                  const IgnorePointer(
+                    child: WorkoutBarFrame(
+                      child: MainLayout(child: WorkoutTab()),
+                    ),
+                  ),
                   // Everything else dims; the target shows through.
                   if (_started) ...[
                     IgnorePointer(

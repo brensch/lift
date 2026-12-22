@@ -237,7 +237,7 @@ bool hasLiftInfo(String exercise) =>
 
 /// The lift's info page: its guide moving through a rep, and its form
 /// cues under it. The same from a workout and from the lift's page; over
-/// the whole app, the workout bar included.
+/// the whole app but the workout bar, which stays under it.
 Future<void> showLiftInfo(BuildContext context, String exercise) async {
   await precacheLiftGuide(context, exercise);
   if (!context.mounted) return;
