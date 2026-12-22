@@ -525,7 +525,7 @@ class _PlatePainter extends CustomPainter {
     required this.label,
   });
 
-  /// Where the hub is: a plate that isn't one disc has it where its own is.
+  /// How far the hub the label is on reaches.
   static const double _hub = 27;
 
   @override

@@ -13,8 +13,8 @@ import '../../logic/weight_units.dart';
 import '../../theme/theme_spec.dart';
 import '../sort_table.dart' show TrendLine;
 
-const double _was = 60;
-const double _is = 52;
+const double _was = 56;
+const double _is = 60;
 const double _change = 64;
 
 class LiftTable extends StatelessWidget {
@@ -57,7 +57,7 @@ class LiftTable extends StatelessWidget {
           name: Text(c.lift, style: head.copyWith(color: t.text)),
           cells: [
             Text(sinceStart ? c.atStart : c.ago, style: head),
-            Text(c.max, style: head),
+            Text('${c.max} ${weightUnitSuffix(unit)}', style: head),
             Text(c.change, style: head),
           ],
         ),
@@ -78,7 +78,7 @@ class LiftTable extends StatelessWidget {
     String value(double max) => counted != null
         ? '${max.round()}'
         : '${displayWeightFromPounds(max, unit).round()}';
-    return _row(
+    final row = _row(
       context,
       height: 42,
       // What comes next is ruled off by itself.
@@ -94,23 +94,35 @@ class LiftTable extends StatelessWidget {
               ),
           ],
         ),
-        maxLines: 1,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: cell,
+        style: cell.copyWith(height: 1.15),
       ),
       trend: TrendLine([
         for (final (i, max) in lift.trend.indexed) (i.toDouble(), max),
-      ]),
+        // A few percent looks like a few, not like the whole way up.
+      ], least: lift.max * 0.2),
       cells: [
         Text(value(lift.fromMax), style: cell.copyWith(color: t.muted)),
         Text(value(lift.max), style: cell.copyWith(fontWeight: t.weight.bold)),
         Text(
           percentText(lift.percent),
           style: cell.copyWith(
-            color: lift.percent.round() > 0 ? better(t) : t.muted,
+            color: lift.percent.round() > 0 ? t.primaryText : t.muted,
           ),
         ),
       ],
+    );
+    final c = copy.gymBro;
+    return Semantics(
+      label: [
+        '${lift.name} ${counted ?? ''}'.trim(),
+        '${sinceStart ? c.atStart : c.ago} ${value(lift.fromMax)}',
+        '${c.max} ${value(lift.max)}',
+        '${c.change} ${percentText(lift.percent)}',
+      ].join(', '),
+      excludeSemantics: true,
+      child: row,
     );
   }
 
@@ -133,14 +145,7 @@ class LiftTable extends StatelessWidget {
         const SizedBox(width: 8),
         SizedBox(width: 36, height: 20, child: trend),
         for (final (i, cell) in cells.indexed)
-          SizedBox(
-            width: const [_was, _is, _change][i],
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: cell,
-            ),
-          ),
+          FigureCell(width: const [_was, _is, _change][i], child: cell),
       ],
     ),
   );
@@ -153,6 +158,23 @@ class LiftTable extends StatelessWidget {
   };
 }
 
-/// The colour of a number that got better: the app's orange, dark enough to
-/// read as text on the page.
-Color better(ThemeSpec t) => Color.lerp(t.primary, t.text, 0.25)!;
+/// A figure at the right of its column, smaller before it would run into
+/// the one beside it.
+class FigureCell extends StatelessWidget {
+  final double width;
+  final Widget child;
+  const FigureCell({super.key, required this.width, required this.child});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    child: Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: child,
+      ),
+    ),
+  );
+}

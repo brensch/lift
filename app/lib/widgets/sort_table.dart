@@ -234,18 +234,22 @@ class SortTableRow extends StatelessWidget {
 /// (the columns have those). Each point is how far along it is, and what.
 class TrendLine extends StatelessWidget {
   final List<(double, double)> points;
-  const TrendLine(this.points, {super.key});
+
+  /// The least its height stands for: a smaller change is drawn smaller.
+  final double least;
+  const TrendLine(this.points, {super.key, this.least = 0});
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _Trend(points: points, color: context.tokens.muted),
+    painter: _Trend(points: points, least: least, color: context.tokens.muted),
   );
 }
 
 class _Trend extends CustomPainter {
   final List<(double, double)> points;
+  final double least;
   final Color color;
-  _Trend({required this.points, required this.color});
+  _Trend({required this.points, required this.least, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -255,6 +259,11 @@ class _Trend extends CustomPainter {
     for (final (_, value) in points) {
       if (value < lo) lo = value;
       if (value > hi) hi = value;
+    }
+    final spare = (least - (hi - lo)) / 2;
+    if (spare > 0) {
+      lo -= spare;
+      hi += spare;
     }
     const inset = 3.0;
     final w = size.width - 2 * inset, h = size.height - 2 * inset;
@@ -280,5 +289,7 @@ class _Trend extends CustomPainter {
 
   @override
   bool shouldRepaint(_Trend old) =>
-      old.color != color || !listEquals(old.points, points);
+      old.color != color ||
+      old.least != least ||
+      !listEquals(old.points, points);
 }

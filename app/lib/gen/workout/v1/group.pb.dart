@@ -1846,7 +1846,8 @@ class GetGymBroStatsRequest extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<GetGymBroStatsRequest>(create);
   static GetGymBroStatsRequest? _defaultInstance;
 
-  /// Only these gym bros; none: every one.
+  /// Only these gym bros (at most 50), each with all their page shows;
+  /// none: every one, with what the leaderboard ranks.
   @$pb.TagNumber(1)
   $pb.PbList<$core.String> get userIds => $_getList(0);
 
@@ -2011,6 +2012,7 @@ class GymBroStats extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   GymStats ensureStats() => $_ensure(1);
 
+  /// Set when they were asked for by id.
   @$pb.TagNumber(3)
   TogetherStats get together => $_getN(2);
   @$pb.TagNumber(3)
@@ -2043,46 +2045,44 @@ class GymBroStats extends $pb.GeneratedMessage {
   void clearWorkoutName() => $_clearField(5);
 }
 
-/// One person's training, each number against their own past.
+/// One person's training.
 class GymStats extends $pb.GeneratedMessage {
   factory GymStats({
     $core.int? gymStreakWeeks,
-    $core.Iterable<$core.bool>? recentWeeks,
     $core.int? muscleStreakWeeks,
-    $core.int? gymDaysThisMonth,
-    $fixnum.Int64? lastTrainedAtMs,
-    $fixnum.Int64? firstTrainedAtMs,
-    $core.bool? warmingUp,
     $core.double? hugerPercent,
-    $core.bool? hugerSinceStart,
-    $core.Iterable<LiftGain>? lifts,
     $core.double? yapPercent,
+    $core.bool? warmingUp,
+    $fixnum.Int64? firstTrainedAtMs,
+    $core.bool? hugerSinceStart,
+    $core.int? totalWorkouts,
     $core.int? totalSets,
     $core.int? totalKcal,
     $2.Food? food,
+    $core.int? gymDaysThisMonth,
+    $core.Iterable<$core.bool>? recentWeeks,
     $core.Iterable<$core.bool>? recentMuscleWeeks,
+    $core.Iterable<LiftGain>? lifts,
     $core.Iterable<Achievement>? achievements,
-    $core.int? totalWorkouts,
   }) {
     final result = create();
     if (gymStreakWeeks != null) result.gymStreakWeeks = gymStreakWeeks;
-    if (recentWeeks != null) result.recentWeeks.addAll(recentWeeks);
     if (muscleStreakWeeks != null) result.muscleStreakWeeks = muscleStreakWeeks;
-    if (gymDaysThisMonth != null) result.gymDaysThisMonth = gymDaysThisMonth;
-    if (lastTrainedAtMs != null) result.lastTrainedAtMs = lastTrainedAtMs;
-    if (firstTrainedAtMs != null) result.firstTrainedAtMs = firstTrainedAtMs;
-    if (warmingUp != null) result.warmingUp = warmingUp;
     if (hugerPercent != null) result.hugerPercent = hugerPercent;
-    if (hugerSinceStart != null) result.hugerSinceStart = hugerSinceStart;
-    if (lifts != null) result.lifts.addAll(lifts);
     if (yapPercent != null) result.yapPercent = yapPercent;
+    if (warmingUp != null) result.warmingUp = warmingUp;
+    if (firstTrainedAtMs != null) result.firstTrainedAtMs = firstTrainedAtMs;
+    if (hugerSinceStart != null) result.hugerSinceStart = hugerSinceStart;
+    if (totalWorkouts != null) result.totalWorkouts = totalWorkouts;
     if (totalSets != null) result.totalSets = totalSets;
     if (totalKcal != null) result.totalKcal = totalKcal;
     if (food != null) result.food = food;
+    if (gymDaysThisMonth != null) result.gymDaysThisMonth = gymDaysThisMonth;
+    if (recentWeeks != null) result.recentWeeks.addAll(recentWeeks);
     if (recentMuscleWeeks != null)
       result.recentMuscleWeeks.addAll(recentMuscleWeeks);
+    if (lifts != null) result.lifts.addAll(lifts);
     if (achievements != null) result.achievements.addAll(achievements);
-    if (totalWorkouts != null) result.totalWorkouts = totalWorkouts;
     return result;
   }
 
@@ -2100,27 +2100,27 @@ class GymStats extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aI(1, _omitFieldNames ? '' : 'gymStreakWeeks')
-    ..p<$core.bool>(2, _omitFieldNames ? '' : 'recentWeeks', $pb.PbFieldType.KB)
-    ..aI(3, _omitFieldNames ? '' : 'muscleStreakWeeks')
-    ..aI(4, _omitFieldNames ? '' : 'gymDaysThisMonth')
-    ..aInt64(5, _omitFieldNames ? '' : 'lastTrainedAtMs')
-    ..aInt64(6, _omitFieldNames ? '' : 'firstTrainedAtMs')
-    ..aOB(7, _omitFieldNames ? '' : 'warmingUp')
-    ..aD(8, _omitFieldNames ? '' : 'hugerPercent',
+    ..aI(2, _omitFieldNames ? '' : 'muscleStreakWeeks')
+    ..aD(3, _omitFieldNames ? '' : 'hugerPercent',
         fieldType: $pb.PbFieldType.OF)
-    ..aOB(9, _omitFieldNames ? '' : 'hugerSinceStart')
-    ..pPM<LiftGain>(10, _omitFieldNames ? '' : 'lifts',
-        subBuilder: LiftGain.create)
-    ..aD(11, _omitFieldNames ? '' : 'yapPercent', fieldType: $pb.PbFieldType.OF)
-    ..aI(12, _omitFieldNames ? '' : 'totalSets')
-    ..aI(13, _omitFieldNames ? '' : 'totalKcal')
-    ..aOM<$2.Food>(14, _omitFieldNames ? '' : 'food',
+    ..aD(4, _omitFieldNames ? '' : 'yapPercent', fieldType: $pb.PbFieldType.OF)
+    ..aOB(5, _omitFieldNames ? '' : 'warmingUp')
+    ..aInt64(6, _omitFieldNames ? '' : 'firstTrainedAtMs')
+    ..aOB(7, _omitFieldNames ? '' : 'hugerSinceStart')
+    ..aI(8, _omitFieldNames ? '' : 'totalWorkouts')
+    ..aI(9, _omitFieldNames ? '' : 'totalSets')
+    ..aI(10, _omitFieldNames ? '' : 'totalKcal')
+    ..aOM<$2.Food>(11, _omitFieldNames ? '' : 'food',
         subBuilder: $2.Food.create)
+    ..aI(12, _omitFieldNames ? '' : 'gymDaysThisMonth')
     ..p<$core.bool>(
-        15, _omitFieldNames ? '' : 'recentMuscleWeeks', $pb.PbFieldType.KB)
+        13, _omitFieldNames ? '' : 'recentWeeks', $pb.PbFieldType.KB)
+    ..p<$core.bool>(
+        14, _omitFieldNames ? '' : 'recentMuscleWeeks', $pb.PbFieldType.KB)
+    ..pPM<LiftGain>(15, _omitFieldNames ? '' : 'lifts',
+        subBuilder: LiftGain.create)
     ..pPM<Achievement>(16, _omitFieldNames ? '' : 'achievements',
         subBuilder: Achievement.create)
-    ..aI(17, _omitFieldNames ? '' : 'totalWorkouts')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2142,7 +2142,7 @@ class GymStats extends $pb.GeneratedMessage {
   static GymStats? _defaultInstance;
 
   /// Calendar weeks in a row, Monday first, in which they did as many
-  /// workouts as their programme plans a week. This week counts once it is
+  /// workouts as their programme planned a week. This week counts once it is
   /// done; until then the streak runs to last week.
   @$pb.TagNumber(1)
   $core.int get gymStreakWeeks => $_getIZ(0);
@@ -2153,41 +2153,53 @@ class GymStats extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearGymStreakWeeks() => $_clearField(1);
 
-  /// The last ten weeks, oldest first and this one last: whether each was.
-  @$pb.TagNumber(2)
-  $pb.PbList<$core.bool> get recentWeeks => $_getList(1);
-
-  /// Calendar weeks in a row in which every muscle their programme tracks
+  /// Calendar weeks in a row in which every muscle their programme tracked
   /// got the low end of its weekly band of sets (as the body chart counts
   /// them). This week counts once it has.
-  @$pb.TagNumber(3)
-  $core.int get muscleStreakWeeks => $_getIZ(2);
-  @$pb.TagNumber(3)
-  set muscleStreakWeeks($core.int value) => $_setSignedInt32(2, value);
-  @$pb.TagNumber(3)
-  $core.bool hasMuscleStreakWeeks() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearMuscleStreakWeeks() => $_clearField(3);
+  @$pb.TagNumber(2)
+  $core.int get muscleStreakWeeks => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set muscleStreakWeeks($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMuscleStreakWeeks() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMuscleStreakWeeks() => $_clearField(2);
 
-  /// Days of this calendar month they trained on.
-  @$pb.TagNumber(4)
-  $core.int get gymDaysThisMonth => $_getIZ(3);
-  @$pb.TagNumber(4)
-  set gymDaysThisMonth($core.int value) => $_setSignedInt32(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasGymDaysThisMonth() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearGymDaysThisMonth() => $_clearField(4);
+  /// The change in their estimated one-rep maxes, in percent: the middle of
+  /// the lifts with a weight done enough at both ends of the last six
+  /// months, from where it stood then (or, for a lift newer than that, its
+  /// first few sessions) to now. Unset when no lift was.
+  @$pb.TagNumber(3)
+  $core.double get hugerPercent => $_getN(2);
+  @$pb.TagNumber(3)
+  set hugerPercent($core.double value) => $_setFloat(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHugerPercent() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHugerPercent() => $_clearField(3);
 
-  /// When their last workout started; 0 before their first.
+  /// How much longer than prescribed they rest between sets, in percent:
+  /// the median over their workouts of the last six months. Unset with
+  /// under three such workouts.
+  @$pb.TagNumber(4)
+  $core.double get yapPercent => $_getN(3);
+  @$pb.TagNumber(4)
+  set yapPercent($core.double value) => $_setFloat(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasYapPercent() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearYapPercent() => $_clearField(4);
+
+  /// Under four weeks since their first workout (or none yet): too soon to
+  /// be ranked.
   @$pb.TagNumber(5)
-  $fixnum.Int64 get lastTrainedAtMs => $_getI64(4);
+  $core.bool get warmingUp => $_getBF(4);
   @$pb.TagNumber(5)
-  set lastTrainedAtMs($fixnum.Int64 value) => $_setInt64(4, value);
+  set warmingUp($core.bool value) => $_setBool(4, value);
   @$pb.TagNumber(5)
-  $core.bool hasLastTrainedAtMs() => $_has(4);
+  $core.bool hasWarmingUp() => $_has(4);
   @$pb.TagNumber(5)
-  void clearLastTrainedAtMs() => $_clearField(5);
+  void clearWarmingUp() => $_clearField(5);
 
   /// When their first workout started; 0 before it.
   @$pb.TagNumber(6)
@@ -2199,107 +2211,83 @@ class GymStats extends $pb.GeneratedMessage {
   @$pb.TagNumber(6)
   void clearFirstTrainedAtMs() => $_clearField(6);
 
-  /// Under four weeks since their first workout (or none yet): too soon to
-  /// be ranked.
+  /// They started under six months ago: huger_percent and the lifts are
+  /// since then.
   @$pb.TagNumber(7)
-  $core.bool get warmingUp => $_getBF(6);
+  $core.bool get hugerSinceStart => $_getBF(6);
   @$pb.TagNumber(7)
-  set warmingUp($core.bool value) => $_setBool(6, value);
+  set hugerSinceStart($core.bool value) => $_setBool(6, value);
   @$pb.TagNumber(7)
-  $core.bool hasWarmingUp() => $_has(6);
+  $core.bool hasHugerSinceStart() => $_has(6);
   @$pb.TagNumber(7)
-  void clearWarmingUp() => $_clearField(7);
+  void clearHugerSinceStart() => $_clearField(7);
 
-  /// The change in their estimated one-rep maxes, in percent: the middle of
-  /// the lifts done enough at both ends of the last six months, from where it
-  /// stood then (or, for a lift first done since, its first few) to now. Unset
-  /// when no lift was.
+  /// Workouts and working sets done, ever, and the calories every finished
+  /// workout burned, with the food they count them in.
   @$pb.TagNumber(8)
-  $core.double get hugerPercent => $_getN(7);
+  $core.int get totalWorkouts => $_getIZ(7);
   @$pb.TagNumber(8)
-  set hugerPercent($core.double value) => $_setFloat(7, value);
+  set totalWorkouts($core.int value) => $_setSignedInt32(7, value);
   @$pb.TagNumber(8)
-  $core.bool hasHugerPercent() => $_has(7);
+  $core.bool hasTotalWorkouts() => $_has(7);
   @$pb.TagNumber(8)
-  void clearHugerPercent() => $_clearField(8);
+  void clearTotalWorkouts() => $_clearField(8);
 
-  /// They started under eight weeks ago: huger_percent is since then.
   @$pb.TagNumber(9)
-  $core.bool get hugerSinceStart => $_getBF(8);
+  $core.int get totalSets => $_getIZ(8);
   @$pb.TagNumber(9)
-  set hugerSinceStart($core.bool value) => $_setBool(8, value);
+  set totalSets($core.int value) => $_setSignedInt32(8, value);
   @$pb.TagNumber(9)
-  $core.bool hasHugerSinceStart() => $_has(8);
+  $core.bool hasTotalSets() => $_has(8);
   @$pb.TagNumber(9)
-  void clearHugerSinceStart() => $_clearField(9);
+  void clearTotalSets() => $_clearField(9);
 
-  /// Their most done lifts in that time, most done first, each's change.
   @$pb.TagNumber(10)
-  $pb.PbList<LiftGain> get lifts => $_getList(9);
+  $core.int get totalKcal => $_getIZ(9);
+  @$pb.TagNumber(10)
+  set totalKcal($core.int value) => $_setSignedInt32(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasTotalKcal() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearTotalKcal() => $_clearField(10);
 
-  /// How much longer than prescribed they rest between sets, in percent:
-  /// the median over their workouts of the last six months. Unset with
-  /// under three such workouts.
   @$pb.TagNumber(11)
-  $core.double get yapPercent => $_getN(10);
+  $2.Food get food => $_getN(10);
   @$pb.TagNumber(11)
-  set yapPercent($core.double value) => $_setFloat(10, value);
+  set food($2.Food value) => $_setField(11, value);
   @$pb.TagNumber(11)
-  $core.bool hasYapPercent() => $_has(10);
+  $core.bool hasFood() => $_has(10);
   @$pb.TagNumber(11)
-  void clearYapPercent() => $_clearField(11);
+  void clearFood() => $_clearField(11);
+  @$pb.TagNumber(11)
+  $2.Food ensureFood() => $_ensure(10);
 
-  /// The rest is for one person's page: set when they were asked for by id.
-  /// Working sets done, ever.
+  /// Days of this calendar month they trained on.
   @$pb.TagNumber(12)
-  $core.int get totalSets => $_getIZ(11);
+  $core.int get gymDaysThisMonth => $_getIZ(11);
   @$pb.TagNumber(12)
-  set totalSets($core.int value) => $_setSignedInt32(11, value);
+  set gymDaysThisMonth($core.int value) => $_setSignedInt32(11, value);
   @$pb.TagNumber(12)
-  $core.bool hasTotalSets() => $_has(11);
+  $core.bool hasGymDaysThisMonth() => $_has(11);
   @$pb.TagNumber(12)
-  void clearTotalSets() => $_clearField(12);
+  void clearGymDaysThisMonth() => $_clearField(12);
 
-  /// The calories every finished workout burned, and the food they count
-  /// them in.
+  /// The last ten weeks, oldest first and this one last: whether each
+  /// counted for the gym streak, and for the muscle streak.
   @$pb.TagNumber(13)
-  $core.int get totalKcal => $_getIZ(12);
-  @$pb.TagNumber(13)
-  set totalKcal($core.int value) => $_setSignedInt32(12, value);
-  @$pb.TagNumber(13)
-  $core.bool hasTotalKcal() => $_has(12);
-  @$pb.TagNumber(13)
-  void clearTotalKcal() => $_clearField(13);
+  $pb.PbList<$core.bool> get recentWeeks => $_getList(12);
 
   @$pb.TagNumber(14)
-  $2.Food get food => $_getN(13);
-  @$pb.TagNumber(14)
-  set food($2.Food value) => $_setField(14, value);
-  @$pb.TagNumber(14)
-  $core.bool hasFood() => $_has(13);
-  @$pb.TagNumber(14)
-  void clearFood() => $_clearField(14);
-  @$pb.TagNumber(14)
-  $2.Food ensureFood() => $_ensure(13);
+  $pb.PbList<$core.bool> get recentMuscleWeeks => $_getList(13);
 
-  /// As recent_weeks, for muscle_streak_weeks.
+  /// Their most done lifts of the last six months, most done first.
   @$pb.TagNumber(15)
-  $pb.PbList<$core.bool> get recentMuscleWeeks => $_getList(14);
+  $pb.PbList<LiftGain> get lifts => $_getList(14);
 
   /// Every achievement there is, those earned first, latest first. A secret
   /// one not earned has no key.
   @$pb.TagNumber(16)
   $pb.PbList<Achievement> get achievements => $_getList(15);
-
-  /// Workouts done, ever.
-  @$pb.TagNumber(17)
-  $core.int get totalWorkouts => $_getIZ(16);
-  @$pb.TagNumber(17)
-  set totalWorkouts($core.int value) => $_setSignedInt32(16, value);
-  @$pb.TagNumber(17)
-  $core.bool hasTotalWorkouts() => $_has(16);
-  @$pb.TagNumber(17)
-  void clearTotalWorkouts() => $_clearField(17);
 }
 
 /// Something earned by training: a weight plate of its own on their page.
@@ -2529,28 +2517,20 @@ class LiftGain extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   void clearMeasure() => $_clearField(7);
 
-  /// Its max after each session between the two, oldest first.
+  /// The max each session from the one to the other showed, oldest first.
   @$pb.TagNumber(8)
   $pb.PbList<$core.double> get trend => $_getList(7);
 }
 
-/// The caller's training with one gym bro.
+/// The caller and one gym bro, and what each does with the other there.
 class TogetherStats extends $pb.GeneratedMessage {
   factory TogetherStats({
     $core.int? workouts,
-    $core.int? streakWeeks,
-    $core.double? yapPercent,
-    $core.double? hugerPercent,
-    $fixnum.Int64? firstAtMs,
     TogetherSide? mine,
     TogetherSide? theirs,
   }) {
     final result = create();
     if (workouts != null) result.workouts = workouts;
-    if (streakWeeks != null) result.streakWeeks = streakWeeks;
-    if (yapPercent != null) result.yapPercent = yapPercent;
-    if (hugerPercent != null) result.hugerPercent = hugerPercent;
-    if (firstAtMs != null) result.firstAtMs = firstAtMs;
     if (mine != null) result.mine = mine;
     if (theirs != null) result.theirs = theirs;
     return result;
@@ -2570,14 +2550,9 @@ class TogetherStats extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aI(1, _omitFieldNames ? '' : 'workouts')
-    ..aI(2, _omitFieldNames ? '' : 'streakWeeks')
-    ..aD(3, _omitFieldNames ? '' : 'yapPercent', fieldType: $pb.PbFieldType.OF)
-    ..aD(4, _omitFieldNames ? '' : 'hugerPercent',
-        fieldType: $pb.PbFieldType.OF)
-    ..aInt64(5, _omitFieldNames ? '' : 'firstAtMs')
-    ..aOM<TogetherSide>(6, _omitFieldNames ? '' : 'mine',
+    ..aOM<TogetherSide>(2, _omitFieldNames ? '' : 'mine',
         subBuilder: TogetherSide.create)
-    ..aOM<TogetherSide>(7, _omitFieldNames ? '' : 'theirs',
+    ..aOM<TogetherSide>(3, _omitFieldNames ? '' : 'theirs',
         subBuilder: TogetherSide.create)
     ..hasRequiredFields = false;
 
@@ -2600,7 +2575,7 @@ class TogetherStats extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<TogetherStats>(create);
   static TogetherStats? _defaultInstance;
 
-  /// The caller's workouts with them.
+  /// The caller's finished workouts with them.
   @$pb.TagNumber(1)
   $core.int get workouts => $_getIZ(0);
   @$pb.TagNumber(1)
@@ -2610,71 +2585,27 @@ class TogetherStats extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearWorkouts() => $_clearField(1);
 
-  /// Calendar weeks in a row with at least one of those. This week counts
-  /// once it has one.
   @$pb.TagNumber(2)
-  $core.int get streakWeeks => $_getIZ(1);
+  TogetherSide get mine => $_getN(1);
   @$pb.TagNumber(2)
-  set streakWeeks($core.int value) => $_setSignedInt32(1, value);
+  set mine(TogetherSide value) => $_setField(2, value);
   @$pb.TagNumber(2)
-  $core.bool hasStreakWeeks() => $_has(1);
+  $core.bool hasMine() => $_has(1);
   @$pb.TagNumber(2)
-  void clearStreakWeeks() => $_clearField(2);
+  void clearMine() => $_clearField(2);
+  @$pb.TagNumber(2)
+  TogetherSide ensureMine() => $_ensure(1);
 
-  /// How much longer the caller rests between sets with them than without,
-  /// in percent: the median rest over prescribed of their workouts with
-  /// them against that of the rest. Unset under three of either.
   @$pb.TagNumber(3)
-  $core.double get yapPercent => $_getN(2);
+  TogetherSide get theirs => $_getN(2);
   @$pb.TagNumber(3)
-  set yapPercent($core.double value) => $_setFloat(2, value);
+  set theirs(TogetherSide value) => $_setField(3, value);
   @$pb.TagNumber(3)
-  $core.bool hasYapPercent() => $_has(2);
+  $core.bool hasTheirs() => $_has(2);
   @$pb.TagNumber(3)
-  void clearYapPercent() => $_clearField(3);
-
-  /// Their huger_percent since the caller's first workout with them.
-  @$pb.TagNumber(4)
-  $core.double get hugerPercent => $_getN(3);
-  @$pb.TagNumber(4)
-  set hugerPercent($core.double value) => $_setFloat(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasHugerPercent() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearHugerPercent() => $_clearField(4);
-
-  /// When the two first trained together.
-  @$pb.TagNumber(5)
-  $fixnum.Int64 get firstAtMs => $_getI64(4);
-  @$pb.TagNumber(5)
-  set firstAtMs($fixnum.Int64 value) => $_setInt64(4, value);
-  @$pb.TagNumber(5)
-  $core.bool hasFirstAtMs() => $_has(4);
-  @$pb.TagNumber(5)
-  void clearFirstAtMs() => $_clearField(5);
-
-  /// What each does with the other there: set with the page's (GymStats).
-  @$pb.TagNumber(6)
-  TogetherSide get mine => $_getN(5);
-  @$pb.TagNumber(6)
-  set mine(TogetherSide value) => $_setField(6, value);
-  @$pb.TagNumber(6)
-  $core.bool hasMine() => $_has(5);
-  @$pb.TagNumber(6)
-  void clearMine() => $_clearField(6);
-  @$pb.TagNumber(6)
-  TogetherSide ensureMine() => $_ensure(5);
-
-  @$pb.TagNumber(7)
-  TogetherSide get theirs => $_getN(6);
-  @$pb.TagNumber(7)
-  set theirs(TogetherSide value) => $_setField(7, value);
-  @$pb.TagNumber(7)
-  $core.bool hasTheirs() => $_has(6);
-  @$pb.TagNumber(7)
-  void clearTheirs() => $_clearField(7);
-  @$pb.TagNumber(7)
-  TogetherSide ensureTheirs() => $_ensure(6);
+  void clearTheirs() => $_clearField(3);
+  @$pb.TagNumber(3)
+  TogetherSide ensureTheirs() => $_ensure(2);
 }
 
 /// One of the two, with the other and without.
@@ -2747,7 +2678,8 @@ class TogetherSide extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearSets() => $_clearField(1);
 
-  /// How long they rested past what was prescribed in those, in all.
+  /// How long they rested past what was prescribed in those, in all. A gap
+  /// of an hour or more isn't a rest.
   @$pb.TagNumber(2)
   $fixnum.Int64 get yappedMs => $_getI64(1);
   @$pb.TagNumber(2)
@@ -2857,7 +2789,8 @@ class WorkoutAverages extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearRestSeconds() => $_clearField(1);
 
-  /// Of the working reps planned, how many were done, in percent.
+  /// Of the working reps planned, how many were done, in percent; unset
+  /// with none planned (every lift timed, say).
   @$pb.TagNumber(2)
   $core.double get repsDonePercent => $_getN(1);
   @$pb.TagNumber(2)

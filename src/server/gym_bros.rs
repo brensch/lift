@@ -4,15 +4,13 @@
 //! (`schlift_core::gym_stats`), and words of motivation go straight to the
 //! friend's phones.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::LazyLock;
 use std::time::Duration;
 
-use schlift_core::gym_stats::{training_now, Training};
-use schlift_core::pb::Workout;
+use schlift_core::gym_stats::{training_now, Shared, Training};
 
 use super::*;
-use crate::db::TrainedWith;
 use crate::rate::Limiter;
 
 /// The most a motivation says, in characters.
@@ -24,59 +22,59 @@ static MOTIVATIONS: LazyLock<Limiter> = LazyLock::new(|| Limiter::new(1, Duratio
 /// The furthest from UTC a clock is.
 const MOST_OFFSET_SECONDS: i32 = 18 * 3600;
 
-/// Whether a workout was one of those `with` someone: by its session, or by
-/// itself where only the rows know the session.
-fn was_with(with: &TrainedWith) -> impl Fn(&Workout) -> bool + '_ {
-    |w| with.workouts.contains(&w.id) || with.sessions.contains(&w.session_id)
-}
+/// The most people asked for by id in one request.
+const MOST_PAGES: usize = 50;
 
 /// `caller_id`'s gym bros (those of `user_ids`, or every one), each with
-/// their stats and the caller's with them, and the caller's own. Asked for
-/// by id, each comes with all their page shows; the leaderboard's many come
-/// without.
+/// their stats, and the caller's own. Asked for by id, each comes with all
+/// their page shows, and what the two do together; the leaderboard's many
+/// come without.
 pub(super) async fn gym_bro_stats(
     db: &ServerDb,
     caller_id: &str,
     req: GetGymBroStatsRequest,
 ) -> ServerResult<GetGymBroStatsResponse> {
+    if req.user_ids.len() > MOST_PAGES {
+        return Err(
+            Status::invalid_argument(format!("at most {MOST_PAGES} people a request")).into(),
+        );
+    }
     let now = now_ms();
     let offset = req
         .utc_offset_seconds
         .clamp(-MOST_OFFSET_SECONDS, MOST_OFFSET_SECONDS);
     let page = !req.user_ids.is_empty();
-    let mut trained_with = db.trained_with(caller_id).await.map_err(internal_error)?;
     // Only friends: someone trained with and since removed is not.
-    let bros: Vec<(String, TrainedWith)> = db
+    let bros: Vec<String> = db
         .list_training_partners(caller_id)
         .await
         .map_err(internal_error)?
         .into_iter()
         .map(|(friend, _, _)| friend)
         .filter(|friend| !page || req.user_ids.contains(friend))
-        .map(|friend| {
-            let with = trained_with.remove(&friend).unwrap_or_default();
-            (friend, with)
-        })
         .collect();
-
-    let (mine, together, bros) = db
+    // The caller's side with each, for their pages.
+    let shared: Vec<Shared> = if page {
+        let mut all = db.trained_with(caller_id).await.map_err(internal_error)?;
+        bros.iter()
+            .map(|friend| all.remove(friend).unwrap_or_default())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let (mine, sides) = db
         .read_account(caller_id, move |account| {
             let training = Training::new(account, now, offset);
-            let together: Vec<TogetherStats> = bros
-                .iter()
-                .map(|(_, with)| TogetherStats {
-                    first_at_ms: with.first_at_ms,
-                    mine: page.then(|| training.side(was_with(with))),
-                    ..training.together(was_with(with))
-                })
-                .collect();
-            (training.stats(), together, bros)
+            let sides: Vec<_> = shared.iter().map(|with| training.with(with)).collect();
+            (training.stats(), sides)
         })
         .await
         .map_err(internal_error)?;
 
+    let mut sides = sides.into_iter();
     let mut stats = Vec::with_capacity(bros.len());
-    for ((friend, _), together) in bros.into_iter().zip(together) {
+    for friend in bros {
+        let side = sides.next();
         let Some(user) = db.get_user(&friend).await.map_err(internal_error)? else {
             continue;
         };
@@ -89,26 +87,19 @@ pub(super) async fn gym_bro_stats(
         let bro = db
             .read_account(&friend, move |account| {
                 let training = Training::new(account, now, offset);
-                let first_at_ms = together.first_at_ms;
                 let under_way = training_now(account, now);
+                let with_caller = company.get(&caller).cloned().unwrap_or_default();
                 GymBroStats {
                     user: Some(as_seen_by_others(user)),
                     stats: Some(if page {
-                        let sessions: Vec<&HashSet<String>> =
-                            company.values().map(|with| &with.sessions).collect();
-                        training.page(&sessions)
+                        training.page(&company.values().collect::<Vec<_>>())
                     } else {
                         training.stats()
                     }),
-                    together: Some(TogetherStats {
-                        huger_percent: (first_at_ms > 0)
-                            .then(|| training.huger_since(first_at_ms))
-                            .flatten(),
-                        theirs: page.then(|| {
-                            let with = company.get(&caller);
-                            training.side(|w| with.is_some_and(|with| was_with(with)(w)))
-                        }),
-                        ..together
+                    together: side.map(|(workouts, mine)| TogetherStats {
+                        workouts,
+                        mine: Some(mine),
+                        theirs: Some(training.with(&with_caller).1),
                     }),
                     training: under_way.is_some(),
                     workout_name: under_way.map(|w| w.name.clone()).unwrap_or_default(),

@@ -1,48 +1,20 @@
 //! What two gym bros do with each other there: each one's workouts with the
 //! other against the rest of their own.
 
-use std::collections::BTreeSet;
-
-use super::{median, percent, streak, working_sets, Rests, Training, YAP_LEAST};
+use super::{median, planned_here, working_sets, Rests, Shared, Training, YAP_LEAST};
 use crate::history::WorkoutRecord;
-use crate::pb::{Measure, TogetherSide, TogetherStats, Workout, WorkoutAverages};
+use crate::pb::{Measure, TogetherSide, WorkoutAverages};
 
 impl Training<'_> {
-    /// Their training with one gym bro: the workouts that were `with` them,
-    /// against the rest. What the gym bro got huger since and when they
-    /// first trained together are theirs and the server's to add
-    /// ([`Training::huger_since`]).
-    pub fn together(&self, with: impl Fn(&Workout) -> bool) -> TogetherStats {
-        let (together, apart) = self.split(with);
-        let weeks: BTreeSet<i64> = together
-            .iter()
-            .map(|&i| self.week(self.trained[i].workout.started_at_ms))
-            .collect();
-        let first_week = weeks.first().copied().unwrap_or(i64::MAX);
-        TogetherStats {
-            // As History lists them, which the count opens: not one under
-            // way.
-            workouts: together.iter().filter(|&&i| self.finished(i)).count() as i32,
-            streak_weeks: streak(self.week(self.now_ms), first_week, |w| weeks.contains(&w)),
-            yap_percent: self.rest_ratio(&together).zip(self.rest_ratio(&apart)).map(
-                |(with, without)| {
-                    if without > 0.0 {
-                        percent(with / without)
-                    } else {
-                        0.0
-                    }
-                },
-            ),
-            ..Default::default()
-        }
-    }
-
-    /// How they train `with` one gym bro and without them. One under way is
-    /// in neither: half a workout would look like a poor one.
-    pub fn side(&self, with: impl Fn(&Workout) -> bool) -> TogetherSide {
-        let (mut together, mut apart) = self.split(with);
-        together.retain(|&i| self.finished(i));
-        apart.retain(|&i| self.finished(i));
+    /// Their finished workouts `with` one gym bro, as History lists them,
+    /// and how they train there and without them. One under way is in
+    /// neither: half a workout would look like a poor one.
+    pub fn with(&self, with: &Shared) -> (i32, TogetherSide) {
+        let finished = (0..self.trained.len()).filter(|&i| self.trained[i].workout.ended_at_ms > 0);
+        let (together, mut apart): (Vec<usize>, Vec<usize>) =
+            finished.partition(|&i| with.includes(&self.trained[i].workout));
+        // Another app's file says nothing of what was planned.
+        apart.retain(|&i| planned_here(self.trained[i]));
         let rests = |workouts: &[usize]| -> Vec<Rests> {
             workouts
                 .iter()
@@ -59,7 +31,7 @@ impl Training<'_> {
         };
         let enough = together.len() >= YAP_LEAST && apart.len() >= YAP_LEAST;
         let records = self.records();
-        TogetherSide {
+        let side = TogetherSide {
             sets: together
                 .iter()
                 .map(|&i| working_sets(self.trained[i]))
@@ -68,17 +40,8 @@ impl Training<'_> {
             planned_rest_seconds: planned.round() as i32,
             together: enough.then(|| self.averages(&together, planned, &records)),
             apart: enough.then(|| self.averages(&apart, planned, &records)),
-        }
-    }
-
-    /// Where the workouts `with` someone are in [`Training::trained`], and
-    /// the rest.
-    fn split(&self, with: impl Fn(&Workout) -> bool) -> (Vec<usize>, Vec<usize>) {
-        (0..self.trained.len()).partition(|&i| with(&self.trained[i].workout))
-    }
-
-    fn finished(&self, workout: usize) -> bool {
-        self.trained[workout].workout.ended_at_ms > 0
+        };
+        (together.len() as i32, side)
     }
 
     /// The middle of how long the rests of `workouts` ran against what was
@@ -127,25 +90,23 @@ impl Training<'_> {
             rest_seconds: self
                 .rest_ratio(workouts)
                 .map_or(0, |ratio| (planned * ratio).round() as i32),
-            reps_done_percent: if planned_reps > 0 {
-                (done_reps as f64 / planned_reps as f64 * 100.0) as f32
-            } else {
-                0.0
-            },
+            reps_done_percent: (planned_reps > 0)
+                .then(|| (done_reps as f64 / planned_reps as f64 * 100.0) as f32),
             sets: sets as f32 / count,
             records_in_ten: set as f32 / count * 10.0,
         }
     }
 }
 
-/// The working reps `record` planned, and how many of them were done: more
+/// The working reps `record` planned (those of a set since taken out
+/// aside), and how many of them were done: more
 /// than planned in one set makes up for none missed in another. Lifts
 /// counted in seconds or metres have none.
 fn reps(record: &WorkoutRecord) -> (i64, i64) {
     let (mut planned, mut done) = (0, 0);
     for set in &record.proposed_sets {
         let counted = set.is_main()
-            && !set.skipped
+            && !set.cancelled
             && set.target_reps > 0
             && set.measure == Measure::Unspecified as i32;
         if !counted {

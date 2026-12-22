@@ -183,7 +183,6 @@ async fn gym_bro_stats_are_the_callers_gym_bros_and_their_own() {
         .unwrap();
     assert!(bob.training);
     assert_eq!(bob.workout_name, "Push");
-    assert!(bob.together.as_ref().unwrap().first_at_ms > 0);
     let carol = all
         .bros
         .iter()
@@ -216,13 +215,26 @@ async fn a_page_asked_for_by_id_has_more_than_the_leaderboard() {
         ))
     };
     let ranked = ask(vec![]).await.unwrap().into_inner().bros.remove(0);
-    let (stats, together) = (ranked.stats.unwrap(), ranked.together.unwrap());
+    let stats = ranked.stats.unwrap();
     assert!(stats.achievements.is_empty() && stats.food.is_none());
-    assert!(together.mine.is_none() && together.theirs.is_none());
+    assert!(stats.lifts.is_empty(), "nobody's maxes are ranked");
+    assert!(ranked.together.is_none());
 
-    let page = ask(vec![bob_id]).await.unwrap().into_inner().bros.remove(0);
+    let page = ask(vec![bob_id.clone()])
+        .await
+        .unwrap()
+        .into_inner()
+        .bros
+        .remove(0);
     let (stats, together) = (page.stats.unwrap(), page.together.unwrap());
     assert!(stats.food.is_some());
     assert!(stats.achievements.iter().any(|a| a.key == "workouts_10"));
     assert!(together.mine.is_some() && together.theirs.is_some());
+    // Once removed, not even by name.
+    svc.db.remove_friend(&alice_id, &bob_id).await.unwrap();
+    let gone = ask(vec![bob_id.clone()]).await.unwrap().into_inner();
+    assert!(gone.bros.is_empty());
+
+    let many = ask(vec![bob_id; 51]).await.unwrap_err();
+    assert_eq!(many.code(), tonic::Code::InvalidArgument);
 }

@@ -8,12 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/group.pb.dart';
 import '../../gen/workout/v1/workout.pb.dart' show User;
-import '../../logic/gym_stats_text.dart';
 import '../../logic/session_state.dart' show formatDurationShort;
 import '../../logic/user_profile.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
-import 'lift_table.dart' show better;
+import 'lift_table.dart' show FigureCell;
 
 class TogetherSection extends StatelessWidget {
   final User me;
@@ -152,7 +151,7 @@ class _SetsRow extends StatelessWidget {
                         style: t.mono(
                           TextStyle(
                             fontSize: t.size.display,
-                            fontWeight: FontWeight.w400,
+                            fontWeight: t.weight.regular,
                             height: 1.1,
                             letterSpacing: -1,
                             color: t.text,
@@ -198,7 +197,7 @@ class _SplitBar extends StatelessWidget {
     // Wide enough for who and how many, however few.
     final share = all == 0
         ? 0.5
-        : (stats.theirs.sets / all).clamp(0.32, 0.68).toDouble();
+        : (stats.theirs.sets / all).clamp(0.36, 0.64).toDouble();
     final theirs = (share * 1000).round();
     return IntrinsicHeight(
       child: Row(
@@ -247,24 +246,31 @@ class _Share extends StatelessWidget {
       ExcludeSemantics(
         child: Text(
           normalizedProfileEmoji(user.profileEmoji),
+          textScaler: TextScaler.noScaling,
           style: TextStyle(fontSize: t.size.headlineLg, height: 1.15),
         ),
       ),
       const SizedBox(width: 10),
       Flexible(
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: right
               ? CrossAxisAlignment.end
               : CrossAxisAlignment.start,
           children: [
-            Text(
-              '$sets',
-              style: t.mono(
-                TextStyle(
-                  fontSize: t.size.titleLg,
-                  fontWeight: FontWeight.w400,
-                  height: 1.1,
-                  color: ink,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$sets',
+                maxLines: 1,
+                softWrap: false,
+                style: t.mono(
+                  TextStyle(
+                    fontSize: t.size.titleLg,
+                    fontWeight: t.weight.regular,
+                    height: 1.1,
+                    color: ink,
+                  ),
                 ),
               ),
             ),
@@ -321,6 +327,10 @@ class _Yap extends StatelessWidget {
     ];
     if (bars.isEmpty) return const SizedBox();
     final longest = bars.map((b) => b.$3).reduce((a, b) => a > b ? a : b);
+    // Of the two rests of yours on show, so it is what the bars say.
+    final more = mine.together.restSeconds > 0 && mine.apart.restSeconds > 0
+        ? (mine.together.restSeconds / mine.apart.restSeconds - 1) * 100
+        : null;
     final yapped = mine.yappedMs.toInt() ~/ 1000;
     final body = TextStyle(fontSize: t.size.small, color: t.muted);
     return Container(
@@ -332,17 +342,17 @@ class _Yap extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (stats.hasYapPercent())
+          if (more != null && more.round() != 0)
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(
                 children: [
                   Text(
-                    percentText(stats.yapPercent),
+                    '${more > 0 ? '+' : ''}${more.abs().round()}%',
                     style: t.mono(
                       TextStyle(
                         fontSize: t.size.display,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: t.weight.regular,
                         height: 1.15,
                         letterSpacing: -1,
                         color: pink,
@@ -351,7 +361,7 @@ class _Yap extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    stats.yapPercent.round() < 0 ? c.lessYap : c.moreYap,
+                    more.round() < 0 ? c.lessYap : c.moreYap,
                     style: TextStyle(
                       fontSize: t.size.bodyLg,
                       fontWeight: t.weight.bold,
@@ -472,11 +482,10 @@ class _RestBar extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(
+        FigureCell(
           width: 58,
           child: Text(
             '${rested ~/ 60}:${(rested % 60).toString().padLeft(2, '0')}',
-            textAlign: TextAlign.end,
             style: t.mono(TextStyle(fontSize: t.size.body, color: t.text)),
           ),
         ),
@@ -508,14 +517,8 @@ class _Compared extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: label),
-          SizedBox(
-            width: 72,
-            child: Align(alignment: Alignment.centerRight, child: alone),
-          ),
-          SizedBox(
-            width: 88,
-            child: Align(alignment: Alignment.centerRight, child: with_),
-          ),
+          FigureCell(width: 72, child: alone),
+          FigureCell(width: 88, child: with_),
         ],
       ),
     );
@@ -527,8 +530,8 @@ class _Compared extends StatelessWidget {
         style: t.mono(
           TextStyle(
             fontSize: t.size.body,
-            color: best ? better(t) : t.text,
-            fontWeight: best ? FontWeight.w500 : FontWeight.w400,
+            color: best ? t.primaryText : t.text,
+            fontWeight: best ? t.weight.medium : t.weight.regular,
           ),
         ),
       );
@@ -573,12 +576,13 @@ class _Compared extends StatelessWidget {
           Text(c.alone, style: head),
           Text(c.together, style: head.copyWith(fontWeight: t.weight.bold)),
         ),
-        figures(
-          c.repsDone,
-          percent,
-          apart.repsDonePercent,
-          together.repsDonePercent,
-        ),
+        if (apart.hasRepsDonePercent() && together.hasRepsDonePercent())
+          figures(
+            c.repsDone,
+            percent,
+            apart.repsDonePercent,
+            together.repsDonePercent,
+          ),
         figures(c.setsAWorkout, one, apart.sets, together.sets),
         figures(c.recordsInTen, one, apart.recordsInTen, together.recordsInTen),
       ],

@@ -18,16 +18,12 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import 'plate.dart';
 
-/// The number the page leads with.
-const double _bigNumber = 64;
-
 /// The plates shown: a row of them across a small phone.
 const _plates = 6;
 const double _plate = 50;
 
-/// Their emoji, and the least of the top that is kept clear for it.
-const double _emoji = 92;
-const double _emojiDepth = 90;
+/// Their emoji, big behind the top right corner.
+const double _emoji = 124;
 
 class GymBroHero extends StatelessWidget {
   final User user;
@@ -46,6 +42,8 @@ class GymBroHero extends StatelessWidget {
     final t = context.tokens;
     final colour = profileColorFromHex(user.profileColorHex);
     final ink = t.inkOn(colour);
+    // The bar with their name lies over the page.
+    final top = MediaQuery.paddingOf(context).top;
     final big = _headline(stats);
     return Container(
       color: colour,
@@ -54,8 +52,8 @@ class GymBroHero extends StatelessWidget {
         child: Stack(
           children: [
             Positioned(
-              right: -14,
-              top: 3,
+              right: -18,
+              top: top - 34,
               child: ExcludeSemantics(
                 child: Text(
                   normalizedProfileEmoji(user.profileEmoji),
@@ -65,34 +63,35 @@ class GymBroHero extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(left: 16, bottom: 14),
+              padding: EdgeInsets.only(left: 16, top: top + 4, bottom: 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    constraints: const BoxConstraints(minHeight: _emojiDepth),
-                    padding: const EdgeInsets.only(right: _emoji),
-                    alignment: Alignment.centerLeft,
-                    child: big == null
-                        ? null
-                        : _Big(value: big.$1, label: big.$2),
-                  ),
-                  const SizedBox(height: 8),
+                  if (big != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: _Big(value: big.$1, label: big.$2),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Padding(
                     padding: const EdgeInsets.only(right: 16),
                     child: _Totals(stats: stats),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                   Padding(
                     padding: const EdgeInsets.only(right: 16),
                     child: _Streaks(stats: stats, colour: colour, ink: ink),
                   ),
                   if (stats.achievements.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    _Shelf(
-                      achievements: stats.achievements,
-                      ink: ink,
-                      onTap: onAchievements,
+                    const SizedBox(height: 4),
+                    // The page repaints as it scrolls; the plates needn't.
+                    RepaintBoundary(
+                      child: _Shelf(
+                        achievements: stats.achievements,
+                        ink: ink,
+                        onTap: onAchievements,
+                      ),
                     ),
                   ],
                 ],
@@ -123,8 +122,7 @@ class GymBroHero extends StatelessWidget {
   }
 }
 
-/// That number, and what it is on the two lines beside
-/// it.
+/// That number, and what it is on the two lines beside it.
 class _Big extends StatelessWidget {
   final String value;
   final String label;
@@ -142,9 +140,9 @@ class _Big extends StatelessWidget {
           Text(
             value,
             style: t.mono(
-              const TextStyle(
-                fontSize: _bigNumber,
-                fontWeight: FontWeight.w400,
+              TextStyle(
+                fontSize: t.size.giant,
+                fontWeight: t.weight.regular,
                 height: 0.9,
                 letterSpacing: -3,
               ),
@@ -158,8 +156,8 @@ class _Big extends StatelessWidget {
   }
 }
 
-/// What they have put in: workouts, sets, calories in their food, and this month's
-/// days.
+/// What they have put in: workouts, sets, calories in their food, and this
+/// month's days.
 class _Totals extends StatelessWidget {
   final GymStats stats;
   const _Totals({required this.stats});
@@ -169,68 +167,61 @@ class _Totals extends StatelessWidget {
     final t = context.tokens;
     final c = copy.gymBro;
     final s = stats;
-    Widget total(String value, String label) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          style: t.mono(
-            TextStyle(
-              fontSize: t.size.headline,
-              fontWeight: FontWeight.w400,
-              height: 1.15,
-            ),
+    Widget total(String value, String label, {String? spoken}) =>
+        MergeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: t.mono(
+                  TextStyle(
+                    fontSize: t.size.headline,
+                    fontWeight: t.weight.regular,
+                    height: 1.15,
+                    letterSpacing: -1,
+                  ),
+                ),
+              ),
+              Text(
+                label,
+                maxLines: 1,
+                semanticsLabel: spoken,
+                style: TextStyle(fontSize: t.size.small),
+              ),
+            ],
           ),
-        ),
-        Text(label, maxLines: 1, style: TextStyle(fontSize: t.size.small)),
-      ],
-    );
-    return _Spread(
-      children: [
-        total(
-          compactNumber(s.totalWorkouts.toDouble()),
-          s.totalWorkouts == 1 ? c.workoutDone : c.workoutsDone,
-        ),
-        total(
-          compactNumber(s.totalSets.toDouble()),
-          s.totalSets == 1 ? c.setDone : c.setsDone,
-        ),
-        if (s.hasFood())
-          total(
-            countIn(s.totalKcal, s.food),
-            c.burned.replaceAll('{emoji}', foodEmoji(s.food.key)),
-          ),
-        total(
-          '${s.gymDaysThisMonth}',
-          s.gymDaysThisMonth == 1 ? c.dayThisMonth : c.daysThisMonth,
-        ),
-      ],
-    );
-  }
-}
-
-/// [children] spread over the width, made smaller together before they
-/// would run off it.
-class _Spread extends StatelessWidget {
-  final List<Widget> children;
-  const _Spread({required this.children});
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => FittedBox(
+        );
+    // Together at the left, clear of their emoji.
+    return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: box.maxWidth),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: children,
-        ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 20,
+        children: [
+          total(
+            compactNumber(s.totalWorkouts.toDouble()),
+            s.totalWorkouts == 1 ? c.workoutDone : c.workoutsDone,
+          ),
+          total(
+            compactNumber(s.totalSets.toDouble()),
+            s.totalSets == 1 ? c.setDone : c.setsDone,
+          ),
+          if (s.hasFood())
+            total(
+              countIn(s.totalKcal, s.food),
+              foodEmoji(s.food.key),
+              spoken: foodName(s.food.key),
+            ),
+          total(
+            '${s.gymDaysThisMonth}',
+            s.gymDaysThisMonth == 1 ? c.dayThisMonth : c.daysThisMonth,
+          ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The two streaks side by side, each over its last ten weeks.
@@ -247,7 +238,12 @@ class _Streaks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final missed = Color.lerp(colour, const Color(0xFF000000), 0.24);
+    // Darker, or on a colour too dark for that, lighter.
+    final missed = Color.lerp(
+      colour,
+      colour.computeLuminance() < 0.05 ? Colors.white : Colors.black,
+      0.24,
+    );
     Widget streak(int weeks, String label, List<bool> recent) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,7 +259,7 @@ class _Streaks extends StatelessWidget {
                     style: t.mono(
                       TextStyle(
                         fontSize: t.size.headline,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: t.weight.regular,
                       ),
                     ),
                   ),
@@ -280,13 +276,21 @@ class _Streaks extends StatelessWidget {
           Row(
             spacing: 3,
             children: [
-              for (final hit in recent)
+              for (final (i, hit) in recent.indexed)
                 Expanded(
                   child: Container(
                     height: 9,
                     decoration: BoxDecoration(
-                      color: hit ? ink : missed,
-                      borderRadius: BorderRadius.circular(5),
+                      // This week, last, isn't missed until it is over.
+                      color: hit
+                          ? ink
+                          : i == recent.length - 1
+                          ? null
+                          : missed,
+                      border: hit || i < recent.length - 1
+                          ? null
+                          : Border.all(color: ink, width: 1.5),
+                      borderRadius: t.brSm,
                     ),
                   ),
                 ),
@@ -333,10 +337,13 @@ class _Shelf extends StatelessWidget {
     ].take(_plates);
     return Semantics(
       button: true,
-      label: copy.gymBro.achievements.replaceAll(
-        '{n}',
-        '${groups.earned.length}',
-      ),
+      onTap: onTap,
+      label: groups.earned.length == 1
+          ? copy.gymBro.achievement
+          : copy.gymBro.achievements.replaceAll(
+              '{n}',
+              '${groups.earned.length}',
+            ),
       excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,
@@ -362,7 +369,7 @@ class _Shelf extends StatelessWidget {
                               a.key,
                               earned: a.earnedAtMs > 0,
                               size: size,
-                              outline: ink.withValues(alpha: 0.7),
+                              outline: ink,
                             ),
                         ],
                       );

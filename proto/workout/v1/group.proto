@@ -242,7 +242,8 @@ message RespondJoinRequestResponse {
 // ── Gym bros' stats ──
 
 message GetGymBroStatsRequest {
-  // Only these gym bros; none: every one.
+  // Only these gym bros (at most 50), each with all their page shows;
+  // none: every one, with what the leaderboard ranks.
   repeated string user_ids = 1;
   // The caller's clock, seconds east of UTC: weeks start on its Mondays and
   // months on its firsts, for everyone.
@@ -261,6 +262,7 @@ message GetGymBroStatsResponse {
 message GymBroStats {
   User user = 1;
   GymStats stats = 2;
+  // Set when they were asked for by id.
   TogetherStats together = 3;
   // They are training right now.
   bool training = 4;
@@ -268,54 +270,53 @@ message GymBroStats {
   string workout_name = 5;
 }
 
-// One person's training, each number against their own past.
+// One person's training.
 message GymStats {
   // Calendar weeks in a row, Monday first, in which they did as many
-  // workouts as their programme plans a week. This week counts once it is
+  // workouts as their programme planned a week. This week counts once it is
   // done; until then the streak runs to last week.
   int32 gym_streak_weeks = 1;
-  // The last ten weeks, oldest first and this one last: whether each was.
-  repeated bool recent_weeks = 2;
-  // Calendar weeks in a row in which every muscle their programme tracks
+  // Calendar weeks in a row in which every muscle their programme tracked
   // got the low end of its weekly band of sets (as the body chart counts
   // them). This week counts once it has.
-  int32 muscle_streak_weeks = 3;
-  // Days of this calendar month they trained on.
-  int32 gym_days_this_month = 4;
-  // When their last workout started; 0 before their first.
-  int64 last_trained_at_ms = 5;
-  // When their first workout started; 0 before it.
-  int64 first_trained_at_ms = 6;
-  // Under four weeks since their first workout (or none yet): too soon to
-  // be ranked.
-  bool warming_up = 7;
+  int32 muscle_streak_weeks = 2;
   // The change in their estimated one-rep maxes, in percent: the middle of
-  // the lifts done enough at both ends of the last six months, from where it
-  // stood then (or, for a lift first done since, its first few) to now. Unset
-  // when no lift was.
-  optional float huger_percent = 8;
-  // They started under eight weeks ago: huger_percent is since then.
-  bool huger_since_start = 9;
-  // Their most done lifts in that time, most done first, each's change.
-  repeated LiftGain lifts = 10;
+  // the lifts with a weight done enough at both ends of the last six
+  // months, from where it stood then (or, for a lift newer than that, its
+  // first few sessions) to now. Unset when no lift was.
+  optional float huger_percent = 3;
   // How much longer than prescribed they rest between sets, in percent:
   // the median over their workouts of the last six months. Unset with
   // under three such workouts.
-  optional float yap_percent = 11;
+  optional float yap_percent = 4;
+  // Under four weeks since their first workout (or none yet): too soon to
+  // be ranked.
+  bool warming_up = 5;
+
   // The rest is for one person's page: set when they were asked for by id.
-  // Working sets done, ever.
-  int32 total_sets = 12;
-  // The calories every finished workout burned, and the food they count
-  // them in.
-  int32 total_kcal = 13;
-  Food food = 14;
-  // As recent_weeks, for muscle_streak_weeks.
-  repeated bool recent_muscle_weeks = 15;
+
+  // When their first workout started; 0 before it.
+  int64 first_trained_at_ms = 6;
+  // They started under six months ago: huger_percent and the lifts are
+  // since then.
+  bool huger_since_start = 7;
+  // Workouts and working sets done, ever, and the calories every finished
+  // workout burned, with the food they count them in.
+  int32 total_workouts = 8;
+  int32 total_sets = 9;
+  int32 total_kcal = 10;
+  Food food = 11;
+  // Days of this calendar month they trained on.
+  int32 gym_days_this_month = 12;
+  // The last ten weeks, oldest first and this one last: whether each
+  // counted for the gym streak, and for the muscle streak.
+  repeated bool recent_weeks = 13;
+  repeated bool recent_muscle_weeks = 14;
+  // Their most done lifts of the last six months, most done first.
+  repeated LiftGain lifts = 15;
   // Every achievement there is, those earned first, latest first. A secret
   // one not earned has no key.
   repeated Achievement achievements = 16;
-  // Workouts done, ever.
-  int32 total_workouts = 17;
 }
 
 // Something earned by training: a weight plate of its own on their page.
@@ -342,35 +343,24 @@ message LiftGain {
   float max = 5;
   bool bodyweight = 6;
   Measure measure = 7;
-  // Its max after each session between the two, oldest first.
+  // The max each session from the one to the other showed, oldest first.
   repeated float trend = 8;
 }
 
-// The caller's training with one gym bro.
+// The caller and one gym bro, and what each does with the other there.
 message TogetherStats {
-  // The caller's workouts with them.
+  // The caller's finished workouts with them.
   int32 workouts = 1;
-  // Calendar weeks in a row with at least one of those. This week counts
-  // once it has one.
-  int32 streak_weeks = 2;
-  // How much longer the caller rests between sets with them than without,
-  // in percent: the median rest over prescribed of their workouts with
-  // them against that of the rest. Unset under three of either.
-  optional float yap_percent = 3;
-  // Their huger_percent since the caller's first workout with them.
-  optional float huger_percent = 4;
-  // When the two first trained together.
-  int64 first_at_ms = 5;
-  // What each does with the other there: set with the page's (GymStats).
-  TogetherSide mine = 6;
-  TogetherSide theirs = 7;
+  TogetherSide mine = 2;
+  TogetherSide theirs = 3;
 }
 
 // One of the two, with the other and without.
 message TogetherSide {
   // Working sets done in the workouts they shared.
   int32 sets = 1;
-  // How long they rested past what was prescribed in those, in all.
+  // How long they rested past what was prescribed in those, in all. A gap
+  // of an hour or more isn't a rest.
   int64 yapped_ms = 2;
   // The rest a set of theirs is prescribed, on average.
   int32 planned_rest_seconds = 3;
@@ -383,8 +373,9 @@ message TogetherSide {
 message WorkoutAverages {
   // planned_rest_seconds as they really rested it; 0 when unknown.
   int32 rest_seconds = 1;
-  // Of the working reps planned, how many were done, in percent.
-  float reps_done_percent = 2;
+  // Of the working reps planned, how many were done, in percent; unset
+  // with none planned (every lift timed, say).
+  optional float reps_done_percent = 2;
   // Working sets a workout.
   float sets = 3;
   // New best estimated maxes in ten workouts.

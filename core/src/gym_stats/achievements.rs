@@ -4,10 +4,12 @@
 //! thrown away takes what it earned with it. Weeks and hours are on the
 //! clock of whoever asks, as every stat's are.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 
-use super::{day_of, middle_max, month_and_day, working_sets, Rests, Training};
+use super::{day_of, middle_max, month_and_day, working_sets, Rests, Shared, Training};
 use super::{GAIN_LEAST_MS, GAIN_SESSIONS};
+use crate::collections::FastMap;
+use crate::history::done_set_ids;
 use crate::pb::Achievement;
 use crate::plan::DAY_MS;
 
@@ -87,7 +89,7 @@ impl Training<'_> {
     /// being worked towards, nearest first; then the rest. A secret one not
     /// earned has no key. `company` is the sessions shared with each person
     /// they have trained with.
-    pub(super) fn achievements(&self, company: &[&HashSet<String>]) -> Vec<Achievement> {
+    pub(super) fn achievements(&self, company: &[&Shared]) -> Vec<Achievement> {
         let mut all = self.progress(company);
         all.sort_by(|a, b| {
             let near = |p: &Progress| f64::from(p.have) / f64::from(p.need.max(1));
@@ -120,19 +122,21 @@ impl Training<'_> {
         self.progress(&[]).iter().map(|p| p.key).collect()
     }
 
-    fn progress(&self, company: &[&HashSet<String>]) -> Vec<Progress> {
+    fn progress(&self, company: &[&Shared]) -> Vec<Progress> {
         let started: Vec<i64> = self
             .trained
             .iter()
             .map(|r| r.workout.started_at_ms)
             .collect();
-        let gym = self.gym_weeks();
-        let muscles = self.muscle_weeks();
+        let (gym, muscles) = (&self.gym_weeks, &self.muscle_weeks);
         let legs = self.leg_weeks();
         let now_week = self.week(self.now_ms);
         let sets = self.set_times();
         let hour = |at_ms: i64| {
-            (at_ms + i64::from(self.utc_offset_seconds) * 1000).rem_euclid(DAY_MS) / HOUR_MS
+            at_ms
+                .saturating_add(i64::from(self.utc_offset_seconds) * 1000)
+                .rem_euclid(DAY_MS)
+                / HOUR_MS
         };
         let first = |hit: &dyn Fn(usize) -> bool| {
             (0..self.trained.len())
@@ -148,11 +152,11 @@ impl Training<'_> {
             Progress::count("workouts_50", &started, 50),
             Progress::count("workouts_100", &started, 100),
             Progress::count("workouts_250", &started, 250),
-            Progress::weeks("streak_4", &gym, now_week, 4),
-            Progress::weeks("streak_13", &gym, now_week, 13),
-            Progress::weeks("streak_26", &gym, now_week, 26),
-            Progress::weeks("streak_52", &gym, now_week, 52),
-            Progress::weeks("muscles_4", &muscles, now_week, 4),
+            Progress::weeks("streak_4", gym, now_week, 4),
+            Progress::weeks("streak_13", gym, now_week, 13),
+            Progress::weeks("streak_26", gym, now_week, 26),
+            Progress::weeks("streak_52", gym, now_week, 52),
+            Progress::weeks("muscles_4", muscles, now_week, 4),
             Progress::weeks("legs_8", &legs, now_week, 8),
             Progress::count("sets_1000", &sets, 1000),
             Progress::count("sets_5000", &sets, 5000),
@@ -197,20 +201,19 @@ impl Training<'_> {
     /// first was.
     fn leg_weeks(&self) -> BTreeMap<i64, i64> {
         let mut weeks = BTreeMap::new();
+        let mut legs: FastMap<&str, bool> = FastMap::default();
         for record in &self.trained {
             let at_ms = record.workout.started_at_ms;
+            let done = done_set_ids(&record.completed_sets);
             let trained_legs = record.proposed_sets.iter().any(|set| {
                 set.is_working()
-                    && self
-                        .account
-                        .program
-                        .weights(&set.exercise)
-                        .iter()
-                        .any(|(muscle, credit)| muscle == "quads" && *credit >= 1.0)
-                    && record
-                        .completed_sets
-                        .iter()
-                        .any(|c| c.ended_at_ms > 0 && c.proposed_set_id == set.id)
+                    && done.contains(&set.id)
+                    && *legs.entry(set.exercise.as_str()).or_insert_with(|| {
+                        let weights = self.account.program.weights(&set.exercise);
+                        weights
+                            .iter()
+                            .any(|(m, credit)| m == "quads" && *credit >= 1.0)
+                    })
             });
             if trained_legs {
                 weeks.entry(self.week(at_ms)).or_insert(at_ms);
@@ -223,7 +226,7 @@ impl Training<'_> {
     /// the middle of a few sessions ([`Training::gains`]).
     fn lift_gained(&self, key: &'static str, need: i32) -> Progress {
         let (mut earned, mut most): (Option<i64>, f64) = (None, 0.0);
-        for lift in &self.lifts {
+        for lift in self.lifts.iter().filter(|l| l.weighed) {
             if lift.points.len() < 2 * GAIN_SESSIONS {
                 continue;
             }
@@ -252,15 +255,15 @@ impl Training<'_> {
     }
 
     /// 25 workouts with the same person.
-    fn with_one_bro(&self, company: &[&HashSet<String>]) -> Progress {
+    fn with_one_bro(&self, company: &[&Shared]) -> Progress {
         const NEED: usize = 25;
         company
             .iter()
-            .map(|sessions| {
+            .map(|shared| {
                 let times: Vec<i64> = self
                     .trained
                     .iter()
-                    .filter(|r| sessions.contains(&r.workout.session_id))
+                    .filter(|r| shared.includes(&r.workout))
                     .map(|r| r.workout.started_at_ms)
                     .collect();
                 Progress::count("bro_25", &times, NEED)
@@ -271,11 +274,11 @@ impl Training<'_> {
     }
 
     /// A workout with three others.
-    fn with_three_bros(&self, company: &[&HashSet<String>]) -> Progress {
-        let rack = self.trained.iter().find(|r| {
-            let session = &r.workout.session_id;
-            !session.is_empty() && company.iter().filter(|s| s.contains(session)).count() >= 3
-        });
+    fn with_three_bros(&self, company: &[&Shared]) -> Progress {
+        let rack = self
+            .trained
+            .iter()
+            .find(|r| company.iter().filter(|s| s.includes(&r.workout)).count() >= 3);
         Progress::once("rack_4", rack.map(|r| r.workout.started_at_ms))
     }
 }

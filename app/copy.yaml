@@ -997,7 +997,7 @@ gym_bro:
   # The bell in the header, as its tooltip says while on and while off.
   notify_on: Telling you when they start. Tap to stop.
   notify_off: Tell me when they start training
-  # The strip along the top while they train, over the workout's name.
+  # The strip under that while they train, over the workout's name.
   training: Training right now
   motivate: Motivate!
   # The big number at the top is a percentage; these two lines are beside
@@ -1005,7 +1005,7 @@ gym_bro:
   huger: |-
     huger
     since {month}
-  # In place of `huger`, for someone who started under eight weeks ago.
+  # In place of `huger`, for someone who started under six months ago.
   huger_since_start: |-
     huger
     since starting
@@ -1015,12 +1015,10 @@ gym_bro:
     weeks straight,
     nothing skipped
   # Under a number each, at the top; the first of each pair is for one.
-  # {emoji} is the food they count their calories in.
   workout_done: workout
   workouts_done: workouts
   set_done: set
   sets_done: sets
-  burned: "{emoji} burned off"
   day_this_month: day this month
   days_this_month: days this month
   # After the weeks of each streak, over a bar for each of the last ten.
@@ -1031,6 +1029,7 @@ gym_bro:
   # In a list of numbers, someone with nothing to say yet.
   none: "–"
   # Read out for the row of plates that opens their achievements.
+  achievement: 1 achievement
   achievements: "{n} achievements"
   # The lifts' columns: their estimated one-rep max six months ago (or when
   # they started), now, and the change.
@@ -1072,7 +1071,7 @@ gym_bro:
   together: Together
   reps_done: Planned reps done
   sets_a_workout: Sets a workout
-  records_in_ten: Records in 10 workouts
+  records_in_ten: Records per 10 workouts
   # In place of the bars and that table.
   compare_none: Three workouts together and three apart, and you'll see what you do to each other.
   # When their numbers couldn't be fetched, beside a button to try again.

@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Weak};
 
 use schlift_core::events::{Event, Fact};
+use schlift_core::gym_stats::Shared;
 use schlift_core::session::SHOWN_FOR_MS;
 
 /// A user's row in the session they're in.
@@ -38,17 +39,6 @@ pub enum AskRefused {
     /// They asked within [ASK_INTERVAL_MS]: they may again at this time
     /// (unix ms).
     TooSoon { again_at_ms: i64 },
-}
-
-/// What someone shared with one person they trained with
-/// ([`ServerDb::trained_with`]).
-#[derive(Debug, Default)]
-pub struct TrainedWith {
-    pub sessions: std::collections::HashSet<String>,
-    /// Their own workouts in those sessions, as far as the rows know.
-    pub workouts: std::collections::HashSet<String>,
-    /// When the two were first in a session together (unix ms).
-    pub first_at_ms: i64,
 }
 
 struct JoinRequest {
@@ -483,12 +473,10 @@ impl ServerDb {
     }
 
     /// What `user` shared with each person they trained with, by that
-    /// person: the sessions, `user`'s workouts in them, and when the two
-    /// were first in one together.
-    pub async fn trained_with(&self, user_id: &str) -> DbResult<HashMap<String, TrainedWith>> {
+    /// person.
+    pub async fn trained_with(&self, user_id: &str) -> DbResult<HashMap<String, Shared>> {
         let rows = sqlx::query(
-            "SELECT m2.user_id AS partner_id, m1.session_id, m1.workout_id,
-                    MAX(m1.joined_at_ms, m2.joined_at_ms) AS together_at_ms
+            "SELECT m2.user_id AS partner_id, m1.session_id, m1.workout_id
              FROM session_members m1
              JOIN session_members m2
                ON m2.session_id = m1.session_id AND m2.user_id != m1.user_id
@@ -497,17 +485,13 @@ impl ServerDb {
         .bind(user_id)
         .fetch_all(&self.read_pool)
         .await?;
-        let mut partners: HashMap<String, TrainedWith> = HashMap::new();
+        let mut partners: HashMap<String, Shared> = HashMap::new();
         for row in rows {
-            let with = partners.entry(row.get("partner_id")).or_default();
-            let at: i64 = row.get("together_at_ms");
-            if with.first_at_ms == 0 || at < with.first_at_ms {
-                with.first_at_ms = at;
-            }
-            with.sessions.insert(row.get("session_id"));
+            let shared = partners.entry(row.get("partner_id")).or_default();
+            shared.sessions.insert(row.get("session_id"));
             let workout: String = row.get("workout_id");
             if !workout.is_empty() {
-                with.workouts.insert(workout);
+                shared.workouts.insert(workout);
             }
         }
         Ok(partners)

@@ -197,8 +197,8 @@ accounts.
 
 ## A gym bro's page and the leaderboard
 
-The leaderboard ranks each person against their own past: streaks, gym
-days, and how much huger they got, in percent. A gym bro's page
+The leaderboard ranks each person against their own past: their streaks,
+how much huger they got and how much they yap, in percent. A gym bro's page
 (`user_ids` in the request) has more: what they have put in, each main
 lift's estimated max six months ago and now, their achievements, and what
 the two of you do to each other. `GetGymBroStats` works it all out when
@@ -206,10 +206,14 @@ asked, for the caller's gym bros only (and the caller), from one reading of
 each account (`schlift_core::gym_stats::Training`): the gym bro's numbers
 from their account, which friends may read, and the caller's with them from
 the caller's. The workouts together are found from `session_members`
-(`ServerDb::trained_with`), each side's from its own rows. Nothing is
+(`ServerDb::trained_with`), each side's from its own rows. A lift's max is what each session of it
+showed (`Walk::shown`), not what the planner goes on from, which a typo or a
+weight set by hand moves for good. Nothing is
 stored, achievements included: they are the training read again, so a
 workout thrown away takes what it earned with it, and one earned before
-there were any is there with its own date. A new one is a line in
+there were any is there with its own date. Hours and dates are on the
+caller's clock too, so one for training at some hour can differ between
+people in different timezones. A new one is a line in
 `core/src/gym_stats/achievements.rs`, its words in `app/copy.yaml` and
 `app/lib/logic/achievements.dart`, and a plate in
 `app/lib/widgets/gym_bro/plate.dart`; a test fails until it has all three. Weeks

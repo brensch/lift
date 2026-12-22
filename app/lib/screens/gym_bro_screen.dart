@@ -74,11 +74,13 @@ class _GymBroScreenState extends State<GymBroScreen> {
 
   void _take(GetGymBroStatsResponse response) {
     _stats = response.bros.where((b) => b.user.id == widget.userId).firstOrNull;
-    _failed = false;
+    // Not a gym bro any more, say: there is nothing to wait for.
+    _failed = _stats == null;
   }
 
   Future<void> _read() async {
     final mp = context.read<MultiplayerProvider>();
+    if (_failed) setState(() => _failed = false);
     try {
       final response = await mp.gymBroStats(only: widget.userId);
       if (mounted) setState(() => _take(response));
@@ -165,6 +167,7 @@ class _GymBroScreenState extends State<GymBroScreen> {
         const <WorkoutTemplate>[];
     final since = stats?.stats.firstTrainedAtMs.toInt() ?? 0;
     return Scaffold(
+      extendBodyBehindAppBar: stats != null,
       appBar: PersonBar(
         user: user,
         open: stats != null,
@@ -275,7 +278,7 @@ class _GymBroScreenState extends State<GymBroScreen> {
   }
 }
 
-/// Along the very top while they train: that they are, the workout, and
+/// While they train, under the top: that they are, the workout, and
 /// the button to motivate them.
 class TrainingStrip extends StatelessWidget {
   final String workout;

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../../gen/workout/v1/workout.pb.dart' show User;
@@ -12,8 +13,9 @@ class PersonBar extends StatelessWidget implements PreferredSizeWidget {
   final String detail;
   final List<Widget>? actions;
 
-  /// The page goes on in their colour under the bar, their emoji big in it:
-  /// no small one here, and no line between the two.
+  /// The page goes on in their colour from behind the bar
+  /// ([Scaffold.extendBodyBehindAppBar]), their emoji big in it: no small
+  /// one here, and nothing behind the name until the page scrolls under.
   final bool open;
 
   const PersonBar({
@@ -35,7 +37,17 @@ class PersonBar extends StatelessWidget implements PreferredSizeWidget {
     final colour = profileColorFromHex(user.profileColorHex);
     final ink = t.inkOn(colour);
     return AppBar(
-      backgroundColor: colour,
+      backgroundColor: open
+          ? WidgetStateColor.resolveWith(
+              (states) => states.contains(WidgetState.scrolledUnder)
+                  ? colour
+                  : colour.withValues(alpha: 0),
+            )
+          : colour,
+      systemOverlayStyle:
+          ThemeData.estimateBrightnessForColor(ink) == Brightness.light
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       foregroundColor: ink,
       toolbarHeight: _height,
       titleSpacing: 0,

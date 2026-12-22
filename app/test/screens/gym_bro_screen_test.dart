@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -19,7 +20,6 @@ import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/theme/theme_spec.dart';
-import 'package:schlift/widgets/gym_bro/lift_table.dart';
 import 'package:schlift/widgets/gym_bro/plate.dart';
 
 final _bob = User(
@@ -38,6 +38,12 @@ class _Service extends MultiplayerServiceWrapper {
   final GrpcClient client;
 
   final List<bool> alerts = [];
+
+  @override
+  Future<GetGymBroStatsResponse> getGymBroStats(
+    Iterable<String> userIds,
+    int utcOffsetSeconds,
+  ) async => _stats(training: false);
 
   @override
   Future<List<TrainingPartner>> getTrainingPartners() async => [
@@ -113,7 +119,6 @@ final _full = GymStats(
 
 final _together = TogetherStats(
   workouts: 23,
-  yapPercent: 31,
   mine: TogetherSide(
     sets: 215,
     yappedMs: Int64(290 * 60000),
@@ -146,6 +151,7 @@ Future<_Service> _open(
   required bool training,
   GymStats? stats,
   TogetherStats? together,
+  GetGymBroStatsResponse? loaded,
   double width = 800,
   double textScale = 1,
 }) async {
@@ -180,11 +186,9 @@ Future<_Service> _open(
           child: GymBroScreen(
             key: UniqueKey(),
             userId: 'bob',
-            loaded: _stats(
-              training: training,
-              stats: stats,
-              together: together,
-            ),
+            loaded:
+                loaded ??
+                _stats(training: training, stats: stats, together: together),
           ),
         ),
       ),
@@ -283,10 +287,10 @@ void main() {
     final t = AppTheme.theme.extension<ThemeSpec>()!;
     Color? colour(String text) =>
         tester.widget<Text>(find.text(text)).style?.color;
-    expect(colour('94%'), better(t));
-    expect(colour('90%'), isNot(better(t)));
-    expect(colour('9.8'), better(t));
-    expect(colour('9.3'), isNot(better(t)));
+    expect(colour('94%'), t.primaryText);
+    expect(colour('90%'), isNot(t.primaryText));
+    expect(colour('9.8'), t.primaryText);
+    expect(colour('9.3'), isNot(t.primaryText));
   });
 
   testWidgets('never trained together says so, and too few to compare', (
@@ -327,9 +331,45 @@ void main() {
     }
   });
 
-  testWidgets('fits a small phone with big text', (tester) async {
-    await _open(tester, training: true, width: 320, textScale: 1.6);
-    expect(tester.takeException(), isNull);
+  testWidgets('fits a small phone, a lopsided pair and big text', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 1.6, 2.0]) {
+      await _open(
+        tester,
+        training: true,
+        width: 320,
+        textScale: scale,
+        together: _together.deepCopy()
+          ..mine.sets = 1292
+          ..theirs.sets = 120,
+      );
+      expect(tester.takeException(), isNull, reason: '$scale');
+      for (final figure in ['120', '1292', '4:22', '94%', '230']) {
+        final box = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(figure),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(
+          box.getBoxesForSelection(
+            TextSelection(baseOffset: 0, extentOffset: figure.length),
+          ),
+          hasLength(1),
+          reason: '$figure on one line at $scale',
+        );
+      }
+    }
+  });
+
+  testWidgets('no answer about them says so, and asks again', (tester) async {
+    await _open(tester, training: false, loaded: GetGymBroStatsResponse());
+    expect(find.text(copy.gymBro.failed), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    await tester.tap(find.text(copy.startup.retry));
+    await tester.pump();
+    expect(find.text('764'), findsOneWidget);
   });
 
   testWidgets('the bell turns telling you of their start on and off', (

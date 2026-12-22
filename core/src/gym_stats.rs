@@ -14,6 +14,7 @@ mod achievements;
 mod together;
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::sync::Arc;
 
 use crate::account::Account;
 use crate::collections::FastMap;
@@ -21,8 +22,8 @@ use crate::history::{done_set_ids, WorkoutRecord};
 use crate::pb::{self, GymStats, LiftGain, Workout};
 use crate::phase::week_of;
 use crate::plan::{Planner, DAY_MS};
-use crate::program::{Next, Program};
-use crate::progress::{compute_workout_summary, workout_kcal};
+use crate::program::{Measure, Next, Program, ProgramRef};
+use crate::progress::workout_kcal;
 use crate::session::SHOWN_FOR_MS;
 use crate::volume::dated_sets_after;
 
@@ -30,8 +31,6 @@ use crate::volume::dated_sets_after;
 const RECENT_WEEKS: i64 = 10;
 /// How far back "huger" and the yap factor look: six months.
 const LOOK_BACK_MS: i64 = 182 * DAY_MS;
-/// Someone who started under this long ago is huger since they started.
-const SINCE_START_MS: i64 = 8 * 7 * DAY_MS;
 /// Someone who started under this long ago isn't ranked yet.
 const WARMING_UP_MS: i64 = 4 * 7 * DAY_MS;
 /// The fewest workouts a yap factor is worked out from (each side's, for
@@ -40,12 +39,30 @@ const YAP_LEAST: usize = 3;
 /// The sessions each end of a lift's gain is the middle of: one light day,
 /// or one set typed wrong, moves neither.
 const GAIN_SESSIONS: usize = 3;
+/// A gap this long between two sets isn't a rest: they walked away, or
+/// ticked the set off later.
+const LEFT_MS: i64 = 60 * 60 * 1000;
 /// The least time between a new lift's two ends.
 const GAIN_LEAST_MS: i64 = 14 * DAY_MS;
 /// The most points a lift's trend has.
 const TREND_POINTS: usize = 24;
 /// The lifts a person's page shows each one's gain of.
 const MAIN_LIFTS: usize = 5;
+
+/// What someone shared with one person they trained with: the sessions, and
+/// their own workouts in them (a workout may not know its session).
+#[derive(Clone, Debug, Default)]
+pub struct Shared {
+    pub sessions: HashSet<String>,
+    pub workouts: HashSet<String>,
+}
+
+impl Shared {
+    /// Whether `workout` was one of theirs together.
+    pub fn includes(&self, workout: &Workout) -> bool {
+        self.workouts.contains(&workout.id) || self.sessions.contains(&workout.session_id)
+    }
+}
 
 /// An account's training, read once for every number worked out of it. Its
 /// weeks, months and hours are on the clock `utc_offset_seconds` east of
@@ -57,11 +74,19 @@ pub struct Training<'a> {
     /// Its workouts with a set done in them, by when they started.
     trained: Vec<&'a WorkoutRecord>,
     lifts: Vec<LiftMaxes>,
+    /// The weeks with as many workouts as were planned, each with when the
+    /// one that made it was.
+    gym_weeks: BTreeMap<i64, i64>,
+    /// The weeks every tracked muscle got its sets, each with when the last
+    /// of them did.
+    muscle_weeks: BTreeMap<i64, i64>,
 }
 
-/// A lift's estimated max after each session of it, oldest first.
+/// The estimated max each session of a lift showed, oldest first.
 struct LiftMaxes {
     exercise: String,
+    /// It has a weight: its max is one, not a count of reps or seconds.
+    weighed: bool,
     points: Vec<MaxPoint>,
 }
 
@@ -75,13 +100,15 @@ struct MaxPoint {
 impl<'a> Training<'a> {
     pub fn new(account: &'a Account, now_ms: i64, utc_offset_seconds: i32) -> Self {
         let trained = trained(account);
-        let lifts = lift_maxes(account, &trained, now_ms);
+        let week = |at_ms: i64| week_of(at_ms, utc_offset_seconds);
         Self {
             account,
             now_ms,
             utc_offset_seconds,
+            lifts: lift_maxes(account, &trained, now_ms),
+            gym_weeks: gym_weeks(account, &trained, week),
+            muscle_weeks: muscle_weeks(account, &trained, week),
             trained,
-            lifts,
         }
     }
 
@@ -89,202 +116,240 @@ impl<'a> Training<'a> {
         week_of(at_ms, self.utc_offset_seconds)
     }
 
-    /// What the leaderboard ranks, and a page's streaks and lifts.
+    fn first_ms(&self) -> Option<i64> {
+        self.trained.first().map(|r| r.workout.started_at_ms)
+    }
+
+    /// What the leaderboard ranks.
     pub fn stats(&self) -> GymStats {
+        self.ranked(&self.gains())
+    }
+
+    fn ranked(&self, gains: &[Gain]) -> GymStats {
         let now_ms = self.now_ms;
-        let now_week = self.week(now_ms);
-        let first_ms = self.trained.first().map(|r| r.workout.started_at_ms);
-        // No week before the first workout's can be hit.
-        let first_week = first_ms.map_or(now_week + 1, |at| self.week(at));
-        let gym_weeks = self.gym_weeks();
-        let muscle_weeks = self.muscle_weeks();
-
-        let day = |at_ms: i64| day_of(at_ms, self.utc_offset_seconds);
-        let this_month = month_of(day(now_ms));
-        let days_this_month: BTreeSet<i64> = self
-            .trained
-            .iter()
-            .map(|r| day(r.workout.started_at_ms))
-            .filter(|&d| month_of(d) == this_month)
-            .collect();
-
-        let gains = self.gains(now_ms - LOOK_BACK_MS);
+        let first_ms = self.first_ms();
         let rests: Vec<f64> = self
             .trained
             .iter()
             .filter(|r| r.workout.started_at_ms > now_ms - LOOK_BACK_MS)
             .filter_map(|r| Rests::of(r).ratio())
             .collect();
+        GymStats {
+            gym_streak_weeks: self.streak(&self.gym_weeks),
+            muscle_streak_weeks: self.streak(&self.muscle_weeks),
+            huger_percent: typical(gains),
+            yap_percent: (rests.len() >= YAP_LEAST).then(|| percent(median(rests))),
+            warming_up: first_ms.is_none_or(|first| now_ms - first < WARMING_UP_MS),
+            ..Default::default()
+        }
+    }
+
+    /// [`Self::stats`] and the rest of a person's page, `company` being
+    /// what they shared with each person they have trained with.
+    pub fn page(&self, company: &[&Shared]) -> GymStats {
+        let day = |at_ms: i64| day_of(at_ms, self.utc_offset_seconds);
+        let this_month = month_of(day(self.now_ms));
+        let days_this_month: BTreeSet<i64> = self
+            .trained
+            .iter()
+            .map(|r| day(r.workout.started_at_ms))
+            .filter(|&d| month_of(d) == this_month)
+            .collect();
+        let now_week = self.week(self.now_ms);
         let recent = |hit: &BTreeMap<i64, i64>| {
             (now_week - RECENT_WEEKS + 1..=now_week)
                 .map(|w| hit.contains_key(&w))
                 .collect()
         };
-
-        GymStats {
-            gym_streak_weeks: streak(now_week, first_week, |w| gym_weeks.contains_key(&w)),
-            recent_weeks: recent(&gym_weeks),
-            muscle_streak_weeks: streak(now_week, first_week, |w| muscle_weeks.contains_key(&w)),
-            recent_muscle_weeks: recent(&muscle_weeks),
-            gym_days_this_month: days_this_month.len() as i32,
-            last_trained_at_ms: self.trained.last().map_or(0, |r| r.workout.started_at_ms),
-            first_trained_at_ms: first_ms.unwrap_or(0),
-            warming_up: first_ms.is_none_or(|first| now_ms - first < WARMING_UP_MS),
-            huger_percent: typical(&gains),
-            huger_since_start: first_ms.is_some_and(|first| now_ms - first < SINCE_START_MS),
-            lifts: gains
-                .into_iter()
-                .take(MAIN_LIFTS)
-                .map(|(gain, _)| gain)
-                .collect(),
-            yap_percent: (rests.len() >= YAP_LEAST).then(|| percent(median(rests))),
-            ..Default::default()
-        }
-    }
-
-    /// [`Self::stats`] and the rest of a person's page: their totals and
-    /// achievements, `company` being the sessions they shared with each
-    /// person they have trained with.
-    pub fn page(&self, company: &[&HashSet<String>]) -> GymStats {
         let kcal: f64 = self
             .trained
             .iter()
-            .filter(|r| r.workout.ended_at_ms > 0)
-            .map(|r| {
-                let summary =
-                    compute_workout_summary(&r.workout, &r.proposed_sets, &r.completed_sets);
+            .map(|r| &r.workout)
+            .filter(|w| w.ended_at_ms > 0)
+            .map(|w| {
+                let lasted = w.ended_at_ms - w.started_at_ms;
                 f64::from(workout_kcal(
-                    r.workout.ended_at_ms,
-                    summary.duration_ms,
+                    w.ended_at_ms,
+                    lasted,
                     &self.account.body_weights,
                 ))
             })
             .sum();
+        let gains = self.gains();
         GymStats {
+            first_trained_at_ms: self.first_ms().unwrap_or(0),
+            huger_since_start: self
+                .first_ms()
+                .is_some_and(|first| self.now_ms - first < LOOK_BACK_MS),
             total_workouts: self.trained.len() as i32,
             total_sets: self.trained.iter().map(|r| working_sets(r)).sum(),
             total_kcal: kcal.round() as i32,
             food: Some(self.account.food()),
+            gym_days_this_month: days_this_month.len() as i32,
+            recent_weeks: recent(&self.gym_weeks),
+            recent_muscle_weeks: recent(&self.muscle_weeks),
             achievements: self.achievements(company),
-            ..self.stats()
-        }
-    }
-
-    /// The weeks with as many workouts as were planned, each with when the
-    /// one that made it was.
-    fn gym_weeks(&self) -> BTreeMap<i64, i64> {
-        let mut workouts_in: BTreeMap<i64, Vec<&WorkoutRecord>> = BTreeMap::new();
-        for record in &self.trained {
-            workouts_in
-                .entry(self.week(record.workout.started_at_ms))
-                .or_default()
-                .push(record);
-        }
-        let today = planned_a_week(&self.account.program);
-        workouts_in
-            .into_iter()
-            .filter_map(|(week, records)| {
-                // By the programme it was trained under, so planning more
-                // days from now on takes no old week away; or by today's
-                // if it asks less (an import knows no programme).
-                let planned = planned_a_week(&records.last()?.program).min(today);
-                let made_it = records.get(planned - 1)?;
-                Some((week, made_it.workout.started_at_ms))
-            })
-            .collect()
-    }
-
-    /// The weeks every tracked muscle got its sets, each with when the last
-    /// of them did.
-    fn muscle_weeks(&self) -> BTreeMap<i64, i64> {
-        let program: &Program = &self.account.program;
-        let targets: Vec<(&str, f32)> = program
-            .muscles
-            .iter()
-            .filter(|m| m.tracked)
-            .map(|m| (m.key.as_str(), program.band(&m.key).0 as f32))
-            .collect();
-        if targets.is_empty() {
-            return BTreeMap::new();
-        }
-        let mut sets = dated_sets_after(program, &self.account.workouts, i64::MIN);
-        sets.sort_by_key(|(at_ms, _, _)| *at_ms);
-        let mut done: BTreeMap<i64, FastMap<String, f32>> = BTreeMap::new();
-        let mut hit = BTreeMap::new();
-        for (at_ms, muscle, credit) in sets {
-            let week = self.week(at_ms);
-            if hit.contains_key(&week) {
-                continue;
-            }
-            let done = done.entry(week).or_default();
-            *done.entry(muscle).or_default() += credit;
-            let all = targets
+            lifts: gains
                 .iter()
-                .all(|(muscle, low)| done.get(*muscle).copied().unwrap_or(0.0) >= *low);
-            if all {
-                hit.insert(week, at_ms);
-            }
+                .take(MAIN_LIFTS)
+                .map(|g| g.gain.clone())
+                .collect(),
+            ..self.ranked(&gains)
         }
-        hit
     }
 
-    /// How much huger they got since `from_ms`, as
-    /// [`GymStats::huger_percent`] is over the last six months.
-    pub fn huger_since(&self, from_ms: i64) -> Option<f32> {
-        typical(&self.gains(from_ms))
+    /// Weeks in a row that were `hit`, up to this one. This week counts
+    /// once it is hit; until then the streak runs to last week, as the week
+    /// isn't over.
+    fn streak(&self, hit: &BTreeMap<i64, i64>) -> i32 {
+        let now_week = self.week(self.now_ms);
+        let last = if hit.contains_key(&now_week) {
+            now_week
+        } else {
+            now_week - 1
+        };
+        (0..).take_while(|n| hit.contains_key(&(last - n))).count() as i32
     }
 
-    /// Each lift done enough since `from_ms` to say how its estimated
-    /// one-rep max changed, with how many sessions of it there were since:
-    /// from the middle of its last few sessions up to `from_ms` to the
-    /// middle of its latest few. A lift first done since goes from its
-    /// first few, once it has as many again after them and a while
-    /// between: until then a new lift, which mostly climbs as its weight
-    /// is found, says nothing. Most done first.
-    fn gains(&self, from_ms: i64) -> Vec<(LiftGain, usize)> {
+    /// Each lift done enough to say how its estimated one-rep max changed
+    /// over the last six months: from the middle of its last few sessions
+    /// before them to the middle of its latest few. A lift with fewer
+    /// before goes from its first few ever, once it has as many again and a
+    /// while between: until then a new lift, which mostly climbs as its
+    /// weight is found, says nothing. Most done first.
+    fn gains(&self) -> Vec<Gain> {
         let program: &Program = &self.account.program;
-        let mut gains: Vec<(LiftGain, usize)> = self
+        let from_ms = self.now_ms - LOOK_BACK_MS;
+        let mut gains: Vec<Gain> = self
             .lifts
             .iter()
             .filter_map(|lift| {
-                let split = lift.points.partition_point(|p| p.at_ms <= from_ms);
-                let (before, since) = lift.points.split_at(split);
-                let from = if before.is_empty() {
-                    if since.len() < 2 * GAIN_SESSIONS {
-                        return None;
-                    }
-                    &since[..GAIN_SESSIONS]
-                } else {
-                    &before[before.len().saturating_sub(GAIN_SESSIONS)..]
-                };
-                if since.len() < GAIN_SESSIONS {
+                let points = &lift.points;
+                let before = points.partition_point(|p| p.at_ms <= from_ms);
+                let start = before.max(GAIN_SESSIONS);
+                if points.len() < start + GAIN_SESSIONS {
                     return None;
                 }
-                let to = &since[since.len() - GAIN_SESSIONS..];
-                if before.is_empty() && to[0].at_ms - from[0].at_ms < GAIN_LEAST_MS {
+                let from = &points[start - GAIN_SESSIONS..start];
+                let to = &points[points.len() - GAIN_SESSIONS..];
+                if to[0].at_ms - from[0].at_ms < GAIN_LEAST_MS {
                     return None;
                 }
                 let (from_max, max) = (middle_max(from), middle_max(to));
                 let known = program.exercise(&lift.exercise);
-                let gain = LiftGain {
-                    exercise: lift.exercise.clone(),
-                    name: known.map_or_else(|| lift.exercise.clone(), |e| e.name.clone()),
-                    percent: percent(max / from_max),
-                    from_max: from_max as f32,
-                    max: max as f32,
-                    bodyweight: program.is_bodyweight(&lift.exercise),
-                    measure: known.map_or(pb::Measure::Unspecified, |e| e.measure.to_proto())
-                        as i32,
-                    trend: thinned(since),
-                };
-                Some((gain, since.len()))
+                Some(Gain {
+                    weighed: lift.weighed,
+                    sessions: points.len() - before,
+                    gain: LiftGain {
+                        exercise: lift.exercise.clone(),
+                        name: known.map_or_else(|| lift.exercise.clone(), |e| e.name.clone()),
+                        percent: percent(max / from_max),
+                        from_max: from_max as f32,
+                        max: max as f32,
+                        bodyweight: program.is_bodyweight(&lift.exercise),
+                        measure: known.map_or(pb::Measure::Unspecified, |e| e.measure.to_proto())
+                            as i32,
+                        trend: thinned(&points[start - GAIN_SESSIONS..]),
+                    },
+                })
             })
             .collect();
-        gains.sort_by(|(a, a_sessions), (b, b_sessions)| {
-            b_sessions.cmp(a_sessions).then_with(|| a.name.cmp(&b.name))
+        gains.sort_by(|a, b| {
+            b.sessions
+                .cmp(&a.sessions)
+                .then_with(|| a.gain.name.cmp(&b.gain.name))
         });
         gains
     }
+}
+
+/// How one lift changed.
+struct Gain {
+    gain: LiftGain,
+    weighed: bool,
+    /// How many sessions of it there were since.
+    sessions: usize,
+}
+
+/// [`Training::gym_weeks`].
+fn gym_weeks(
+    account: &Account,
+    trained: &[&WorkoutRecord],
+    week: impl Fn(i64) -> i64,
+) -> BTreeMap<i64, i64> {
+    let mut workouts_in: BTreeMap<i64, Vec<&WorkoutRecord>> = BTreeMap::new();
+    for record in trained {
+        workouts_in
+            .entry(week(record.workout.started_at_ms))
+            .or_default()
+            .push(record);
+    }
+    let today = planned_a_week(&account.program);
+    workouts_in
+        .into_iter()
+        .filter_map(|(week, records)| {
+            // By the programme it was trained under, so planning more days
+            // from now on takes no old week away; or by today's if it asks
+            // less (an import knows no programme).
+            let planned = planned_a_week(&records.last()?.program).min(today);
+            let made_it = records.get(planned - 1)?;
+            Some((week, made_it.workout.started_at_ms))
+        })
+        .collect()
+}
+
+/// [`Training::muscle_weeks`]: by the programme each week was trained
+/// under, or today's, whichever it met, as [`gym_weeks`].
+fn muscle_weeks(
+    account: &Account,
+    trained: &[&WorkoutRecord],
+    week: impl Fn(i64) -> i64,
+) -> BTreeMap<i64, i64> {
+    let today = &account.program;
+    let mut under: BTreeMap<i64, &ProgramRef> = BTreeMap::new();
+    for record in trained {
+        under.insert(week(record.workout.started_at_ms), &record.program);
+    }
+    // Each programme's targets, worked out once.
+    let mut targets: FastMap<*const Program, Vec<(&str, f32)>> = FastMap::default();
+    for program in under.values().copied().chain([today]) {
+        targets
+            .entry(Arc::as_ptr(&program.0))
+            .or_insert_with(|| muscle_targets(program));
+    }
+    let mut sets = dated_sets_after(today, &account.workouts, i64::MIN);
+    sets.sort_by_key(|(at_ms, _, _)| *at_ms);
+    let mut done: BTreeMap<i64, FastMap<String, f32>> = BTreeMap::new();
+    let mut hit = BTreeMap::new();
+    for (at_ms, muscle, credit) in sets {
+        let week = week(at_ms);
+        if hit.contains_key(&week) {
+            continue;
+        }
+        let done = done.entry(week).or_default();
+        *done.entry(muscle).or_default() += credit;
+        let met = |program: &ProgramRef| {
+            let targets = &targets[&Arc::as_ptr(&program.0)];
+            !targets.is_empty()
+                && targets
+                    .iter()
+                    .all(|(muscle, low)| done.get(*muscle).copied().unwrap_or(0.0) >= *low)
+        };
+        if met(today) || under.get(&week).is_some_and(|then| met(then)) {
+            hit.insert(week, at_ms);
+        }
+    }
+    hit
+}
+
+/// The muscles `program` tracks, each with the low end of its week's sets.
+fn muscle_targets(program: &Program) -> Vec<(&str, f32)> {
+    program
+        .muscles
+        .iter()
+        .filter(|m| m.tracked)
+        .map(|m| (m.key.as_str(), program.band(&m.key).0 as f32))
+        .collect()
 }
 
 /// The middle of the maxes at `points`, which isn't empty.
@@ -301,8 +366,9 @@ fn thinned(points: &[MaxPoint]) -> Vec<f32> {
     trend
 }
 
-/// Every lift's estimated max (the programme's, as its walk has it after
-/// each session) by the workouts of `trained`.
+/// The estimated max each session of every lift showed, by the workouts of
+/// `trained`. A bodyweight lift done with weight added is left out: its
+/// reps alone say nothing.
 fn lift_maxes(account: &Account, trained: &[&WorkoutRecord], now_ms: i64) -> Vec<LiftMaxes> {
     let planner = Planner::new(account, now_ms);
     let place: FastMap<&str, usize> = trained
@@ -310,13 +376,21 @@ fn lift_maxes(account: &Account, trained: &[&WorkoutRecord], now_ms: i64) -> Vec
         .enumerate()
         .map(|(i, r)| (r.workout.id.as_str(), i))
         .collect();
+    let program: &Program = &account.program;
+    let loaded: HashSet<&str> = trained
+        .iter()
+        .flat_map(|r| &r.proposed_sets)
+        .filter(|s| s.target_weight > 0.0)
+        .map(|s| s.exercise.as_str())
+        .collect();
     account
         .exercises_used()
         .into_iter()
+        .filter(|e| !(program.is_bodyweight(e) && loaded.contains(e.as_str())))
         .map(|exercise| {
             let mut points: Vec<MaxPoint> = planner
                 .walk(&exercise)
-                .points
+                .shown
                 .iter()
                 .filter(|(_, max)| max.is_finite() && *max > 0.0)
                 .filter_map(|(id, max)| {
@@ -329,7 +403,14 @@ fn lift_maxes(account: &Account, trained: &[&WorkoutRecord], now_ms: i64) -> Vec
                 })
                 .collect();
             points.sort_by_key(|p| p.workout);
-            LiftMaxes { exercise, points }
+            LiftMaxes {
+                weighed: !program.is_bodyweight(&exercise)
+                    && program
+                        .exercise(&exercise)
+                        .is_none_or(|e| e.measure == Measure::Reps),
+                exercise,
+                points,
+            }
         })
         .collect()
 }
@@ -385,28 +466,21 @@ fn planned_a_week(program: &Program) -> usize {
     (7 * 24 / program.rest_hours.max(1)).clamp(1, 7) as usize
 }
 
-/// Weeks in a row up to `now_week` that were `hit`, none before
-/// `first_week`. This week counts once it is hit; until then the streak
-/// runs to last week, as the week isn't over.
-fn streak(now_week: i64, first_week: i64, hit: impl Fn(i64) -> bool) -> i32 {
-    let mut week = if hit(now_week) {
-        now_week
-    } else {
-        now_week - 1
-    };
-    let mut weeks = 0;
-    while week >= first_week && hit(week) {
-        weeks += 1;
-        week -= 1;
-    }
-    weeks
+/// The middle of the gains of the lifts with a weight, so one odd lift
+/// doesn't carry the rest; None without any.
+fn typical(gains: &[Gain]) -> Option<f32> {
+    let percents: Vec<f64> = gains
+        .iter()
+        .filter(|g| g.weighed)
+        .map(|g| f64::from(g.gain.percent))
+        .collect();
+    (!percents.is_empty()).then(|| median(percents) as f32)
 }
 
-/// The middle of the gains' percentages, so one odd lift doesn't carry the
-/// rest; None without any.
-fn typical(gains: &[(LiftGain, usize)]) -> Option<f32> {
-    (!gains.is_empty())
-        .then(|| median(gains.iter().map(|(g, _)| f64::from(g.percent)).collect()) as f32)
+/// Whether `record` was planned here: a workout brought in from another
+/// app's file has no rests of its own, and only the reps that were done.
+fn planned_here(record: &WorkoutRecord) -> bool {
+    record.proposed_sets.iter().any(|s| s.rest_seconds > 0)
 }
 
 /// A workout's rests: from each set done to the next one's start, where
@@ -422,13 +496,16 @@ struct Rests {
 
 impl Rests {
     fn of(record: &WorkoutRecord) -> Self {
+        let mut rests = Self::default();
+        if !planned_here(record) {
+            return rests;
+        }
         let mut done: Vec<_> = record
             .completed_sets
             .iter()
             .filter(|c| c.ended_at_ms > 0)
             .collect();
         done.sort_by_key(|c| c.ended_at_ms);
-        let mut rests = Self::default();
         for pair in done.windows(2) {
             let (set, next) = (pair[0], pair[1]);
             let given = set.rest_until_ms - set.ended_at_ms;
@@ -442,6 +519,9 @@ impl Rests {
                 next.ended_at_ms
             };
             let rested = (began - set.ended_at_ms).max(0);
+            if rested >= LEFT_MS {
+                continue;
+            }
             rests.count += 1;
             rests.rested_ms += rested;
             rests.prescribed_ms += given;

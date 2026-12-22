@@ -309,6 +309,9 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   /// Whether the ground is light or dark, from its colour.
   Brightness get brightness => ThemeData.estimateBrightnessForColor(background);
 
+  /// [primary] as text on the page: darker, so it reads at any size.
+  Color get primaryText => Color.lerp(primary, text, 0.38)!;
+
   /// Text that reads on [fill]: white on a dark fill; on a light one, the
   /// darker of the page's ink and its ground.
   Color inkOn(Color fill) {

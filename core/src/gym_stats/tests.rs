@@ -5,8 +5,8 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::pb::{CompletedSet, ProposedSet, TogetherStats};
-use crate::program::{ProgramRef, Weekday};
+use crate::pb::{CompletedSet, ProposedSet};
+use crate::program::{Band, ProgramRef, Weekday};
 
 /// Monday 2026-12-21, noon UTC.
 const MONDAY: i64 = 1_797_854_400_000;
@@ -34,6 +34,7 @@ fn workout(at_ms: i64, lifts: &[(&str, f32, i32)], rest_s: i64, rested_s: i64) -
             exercise: exercise.to_string(),
             target_reps: *reps,
             target_weight: *weight,
+            rest_seconds: rest_s as i32,
             ..Default::default()
         });
         let ended = clock + 30_000;
@@ -84,17 +85,12 @@ fn gym_stats(account: &Account, now_ms: i64, offset: i32) -> GymStats {
     Training::new(account, now_ms, offset).stats()
 }
 
-fn together_stats(
-    account: &Account,
-    with: impl Fn(&Workout) -> bool,
-    now_ms: i64,
-    offset: i32,
-) -> TogetherStats {
-    Training::new(account, now_ms, offset).together(with)
-}
-
-fn huger_since(account: &Account, from_ms: i64, now_ms: i64) -> Option<f32> {
-    Training::new(account, now_ms, 0).huger_since(from_ms)
+/// What was shared in the sessions `ids`.
+fn shared(ids: &[&str]) -> Shared {
+    Shared {
+        sessions: ids.iter().map(|id| id.to_string()).collect(),
+        ..Default::default()
+    }
 }
 
 /// Three workouts in each of the weeks `ago` (0: this one) before MONDAY.
@@ -109,7 +105,7 @@ fn the_gym_streak_counts_weeks_with_every_planned_workout() {
     // Two days' rest plans three a week. Weeks 1–3 ago did, 4 ago didn't.
     let mut workouts = three_a_week(&[1, 2, 3]);
     workouts.push(bench(MONDAY - 4 * WEEK, 100.0));
-    let s = stats(&account(workouts), MONDAY + 5 * DAY_MS);
+    let s = page(&account(workouts), MONDAY + 5 * DAY_MS, &[]);
     assert_eq!(s.gym_streak_weeks, 3);
     assert_eq!(s.recent_weeks.len(), 10);
     assert_eq!(
@@ -228,9 +224,8 @@ fn gym_days_are_this_calendar_months_days() {
         bench(first + 2 * HOUR, 100.0),
         bench(MONDAY - DAY_MS, 100.0),
     ];
-    let s = stats(&account(workouts), MONDAY);
+    let s = page(&account(workouts), MONDAY, &[]);
     assert_eq!(s.gym_days_this_month, 2);
-    assert_eq!(s.last_trained_at_ms, MONDAY - DAY_MS);
     assert_eq!(s.first_trained_at_ms, first - DAY_MS);
     assert_eq!(month_of(day_of(first, 0)), (2026, 12));
     assert_eq!(month_of(day_of(first - DAY_MS, 0)), (2026, 11));
@@ -240,9 +235,9 @@ fn gym_days_are_this_calendar_months_days() {
 fn a_workout_with_nothing_done_counts_for_nothing() {
     let mut empty = bench(MONDAY - DAY_MS, 100.0);
     empty.completed_sets.clear();
-    let s = stats(&account(vec![empty]), MONDAY);
-    assert_eq!(s.gym_days_this_month, 0);
-    assert_eq!(s.last_trained_at_ms, 0);
+    let s = page(&account(vec![empty]), MONDAY, &[]);
+    assert_eq!((s.gym_days_this_month, s.total_workouts), (0, 0));
+    assert_eq!(s.first_trained_at_ms, 0);
     assert!(s.warming_up);
 }
 
@@ -278,15 +273,17 @@ fn huger_is_the_estimated_max_against_six_months_ago() {
         14,
         &[200.0, 200.0, 200.0, 220.0, 220.0, 220.0],
     ));
-    let s = stats(&account(workouts), MONDAY);
+    let s = page(&account(workouts), MONDAY, &[]);
     assert!(!s.huger_since_start);
     assert_eq!(s.lifts.len(), 2);
     for lift in &s.lifts {
-        assert!(lift.percent > 0.0 && lift.percent < 15.0, "{lift:?}");
+        assert!((lift.percent - 10.0).abs() < 0.1, "{lift:?}");
         assert!(!lift.name.is_empty());
+        // The line runs from the one max to the other.
+        assert_eq!(lift.trend.first(), Some(&lift.from_max));
+        assert_eq!(lift.trend.last(), Some(&lift.max));
     }
-    let middle = (s.lifts[0].percent + s.lifts[1].percent) / 2.0;
-    assert!((s.huger_percent.unwrap() - middle).abs() < 1e-4);
+    assert!((s.huger_percent.unwrap() - 10.0).abs() < 0.1);
 }
 
 #[test]
@@ -296,7 +293,7 @@ fn a_new_lift_says_nothing_until_done_enough() {
     workouts.extend(sessions("bench_press", 5, 7, &[105.0; 4]));
     let alone = stats(&account(workouts.clone()), MONDAY).huger_percent;
     workouts.extend(sessions("squat", 1, 5, &[60.0, 90.0, 110.0, 120.0, 125.0]));
-    let s = stats(&account(workouts), MONDAY);
+    let s = page(&account(workouts), MONDAY, &[]);
     assert_eq!(s.lifts.len(), 1);
     assert_eq!(s.huger_percent, alone);
     // Six sessions, but all in ten days.
@@ -304,18 +301,68 @@ fn a_new_lift_says_nothing_until_done_enough() {
     assert_eq!(s.huger_percent, None);
 }
 
+/// As a lift's first sessions pass the six-month line one by one, its gain
+/// goes on being from the middle of them.
 #[test]
-fn one_odd_session_does_not_move_a_gain() {
-    let steady = [100.0; 8];
-    let mut typo = steady;
-    typo[7] = 300.0;
-    let mut light = steady;
-    light[0] = 40.0;
-    for weights in [steady, typo, light] {
-        let s = stats(&account(sessions("bench_press", 2, 7, &weights)), MONDAY);
-        let percent = s.huger_percent.unwrap();
-        assert!(percent.abs() < 5.0, "{weights:?}: {percent}");
+fn a_gain_does_not_lurch_as_the_first_sessions_age() {
+    let a = account(sessions(
+        "bench_press",
+        0,
+        3,
+        &[60.0, 90.0, 110.0, 120.0, 125.0, 130.0, 130.0, 130.0],
+    ));
+    let first = MONDAY - 21 * DAY_MS;
+    let gain = |days: i64| stats(&a, first + days * DAY_MS).huger_percent.unwrap();
+    let before = gain(181);
+    for days in [183, 186, 188] {
+        assert!((gain(days) - before).abs() < 1e-3, "day {days}");
     }
+}
+
+/// Neither a mistyped set, whenever it was, nor a weight set by hand is
+/// strength: the planner goes on from either, the page doesn't.
+#[test]
+fn only_what_was_lifted_moves_a_gain() {
+    let steady = [100.0; 12];
+    for (odd, at) in [(300.0, 5), (300.0, 9), (300.0, 11), (40.0, 0), (40.0, 6)] {
+        let mut weights = steady;
+        weights[at] = odd;
+        let a = account(sessions("bench_press", 2, 7, &weights));
+        let s = page(&a, MONDAY, &[]);
+        assert_eq!(s.huger_percent, Some(0.0), "{odd} at {at}");
+        assert_eq!(earned(&s, "lift_25"), 0, "{odd} at {at}");
+    }
+    let mut a = account(sessions("bench_press", 2, 7, &steady));
+    a.overrides.insert(
+        "bench_press".into(),
+        crate::plan::Override {
+            weight: 225.0,
+            reps: 5,
+            sets: None,
+            at_ms: MONDAY - 40 * DAY_MS,
+        },
+    );
+    assert_eq!(stats(&a, MONDAY).huger_percent, Some(0.0));
+}
+
+#[test]
+fn a_lift_without_a_weight_is_listed_but_makes_no_one_huger() {
+    let pull_ups = |added: f32| -> Vec<WorkoutRecord> {
+        (0..6)
+            .map(|i| {
+                let reps = 8 + i as i32;
+                let at = MONDAY - (6 - i) * WEEK;
+                workout(at, &[("pull_up", added, reps); 3], 120, 120)
+            })
+            .collect()
+    };
+    let s = page(&account(pull_ups(0.0)), MONDAY, &[]);
+    assert_eq!(s.lifts.len(), 1);
+    assert!(s.lifts[0].bodyweight && s.lifts[0].percent > 0.0);
+    assert_eq!(s.huger_percent, None);
+    // With weight added its reps alone say nothing.
+    let s = page(&account(pull_ups(25.0)), MONDAY, &[]);
+    assert!(s.lifts.is_empty());
 }
 
 #[test]
@@ -323,27 +370,23 @@ fn a_lift_needs_a_max_at_both_ends() {
     // Not since six months ago, or done once: no gain to say.
     let mut workouts = sessions("bench_press", 250, 7, &[100.0; 6]);
     workouts.extend(sessions("squat", 10, 7, &[200.0]));
-    let s = stats(&account(workouts), MONDAY);
-    assert!(s.lifts.is_empty());
+    let s = page(&account(workouts), MONDAY, &[]);
+    assert_eq!(s.lifts.len(), 0);
     assert_eq!(s.huger_percent, None);
 }
 
 #[test]
-fn under_eight_weeks_is_huger_since_starting() {
-    let weights = [100.0, 100.0, 100.0, 110.0, 110.0, 110.0];
-    let s = stats(&account(sessions("bench_press", 1, 7, &weights)), MONDAY);
-    assert!(s.huger_since_start);
-    assert!(s.huger_percent.unwrap() > 0.0);
-    let s = stats(&account(vec![bench(MONDAY - 57 * DAY_MS, 100.0)]), MONDAY);
-    assert!(!s.huger_since_start);
-}
-
-#[test]
-fn huger_since_teaming_up_starts_from_then() {
-    let a = account(sessions("bench_press", 1, 7, &[100.0; 12]));
-    // Flat since day 40: nothing gained since.
-    let since = huger_since(&a, MONDAY - 40 * DAY_MS, MONDAY).unwrap();
-    assert!(since.abs() < 1e-3, "{since}");
+fn under_six_months_is_huger_since_starting() {
+    let since_start = |days: i64| {
+        page(
+            &account(vec![bench(MONDAY - days * DAY_MS, 100.0)]),
+            MONDAY,
+            &[],
+        )
+        .huger_since_start
+    };
+    assert!(since_start(181));
+    assert!(!since_start(183));
 }
 
 #[test]
@@ -373,59 +416,32 @@ fn rest_is_counted_to_the_next_sets_start() {
     assert_eq!(Rests::of(&record).ratio(), None);
 }
 
-/// Three workouts with them resting `with_s`, three without resting 120,
-/// all prescribed 120.
-fn yap_account(with_s: i64, together: usize) -> Account {
-    let sets = [("bench_press", 100.0, 8); 3];
-    let workouts = (0..6)
-        .map(|i| {
-            let mut w = workout(
-                MONDAY - (i as i64 + 1) * DAY_MS,
-                &sets,
-                120,
-                if i < together { with_s } else { 120 },
-            );
-            if i < together {
-                w.workout.session_id = "s".into();
-            }
-            w
-        })
-        .collect();
-    account(workouts)
-}
-
-fn with_them(w: &Workout) -> bool {
-    w.session_id == "s"
-}
-
+/// Nobody chats for an hour between sets: the rest is left out.
 #[test]
-fn yap_with_them_is_against_yap_without() {
-    let t = together_stats(&yap_account(240, 3), with_them, MONDAY, 0);
-    assert_eq!(t.workouts, 3);
-    assert!((t.yap_percent.unwrap() - 100.0).abs() < 1e-3);
-    let few = together_stats(&yap_account(240, 2), with_them, MONDAY, 0);
-    assert_eq!(few.yap_percent, None, "two together are too few");
-    let alone = together_stats(&yap_account(240, 4), with_them, MONDAY, 0);
-    assert_eq!(alone.yap_percent, None, "two apart are too few");
+fn a_set_ticked_off_hours_later_is_no_rest() {
+    let mut record = workout(MONDAY, &[("bench_press", 100.0, 8); 3], 60, 90);
+    record.completed_sets[2].started_at_ms += 14 * HOUR;
+    record.completed_sets[2].ended_at_ms += 14 * HOUR;
+    let rests = Rests::of(&record);
+    assert_eq!((rests.count, rests.over_ms), (1, 30_000));
 }
 
+/// Another app's file has no rests of its own: the import makes them up.
 #[test]
-fn the_together_streak_is_weeks_with_one_together() {
-    let mut workouts: Vec<WorkoutRecord> = [1, 2, 4]
-        .iter()
-        .map(|w| {
-            let mut r = bench(MONDAY - w * WEEK, 100.0);
-            r.workout.session_id = "s".into();
-            r
-        })
-        .collect();
-    workouts.push(bench(MONDAY - 3 * WEEK, 100.0));
+fn an_imported_workout_says_nothing_of_rests_or_reps() {
+    let mut workouts = daily(8, MONDAY - DAY_MS);
+    for w in &mut workouts[..4] {
+        for set in &mut w.proposed_sets {
+            set.rest_seconds = 0;
+        }
+    }
+    for w in &mut workouts[5..] {
+        w.workout.session_id = "s".into();
+    }
     let a = account(workouts);
-    let t = together_stats(&a, with_them, MONDAY + HOUR, 0);
-    assert_eq!(t.workouts, 3);
-    assert_eq!(t.streak_weeks, 2, "week 3 was apart");
-    let none = together_stats(&a, |_| false, MONDAY, 0);
-    assert_eq!((none.workouts, none.streak_weeks), (0, 0));
+    assert_eq!(Rests::of(&a.workouts[0]).ratio(), None);
+    let (_, side) = Training::new(&a, MONDAY, 0).with(&shared(&["s"]));
+    assert!(side.apart.is_none(), "one of their own apart is too few");
 }
 
 #[test]
@@ -447,7 +463,7 @@ fn daily(n: i64, last: i64) -> Vec<WorkoutRecord> {
         .collect()
 }
 
-fn page(account: &Account, now_ms: i64, company: &[&HashSet<String>]) -> GymStats {
+fn page(account: &Account, now_ms: i64, company: &[&Shared]) -> GymStats {
     Training::new(account, now_ms, 0).page(company)
 }
 
@@ -510,6 +526,19 @@ fn planning_more_days_later_takes_no_old_week_away() {
 }
 
 #[test]
+fn a_higher_muscle_target_takes_no_old_week_away() {
+    let mut a = chest_only(account(three_a_week(&[1, 2, 3, 4])));
+    let before = stats(&a, MONDAY + HOUR).muscle_streak_weeks;
+    assert_eq!(before, 4);
+    let mut program = (*a.program).clone();
+    for m in &mut program.muscles {
+        m.target = Some(Band { low: 50, high: 60 });
+    }
+    a.program = ProgramRef(Arc::new(program));
+    assert_eq!(stats(&a, MONDAY + HOUR).muscle_streak_weeks, 4);
+}
+
+#[test]
 fn secret_achievements_are_named_only_once_earned() {
     // A first workout at noon earns none of them.
     let s = page(&account(vec![bench(MONDAY - DAY_MS, 100.0)]), MONDAY, &[]);
@@ -550,22 +579,24 @@ fn half_as_huge_again_takes_more_than_one_big_day() {
     assert_eq!(earned(&s, "lift_100"), 0);
 }
 
+/// The same workouts the page counts as together, one that doesn't know
+/// its session included.
 #[test]
-fn training_with_others_is_by_the_sessions_they_shared() {
+fn training_with_others_is_by_the_workouts_they_shared() {
     let mut workouts = daily(25, MONDAY - DAY_MS);
-    for w in &mut workouts {
+    let mut most = Shared::default();
+    for w in &mut workouts[1..] {
         w.workout.session_id = format!("s{}", w.workout.started_at_ms);
+        most.sessions.insert(w.workout.session_id.clone());
     }
-    let sessions: HashSet<String> = workouts
-        .iter()
-        .map(|w| w.workout.session_id.clone())
-        .collect();
-    let last: HashSet<String> = [workouts[24].workout.session_id.clone()].into();
+    most.workouts.insert(workouts[0].workout.id.clone());
+    let last = shared(&[&workouts[24].workout.session_id]);
     let a = account(workouts);
-    let s = page(&a, MONDAY, &[&last, &sessions]);
+    assert_eq!(Training::new(&a, MONDAY, 0).with(&most).0, 25);
+    let s = page(&a, MONDAY, &[&last, &most]);
     assert_eq!(earned(&s, "bro_25"), MONDAY - DAY_MS);
     assert_eq!(earned(&s, "rack_4"), 0, "two others are three");
-    let four = page(&a, MONDAY, &[&last, &sessions, &last]);
+    let four = page(&a, MONDAY, &[&last, &most, &last]);
     assert_eq!(earned(&four, "rack_4"), MONDAY - DAY_MS);
 }
 
@@ -587,19 +618,33 @@ fn a_side_is_what_they_do_with_the_other_against_without() {
     workouts.sort_by_key(|w| w.workout.started_at_ms);
     // One rep of the sixteen missed in the latest.
     workouts.last_mut().unwrap().completed_sets[0].actual_reps = 7;
+    // A lift taken out part-way: its sets were never going to be done.
+    let last = workouts.last_mut().unwrap();
+    last.proposed_sets.push(ProposedSet {
+        id: "gone".into(),
+        exercise: "squat".into(),
+        target_reps: 5,
+        cancelled: true,
+        ..Default::default()
+    });
     let a = account(workouts);
     let training = Training::new(&a, MONDAY, 0);
-    let side = training.side(|w| w.session_id == "us");
+    let (together, side) = training.with(&shared(&["us"]));
+    assert_eq!(together, 3);
     assert_eq!(side.sets, 6);
     assert_eq!(side.yapped_ms, 3 * 60_000);
     assert_eq!(side.planned_rest_seconds, 120);
     let (with, without) = (side.together.unwrap(), side.apart.unwrap());
     assert_eq!((with.rest_seconds, without.rest_seconds), (180, 120));
     assert_eq!((with.sets, without.sets), (2.0, 3.0));
-    assert!((with.reps_done_percent - 47.0 / 48.0 * 100.0).abs() < 0.01);
-    assert_eq!(without.reps_done_percent, 100.0);
+    assert!((with.reps_done_percent.unwrap() - 47.0 / 48.0 * 100.0).abs() < 0.01);
+    assert_eq!(without.reps_done_percent, Some(100.0));
     // Two workouts together are too few to compare.
-    let two = training.side(|w| w.started_at_ms >= MONDAY - 2 * DAY_MS);
+    let lately = Shared {
+        workouts: [1, 2].map(|d| format!("w{}", MONDAY - d * DAY_MS)).into(),
+        ..Default::default()
+    };
+    let (_, two) = training.with(&lately);
     assert_eq!(two.sets, 4);
     assert_eq!((two.together, two.apart), (None, None));
 }

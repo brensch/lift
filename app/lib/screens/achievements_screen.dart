@@ -100,7 +100,13 @@ class _Row extends StatelessWidget {
           ),
           if (end.isNotEmpty) ...[
             const SizedBox(width: 12),
-            Text(end, style: t.mono(quiet)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 104),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(end, style: t.mono(quiet)),
+              ),
+            ),
           ],
         ],
       ),
