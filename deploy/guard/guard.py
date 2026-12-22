@@ -26,6 +26,9 @@ ROOT = Path("/opt/schlift-guard")
 STATE = Path("/var/lib/schlift-guard")
 ALIVE = Path("/opt/schlift-backup/outbox/GUARD")
 LIMIT = 1900  # Discord's is 2000 characters a message
+QUIET = 1 << 12  # Discord's SUPPRESS_NOTIFICATIONS: in the channel, but no ping
+MOST = 10  # alerts said one by one in a run; the rest are counted
+UNSET = "4294967295"  # the auid of what no one logged in started
 
 # What service users start in the ordinary way: their own program.
 EXPECTED = re.compile(
@@ -33,6 +36,15 @@ EXPECTED = re.compile(
     r"|/opt/schlift-puller/work/preflight\.\w+/schlift"
     r"|/usr/bin/caddy)$"
 )
+# Users whose unit lets the kernel start nothing but their own program
+# (NoExecPaths): what they are seen to start otherwise, a person started.
+CONFINED = ("opc", "schlift-dev")
+REFUSED = "-13"  # EACCES: what NoExecPaths answers
+# Asking about a file isn't reading it: `ls -l` asks for its attributes, which
+# the kernel counts as a read (getxattr to flistxattr, on this machine's
+# arm64), and lsattr (Ansible's, for each file) opens it and prints its flags.
+ASKING = {("c00000b7", str(call)) for call in range(8, 14)}
+LSATTR = "/usr/bin/lsattr"
 # The package manager changes units and users; unattended upgrades run it.
 PACKAGING = re.compile(
     r"^/usr/(bin/(dpkg|apt|apt-get|deb-systemd-helper|unattended-upgrade)|lib/(apt|dpkg)/|sbin/(user|group)(add|mod))"
@@ -106,7 +118,10 @@ def parse(lines):
             event.update(
                 {
                     k: fields.get(k, "")
-                    for k in ("pid", "ppid", "uid", "auid", "ses", "tty", "success")
+                    for k in (
+                        *("pid", "ppid", "uid", "auid", "ses", "tty"),
+                        *("success", "exit", "arch", "syscall"),
+                    )
                 }
             )
             event["exe"] = text(fields.get("exe", ""))
@@ -141,24 +156,46 @@ def shown(args):
     return command if len(command) <= 300 else command[:300] + "…"
 
 
+def by_a_person(event, name):
+    """Whether someone who logged in started this as a backend's user (`sudo
+    -u opc …`), not the backend: their login and commands are said anyway.
+
+    Not by the auid alone, which a backend that was got into could set for
+    itself. It can't start a program, though: the kernel refuses it, and one
+    refused is said whoever it says it is."""
+    return (
+        name in CONFINED
+        and event.get("auid", UNSET) not in (UNSET, "")
+        and event.get("exit") != REFUSED
+    )
+
+
 def service_alerts(names):
-    said = set()
+    """One alert for each user and what came of it, however many programs."""
+    said = defaultdict(dict)
     for event in new_records("service-exec"):
-        if EXPECTED.match(event["exe"]) and event.get("success") == "yes":
+        name, started = names.get(event.get("uid"), "?"), event.get("success") == "yes"
+        if (started and EXPECTED.match(event["exe"])) or by_a_person(event, name):
             continue
         command = shown(event["args"]) or ", ".join(event["paths"][:1]) or event["exe"]
-        blocked = "was stopped from starting" if event.get("success") == "no" else "STARTED"
-        said.add(
-            f"🔴 **{names.get(event.get('uid'), '?')}** {blocked} a program: `{command}`. "
+        said[name, started][command] = True
+    alerts = []
+    for (name, started), ran in sorted(said.items()):
+        what = "STARTED" if started else "was stopped from starting"
+        listed = ", ".join(f"`{command}`" for command in list(ran)[:5])
+        more = f" and {len(ran) - 5} more" if len(ran) > 5 else ""
+        alerts.append(
+            f"🔴 **{name}** {what} a program: {listed}{more}. "
             "It never should: someone may be in it."
         )
-    return sorted(said)
+    return alerts
 
 
 def secret_alerts(names):
     read = defaultdict(set)
     for event in new_records("secret"):
-        if event.get("success") == "yes":
+        asked = (event.get("arch"), event.get("syscall")) in ASKING or event["exe"] == LSATTR
+        if event.get("success") == "yes" and not asked:
             read[names.get(event["auid"], event["auid"])] |= set(event["paths"])
     return [
         f"🟠 Secrets read by {who}: " + ", ".join(f"`{p}`" for p in sorted(paths))
@@ -279,10 +316,12 @@ def commands(names):
     return lines
 
 
-def say(webhook, message):
+def say(webhook, message, flags=0):
     if len(message) > LIMIT:
         message = message[:LIMIT] + "…"
-    body = json.dumps({"content": message, "allowed_mentions": {"parse": []}}).encode()
+    body = json.dumps(
+        {"content": message, "allowed_mentions": {"parse": []}, "flags": flags}
+    ).encode()
     request = urllib.request.Request(
         webhook, body, {"Content-Type": "application/json", "User-Agent": "schlift-guard"}
     )
@@ -310,9 +349,14 @@ def main():
     # Kept until said: Discord being away loses nothing.
     unsaid_file = STATE / "unsaid.json"
     unsaid = json.loads(unsaid_file.read_text()) if unsaid_file.exists() else []
-    unsaid += [[alerts_to, alert] for alert in alerts[:10]]
+    if len(alerts) > MOST:
+        left = len(alerts) - MOST
+        alerts[MOST:] = [f"🔴 …and {left} more alerts this minute: /var/log/audit has them"]
+    unsaid += [[alerts_to, alert] for alert in alerts]
+    # Said at once, so that no one on the machine can take it back, but
+    # without a ping: only alerts do that.
     if routine:
-        unsaid.append([log_to, "\n".join(routine)])
+        unsaid.append([log_to, "\n".join(routine), QUIET])
     unsaid_file.write_text(json.dumps(unsaid[-200:]))
     while unsaid:
         say(*unsaid[0])
