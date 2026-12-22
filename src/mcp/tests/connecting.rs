@@ -185,7 +185,7 @@ async fn an_assistant_connects_and_sets_a_program() {
             "start_phase",
             "discard_workout",
             "record_body_weight",
-            "set_by_hand",
+            "set_weight",
             "list_exercises",
             "list_library",
             "list_unsorted_lifts",

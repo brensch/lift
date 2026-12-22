@@ -31,7 +31,6 @@ use schlift::workout::v1::{
 use schlift_core::account::Account;
 use schlift_core::api::Call;
 use schlift_core::events::Event;
-use schlift_core::onboarding::starting_weights_for_strength;
 use schlift_core::program::{Program, WorkoutDef};
 use schlift_core::weight_units::AppWeightUnit;
 use serde::Deserialize;
@@ -41,8 +40,18 @@ const DAY_MS: i64 = 86_400_000;
 /// Working sets per lift in the history.
 const SETS: i32 = 3;
 
+/// Where a demo lifter's main lifts start, per lift in pounds, at
+/// `strength` 0 (the bar) and 1 (very strong); linear between.
+const STARTING_RANGE_LB: [(&str, f32, f32); 5] = [
+    ("squat", 45.0, 315.0),
+    ("bench_press", 35.0, 225.0),
+    ("barbell_row", 45.0, 245.0),
+    ("overhead_press", 45.0, 165.0),
+    ("deadlift", 45.0, 385.0),
+];
+
 /// The other lifts' opening weights, as a share of a main lift's (the
-/// onboarding slider only sets those): what a lifter that strong would
+/// range above only sets those): what a lifter that strong would
 /// put on the bar, or hold in each hand. A lift none of these names opens
 /// at nothing, and stays at its smallest step.
 const ACCESSORIES: [(&str, &str, f32); 23] = [
@@ -105,7 +114,8 @@ pub struct AccountSpec {
     /// and a morning ago.
     #[serde(default)]
     pub last_hours_ago: Option<i64>,
-    /// Where the lifter sits on the setup slider (0 new, 1 strong).
+    /// How strong the lifter started, 0 (the bar) to 1 (very strong),
+    /// along `STARTING_RANGE_LB`: where their history climbs from.
     #[serde(default = "default_strength")]
     pub strength: f32,
     /// A workout under way.
@@ -519,10 +529,17 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
         .collect();
 
     let builtin = Program::builtin();
-    let mut openings: BTreeMap<String, f32> =
-        starting_weights_for_strength(&builtin, spec.strength, AppWeightUnit::Lb)
-            .into_iter()
-            .collect();
+    let mut openings: BTreeMap<String, f32> = STARTING_RANGE_LB
+        .iter()
+        .filter(|(lift, _, _)| builtin.knows(lift))
+        .map(|(lift, lo, hi)| {
+            let lb = builtin.snap_lb(lift, lo + (hi - lo) * spec.strength, AppWeightUnit::Lb);
+            (
+                lift.to_string(),
+                lb.max(builtin.opener_lb(lift, AppWeightUnit::Lb)),
+            )
+        })
+        .collect();
     for (lift, main, share) in ACCESSORIES {
         let Some(&main_lb) = openings.get(main) else {
             continue;

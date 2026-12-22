@@ -237,25 +237,12 @@ onboarding:
     pounds_body: Best for making you think you lift more because the number is larger.
     kilograms: Kilograms
     kilograms_body: Best for science and everywhere except America
-  # The chick-to-gorilla slider. The lifts underneath show the starting
-  # weights that setting gives (the core records the same numbers; a lift's
-  # first workout ramps up from 60% of its own).
-  strength:
-    title: How huge are you
-    body: This does not reflect on who you are as a person, just helps me get your starting weight right.
-    note: You can change these later don't worry.
-    # Bottom of the scale to the top. Any number of them; the slider picks
-    # the nearest.
-    emojis: [🐣, 🐥, 🐤, 🐔, 🐇, 🐕, 🐒, 🐎, 🐂, 🦍]
-    lifts:
-      - id: squat
-        label: Squat
-      - id: bench_press
-        label: Bench press
-      - id: deadlift
-        label: Deadlift
-      - id: overhead_press
-        label: Overhead press
+  # Which body: the men's and women's muscle charts from the front, side
+  # by side; the one picked is the body the muscle charts draw, and where
+  # a lift never done starts (a typical weight for it).
+  figure:
+    title: Which looks most like you
+    body: They're shredded I know
   weight:
     title: Bodyweight
     body: Calories burned is calculated from body weight

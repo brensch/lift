@@ -379,12 +379,12 @@ async fn an_assistant_sets_a_lift_by_hand_and_takes_it_back() {
     let mcp = mcp().await;
     accepted(
         &mcp,
-        "set_by_hand",
+        "set_weight",
         json!({ "lift": "bench_press", "weight_lb": 185, "reps": 5, "sets": 4 }),
     )
     .await;
     let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
-    let by_hand = &profile["set_by_hand"][0];
+    let by_hand = &profile["weights_set"][0];
     assert_eq!(
         (
             &by_hand["exercise"],
@@ -397,15 +397,15 @@ async fn an_assistant_sets_a_lift_by_hand_and_takes_it_back() {
     );
     accepted(
         &mcp,
-        "set_by_hand",
+        "set_weight",
         json!({ "lift": "bench_press", "clear": true }),
     )
     .await;
     let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
-    assert_eq!(profile["set_by_hand"], json!([]), "{profile}");
+    assert_eq!(profile["weights_set"], json!([]), "{profile}");
     assert!(tool(
         &mcp,
-        "set_by_hand",
+        "set_weight",
         json!({ "lift": "no_such_lift", "weight_lb": 1, "reps": 5 })
     )
     .await

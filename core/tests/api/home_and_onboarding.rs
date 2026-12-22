@@ -44,7 +44,7 @@ fn a_fresh_user_gets_a_full_home() {
 
     let squat = plan(&app, "squat");
     assert!(squat.calibration, "never done: a ramp");
-    assert_eq!(squat.weight, 45.0, "from the empty bar");
+    assert_eq!(squat.weight, 80.0, "60% of a typical 135");
     assert_eq!((squat.rep_low, squat.rep_high), (5, 8));
     assert!(squat.warmups);
     assert_eq!(kinds(&squat), vec![PlanReasonKind::FirstTime]);
@@ -72,7 +72,6 @@ fn stronglifts_after_the_ramp_steps_up_from_the_working_sets() {
     app.call()
         .complete_onboarding(CompleteOnboardingRequest {
             unit: WeightUnit::Lb as i32,
-            strength: Some(0.5),
             ..Default::default()
         })
         .unwrap();
@@ -170,7 +169,6 @@ fn onboarding_stronglifts_is_five_by_five() {
         .complete_onboarding(CompleteOnboardingRequest {
             unit: WeightUnit::Lb as i32,
             library_ids: vec!["stronglifts_a".into(), "butt_stuff".into()],
-            ..Default::default()
         })
         .unwrap();
     assert_eq!(plan(&other, "squat").progression_kind, "estimated_max");
@@ -183,7 +181,6 @@ fn onboarding_copies_the_chosen_library_entries() {
         .complete_onboarding(CompleteOnboardingRequest {
             unit: WeightUnit::Lb as i32,
             library_ids: vec!["stronglifts_a".into(), "butt_stuff".into()],
-            ..Default::default()
         })
         .unwrap();
     let home = app.view().home();
@@ -199,7 +196,6 @@ fn onboarding_copies_the_chosen_library_entries() {
         .complete_onboarding(CompleteOnboardingRequest {
             unit: WeightUnit::Lb as i32,
             library_ids: vec!["nope".into()],
-            ..Default::default()
         })
         .unwrap_err();
     assert!(matches!(err, CoreError::InvalidArgument(_)), "{err:?}");
@@ -312,38 +308,18 @@ fn library_lists_and_adds_without_duplicating() {
     assert_eq!(listed.len(), library.len());
 }
 
-/// The strength slider's starting weights are recorded on the event, and
-/// a lift never done ramps from 60% of its own. A second onboarding
-/// copies nothing more and keeps them.
+/// A second onboarding copies nothing more and plans the same.
 #[test]
-fn onboarding_records_the_starting_weights_once() {
+fn onboarding_twice_copies_nothing_more() {
     let mut app = App::new();
-    app.call()
-        .complete_onboarding(CompleteOnboardingRequest {
-            unit: WeightUnit::Lb as i32,
-            strength: Some(0.5),
-            ..Default::default()
-        })
-        .unwrap();
-    let Fact::Onboarded(recorded) = &app.log[0].fact else {
-        panic!("onboarding recorded");
-    };
-    assert!(recorded
-        .starting_weights
-        .iter()
-        .any(|w| w.exercise == "squat" && w.weight_lb == 180.0));
-
-    let squat = plan(&app, "squat");
-    assert_eq!(squat.weight, 110.0, "60% of 180, loadable");
-    assert_eq!(squat.reasons[0].before, 180.0);
-
+    onboard(&mut app, WeightUnit::Lb);
+    let squat = plan(&app, "squat").weight;
     let again = onboard(&mut app, WeightUnit::Lb);
     assert_eq!(again.templates.len(), 2);
-    assert_eq!(plan(&app, "squat").weight, 110.0);
+    assert_eq!(plan(&app, "squat").weight, squat);
 }
 
-/// An assistant that sets the program during setup keeps its workouts,
-/// and the slider's starting weights are still recorded.
+/// An assistant that sets the program during setup keeps its workouts.
 #[test]
 fn onboarding_after_an_assistant_set_the_program() {
     let mut app = App::new();
@@ -371,7 +347,6 @@ fn onboarding_after_an_assistant_set_the_program() {
     app.call()
         .complete_onboarding(CompleteOnboardingRequest {
             unit: WeightUnit::Lb as i32,
-            strength: Some(0.5),
             library_ids: vec!["stronglifts_a".into()],
         })
         .unwrap();
@@ -379,27 +354,4 @@ fn onboarding_after_an_assistant_set_the_program() {
     assert!(home.onboarded);
     let names: Vec<&str> = home.templates.iter().map(|t| t.name.as_str()).collect();
     assert_eq!(names, vec!["Upper A"], "the library pick is not added");
-    let Fact::Onboarded(recorded) = &app.log.last().unwrap().fact else {
-        panic!("onboarding recorded");
-    };
-    assert!(recorded
-        .starting_weights
-        .iter()
-        .any(|w| w.exercise == "squat" && w.weight_lb == 180.0));
-}
-
-/// A kilogram user's weights land on the kilogram grid.
-#[test]
-fn a_kg_user_gets_kg_loadable_weights() {
-    let mut app = App::new();
-    app.call()
-        .complete_onboarding(CompleteOnboardingRequest {
-            unit: WeightUnit::Kg as i32,
-            strength: Some(0.5),
-            ..Default::default()
-        })
-        .unwrap();
-    let kg = schlift_core::weight_units::pounds_to_kg(plan(&app, "squat").weight);
-    let on_grid = ((kg - 20.0) / 2.5 - ((kg - 20.0) / 2.5).round()).abs() < 0.01;
-    assert!(on_grid, "the ramp opens at a loadable kg value: {kg} kg");
 }

@@ -22,8 +22,8 @@ class OnboardingDraft {
   final String colorHex;
   final WeightUnit unit;
 
-  /// The slider, 0 to 1.
-  final double strength;
+  /// The body picked, "m" or "f"; null until one is.
+  final String? figure;
 
   /// What they typed, in [unit].
   final String bodyWeight;
@@ -36,7 +36,7 @@ class OnboardingDraft {
     required this.emoji,
     required this.colorHex,
     required this.unit,
-    required this.strength,
+    required this.figure,
     required this.bodyWeight,
     required this.libraryIds,
   });
@@ -48,7 +48,7 @@ class OnboardingDraft {
     emoji: json['emoji'] as String,
     colorHex: json['color_hex'] as String,
     unit: WeightUnit.valueOf(json['unit'] as int) ?? WeightUnit.WEIGHT_UNIT_LB,
-    strength: (json['strength'] as num).toDouble(),
+    figure: json['figure'] as String?,
     bodyWeight: json['body_weight'] as String,
     libraryIds: (json['library_ids'] as List?)?.cast<String>(),
   );
@@ -58,7 +58,7 @@ class OnboardingDraft {
     'emoji': emoji,
     'color_hex': colorHex,
     'unit': unit.value,
-    'strength': strength,
+    'figure': figure,
     'body_weight': bodyWeight,
     'library_ids': libraryIds,
   };
@@ -112,7 +112,7 @@ class OnboardingDraft {
   /// Whether [userId], whose home is [home], belongs in setup: the account
   /// has nothing yet, or setup was left part way. A bot that saved its
   /// workouts while the app was closed makes the account count as set up,
-  /// but the unit, the starting weights and the rest are still in the draft.
+  /// but the unit, the body and the rest are still in the draft.
   /// Once setup was finished anywhere, or anything trained or imported, a
   /// draft counts for nothing: finishing it would write over their settings.
   static bool needsSetup(String? userId, GetHomeResponse? home) {

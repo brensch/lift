@@ -73,6 +73,8 @@ fn fewer_reps_on_a_rung_never_plan_heavier() {
     for (reps_left, jump_lb) in answers {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
+        // The ramp opens at the bar (60% of a typical 75).
+        set_figure(&mut app, "f");
         let started = start(&mut app, &["squat"]);
         let rung1 = started.proposed_sets[0].clone();
         let state = apply(&mut app, complete(&rung1, 5, NOW + 100_000));

@@ -504,7 +504,7 @@ class Scenario {
     await mustSee(homeStart, seconds: 15);
   }
 
-  /// Walk the whole onboarding flow (marker → unit → strength → bodyweight → bot →
+  /// Walk the whole onboarding flow (marker → unit → body → bodyweight → bot →
   /// templates) accepting the defaults — the library's default templates
   /// (StrongLifts A and B) come pre-ticked — skip the first-run tutorial and
   /// land on the home screen with START showing. Used by scenarios that need a
@@ -517,9 +517,10 @@ class Scenario {
     }
     await tapText(copy.onboarding.next); // marker → unit
     await mustSee(copy.onboarding.unit.title, seconds: 6);
-    await tapText(copy.onboarding.next); // unit → strength
-    await mustSee(copy.onboarding.strength.title, seconds: 6);
-    await tapText(copy.onboarding.next); // strength → bodyweight
+    await tapText(copy.onboarding.next); // unit → body
+    await mustSee(copy.onboarding.figure.title, seconds: 6);
+    await tap(find.bySemanticsLabel(copy.muscles.figureM)); // Next waits
+    await tapText(copy.onboarding.next); // body → bodyweight
     await mustSee(copy.onboarding.weight.field, seconds: 6);
     await tapText(copy.onboarding.next); // bodyweight → bot
     await mustSee(copy.onboarding.bot.title, seconds: 6);

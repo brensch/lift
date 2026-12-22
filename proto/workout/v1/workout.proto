@@ -1198,34 +1198,22 @@ message SetOverrideResponse {
   ExercisePlan plan = 1;
 }
 
-// Finishes setup: saves the unit, records the starting weights of the main
-// lifts, and copies the chosen library templates. Only the unit changes
-// when templates already exist.
+// Finishes setup: saves the unit and copies the chosen library templates.
+// Only the unit changes when templates already exist. A lift never done
+// starts from the program's typical weight for the person's body figure.
 message CompleteOnboardingRequest {
+  // 6 was `strength`, the setup slider's chick to gorilla; an older app
+  // still sends it and it is ignored.
+  reserved 6;
+  reserved "strength";
   WeightUnit unit = 3;
   // The library entries to copy in. Empty means the library's defaults.
   repeated string library_ids = 5;
-  // Chick to gorilla, 0..1, from the setup slider: picks the starting
-  // weights (the bar at 0, 315 lb squat / 225 lb bench at 1). Unset keeps
-  // the catalog's openers.
-  optional float strength = 6;
 }
 
-// The starting weights the setup slider shows: one step per 1% of the
-// slider, chick (0) to gorilla (100), in the unit asked for. Onboarding
-// with `strength` = step / 100 records exactly these.
-message GetStartingWeightsRequest {
-  WeightUnit unit = 1;
-}
 message ExerciseWeight {
   string exercise = 3;
   float weight_lb = 2;
-}
-message StartingWeightsStep {
-  repeated ExerciseWeight weights = 1;
-}
-message GetStartingWeightsResponse {
-  repeated StartingWeightsStep steps = 1;
 }
 
 message CompleteOnboardingResponse {}

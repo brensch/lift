@@ -26,14 +26,14 @@ use schlift_core::account::Account;
 use schlift_core::api::{Call, View};
 use schlift_core::events::Event;
 use schlift_core::pb::{
-    workout_mutation::Mutation, AddExercisesRequest, AdjustExerciseWeightRequest,
-    AnswerRungRequest, AppendWorkoutMutationsRequest, ApplyLibraryPlanRequest,
+    user_setting, workout_mutation::Mutation, AddExercisesRequest, AdjustExerciseWeightRequest,
+    AnswerRungRequest, AppendWorkoutMutationsRequest, ApplyLibraryPlanRequest, BodyFigureConfig,
     CompleteOnboardingRequest, CompleteSetRequest, CompletedSet, DeleteCompletedSetRequest,
     EditCompletedSetRequest, EndWorkoutRequest, ExerciseDecision, ExercisePlan, GetHomeRequest,
     GetWorkoutRequest, GetWorkoutResponse, PlanReasonKind, RemoveExerciseRequest,
     ReorderExercisesRequest, RepsLeft, SetOverrideRequest, SetWorkoutSessionRequest,
-    SkipWarmupsRequest, StartSetRequest, StartWorkoutRequest, WeightUnit, WorkoutMutation,
-    WorkoutState,
+    SkipWarmupsRequest, StartSetRequest, StartWorkoutRequest, UpdateSettingRequest, UserSetting,
+    WeightUnit, WorkoutMutation, WorkoutState,
 };
 use schlift_core::plan::{Planner, DAY_MS};
 
@@ -158,8 +158,22 @@ fn run_user(
     };
     let now_ms = 1_700_000_000_000;
 
-    // Onboard as the app does: the default templates, and starting weights
-    // from the strength slider half the time.
+    // Onboard as the app does: a body figure (which picks the starting
+    // weights) most of the time, then the default templates.
+    let figure = rng
+        .gen_bool(0.8)
+        .then(|| if rng.gen_bool(0.5) { "f" } else { "m" });
+    if let Some(figure) = figure {
+        sim.call(now_ms)
+            .update_setting(UpdateSettingRequest {
+                setting: Some(UserSetting {
+                    setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+                        figure: figure.into(),
+                    })),
+                }),
+            })
+            .expect("m and f are figures");
+    }
     let onboarded = sim
         .call(now_ms)
         .complete_onboarding(CompleteOnboardingRequest {
@@ -168,9 +182,6 @@ fn run_user(
             } else {
                 WeightUnit::Lb as i32
             },
-            strength: rng
-                .gen_bool(0.5)
-                .then(|| rng.gen_range(0..=100) as f32 / 100.0),
             ..Default::default()
         });
     let templates = match onboarded {

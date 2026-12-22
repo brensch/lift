@@ -31,7 +31,8 @@ workout is the one under way, up to the last set their phone has sent; edit_work
 changes anything about it (add, remove or reorder lifts, a lift's weight, reps or sets \
 from here on, any one set, rest, supersets and circuits, warmups, log, correct or undo a \
 set, a note, the end); with workout_id it corrects a finished workout's done sets. \
-start_phase runs a phase or a deload now; set_by_hand sets or clears a lift's next numbers as the person can by hand; \
+start_phase runs a phase or a deload now; set_weight sets or clears the weight and reps a lift goes on from (their working weight \
+and reps, not a one-rep max; on a lift never done it skips the session that finds their weight); \
 record_body_weight keeps their weight; discard_workout throws away a finished workout, only \
 when they ask. \
 Every tool but read_guide and send_feedback takes `user`, whose account it is for: \
@@ -153,7 +154,7 @@ for their yes) and `ChangeAnswered` (`accepted`, declined, or `withdrawn`;
 what an accepted one did outside the workout under way is in its `facts`):
 on a friend's stream, only the changes your person sent
 and their answers; a `ProgramSet` or `WorkoutDiscarded` that came from
-someone else's comes without its `author` and `note`. Also `OverrideSet` (a lift's weight and reps set by hand
+someone else's comes without its `author` and `note`. Also `OverrideSet` (a lift's weight and reps set, on the phone or with set_weight
 for next time), `PhaseStarted` (phase `phase_id` runs from now; with `resume`,
 it is a deload, empty for the built-in one, and then `resume.phase_id`
 runs on), `SettingUpdated`, `Onboarded`, `HistoryImported`,

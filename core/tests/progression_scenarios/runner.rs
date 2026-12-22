@@ -10,9 +10,10 @@ impl<'a> Runner<'a> {
             c.complete_onboarding(CompleteOnboardingRequest {
                 unit: sc.unit as i32,
                 library_ids: vec!["stronglifts_a".into(), "stronglifts_b".into()],
-                strength: Some(sc.strength),
             })
         });
+        let unit = schlift_core::weight_units::unit_from_proto(sc.unit as i32);
+        app.start_at(T0 - DAY, sc.strength, unit);
         // The built-in rules these scenarios judge, not StrongLifts' own
         // 5×5 that taking its two workouts brings.
         app.call(T0 - DAY, |c| {

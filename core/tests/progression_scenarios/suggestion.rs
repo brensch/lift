@@ -69,9 +69,9 @@ pub(super) fn rotation() -> RotationRun {
         c.complete_onboarding(CompleteOnboardingRequest {
             unit: WeightUnit::Lb as i32,
             library_ids: ROTATION.iter().map(|s| s.to_string()).collect(),
-            strength: Some(0.3),
         })
     });
+    app.start_at(T0 - DAY, 0.3, AppWeightUnit::Lb);
     let starting = app.account.starting_weights.clone();
     let names: HashMap<String, String> = app
         .account

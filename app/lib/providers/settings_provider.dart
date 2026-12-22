@@ -38,6 +38,7 @@ class SettingsProvider extends ChangeNotifier {
   Map<double, Color> _plateColors = defaultPlateColors();
   WeightUnit _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
   String _bodyFigure = 'm';
+  bool _bodyFigureChosen = false;
 
   /// What a lifetime's calories can be counted in, the default first, and
   /// the one they are counted in, as the core says.
@@ -52,6 +53,10 @@ class SettingsProvider extends ChangeNotifier {
   /// The body the muscle charts draw: "m" or "f"; "m" for an account that
   /// never chose.
   String get bodyFigure => _bodyFigure;
+
+  /// Whether the account has a body figure of its own ([bodyFigure] is
+  /// "m" until it does).
+  bool get bodyFigureChosen => _bodyFigureChosen;
 
   /// The food totals are counted in (the core's `Account::food`); null
   /// until the foods are read.
@@ -89,6 +94,7 @@ class SettingsProvider extends ChangeNotifier {
     }
     var unit = WeightUnit.WEIGHT_UNIT_LB;
     var figure = 'm';
+    var figureChosen = false;
     var chosen = <double, Color>{};
     for (final setting in settings) {
       if (setting.whichSetting() == UserSetting_Setting.plateColors) {
@@ -97,10 +103,12 @@ class SettingsProvider extends ChangeNotifier {
         unit = setting.weightUnit.unit;
       } else if (setting.whichSetting() == UserSetting_Setting.bodyFigure) {
         figure = setting.bodyFigure.figure == 'f' ? 'f' : 'm';
+        figureChosen = true;
       }
     }
     _weightUnit = unit;
     _bodyFigure = figure;
+    _bodyFigureChosen = figureChosen;
     _chosenColors = chosen;
     _plateColors = _colorsFor(unit, chosen);
     notifyListeners();
@@ -121,6 +129,7 @@ class SettingsProvider extends ChangeNotifier {
   void clear() {
     _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
     _bodyFigure = 'm';
+    _bodyFigureChosen = false;
     _food = null;
     _chosenColors = {};
     _plateColors = defaultPlateColors(_weightUnit);
@@ -155,8 +164,10 @@ class SettingsProvider extends ChangeNotifier {
   /// at once, and back to the one before if the core doesn't record it.
   Future<void> chooseBodyFigure(String figure) async {
     final before = _bodyFigure;
-    if (before == figure) return;
+    final wasChosen = _bodyFigureChosen;
+    if (before == figure && wasChosen) return;
     _bodyFigure = figure;
+    _bodyFigureChosen = true;
     notifyListeners();
     try {
       await _account.updateSetting(
@@ -167,6 +178,7 @@ class SettingsProvider extends ChangeNotifier {
         'error': e.toString(),
       });
       _bodyFigure = before;
+      _bodyFigureChosen = wasChosen;
       notifyListeners();
     }
   }

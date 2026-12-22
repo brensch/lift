@@ -216,6 +216,16 @@ impl<'a> Planner<'a> {
         }
     }
 
+    /// The weight a lift never done ramps from: the account's starting
+    /// weight for it, else the program's typical one for its body figure.
+    fn start(&self, ex: &str) -> Option<f32> {
+        self.account.starting_weights.get(ex).copied().or_else(|| {
+            self.program
+                .calibration
+                .typical_start(self.account.body_figure(), ex)
+        })
+    }
+
     fn inputs<'w>(&'w self, ex: &'w str, planned: &'w Planned) -> LiftInputs<'w> {
         LiftInputs {
             program: self.program,
@@ -223,7 +233,7 @@ impl<'a> Planner<'a> {
             settings: &planned.settings,
             walk: &planned.walk,
             track: &planned.track,
-            start: self.account.starting_weights.get(ex).copied(),
+            start: self.start(ex),
             over: self.account.overrides.get(ex),
             now_ms: self.now_ms,
             unit: self.account.unit(),

@@ -180,14 +180,12 @@ class Peer {
     return response;
   }
 
-  /// Set up the account as onboarding's defaults do (pounds, the strength
-  /// slider in the middle, the library's default workouts), recorded on
-  /// this peer's phone and placed: an app signing in as it lands on home.
+  /// Set up the account as onboarding's defaults do (pounds, the library's
+  /// default workouts), recorded on this peer's phone and placed: an app
+  /// signing in as it lands on home.
   Future<void> onboard() => _write(
     'CompleteOnboarding',
-    CompleteOnboardingRequest()
-      ..unit = WeightUnit.WEIGHT_UNIT_LB
-      ..strength = 0.5,
+    CompleteOnboardingRequest()..unit = WeightUnit.WEIGHT_UNIT_LB,
     CompleteOnboardingResponse.fromBuffer,
   );
 

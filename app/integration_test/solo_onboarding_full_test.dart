@@ -30,9 +30,10 @@ void main() {
       await s.shot('Onboarding 2/6 — unit');
       await s.tapText(o.next);
 
-      // Step 3 — strength slider (seeds the starting weights).
-      await s.mustSee(o.strength.title, seconds: 6);
-      await s.shot('Onboarding 3/6 — how huge are you');
+      // Step 3 — which body (where the lifts start).
+      await s.mustSee(o.figure.title, seconds: 6);
+      await s.tap(find.bySemanticsLabel(copy.muscles.figureF));
+      await s.shot('Onboarding 3/6 — which looks most like you');
       await s.tapText(o.next);
 
       // Step 4 — bodyweight (optional).

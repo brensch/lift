@@ -98,9 +98,10 @@ fn bodyweight_never_calibrates() {
 fn the_ramp_finds_a_max_and_the_next_plan_follows() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
+    set_figure(&mut app, "f");
     let started = start(&mut app, &["squat", "crunch"]);
     let rung1 = started.proposed_sets[0].clone();
-    assert_eq!(rung1.target_weight, 45.0, "no starting weight: the bar");
+    assert_eq!(rung1.target_weight, 45.0, "60% of a typical 75: the bar");
     let complete = |set: &ProposedSet, at: i64, reps: i32| {
         mutation(Mutation::CompleteSet(CompleteSetRequest {
             workout_id: set.workout_id.clone(),

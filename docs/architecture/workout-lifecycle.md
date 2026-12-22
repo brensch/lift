@@ -173,8 +173,11 @@ as set (the max from its sets, or from 5 when it names none, so it holds
 for however many sets the plan gives). Reps of 0
 removes it. A bodyweight lift can carry weight through an override.
 
-A lift **never done** starts from its starting weight (the strength slider
-at onboarding, or imported history) and runs the calibration ramp (below).
+A lift **never done** starts from its starting weight (imported history,
+or an older app's strength slider at onboarding; else the program's
+`calibration.typical_start_lb` for the person's body figure, "m" until they
+pick one) and runs the calibration ramp (below). One set by hand skips the
+ramp: its first session is working sets at what was set.
 A bodyweight lift never done starts at the bottom of its range.
 
 ### Classes, sets, reps and weight

@@ -75,6 +75,46 @@ fn starting_weight_lb(ex: &str, unit: AppWeightUnit) -> f32 {
     builtin().opener_lb(ex, unit)
 }
 
+/// Where the old setup slider ran per lift, in pounds: the bar (0) to
+/// very strong (1). The scenarios still start their lifters along it, so
+/// each says how strong its lifter starts in one number.
+const STRENGTH_RANGE_LB: [(&str, f32, f32); 5] = [
+    ("squat", 45.0, 315.0),
+    ("bench_press", 35.0, 225.0),
+    ("barbell_row", 45.0, 245.0),
+    ("overhead_press", 45.0, 165.0),
+    ("deadlift", 45.0, 385.0),
+];
+
+/// The main lifts' starting weights at `strength` (0..1) on that range,
+/// snapped loadable in `unit` and never under the opener, as an account
+/// set up with the slider has them.
+fn starting_weights(strength: f32, unit: AppWeightUnit) -> Vec<ExerciseWeight> {
+    let p = builtin();
+    STRENGTH_RANGE_LB
+        .iter()
+        .map(|(exercise, lo, hi)| ExerciseWeight {
+            exercise: exercise.to_string(),
+            weight_lb: p
+                .snap_lb(exercise, lo + (hi - lo) * strength, unit)
+                .max(p.opener_lb(exercise, unit)),
+        })
+        .collect()
+}
+
+impl App {
+    /// The account's starting weights at `strength`, brought in as an
+    /// import brings them.
+    fn start_at(&mut self, now_ms: i64, strength: f32, unit: AppWeightUnit) {
+        self.call(now_ms, |c| {
+            c.import_history(ImportHistory {
+                workouts: Vec::new(),
+                starting_weights: starting_weights(strength, unit),
+            })
+        });
+    }
+}
+
 /// Every lift does the programme's sets.
 fn min_sets() -> i32 {
     builtin().defaults.sets
@@ -202,9 +242,10 @@ struct Scenario {
     title: &'static str,
     description: &'static str,
     unit: WeightUnit,
+    /// How strong the lifter starts, 0..1 along `STRENGTH_RANGE_LB`.
     strength: f32,
     /// The lifter's true one-rep max per lift as a multiple of the starting
-    /// weight the slider gave (or the catalog opener); it decides only how
+    /// weight `strength` gave (or the catalog opener); it decides only how
     /// far up the calibration ramp the lifter gets.
     strength_factor: fn(&str) -> f32,
     /// The lifter's rest after a working set, as a multiple of what the

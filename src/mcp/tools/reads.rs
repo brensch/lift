@@ -423,7 +423,7 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
                 "estimated_max": walk.max.map(round),
                 "last": walk.last.as_ref().map(|l| json!({ "weight_lb": round(l.weight), "reps": l.reps, "sets": l.sets })),
                 "next": plan(d),
-                "set_by_hand": p.overridden,
+                "weight_set": p.overridden,
             }))
         })
         .collect();
@@ -442,7 +442,7 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
         "finished_workouts": view.finished().len(),
         "starting_weights_lb": account.starting_weights,
         "body_weight_lb": account.body_weights.last().map(|b| round(kg_to_pounds(b.weight_kg))),
-        "set_by_hand": account.overrides.iter().map(|(k, o)| json!({
+        "weights_set": account.overrides.iter().map(|(k, o)| json!({
             "exercise": k, "weight_lb": round(o.weight), "reps": o.reps, "sets": o.sets, "on": date(o.at_ms),
         })).collect::<Vec<_>>(),
         "this_week": home.volume.iter().map(|v| json!({

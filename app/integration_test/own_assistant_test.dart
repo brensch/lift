@@ -37,10 +37,14 @@ void main() {
       // Setup, as far as the bot step.
       for (final title in [
         copy.onboarding.unit.title,
-        copy.onboarding.strength.title,
+        copy.onboarding.figure.title,
         copy.onboarding.weight.field,
         copy.onboarding.bot.title,
       ]) {
+        // The body step's Next waits for a body.
+        if (s.isVisible(copy.onboarding.figure.title)) {
+          await s.tap(find.bySemanticsLabel(copy.muscles.figureM));
+        }
         await s.tapText(copy.onboarding.next);
         await s.mustSee(title);
       }
@@ -77,7 +81,7 @@ void main() {
       await s.mustSee(Scenario.homeStart, seconds: 15);
 
       // At home: one denied, one accepted.
-      await send('set_by_hand', {'lift': 'squat', 'weight_lb': 185, 'reps': 5});
+      await send('set_weight', {'lift': 'squat', 'weight_lb': 185, 'reps': 5});
       await send('set_program', {
         'edits': [
           {'set': 'defaults.rest_seconds', 'value': 150},

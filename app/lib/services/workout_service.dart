@@ -452,34 +452,21 @@ class WorkoutServiceWrapper {
     )).plan;
   }
 
-  /// Finishes setup: saves the unit, records the starting weights
-  /// [strength] picks (chick 0 .. gorilla 1; unset keeps the catalog's
-  /// openers), and copies the chosen library templates (the library's
-  /// defaults when none are named).
+  /// Finishes setup: saves the unit and copies the chosen library
+  /// templates (the library's defaults when none are named).
   Future<void> completeOnboarding({
     required WeightUnit unit,
     List<String> libraryIds = const [],
-    double? strength,
   }) async {
     final request = CompleteOnboardingRequest()
       ..unit = unit
       ..libraryIds.addAll(libraryIds);
-    if (strength != null) request.strength = strength;
     await _call(
       'CompleteOnboarding',
       request,
       CompleteOnboardingResponse.fromBuffer,
     );
   }
-
-  /// The starting weights the setup slider shows, one step per 1% of
-  /// the slider, in [unit].
-  Future<List<StartingWeightsStep>> getStartingWeights(WeightUnit unit) async =>
-      (await _call(
-        'GetStartingWeights',
-        GetStartingWeightsRequest(unit: unit),
-        GetStartingWeightsResponse.fromBuffer,
-      )).steps;
 
   /// The template library everyone picks from.
   Future<List<LibraryTemplate>> listTemplateLibrary() async =>

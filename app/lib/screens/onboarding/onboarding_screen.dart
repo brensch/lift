@@ -1,10 +1,9 @@
-/// Setup, six steps long: your marker, your unit, how strong you are
-/// (a slider that sets the starting weights), your bodyweight for calories,
-/// a bot to write your program (optional), and the library templates you
-/// want to start with. Finishing calls
-/// CompleteOnboarding, which records the starting weights the slider picked
-/// and copies the chosen templates — after that the app is usable and
-/// nothing else is required, ever.
+/// Setup, six steps long: your marker, your unit, which body looks most
+/// like you (the muscle charts' body, and where a lift never done starts),
+/// your bodyweight for calories, a bot to write your program (optional),
+/// and the library templates you want to start with. Finishing calls
+/// CompleteOnboarding, which copies the chosen templates — after that the
+/// app is usable and nothing else is required, ever.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -16,8 +15,7 @@ import 'dart:math';
 import '../../logic/say_error.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/settings.pb.dart';
-import '../../gen/workout/v1/workout.pb.dart'
-    show LibraryTemplate, StartingWeightsStep;
+import '../../gen/workout/v1/workout.pb.dart' show LibraryTemplate;
 import '../../logic/user_profile.dart';
 import '../../logic/whimsical_emojis.dart';
 import '../../logic/weight_units.dart';
@@ -32,8 +30,8 @@ import '../../services/workout_service.dart';
 import '../../services/onboarding_draft.dart';
 import '../../services/page_tracker.dart';
 import 'steps/bot_step.dart';
+import 'steps/figure_step.dart';
 import 'steps/marker_step.dart';
-import 'steps/strength_step.dart';
 import 'steps/templates_step.dart';
 import 'steps/unit_step.dart';
 import 'steps/weight_step.dart';
@@ -59,7 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _stepSlugs = [
     '1-marker',
     '2-unit',
-    '3-strength',
+    '3-body',
     '4-weight',
     // Between 4 and 5 so the funnel keeps its old step names.
     '4b-bot',
@@ -74,17 +72,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late String _selectedEmoji;
   late String _selectedColorHex;
   late WeightUnit _unit;
-  late double _strength; // chick 0 .. gorilla 1
 
-  /// The slider's weights per unit, from the core, as each unit is shown.
-  final Map<WeightUnit, List<StartingWeightsStep>> _startingWeights = {};
+  /// The body picked here, "m" or "f"; null until one is (the account's
+  /// own, when it has one, shows picked).
+  String? _figure;
 
-  Future<void> _loadStartingWeights(WeightUnit unit) async {
-    if (_startingWeights.containsKey(unit)) return;
-    final steps = await context
-        .read<WorkoutServiceWrapper>()
-        .getStartingWeights(unit);
-    if (mounted) setState(() => _startingWeights[unit] = steps);
+  /// The body to show picked: this setup's, else the account's.
+  String? _shownFigure(SettingsProvider settings) =>
+      _figure ?? (settings.bodyFigureChosen ? settings.bodyFigure : null);
+
+  /// The body picked, kept with the account at once: the first plan
+  /// starts its lifts from it.
+  void _pickFigure(String figure) {
+    setState(() => _figure = figure);
+    unawaited(context.read<SettingsProvider>().chooseBodyFigure(figure));
   }
 
   final TextEditingController _bodyWeightController = TextEditingController();
@@ -110,7 +111,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _emojiChoices = shuffled.take(emojiWindowSize).toList();
     // Left part way: on from there, as it was.
     final draft = OnboardingDraft.of(context.read<AuthProvider>().userId);
-    _step = draft == null ? 0 : max(0, _stepSlugs.indexOf(draft.step));
+    // A draft from before the body step was the strength slider there.
+    final step = draft?.step == '3-strength' ? '3-body' : draft?.step;
+    _step = step == null ? 0 : max(0, _stepSlugs.indexOf(step));
     _selectedEmoji =
         draft?.emoji ?? _emojiChoices[rng.nextInt(emojiWindowSize)];
     _emojiChoices = withSelectedVisible(_emojiChoices, _selectedEmoji);
@@ -119,7 +122,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         profileColorHexOptions[rng.nextInt(profileColorHexOptions.length)];
     _profileTouched = draft != null;
     _unit = draft?.unit ?? WeightUnit.WEIGHT_UNIT_LB;
-    _strength = draft?.strength ?? 0.5;
+    _figure = draft?.figure;
     _bodyWeightController.text = draft?.bodyWeight ?? '';
     _body = context.read<BodyProvider>()..addListener(_fillBodyWeight);
     if (_bodyWeightController.text == _knownBodyWeight()) {
@@ -131,8 +134,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _ticked = true;
       _selectedLibraryIds.addAll(ticked);
     }
-    // The slider's numbers, for a setup that starts on or past it.
-    if (_step > 0) unawaited(_loadStartingWeights(_unit));
     // On the way to another app, which the phone may close this one for.
     // As soon as it's covered, not once it's hidden: Android's back closes
     // the app so soon after that the write would be lost.
@@ -240,7 +241,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           emoji: _selectedEmoji,
           colorHex: _selectedColorHex,
           unit: _unit,
-          strength: _strength,
+          figure: _figure,
           bodyWeight: _bodyWeightController.text,
           libraryIds: _ticked ? _selectedLibraryIds.toList() : null,
         ),
@@ -335,15 +336,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final tappedAtMs = Clock.nowMs();
     setState(() => _isSaving = true);
     try {
-      // The core records the starting weights and the chosen templates:
-      // this is what decides the onboarded gate, and it needs no server.
+      // The core records the chosen templates: this is what decides the
+      // onboarded gate, and it needs no server.
       final service = context.read<WorkoutServiceWrapper>();
       final auth = context.read<AuthProvider>();
+      final settings = context.read<SettingsProvider>();
+      // The body picked, if a resumed setup kept it but the account
+      // doesn't have it yet (nothing happens when it does).
+      final figure = _figure;
+      if (figure != null) await settings.chooseBodyFigure(figure);
       await service.completeOnboarding(
         unit: _unit,
-        // The step the slider showed: the core records exactly the
-        // starting weights that step had on screen.
-        strength: (_strength.clamp(0.0, 1.0) * 100).round() / 100,
         libraryIds: _selectedLibraryIds.toList(),
       );
       if (!mounted) return;
@@ -419,18 +422,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           _fillBodyWeight();
         },
         onBack: () => _goTo(0),
-        onNext: () {
-          unawaited(_loadStartingWeights(_unit));
-          _goTo(2);
-        },
+        onNext: () => _goTo(2),
       ),
-      StrengthStep(
-        unit: _unit,
-        strength: _strength,
-        steps: _startingWeights[_unit],
-        onChanged: (v) => setState(() => _strength = v),
+      FigureStep(
+        figure: _shownFigure(context.watch<SettingsProvider>()),
+        onPick: _pickFigure,
         onBack: () => _goTo(1),
-        onNext: () => _goTo(3),
+        onNext: () {
+          // The account's own, shown picked, counts as this setup's.
+          _figure ??= context.read<SettingsProvider>().bodyFigure;
+          _goTo(3);
+        },
       ),
       WeightStep(
         unit: _unit,
