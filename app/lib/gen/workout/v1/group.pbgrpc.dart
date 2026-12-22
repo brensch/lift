@@ -139,6 +139,28 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$removeFriend, request, options: options);
   }
 
+  /// The caller's gym bros as their pages and the leaderboard show them, and
+  /// the caller as well: streaks, days trained and how much huger each has
+  /// got, every number against the person's own past, never a weight.
+  /// Worked out when asked (schlift_core::gym_stats), only for the caller's
+  /// gym bros, from the accounts friends may read already.
+  $grpc.ResponseFuture<$0.GetGymBroStatsResponse> getGymBroStats(
+    $0.GetGymBroStatsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getGymBroStats, request, options: options);
+  }
+
+  /// A few words to a gym bro who is training right now: down their Sync
+  /// stream (account.proto) if it is open, and as a notification. Not kept
+  /// anywhere. One a minute from one person to another.
+  $grpc.ResponseFuture<$0.MotivateResponse> motivate(
+    $0.MotivateRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$motivate, request, options: options);
+  }
+
   // method descriptors
 
   static final _$joinViaInvite =
@@ -196,6 +218,16 @@ class MultiplayerServiceClient extends $grpc.Client {
           '/workout.v1.MultiplayerService/RemoveFriend',
           ($0.RemoveFriendRequest value) => value.writeToBuffer(),
           $0.RemoveFriendResponse.fromBuffer);
+  static final _$getGymBroStats =
+      $grpc.ClientMethod<$0.GetGymBroStatsRequest, $0.GetGymBroStatsResponse>(
+          '/workout.v1.MultiplayerService/GetGymBroStats',
+          ($0.GetGymBroStatsRequest value) => value.writeToBuffer(),
+          $0.GetGymBroStatsResponse.fromBuffer);
+  static final _$motivate =
+      $grpc.ClientMethod<$0.MotivateRequest, $0.MotivateResponse>(
+          '/workout.v1.MultiplayerService/Motivate',
+          ($0.MotivateRequest value) => value.writeToBuffer(),
+          $0.MotivateResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('workout.v1.MultiplayerService')
@@ -302,6 +334,22 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
             ($core.List<$core.int> value) =>
                 $0.RemoveFriendRequest.fromBuffer(value),
             ($0.RemoveFriendResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.GetGymBroStatsRequest,
+            $0.GetGymBroStatsResponse>(
+        'GetGymBroStats',
+        getGymBroStats_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.GetGymBroStatsRequest.fromBuffer(value),
+        ($0.GetGymBroStatsResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.MotivateRequest, $0.MotivateResponse>(
+        'Motivate',
+        motivate_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.MotivateRequest.fromBuffer(value),
+        ($0.MotivateResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.JoinViaInviteResponse> joinViaInvite_Pre(
@@ -402,4 +450,21 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
 
   $async.Future<$0.RemoveFriendResponse> removeFriend(
       $grpc.ServiceCall call, $0.RemoveFriendRequest request);
+
+  $async.Future<$0.GetGymBroStatsResponse> getGymBroStats_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetGymBroStatsRequest> $request) async {
+    return getGymBroStats($call, await $request);
+  }
+
+  $async.Future<$0.GetGymBroStatsResponse> getGymBroStats(
+      $grpc.ServiceCall call, $0.GetGymBroStatsRequest request);
+
+  $async.Future<$0.MotivateResponse> motivate_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.MotivateRequest> $request) async {
+    return motivate($call, await $request);
+  }
+
+  $async.Future<$0.MotivateResponse> motivate(
+      $grpc.ServiceCall call, $0.MotivateRequest request);
 }

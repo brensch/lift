@@ -708,6 +708,12 @@ impl Stream {
             Change::SignedOut => self.ensure_signed_in().await.map(Ok),
             // An assistant's stream's business, not a device's.
             Change::AccessRemoved(_) => Ok(Ok(())),
+            Change::Motivated(motivation) => {
+                self.recheck_signed_in().await?;
+                Ok(self
+                    .send(sync_response::Kind::Motivation((**motivation).clone()))
+                    .await)
+            }
         }
     }
 

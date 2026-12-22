@@ -44,6 +44,7 @@ pub mod api;
 pub mod events;
 pub mod exercise_progress;
 pub mod foods;
+pub mod gym_stats;
 pub mod history;
 pub mod ids;
 pub mod import;

@@ -20,6 +20,9 @@ use uuid::Uuid;
 mod analytics;
 mod assistant;
 mod auth;
+mod gym_bros;
+#[cfg(test)]
+mod gym_bros_tests;
 mod multiplayer;
 #[cfg(test)]
 mod multiplayer_tests;

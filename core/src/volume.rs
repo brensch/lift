@@ -45,7 +45,20 @@ pub fn dated_sets(
     history: &[impl AsRef<WorkoutRecord>],
     now_ms: i64,
 ) -> Vec<(i64, String, f32)> {
-    let cutoff = now_ms - program.volume.window_days * DAY_MS;
+    dated_sets_after(
+        program,
+        history,
+        now_ms - program.volume.window_days * DAY_MS,
+    )
+}
+
+/// The same parts for every set that ended after `cutoff` (unix ms): what
+/// any stretch of weeks is counted from.
+pub fn dated_sets_after(
+    program: &Program,
+    history: &[impl AsRef<WorkoutRecord>],
+    cutoff: i64,
+) -> Vec<(i64, String, f32)> {
     let mut out = Vec::new();
     let mut weights: FastMap<&str, Vec<(String, f32)>> = FastMap::default();
 

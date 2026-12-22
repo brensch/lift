@@ -728,3 +728,21 @@ fn a_quote_decided_says_which_and_opens_the_quotes() {
     assert_eq!(denied.body, "lift it");
     assert_eq!(denied.payload["open"], "/quotes");
 }
+
+/// A gym bro's words: their emoji and name over what they said, one a gym
+/// bro at a time, and not shown while the app is open (it has its banner).
+#[test]
+fn motivation_says_who_and_what() {
+    let message = Notification::Motivated {
+        from_id: "a".into(),
+        from: "alice".into(),
+        emoji: "🦍".into(),
+        text: "One more rep".into(),
+    }
+    .message();
+    assert_eq!(message.title, "🦍 From alice");
+    assert_eq!(message.body, "One more rep");
+    assert_eq!(message.group, "motivated-a");
+    assert_eq!(message.payload["show_in_app"], false);
+    assert_eq!(message.payload["kind"], "motivated");
+}

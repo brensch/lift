@@ -153,6 +153,15 @@ pub enum Notification {
         text: String,
         accepted: bool,
     },
+    /// A gym bro's words while they train. The app shows its own banner
+    /// while it's open.
+    Motivated {
+        from_id: String,
+        /// The gym bro's name and emoji.
+        from: String,
+        emoji: String,
+        text: String,
+    },
     /// Take these notifications away (answered, or over): a silent
     /// message, which only the app hears.
     Dismiss { groups: Vec<String> },
@@ -344,6 +353,31 @@ impl Notification {
                         "kind": "quote_decided",
                         "group": group,
                         "open": "/quotes",
+                    }),
+                    group,
+                }
+            }
+            Notification::Motivated {
+                from_id,
+                from,
+                emoji,
+                text,
+            } => {
+                // One a gym bro at a time: newer words replace theirs.
+                let group = format!("motivated-{from_id}");
+                let from = if from.is_empty() { "A gym bro" } else { from };
+                Message {
+                    title: format!("{emoji} From {from}").trim().to_string(),
+                    body: text.clone(),
+                    channel: "friends",
+                    silent: false,
+                    quiet: false,
+                    payload: serde_json::json!({
+                        "v": 1,
+                        "kind": "motivated",
+                        "group": group,
+                        "from_id": from_id,
+                        "show_in_app": false,
                     }),
                     group,
                 }
@@ -764,6 +798,22 @@ pub fn join_requested(
         tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
         expire_join_request(&db, &notifier, &request_id, &to_id).await;
     });
+}
+
+/// A gym bro's words to `to_id`: on each of their phones.
+pub fn motivated(db: &ServerDb, to_id: &str, motivation: &schlift_core::pb::Motivation) {
+    let Some(notifier) = NOTIFIER.get().filter(|n| !n.channels.is_empty()) else {
+        return;
+    };
+    let from = motivation.from.clone().unwrap_or_default();
+    let notification = Notification::Motivated {
+        from_id: from.id,
+        from: from.name,
+        emoji: from.profile_emoji,
+        text: motivation.text.clone(),
+    };
+    let (db, notifier, to_id) = (db.clone(), notifier.clone(), to_id.to_string());
+    tokio::spawn(async move { notifier.tell(&db, &to_id, &notification).await });
 }
 
 /// `to_id` answered `request_id`: take it off each of their phones.

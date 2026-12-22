@@ -501,6 +501,28 @@ impl MultiplayerService for ServerMultiplayerService {
         Ok(Response::new(join_requests(&self.db, &caller_id).await?))
     }
 
+    async fn get_gym_bro_stats(
+        &self,
+        request: Request<GetGymBroStatsRequest>,
+    ) -> Result<Response<GetGymBroStatsResponse>, Status> {
+        let caller_id = authed_user_id(&request, &self.db).await?;
+        info!(rpc = "GetGymBroStats", %caller_id, "request");
+        let stats =
+            super::gym_bros::gym_bro_stats(&self.db, &caller_id, request.into_inner()).await?;
+        Ok(Response::new(stats))
+    }
+
+    async fn motivate(
+        &self,
+        request: Request<MotivateRequest>,
+    ) -> Result<Response<MotivateResponse>, Status> {
+        let caller_id = authed_user_id(&request, &self.db).await?;
+        let req = request.into_inner();
+        info!(rpc = "Motivate", %caller_id, friend = %req.user_id, "request");
+        super::gym_bros::motivate(&self.db, &caller_id, req).await?;
+        Ok(Response::new(MotivateResponse {}))
+    }
+
     async fn respond_join_request(
         &self,
         request: Request<RespondJoinRequestRequest>,

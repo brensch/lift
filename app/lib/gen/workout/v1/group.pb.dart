@@ -1789,6 +1789,826 @@ class RespondJoinRequestResponse extends $pb.GeneratedMessage {
   void clearSessionId() => $_clearField(1);
 }
 
+class GetGymBroStatsRequest extends $pb.GeneratedMessage {
+  factory GetGymBroStatsRequest({
+    $core.Iterable<$core.String>? userIds,
+    $core.int? utcOffsetSeconds,
+  }) {
+    final result = create();
+    if (userIds != null) result.userIds.addAll(userIds);
+    if (utcOffsetSeconds != null) result.utcOffsetSeconds = utcOffsetSeconds;
+    return result;
+  }
+
+  GetGymBroStatsRequest._();
+
+  factory GetGymBroStatsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetGymBroStatsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetGymBroStatsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPS(1, _omitFieldNames ? '' : 'userIds')
+    ..aI(2, _omitFieldNames ? '' : 'utcOffsetSeconds')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetGymBroStatsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetGymBroStatsRequest copyWith(
+          void Function(GetGymBroStatsRequest) updates) =>
+      super.copyWith((message) => updates(message as GetGymBroStatsRequest))
+          as GetGymBroStatsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetGymBroStatsRequest create() => GetGymBroStatsRequest._();
+  @$core.override
+  GetGymBroStatsRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetGymBroStatsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetGymBroStatsRequest>(create);
+  static GetGymBroStatsRequest? _defaultInstance;
+
+  /// Only these gym bros; none: every one.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get userIds => $_getList(0);
+
+  /// The caller's clock, seconds east of UTC: weeks start on its Mondays and
+  /// months on its firsts, for everyone.
+  @$pb.TagNumber(2)
+  $core.int get utcOffsetSeconds => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set utcOffsetSeconds($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasUtcOffsetSeconds() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearUtcOffsetSeconds() => $_clearField(2);
+}
+
+class GetGymBroStatsResponse extends $pb.GeneratedMessage {
+  factory GetGymBroStatsResponse({
+    GymStats? mine,
+    $core.Iterable<GymBroStats>? bros,
+  }) {
+    final result = create();
+    if (mine != null) result.mine = mine;
+    if (bros != null) result.bros.addAll(bros);
+    return result;
+  }
+
+  GetGymBroStatsResponse._();
+
+  factory GetGymBroStatsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetGymBroStatsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetGymBroStatsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOM<GymStats>(1, _omitFieldNames ? '' : 'mine',
+        subBuilder: GymStats.create)
+    ..pPM<GymBroStats>(2, _omitFieldNames ? '' : 'bros',
+        subBuilder: GymBroStats.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetGymBroStatsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetGymBroStatsResponse copyWith(
+          void Function(GetGymBroStatsResponse) updates) =>
+      super.copyWith((message) => updates(message as GetGymBroStatsResponse))
+          as GetGymBroStatsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetGymBroStatsResponse create() => GetGymBroStatsResponse._();
+  @$core.override
+  GetGymBroStatsResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetGymBroStatsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetGymBroStatsResponse>(create);
+  static GetGymBroStatsResponse? _defaultInstance;
+
+  /// The caller's own, for the leaderboard.
+  @$pb.TagNumber(1)
+  GymStats get mine => $_getN(0);
+  @$pb.TagNumber(1)
+  set mine(GymStats value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasMine() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearMine() => $_clearField(1);
+  @$pb.TagNumber(1)
+  GymStats ensureMine() => $_ensure(0);
+
+  /// Those asked for that are the caller's gym bros, most recently trained
+  /// with first.
+  @$pb.TagNumber(2)
+  $pb.PbList<GymBroStats> get bros => $_getList(1);
+}
+
+/// A gym bro's page: their training, and the caller's with them.
+class GymBroStats extends $pb.GeneratedMessage {
+  factory GymBroStats({
+    $1.User? user,
+    GymStats? stats,
+    TogetherStats? together,
+    $core.bool? training,
+    $core.String? workoutName,
+  }) {
+    final result = create();
+    if (user != null) result.user = user;
+    if (stats != null) result.stats = stats;
+    if (together != null) result.together = together;
+    if (training != null) result.training = training;
+    if (workoutName != null) result.workoutName = workoutName;
+    return result;
+  }
+
+  GymBroStats._();
+
+  factory GymBroStats.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GymBroStats.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GymBroStats',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOM<$1.User>(1, _omitFieldNames ? '' : 'user', subBuilder: $1.User.create)
+    ..aOM<GymStats>(2, _omitFieldNames ? '' : 'stats',
+        subBuilder: GymStats.create)
+    ..aOM<TogetherStats>(3, _omitFieldNames ? '' : 'together',
+        subBuilder: TogetherStats.create)
+    ..aOB(4, _omitFieldNames ? '' : 'training')
+    ..aOS(5, _omitFieldNames ? '' : 'workoutName')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GymBroStats clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GymBroStats copyWith(void Function(GymBroStats) updates) =>
+      super.copyWith((message) => updates(message as GymBroStats))
+          as GymBroStats;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GymBroStats create() => GymBroStats._();
+  @$core.override
+  GymBroStats createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GymBroStats getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GymBroStats>(create);
+  static GymBroStats? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $1.User get user => $_getN(0);
+  @$pb.TagNumber(1)
+  set user($1.User value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUser() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUser() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $1.User ensureUser() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  GymStats get stats => $_getN(1);
+  @$pb.TagNumber(2)
+  set stats(GymStats value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasStats() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearStats() => $_clearField(2);
+  @$pb.TagNumber(2)
+  GymStats ensureStats() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  TogetherStats get together => $_getN(2);
+  @$pb.TagNumber(3)
+  set together(TogetherStats value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTogether() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTogether() => $_clearField(3);
+  @$pb.TagNumber(3)
+  TogetherStats ensureTogether() => $_ensure(2);
+
+  /// They are training right now.
+  @$pb.TagNumber(4)
+  $core.bool get training => $_getBF(3);
+  @$pb.TagNumber(4)
+  set training($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTraining() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTraining() => $_clearField(4);
+
+  /// What, while they are: the workout's name ("" for one started empty).
+  @$pb.TagNumber(5)
+  $core.String get workoutName => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set workoutName($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasWorkoutName() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearWorkoutName() => $_clearField(5);
+}
+
+/// One person's training, each number against their own past.
+class GymStats extends $pb.GeneratedMessage {
+  factory GymStats({
+    $core.int? gymStreakWeeks,
+    $core.Iterable<$core.bool>? recentWeeks,
+    $core.int? muscleStreakWeeks,
+    $core.int? gymDaysThisMonth,
+    $fixnum.Int64? lastTrainedAtMs,
+    $fixnum.Int64? firstTrainedAtMs,
+    $core.bool? warmingUp,
+    $core.double? hugerPercent,
+    $core.bool? hugerSinceStart,
+    $core.Iterable<LiftGain>? lifts,
+    $core.double? yapPercent,
+  }) {
+    final result = create();
+    if (gymStreakWeeks != null) result.gymStreakWeeks = gymStreakWeeks;
+    if (recentWeeks != null) result.recentWeeks.addAll(recentWeeks);
+    if (muscleStreakWeeks != null) result.muscleStreakWeeks = muscleStreakWeeks;
+    if (gymDaysThisMonth != null) result.gymDaysThisMonth = gymDaysThisMonth;
+    if (lastTrainedAtMs != null) result.lastTrainedAtMs = lastTrainedAtMs;
+    if (firstTrainedAtMs != null) result.firstTrainedAtMs = firstTrainedAtMs;
+    if (warmingUp != null) result.warmingUp = warmingUp;
+    if (hugerPercent != null) result.hugerPercent = hugerPercent;
+    if (hugerSinceStart != null) result.hugerSinceStart = hugerSinceStart;
+    if (lifts != null) result.lifts.addAll(lifts);
+    if (yapPercent != null) result.yapPercent = yapPercent;
+    return result;
+  }
+
+  GymStats._();
+
+  factory GymStats.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GymStats.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GymStats',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'gymStreakWeeks')
+    ..p<$core.bool>(2, _omitFieldNames ? '' : 'recentWeeks', $pb.PbFieldType.KB)
+    ..aI(3, _omitFieldNames ? '' : 'muscleStreakWeeks')
+    ..aI(4, _omitFieldNames ? '' : 'gymDaysThisMonth')
+    ..aInt64(5, _omitFieldNames ? '' : 'lastTrainedAtMs')
+    ..aInt64(6, _omitFieldNames ? '' : 'firstTrainedAtMs')
+    ..aOB(7, _omitFieldNames ? '' : 'warmingUp')
+    ..aD(8, _omitFieldNames ? '' : 'hugerPercent',
+        fieldType: $pb.PbFieldType.OF)
+    ..aOB(9, _omitFieldNames ? '' : 'hugerSinceStart')
+    ..pPM<LiftGain>(10, _omitFieldNames ? '' : 'lifts',
+        subBuilder: LiftGain.create)
+    ..aD(11, _omitFieldNames ? '' : 'yapPercent', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GymStats clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GymStats copyWith(void Function(GymStats) updates) =>
+      super.copyWith((message) => updates(message as GymStats)) as GymStats;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GymStats create() => GymStats._();
+  @$core.override
+  GymStats createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GymStats getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<GymStats>(create);
+  static GymStats? _defaultInstance;
+
+  /// Calendar weeks in a row, Monday first, in which they did as many
+  /// workouts as their programme plans a week. This week counts once it is
+  /// done; until then the streak runs to last week.
+  @$pb.TagNumber(1)
+  $core.int get gymStreakWeeks => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set gymStreakWeeks($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasGymStreakWeeks() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearGymStreakWeeks() => $_clearField(1);
+
+  /// The last ten weeks, oldest first and this one last: whether each was.
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.bool> get recentWeeks => $_getList(1);
+
+  /// Calendar weeks in a row in which every muscle their programme tracks
+  /// got the low end of its weekly band of sets (as the body chart counts
+  /// them). This week counts once it has.
+  @$pb.TagNumber(3)
+  $core.int get muscleStreakWeeks => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set muscleStreakWeeks($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasMuscleStreakWeeks() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearMuscleStreakWeeks() => $_clearField(3);
+
+  /// Days of this calendar month they trained on.
+  @$pb.TagNumber(4)
+  $core.int get gymDaysThisMonth => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set gymDaysThisMonth($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasGymDaysThisMonth() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearGymDaysThisMonth() => $_clearField(4);
+
+  /// When their last workout started; 0 before their first.
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get lastTrainedAtMs => $_getI64(4);
+  @$pb.TagNumber(5)
+  set lastTrainedAtMs($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasLastTrainedAtMs() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearLastTrainedAtMs() => $_clearField(5);
+
+  /// When their first workout started; 0 before it.
+  @$pb.TagNumber(6)
+  $fixnum.Int64 get firstTrainedAtMs => $_getI64(5);
+  @$pb.TagNumber(6)
+  set firstTrainedAtMs($fixnum.Int64 value) => $_setInt64(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasFirstTrainedAtMs() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearFirstTrainedAtMs() => $_clearField(6);
+
+  /// Under four weeks since their first workout (or none yet): too soon to
+  /// be ranked.
+  @$pb.TagNumber(7)
+  $core.bool get warmingUp => $_getBF(6);
+  @$pb.TagNumber(7)
+  set warmingUp($core.bool value) => $_setBool(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasWarmingUp() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearWarmingUp() => $_clearField(7);
+
+  /// The change in their estimated one-rep maxes, in percent, averaged over
+  /// the lifts with one at both ends of the last six months: from where it
+  /// stood then (or, for a lift first done since, its first) to now. Unset
+  /// when no lift has one at both ends.
+  @$pb.TagNumber(8)
+  $core.double get hugerPercent => $_getN(7);
+  @$pb.TagNumber(8)
+  set hugerPercent($core.double value) => $_setFloat(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasHugerPercent() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearHugerPercent() => $_clearField(8);
+
+  /// They started under eight weeks ago: huger_percent is since then.
+  @$pb.TagNumber(9)
+  $core.bool get hugerSinceStart => $_getBF(8);
+  @$pb.TagNumber(9)
+  set hugerSinceStart($core.bool value) => $_setBool(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasHugerSinceStart() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearHugerSinceStart() => $_clearField(9);
+
+  /// Their most done lifts in that time, most done first, each's change.
+  @$pb.TagNumber(10)
+  $pb.PbList<LiftGain> get lifts => $_getList(9);
+
+  /// How much longer than prescribed they rest between sets, in percent:
+  /// the median over their workouts of the last six months. Unset with
+  /// under three such workouts.
+  @$pb.TagNumber(11)
+  $core.double get yapPercent => $_getN(10);
+  @$pb.TagNumber(11)
+  set yapPercent($core.double value) => $_setFloat(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasYapPercent() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearYapPercent() => $_clearField(11);
+}
+
+/// How much huger one lift got: its estimated one-rep max's change, in
+/// percent. Never the weight.
+class LiftGain extends $pb.GeneratedMessage {
+  factory LiftGain({
+    $core.String? exercise,
+    $core.String? name,
+    $core.double? percent,
+  }) {
+    final result = create();
+    if (exercise != null) result.exercise = exercise;
+    if (name != null) result.name = name;
+    if (percent != null) result.percent = percent;
+    return result;
+  }
+
+  LiftGain._();
+
+  factory LiftGain.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory LiftGain.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'LiftGain',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'exercise')
+    ..aOS(2, _omitFieldNames ? '' : 'name')
+    ..aD(3, _omitFieldNames ? '' : 'percent', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LiftGain clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LiftGain copyWith(void Function(LiftGain) updates) =>
+      super.copyWith((message) => updates(message as LiftGain)) as LiftGain;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static LiftGain create() => LiftGain._();
+  @$core.override
+  LiftGain createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static LiftGain getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<LiftGain>(create);
+  static LiftGain? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get exercise => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set exercise($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasExercise() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearExercise() => $_clearField(1);
+
+  /// As their programme names it.
+  @$pb.TagNumber(2)
+  $core.String get name => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set name($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.double get percent => $_getN(2);
+  @$pb.TagNumber(3)
+  set percent($core.double value) => $_setFloat(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPercent() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPercent() => $_clearField(3);
+}
+
+/// The caller's training with one gym bro.
+class TogetherStats extends $pb.GeneratedMessage {
+  factory TogetherStats({
+    $core.int? workouts,
+    $core.int? streakWeeks,
+    $core.double? yapPercent,
+    $core.double? hugerPercent,
+    $fixnum.Int64? firstAtMs,
+  }) {
+    final result = create();
+    if (workouts != null) result.workouts = workouts;
+    if (streakWeeks != null) result.streakWeeks = streakWeeks;
+    if (yapPercent != null) result.yapPercent = yapPercent;
+    if (hugerPercent != null) result.hugerPercent = hugerPercent;
+    if (firstAtMs != null) result.firstAtMs = firstAtMs;
+    return result;
+  }
+
+  TogetherStats._();
+
+  factory TogetherStats.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory TogetherStats.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TogetherStats',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'workouts')
+    ..aI(2, _omitFieldNames ? '' : 'streakWeeks')
+    ..aD(3, _omitFieldNames ? '' : 'yapPercent', fieldType: $pb.PbFieldType.OF)
+    ..aD(4, _omitFieldNames ? '' : 'hugerPercent',
+        fieldType: $pb.PbFieldType.OF)
+    ..aInt64(5, _omitFieldNames ? '' : 'firstAtMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TogetherStats clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TogetherStats copyWith(void Function(TogetherStats) updates) =>
+      super.copyWith((message) => updates(message as TogetherStats))
+          as TogetherStats;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static TogetherStats create() => TogetherStats._();
+  @$core.override
+  TogetherStats createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static TogetherStats getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<TogetherStats>(create);
+  static TogetherStats? _defaultInstance;
+
+  /// The caller's workouts with them.
+  @$pb.TagNumber(1)
+  $core.int get workouts => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set workouts($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkouts() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkouts() => $_clearField(1);
+
+  /// Calendar weeks in a row with at least one of those. This week counts
+  /// once it has one.
+  @$pb.TagNumber(2)
+  $core.int get streakWeeks => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set streakWeeks($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasStreakWeeks() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearStreakWeeks() => $_clearField(2);
+
+  /// How much longer the caller rests between sets with them than without,
+  /// in percent: the median rest over prescribed of their workouts with
+  /// them against that of the rest. Unset under three of either.
+  @$pb.TagNumber(3)
+  $core.double get yapPercent => $_getN(2);
+  @$pb.TagNumber(3)
+  set yapPercent($core.double value) => $_setFloat(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasYapPercent() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearYapPercent() => $_clearField(3);
+
+  /// Their huger_percent since the caller's first workout with them.
+  @$pb.TagNumber(4)
+  $core.double get hugerPercent => $_getN(3);
+  @$pb.TagNumber(4)
+  set hugerPercent($core.double value) => $_setFloat(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasHugerPercent() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearHugerPercent() => $_clearField(4);
+
+  /// When the two first trained together.
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get firstAtMs => $_getI64(4);
+  @$pb.TagNumber(5)
+  set firstAtMs($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasFirstAtMs() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearFirstAtMs() => $_clearField(5);
+}
+
+class MotivateRequest extends $pb.GeneratedMessage {
+  factory MotivateRequest({
+    $core.String? userId,
+    $core.String? text,
+  }) {
+    final result = create();
+    if (userId != null) result.userId = userId;
+    if (text != null) result.text = text;
+    return result;
+  }
+
+  MotivateRequest._();
+
+  factory MotivateRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory MotivateRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'MotivateRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'userId')
+    ..aOS(2, _omitFieldNames ? '' : 'text')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MotivateRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MotivateRequest copyWith(void Function(MotivateRequest) updates) =>
+      super.copyWith((message) => updates(message as MotivateRequest))
+          as MotivateRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static MotivateRequest create() => MotivateRequest._();
+  @$core.override
+  MotivateRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static MotivateRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<MotivateRequest>(create);
+  static MotivateRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get userId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set userId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUserId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUserId() => $_clearField(1);
+
+  /// At most 140 characters.
+  @$pb.TagNumber(2)
+  $core.String get text => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set text($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasText() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearText() => $_clearField(2);
+}
+
+class MotivateResponse extends $pb.GeneratedMessage {
+  factory MotivateResponse() => create();
+
+  MotivateResponse._();
+
+  factory MotivateResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory MotivateResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'MotivateResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MotivateResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MotivateResponse copyWith(void Function(MotivateResponse) updates) =>
+      super.copyWith((message) => updates(message as MotivateResponse))
+          as MotivateResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static MotivateResponse create() => MotivateResponse._();
+  @$core.override
+  MotivateResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static MotivateResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<MotivateResponse>(create);
+  static MotivateResponse? _defaultInstance;
+}
+
+/// Words from a gym bro while you train (Motivate): shown over the app, with
+/// their emoji raining down, until you say thanks.
+class Motivation extends $pb.GeneratedMessage {
+  factory Motivation({
+    $core.String? id,
+    $1.User? from,
+    $core.String? text,
+    $fixnum.Int64? sentAtMs,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (from != null) result.from = from;
+    if (text != null) result.text = text;
+    if (sentAtMs != null) result.sentAtMs = sentAtMs;
+    return result;
+  }
+
+  Motivation._();
+
+  factory Motivation.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory Motivation.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Motivation',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOM<$1.User>(2, _omitFieldNames ? '' : 'from', subBuilder: $1.User.create)
+    ..aOS(3, _omitFieldNames ? '' : 'text')
+    ..aInt64(4, _omitFieldNames ? '' : 'sentAtMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Motivation clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Motivation copyWith(void Function(Motivation) updates) =>
+      super.copyWith((message) => updates(message as Motivation)) as Motivation;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static Motivation create() => Motivation._();
+  @$core.override
+  Motivation createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static Motivation getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Motivation>(create);
+  static Motivation? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $1.User get from => $_getN(1);
+  @$pb.TagNumber(2)
+  set from($1.User value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasFrom() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearFrom() => $_clearField(2);
+  @$pb.TagNumber(2)
+  $1.User ensureFrom() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  $core.String get text => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set text($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasText() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearText() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get sentAtMs => $_getI64(3);
+  @$pb.TagNumber(4)
+  set sentAtMs($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSentAtMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSentAtMs() => $_clearField(4);
+}
+
 const $core.bool _omitFieldNames =
     $core.bool.fromEnvironment('protobuf.omit_field_names');
 const $core.bool _omitMessageNames =

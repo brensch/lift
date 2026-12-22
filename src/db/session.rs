@@ -40,6 +40,17 @@ pub enum AskRefused {
     TooSoon { again_at_ms: i64 },
 }
 
+/// What someone shared with one person they trained with
+/// ([`ServerDb::trained_with`]).
+#[derive(Debug, Default)]
+pub struct TrainedWith {
+    pub sessions: std::collections::HashSet<String>,
+    /// Their own workouts in those sessions, as far as the rows know.
+    pub workouts: std::collections::HashSet<String>,
+    /// When the two were first in a session together (unix ms).
+    pub first_at_ms: i64,
+}
+
 struct JoinRequest {
     from: String,
     to: String,
@@ -460,6 +471,47 @@ impl ServerDb {
                 )
             })
             .collect())
+    }
+
+    /// What `user` shared with each person they trained with, by that
+    /// person: the sessions, `user`'s workouts in them, and when the two
+    /// were first in one together.
+    pub async fn trained_with(&self, user_id: &str) -> DbResult<HashMap<String, TrainedWith>> {
+        let rows = sqlx::query(
+            "SELECT m2.user_id AS partner_id, m1.session_id, m1.workout_id,
+                    MAX(m1.joined_at_ms, m2.joined_at_ms) AS together_at_ms
+             FROM session_members m1
+             JOIN session_members m2
+               ON m2.session_id = m1.session_id AND m2.user_id != m1.user_id
+             WHERE m1.user_id = ?",
+        )
+        .bind(user_id)
+        .fetch_all(&self.read_pool)
+        .await?;
+        let mut partners: HashMap<String, TrainedWith> = HashMap::new();
+        for row in rows {
+            let with = partners.entry(row.get("partner_id")).or_default();
+            let at: i64 = row.get("together_at_ms");
+            if with.first_at_ms == 0 || at < with.first_at_ms {
+                with.first_at_ms = at;
+            }
+            with.sessions.insert(row.get("session_id"));
+            let workout: String = row.get("workout_id");
+            if !workout.is_empty() {
+                with.workouts.insert(workout);
+            }
+        }
+        Ok(partners)
+    }
+
+    /// A gym bro's words to `to`, for their phones' open streams now:
+    /// kept nowhere, so a phone that isn't connected hears it only as a
+    /// notification.
+    pub fn send_motivation(&self, to: &str, motivation: schlift_core::pb::Motivation) {
+        self.notify(
+            Topic::User(to.to_string()),
+            Change::Motivated(Arc::new(motivation)),
+        );
     }
 
     /// `user` and `friend` are friends no more, for both, until they train

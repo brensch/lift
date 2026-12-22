@@ -1326,6 +1326,7 @@ enum SyncResponse_Kind {
   session,
   partnerEvents,
   account,
+  motivation,
   notSet
 }
 
@@ -1337,6 +1338,7 @@ class SyncResponse extends $pb.GeneratedMessage {
     $2.Session? session,
     PartnerEvents? partnerEvents,
     AccountState? account,
+    $2.Motivation? motivation,
   }) {
     final result = create();
     if (head != null) result.head = head;
@@ -1345,6 +1347,7 @@ class SyncResponse extends $pb.GeneratedMessage {
     if (session != null) result.session = session;
     if (partnerEvents != null) result.partnerEvents = partnerEvents;
     if (account != null) result.account = account;
+    if (motivation != null) result.motivation = motivation;
     return result;
   }
 
@@ -1365,13 +1368,14 @@ class SyncResponse extends $pb.GeneratedMessage {
     6: SyncResponse_Kind.session,
     7: SyncResponse_Kind.partnerEvents,
     8: SyncResponse_Kind.account,
+    9: SyncResponse_Kind.motivation,
     0: SyncResponse_Kind.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'SyncResponse',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..oo(0, [1, 3, 5, 6, 7, 8])
+    ..oo(0, [1, 3, 5, 6, 7, 8, 9])
     ..aInt64(1, _omitFieldNames ? '' : 'head')
     ..aOM<$2.GetJoinRequestsResponse>(3, _omitFieldNames ? '' : 'joinRequests',
         subBuilder: $2.GetJoinRequestsResponse.create)
@@ -1382,6 +1386,8 @@ class SyncResponse extends $pb.GeneratedMessage {
         subBuilder: PartnerEvents.create)
     ..aOM<AccountState>(8, _omitFieldNames ? '' : 'account',
         subBuilder: AccountState.create)
+    ..aOM<$2.Motivation>(9, _omitFieldNames ? '' : 'motivation',
+        subBuilder: $2.Motivation.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1409,6 +1415,7 @@ class SyncResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(6)
   @$pb.TagNumber(7)
   @$pb.TagNumber(8)
+  @$pb.TagNumber(9)
   SyncResponse_Kind whichKind() => _SyncResponse_KindByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(1)
   @$pb.TagNumber(3)
@@ -1416,6 +1423,7 @@ class SyncResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(6)
   @$pb.TagNumber(7)
   @$pb.TagNumber(8)
+  @$pb.TagNumber(9)
   void clearKind() => $_clearField($_whichOneof(0));
 
   /// The last seq the server holds: the answer to a heartbeat.
@@ -1489,6 +1497,18 @@ class SyncResponse extends $pb.GeneratedMessage {
   void clearAccount() => $_clearField(8);
   @$pb.TagNumber(8)
   AccountState ensureAccount() => $_ensure(5);
+
+  /// Words a gym bro sent the caller just now (group.proto Motivate).
+  @$pb.TagNumber(9)
+  $2.Motivation get motivation => $_getN(6);
+  @$pb.TagNumber(9)
+  set motivation($2.Motivation value) => $_setField(9, value);
+  @$pb.TagNumber(9)
+  $core.bool hasMotivation() => $_has(6);
+  @$pb.TagNumber(9)
+  void clearMotivation() => $_clearField(9);
+  @$pb.TagNumber(9)
+  $2.Motivation ensureMotivation() => $_ensure(6);
 }
 
 class PartnerEvents extends $pb.GeneratedMessage {

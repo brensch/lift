@@ -37,6 +37,9 @@ pub enum Change {
     /// The user stopped letting this person (by id) act for them: that
     /// person's assistants' live streams of the user end at once.
     AccessRemoved(String),
+    /// A gym bro's words to the user, while they train: for their phones,
+    /// and kept nowhere.
+    Motivated(Arc<schlift_core::pb::Motivation>),
 }
 
 /// Changes a stream may fall behind by before it is told it missed some

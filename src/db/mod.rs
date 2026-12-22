@@ -27,7 +27,7 @@ mod push;
 mod session;
 #[cfg(test)]
 pub use session::ASK_INTERVAL_MS;
-pub use session::{AskRefused, JOIN_REQUEST_TTL_MS};
+pub use session::{AskRefused, TrainedWith, JOIN_REQUEST_TTL_MS};
 
 pub use analytics::MAX_STATS_WINDOW_DAYS;
 #[cfg(test)]

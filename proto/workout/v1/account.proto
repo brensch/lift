@@ -209,6 +209,8 @@ message SyncResponse {
     // The account whole, folded by the server as of a seq: sent on opening
     // to a device far behind or new (see SyncOpen), before any events.
     AccountState account = 8;
+    // Words a gym bro sent the caller just now (group.proto Motivate).
+    Motivation motivation = 9;
   }
 }
 
