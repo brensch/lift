@@ -10,7 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../gen/copy.dart';
 import '../../logic/program_doc.dart';
 import '../../theme/app_icons.dart';
+import '../../widgets/common/choice.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/common/number_line.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/program_lines.dart';
 import 'rule_fields.dart';
@@ -104,31 +106,23 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
     );
   }
 
-  /// A step, changed in a sheet.
+  /// A step, changed in a page.
   Future<void> _edit(int i) => editRows(
     context,
     copy.rules.cycleStep.replaceAll('{n}', '${i + 1}'),
     change: setState,
     rows: (sheet, redraw) =>
-        // Taken out, the sheet is on its way down.
+        // Taken out, the page is on its way out.
         i < _steps.length ? _step(i, sheet, redraw) : const [],
   );
 
-  Future<void> _pickRole(Json s, void Function(VoidCallback) redraw) async {
-    final role = await askChoice(
-      context,
-      copy.rules.stepKind,
-      selected: s['role'] as String,
-      options: [for (final role in stepRoles) (role, _role(role), '')],
-    );
-    if (role == null || !mounted) return;
-    redraw(() {
-      s['role'] = role;
-      if (!mainRoles.contains(role) && s['count'] == 'rest') {
-        s['count'] = 1;
-      }
-    });
-  }
+  void _setRole(Json s, String role, void Function(VoidCallback) redraw) =>
+      redraw(() {
+        s['role'] = role;
+        if (!mainRoles.contains(role) && s['count'] == 'rest') {
+          s['count'] = 1;
+        }
+      });
 
   List<Widget> _step(
     int i,
@@ -147,10 +141,11 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
     final main = mainRoles.contains(s['role']);
     final rest = s['count'] == 'rest';
     return [
-      ProgramLine(
+      ChoiceLine<String>(
         label: r.stepKind,
-        value: _role(s['role'] as String),
-        onTap: () => _pickRole(s, redraw),
+        selected: s['role'] as String,
+        options: [for (final role in stepRoles) (role, _role(role), '')],
+        onPicked: (role) => _setRole(s, role, redraw),
       ),
       if (main && (rest || !_restTaken))
         SwitchRow(
@@ -159,21 +154,21 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
           onChanged: (v) => set('count', v ? 'rest' : 1),
         ),
       if (!rest)
-        NumberRow(
+        NumberLine(
           label: r.count,
           value: s['count'] as num,
           min: 0,
           max: 20,
           onChanged: (v) => set('count', v),
         ),
-      NumberRow(
+      NumberLine(
         label: r.stepReps,
         value: s['reps'] as num? ?? 0,
         min: 0,
         max: 100,
         onChanged: (v) => set('reps', v == 0 ? null : v),
       ),
-      NumberRow(
+      NumberLine(
         label: r.fraction,
         value: ((s['fraction'] as num? ?? 1) * 100).round(),
         min: 5,
@@ -181,7 +176,7 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
         step: 5,
         onChanged: (v) => set('fraction', v == 100 ? null : v / 100),
       ),
-      NumberRow(
+      NumberLine(
         label: r.stepRest,
         value: s['rest_seconds'] as num? ?? 0,
         min: 0,
@@ -189,7 +184,7 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen>
         step: 15,
         onChanged: (v) => set('rest_seconds', v == 0 ? null : v),
       ),
-      NumberRow(
+      NumberLine(
         label: r.every,
         value: s['every_seconds'] as num? ?? 0,
         min: 0,

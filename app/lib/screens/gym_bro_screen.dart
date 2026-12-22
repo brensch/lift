@@ -163,53 +163,58 @@ class _GymBroScreenState extends State<GymBroScreen> {
       appBar: AppBar(),
       body: SafeArea(
         top: false,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 16),
-          children: [
-            if (stats != null && stats.training)
-              TrainingStrip(
-                name: user.name,
-                workout: stats.workoutName,
-                onMotivate: () => showMotivateDialog(context, widget.userId),
-              ),
-            GymBroHeader(
-              user: user,
-              firstTrainedAtMs: stats?.stats.firstTrainedAtMs.toInt() ?? 0,
-              told: partner == null
-                  ? null
-                  : MultiplayerProvider.toldOfStart(partner),
-              onBell: partner == null ? null : () => _toggleStartAlert(partner),
-            ),
-            if (stats != null)
-              ..._numbers(user, stats)
-            else if (_failed)
-              ReadFailed(message: copy.gymBro.failed, onRetry: _read)
-            else
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            const SizedBox(height: 12),
-            if (mine.isNotEmpty && partner != null)
-              FlatRow(
-                icon: AppIcons.workout,
-                label: copy.multiplayer.suggestWorkout,
-                onTap: () => _shareWorkout(mine),
-              ),
-            if (partner != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: cs.error,
-                    side: BorderSide(color: cs.error),
-                  ),
-                  onPressed: _remove,
-                  icon: const Icon(AppIcons.delete),
-                  label: Text(copy.multiplayer.removeFriend),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (stats != null && stats.training)
+                TrainingStrip(
+                  name: user.name,
+                  workout: stats.workoutName,
+                  onMotivate: () => showMotivateDialog(context, widget.userId),
                 ),
+              GymBroHeader(
+                user: user,
+                firstTrainedAtMs: stats?.stats.firstTrainedAtMs.toInt() ?? 0,
+                told: partner == null
+                    ? null
+                    : MultiplayerProvider.toldOfStart(partner),
+                onBell: partner == null
+                    ? null
+                    : () => _toggleStartAlert(partner),
               ),
-          ],
+              if (stats != null)
+                ..._numbers(user, stats)
+              else if (_failed)
+                ReadFailed(message: copy.gymBro.failed, onRetry: _read)
+              else
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              const SizedBox(height: 12),
+              if (mine.isNotEmpty && partner != null)
+                FlatRow(
+                  icon: AppIcons.workout,
+                  label: copy.multiplayer.suggestWorkout,
+                  onTap: () => _shareWorkout(mine),
+                ),
+              if (partner != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: cs.error,
+                      side: BorderSide(color: cs.error),
+                    ),
+                    onPressed: _remove,
+                    icon: const Icon(AppIcons.delete),
+                    label: Text(copy.multiplayer.removeFriend),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

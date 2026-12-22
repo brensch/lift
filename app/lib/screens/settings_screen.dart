@@ -12,10 +12,10 @@ import '../providers/workout_provider.dart';
 
 import '../services/account_sync.dart';
 import '../services/permissions_service.dart';
-import '../theme/app_theme.dart';
 import 'tap_feel_screen.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/body/body_figure_picker.dart';
+import '../widgets/common/choice.dart';
 import '../widgets/common/flat.dart';
 import 'maths_screen.dart';
 import 'tutorial_screen.dart';
@@ -147,13 +147,33 @@ class SettingsGroupScreen extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 24),
         children: switch (group) {
           SettingsGroup.personalise => [
-            FlatRow(
-              icon: AppIcons.weightUnit,
-              label: c.weightUnit,
-              subtitle: isMetricUnit(settings.weightUnit)
-                  ? c.kilograms
-                  : c.pounds,
-              onTap: () => _showWeightUnitPicker(context, settings),
+            // Two short options: set on the row, nothing opens.
+            Choice<WeightUnit>(
+              title: c.weightUnit,
+              selected: settings.weightUnit,
+              options: [
+                (
+                  WeightUnit.WEIGHT_UNIT_LB,
+                  weightUnitSuffix(WeightUnit.WEIGHT_UNIT_LB),
+                  '',
+                ),
+                (
+                  WeightUnit.WEIGHT_UNIT_KG,
+                  weightUnitSuffix(WeightUnit.WEIGHT_UNIT_KG),
+                  '',
+                ),
+              ],
+              onPicked: (unit) => _setWeightUnit(context, settings, unit),
+              row: (toggle, open) => FlatRow(
+                icon: AppIcons.weightUnit,
+                label: c.weightUnit,
+                subtitle: isMetricUnit(settings.weightUnit)
+                    ? c.kilograms
+                    : c.pounds,
+                trailing: toggle,
+                chevron: false,
+                onTap: open,
+              ),
             ),
             FlatRow(
               icon: AppIcons.bodyWeight,
@@ -253,50 +273,14 @@ class SettingsGroupScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _showWeightUnitPicker(
+  Future<void> _setWeightUnit(
     BuildContext context,
     SettingsProvider settings,
+    WeightUnit unit,
   ) async {
-    final choice = await showModalBottomSheet<WeightUnit>(
-      context: context,
-      routeSettings: const RouteSettings(name: 'sheet/weight-unit'),
-      useRootNavigator: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppTheme.sheetHandle(context),
-              ListTile(
-                title: Text(copy.settings.pounds),
-                subtitle: Text(copy.settings.poundsSub),
-                trailing: settings.weightUnit == WeightUnit.WEIGHT_UNIT_LB
-                    ? const Icon(AppIcons.check)
-                    : null,
-                onTap: () => Navigator.pop(context, WeightUnit.WEIGHT_UNIT_LB),
-              ),
-              ListTile(
-                title: Text(copy.settings.kilograms),
-                subtitle: Text(copy.settings.kilogramsSub),
-                trailing: settings.weightUnit == WeightUnit.WEIGHT_UNIT_KG
-                    ? const Icon(AppIcons.check)
-                    : null,
-                onTap: () => Navigator.pop(context, WeightUnit.WEIGHT_UNIT_KG),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (choice != null) {
-      await settings.updateWeightUnit(choice);
-      // The core plans in the account's unit: replan home in the new one.
-      if (context.mounted) await context.read<WorkoutProvider>().refreshHome();
-    }
+    await settings.updateWeightUnit(unit);
+    // The core plans in the account's unit: replan home in the new one.
+    if (context.mounted) await context.read<WorkoutProvider>().refreshHome();
   }
 
   /// [page] over everything, named [name] for the page tracker.

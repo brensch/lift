@@ -36,9 +36,12 @@ import 'services/wearable_sync_coordinator.dart';
 import 'providers/auth_provider.dart';
 import 'providers/body_provider.dart';
 import 'widgets/common/transition_done.dart';
+import 'widgets/main_layout.dart';
 import 'widgets/motivation_banner.dart';
 import 'widgets/update_required_banner.dart';
+import 'widgets/workout_bar/workout_bar_frame.dart';
 import 'providers/workout_provider.dart';
+import 'providers/follow_provider.dart';
 import 'providers/multiplayer_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/sound_provider.dart';
@@ -130,6 +133,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   late final BodyProvider _bodyProvider;
   late final WorkoutProvider _workoutProvider;
   late final MultiplayerProvider _multiplayerProvider;
+  late final FollowProvider _followProvider;
   late final SettingsProvider _settingsProvider;
   late final SoundProvider _soundProvider;
   late final WearableBridgeService _wearableBridgeService;
@@ -284,6 +288,8 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     // not: when the session changes, and when a workout starts in one (the
     // server holds a workout's events until it ends, so nothing comes back
     // from the stream to say so).
+    // A partner's workout done with them, following their changes.
+    _followProvider = FollowProvider(_workoutProvider, _multiplayerProvider);
     void recordSession() {
       final sessionId = _accountSync.session.sessionId;
       if (sessionId.isNotEmpty) {
@@ -551,6 +557,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     unawaited(_wearableSyncCoordinator.dispose());
     _grpcClient.shutdown();
     _authProvider.dispose();
+    _followProvider.dispose();
     _workoutProvider.dispose();
     _multiplayerProvider.dispose();
     _settingsProvider.dispose();
@@ -573,6 +580,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         ChangeNotifierProvider<MultiplayerProvider>.value(
           value: _multiplayerProvider,
         ),
+        ChangeNotifierProvider<FollowProvider>.value(value: _followProvider),
         ChangeNotifierProvider<SettingsProvider>.value(
           value: _settingsProvider,
         ),
@@ -585,9 +593,19 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         scaffoldMessengerKey: appMessengerKey,
         theme: AppTheme.theme,
         routerConfig: _router,
-        // Over every page: a gym bro's motivation, then the ask to update.
+        // Every page, dialog and choice is laid out above the workout bar,
+        // which nothing but the side menu covers while a workout runs; a gym
+        // bro's motivation comes down over all of it.
         builder: (context, child) => MotivationOverlay(
-          child: UpdateRequiredBanner(child: child ?? const SizedBox.shrink()),
+          child: UpdateRequiredBanner(
+            child: AppMenuHost(
+              backButtons: _router.backButtonDispatcher,
+              child: WorkoutBarFrame(
+                route: _router.routerDelegate,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
         ),
       ),
     );

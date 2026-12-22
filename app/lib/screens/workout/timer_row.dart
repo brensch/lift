@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../gen/copy.dart';
 import '../../logic/session_state.dart';
 import '../../logic/workout_timers.dart';
+import '../../services/app_navigation.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../../logic/clock.dart';
@@ -277,7 +278,7 @@ class _TimerRowState extends State<TimerRow> {
                   c.fullscreen,
                   AppIcons.fullscreen,
                   () => openFullscreenTimer(
-                    context,
+                    barContext(context),
                     (context, now) => _reading(context, w, now),
                     controls: (context) => _Controls(
                       running: w.running,

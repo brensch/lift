@@ -3303,6 +3303,7 @@ dependencies = [
  "hashbrown 0.16.1",
  "prost",
  "prost-build",
+ "prost-types",
  "rand 0.8.8",
  "serde",
  "serde_ignored",

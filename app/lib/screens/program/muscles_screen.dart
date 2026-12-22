@@ -14,7 +14,9 @@ import '../../providers/auth_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
+import '../../widgets/common/choice.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/common/number_line.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/program_lines.dart';
 import 'rule_fields.dart';
@@ -300,7 +302,7 @@ class _MuscleScreenState extends State<MuscleScreen>
 
   static const _label = 110.0;
 
-  /// A line of the muscle, its value changed in a sheet.
+  /// A line of the muscle, its value changed in a page.
   Widget _line(
     String label,
     String value, {
@@ -330,103 +332,28 @@ class _MuscleScreenState extends State<MuscleScreen>
     if (mounted && text.isNotEmpty) field.text = text;
   }
 
-  Future<void> _pickRegion() async {
-    final picked = await askChoice(
-      context,
-      copy.muscles.region,
-      selected: _m['region'] as String,
-      options: [for (final key in regionKeys) (key, regionName(key), '')],
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _m['region'] = picked);
-  }
-
   static String _hours(int hours) =>
       copy.rules.restHoursValue.replaceAll('{hours}', '$hours');
   static String _sets((int, int) band) => copy.rules.targetsRow
       .replaceAll('{low}', '${band.$1}')
       .replaceAll('{high}', '${band.$2}');
 
-  /// The numbers of [field], which are the programme's until one is
-  /// changed; then a row to go back to the programme's, [usual].
-  Future<void> _numbers(
-    String title,
-    String field,
-    String Function() usual,
-    List<Widget> Function(void Function(VoidCallback) set) rows,
-  ) => editRows(
-    context,
-    title,
-    change: setState,
-    rows: (sheet, set) => [
-      ...rows(set),
-      if (_m[field] != null)
-        FlatRow(
-          icon: AppIcons.refresh,
-          label: copy.muscles.useProgramme.replaceAll('{value}', usual()),
-          chevron: false,
-          onTap: () {
-            setState(() => _m.remove(field));
-            Navigator.pop(sheet);
-          },
-        ),
-    ],
-  );
-
-  Future<void> _editTarget(ProgramDoc doc) {
-    final c = copy.muscles;
-    return _numbers(
-      c.weeklySets,
-      'target',
-      () => _sets(muscleBand(doc, const {})),
-      (set) {
-        final (low, high) = muscleBand(doc, _m);
-        return [
-          NumberRow(
-            label: c.targetLow,
-            value: low,
-            min: 0,
-            max: high,
-            onChanged: (v) =>
-                set(() => _m['target'] = {'low': v.toInt(), 'high': high}),
-          ),
-          NumberRow(
-            label: c.targetHigh,
-            value: high,
-            min: low,
-            max: 100,
-            onChanged: (v) =>
-                set(() => _m['target'] = {'low': low, 'high': v.toInt()}),
-          ),
-        ];
-      },
-    );
-  }
-
-  Future<void> _editRecovery(ProgramDoc doc) {
-    final c = copy.muscles;
-    return _numbers(
-      c.recovery,
-      'recovery_hours',
-      () => _hours(muscleHours(doc, const {})),
-      (set) => [
-        NumberRow(
-          label: c.recoveryHours,
-          value: muscleHours(doc, _m),
-          min: 0,
-          max: 240,
-          step: 6,
-          onChanged: (v) => set(() => _m['recovery_hours'] = v.toInt()),
-        ),
-      ],
-    );
-  }
+  /// Back to the programme's [field], which reads [usual]: at the end of
+  /// the line while the muscle has its own.
+  Widget? _usual(String field, String usual) => _m[field] == null
+      ? null
+      : IconButton(
+          tooltip: copy.muscles.useProgramme.replaceAll('{value}', usual),
+          onPressed: () => setState(() => _m.remove(field)),
+          icon: const Icon(AppIcons.refresh),
+        );
 
   List<Widget> _fields(ProgramDoc doc) {
     final c = copy.muscles;
     final tracked = _m['tracked'] != false;
     final ownTarget = _m['target'] != null;
     final ownHours = _m['recovery_hours'] != null;
+    final (low, high) = muscleBand(doc, _m);
     final name = _name.text.trim();
     final short = _short.text.trim();
     return [
@@ -442,30 +369,54 @@ class _MuscleScreenState extends State<MuscleScreen>
         quiet: short.isEmpty,
         onTap: () => _type(c.shortName, _short, 12),
       ),
-      _line(c.region, regionName(_m['region'] as String), onTap: _pickRegion),
-      ProgramLine(
+      ChoiceLine<String>(
+        label: c.region,
+        labelWidth: _label,
+        selected: _m['region'] as String,
+        options: [for (final key in regionKeys) (key, regionName(key), '')],
+        onPicked: (picked) => setState(() => _m['region'] = picked),
+      ),
+      ChoiceLine<bool>(
         label: c.tracked,
         labelWidth: _label,
-        value: tracked ? copy.rules.on : copy.rules.off,
+        selected: tracked,
+        options: [(true, copy.rules.on, ''), (false, copy.rules.off, '')],
         detail: tracked ? c.trackedDetail : null,
-        quiet: !tracked,
-        // Tapped, it flips: nothing opens.
-        trailing: const SizedBox.shrink(),
-        onTap: () => setState(() => _m['tracked'] = !tracked),
+        onPicked: (on) => setState(() => _m['tracked'] = on),
       ),
-      _line(
-        c.weeklySets,
-        _sets(muscleBand(doc, _m)),
+      // Its weekly sets and recovery: the programme's until one is set.
+      NumberLine(
+        label: c.targetLow,
+        value: low,
+        min: 0,
+        max: high,
         detail: ownTarget ? null : c.programmeDefault,
         quiet: !ownTarget,
-        onTap: () => _editTarget(doc),
+        trailing: _usual('target', _sets(muscleBand(doc, const {}))),
+        onChanged: (v) =>
+            setState(() => _m['target'] = {'low': v.toInt(), 'high': high}),
       ),
-      _line(
-        c.recovery,
-        _hours(muscleHours(doc, _m)),
+      NumberLine(
+        label: c.targetHigh,
+        value: high,
+        min: low,
+        max: 100,
+        detail: ownTarget ? null : c.programmeDefault,
+        quiet: !ownTarget,
+        onChanged: (v) =>
+            setState(() => _m['target'] = {'low': low, 'high': v.toInt()}),
+      ),
+      NumberLine(
+        label: c.recoveryHours,
+        value: muscleHours(doc, _m),
+        min: 0,
+        max: 240,
+        step: 6,
+        show: (v) => _hours(v.toInt()),
         detail: ownHours ? null : c.programmeDefault,
         quiet: !ownHours,
-        onTap: () => _editRecovery(doc),
+        trailing: _usual('recovery_hours', _hours(muscleHours(doc, const {}))),
+        onChanged: (v) => setState(() => _m['recovery_hours'] = v.toInt()),
       ),
     ];
   }

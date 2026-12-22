@@ -8,6 +8,7 @@ use schlift_core::pb::{
 };
 
 mod export;
+mod format;
 mod heart_rate;
 
 fn temp(name: &str) -> std::path::PathBuf {

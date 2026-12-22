@@ -122,7 +122,7 @@ impl<'a> View<'a> {
                     ..Default::default()
                 }
             }
-            ChangeOp::SetByHand(set) => {
+            ChangeOp::SetWeight(set) => {
                 let line = if set.reps <= 0 {
                     format!("{}: Back to the programme's weights", lift(&set.exercise))
                 } else {
@@ -135,7 +135,7 @@ impl<'a> View<'a> {
                     )
                 };
                 ChangeStep {
-                    kind: "set_by_hand".into(),
+                    kind: "set_weight".into(),
                     lines: vec![line],
                     exercise: set.exercise.clone(),
                     weight_lb: set.weight,

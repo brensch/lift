@@ -124,6 +124,8 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     required this.dumbbellPlate,
     required this.dumbbellHandle,
     required this.scrim,
+    required this.menuScrim,
+    required this.menuShadow,
     required this.series,
     required this.pride,
     required this.bodyFont,
@@ -231,6 +233,12 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
 
   /// The shade over the screen around the tutorial's spotlight.
   final Color scrim;
+
+  /// The light shade over the page while a choice's menu is open.
+  final Color menuScrim;
+
+  /// The soft shadow under a choice's menu.
+  final Color menuShadow;
 
   // ─── Categorical ───────────────────────────────────────────────────
   /// Chart lines, one per exercise (cycled), first one for single charts.
@@ -399,6 +407,8 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     Color? dumbbellPlate,
     Color? dumbbellHandle,
     Color? scrim,
+    Color? menuScrim,
+    Color? menuShadow,
     List<Color>? series,
     List<Color>? pride,
   }) => ThemeSpec(
@@ -435,6 +445,8 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     dumbbellPlate: dumbbellPlate ?? this.dumbbellPlate,
     dumbbellHandle: dumbbellHandle ?? this.dumbbellHandle,
     scrim: scrim ?? this.scrim,
+    menuScrim: menuScrim ?? this.menuScrim,
+    menuShadow: menuShadow ?? this.menuShadow,
     series: series ?? this.series,
     pride: pride ?? this.pride,
     bodyFont: bodyFont,

@@ -23,11 +23,17 @@ foldhash = "0.2"
 hashbrown = { version = "0.16", default-features = false }
 
 [dev-dependencies]
+# The descriptors (`pb::DESCRIPTORS`), read by the tests of what is stored.
+prost-types = "0.14.6"
 clap = { version = "4.5", features = ["derive"] }
 rand = "0.8"
 uuid = { version = "1.11.0", features = ["v4"] }
 
 [build-dependencies]
 prost-build = "0.14.6"
+# The descriptors prost-build writes, read to generate `pb::Finite` and
+# `pb::ToJson` (build/traits.rs).
+prost-types = "0.14.6"
+prost = "0.14.6"
 # Hashes what decides how accounts fold (build.rs).
 sha2 = "0.10"

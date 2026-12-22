@@ -6,7 +6,7 @@ pub mod logs;
 
 use std::path::PathBuf;
 
-use schlift_core::sync::{pack, unpack};
+use schlift_core::sync::{pack, unpack, unpack_raw};
 
 use crate::early;
 use crate::registry::{insert, remove, with_store};
@@ -144,9 +144,9 @@ pub fn receive(handle: u32, packed: Vec<u8>) -> StoreResult<bool> {
     let events = if packed.is_empty() {
         Vec::new()
     } else {
-        unpack(&packed).map_err(|e| format!("invalid_argument: {e}"))?
+        unpack_raw(&packed).map_err(|e| format!("invalid_argument: {e}"))?
     };
-    with_store(handle, |store| store.receive(events))
+    with_store(handle, |store| store.receive_as_sent(events))
 }
 
 /// A session partner's workout events (packed) from the server: their

@@ -29,6 +29,8 @@ class MotivationOverlay extends StatelessWidget {
     );
     // The same tree either way, so the app under it keeps its state.
     return Stack(
+      // The app fills the screen, as it would without this over it.
+      fit: StackFit.expand,
       children: [
         Column(
           children: [

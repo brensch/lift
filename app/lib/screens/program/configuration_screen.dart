@@ -19,6 +19,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/common/number_line.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/dialogs/confirm_dialog.dart';
 import '../../widgets/phase_strip.dart' show weeksText;
@@ -196,8 +197,8 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
     );
   }
 
-  /// A phase's own lines: its name, weeks and weight, each changed in a
-  /// sheet and kept at once; starting it now; removing it.
+  /// A phase's own lines: its name (typed on a page), weeks and weight
+  /// (set on their lines), each kept at once; starting it now; removing it.
   List<Widget> _phaseRows(ProgramDoc doc, String id, String? running) {
     final p = copy.phases;
     final phase = doc.phase(id)!;
@@ -208,31 +209,24 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
         value: phase['name'] as String,
         onTap: () => _rename(phase),
       ),
-      ProgramLine(
+      NumberLine(
         label: p.weeksLabel,
-        value: weeksText(phase['weeks'] as num),
-        onTap: () => _number(
-          p.weeksLabel,
-          (phase['weeks'] as num).toInt(),
-          min: 1,
-          max: 26,
-          show: weeksText,
-          set: (v) => phase['weeks'] = v,
-        ),
+        value: (phase['weeks'] as num).toInt(),
+        min: 1,
+        max: 26,
+        show: weeksText,
+        onChanged: (v) => _number(() => phase['weeks'] = v.round()),
       ),
-      ProgramLine(
+      NumberLine(
         label: p.scaleLabel,
-        value: '${(scale * 100).round()}%',
+        value: (scale * 100).round(),
         quiet: scale >= 1,
-        onTap: () => _number(
-          p.scaleLabel,
-          (scale * 100).round(),
-          min: 30,
-          max: 100,
-          step: 5,
-          show: (v) => '$v%',
-          set: (v) =>
-              v >= 100 ? phase.remove('scale') : phase['scale'] = v / 100,
+        min: 30,
+        max: 100,
+        step: 5,
+        show: (v) => '$v%',
+        onChanged: (v) => _number(
+          () => v >= 100 ? phase.remove('scale') : phase['scale'] = v / 100,
         ),
       ),
       if (id != running)
@@ -257,27 +251,9 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
     await _store();
   }
 
-  /// A number in a sheet, kept when it changed.
-  Future<void> _number(
-    String label,
-    int value, {
-    required int min,
-    required int max,
-    int step = 1,
-    required String Function(int) show,
-    required void Function(int) set,
-  }) async {
-    final picked = await askNumber(
-      context,
-      label,
-      value,
-      min: min,
-      max: max,
-      step: step,
-      show: show,
-    );
-    if (picked == value || !mounted) return;
-    setState(() => set(picked));
+  /// A number changed on its line ([set] makes the change), kept at once.
+  Future<void> _number(VoidCallback set) async {
+    setState(set);
     await _store();
   }
 

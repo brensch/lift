@@ -33,6 +33,13 @@ class SelectedTemplateCard extends StatelessWidget {
   final bool isStarting;
   final VoidCallback onStart;
 
+  /// A line under its lifts, when there is something to say of them.
+  final String? note;
+
+  /// In place of the line under the name (how long it takes, or that it
+  /// calibrates): what this workout is.
+  final String? lead;
+
   const SelectedTemplateCard({
     super.key,
     required this.template,
@@ -42,6 +49,8 @@ class SelectedTemplateCard extends StatelessWidget {
     required this.isStarting,
     required this.onStart,
     this.boxed = true,
+    this.note,
+    this.lead,
   });
 
   @override
@@ -88,9 +97,28 @@ class SelectedTemplateCard extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: _Duration(plan: plan ?? TemplatePlan.getDefault()),
+            child: lead == null
+                ? _Duration(plan: plan ?? TemplatePlan.getDefault())
+                : Text(
+                    lead!,
+                    style: TextStyle(
+                      fontSize: context.tokens.size.body,
+                      color: context.tokens.muted,
+                    ),
+                  ),
           ),
           _ExerciseTable(plans: plans, unit: unit),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                note!,
+                style: TextStyle(
+                  fontSize: context.tokens.size.small,
+                  color: context.tokens.muted,
+                ),
+              ),
+            ),
           const SizedBox(height: 10),
           TutorialTarget(
             id: 'home_start',
@@ -278,7 +306,7 @@ class _ExerciseTable extends StatelessWidget {
                             ],
                           ],
                           const SizedBox(width: 6),
-                          Icon(AppIcons.opensPage, size: 16, color: t.muted),
+                          Icon(AppIcons.info, size: 16, color: t.muted),
                         ],
                       ),
                     ),

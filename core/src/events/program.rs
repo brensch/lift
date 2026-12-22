@@ -1,21 +1,54 @@
-//! The program set or edited, its phases, and a lift's numbers by hand.
+//! The facts that hold a program, or a part of one: set, edited, and
+//! sign-up's workouts. The rest are their messages (`events.proto`).
 
-use super::*;
+use super::wire::{document, read_document, AsMessage};
+use crate::pb;
+use crate::pb::program_edited::{AddWorkouts, DeleteWorkout, Edit, ReorderWorkouts, SaveWorkout};
+use crate::pb::ExerciseWeight;
+use crate::program::{ProgramRef, WorkoutDef};
 
 /// The account's program, whole, as validated when it was set: every
 /// exercise, workout, progression and number the planner reads. The
 /// latest one plans; workouts started under an earlier one keep it.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ProgramSet {
     pub program: ProgramRef,
     /// Who set it: `app`, `builtin`, `person:<name>` for a change they sent
     /// (their own assistant's too), or `mcp:<client>`, an assistant's from
     /// before its changes waited for a yes.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub author: String,
     /// Their one line on why.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
+}
+
+impl AsMessage for ProgramSet {
+    type Message = pb::ProgramSet;
+
+    fn to_message(&self) -> pb::ProgramSet {
+        let ProgramSet {
+            program,
+            author,
+            note,
+        } = self;
+        pb::ProgramSet {
+            program_json: document(&**program),
+            author: author.clone(),
+            note: note.clone(),
+        }
+    }
+
+    fn from_message(message: pb::ProgramSet) -> Result<Self, String> {
+        let pb::ProgramSet {
+            program_json,
+            author,
+            note,
+        } = message;
+        Ok(ProgramSet {
+            program: ProgramRef::new(read_document(&program_json)?),
+            author,
+            note,
+        })
+    }
 }
 
 /// One change to the program's workouts, made in the app (the template
@@ -23,13 +56,12 @@ pub struct ProgramSet {
 /// current when it folds, so an edit made offline lands on a program set
 /// meanwhile instead of undoing it. One that would leave the program
 /// invalid (a workout of lifts it no longer has) folds as nothing.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ProgramEdited {
     pub edit: WorkoutsEdit,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(tag = "op", rename_all = "snake_case")]
+#[derive(Clone, Debug, PartialEq)]
 pub enum WorkoutsEdit {
     /// The workout as given: in its place when the program has its id,
     /// at the end when not.
@@ -53,46 +85,97 @@ pub enum WorkoutsEdit {
     },
 }
 
-/// The programme's phases run from here (the event's time): `phase_id`
-/// first, then the rest in order, round and round. A week counts when a
-/// workout is started in it (a calendar week, Monday first, at
-/// `utc_offset_seconds` east of UTC: the phone's when it was written, so
-/// every reader counts the same weeks). With `resume`, a detour ("deload
-/// now"): when it is over, back to that phase with its weeks done.
-/// `phase_id` "" with `resume` is the programme's own deload (`deload`),
-/// for a programme with no phase that deloads.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct PhaseStarted {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub phase_id: String,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub utc_offset_seconds: i32,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub resume: Option<PhaseResume>,
+impl AsMessage for ProgramEdited {
+    type Message = pb::ProgramEdited;
+
+    fn to_message(&self) -> pb::ProgramEdited {
+        let ProgramEdited { edit } = self;
+        pb::ProgramEdited {
+            edit: Some(match edit {
+                WorkoutsEdit::Save { workout } => Edit::Save(SaveWorkout {
+                    workout_json: document(workout),
+                }),
+                WorkoutsEdit::Delete { workout_id } => Edit::Delete(DeleteWorkout {
+                    workout_id: workout_id.clone(),
+                }),
+                WorkoutsEdit::Reorder {
+                    workout_ids,
+                    rotation_count,
+                } => Edit::Reorder(ReorderWorkouts {
+                    workout_ids: workout_ids.clone(),
+                    rotation_count: *rotation_count,
+                }),
+                WorkoutsEdit::Add { workouts } => Edit::Add(AddWorkouts {
+                    workouts_json: workouts.iter().map(document).collect(),
+                }),
+            }),
+        }
+    }
+
+    fn from_message(message: pb::ProgramEdited) -> Result<Self, String> {
+        let pb::ProgramEdited { edit } = message;
+        let edit = match edit.ok_or("an edit of the program that says no edit")? {
+            Edit::Save(SaveWorkout { workout_json }) => WorkoutsEdit::Save {
+                workout: read_document(&workout_json)?,
+            },
+            Edit::Delete(DeleteWorkout { workout_id }) => WorkoutsEdit::Delete { workout_id },
+            Edit::Reorder(ReorderWorkouts {
+                workout_ids,
+                rotation_count,
+            }) => WorkoutsEdit::Reorder {
+                workout_ids,
+                rotation_count,
+            },
+            Edit::Add(AddWorkouts { workouts_json }) => WorkoutsEdit::Add {
+                workouts: workouts_json
+                    .iter()
+                    .map(|json| read_document(json))
+                    .collect::<Result<_, _>>()?,
+            },
+        };
+        Ok(ProgramEdited { edit })
+    }
 }
 
-/// Where a detour returns to.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct PhaseResume {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub phase_id: String,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub weeks_done: i32,
+/// Sign-up's choices: the unit, a starting weight per lift, and the
+/// workouts picked (library copies, the rotation), which join the program
+/// when it has none yet.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct Onboarded {
+    pub unit: i32,
+    pub starting_weights: Vec<ExerciseWeight>,
+    pub workouts: Vec<WorkoutDef>,
 }
 
-/// The user's own weight (pounds) and reps for a lift, and maybe its sets,
-/// replacing any before; reps of 0 removes it.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct OverrideSet {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub exercise: String,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub weight: f32,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub reps: i32,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub sets: Option<i32>,
+impl AsMessage for Onboarded {
+    type Message = pb::Onboarded;
+
+    fn to_message(&self) -> pb::Onboarded {
+        let Onboarded {
+            unit,
+            starting_weights,
+            workouts,
+        } = self;
+        pb::Onboarded {
+            unit: *unit,
+            starting_weights: starting_weights.clone(),
+            workouts_json: workouts.iter().map(document).collect(),
+        }
+    }
+
+    fn from_message(message: pb::Onboarded) -> Result<Self, String> {
+        let pb::Onboarded {
+            unit,
+            starting_weights,
+            workouts_json,
+        } = message;
+        Ok(Onboarded {
+            unit,
+            starting_weights,
+            workouts: workouts_json
+                .iter()
+                .map(|json| read_document(json))
+                .collect::<Result<_, _>>()?,
+        })
+    }
 }

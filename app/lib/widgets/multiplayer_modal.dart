@@ -41,8 +41,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
   bool _isScanning = false;
   String? _joiningPartnerId;
 
-  /// The workouts suggested from here, "friend/workout": ticked.
-
   @override
   void initState() {
     super.initState();
@@ -51,7 +49,9 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
       if (!mounted || context.read<AccountSync?>()?.updateRequired == true) {
         return;
       }
-      context.read<MultiplayerProvider>().loadTrainingPartners();
+      final mp = context.read<MultiplayerProvider>();
+      unawaited(mp.loadTrainingPartners());
+      unawaited(mp.refreshInviteToken());
     });
   }
 
@@ -437,17 +437,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                 Text(
                   copy.multiplayer.togetherTitle,
                   style: TextStyle(
-                    fontSize: t.size.title,
+                    fontSize: t.size.headline,
                     fontWeight: t.weight.heavy,
-                    color: t.onPrimary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  copy.multiplayer.togetherBody,
-                  style: TextStyle(
-                    fontSize: t.size.small,
-                    height: 1.3,
                     color: t.onPrimary,
                   ),
                 ),

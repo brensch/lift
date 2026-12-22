@@ -243,6 +243,11 @@ impl MultiplayerService for ServerMultiplayerService {
             .map_err(internal_error)?
             .into_iter()
             .collect();
+        let mut shared = self
+            .db
+            .shared_workouts(&caller_id)
+            .await
+            .map_err(internal_error)?;
         let mut partners = Vec::with_capacity(rows.len());
         for (partner_id, sessions_together, last_trained_at_ms) in rows {
             if let Some(user) = self
@@ -260,6 +265,7 @@ impl MultiplayerService for ServerMultiplayerService {
                     } else {
                         vec![]
                     },
+                    shared_template_ids: shared.remove(&partner_id).unwrap_or_default(),
                 });
             }
         }
@@ -360,6 +366,16 @@ impl MultiplayerService for ServerMultiplayerService {
                 "you're not gym bros",
             ));
         }
+        // Each workout goes to a friend once: asked again (another phone, a
+        // lost answer), it is there already.
+        if self
+            .db
+            .has_shared(&caller_id, &req.user_id, &req.template_id)
+            .await
+            .map_err(internal_error)?
+        {
+            return Ok(Response::new(SuggestWorkoutResponse {}));
+        }
         let mut account = self
             .db
             .read_account(&req.user_id, Clone::clone)
@@ -426,6 +442,10 @@ impl MultiplayerService for ServerMultiplayerService {
         let placed = self
             .db
             .push_events(&req.user_id, events)
+            .await
+            .map_err(internal_error)?;
+        self.db
+            .record_shared(&caller_id, &req.user_id, &req.template_id)
             .await
             .map_err(internal_error)?;
         crate::push::changes_sent(&self.db, &req.user_id, &placed);

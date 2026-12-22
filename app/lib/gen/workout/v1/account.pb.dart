@@ -1077,18 +1077,18 @@ class ImportedWorkout extends $pb.GeneratedMessage {
   $pb.PbList<$1.ExerciseLog> get exerciseLogs => $_getList(4);
 }
 
-enum SyncRequest_Kind { heartbeat, events, open, notSet }
+enum SyncRequest_Kind { heartbeat, open, events, notSet }
 
 class SyncRequest extends $pb.GeneratedMessage {
   factory SyncRequest({
     Heartbeat? heartbeat,
-    $core.List<$core.int>? events,
     SyncOpen? open,
+    $core.List<$core.int>? events,
   }) {
     final result = create();
     if (heartbeat != null) result.heartbeat = heartbeat;
-    if (events != null) result.events = events;
     if (open != null) result.open = open;
+    if (events != null) result.events = events;
     return result;
   }
 
@@ -1103,21 +1103,21 @@ class SyncRequest extends $pb.GeneratedMessage {
 
   static const $core.Map<$core.int, SyncRequest_Kind> _SyncRequest_KindByTag = {
     2: SyncRequest_Kind.heartbeat,
-    4: SyncRequest_Kind.events,
     5: SyncRequest_Kind.open,
+    6: SyncRequest_Kind.events,
     0: SyncRequest_Kind.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'SyncRequest',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..oo(0, [2, 4, 5])
+    ..oo(0, [2, 5, 6])
     ..aOM<Heartbeat>(2, _omitFieldNames ? '' : 'heartbeat',
         subBuilder: Heartbeat.create)
-    ..a<$core.List<$core.int>>(
-        4, _omitFieldNames ? '' : 'events', $pb.PbFieldType.OY)
     ..aOM<SyncOpen>(5, _omitFieldNames ? '' : 'open',
         subBuilder: SyncOpen.create)
+    ..a<$core.List<$core.int>>(
+        6, _omitFieldNames ? '' : 'events', $pb.PbFieldType.OY)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1140,12 +1140,12 @@ class SyncRequest extends $pb.GeneratedMessage {
   static SyncRequest? _defaultInstance;
 
   @$pb.TagNumber(2)
-  @$pb.TagNumber(4)
   @$pb.TagNumber(5)
+  @$pb.TagNumber(6)
   SyncRequest_Kind whichKind() => _SyncRequest_KindByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(2)
-  @$pb.TagNumber(4)
   @$pb.TagNumber(5)
+  @$pb.TagNumber(6)
   void clearKind() => $_clearField($_whichOneof(0));
 
   /// Keeps the stream (and the proxies on the way) awake; answered with the
@@ -1161,28 +1161,28 @@ class SyncRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   Heartbeat ensureHeartbeat() => $_ensure(0);
 
-  /// The device's own events not yet given a place, oldest first: a
-  /// zstd-compressed JSON array.
-  @$pb.TagNumber(4)
-  $core.List<$core.int> get events => $_getN(1);
-  @$pb.TagNumber(4)
-  set events($core.List<$core.int> value) => $_setBytes(1, value);
-  @$pb.TagNumber(4)
-  $core.bool hasEvents() => $_has(1);
-  @$pb.TagNumber(4)
-  void clearEvents() => $_clearField(4);
-
   /// First, and only first: where the device is (see SyncOpen).
   @$pb.TagNumber(5)
-  SyncOpen get open => $_getN(2);
+  SyncOpen get open => $_getN(1);
   @$pb.TagNumber(5)
   set open(SyncOpen value) => $_setField(5, value);
   @$pb.TagNumber(5)
-  $core.bool hasOpen() => $_has(2);
+  $core.bool hasOpen() => $_has(1);
   @$pb.TagNumber(5)
   void clearOpen() => $_clearField(5);
   @$pb.TagNumber(5)
-  SyncOpen ensureOpen() => $_ensure(2);
+  SyncOpen ensureOpen() => $_ensure(1);
+
+  /// The device's own events not yet given a place, oldest first: a
+  /// zstd-compressed EventBatch. (4 was the same as a JSON array.)
+  @$pb.TagNumber(6)
+  $core.List<$core.int> get events => $_getN(2);
+  @$pb.TagNumber(6)
+  set events($core.List<$core.int> value) => $_setBytes(2, value);
+  @$pb.TagNumber(6)
+  $core.bool hasEvents() => $_has(2);
+  @$pb.TagNumber(6)
+  void clearEvents() => $_clearField(6);
 }
 
 class Heartbeat extends $pb.GeneratedMessage {
@@ -1514,13 +1514,13 @@ class SyncResponse extends $pb.GeneratedMessage {
 class PartnerEvents extends $pb.GeneratedMessage {
   factory PartnerEvents({
     $core.String? userId,
-    $core.List<$core.int>? packed,
     $core.bool? whole,
+    $core.List<$core.int>? packed,
   }) {
     final result = create();
     if (userId != null) result.userId = userId;
-    if (packed != null) result.packed = packed;
     if (whole != null) result.whole = whole;
+    if (packed != null) result.packed = packed;
     return result;
   }
 
@@ -1538,9 +1538,9 @@ class PartnerEvents extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'userId')
-    ..a<$core.List<$core.int>>(
-        2, _omitFieldNames ? '' : 'packed', $pb.PbFieldType.OY)
     ..aOB(3, _omitFieldNames ? '' : 'whole')
+    ..a<$core.List<$core.int>>(
+        4, _omitFieldNames ? '' : 'packed', $pb.PbFieldType.OY)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1571,27 +1571,28 @@ class PartnerEvents extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearUserId() => $_clearField(1);
 
-  /// A zstd-compressed JSON array of the events of their workout: its start,
-  /// its sets, its end. Never their heart rate, templates or anything else.
-  @$pb.TagNumber(2)
-  $core.List<$core.int> get packed => $_getN(1);
-  @$pb.TagNumber(2)
-  set packed($core.List<$core.int> value) => $_setBytes(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasPacked() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearPacked() => $_clearField(2);
-
   /// Their workout so far, replacing whatever came before; otherwise more of
   /// it, as they record it.
   @$pb.TagNumber(3)
-  $core.bool get whole => $_getBF(2);
+  $core.bool get whole => $_getBF(1);
   @$pb.TagNumber(3)
-  set whole($core.bool value) => $_setBool(2, value);
+  set whole($core.bool value) => $_setBool(1, value);
   @$pb.TagNumber(3)
-  $core.bool hasWhole() => $_has(2);
+  $core.bool hasWhole() => $_has(1);
   @$pb.TagNumber(3)
   void clearWhole() => $_clearField(3);
+
+  /// A zstd-compressed EventBatch of the events of their workout: its start,
+  /// its sets, its end. Never their heart rate, templates or anything else.
+  /// (2 was the same as a JSON array.)
+  @$pb.TagNumber(4)
+  $core.List<$core.int> get packed => $_getN(2);
+  @$pb.TagNumber(4)
+  set packed($core.List<$core.int> value) => $_setBytes(2, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPacked() => $_has(2);
+  @$pb.TagNumber(4)
+  void clearPacked() => $_clearField(4);
 }
 
 class AccountState extends $pb.GeneratedMessage {
@@ -1687,12 +1688,12 @@ class AccountState extends $pb.GeneratedMessage {
 
 class Events extends $pb.GeneratedMessage {
   factory Events({
-    $core.List<$core.int>? packed,
     $fixnum.Int64? head,
+    $core.List<$core.int>? packed,
   }) {
     final result = create();
-    if (packed != null) result.packed = packed;
     if (head != null) result.head = head;
+    if (packed != null) result.packed = packed;
     return result;
   }
 
@@ -1709,9 +1710,9 @@ class Events extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'Events',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..a<$core.List<$core.int>>(
-        1, _omitFieldNames ? '' : 'packed', $pb.PbFieldType.OY)
     ..aInt64(2, _omitFieldNames ? '' : 'head')
+    ..a<$core.List<$core.int>>(
+        3, _omitFieldNames ? '' : 'packed', $pb.PbFieldType.OY)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1732,25 +1733,25 @@ class Events extends $pb.GeneratedMessage {
       _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Events>(create);
   static Events? _defaultInstance;
 
-  /// A zstd-compressed JSON array.
-  @$pb.TagNumber(1)
-  $core.List<$core.int> get packed => $_getN(0);
-  @$pb.TagNumber(1)
-  set packed($core.List<$core.int> value) => $_setBytes(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasPacked() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearPacked() => $_clearField(1);
-
   /// The last seq the server holds: a device that has it has caught up.
   @$pb.TagNumber(2)
-  $fixnum.Int64 get head => $_getI64(1);
+  $fixnum.Int64 get head => $_getI64(0);
   @$pb.TagNumber(2)
-  set head($fixnum.Int64 value) => $_setInt64(1, value);
+  set head($fixnum.Int64 value) => $_setInt64(0, value);
   @$pb.TagNumber(2)
-  $core.bool hasHead() => $_has(1);
+  $core.bool hasHead() => $_has(0);
   @$pb.TagNumber(2)
   void clearHead() => $_clearField(2);
+
+  /// A zstd-compressed EventBatch. (1 was the same as a JSON array.)
+  @$pb.TagNumber(3)
+  $core.List<$core.int> get packed => $_getN(1);
+  @$pb.TagNumber(3)
+  set packed($core.List<$core.int> value) => $_setBytes(1, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPacked() => $_has(1);
+  @$pb.TagNumber(3)
+  void clearPacked() => $_clearField(3);
 }
 
 const $core.bool _omitFieldNames =

@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use arrow_array::{ArrayRef, BooleanArray, Int64Array, RecordBatch, StringArray};
+use arrow_array::{ArrayRef, BinaryArray, BooleanArray, Int64Array, RecordBatch, StringArray};
 use arrow_schema::{DataType, Field, Schema};
 use clap::Parser;
 use parquet::arrow::ArrowWriter;
@@ -29,7 +29,7 @@ use parquet::basic::{Compression, ZstdLevel};
 use parquet::file::properties::WriterProperties;
 use rusqlite::{params, Connection};
 use schlift_core::account::Account;
-use schlift_core::events::{Event, Fact};
+use schlift_core::events::{wire, Event, Fact};
 use schlift_native::store::Store;
 use schlift_testkit::{history, onboard, Lifter};
 use sha2::{Digest, Sha256};
@@ -132,7 +132,7 @@ fn template(weeks: u32) -> Vec<Event> {
 struct Kind {
     weeks: u32,
     events: Vec<Event>,
-    json: Vec<String>,
+    encoded: Vec<Vec<u8>>,
     head: i64,
     last_id: String,
     workouts: usize,
@@ -143,10 +143,7 @@ struct Kind {
 impl Kind {
     fn new(weeks: u32) -> Self {
         let events = template(weeks);
-        let json = events
-            .iter()
-            .map(|e| serde_json::to_string(e).expect("event"))
-            .collect();
+        let encoded = events.iter().map(wire::encode).collect();
         let head = events.len() as i64;
         let last_id = events.last().map(|e| e.id.clone()).unwrap_or_default();
         let account = Account::fold_without_heart_rate(&events);
@@ -159,7 +156,7 @@ impl Kind {
             .collect();
         Self {
             weeks,
-            json,
+            encoded,
             head,
             last_id,
             workouts: account.workouts.len(),
@@ -179,13 +176,13 @@ fn schema() -> Arc<Schema> {
         Field::new("kind", DataType::Utf8, false),
         Field::new("workout_id", DataType::Utf8, false),
         Field::new("heart_rate", DataType::Boolean, false),
-        Field::new("event", DataType::Utf8, false),
+        Field::new("event", DataType::Binary, false),
     ]))
 }
 
 /// One file of `users` accounts' events, as the ledger writes them (sorted
 /// by account, then seq), synced.
-fn write_file(path: &Path, users: &[String], events: &[Event], json: &[String]) {
+fn write_file(path: &Path, users: &[String], events: &[Event], encoded: &[Vec<u8>]) {
     let per = events.len();
     let rows = users.len() * per;
     let user_col = StringArray::from_iter_values((0..rows).map(|i| users[i / per].as_str()));
@@ -201,7 +198,7 @@ fn write_file(path: &Path, users: &[String], events: &[Event], json: &[String]) 
             .map(|i| matches!(events[i % per].fact, Fact::HeartRateRecorded(_)))
             .collect::<Vec<_>>(),
     );
-    let event_col = StringArray::from_iter_values((0..rows).map(|i| json[i % per].as_str()));
+    let event_col = BinaryArray::from_iter_values((0..rows).map(|i| encoded[i % per].as_slice()));
     let batch = RecordBatch::try_new(
         schema(),
         vec![
@@ -279,7 +276,7 @@ fn main() {
                 continue;
             }
             let file = format!("0000000001000-population-{part:06}-{k}.parquet");
-            write_file(&events_dir.join(&file), &users, &kind.events, &kind.json);
+            write_file(&events_dir.join(&file), &users, &kind.events, &kind.encoded);
             files.push((file, kind));
         }
         let tx = db.transaction().expect("tx");

@@ -14,6 +14,9 @@ import '../widgets/onboarding_page.dart';
 class FigureStep extends StatelessWidget {
   /// "m" or "f"; null until one is picked.
   final String? figure;
+
+  /// The emoji they picked a step before, on both bodies' faces.
+  final String emoji;
   final ValueChanged<String> onPick;
   final VoidCallback onBack;
   final VoidCallback onNext;
@@ -21,6 +24,7 @@ class FigureStep extends StatelessWidget {
   const FigureStep({
     super.key,
     required this.figure,
+    required this.emoji,
     required this.onPick,
     required this.onBack,
     required this.onNext,
@@ -51,6 +55,7 @@ class FigureStep extends StatelessWidget {
                 Expanded(
                   child: _Choice(
                     figure: key,
+                    emoji: emoji,
                     label: label,
                     selected: figure == key,
                     onTap: () => onPick(key),
@@ -71,12 +76,14 @@ const double _figureHeight = 240;
 /// One body to pick: its muscle chart from the front.
 class _Choice extends StatelessWidget {
   final String figure;
+  final String emoji;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   const _Choice({
     required this.figure,
+    required this.emoji,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -113,6 +120,7 @@ class _Choice extends StatelessWidget {
                   recovery: const [],
                   figure: figure,
                   frontOnly: true,
+                  face: emoji,
                 ),
               ),
             ),

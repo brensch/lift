@@ -14,51 +14,6 @@ class AppTheme {
   /// The app's theme, built from [schliftSpec].
   static final theme = build(schliftSpec);
 
-  /// The top of every bottom sheet: a flat 36×4 grab bar, and under it a
-  /// line across the sheet's full width. A sheet that pads its content in
-  /// passes that padding as [inset], so the line still meets the edges.
-  /// [gap] is the space under the line; a sheet whose content draws its
-  /// own dividers from the top passes 0 so they meet the line.
-  static Widget sheetHandle(
-    BuildContext context, {
-    double inset = 0,
-    double gap = 12,
-  }) => SizedBox(
-    width: double.infinity,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 36,
-          height: 4,
-          margin: const EdgeInsets.only(top: 8, bottom: 8),
-          color: Theme.of(context).colorScheme.outlineVariant,
-        ),
-        SizedBox(
-          height: 1,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: -inset,
-                right: -inset,
-                top: 0,
-                bottom: 0,
-                child: ColoredBox(color: Theme.of(context).dividerColor),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: gap),
-      ],
-    ),
-  );
-
-  /// Canonical elevated surface for a bottom sheet / dialog body (panel).
-  static Color sheetColor(BuildContext context) =>
-      Theme.of(context).bottomSheetTheme.backgroundColor ??
-      Theme.of(context).colorScheme.surface;
-
   static ThemeData build(ThemeSpec s) {
     final controlShape = RoundedRectangleBorder(borderRadius: s.brSm);
     final buttonShape = RoundedRectangleBorder(borderRadius: s.brMd);
@@ -72,9 +27,8 @@ class AppTheme {
       borderSide: BorderSide(color: s.outline),
     );
     // Surfaces that sit over the page are flat: no shadow, set apart by a
-    // line rather than a lift. A sheet runs edge to edge and stays square; a
-    // dialog or a menu is a box, with the corners every box has.
-    final sheetShape = Border(top: BorderSide(color: s.outline));
+    // line rather than a lift. A dialog or a menu is a box, with the corners
+    // every box has.
     final flatPanel = RoundedRectangleBorder(
       side: BorderSide(color: s.outline),
       borderRadius: s.brLg,
@@ -228,16 +182,6 @@ class AppTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(shape: controlShape),
-      ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: s.panel,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        modalElevation: 0,
-        shadowColor: Colors.transparent,
-        shape: sheetShape,
-        // Full width on any screen, not Material's 640 cap.
-        constraints: const BoxConstraints(maxWidth: double.infinity),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(

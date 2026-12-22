@@ -17,7 +17,8 @@
 //!
 //! Events: `user_id`, `seq`, `id`, `at_ms`, `kind` (the fact), `workout_id`,
 //! `heart_rate` (a workout's heart rate, which a fold without it skips
-//! unread), `event` (the event as JSON, exactly as stored). Heart rate,
+//! unread), `event` (the `Event`, events.proto, exactly as stored; JSON
+//! text in a file from before 26.52.3, read only by the rewrite). Heart rate,
 //! typed for queries and fetched by workout: `user_id`, `workout_id`,
 //! `start_ms`, `t_ms` (each reading's time), `bpm`.
 
@@ -28,7 +29,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use arrow_array::builder::{Int64Builder, ListBuilder, UInt16Builder};
-use arrow_array::{Array, ArrayRef, BooleanArray, Int64Array, RecordBatch, StringArray};
+use arrow_array::{
+    Array, ArrayRef, BinaryArray, BooleanArray, Int64Array, RecordBatch, StringArray,
+};
 use arrow_schema::{DataType, Field, Schema};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use parquet::arrow::{ArrowWriter, ProjectionMask};
@@ -55,8 +58,8 @@ pub struct Row {
     pub kind: String,
     pub workout_id: String,
     pub heart_rate: bool,
-    /// The event as JSON.
-    pub event: String,
+    /// The `Event`, encoded.
+    pub event: Vec<u8>,
 }
 
 /// One workout's heart rate.
@@ -87,7 +90,7 @@ fn events_schema() -> Arc<Schema> {
         Field::new("kind", DataType::Utf8, false),
         Field::new("workout_id", DataType::Utf8, false),
         Field::new("heart_rate", DataType::Boolean, false),
-        Field::new("event", DataType::Utf8, false),
+        Field::new("event", DataType::Binary, false),
     ]))
 }
 
@@ -205,13 +208,54 @@ pub fn write_events(path: &Path, rows: &[Row], level: i32) -> io::Result<()> {
             Arc::new(BooleanArray::from(
                 rows.iter().map(|r| r.heart_rate).collect::<Vec<_>>(),
             )),
-            Arc::new(StringArray::from_iter_values(
-                rows.iter().map(|r| r.event.as_str()),
+            Arc::new(BinaryArray::from_iter_values(
+                rows.iter().map(|r| r.event.as_slice()),
             )),
         ],
     )
     .map_err(other)?;
     write_batch(path, events_schema(), &batch, level)
+}
+
+/// Events as a file from before 26.52.3 held them, their `event` JSON
+/// text: what the rewrite's tests start from.
+#[cfg(test)]
+pub fn write_json_events(path: &Path, rows: &[Row], json: &[String]) -> io::Result<()> {
+    let mut fields: Vec<Field> = events_schema()
+        .fields()
+        .iter()
+        .map(|f| f.as_ref().clone())
+        .collect();
+    let last = fields.len() - 1;
+    fields[last] = Field::new("event", DataType::Utf8, false);
+    let schema = Arc::new(Schema::new(fields));
+    let batch = RecordBatch::try_new(
+        schema.clone(),
+        vec![
+            Arc::new(StringArray::from_iter_values(
+                rows.iter().map(|r| r.user_id.as_str()),
+            )) as ArrayRef,
+            Arc::new(Int64Array::from_iter_values(rows.iter().map(|r| r.seq))),
+            Arc::new(StringArray::from_iter_values(
+                rows.iter().map(|r| r.id.as_str()),
+            )),
+            Arc::new(Int64Array::from_iter_values(rows.iter().map(|r| r.at_ms))),
+            Arc::new(StringArray::from_iter_values(
+                rows.iter().map(|r| r.kind.as_str()),
+            )),
+            Arc::new(StringArray::from_iter_values(
+                rows.iter().map(|r| r.workout_id.as_str()),
+            )),
+            Arc::new(BooleanArray::from(
+                rows.iter().map(|r| r.heart_rate).collect::<Vec<_>>(),
+            )),
+            Arc::new(StringArray::from_iter_values(
+                json.iter().map(String::as_str),
+            )),
+        ],
+    )
+    .map_err(other)?;
+    write_batch(path, schema, &batch, 3)
 }
 
 /// Heart rate (sorted by account, then workout) as the file at `path`.
@@ -274,6 +318,17 @@ fn strings(batch: &RecordBatch, name: &str) -> io::Result<StringArray> {
         .downcast_ref::<StringArray>()
         .cloned()
         .ok_or_else(|| other(format!("{name}: another type")))
+}
+
+fn binaries(batch: &RecordBatch, name: &str) -> io::Result<BinaryArray> {
+    let column = batch
+        .column_by_name(name)
+        .ok_or_else(|| other(format!("no column {name}")))?;
+    column
+        .as_any()
+        .downcast_ref::<BinaryArray>()
+        .cloned()
+        .ok_or_else(|| other(format!("{name}: another type (a file not yet rewritten)")))
 }
 
 fn ints(batch: &RecordBatch, name: &str) -> io::Result<Int64Array> {
@@ -356,7 +411,7 @@ pub fn read_rows(file: &Leased, user_id: Option<&str>) -> io::Result<Vec<Row>> {
         let ids = strings(&batch, "id")?;
         let ats = ints(&batch, "at_ms")?;
         let hr = bools(&batch, "heart_rate")?;
-        let events = strings(&batch, "event")?;
+        let events = binaries(&batch, "event")?;
         let kinds = strings(&batch, "kind")?;
         let workouts = strings(&batch, "workout_id")?;
         for i in 0..batch.num_rows() {
@@ -371,7 +426,7 @@ pub fn read_rows(file: &Leased, user_id: Option<&str>) -> io::Result<Vec<Row>> {
                 kind: kinds.value(i).to_string(),
                 workout_id: workouts.value(i).to_string(),
                 heart_rate: hr.value(i),
-                event: events.value(i).to_string(),
+                event: events.value(i).to_vec(),
             });
         }
     }
@@ -443,21 +498,112 @@ pub fn event_ids(
     Ok(out)
 }
 
-/// Every event in a file from before 1.0, as stored: (account, seq, the
-/// event's JSON). Only for the move to 1.0 (`Ledger::rewrite`).
-pub fn read_stored(file: &Leased) -> io::Result<Vec<(String, i64, String)>> {
+/// An event as a file stores it: JSON text before 26.52.3, an `Event`
+/// since. Only the rewrite reads the JSON (`Ledger::rewrite`).
+pub enum Stored {
+    Json(String),
+    Proto(Vec<u8>),
+}
+
+impl Stored {
+    pub fn as_stored(&self) -> schlift_core::rewrite::Stored<'_> {
+        match self {
+            Stored::Json(json) => schlift_core::rewrite::Stored::Json(json),
+            Stored::Proto(bytes) => schlift_core::rewrite::Stored::Proto(bytes),
+        }
+    }
+}
+
+/// One event as stored, in whichever shape.
+pub struct StoredRow {
+    pub user_id: String,
+    pub seq: i64,
+    pub id: String,
+    pub event: Stored,
+}
+
+/// A file's events as stored, one at a time, a small batch in memory at
+/// once: one input of the rewrite's merge.
+pub struct StoredCursor {
+    reader: parquet::arrow::arrow_reader::ParquetRecordBatchReader,
+    batch: std::vec::IntoIter<StoredRow>,
+}
+
+/// Rows a [StoredCursor] holds at once: every file is open together.
+const STORED_BATCH: usize = 1_024;
+
+impl StoredCursor {
+    pub fn open(file: &Leased) -> io::Result<Self> {
+        let reader = ParquetRecordBatchReaderBuilder::try_new(File::open(&file.path)?)
+            .map_err(other)?
+            .with_batch_size(STORED_BATCH)
+            .build()
+            .map_err(other)?;
+        Ok(Self {
+            reader,
+            batch: Vec::new().into_iter(),
+        })
+    }
+
+    /// The next row, or None at the end.
+    pub fn next_row(&mut self) -> io::Result<Option<StoredRow>> {
+        loop {
+            if let Some(row) = self.batch.next() {
+                return Ok(Some(row));
+            }
+            let Some(batch) = self.reader.next() else {
+                return Ok(None);
+            };
+            self.batch = stored_of(&batch.map_err(other)?)?.into_iter();
+        }
+    }
+}
+
+fn stored_of(batch: &RecordBatch) -> io::Result<Vec<StoredRow>> {
+    let users = strings(batch, "user_id")?;
+    let seqs = ints(batch, "seq")?;
+    let ids = strings(batch, "id")?;
+    let column = batch
+        .column_by_name("event")
+        .ok_or_else(|| other("no column event"))?;
+    let json = column.as_any().downcast_ref::<StringArray>();
+    let proto = column.as_any().downcast_ref::<BinaryArray>();
+    (0..batch.num_rows())
+        .map(|i| {
+            let event = match (json, proto) {
+                (Some(json), _) => Stored::Json(json.value(i).to_string()),
+                (_, Some(proto)) => Stored::Proto(proto.value(i).to_vec()),
+                _ => return Err(other("event: another type")),
+            };
+            Ok(StoredRow {
+                user_id: users.value(i).to_string(),
+                seq: seqs.value(i),
+                id: ids.value(i).to_string(),
+                event,
+            })
+        })
+        .collect()
+}
+
+/// Each kind's count and stored bytes in the file: only those columns are
+/// read, in either shape (`schlift ledger census`).
+pub fn census(file: &Leased) -> io::Result<Vec<(String, usize)>> {
     let mut out = Vec::new();
     for batch in reader_for(&file.path, None)? {
         let batch = batch.map_err(other)?;
-        let users = strings(&batch, "user_id")?;
-        let seqs = ints(&batch, "seq")?;
-        let events = strings(&batch, "event")?;
+        let kinds = strings(&batch, "kind")?;
+        let column = batch
+            .column_by_name("event")
+            .ok_or_else(|| other("no column event"))?;
+        let json = column.as_any().downcast_ref::<StringArray>();
+        let proto = column.as_any().downcast_ref::<BinaryArray>();
         for i in 0..batch.num_rows() {
-            out.push((
-                users.value(i).to_string(),
-                seqs.value(i),
-                events.value(i).to_string(),
-            ));
+            let len = match (json, proto) {
+                (Some(json), _) => json.value(i).len(),
+                (_, Some(proto)) => proto.value(i).len(),
+                _ => return Err(other("event: another type")),
+            };
+            out.push((kinds.value(i).to_string(), len));
         }
     }
     Ok(out)
@@ -685,8 +831,8 @@ impl EventsWriter {
                 Arc::new(BooleanArray::from(
                     rows.iter().map(|r| r.heart_rate).collect::<Vec<_>>(),
                 )),
-                Arc::new(StringArray::from_iter_values(
-                    rows.iter().map(|r| r.event.as_str()),
+                Arc::new(BinaryArray::from_iter_values(
+                    rows.iter().map(|r| r.event.as_slice()),
                 )),
             ],
         )
@@ -741,7 +887,7 @@ impl RowCursor {
                 kind: String::new(),
                 workout_id: String::new(),
                 heart_rate: false,
-                event: String::new(),
+                event: Vec::new(),
             },
         );
         self.at += 1;
@@ -755,7 +901,7 @@ fn rows_of(batch: &RecordBatch) -> io::Result<Vec<Row>> {
     let ids = strings(batch, "id")?;
     let ats = ints(batch, "at_ms")?;
     let hr = bools(batch, "heart_rate")?;
-    let events = strings(batch, "event")?;
+    let events = binaries(batch, "event")?;
     let kinds = strings(batch, "kind")?;
     let workouts = strings(batch, "workout_id")?;
     Ok((0..batch.num_rows())
@@ -767,7 +913,7 @@ fn rows_of(batch: &RecordBatch) -> io::Result<Vec<Row>> {
             kind: kinds.value(i).to_string(),
             workout_id: workouts.value(i).to_string(),
             heart_rate: hr.value(i),
-            event: events.value(i).to_string(),
+            event: events.value(i).to_vec(),
         })
         .collect())
 }

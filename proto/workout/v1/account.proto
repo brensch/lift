@@ -7,9 +7,9 @@ import "workout/v1/workout.proto";
 
 // ─── The account ─────────────────────────────────────────────────────────────
 //
-// An account is a log of events, stored and synced as JSON, not as these
-// messages (core/src/events.rs; docs/architecture/local-first.md). The
-// messages here are only what crosses the wire.
+// An account is a log of events (events.proto, core/src/events.rs;
+// docs/architecture/local-first.md), synced as zstd-compressed EventBatches
+// in the `bytes` fields below.
 
 // History brought in from elsewhere, as it was: finished workouts, and the
 // starting weights of lifts never done. Plans read the workouts like any
@@ -158,12 +158,13 @@ service SyncService {
 }
 
 message SyncRequest {
+  reserved 4;
   oneof kind {
     // First, and only first: where the device is (see SyncOpen).
     SyncOpen open = 5;
     // The device's own events not yet given a place, oldest first: a
-    // zstd-compressed JSON array.
-    bytes events = 4;
+    // zstd-compressed EventBatch. (4 was the same as a JSON array.)
+    bytes events = 6;
     // Keeps the stream (and the proxies on the way) awake; answered with the
     // head, so a dead link shows within a heartbeat.
     Heartbeat heartbeat = 2;
@@ -215,10 +216,12 @@ message SyncResponse {
 }
 
 message PartnerEvents {
+  reserved 2;
   string user_id = 1;
-  // A zstd-compressed JSON array of the events of their workout: its start,
+  // A zstd-compressed EventBatch of the events of their workout: its start,
   // its sets, its end. Never their heart rate, templates or anything else.
-  bytes packed = 2;
+  // (2 was the same as a JSON array.)
+  bytes packed = 4;
   // Their workout so far, replacing whatever came before; otherwise more of
   // it, as they record it.
   bool whole = 3;
@@ -238,8 +241,9 @@ message AccountState {
 }
 
 message Events {
-  // A zstd-compressed JSON array.
-  bytes packed = 1;
+  reserved 1;
+  // A zstd-compressed EventBatch. (1 was the same as a JSON array.)
+  bytes packed = 3;
   // The last seq the server holds: a device that has it has caught up.
   int64 head = 2;
 }

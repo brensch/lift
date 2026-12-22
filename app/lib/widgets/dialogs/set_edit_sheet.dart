@@ -1,4 +1,4 @@
-/// One set's sheet mid-workout, from a long press on its circle. A set to
+/// One set's page mid-workout, from a long press on its circle. A set to
 /// do: its weight, reps and the rest after it, as many as you can, and
 /// skipping (a warmup) or removing it. A done set: what was done, the rest
 /// after it, and undoing it. And the rest running now, from a tap on the
@@ -17,22 +17,21 @@ import '../../logic/session_state.dart' show formatRestClock;
 import '../../logic/set_labels.dart' show isAmrap;
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/app_theme.dart';
 import '../common/flat.dart';
 import '../common/weight_selector.dart';
 import 'sheet_stepper.dart';
-import 'workout_sheet.dart';
+import 'workout_page.dart';
 
-/// Open [set]'s sheet on the live workout.
+/// Open [set]'s page on the live workout.
 Future<void> editSet(
   BuildContext context,
   WorkoutProvider wp,
   ProposedSet set,
 ) {
-  return showWorkoutSheet(
+  return pushWorkoutPage(
     context,
     provider: wp,
-    child: _SetEditSheet(set: set),
+    page: _SetEditSheet(set: set),
   );
 }
 
@@ -138,96 +137,84 @@ class _SetEditSheetState extends State<_SetEditSheet> {
         : set.warmup
         ? c.warmup
         : c.working;
-    return Container(
-      color: AppTheme.sheetColor(context),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppTheme.sheetHandle(context, gap: 0),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-              child: PageTitle('${exerciseName(set.exercise)} · $kind'),
-            ),
-            WeightSelector(
-              weightLb: _weight,
-              stepLb: wp.weightStepOf(set.exercise),
-              barbell:
-                  wp.equipmentOf(set.exercise) ==
-                  EquipmentKind.EQUIPMENT_KIND_BARBELL,
-              dumbbells: wp.dumbbellsOf(set.exercise),
-              onChanged: (lb) => setState(() => _weight = lb),
-            ),
-            SheetStepperRow(
-              children: [
-                SheetStepper(
-                  label: c.reps,
-                  value: '$_reps',
-                  onDown: () =>
-                      setState(() => _reps = (_reps - 1).clamp(0, 1000)),
-                  onUp: () =>
-                      setState(() => _reps = (_reps + 1).clamp(0, 1000)),
-                ),
-                SheetStepper(
-                  label: c.restAfter,
-                  value: formatRestClock(_rest),
-                  onDown: () => setState(
-                    () => _rest = (_rest - restStepSeconds).clamp(0, 3600),
-                  ),
-                  onUp: () => setState(
-                    () => _rest = (_rest + restStepSeconds).clamp(0, 3600),
-                  ),
-                  last: true,
-                ),
-              ],
-            ),
-            if (done == null && !set.warmup)
-              // Its own Material: the sheet's colour would hide its ink.
-              Material(
-                type: MaterialType.transparency,
-                child: SwitchListTile(
-                  title: Text(c.amrap),
-                  value: _amrap,
-                  onChanged: (v) => setState(() => _amrap = v),
-                ),
+    return FlatPage(
+      title: '${exerciseName(set.exercise)} · $kind',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WeightSelector(
+            weightLb: _weight,
+            stepLb: wp.weightStepOf(set.exercise),
+            barbell:
+                wp.equipmentOf(set.exercise) ==
+                EquipmentKind.EQUIPMENT_KIND_BARBELL,
+            dumbbells: wp.dumbbellsOf(set.exercise),
+            onChanged: (lb) => setState(() => _weight = lb),
+          ),
+          SheetStepperRow(
+            children: [
+              SheetStepper(
+                label: c.reps,
+                value: '$_reps',
+                onDown: () =>
+                    setState(() => _reps = (_reps - 1).clamp(0, 1000)),
+                onUp: () => setState(() => _reps = (_reps + 1).clamp(0, 1000)),
               ),
-            if (done == null && set.warmup)
-              FlatRow(
-                icon: AppIcons.skip,
-                label: set.skipped ? c.unskip : c.skip,
-                chevron: false,
-                onTap: () => _plan(SetPlan()..skipped = !set.skipped),
-              ),
-            if (done == null)
-              FlatRow(
-                icon: AppIcons.delete,
-                label: c.remove,
-                chevron: false,
-                onTap: () => _plan(SetPlan()..cancelled = true),
-              ),
-            if (done != null)
-              FlatRow(
-                icon: AppIcons.undo,
-                label: c.undo,
-                chevron: false,
-                onTap: _undo,
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: SizedBox(
-                height: 56,
-                child: FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(_dirty ? c.save : c.close),
+              SheetStepper(
+                label: c.restAfter,
+                value: formatRestClock(_rest),
+                onDown: () => setState(
+                  () => _rest = (_rest - restStepSeconds).clamp(0, 3600),
                 ),
+                onUp: () => setState(
+                  () => _rest = (_rest + restStepSeconds).clamp(0, 3600),
+                ),
+                last: true,
+              ),
+            ],
+          ),
+          if (done == null && !set.warmup)
+            // Its own Material: the page's colour would hide its ink.
+            Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile(
+                title: Text(c.amrap),
+                value: _amrap,
+                onChanged: (v) => setState(() => _amrap = v),
               ),
             ),
-          ],
-        ),
+          if (done == null && set.warmup)
+            FlatRow(
+              icon: AppIcons.skip,
+              label: set.skipped ? c.unskip : c.skip,
+              chevron: false,
+              onTap: () => _plan(SetPlan()..skipped = !set.skipped),
+            ),
+          if (done == null)
+            FlatRow(
+              icon: AppIcons.delete,
+              label: c.remove,
+              chevron: false,
+              onTap: () => _plan(SetPlan()..cancelled = true),
+            ),
+          if (done != null)
+            FlatRow(
+              icon: AppIcons.undo,
+              label: c.undo,
+              chevron: false,
+              onTap: _undo,
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: SizedBox(
+              height: 56,
+              child: FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(_dirty ? c.save : c.close),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -236,7 +223,7 @@ class _SetEditSheetState extends State<_SetEditSheet> {
 /// The rest running now: its length in all, a step shorter or longer at a
 /// tap (each tap lands at once), or over now.
 Future<void> editRestNow(BuildContext context, WorkoutProvider wp) {
-  return showWorkoutSheet(context, provider: wp, child: const _RestNowSheet());
+  return pushWorkoutPage(context, provider: wp, page: const _RestNowSheet());
 }
 
 class _RestNowSheet extends StatelessWidget {
@@ -247,20 +234,11 @@ class _RestNowSheet extends StatelessWidget {
     final wp = context.watch<WorkoutProvider>();
     final c = copy.restNow;
     final rest = wp.restNowSeconds;
-    return Container(
-      color: AppTheme.sheetColor(context),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-      ),
+    return FlatPage(
+      title: c.title,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppTheme.sheetHandle(context, gap: 0),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-            child: PageTitle(c.title),
-          ),
           SheetStepperRow(
             children: [
               SheetStepper(

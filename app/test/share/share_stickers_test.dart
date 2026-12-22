@@ -565,6 +565,9 @@ void main() {
       await tester.pump();
       await tester.tap(find.text(copy.share.showWeights));
       await tester.pumpAndSettle();
+      // The options are a page over the cards: back to them.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       final sticker = tester.widget<Sticker>(
         find.byWidgetPredicate(
           (w) =>
@@ -612,8 +615,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(copy.share.plateColours));
       await tester.pumpAndSettle();
+      // The options are a page over the cards: back to them.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(coloured(), isTrue);
+      await tester.ensureVisible(gear);
+      await tester.pumpAndSettle();
+      await tester.tap(gear);
+      await tester.pumpAndSettle();
       await tester.tap(find.text(copy.share.inkLight));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
       await tester.pumpAndSettle();
       expect(coloured(), isFalse);
     });

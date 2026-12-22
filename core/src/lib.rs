@@ -36,7 +36,15 @@ pub fn with_defaults<R>(write: impl FnOnce() -> R) -> R {
 pub mod collections;
 pub mod pb {
     include!(concat!(env!("OUT_DIR"), "/workout.v1.rs"));
+    pub use crate::pb_traits::{Finite, ToJson};
+    include!(concat!(env!("OUT_DIR"), "/traits.rs"));
+
+    /// The descriptors of every message here (a `FileDescriptorSet`), for
+    /// what reads messages by their schema (the tests that every field of
+    /// a fact is in the stored history).
+    pub const DESCRIPTORS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/descriptors.bin"));
 }
+pub mod pb_traits;
 
 pub mod account;
 pub mod activity;
@@ -48,6 +56,7 @@ pub mod gym_stats;
 pub mod history;
 pub mod ids;
 pub mod import;
+pub mod legacy;
 pub mod phase;
 pub mod plan;
 pub mod program;

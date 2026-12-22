@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 29;
+const LATEST: i64 = 30;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -117,6 +117,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
+    if version < 30 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V30).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 30")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
     Ok(())
 }
 
@@ -193,7 +201,7 @@ const V29: &str = r#"
 DROP TABLE program_editors;
 "#;
 
-/// The friendships 29 makes, as [BASELINE] has them.
+/// The friendships 29 makes, and what friends share, as [BASELINE] has them.
 const FRIENDSHIPS: &str = r#"
 -- Two people who are friends (gym bros), one row a pair, user_a < user_b:
 -- made when they train together, deleted when either removes the other.
@@ -206,6 +214,16 @@ CREATE TABLE friendships (
     CHECK (user_a < user_b)
 ) WITHOUT ROWID;
 CREATE INDEX friendships_b ON friendships(user_b);
+-- The workouts one friend has shared with another: each once, for as long as
+-- they are friends.
+CREATE TABLE shared_workouts (
+    from_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    template_id TEXT NOT NULL,
+    at_ms INTEGER NOT NULL,
+    PRIMARY KEY (from_id, to_id, template_id)
+) WITHOUT ROWID;
+CREATE INDEX shared_workouts_to ON shared_workouts(to_id);
 "#;
 
 /// 29's friendships from who trained together and who removed whom.
@@ -237,6 +255,14 @@ DROP TABLE removed_friends;
 /// when it opens, once.
 const V28: &str = r#"
 INSERT INTO ledger_rewrites (name) VALUES ('lift-answers');
+"#;
+
+/// Events are stored as protobuf (events.proto), not JSON, and a change
+/// that sets a lift's weight is a `SetWeight`, not a `SetByHand`: every
+/// account's events are moved so (`schlift_core::rewrite`) by the ledger
+/// when it opens, once, with any JSON move still waiting.
+const V30: &str = r#"
+INSERT INTO ledger_rewrites (name) VALUES ('proto-events');
 "#;
 
 /// The motivational quotes people suggest, and what became of each
@@ -574,6 +600,16 @@ CREATE TABLE friendships (
     CHECK (user_a < user_b)
 ) WITHOUT ROWID;
 CREATE INDEX friendships_b ON friendships(user_b);
+-- The workouts one friend has shared with another: each once, for as long as
+-- they are friends.
+CREATE TABLE shared_workouts (
+    from_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    template_id TEXT NOT NULL,
+    at_ms INTEGER NOT NULL,
+    PRIMARY KEY (from_id, to_id, template_id)
+) WITHOUT ROWID;
+CREATE INDEX shared_workouts_to ON shared_workouts(to_id);
 "#;
 
 #[cfg(test)]
@@ -734,7 +770,10 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
                 .fetch_all(&old)
                 .await
                 .unwrap();
-        assert_eq!(pending, ["2.0", "lift-answers", "muscle-names"]);
+        assert_eq!(
+            pending,
+            ["2.0", "lift-answers", "muscle-names", "proto-events"]
+        );
     }
 
     /// 29 makes one friendship a pair that trained together, unless either

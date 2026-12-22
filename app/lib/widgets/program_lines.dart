@@ -198,6 +198,9 @@ class ProgramLine extends StatelessWidget {
   final VoidCallback? onTap;
   final double labelWidth;
 
+  /// Shown in place of [value]: a choice's toggle, set on the row itself.
+  final Widget? control;
+
   const ProgramLine({
     super.key,
     required this.label,
@@ -209,6 +212,7 @@ class ProgramLine extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.labelWidth = 104,
+    this.control,
   });
 
   @override
@@ -236,26 +240,48 @@ class ProgramLine extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: value,
-                      style: body.copyWith(color: quiet ? t.muted : t.text),
-                    ),
-                    if (detail case final detail?)
+              child: control != null
+                  ? Row(
+                      children: [
+                        control!,
+                        if (detail case final detail?) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              detail,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: t.size.small,
+                                color: t.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    )
+                  : Text.rich(
                       TextSpan(
-                        text: '  $detail',
-                        style: TextStyle(
-                          fontSize: t.size.small,
-                          color: t.muted,
-                        ),
+                        children: [
+                          TextSpan(
+                            text: value,
+                            style: body.copyWith(
+                              color: quiet ? t.muted : t.text,
+                            ),
+                          ),
+                          if (detail case final detail?)
+                            TextSpan(
+                              text: '  $detail',
+                              style: TextStyle(
+                                fontSize: t.size.small,
+                                color: t.muted,
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
             ),
             ...tags,
             SizedBox(

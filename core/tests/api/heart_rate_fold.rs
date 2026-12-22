@@ -43,7 +43,7 @@ fn heart_rate_events_fold_as_recorded() {
     );
 
     let mut bad = HeartRateRecorded::new(&started.id, &[at(1_000, 100.0)]);
-    bad.packed = "not packed readings".to_string();
+    bad.gaps_ms.push(1_000);
     let mut account = app.account.clone();
     assert!(matches!(
         account.apply(&event("bad", Fact::HeartRateRecorded(bad))),

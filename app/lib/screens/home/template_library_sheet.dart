@@ -119,35 +119,32 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
   Future<void> _add() async {
     final wp = context.read<WorkoutProvider>();
     final l = copy.library;
-    final pick = await showModalBottomSheet<VoidCallback>(
-      context: context,
-      routeSettings: const RouteSettings(name: 'sheet/add-workout'),
-      builder: (sheet) {
+    final pick = await pushPage<VoidCallback>(
+      context,
+      name: 'sheet/add-workout',
+      page: (sheet) {
         Widget row(IconData icon, String label, VoidCallback open) => FlatRow(
           icon: icon,
           label: label,
           onTap: () => Navigator.pop(sheet, open),
         );
-        return SafeArea(
-          child: SheetScroll(
-            top: SheetTop(title: l.addWorkout),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                row(
-                  AppIcons.add,
-                  l.newWorkout,
-                  () =>
-                      showTemplateEditor(context, template: null, provider: wp),
-                ),
-                row(AppIcons.addCircle, l.fromLibrary, () => _openAddPage(wp)),
-                row(
-                  AppIcons.manage,
-                  l.plansHeading,
-                  () => _openAddPage(wp, plans: true),
-                ),
-              ],
-            ),
+        return FlatPage(
+          title: l.addWorkout,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              row(
+                AppIcons.add,
+                l.newWorkout,
+                () => showTemplateEditor(context, template: null, provider: wp),
+              ),
+              row(AppIcons.addCircle, l.fromLibrary, () => _openAddPage(wp)),
+              row(
+                AppIcons.manage,
+                l.plansHeading,
+                () => _openAddPage(wp, plans: true),
+              ),
+            ],
           ),
         );
       },

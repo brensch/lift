@@ -3,54 +3,51 @@
 //! phone and the server, and what sync carries — never the requests that led
 //! to it, which are free to change with the app.
 //!
-//! An event is JSON: `{"seq":12,"id":"…","at_ms":1793680431250,"SetCompleted":{…}}`.
-//! A field at its default is left out (and read back as it). Every time is
-//! unix ms, an exercise the program's key for it (`squat`), a unit the
-//! `crate::pb::WeightUnit` value as a number. A change to a fact's shape or
-//! meaning is a step in `crate::rewrite`, which every stored account goes
-//! through once, and a `MIN_APP_VERSION` bump; `tests/stored_events.rs`
-//! holds the events as they are stored now.
+//! An event is protobuf, `Event` in `proto/workout/v1/events.proto`
+//! (`wire`): its seq, id and time, and its `Fact`, one of a oneof. Every
+//! time is unix ms, an exercise the program's key for it (`squat`). A
+//! program, or a part of one, is held as its JSON document. Most facts are
+//! their messages themselves; the few holding a program are types of their
+//! own here, moved to and from their messages by [`wire::AsMessage`]. A
+//! field may be added or renamed freely; dropping one or changing what it
+//! means is a step in `crate::rewrite` and a `MIN_APP_VERSION` bump.
+//! `tests/stored_events.rs` holds the events as they are stored now.
 //!
-//! A kind of fact this version doesn't know (one a newer app recorded) is
-//! kept as it came, `Fact::Unknown`, and folds as nothing: an older phone
-//! carries on syncing, and folds it once it is updated. So does a kind no
-//! version writes any more: `ProgramSuggested` and `SuggestionAnswered`,
-//! what `ChangeProposed` and `ChangeAnswered` were first. Accounts hold
-//! them still, so neither name may be used again.
+//! Until 26.52.3 events were stored as JSON; only `crate::legacy` reads
+//! that.
+//!
+//! A kind of fact this version doesn't know (one a newer app recorded)
+//! reads as `Fact::Unknown`, holding nothing, and folds as nothing: an
+//! older phone carries on syncing, and keeps the event as the server sent
+//! it, so it reads as what it is once the app is updated. The server, the
+//! newest reader, refuses one. A kind no version writes any more is
+//! `Fact::Retired`, kept so no seq moves, folded as nothing.
 
-use crate::pb::{
-    ExerciseDecision, ExerciseWeight, ImportedWorkout, UserSetting, WorkoutHeartRatePoint,
-    WorkoutMutation,
-};
-use crate::program::{ExerciseDef, ProgramRef, Rules, WorkoutDef};
-use serde::de::Error as _;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use serde_json::{Map, Value};
+use crate::pb;
+use crate::pb::ExerciseDecision;
 
-mod body;
 mod change;
 mod heart_rate;
 mod program;
+pub mod wire;
 mod workout;
 
-pub use body::{
+pub use crate::pb::{
     BodyMeasureAdded, BodyMeasureEdited, BodyMeasureRemoved, BodyMeasured, BodyMeasuredValue,
-    BodyWeightMeasured,
+    BodyWeightMeasured, EffortAnswered, ExerciseAdjusted, ExerciseRemoved, ExercisesGrouped,
+    ExercisesReordered, ExercisesUngrouped, HeartRateRecorded, HistoryImported, LiftAnswered,
+    OverrideSet, PhaseResume, PhaseStarted, Retired, RungAnswered, SessionSet, SetCompleted,
+    SetEdited, SetPlanned, SetStarted, SetUndone, SetsPlanned, SettingUpdated, WarmupsSkipped,
+    WorkoutDiscarded, WorkoutEndMoved, WorkoutEnded, WorkoutNoted,
 };
 pub use change::{
     ChangeAnswered, ChangeOp, ChangeProposed, MAX_ANSWER_FACTS, MAX_CHANGE_MUTATIONS,
     MAX_CHANGE_OPS, MAX_CHANGE_PROGRAM_BYTES,
 };
-pub use heart_rate::HeartRateRecorded;
-pub use program::{
-    OverrideSet, PhaseResume, PhaseStarted, ProgramEdited, ProgramSet, WorkoutsEdit,
-};
-pub use workout::{
-    EffortAnswered, ExerciseAdjusted, ExerciseRemoved, ExercisesAdded, ExercisesGrouped,
-    ExercisesReordered, ExercisesUngrouped, LiftAnswered, RungAnswered, SessionSet, SetCompleted,
-    SetEdited, SetPlanned, SetStarted, SetUndone, SetsPlanned, WarmupsSkipped, WorkoutDiscarded,
-    WorkoutEndMoved, WorkoutEnded, WorkoutNoted, WorkoutStarted,
-};
+pub use program::{Onboarded, ProgramEdited, ProgramSet, WorkoutsEdit};
+pub use workout::{ExercisesAdded, WorkoutStarted};
+
+use wire::AsMessage;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Event {
@@ -64,72 +61,6 @@ pub struct Event {
     pub fact: Fact,
 }
 
-impl Serialize for Event {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        // Written straight from the fact (through a value, an f32 would
-        // widen); an unknown one as it came.
-        #[derive(Serialize)]
-        struct Written<'a, F: Serialize> {
-            seq: i64,
-            id: &'a str,
-            at_ms: i64,
-            #[serde(flatten)]
-            fact: F,
-        }
-        match &self.fact {
-            Fact::Unknown(unknown) => {
-                let mut fact = Map::new();
-                fact.insert(unknown.name.clone(), unknown.body.clone());
-                Written {
-                    seq: self.seq,
-                    id: &self.id,
-                    at_ms: self.at_ms,
-                    fact,
-                }
-                .serialize(serializer)
-            }
-            fact => Written {
-                seq: self.seq,
-                id: &self.id,
-                at_ms: self.at_ms,
-                fact,
-            }
-            .serialize(serializer),
-        }
-    }
-}
-
-impl<'de> Deserialize<'de> for Event {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        struct Raw {
-            seq: i64,
-            id: String,
-            at_ms: i64,
-            #[serde(flatten)]
-            fact: Map<String, Value>,
-        }
-        let raw = Raw::deserialize(deserializer)?;
-        let mut entries = raw.fact.into_iter();
-        let (Some((name, body)), None) = (entries.next(), entries.next()) else {
-            return Err(D::Error::custom("an event holds one fact"));
-        };
-        let fact = if Fact::KINDS.contains(&name.as_str()) {
-            let mut one = Map::new();
-            one.insert(name, body);
-            serde_json::from_value(Value::Object(one)).map_err(D::Error::custom)?
-        } else {
-            Fact::Unknown(UnknownFact { name, body })
-        };
-        Ok(Event {
-            seq: raw.seq,
-            id: raw.id,
-            at_ms: raw.at_ms,
-            fact,
-        })
-    }
-}
-
 impl Event {
     /// The workout the event is about: one it starts (the event's own id)
     /// or one its fact names.
@@ -140,13 +71,15 @@ impl Event {
         }
     }
 
-    /// Whether the event, stored, reads back. One holding a non-finite
-    /// number (NaN, infinity, or a JSON number past f32's range, which
-    /// reads as infinity) is written as `null` and never reads again, so
-    /// every read of the account would fail: it must not be recorded or
-    /// stored.
+    /// Whether the event, stored, reads back as itself: every float in it
+    /// a number (a NaN or an infinity would fold differently, or not at
+    /// all, on every later read of the account and each partner's stream),
+    /// and the programme documents it holds documents that read. One that
+    /// doesn't must not be recorded or stored.
     pub fn reads_back(&self) -> bool {
-        serde_json::to_string(self).is_ok_and(|json| serde_json::from_str::<Event>(&json).is_ok())
+        let message = self.fact.to_message();
+        pb::Finite::is_finite(&message)
+            && Fact::from_message(message).is_ok_and(|read| read == self.fact)
     }
 
     /// Whether the plans and programs it holds are ones an app could have
@@ -197,140 +130,101 @@ fn fact_is_sane(fact: &Fact) -> bool {
     }
 }
 
-/// A fact of a kind this version doesn't know, as it came.
-#[derive(Clone, Debug, PartialEq)]
-pub struct UnknownFact {
-    pub name: String,
-    pub body: Value,
+/// Every kind of fact, once: its variant of [`Fact`] (named as its message
+/// and its member of `Fact.kind` in `events.proto`) and the type it holds,
+/// the message itself or a type of the core's that is moved to and from it
+/// ([`wire::AsMessage`]). This is the one list of kinds: the enum, the
+/// names and the moves to and from the message are made from it.
+macro_rules! facts {
+    ($($(#[$doc:meta])* $kind:ident($holds:ty),)*) => {
+        #[derive(Clone, Debug, PartialEq)]
+        pub enum Fact {
+            $($(#[$doc])* $kind($holds),)*
+            /// Of a kind this version doesn't know (a newer app's), or none:
+            /// what it held isn't read; folded as nothing.
+            Unknown,
+        }
+
+        impl Fact {
+            /// Every kind's name, in the order of the list.
+            pub const NAMES: &'static [&'static str] = &[$(stringify!($kind),)*];
+
+            /// The fact's name: its message in `events.proto`.
+            pub fn name(&self) -> &'static str {
+                match self {
+                    $(Fact::$kind(_) => stringify!($kind),)*
+                    Fact::Unknown => "Unknown",
+                }
+            }
+
+            /// The fact as its message.
+            pub fn to_message(&self) -> pb::Fact {
+                pb::Fact {
+                    kind: match self {
+                        $(Fact::$kind(fact) => Some(pb::fact::Kind::$kind(fact.to_message().into())),)*
+                        Fact::Unknown => None,
+                    },
+                }
+            }
+
+            /// The fact a message holds: `Unknown` for none of the kinds
+            /// this version knows; an error for one that doesn't read as
+            /// its kind (a programme document that isn't one).
+            pub fn from_message(message: pb::Fact) -> Result<Fact, String> {
+                Ok(match message.kind {
+                    $(Some(pb::fact::Kind::$kind(fact)) => {
+                        Fact::$kind(<$holds>::from_message(wire::unboxed(fact))?)
+                    })*
+                    None => Fact::Unknown,
+                })
+            }
+        }
+    };
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-pub enum Fact {
-    WorkoutStarted(WorkoutStarted),
-    SetStarted(SetStarted),
+facts! {
     SetCompleted(SetCompleted),
-    SetEdited(SetEdited),
-    SetUndone(SetUndone),
-    RungAnswered(RungAnswered),
-    EffortAnswered(EffortAnswered),
-    LiftAnswered(LiftAnswered),
-    WarmupsSkipped(WarmupsSkipped),
-    ExercisesAdded(ExercisesAdded),
-    ExerciseAdjusted(ExerciseAdjusted),
-    ExerciseRemoved(ExerciseRemoved),
-    ExercisesReordered(ExercisesReordered),
-    SessionSet(SessionSet),
+    SetStarted(SetStarted),
+    WorkoutStarted(WorkoutStarted),
     WorkoutEnded(WorkoutEnded),
     HeartRateRecorded(HeartRateRecorded),
-    ProgramSet(ProgramSet),
-    ProgramEdited(ProgramEdited),
-    Onboarded(Onboarded),
-    SettingUpdated(SettingUpdated),
-    HistoryImported(HistoryImported),
-    OverrideSet(OverrideSet),
+    RungAnswered(RungAnswered),
+    LiftAnswered(LiftAnswered),
+    SetsPlanned(SetsPlanned),
+    ExerciseAdjusted(ExerciseAdjusted),
+    WarmupsSkipped(WarmupsSkipped),
+    SetEdited(SetEdited),
+    SetUndone(SetUndone),
+    BodyWeightMeasured(BodyWeightMeasured),
+    WorkoutNoted(WorkoutNoted),
+    ExercisesAdded(ExercisesAdded),
+    ExerciseRemoved(ExerciseRemoved),
+    ExercisesReordered(ExercisesReordered),
+    ExercisesGrouped(ExercisesGrouped),
+    ExercisesUngrouped(ExercisesUngrouped),
+    SessionSet(SessionSet),
     WorkoutDiscarded(WorkoutDiscarded),
     WorkoutEndMoved(WorkoutEndMoved),
-    WorkoutNoted(WorkoutNoted),
-    BodyWeightMeasured(BodyWeightMeasured),
+    EffortAnswered(EffortAnswered),
+    ProgramSet(ProgramSet),
+    ProgramEdited(ProgramEdited),
+    OverrideSet(OverrideSet),
+    SettingUpdated(SettingUpdated),
+    BodyMeasured(BodyMeasured),
     BodyMeasureAdded(BodyMeasureAdded),
     BodyMeasureEdited(BodyMeasureEdited),
     BodyMeasureRemoved(BodyMeasureRemoved),
-    BodyMeasured(BodyMeasured),
-    SetsPlanned(SetsPlanned),
-    ExercisesGrouped(ExercisesGrouped),
-    ExercisesUngrouped(ExercisesUngrouped),
     PhaseStarted(PhaseStarted),
     ChangeProposed(ChangeProposed),
     ChangeAnswered(ChangeAnswered),
-    /// Of a kind this version doesn't know: kept, folded as nothing.
-    #[serde(skip)]
-    Unknown(UnknownFact),
+    Onboarded(Onboarded),
+    HistoryImported(HistoryImported),
+    /// A kind no version writes or folds any more (what changes were
+    /// first), kept so no seq moves.
+    Retired(Retired),
 }
 
 impl Fact {
-    /// Every kind this version knows, by name.
-    pub const KINDS: &'static [&'static str] = &[
-        "WorkoutStarted",
-        "SetStarted",
-        "SetCompleted",
-        "SetEdited",
-        "SetUndone",
-        "RungAnswered",
-        "EffortAnswered",
-        "LiftAnswered",
-        "WarmupsSkipped",
-        "ExercisesAdded",
-        "ExerciseAdjusted",
-        "ExerciseRemoved",
-        "ExercisesReordered",
-        "SessionSet",
-        "WorkoutEnded",
-        "HeartRateRecorded",
-        "ProgramSet",
-        "ProgramEdited",
-        "Onboarded",
-        "SettingUpdated",
-        "HistoryImported",
-        "OverrideSet",
-        "WorkoutDiscarded",
-        "WorkoutEndMoved",
-        "WorkoutNoted",
-        "BodyWeightMeasured",
-        "BodyMeasureAdded",
-        "BodyMeasureEdited",
-        "BodyMeasureRemoved",
-        "BodyMeasured",
-        "SetsPlanned",
-        "ExercisesGrouped",
-        "ExercisesUngrouped",
-        "PhaseStarted",
-        "ChangeProposed",
-        "ChangeAnswered",
-    ];
-
-    /// The fact's name: its key in the event's JSON.
-    pub fn name(&self) -> &str {
-        match self {
-            Fact::WorkoutStarted(_) => "WorkoutStarted",
-            Fact::SetStarted(_) => "SetStarted",
-            Fact::SetCompleted(_) => "SetCompleted",
-            Fact::SetEdited(_) => "SetEdited",
-            Fact::SetUndone(_) => "SetUndone",
-            Fact::RungAnswered(_) => "RungAnswered",
-            Fact::EffortAnswered(_) => "EffortAnswered",
-            Fact::LiftAnswered(_) => "LiftAnswered",
-            Fact::WarmupsSkipped(_) => "WarmupsSkipped",
-            Fact::ExercisesAdded(_) => "ExercisesAdded",
-            Fact::ExerciseAdjusted(_) => "ExerciseAdjusted",
-            Fact::ExerciseRemoved(_) => "ExerciseRemoved",
-            Fact::ExercisesReordered(_) => "ExercisesReordered",
-            Fact::SessionSet(_) => "SessionSet",
-            Fact::WorkoutEnded(_) => "WorkoutEnded",
-            Fact::HeartRateRecorded(_) => "HeartRateRecorded",
-            Fact::ProgramSet(_) => "ProgramSet",
-            Fact::ProgramEdited(_) => "ProgramEdited",
-            Fact::Onboarded(_) => "Onboarded",
-            Fact::SettingUpdated(_) => "SettingUpdated",
-            Fact::HistoryImported(_) => "HistoryImported",
-            Fact::OverrideSet(_) => "OverrideSet",
-            Fact::WorkoutDiscarded(_) => "WorkoutDiscarded",
-            Fact::WorkoutEndMoved(_) => "WorkoutEndMoved",
-            Fact::WorkoutNoted(_) => "WorkoutNoted",
-            Fact::BodyWeightMeasured(_) => "BodyWeightMeasured",
-            Fact::BodyMeasureAdded(_) => "BodyMeasureAdded",
-            Fact::BodyMeasureEdited(_) => "BodyMeasureEdited",
-            Fact::BodyMeasureRemoved(_) => "BodyMeasureRemoved",
-            Fact::BodyMeasured(_) => "BodyMeasured",
-            Fact::SetsPlanned(_) => "SetsPlanned",
-            Fact::ExercisesGrouped(_) => "ExercisesGrouped",
-            Fact::ExercisesUngrouped(_) => "ExercisesUngrouped",
-            Fact::PhaseStarted(_) => "PhaseStarted",
-            Fact::ChangeProposed(_) => "ChangeProposed",
-            Fact::ChangeAnswered(_) => "ChangeAnswered",
-            Fact::Unknown(unknown) => &unknown.name,
-        }
-    }
-
     /// The workout a fact about one names.
     pub fn workout_id(&self) -> Option<&str> {
         Some(match self {
@@ -358,37 +252,16 @@ impl Fact {
             _ => return None,
         })
     }
-}
 
-/// Sign-up's choices: the unit, a starting weight per lift, and the
-/// workouts picked (library copies, the rotation), which join the program
-/// when it has none yet.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct Onboarded {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub unit: i32,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub starting_weights: Vec<ExerciseWeight>,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub workouts: Vec<WorkoutDef>,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct SettingUpdated {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub setting: UserSetting,
-}
-
-/// Finished workouts brought in from elsewhere, whole.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct HistoryImported {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub workouts: Vec<ImportedWorkout>,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub starting_weights: Vec<ExerciseWeight>,
+    /// Whether it, or a fact it carries, is of a kind this version doesn't
+    /// know: what the server, the newest reader, never takes.
+    pub fn is_unknown(&self) -> bool {
+        match self {
+            Fact::Unknown => true,
+            Fact::ChangeAnswered(answered) => answered.facts.iter().any(Fact::is_unknown),
+            _ => false,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -410,48 +283,106 @@ mod tests {
         assert!(!adjust(2_000_000_000).plans_are_sane());
     }
 
+    /// The names are what the server's files say an event is (`kind`), and
+    /// what assistants read in the live feed: renaming a kind's variant or
+    /// message changes them, so they are written down here, in the oneof's
+    /// order.
     #[test]
-    fn a_fact_from_a_newer_app_is_kept_and_folds_as_nothing() {
-        let json =
-            r#"{"seq":3,"id":"e3","at_ms":5,"SomethingNew":{"workout_id":"w","more":[1,2]}}"#;
-        let event: Event = serde_json::from_str(json).unwrap();
-        assert!(matches!(&event.fact, Fact::Unknown(u) if u.name == "SomethingNew"));
+    fn the_kinds_names_are_as_they_were() {
         assert_eq!(
-            serde_json::to_value(&event).unwrap(),
-            serde_json::from_str::<Value>(json).unwrap(),
-            "kept as it came"
+            Fact::NAMES,
+            [
+                "SetCompleted",
+                "SetStarted",
+                "WorkoutStarted",
+                "WorkoutEnded",
+                "HeartRateRecorded",
+                "RungAnswered",
+                "LiftAnswered",
+                "SetsPlanned",
+                "ExerciseAdjusted",
+                "WarmupsSkipped",
+                "SetEdited",
+                "SetUndone",
+                "BodyWeightMeasured",
+                "WorkoutNoted",
+                "ExercisesAdded",
+                "ExerciseRemoved",
+                "ExercisesReordered",
+                "ExercisesGrouped",
+                "ExercisesUngrouped",
+                "SessionSet",
+                "WorkoutDiscarded",
+                "WorkoutEndMoved",
+                "EffortAnswered",
+                "ProgramSet",
+                "ProgramEdited",
+                "OverrideSet",
+                "SettingUpdated",
+                "BodyMeasured",
+                "BodyMeasureAdded",
+                "BodyMeasureEdited",
+                "BodyMeasureRemoved",
+                "PhaseStarted",
+                "ChangeProposed",
+                "ChangeAnswered",
+                "Onboarded",
+                "HistoryImported",
+                "Retired",
+            ]
         );
+        // Each is its member of the oneof, numbered 1, 2, 3… in this order.
+        let set =
+            <prost_types::FileDescriptorSet as prost::Message>::decode(pb::DESCRIPTORS).unwrap();
+        let fact = set
+            .file
+            .iter()
+            .flat_map(|f| &f.message_type)
+            .find(|m| m.name() == "Fact")
+            .unwrap();
+        assert_eq!(fact.field.len(), Fact::NAMES.len());
+        for (place, name) in Fact::NAMES.iter().enumerate() {
+            let member = fact.field.iter().find(|f| f.number() as usize == place + 1);
+            assert_eq!(
+                member.map(|f| f.type_name()),
+                Some(format!(".workout.v1.{name}").as_str())
+            );
+        }
+    }
+
+    #[test]
+    fn a_fact_from_a_newer_app_reads_as_unknown_and_folds_as_nothing() {
+        use prost::Message;
+        // Event { seq: 3, id: "e3", at_ms: 5, fact: { 99: "…" } }: a kind
+        // numbered past any this version knows.
+        let mut fact = Vec::new();
+        prost::encoding::string::encode(99, &"what it says".to_string(), &mut fact);
+        let mut bytes = pb::Event {
+            seq: 3,
+            id: "e3".into(),
+            at_ms: 5,
+            fact: None,
+        }
+        .encode_to_vec();
+        prost::encoding::bytes::encode(4, &fact, &mut bytes);
+        let event = wire::decode(&bytes).unwrap();
+        assert_eq!(event.fact, Fact::Unknown);
+        assert_eq!((event.seq, event.id.as_str(), event.at_ms), (3, "e3", 5));
+        assert!(event.fact.is_unknown());
         let mut account = crate::account::Account::default();
         assert!(account.replay(&event).is_some());
         assert_eq!(account, crate::account::Account::default());
         assert!(!crate::session::shared_with_partners(&event.fact));
-        // A batch holding one still unpacks.
-        let packed = crate::sync::pack(std::slice::from_ref(&event));
-        assert_eq!(crate::sync::unpack(&packed).unwrap(), vec![event]);
-        // A known kind that doesn't read is still refused.
-        assert!(
-            serde_json::from_str::<Event>(r#"{"seq":0,"id":"e","at_ms":1,"SetCompleted":7}"#)
-                .is_err()
+        // An event holding no fact at all reads the same.
+        let none = pb::Event {
+            seq: 1,
+            id: "e1".into(),
+            at_ms: 1,
+            fact: None,
+        };
+        assert_eq!(
+            wire::decode(&none.encode_to_vec()).unwrap().fact,
+            Fact::Unknown
         );
-    }
-
-    /// A new kind of setting is not a new kind of fact: a `SettingUpdated`
-    /// holding a setting this version doesn't know doesn't read, and the
-    /// batch it comes in doesn't unpack, so an app without it stops
-    /// syncing there. (v26.51.1, before `FoodUnit`, refuses one so: "unknown
-    /// variant `FoodUnit`, expected `PlateColors` or `WeightUnit`".) Such a
-    /// setting is written only once the app that knows it is required.
-    #[test]
-    fn a_setting_from_a_newer_app_does_not_read() {
-        let newer = r#"{"seq":2,"id":"e2","at_ms":5,"SettingUpdated":{"setting":{"setting":{"SomethingNew":{"key":"x"}}}}}"#;
-        let refused = serde_json::from_str::<Event>(newer).unwrap_err();
-        assert!(refused.to_string().contains("unknown variant"), "{refused}");
-        let known = r#"{"seq":1,"id":"e1","at_ms":4,"SettingUpdated":{"setting":{"setting":{"WeightUnit":{"unit":2}}}}}"#;
-        let batch = zstd::encode_all(format!("[{known},{newer}]").as_bytes(), 3).unwrap();
-        assert!(crate::sync::unpack(&batch).is_err());
-        // The food reads here.
-        let food = r#"{"seq":2,"id":"e2","at_ms":5,"SettingUpdated":{"setting":{"setting":{"FoodUnit":{"key":"pickle"}}}}}"#;
-        let event: Event = serde_json::from_str(food).unwrap();
-        assert_eq!(serde_json::to_string(&event).unwrap(), food);
     }
 }

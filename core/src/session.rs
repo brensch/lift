@@ -161,11 +161,7 @@ mod tests {
     #[test]
     fn only_the_workout_is_shared() {
         let (_, _, events) = training(WeightUnit::Kg);
-        let names: Vec<String> = shared(&events)
-            .iter()
-            .map(|e| serde_json::to_value(&e.fact).unwrap())
-            .map(|v| v.as_object().unwrap().keys().next().unwrap().clone())
-            .collect();
+        let names: Vec<&str> = shared(&events).iter().map(|e| e.fact.name()).collect();
         assert_eq!(names, ["WorkoutStarted", "SetStarted", "SetCompleted"]);
     }
 

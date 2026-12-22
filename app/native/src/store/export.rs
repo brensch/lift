@@ -45,20 +45,7 @@ impl Store {
         };
         // The heart rate it keeps apart (an export from before kept it in
         // its base, which moves it out when it becomes this one's).
-        let kept_heart_rate: Vec<HeartRateRecorded> = conn
-            .prepare("SELECT workout_id, start_ms, packed FROM workout_heart_rate")
-            .and_then(|mut query| {
-                query
-                    .query_map([], |r| {
-                        Ok(HeartRateRecorded {
-                            workout_id: r.get(0)?,
-                            start_ms: r.get(1)?,
-                            packed: r.get(2)?,
-                        })
-                    })?
-                    .collect::<Result<Vec<_>, _>>()
-            })
-            .unwrap_or_default();
+        let kept_heart_rate = heart_rate_in(&conn)?;
         // A phone holding nothing the server placed (its copy lost) takes
         // the export's places as they are: its base and placed, so they
         // aren't sent up again. A phone holding some keeps its own, and
@@ -115,11 +102,7 @@ impl Store {
             for event in &kept {
                 tx.execute(
                     "INSERT OR IGNORE INTO placed (seq, id, event) VALUES (?, ?, ?)",
-                    params![
-                        event.seq,
-                        event.id,
-                        serde_json::to_string(event).map_err(storage)?
-                    ],
+                    params![event.seq, event.id, wire::encode(event)],
                 )
                 .map_err(storage)?;
             }
@@ -130,7 +113,7 @@ impl Store {
             .map_err(storage)?;
             keep_heart_rate(&tx, &kept)?;
         }
-        for recorded in kept_heart_rate.iter().filter(|r| !r.packed.is_empty()) {
+        for recorded in kept_heart_rate.iter().filter(|r| !r.is_empty()) {
             keep_recorded(&tx, recorded, false)?;
         }
         add_pending(&tx, &added)?;
@@ -226,21 +209,56 @@ fn open_export(path: &Path) -> StoreResult<(Connection, i64)> {
 }
 
 /// The events `sql` reads from an export of `format`, an older one's moved
-/// to today's shapes (`schlift_core::rewrite`).
+/// from JSON to today's shapes (`schlift_core::legacy`).
 fn events_in(conn: &Connection, format: i64, sql: &str) -> StoreResult<Vec<Event>> {
     if format == FORMAT {
         return read(conn, sql);
     }
-    // As stored: read into today's types first, what the move needs would
-    // be gone.
-    rows(conn, sql)?
-        .iter()
-        .map(|json| {
-            let value = serde_json::from_str(json).map_err(storage)?;
-            schlift_core::rewrite::event(&value)
-                .ok_or_else(|| storage("an event that no longer reads"))
+    texts(conn, sql)?.iter().map(|json| moved(json)).collect()
+}
+
+/// The heart rate an export keeps apart, by workout (none where it holds
+/// "none", or what it holds doesn't read): as `readings` since format 8,
+/// `packed` text before. An export from before either kept it in its base,
+/// which moves it out when it becomes this one's.
+fn heart_rate_in(conn: &Connection) -> StoreResult<Vec<HeartRateRecorded>> {
+    let has = conn
+        .query_row(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'workout_heart_rate'",
+            [],
+            |_| Ok(()),
+        )
+        .optional()
+        .map_err(storage)?
+        .is_some();
+    if !has {
+        return Ok(Vec::new());
+    }
+    let mut query = conn
+        .prepare("SELECT workout_id, start_ms, readings FROM workout_heart_rate")
+        .or_else(|_| conn.prepare("SELECT workout_id, start_ms, packed FROM workout_heart_rate"))
+        .map_err(storage)?;
+    let rows = query
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, rusqlite::types::Value>(2)?,
+            ))
         })
-        .collect()
+        .map_err(storage)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(storage)?;
+    Ok(rows
+        .into_iter()
+        .filter_map(|(workout_id, start_ms, kept)| match kept {
+            rusqlite::types::Value::Blob(readings) => recorded(&workout_id, start_ms, &readings),
+            rusqlite::types::Value::Text(packed) => {
+                schlift_core::legacy::heart_rate(&workout_id, start_ms, &packed).ok()
+            }
+            _ => None,
+        })
+        .collect())
 }
 
 /// The account in an export, with its heart rate, from the file alone: its
@@ -270,22 +288,12 @@ fn exported_account(path: &Path) -> StoreResult<Account> {
             account.replay(&event);
         }
     }
-    let mut kept = conn
-        .prepare("SELECT start_ms, packed FROM workout_heart_rate WHERE workout_id = ?")
-        .map_err(storage)?;
+    let kept: HashMap<String, HeartRateRecorded> = heart_rate_in(&conn)?
+        .into_iter()
+        .map(|r| (r.workout_id.clone(), r))
+        .collect();
     for record in &mut account.workouts {
-        let workout_id = record.workout.id.clone();
-        let recorded = kept
-            .query_row([&workout_id], |r| {
-                Ok(HeartRateRecorded {
-                    workout_id: workout_id.clone(),
-                    start_ms: r.get(0)?,
-                    packed: r.get(1)?,
-                })
-            })
-            .optional()
-            .map_err(storage)?;
-        if let Some(samples) = recorded.and_then(|r| r.samples()) {
+        if let Some(samples) = kept.get(&record.workout.id).and_then(|r| r.samples()) {
             if !samples.is_empty() {
                 Arc::make_mut(record).heart_rate = samples;
             }

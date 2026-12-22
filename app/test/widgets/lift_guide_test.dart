@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/logic/exercises.dart';
 import 'package:schlift/widgets/lift_guide.dart';
 
 /// A guide moves, unless the phone asks for no animation: then it holds
@@ -45,6 +46,53 @@ void main() {
   testWidgets('a lift without a guide shows nothing', (tester) async {
     await pump(tester, 'zercher_squat', still: false);
     expect(find.byType(Image), findsNothing);
+  });
+
+  // A full-height sheet on an iPhone couldn't be swiped away: a pull down
+  // from its top opened Control Center. It's a page, with a back arrow.
+  testWidgets('a lift\'s info opens as a page and its back arrow closes it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.theme,
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: Builder(
+              builder: (c) => TextButton(
+                onPressed: () => showLiftInfo(c, 'squat'),
+                child: const Text('info'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('info'));
+    // The guide is read before the page opens: until it is, however long
+    // a busy machine takes.
+    final page = find.byKey(const Key('lift-info'));
+    for (var i = 0; i < 200 && page.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text(exerciseName('squat')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(BottomSheet), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lift-info')), findsNothing);
+    expect(find.text('info'), findsOneWidget);
   });
 
   testWidgets('form cues on lines of their own are numbered', (tester) async {

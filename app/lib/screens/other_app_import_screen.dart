@@ -21,8 +21,8 @@ import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../widgets/common/choice.dart';
 import '../widgets/common/flat.dart';
-import 'program/rule_fields.dart';
 import 'sort_lifts_screen.dart';
 
 /// What one of the export's exercises becomes.
@@ -190,13 +190,13 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
 
   Future<void> _choose(ImportedExercise e) async {
     final c = copy.appImport;
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
+    final picked = await pushPage<String>(
+      context,
+      page: (context) => FlatPage(
+        title: e.name,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetTop(),
             if (e.exercise.isNotEmpty)
               FlatRow(
                 label: c.asLift.replaceAll('{lift}', exerciseName(e.exercise)),
@@ -290,27 +290,23 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
       ? copy.appImport.unitKg
       : copy.appImport.unitLb;
 
-  Future<void> _pickUnit(PreviewImportResponse p) async {
+  /// The units the file's weights could be in, each with its heaviest set
+  /// as that unit reads it.
+  List<ChoiceOption<WeightUnit>> _units(PreviewImportResponse p) {
     final c = copy.appImport;
-    final picked = await askChoice(
-      context,
-      c.unitTitle,
-      selected: p.unit,
-      options: [
-        for (final unit in [
-          WeightUnit.WEIGHT_UNIT_LB,
-          WeightUnit.WEIGHT_UNIT_KG,
-        ])
-          (
-            unit,
-            unit == _stated
-                ? c.unitStated.replaceAll('{unit}', _unitName(unit))
-                : _unitName(unit),
-            _heaviestAs(p, unit),
-          ),
-      ],
-    );
-    if (picked == null || !mounted) return;
+    return [
+      for (final unit in [WeightUnit.WEIGHT_UNIT_LB, WeightUnit.WEIGHT_UNIT_KG])
+        (
+          unit,
+          unit == _stated
+              ? c.unitStated.replaceAll('{unit}', _unitName(unit))
+              : _unitName(unit),
+          _heaviestAs(p, unit),
+        ),
+    ];
+  }
+
+  Future<void> _setUnit(WeightUnit picked) async {
     setState(() {
       _unit = picked;
       _unitChosen = true;
@@ -345,10 +341,17 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
         _Note(c.already.replaceAll('{n}', '${p.alreadyHere}')),
       // Every file: what it says can be wrong (StrongLifts' always says
       // kilograms), and the heaviest set under each shows which is.
-      FlatRow(
-        label: c.unitHeading.replaceAll('{unit}', _unitName(p.unit)),
-        subtitle: _heaviestAs(p, p.unit),
-        onTap: _busy ? null : () => _pickUnit(p),
+      Choice<WeightUnit>(
+        title: c.unitTitle,
+        selected: p.unit,
+        options: _units(p),
+        onPicked: _setUnit,
+        row: (toggle, open) => FlatRow(
+          label: c.unitHeading.replaceAll('{unit}', _unitName(p.unit)),
+          subtitle: _heaviestAs(p, p.unit),
+          trailing: toggle,
+          onTap: _busy ? null : open,
+        ),
       ),
       if (p.exercises.isNotEmpty) ...[
         FlatHeading(c.exercisesHeading),
@@ -384,11 +387,7 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
 Future<String?> pickLift(
   BuildContext context, {
   bool Function(CatalogExercise)? where,
-}) => showModalBottomSheet<String>(
-  context: context,
-  isScrollControlled: true,
-  builder: (context) => _LiftList(where: where),
-);
+}) => pushPage<String>(context, page: (_) => _LiftList(where: where));
 
 class _LiftList extends StatefulWidget {
   final bool Function(CatalogExercise)? where;
@@ -411,36 +410,34 @@ class _LiftListState extends State<_LiftList> {
             (q.isEmpty || e.name.toLowerCase().contains(q)))
           e,
     ];
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.8,
-        child: Column(
-          children: [
-            const SheetTop(),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: TextField(
-                autofocus: true,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(AppIcons.search),
-                  hintText: copy.exercisePicker.searchHint,
-                ),
-                onChanged: (v) => setState(() => _query = v),
+    return FlatPage(
+      title: copy.appImport.pickLift,
+      scrolls: false,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              autofocus: true,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(AppIcons.search),
+                hintText: copy.exercisePicker.searchHint,
               ),
+              onChanged: (v) => setState(() => _query = v),
             ),
-            Expanded(
-              child: ListView(
-                children: [
-                  for (final e in lifts)
-                    FlatRow(
-                      label: e.name,
-                      onTap: () => Navigator.pop(context, e.key),
-                    ),
-                ],
-              ),
+          ),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final e in lifts)
+                  FlatRow(
+                    label: e.name,
+                    onTap: () => Navigator.pop(context, e.key),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

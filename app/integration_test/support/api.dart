@@ -8,7 +8,7 @@
 // A peer logged in as the app's own user only reads, so what the app shows is
 // the app's own doing.
 //
-// The backend is at 127.0.0.1:50051, as for the app.
+// The backend is at 127.0.0.1, on the app's own port.
 
 import 'dart:async';
 
@@ -21,6 +21,7 @@ import 'package:schlift/gen/workout/v1/auth.pbgrpc.dart';
 import 'package:schlift/gen/workout/v1/group.pbgrpc.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/main.dart' show serverPort;
 import 'package:schlift/services/local_core.dart';
 
 /// A gRPC connection to the backend, plus helpers to seed state and assert it.
@@ -37,10 +38,10 @@ class Api {
     _channel,
   );
 
-  static Api connect({String host = '127.0.0.1', int port = 50051}) {
+  static Api connect() {
     final channel = ClientChannel(
-      host,
-      port: port,
+      '127.0.0.1',
+      port: serverPort,
       options: const ChannelOptions(
         credentials: ChannelCredentials.insecure(),
         idleTimeout: Duration(seconds: 5),

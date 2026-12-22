@@ -1078,7 +1078,7 @@ mod session_history_tests {
         svc.join_via_invite(authed(
             &bob_tok,
             JoinViaInviteRequest {
-                invite_token: alice_invite,
+                invite_token: alice_invite.clone(),
             },
         ))
         .await
@@ -1138,6 +1138,19 @@ mod session_history_tests {
             .unwrap()
             .is_some());
 
+        // The link Bob had of Alice's lets him back in no more.
+        let back = svc
+            .join_via_invite(authed(
+                &bob_tok,
+                JoinViaInviteRequest {
+                    invite_token: alice_invite,
+                },
+            ))
+            .await
+            .unwrap_err();
+        assert_eq!(back.code(), tonic::Code::NotFound);
+        assert!(friends(&bob_tok).await.is_empty());
+
         // Training together again makes them friends again, both ways.
         svc.leave_current_session(authed(&bob_tok, LeaveCurrentSessionRequest {}))
             .await
@@ -1154,6 +1167,33 @@ mod session_history_tests {
         assert_eq!(friends(&bob_tok).await, std::slice::from_ref(&alice_id));
         assert!(svc.db.can_act_for(&alice_id, &bob_id).await.unwrap());
         assert!(svc.db.can_act_for(&bob_id, &alice_id).await.unwrap());
+    }
+
+    /// Joining a group makes friends of those in it, not of someone who had
+    /// left before.
+    #[tokio::test]
+    async fn someone_who_left_before_is_no_friend_of_who_joins_after() {
+        let svc = setup().await;
+        let (alice_id, _) = user(&svc, "alice").await;
+        let (bob_id, bob_tok) = user(&svc, "bob").await;
+        let (carol_id, carol_tok) = user(&svc, "carol").await;
+        let invite = svc.db.get_invite_token(&alice_id).await.unwrap().unwrap();
+        let join = |token: &str| {
+            authed(
+                token,
+                JoinViaInviteRequest {
+                    invite_token: invite.clone(),
+                },
+            )
+        };
+        svc.join_via_invite(join(&bob_tok)).await.unwrap();
+        svc.leave_current_session(authed(&bob_tok, LeaveCurrentSessionRequest {}))
+            .await
+            .unwrap();
+        svc.join_via_invite(join(&carol_tok)).await.unwrap();
+        assert!(svc.db.are_friends(&alice_id, &bob_id).await.unwrap());
+        assert!(svc.db.are_friends(&alice_id, &carol_id).await.unwrap());
+        assert!(!svc.db.are_friends(&bob_id, &carol_id).await.unwrap());
     }
 
     #[tokio::test]
@@ -1236,6 +1276,22 @@ mod session_history_tests {
         assert!(
             bob.program.workouts.iter().all(|w| w.name != workout.name),
             "nothing changes until Bob answers"
+        );
+        // The same one again changes nothing: it is there already, and
+        // Alice's list says so.
+        svc.suggest_workout(suggest(&alice_tok)).await.unwrap();
+        let again = svc.db.read_account(&bob_id, Clone::clone).await.unwrap();
+        assert_eq!(again.changes.len(), 1);
+        assert_eq!(again.changes[0].id, bob.changes[0].id);
+        let partners = svc
+            .get_training_partners(authed(&alice_tok, GetTrainingPartnersRequest {}))
+            .await
+            .unwrap()
+            .into_inner()
+            .partners;
+        assert_eq!(
+            partners[0].shared_template_ids,
+            std::slice::from_ref(&workout.id)
         );
         // Another, before he answers: both wait, as one change to answer.
         let other = account.program.workouts[1].clone();
