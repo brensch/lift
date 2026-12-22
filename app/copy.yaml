@@ -1048,7 +1048,7 @@ gym_bro:
   lifts_none: Their lifts show up here after a couple of weeks of each.
   lifts_none_own: Your lifts show up here after a couple of weeks of each.
   # The section about the two of you. {name} is theirs.
-  you_and: "You and {name}"
+  you_and: "You and {name} together"
   you: You
   # After the number of sets the two did in those workouts.
   sets_in: sets in {n} workouts
@@ -1093,7 +1093,7 @@ achievements:
   nearly: Nearly there
   not_yet: Not yet
   secret_name: Secret
-  secret_body: You find out when you do it
+  secret_body: Don't worry about it
   # Each one's name and what it takes.
   workouts_10:
     name: Double digits

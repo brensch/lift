@@ -24,7 +24,11 @@ class PersonBar extends StatelessWidget implements PreferredSizeWidget {
     this.detail = '',
     this.actions,
     this.open = false,
+    this.behind,
   });
+
+  /// Drawn over the bar's colour and under its words.
+  final Widget? behind;
 
   static const double _height = 64;
 
@@ -53,6 +57,7 @@ class PersonBar extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: 0,
       shape: open ? const Border() : null,
       actions: actions,
+      flexibleSpace: behind,
       title: Row(
         children: [
           if (!open) ...[

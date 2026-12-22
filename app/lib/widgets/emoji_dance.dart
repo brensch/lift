@@ -172,7 +172,7 @@ final Map<String, EmojiDance> emojiDances = {
     );
   },
   // Three claps and a spin, all together.
-  'line dance': (i, t, floor) {
+  'line': (i, t, floor) {
     final beat = t * _tempo;
     final count = beat % 4;
     final spin = Curves.easeInOut.transform((count - 3).clamp(0.0, 1.0));
@@ -183,7 +183,7 @@ final Map<String, EmojiDance> emojiDances = {
     );
   },
   // All in the middle, shoving.
-  'mosh pit': (i, t, floor) {
+  'mosh': (i, t, floor) {
     final reach = floor.width * 0.42;
     return EmojiPose(
       floor.center +

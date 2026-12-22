@@ -27,6 +27,48 @@ const double _plate = 50;
 /// Their emoji, big behind the top right corner.
 const double _emoji = 124;
 
+/// It, in the top right corner under a bar ending at [barBottom].
+Widget _bigEmoji(User user, double barBottom) => Positioned(
+  right: -18,
+  top: barBottom - 34,
+  child: ExcludeSemantics(
+    child: Text(
+      normalizedProfileEmoji(user.profileEmoji),
+      textScaler: TextScaler.noScaling,
+      style: const TextStyle(fontSize: _emoji, height: 1.1),
+    ),
+  ),
+);
+
+/// The part of that emoji which has scrolled up into the bar with their
+/// name: over the bar's colour, which would cut it off, and under its words.
+/// It goes behind the phone's own bar at the very top.
+class GymBroBarEmoji extends StatelessWidget {
+  final User user;
+  final ScrollController scroll;
+  const GymBroBarEmoji({super.key, required this.user, required this.scroll});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+    child: ClipRect(
+      child: LayoutBuilder(
+        builder: (context, bar) => AnimatedBuilder(
+          animation: scroll,
+          builder: (context, emoji) => Transform.translate(
+            offset: Offset(0, scroll.hasClients ? -scroll.offset : 0),
+            child: emoji,
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [_bigEmoji(user, bar.maxHeight)],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class GymBroHero extends StatelessWidget {
   final User user;
   final GymStats stats;
@@ -53,17 +95,7 @@ class GymBroHero extends StatelessWidget {
         style: TextStyle(color: ink, fontWeight: t.weight.bold),
         child: Stack(
           children: [
-            Positioned(
-              right: -18,
-              top: top - 34,
-              child: ExcludeSemantics(
-                child: Text(
-                  normalizedProfileEmoji(user.profileEmoji),
-                  textScaler: TextScaler.noScaling,
-                  style: const TextStyle(fontSize: _emoji, height: 1.1),
-                ),
-              ),
-            ),
+            _bigEmoji(user, top),
             Padding(
               padding: EdgeInsets.only(top: top + 4, bottom: 10),
               child: Column(

@@ -22,6 +22,7 @@ import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/theme/theme_spec.dart';
 import 'package:schlift/widgets/gym_bro/plate.dart';
 import 'package:schlift/widgets/split_bar.dart';
+import 'package:schlift/widgets/gym_bro/hero.dart';
 
 final _bob = User(
   id: 'bob',
@@ -258,6 +259,42 @@ void main() {
       find.text('2 ${c.muscleStreak}', findRichText: true),
       findsOneWidget,
     );
+  });
+
+  testWidgets('their emoji is one with the bar\'s, scrolled or pulled, and '
+      'goes under the clock', (tester) async {
+    await _open(tester, training: false);
+    tester.view.physicalSize = const Size(400, 700);
+    tester.view.padding = const FakeViewPadding(top: 40);
+    await tester.pumpAndSettle();
+    final page = find.byType(SingleChildScrollView).first;
+    final barEmoji = find.byType(GymBroBarEmoji);
+    void one() {
+      final emoji = find.descendant(
+        of: find.byType(GymBroHero),
+        matching: find.text('🦍'),
+      );
+      final inBar = find.descendant(of: barEmoji, matching: find.text('🦍'));
+      expect(
+        tester.getRect(emoji.first),
+        rectMoreOrLessEquals(tester.getRect(inBar), epsilon: 0.01),
+      );
+    }
+
+    one();
+    final pull = await tester.startGesture(tester.getCenter(page));
+    for (var i = 0; i < 6; i++) {
+      await pull.moveBy(const Offset(0, 40));
+      await tester.pump(const Duration(milliseconds: 16));
+      one();
+    }
+    await pull.up();
+    await tester.pumpAndSettle();
+    await tester.drag(page, const Offset(0, -60));
+    await tester.pumpAndSettle();
+    one();
+    final clip = find.descendant(of: barEmoji, matching: find.byType(ClipRect));
+    expect(tester.getRect(clip).top, 40);
   });
 
   testWidgets('not huger, the streak leads; with neither, nothing does', (

@@ -62,6 +62,13 @@ class GymBroScreen extends StatefulWidget {
 class _GymBroScreenState extends State<GymBroScreen> {
   GymBroStats? _stats;
   bool _failed = false;
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -188,6 +195,9 @@ class _GymBroScreenState extends State<GymBroScreen> {
       appBar: PersonBar(
         user: user,
         open: stats != null,
+        behind: stats == null
+            ? null
+            : GymBroBarEmoji(user: user, scroll: _scroll),
         detail: since > 0
             ? copy.gymBro.liftingSince.replaceAll(
                 '{month}',
@@ -208,64 +218,74 @@ class _GymBroScreenState extends State<GymBroScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          // Pulled past its top there would be page between the colours.
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (stats != null)
-                GymBroHero(
-                  user: user,
-                  stats: stats.stats,
-                  onAchievements: () => pushPage<void>(
-                    context,
-                    name: '/gym-bro/achievements',
-                    page: (_) => AchievementsScreen(
-                      user: user,
-                      achievements: stats.stats.achievements,
-                    ),
-                  ),
-                ),
-              if (stats != null && stats.training)
-                TrainingStrip(
-                  workout: stats.workoutName,
-                  onMotivate: () => showMotivateDialog(context, widget.userId),
-                ),
-              if (mine.isNotEmpty && partner != null)
-                FlatRow(
-                  icon: AppIcons.workout,
-                  label: copy.multiplayer.suggestWorkout,
-                  onTap: () => _shareWorkout(mine),
-                ),
-              if (stats != null)
-                ..._numbers(me, user, stats)
-              else if (_failed)
-                ReadFailed(
-                  message: _own ? copy.gymBro.failedOwn : copy.gymBro.failed,
-                  onRetry: _read,
-                )
-              else
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-              if (partner != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Center(
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: context.tokens.muted,
+        // Pulled down at its top the page would stretch away from the bar,
+        // and their emoji is across the two.
+        child: NotificationListener<OverscrollIndicatorNotification>(
+          onNotification: (pull) {
+            if (pull.leading) pull.disallowIndicator();
+            return false;
+          },
+          child: SingleChildScrollView(
+            controller: _scroll,
+            // Pulled past its top there would be page between the colours.
+            physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (stats != null)
+                  GymBroHero(
+                    user: user,
+                    stats: stats.stats,
+                    onAchievements: () => pushPage<void>(
+                      context,
+                      name: '/gym-bro/achievements',
+                      page: (_) => AchievementsScreen(
+                        user: user,
+                        achievements: stats.stats.achievements,
                       ),
-                      onPressed: _remove,
-                      icon: const Icon(AppIcons.delete),
-                      label: Text(copy.multiplayer.removeFriend),
                     ),
                   ),
-                ),
-            ],
+                if (stats != null && stats.training)
+                  TrainingStrip(
+                    workout: stats.workoutName,
+                    onMotivate: () =>
+                        showMotivateDialog(context, widget.userId),
+                  ),
+                if (mine.isNotEmpty && partner != null)
+                  FlatRow(
+                    icon: AppIcons.workout,
+                    label: copy.multiplayer.suggestWorkout,
+                    onTap: () => _shareWorkout(mine),
+                  ),
+                if (stats != null)
+                  ..._numbers(me, user, stats)
+                else if (_failed)
+                  ReadFailed(
+                    message: _own ? copy.gymBro.failedOwn : copy.gymBro.failed,
+                    onRetry: _read,
+                  )
+                else
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                if (partner != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Center(
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: context.tokens.muted,
+                        ),
+                        onPressed: _remove,
+                        icon: const Icon(AppIcons.delete),
+                        label: Text(copy.multiplayer.removeFriend),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
