@@ -19,6 +19,7 @@ import '../../logic/set_labels.dart' show isAmrap;
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../common/flat.dart';
+import '../common/unsaved_guard.dart';
 import '../common/weight_selector.dart';
 import 'sheet_stepper.dart';
 import 'workout_page.dart';
@@ -142,84 +143,88 @@ class _SetEditSheetState extends State<_SetEditSheet> {
         : set.warmup
         ? c.warmup
         : c.working;
-    return FlatPage(
-      title: '${exerciseName(set.exercise)} · $kind',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          WeightSelector(
-            weightLb: _weight,
-            stepLb: wp.weightStepOf(set.exercise),
-            barbell:
-                wp.equipmentOf(set.exercise) ==
-                EquipmentKind.EQUIPMENT_KIND_BARBELL,
-            dumbbells: wp.dumbbellsOf(set.exercise),
-            onChanged: (lb) => setState(() => _weight = lb),
-          ),
-          SheetStepperRow(
-            children: [
-              SheetStepper(
-                label: c.reps,
-                value: '$_reps',
-                onDown: () =>
-                    setState(() => _reps = (_reps - 1).clamp(0, 1000)),
-                onUp: () => setState(() => _reps = (_reps + 1).clamp(0, 1000)),
-              ),
-              SheetStepper(
-                label: c.restAfter,
-                value: formatRestClock(_rest),
-                onDown: () => setState(
-                  () => _rest = (_rest - restStepSeconds).clamp(0, 3600),
+    return UnsavedGuard(
+      edited: _dirty,
+      child: FlatPage(
+        title: '${exerciseName(set.exercise)} · $kind',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WeightSelector(
+              weightLb: _weight,
+              stepLb: wp.weightStepOf(set.exercise),
+              barbell:
+                  wp.equipmentOf(set.exercise) ==
+                  EquipmentKind.EQUIPMENT_KIND_BARBELL,
+              dumbbells: wp.dumbbellsOf(set.exercise),
+              onChanged: (lb) => setState(() => _weight = lb),
+            ),
+            SheetStepperRow(
+              children: [
+                SheetStepper(
+                  label: c.reps,
+                  value: '$_reps',
+                  onDown: () =>
+                      setState(() => _reps = (_reps - 1).clamp(0, 1000)),
+                  onUp: () =>
+                      setState(() => _reps = (_reps + 1).clamp(0, 1000)),
                 ),
-                onUp: () => setState(
-                  () => _rest = (_rest + restStepSeconds).clamp(0, 3600),
+                SheetStepper(
+                  label: c.restAfter,
+                  value: formatRestClock(_rest),
+                  onDown: () => setState(
+                    () => _rest = (_rest - restStepSeconds).clamp(0, 3600),
+                  ),
+                  onUp: () => setState(
+                    () => _rest = (_rest + restStepSeconds).clamp(0, 3600),
+                  ),
+                  last: true,
                 ),
-                last: true,
+              ],
+            ),
+            if (done == null && !set.warmup)
+              // Its own Material: the page's colour would hide its ink.
+              Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  title: Text(c.amrap),
+                  value: _amrap,
+                  onChanged: (v) => setState(() => _amrap = v),
+                ),
               ),
-            ],
-          ),
-          if (done == null && !set.warmup)
-            // Its own Material: the page's colour would hide its ink.
-            Material(
-              type: MaterialType.transparency,
-              child: SwitchListTile(
-                title: Text(c.amrap),
-                value: _amrap,
-                onChanged: (v) => setState(() => _amrap = v),
+            if (done == null && set.warmup)
+              FlatRow(
+                icon: AppIcons.skip,
+                label: set.skipped ? c.unskip : c.skip,
+                chevron: false,
+                onTap: () => _plan(SetPlan()..skipped = !set.skipped),
+              ),
+            if (done == null)
+              FlatRow(
+                icon: AppIcons.delete,
+                label: c.remove,
+                chevron: false,
+                onTap: () => _plan(SetPlan()..cancelled = true),
+              ),
+            if (done != null)
+              FlatRow(
+                icon: AppIcons.undo,
+                label: c.undo,
+                chevron: false,
+                onTap: _undo,
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: SizedBox(
+                height: 56,
+                child: FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(_dirty ? c.save : c.close),
+                ),
               ),
             ),
-          if (done == null && set.warmup)
-            FlatRow(
-              icon: AppIcons.skip,
-              label: set.skipped ? c.unskip : c.skip,
-              chevron: false,
-              onTap: () => _plan(SetPlan()..skipped = !set.skipped),
-            ),
-          if (done == null)
-            FlatRow(
-              icon: AppIcons.delete,
-              label: c.remove,
-              chevron: false,
-              onTap: () => _plan(SetPlan()..cancelled = true),
-            ),
-          if (done != null)
-            FlatRow(
-              icon: AppIcons.undo,
-              label: c.undo,
-              chevron: false,
-              onTap: _undo,
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: SizedBox(
-              height: 56,
-              child: FilledButton(
-                onPressed: _saving ? null : _save,
-                child: Text(_dirty ? c.save : c.close),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

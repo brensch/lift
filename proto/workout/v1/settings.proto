@@ -45,6 +45,16 @@ message BodyFigureConfig {
   string figure = 1;
 }
 
+// ─── Barbell ──────────────────────────────────────────────────────────────────
+
+// What the person's empty barbell weighs, in each unit's own scale: 45 lb
+// and 20 kg until they say. Theirs whatever programme they are on: it goes
+// in the place of each programme's own (`equipment.plates.bar`).
+message BarbellConfig {
+  float lb = 1;
+  float kg = 2;
+}
+
 // ─── User settings ────────────────────────────────────────────────────────────
 
 message UserSetting {
@@ -53,6 +63,7 @@ message UserSetting {
     WeightUnitConfig weight_unit = 12;
     FoodUnitConfig food_unit = 13;
     BodyFigureConfig body_figure = 14;
+    BarbellConfig barbell = 15;
   }
 }
 

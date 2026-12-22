@@ -23,9 +23,9 @@ use crate::pb::{
     AddExercisesRequest, AddLibraryTemplatesRequest, AddLibraryTemplatesResponse,
     AdjustExerciseWeightRequest, AnswerChangeRequest, AnswerChangeResponse, AnswerEffortRequest,
     AnswerRungRequest, AppendWorkoutMutationsRequest, AppendWorkoutMutationsResponse,
-    ApplyLibraryPlanRequest, ApplyLibraryPlanResponse, BodyMeasure, BodyMeasureAdded,
-    BodyMeasureEdited, BodyMeasureRemoved, BodyMeasured, BodyMeasuredValue, BodyWeightMeasured,
-    Change, ChangeState, ChangeStep, ChangeVerb, CompleteOnboardingRequest,
+    ApplyLibraryPlanRequest, ApplyLibraryPlanResponse, BarbellConfig, BodyMeasure,
+    BodyMeasureAdded, BodyMeasureEdited, BodyMeasureRemoved, BodyMeasured, BodyMeasuredValue,
+    BodyWeightMeasured, Change, ChangeState, ChangeStep, ChangeVerb, CompleteOnboardingRequest,
     CompleteOnboardingResponse, CompletedSet, DeleteTemplateRequest, DeleteTemplateResponse,
     DiscardWorkoutRequest, DiscardWorkoutResponse, EditBodyMeasureRequest, EditBodyMeasureResponse,
     EffortAnswered, EndWorkoutRequest, EndWorkoutResponse, ExerciseAdjusted, ExerciseDecision,
@@ -51,10 +51,10 @@ use crate::pb::{
     SetUndone, SetsPlanned, SettingUpdated, SimulateProgramRequest, SimulateProgramResponse,
     SortExerciseRequest, SortExerciseResponse, StartPhaseRequest, StartPhaseResponse,
     StartWorkoutRequest, StartWorkoutResponse, TemplateOffer, TemplatePlan, UpcomingWorkout,
-    UpdateSettingRequest, UpdateSettingResponse, ValidateProgramRequest, ValidateProgramResponse,
-    WarmupsSkipped, Workout, WorkoutChange, WorkoutDiscarded, WorkoutEndMoved, WorkoutEnded,
-    WorkoutHeartRatePoint, WorkoutLeft, WorkoutMutation, WorkoutNoted, WorkoutTemplate,
-    WorkoutWithSummary, WriteWorkoutNoteRequest,
+    UpdateSettingRequest, UpdateSettingResponse, UserSetting, ValidateProgramRequest,
+    ValidateProgramResponse, WarmupsSkipped, Workout, WorkoutChange, WorkoutDiscarded,
+    WorkoutEndMoved, WorkoutEnded, WorkoutHeartRatePoint, WorkoutLeft, WorkoutMutation,
+    WorkoutNoted, WorkoutTemplate, WorkoutWithSummary, WriteWorkoutNoteRequest,
 };
 use crate::plan::Planner;
 use crate::program::{self, GroupDef, Problem, Program, ProgramRef, WorkoutDef, GUIDE};
@@ -306,9 +306,19 @@ impl<'a> View<'a> {
     }
 
     pub fn get_settings(&self) -> GetSettingsResponse {
-        GetSettingsResponse {
-            settings: self.account.settings.clone(),
-        }
+        // The barbell always, set or not: the app draws the one the plan
+        // is worked out on.
+        let bar = self.program().equipment.plates.bar;
+        let barbell = user_setting::Setting::Barbell(BarbellConfig {
+            lb: bar.lb,
+            kg: bar.kg,
+        });
+        let mut settings = self.account.settings.clone();
+        settings.retain(|s| !matches!(s.setting, Some(user_setting::Setting::Barbell(_))));
+        settings.push(UserSetting {
+            setting: Some(barbell),
+        });
+        GetSettingsResponse { settings }
     }
 
     /// The foods a total can be counted in, the default first, and the one

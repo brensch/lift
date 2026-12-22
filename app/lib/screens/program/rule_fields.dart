@@ -13,6 +13,7 @@ import '../../gen/copy.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/common/unsaved_guard.dart';
 
 /// A yes-or-no as a full-width row.
 class SwitchRow extends StatelessWidget {
@@ -73,32 +74,7 @@ mixin Unsaved<T extends StatefulWidget> on State<T> {
   void kept() => _kept = null;
 
   /// [page], asking before back leaves changes unsaved.
-  Widget guardUnsaved(Widget page) => PopScope(
-    canPop: !edited,
-    onPopInvokedWithResult: (didPop, result) async {
-      if (didPop) return;
-      final u = copy.unsaved;
-      final leave = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(u.title),
-          content: Text(u.body),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: Text(u.stay),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: Text(u.leave),
-            ),
-          ],
-        ),
-      );
-      if (leave == true && mounted) Navigator.pop(context, result);
-    },
-    child: page,
-  );
+  Widget guardUnsaved(Widget page) => UnsavedGuard(edited: edited, child: page);
 }
 
 /// The Save button along the bottom, over a hairline; it waits for a

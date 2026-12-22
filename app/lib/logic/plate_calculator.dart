@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../gen/workout/v1/settings.pb.dart';
 import 'weight_units.dart';
 
@@ -5,12 +7,17 @@ import 'weight_units.dart';
 // a plate counts if it fits within this.
 const _plateSlack = 1e-3;
 
-List<double> calcPlatesPerSide(double totalWeight, WeightUnit unit) {
-  final barWeight = standardBarWeight(unit);
+/// The plates each side of a bar weighing [bar] for [totalWeight], heaviest
+/// first. All in [unit].
+List<double> calcPlatesPerSide(
+  double totalWeight,
+  WeightUnit unit, {
+  required double bar,
+}) {
   final availablePlates = standardPlates(unit);
-  if (totalWeight <= barWeight + _plateSlack) return [];
+  if (totalWeight <= bar + _plateSlack) return [];
 
-  double remaining = (totalWeight - barWeight) / 2;
+  double remaining = (totalWeight - bar) / 2;
   final plates = <double>[];
 
   for (final plate in availablePlates) {
@@ -24,12 +31,33 @@ List<double> calcPlatesPerSide(double totalWeight, WeightUnit unit) {
 }
 
 /// A barbell lighter than the bar is a fixed barbell, its ends solid: 10,
-/// 15 … 40 lb, 5, 7.5 … 17.5 kg. [weight] is in [unit].
-bool isFixedBar(double weight, WeightUnit unit) =>
-    weight > _plateSlack && weight < standardBarWeight(unit) - _plateSlack;
+/// 15 … 40 lb, 5, 7.5 … 17.5 kg. [weight] and [bar] are in one unit.
+bool isFixedBar(double weight, {required double bar}) =>
+    weight > _plateSlack && weight < bar - _plateSlack;
 
 /// The lightest fixed barbell in [unit]: 10 lb, 5 kg.
 double lightestFixedBar(WeightUnit unit) => isMetricUnit(unit) ? 5 : 10;
+
+/// The step fixed barbells come in, in [unit]: 5 lb, 2.5 kg.
+double _fixedBarStep(WeightUnit unit) => isMetricUnit(unit) ? 2.5 : 5;
+
+/// The nearest barbell weight to [weight] on a bar weighing [bar], as the
+/// core's `snap_barbell`: from the bar up in [step]s, under it a fixed
+/// barbell. All in [unit].
+double snapBarbell(
+  double weight,
+  WeightUnit unit, {
+  required double bar,
+  required double step,
+}) {
+  if (weight >= bar) return bar + ((weight - bar) / step).round() * step;
+  final fixedStep = _fixedBarStep(unit);
+  final fixed = max(
+    (weight / fixedStep).round() * fixedStep,
+    lightestFixedBar(unit),
+  );
+  return min(fixed, bar);
+}
 
 /// How far [weight] (in [unit]) is from the lightest fixed barbell to the
 /// heaviest (40 lb, 17.5 kg): 0 to 1, how big its ends are drawn.

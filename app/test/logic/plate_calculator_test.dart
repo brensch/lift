@@ -16,31 +16,41 @@ void main() {
   group('imperial', () {
     test('an empty or sub-bar weight needs no plates', () {
       for (final w in [0.0, 20.0, 44.9, 45.0]) {
-        expect(calcPlatesPerSide(w, lb), isEmpty, reason: 'weight=$w');
+        expect(
+          calcPlatesPerSide(w, lb, bar: standardBarWeight(lb)),
+          isEmpty,
+          reason: 'weight=$w',
+        );
       }
     });
 
     test('135 lb is a 45 per side', () {
-      expect(calcPlatesPerSide(135, lb), [45.0]);
+      expect(calcPlatesPerSide(135, lb, bar: standardBarWeight(lb)), [45.0]);
     });
 
     test('225 lb is two 45s per side', () {
-      expect(calcPlatesPerSide(225, lb), [45.0, 45.0]);
+      expect(calcPlatesPerSide(225, lb, bar: standardBarWeight(lb)), [
+        45.0,
+        45.0,
+      ]);
     });
 
     test('picks the heaviest plates first', () {
-      expect(calcPlatesPerSide(185, lb), [45.0, 25.0]);
+      expect(calcPlatesPerSide(185, lb, bar: standardBarWeight(lb)), [
+        45.0,
+        25.0,
+      ]);
     });
   });
 
   group('metric', () {
     test('60 kg is a 20 per side on a 20 kg bar', () {
-      expect(calcPlatesPerSide(60, kg), [20.0]);
+      expect(calcPlatesPerSide(60, kg, bar: standardBarWeight(kg)), [20.0]);
     });
 
     test('uses the metric bar, not the imperial one', () {
-      expect(calcPlatesPerSide(20, kg), isEmpty);
-      expect(calcPlatesPerSide(22.5, kg), [1.25]);
+      expect(calcPlatesPerSide(20, kg, bar: standardBarWeight(kg)), isEmpty);
+      expect(calcPlatesPerSide(22.5, kg, bar: standardBarWeight(kg)), [1.25]);
     });
 
     // Weights are stored in pounds (as float32): back in kg they come out a
@@ -50,10 +60,20 @@ void main() {
         Float32List.fromList([poundsFromDisplayWeight(kgWeight, kg)])[0],
         kg,
       );
-      expect(calcPlatesPerSide(roundTrip(22.5), kg), [1.25]);
-      expect(calcPlatesPerSide(roundTrip(70), kg), [25.0]);
-      expect(calcPlatesPerSide(roundTrip(102.5), kg), [25.0, 15.0, 1.25]);
-      expect(calcPlatesPerSide(roundTrip(60), kg), [20.0]);
+      expect(
+        calcPlatesPerSide(roundTrip(22.5), kg, bar: standardBarWeight(kg)),
+        [1.25],
+      );
+      expect(calcPlatesPerSide(roundTrip(70), kg, bar: standardBarWeight(kg)), [
+        25.0,
+      ]);
+      expect(
+        calcPlatesPerSide(roundTrip(102.5), kg, bar: standardBarWeight(kg)),
+        [25.0, 15.0, 1.25],
+      );
+      expect(calcPlatesPerSide(roundTrip(60), kg, bar: standardBarWeight(kg)), [
+        20.0,
+      ]);
     });
   });
 
@@ -63,7 +83,10 @@ void main() {
         final bar = standardBarWeight(unit);
         for (var w = bar; w <= bar + 400; w += 2.5) {
           expect(
-            loadedWeight(calcPlatesPerSide(w, unit), unit),
+            loadedWeight(
+              calcPlatesPerSide(w, unit, bar: standardBarWeight(unit)),
+              unit,
+            ),
             lessThanOrEqualTo(w + 1e-6),
             reason: 'unit=$unit weight=$w',
           );
@@ -76,7 +99,12 @@ void main() {
         final smallest = standardPlates(unit).last;
         final bar = standardBarWeight(unit);
         for (var w = bar; w <= bar + 400; w += 1) {
-          final leftover = w - loadedWeight(calcPlatesPerSide(w, unit), unit);
+          final leftover =
+              w -
+              loadedWeight(
+                calcPlatesPerSide(w, unit, bar: standardBarWeight(unit)),
+                unit,
+              );
           expect(
             leftover / 2,
             lessThan(smallest),
@@ -88,7 +116,7 @@ void main() {
 
     test('plates come back in descending order', () {
       for (var w = 45.0; w <= 500; w += 5) {
-        final plates = calcPlatesPerSide(w, lb);
+        final plates = calcPlatesPerSide(w, lb, bar: standardBarWeight(lb));
         for (var i = 1; i < plates.length; i++) {
           expect(
             plates[i],
@@ -98,5 +126,16 @@ void main() {
         }
       }
     });
+  });
+
+  test('steps go up from a bar of any weight, and under it are fixed', () {
+    double snap(double w) => snapBarbell(w, lb, bar: 33, step: 5);
+    expect(snap(35), 33);
+    expect(snap(36), 38);
+    expect(snap(122), 123);
+    expect(snap(31), 30);
+    expect(snap(32.9), 33);
+    expect(snap(2), 10);
+    expect(calcPlatesPerSide(123, lb, bar: 33), [45.0]);
   });
 }

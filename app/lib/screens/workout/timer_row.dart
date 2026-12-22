@@ -277,13 +277,16 @@ class _TimerRowState extends State<TimerRow> {
                 button(
                   c.fullscreen,
                   AppIcons.fullscreen,
-                  () => openFullscreenTimer(
-                    barContext(context),
-                    (context, now) => _reading(context, w, now),
-                    controls: (context) => _Controls(
-                      running: w.running,
-                      onToggle: () => _timers.toggle(w),
-                      onReset: () => _timers.reset(w),
+                  () => fromBar(
+                    context,
+                    (page) => openFullscreenTimer(
+                      page,
+                      (context, now) => _reading(context, w, now),
+                      controls: (context) => _Controls(
+                        running: w.running,
+                        onToggle: () => _timers.toggle(w),
+                        onReset: () => _timers.reset(w),
+                      ),
                     ),
                   ),
                 ),

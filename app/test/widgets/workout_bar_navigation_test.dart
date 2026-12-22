@@ -6,12 +6,14 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:schlift/gen/copy.dart';
 import 'package:schlift/screens/workout/save_workout_page.dart';
 import 'package:schlift/screens/workout/workout_pages.dart';
 import 'package:schlift/services/app_navigation.dart';
 import 'package:schlift/services/error_modal_service.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/widgets/common/flat.dart';
+import 'package:schlift/widgets/common/unsaved_guard.dart';
 
 void main() {
   late GoRouter router;
@@ -53,19 +55,20 @@ void main() {
                 builder: (bar) => Row(
                   children: [
                     TextButton(
-                      onPressed: () => openWorkoutClock(barContext(bar)),
+                      onPressed: () => fromBar(bar, openWorkoutClock),
                       child: const Text('Clock'),
                     ),
                     TextButton(
-                      onPressed: () => openWorkoutLog(barContext(bar)),
+                      onPressed: () => fromBar(bar, openWorkoutLog),
                       child: const Text('Log'),
                     ),
                     TextButton(
-                      onPressed: () => openSaveWorkout(barContext(bar)),
+                      onPressed: () => fromBar(bar, openSaveWorkout),
                       child: const Text('End'),
                     ),
                     TextButton(
-                      onPressed: () => barContext(bar, home: true).go('/'),
+                      onPressed: () =>
+                          fromBar(bar, (page) => page.go('/'), home: true),
                       child: const Text('Back to it'),
                     ),
                   ],
@@ -146,5 +149,28 @@ void main() {
     await tap(tester, 'Back to it');
     expect(find.text('over home'), findsNothing);
     expect(find.text('page /').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a page with changes not saved asks, and nothing opens over it', (
+    tester,
+  ) async {
+    await pump(tester);
+    for (final root in [true, false]) {
+      pushPage<void>(
+        shell(),
+        root: root,
+        page: (_) => UnsavedGuard(edited: true, child: page('half edited')),
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, 'Back to it');
+      expect(find.text(copy.unsaved.title), findsOneWidget);
+      await tap(tester, copy.unsaved.stay);
+      expect(find.text('half edited').hitTestable(), findsOneWidget);
+
+      await tap(tester, 'Back to it');
+      await tap(tester, copy.unsaved.leave);
+      expect(find.text('half edited'), findsNothing);
+      expect(find.text('page /').hitTestable(), findsOneWidget);
+    }
   });
 }

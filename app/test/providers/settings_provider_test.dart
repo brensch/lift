@@ -123,4 +123,20 @@ void main() {
     h.settings.clear();
     expectDefaults(h.settings, lb);
   });
+
+  test('the barbell is 45 lb and 20 kg until set, each unit its own', () async {
+    await h.settings.load();
+    expect(h.settings.barWeight, 45);
+    await h.settings.updateBarWeight(33);
+    expect(h.settings.barWeight, 33);
+    await h.settings.updateWeightUnit(kg);
+    expect(h.settings.barWeight, 20);
+    await h.settings.updateBarWeight(15);
+
+    final fresh = SettingsProvider(h.service);
+    await fresh.load();
+    expect(fresh.barWeight, 15);
+    await fresh.updateWeightUnit(lb);
+    expect(fresh.barWeight, 33);
+  });
 }

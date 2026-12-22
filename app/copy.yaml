@@ -1691,6 +1691,8 @@ settings:
   pounds_sub: Standard US gym loading
   kilograms: Kilograms (🌍)
   kilograms_sub: Standard international gym loading
+  # What the empty bar weighs, on a line with a slider; the unit follows it.
+  barbell: Barbell weight
   # Beside its M and F buttons.
   body: Body
   body_sub: Who you see in your muscles and exercise guides

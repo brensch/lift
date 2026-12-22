@@ -92,8 +92,10 @@ class WearableSnapshotBuilder {
           workoutProvider.equipmentOf(set.exercise) ==
           EquipmentKind.EQUIPMENT_KIND_BARBELL;
       final weight = set.targetWeight.toDouble();
+      final bar = workoutProvider.barWeight;
+      final shown = displayWeightFromPounds(weight, unit);
       final plates = barbell && !firstTime
-          ? calcPlatesPerSide(displayWeightFromPounds(weight, unit), unit)
+          ? calcPlatesPerSide(shown, unit, bar: bar)
           : const <double>[];
       final heaviest = standardPlates(unit).first;
       return WearStatusCard(
@@ -118,6 +120,8 @@ class WearableSnapshotBuilder {
         ],
         platesText: !barbell || firstTime
             ? ''
+            : isFixedBar(shown, bar: bar)
+            ? copy.workout.fixedBar
             : plates.isEmpty
             ? copy.workout.emptyBar
             : '${plates.map(plateLabel).join(' · ')} ${copy.workout.watchEachSide}',

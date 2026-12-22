@@ -20,22 +20,53 @@ BuildContext pageContext(BuildContext context) =>
     ? context
     : ErrorModalService.rootNavigatorKey.currentContext ?? context;
 
-/// [pageContext] for something the workout bar opens. The bar can be tapped
-/// with a dialog or a page open over the shell; that closes first, as back
-/// would close it, or what is opened next would come up underneath. With
-/// [home], so do the pages pushed over the shell's own, to leave the
+/// Open something from the workout bar: [open] gets the context to open it
+/// from ([pageContext]). The bar can be tapped with a dialog or a page open
+/// over the shell; that closes first, as back would close it, or what is
+/// opened next would come up underneath. A page that asks before it closes
+/// (changes not saved) asks, and nothing is opened over the question. With
+/// [home], the pages pushed over the shell's own close too, to leave the
 /// workout itself on show.
-BuildContext barContext(BuildContext context, {bool home = false}) {
+Future<void> fromBar(
+  BuildContext context,
+  void Function(BuildContext page) open, {
+  bool home = false,
+}) async {
   final page = pageContext(context);
-  if (identical(page, context)) return page;
-  for (final navigator in [
-    ErrorModalService.rootNavigatorKey,
-    if (home) shellNavigatorKey,
-  ]) {
-    // The router's own pages stay: it takes those away itself.
-    navigator.currentState?.popUntil((route) => route.settings is Page);
+  if (!identical(page, context)) {
+    for (final navigator in [
+      ErrorModalService.rootNavigatorKey.currentState,
+      if (home) shellNavigatorKey.currentState,
+    ].nonNulls) {
+      while (true) {
+        final top = _topRoute(navigator);
+        final asks = top?.popDisposition == RoutePopDisposition.doNotPop;
+        // The router takes its own pages away itself; of those only the
+        // shell's can ask first (the shell, on the root, has them in it).
+        final stays =
+            top?.settings is Page &&
+            !(asks && navigator == shellNavigatorKey.currentState);
+        if (top == null || stays) break;
+        if (!asks) {
+          navigator.pop();
+          continue;
+        }
+        await navigator.maybePop();
+        if (top.isActive) return;
+      }
+    }
   }
-  return page;
+  if (page.mounted) open(page);
+}
+
+/// The route on top of [navigator], looked at and left there.
+Route<dynamic>? _topRoute(NavigatorState navigator) {
+  Route<dynamic>? top;
+  navigator.popUntil((route) {
+    top = route;
+    return true;
+  });
+  return top;
 }
 
 /// The path of the router's page at [context]: the one it is in or, beside

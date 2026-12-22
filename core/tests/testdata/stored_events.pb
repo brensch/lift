@@ -211,3 +211,6 @@ Q:every-field-noteÄ’â√±4"4r2
 ?;every-field-phase†‚è√±4"!Ç
 strengthê
 hypertrophy
+1<every-field-barbell¿Ôï√±4"⁄
+z
+  B  pA

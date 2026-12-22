@@ -52,7 +52,8 @@ class LiveSetCircle extends StatelessWidget {
     } else if (done == null &&
         state != SetCircleState.lifting &&
         w.isFirstTime(set)) {
-      onTap = () => showFirstTimeDialog(barContext(context), wp, set);
+      onTap = () =>
+          fromBar(context, (page) => showFirstTimeDialog(page, wp, set));
     } else {
       // Felt at once, as the watch's taps are; here only, not in [tapSet],
       // which the watch's taps run too.
@@ -77,7 +78,7 @@ class LiveSetCircle extends StatelessWidget {
       // A long press opens the set's page: everything about it.
       onLongPress: wp == null
           ? null
-          : () => editSet(barContext(context), wp, set),
+          : () => fromBar(context, (page) => editSet(page, wp, set)),
     );
   }
 
