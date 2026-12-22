@@ -14,6 +14,8 @@ BODY = Path(__file__).resolve().parents[2] / "app/lib/widgets/body"
 SIZE = 2.2
 # The neck is at most this much of the head's widest.
 NECK = 0.7
+# How far above the chart's top the face may reach, as a share of its height.
+RAISE = 0.03
 # The head is this much of the chart's height from its top, at most.
 HEAD = 0.15
 
@@ -55,8 +57,9 @@ def face(outlines, aspect: float) -> tuple[float, float, float, float]:
     chin = next(y for y in sorted(width) if y > widest and width[y] <= NECK * width[widest])
     middle = sum(r[0] + r[1] for r in head.values()) / (2 * len(head))
     side = SIZE * (chin - top) / 1000
-    # On the head's middle, moved down as far as it must to stay on the chart.
-    centre = max((top + chin) / 2000, side / 2)
+    # On the head's middle, moved down as far as it must to reach no more than
+    # RAISE above the chart.
+    centre = max((top + chin) / 2000, side / 2 - RAISE)
     half = side / aspect / 2
     return middle - half, centre - side / 2, middle + half, centre + side / 2
 

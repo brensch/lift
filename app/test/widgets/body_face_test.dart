@@ -31,9 +31,9 @@ void main() {
         chart.face.bottom * size.height,
       );
       expect(body.contains(face.center), isTrue);
-      // Square as drawn, inside the chart, and on the front: its left half.
+      // Square as drawn, at most a little above the chart, and on the front: its left half.
       expect(face.width, closeTo(face.height, 2));
-      expect(face.top, greaterThanOrEqualTo(0));
+      expect(face.top, greaterThanOrEqualTo(-0.03 * size.height));
       expect(face.right, lessThan(size.width / 2));
     });
   }
