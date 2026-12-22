@@ -109,17 +109,9 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$respondJoinRequest, request, options: options);
   }
 
-  /// Let a training partner suggest changes to the caller's workouts, or
-  /// stop them. Only someone the caller has trained with.
-  $grpc.ResponseFuture<$0.SetCanSuggestResponse> setCanSuggest(
-    $0.SetCanSuggestRequest request, {
-    $grpc.CallOptions? options,
-  }) {
-    return $createUnaryCall(_$setCanSuggest, request, options: options);
-  }
-
-  /// Suggest one of the caller's workouts to a partner who lets them: it
-  /// arrives in the partner's account as a suggestion they accept or decline.
+  /// Suggest one of the caller's workouts to a partner whose friends the
+  /// caller is on (trained together, not removed since): it arrives in the
+  /// partner's account as a suggestion they accept or decline.
   $grpc.ResponseFuture<$0.SuggestWorkoutResponse> suggestWorkout(
     $0.SuggestWorkoutRequest request, {
     $grpc.CallOptions? options,
@@ -138,7 +130,8 @@ class MultiplayerServiceClient extends $grpc.Client {
   }
 
   /// Take a training partner off the caller's friends: they no longer
-  /// suggest workouts to the caller or set off its alerts, and come back
+  /// see the caller's training, send it changes or set off its alerts (what
+  /// they sent that still waits is withdrawn), and come back
   /// only once the two train together again.
   $grpc.ResponseFuture<$0.RemoveFriendResponse> removeFriend(
     $0.RemoveFriendRequest request, {
@@ -189,11 +182,6 @@ class MultiplayerServiceClient extends $grpc.Client {
       '/workout.v1.MultiplayerService/RespondJoinRequest',
       ($0.RespondJoinRequestRequest value) => value.writeToBuffer(),
       $0.RespondJoinRequestResponse.fromBuffer);
-  static final _$setCanSuggest =
-      $grpc.ClientMethod<$0.SetCanSuggestRequest, $0.SetCanSuggestResponse>(
-          '/workout.v1.MultiplayerService/SetCanSuggest',
-          ($0.SetCanSuggestRequest value) => value.writeToBuffer(),
-          $0.SetCanSuggestResponse.fromBuffer);
   static final _$suggestWorkout =
       $grpc.ClientMethod<$0.SuggestWorkoutRequest, $0.SuggestWorkoutResponse>(
           '/workout.v1.MultiplayerService/SuggestWorkout',
@@ -288,15 +276,6 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.RespondJoinRequestRequest.fromBuffer(value),
         ($0.RespondJoinRequestResponse value) => value.writeToBuffer()));
-    $addMethod(
-        $grpc.ServiceMethod<$0.SetCanSuggestRequest, $0.SetCanSuggestResponse>(
-            'SetCanSuggest',
-            setCanSuggest_Pre,
-            false,
-            false,
-            ($core.List<$core.int> value) =>
-                $0.SetCanSuggestRequest.fromBuffer(value),
-            ($0.SetCanSuggestResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.SuggestWorkoutRequest,
             $0.SuggestWorkoutResponse>(
         'SuggestWorkout',
@@ -397,15 +376,6 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
 
   $async.Future<$0.RespondJoinRequestResponse> respondJoinRequest(
       $grpc.ServiceCall call, $0.RespondJoinRequestRequest request);
-
-  $async.Future<$0.SetCanSuggestResponse> setCanSuggest_Pre(
-      $grpc.ServiceCall $call,
-      $async.Future<$0.SetCanSuggestRequest> $request) async {
-    return setCanSuggest($call, await $request);
-  }
-
-  $async.Future<$0.SetCanSuggestResponse> setCanSuggest(
-      $grpc.ServiceCall call, $0.SetCanSuggestRequest request);
 
   $async.Future<$0.SuggestWorkoutResponse> suggestWorkout_Pre(
       $grpc.ServiceCall $call,

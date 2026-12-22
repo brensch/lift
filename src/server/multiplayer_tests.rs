@@ -934,9 +934,6 @@ mod session_history_tests {
         assert!(bob.joined_at_ms > now_ms() - 60_000, "joined now");
     }
 
-    /// Who may suggest workouts: only a training partner is let in, a
-    /// suggestion needs the grant, and one sent lands in the owner's account
-    /// to answer, with who it's from.
     /// You scan one friend's code after another: each comes into your
     /// workout, so all of you end up in one group, not you hopping from
     /// each one's to the next's.
@@ -1086,15 +1083,6 @@ mod session_history_tests {
         ))
         .await
         .unwrap();
-        svc.set_can_suggest(authed(
-            &alice_tok,
-            SetCanSuggestRequest {
-                user_id: bob_id.clone(),
-                allowed: true,
-            },
-        ))
-        .await
-        .unwrap();
         let friends = |token: &str| {
             let svc = svc.clone();
             let token = token.to_string();
@@ -1141,15 +1129,15 @@ mod session_history_tests {
 
         // Removed before the session they shared: back on the list.
         svc.db.remove_friend(&alice_id, &bob_id, 0).await.unwrap();
-        assert_eq!(friends(&alice_tok).await, [(bob_id, false)]);
+        assert_eq!(friends(&alice_tok).await, [(bob_id, true)]);
     }
 
     #[tokio::test]
-    async fn a_partner_let_in_suggests_a_workout() {
+    async fn a_friend_suggests_a_workout_with_no_switch() {
         let svc = setup().await;
         let (alice_id, alice_tok) = user(&svc, "alice").await;
         let (bob_id, bob_tok) = user(&svc, "bob").await;
-        let (carol_id, _) = user(&svc, "carol").await;
+        let (_, carol_tok) = user(&svc, "carol").await;
         let alice_invite = svc.db.get_invite_token(&alice_id).await.unwrap().unwrap();
         svc.join_via_invite(authed(
             &bob_tok,
@@ -1186,29 +1174,21 @@ mod session_history_tests {
             )
         };
 
-        let refused = svc.suggest_workout(suggest(&alice_tok)).await.unwrap_err();
-        assert_eq!(refused.code(), tonic::Code::PermissionDenied);
+        // Someone Bob never trained with may not.
         let stranger = svc
-            .set_can_suggest(authed(
-                &bob_tok,
-                SetCanSuggestRequest {
-                    user_id: carol_id,
-                    allowed: true,
+            .suggest_workout(authed(
+                &carol_tok,
+                SuggestWorkoutRequest {
+                    user_id: bob_id.clone(),
+                    template_id: workout.id.clone(),
+                    note: String::new(),
                 },
             ))
             .await
             .unwrap_err();
-        assert_eq!(stranger.code(), tonic::Code::FailedPrecondition);
+        assert_eq!(stranger.code(), tonic::Code::PermissionDenied);
 
-        svc.set_can_suggest(authed(
-            &bob_tok,
-            SetCanSuggestRequest {
-                user_id: alice_id.clone(),
-                allowed: true,
-            },
-        ))
-        .await
-        .unwrap();
+        // Friends, Alice may: nothing to switch on.
         svc.suggest_workout(suggest(&alice_tok)).await.unwrap();
         let bob = svc.db.read_account(&bob_id, Clone::clone).await.unwrap();
         assert_eq!(bob.changes.len(), 1);
@@ -1280,24 +1260,32 @@ mod session_history_tests {
                     .partners
             }
         };
-        assert!(partners(&bob_tok)
-            .await
-            .iter()
-            .any(|p| p.can_suggest_to_me && !p.lets_me_suggest));
-        assert!(partners(&alice_tok)
-            .await
-            .iter()
-            .any(|p| p.lets_me_suggest && !p.can_suggest_to_me));
+        assert!(partners(&bob_tok).await.iter().all(|p| p.lets_me_suggest));
+        assert!(partners(&alice_tok).await.iter().all(|p| p.lets_me_suggest));
 
-        svc.set_can_suggest(authed(
+        // One more waits when Bob removes Alice: it is withdrawn, and she
+        // may send no more.
+        svc.suggest_workout(suggest(&alice_tok)).await.unwrap();
+        let waiting = |bob: &schlift_core::account::Account| {
+            bob.changes.iter().filter(|c| c.answer.is_none()).count()
+        };
+        let bob = svc.db.read_account(&bob_id, Clone::clone).await.unwrap();
+        assert_eq!(waiting(&bob), 1);
+        svc.remove_friend(authed(
             &bob_tok,
-            SetCanSuggestRequest {
-                user_id: alice_id,
-                allowed: false,
+            RemoveFriendRequest {
+                user_id: alice_id.clone(),
             },
         ))
         .await
         .unwrap();
+        let bob = svc.db.read_account(&bob_id, Clone::clone).await.unwrap();
+        assert_eq!(waiting(&bob), 0, "what she sent is withdrawn");
+        assert!(!svc.db.can_act_for(&alice_id, &bob_id).await.unwrap());
+        assert!(partners(&alice_tok)
+            .await
+            .iter()
+            .all(|p| !p.lets_me_suggest));
         assert_eq!(
             svc.suggest_workout(suggest(&alice_tok))
                 .await

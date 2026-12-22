@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 28;
+const LATEST: i64 = 29;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -107,6 +107,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
+    if version < 29 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V29).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 29")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
     Ok(())
 }
 
@@ -178,6 +186,12 @@ CREATE TABLE closed_tickets (
 /// left is a hint, and an as-many-as-you-can set is a kind of set: every
 /// account's events are moved so (`schlift_core::rewrite`) by the ledger
 /// when it opens, once.
+/// Every friend may send changes: who may is who is on whose friends
+/// (`session_members` less `removed_friends`), and the switch's table goes.
+const V29: &str = r#"
+DROP TABLE program_editors;
+"#;
+
 const V28: &str = r#"
 INSERT INTO ledger_rewrites (name) VALUES ('lift-answers');
 "#;
@@ -376,15 +390,6 @@ CREATE TABLE assistant_feedback (
 );
 CREATE INDEX assistant_feedback_user ON assistant_feedback(user_id, created_at);
 
--- Who may suggest changes to whose program.
-CREATE TABLE program_editors (
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    editor_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    created_at INTEGER NOT NULL,
-    PRIMARY KEY (user_id, editor_id)
-);
-CREATE INDEX program_editors_editor ON program_editors(editor_id);
-
 -- The ledger's index (`ledger`): what of each account each events file
 -- holds, and which file holds each workout's heart rate.
 CREATE TABLE event_files (
@@ -537,8 +542,20 @@ mod tests {
         dir
     }
 
+    /// The switch's table, which 29 drops.
+    const PROGRAM_EDITORS: &str = "
+CREATE TABLE program_editors (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    editor_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, editor_id)
+);
+CREATE INDEX program_editors_editor ON program_editors(editor_id);
+";
+
     /// The schema at 21 (and 20; 21 only marked a rewrite): the baseline
-    /// without the column 22 adds and the indexes 23 does.
+    /// without the column 22 adds and the indexes 23 does, and with the
+    /// table 29 drops.
     fn v21_schema() -> String {
         let column = "created_ip TEXT,\n    -- 1: made before passkeys were asked to be discoverable, and not\n    -- synced, so a sign-in that names no passkey may never find it (V22).\n    undiscoverable INTEGER NOT NULL DEFAULT 0\n";
         assert!(super::BASELINE.contains(column));
@@ -551,7 +568,7 @@ mod tests {
             assert!(schema.contains(step.trim()));
             schema = schema.replace(step.trim(), "");
         }
-        schema
+        schema + PROGRAM_EDITORS
     }
 
     async fn version(pool: &sqlx::SqlitePool) -> i64 {

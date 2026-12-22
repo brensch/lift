@@ -196,18 +196,6 @@ class MultiplayerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Let a partner suggest workouts to you, or stop them. Null when it
-  /// worked, else why not.
-  Future<String?> setCanSuggest(String userId, bool allowed) async {
-    try {
-      await _service.setCanSuggest(userId, allowed);
-      await loadTrainingPartners();
-      return null;
-    } catch (e) {
-      return sayError(e);
-    }
-  }
-
   /// Leave the session you're in; your workout carries on, solo. The
   /// server sends the session without you down the Sync stream. Null when
   /// done, else why not.

@@ -236,13 +236,6 @@ impl MultiplayerService for ServerMultiplayerService {
             .list_training_partners(&caller_id)
             .await
             .map_err(internal_error)?;
-        let mine: std::collections::HashSet<String> = self
-            .db
-            .editors_of(&caller_id)
-            .await
-            .map_err(internal_error)?
-            .into_iter()
-            .collect();
         let theirs: std::collections::HashSet<String> = self
             .db
             .owners_for(&caller_id)
@@ -269,7 +262,6 @@ impl MultiplayerService for ServerMultiplayerService {
                     user: Some(as_seen_by_others(user)),
                     sessions_together: sessions_together as i32,
                     last_trained_at_ms,
-                    can_suggest_to_me: mine.contains(&partner_id),
                     lets_me_suggest: theirs.contains(&partner_id),
                     alerts: if started.contains(&partner_id) {
                         vec![FriendAlert::Started as i32]
@@ -280,35 +272,6 @@ impl MultiplayerService for ServerMultiplayerService {
             }
         }
         Ok(Response::new(GetTrainingPartnersResponse { partners }))
-    }
-
-    async fn set_can_suggest(
-        &self,
-        request: Request<SetCanSuggestRequest>,
-    ) -> Result<Response<SetCanSuggestResponse>, Status> {
-        let caller_id = authed_user_id(&request, &self.db).await?;
-        let req = request.into_inner();
-        info!(rpc = "SetCanSuggest", %caller_id, editor = %req.user_id, allowed = req.allowed, "request");
-        // Only someone the caller has trained with may be let in; anyone may
-        // be let out.
-        if req.allowed
-            && !self
-                .db
-                .have_trained_together(&caller_id, &req.user_id)
-                .await
-                .map_err(internal_error)?
-        {
-            return Err(refused(
-                Code::FailedPrecondition,
-                "not_trained_together",
-                "only someone you've trained with",
-            ));
-        }
-        self.db
-            .set_can_suggest(&caller_id, &req.user_id, req.allowed)
-            .await
-            .map_err(internal_error)?;
-        Ok(Response::new(SetCanSuggestResponse {}))
     }
 
     async fn set_friend_alert(
@@ -376,7 +339,7 @@ impl MultiplayerService for ServerMultiplayerService {
             return Err(refused(
                 Code::PermissionDenied,
                 "not_let_in",
-                "they haven't let you suggest workouts",
+                "you're not on their gym bros",
             ));
         }
         let from = self
@@ -392,7 +355,7 @@ impl MultiplayerService for ServerMultiplayerService {
             .map(|u| u.name)
             .unwrap_or_default();
         let _held = self.db.lock_owner(&req.user_id).await;
-        // Let in still, now that nothing else is being sent or withdrawn.
+        // Still their friend, now that nothing else is being sent or withdrawn.
         if !self
             .db
             .can_suggest(&req.user_id, &caller_id)
@@ -402,7 +365,7 @@ impl MultiplayerService for ServerMultiplayerService {
             return Err(refused(
                 Code::PermissionDenied,
                 "not_let_in",
-                "they haven't let you suggest workouts",
+                "you're not on their gym bros",
             ));
         }
         let mut account = self

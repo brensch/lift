@@ -124,7 +124,7 @@ pub enum Notification {
         from: String,
         expires_at_ms: i64,
     },
-    /// Their own assistant, someone they let in or that one's assistant
+    /// Their own assistant, a friend or that friend's assistant
     /// sent them changes, waiting for their yes (`ChangeProposed`). One a
     /// sender at a time: a newer one replaces it on the phone.
     ChangeSent {

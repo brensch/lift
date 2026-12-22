@@ -367,8 +367,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                   FlatMetricGrid(
                     columns: 2,
                     topLine: true,
-                    // Straight onto the switches (no ask button), theirs
-                    // is the line: not two.
+                    // Straight onto the switch (no ask button), its top
+                    // line is the line: not two.
                     bottomLine: !together,
                     metrics: [
                       (c.friendSessions, '${p.sessionsTogether}', null),
@@ -395,14 +395,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                     label: c.friendNotify,
                     value: told,
                     onChanged: (_) => _toggleStartAlert(p),
-                  ),
-                  FriendSwitchRow(
-                    icon: AppIcons.edit,
-                    label: copy.multiplayer.canSuggest,
-                    body: copy.multiplayer.canSuggestBody,
-                    value: p.canSuggestToMe,
-                    onChanged: (allowed) =>
-                        mp.setCanSuggest(p.user.id, allowed),
                   ),
                   if (p.letsMeSuggest && mine.isNotEmpty)
                     FlatRow(

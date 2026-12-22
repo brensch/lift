@@ -176,12 +176,10 @@ class SessionRow extends StatelessWidget {
   }
 }
 
-/// A setting in a friend's panel: its icon, what it is (and, under that,
-/// what it means), and its switch. The whole row flips it.
+/// A setting in a friend's panel: its icon, what it is, and its switch. The whole row flips it.
 class FriendSwitchRow extends StatelessWidget {
   final IconData icon;
   final String label;
-  final String? body;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -189,7 +187,6 @@ class FriendSwitchRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
-    this.body,
     required this.value,
     required this.onChanged,
   });
@@ -207,29 +204,13 @@ class FriendSwitchRow extends StatelessWidget {
             Icon(icon, size: 22, color: value ? t.primary : t.muted),
             const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: t.size.body,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
-                    ),
-                  ),
-                  if (body != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      body!,
-                      style: TextStyle(
-                        fontSize: t.size.small,
-                        height: 1.35,
-                        color: t.muted,
-                      ),
-                    ),
-                  ],
-                ],
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: t.size.body,
+                  fontWeight: t.weight.bold,
+                  color: t.text,
+                ),
               ),
             ),
             const SizedBox(width: 8),

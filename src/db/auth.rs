@@ -832,7 +832,6 @@ mod tests {
             .unwrap();
         // First: removing a friend clears what they were let do.
         db.remove_friend(u, u, 1).await.unwrap();
-        db.set_can_suggest(u, u, true).await.unwrap();
         db.save_push_token(u, "fcm", &format!("{u}-phone"))
             .await
             .unwrap();

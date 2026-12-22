@@ -12,7 +12,7 @@
 //! Nothing is replayed: a stream starts at what happens next, and one that
 //! fell behind is told so, once, and pointed at the tools.
 //!
-//! `?user=` follows someone who lets the person in instead (checked as a
+//! `?user=` follows one of the person's friends instead (checked as a
 //! tool's `user` is, again with each token check, and ended at once by
 //! `Change::AccessRemoved`); it carries their training, never the changes
 //! or suggestions anyone else sent them, nor who else set their programme
@@ -250,7 +250,7 @@ struct Follow {
     user_id: String,
     /// The person as an author: `person:<name>`.
     author: String,
-    /// Whose account it follows: the person's, or someone who lets them in.
+    /// Whose account it follows: the person's, or one of whose friends they are.
     owner: super::people::User,
     /// When it ends: `MAX_LIFE` after it opened, or its token's expiry.
     until: Instant,
@@ -299,7 +299,7 @@ impl Follow {
     }
 
     /// Whether its token is still the person's and good, and the owner
-    /// still lets them in. A failed check leaves it open: the next one
+    /// still has them as a friend. A failed check leaves it open: the next one
     /// decides.
     async fn signed_in(&self) -> bool {
         let token = match self.db.assistant_token(&self.token).await {

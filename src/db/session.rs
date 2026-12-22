@@ -366,6 +366,28 @@ impl ServerDb {
         Ok(())
     }
 
+    /// `a` and `b` trained together once, a session both have left, just
+    /// after now (so after any removal made this millisecond): each is on
+    /// the other's friends.
+    #[cfg(test)]
+    pub async fn befriend(&self, a: &str, b: &str) -> DbResult<()> {
+        let session = uuid::Uuid::new_v4().to_string();
+        let now = crate::time::now_ms() + 1;
+        for user in [a, b] {
+            sqlx::query(
+                "INSERT INTO session_members (session_id, user_id, joined_at_ms, left_at_ms)
+                 VALUES (?, ?, ?, ?)",
+            )
+            .bind(&session)
+            .bind(user)
+            .bind(now)
+            .bind(now)
+            .execute(&self.write_pool)
+            .await?;
+        }
+        Ok(())
+    }
+
     // ── Who trained together ──
 
     /// Every session the user has been in, mapped to the others who were in
@@ -430,8 +452,8 @@ impl ServerDb {
     }
 
     /// `user` removes `friend` from their friends, at `at_ms`: off the list
-    /// until they train together again, and no longer let to suggest
-    /// workouts or followed with alerts.
+    /// until they train together again, so no longer let to send changes
+    /// or see their training, and no longer followed with alerts.
     pub async fn remove_friend(&self, user: &str, friend: &str, at_ms: i64) -> DbResult<()> {
         let mut tx = self.write_pool.begin().await?;
         sqlx::query(
@@ -443,11 +465,6 @@ impl ServerDb {
         .bind(at_ms)
         .execute(&mut *tx)
         .await?;
-        sqlx::query("DELETE FROM program_editors WHERE user_id = ? AND editor_id = ?")
-            .bind(user)
-            .bind(friend)
-            .execute(&mut *tx)
-            .await?;
         sqlx::query("DELETE FROM friend_alerts WHERE user_id = ? AND friend_id = ?")
             .bind(user)
             .bind(friend)
@@ -455,29 +472,6 @@ impl ServerDb {
             .await?;
         tx.commit().await?;
         self.access_removed(user, friend).await
-    }
-
-    /// Let `editor` suggest changes to `owner`'s program, or stop them.
-    pub async fn set_can_suggest(&self, owner: &str, editor: &str, allowed: bool) -> DbResult<()> {
-        if allowed {
-            sqlx::query(
-                "INSERT INTO program_editors (user_id, editor_id, created_at) VALUES (?, ?, ?)
-                 ON CONFLICT (user_id, editor_id) DO NOTHING",
-            )
-            .bind(owner)
-            .bind(editor)
-            .bind(crate::time::now_unix())
-            .execute(&self.write_pool)
-            .await?;
-        } else {
-            sqlx::query("DELETE FROM program_editors WHERE user_id = ? AND editor_id = ?")
-                .bind(owner)
-                .bind(editor)
-                .execute(&self.write_pool)
-                .await?;
-            self.access_removed(owner, editor).await?;
-        }
-        Ok(())
     }
 
     /// `owner`'s lock for changes others send them, held until the guard
@@ -531,9 +525,10 @@ impl ServerDb {
         Ok(())
     }
 
-    /// Whether `me` may act for `owner`: they are the same person, or the
-    /// owner lets them in (`program_editors`). What every assistant tool
-    /// call and live stream for someone checks, each time.
+    /// Whether `me` may act for `owner`: they are the same person, or
+    /// `me` is one of the owner's friends ([`Self::can_suggest`]). What
+    /// every assistant tool call and live stream for someone checks, each
+    /// time.
     pub async fn can_act_for(&self, me: &str, owner: &str) -> DbResult<bool> {
         if me == owner {
             return Ok(true);
@@ -541,10 +536,21 @@ impl ServerDb {
         self.can_suggest(owner, me).await
     }
 
-    /// Whether `editor` may suggest changes to `owner`'s program.
+    /// Whether `editor` may suggest changes to `owner`'s program, and so
+    /// see their training: `editor` is on `owner`'s friends (as
+    /// [`Self::list_training_partners`]): they have trained together, and
+    /// `owner` hasn't removed them since.
     pub async fn can_suggest(&self, owner: &str, editor: &str) -> DbResult<bool> {
         let allowed: bool = sqlx::query_scalar(
-            "SELECT COUNT(*) > 0 FROM program_editors WHERE user_id = ? AND editor_id = ?",
+            "SELECT EXISTS (
+                SELECT 1 FROM session_members m1
+                JOIN session_members m2
+                  ON m2.session_id = m1.session_id AND m2.user_id != m1.user_id
+                WHERE m1.user_id = ? AND m2.user_id = ?
+                  AND m1.joined_at_ms > COALESCE(
+                      (SELECT removed_at_ms FROM removed_friends
+                       WHERE user_id = m1.user_id AND friend_id = m2.user_id),
+                      -1))",
         )
         .bind(owner)
         .bind(editor)
@@ -553,23 +559,23 @@ impl ServerDb {
         Ok(allowed)
     }
 
-    /// Who `owner` lets suggest, and whose programs `editor` may suggest to.
-    pub async fn editors_of(&self, owner: &str) -> DbResult<Vec<String>> {
-        Ok(
-            sqlx::query_scalar("SELECT editor_id FROM program_editors WHERE user_id = ?")
-                .bind(owner)
-                .fetch_all(&self.read_pool)
-                .await?,
-        )
-    }
-
+    /// Whose friends `editor` is on: whose programs they may suggest to.
     pub async fn owners_for(&self, editor: &str) -> DbResult<Vec<String>> {
-        Ok(
-            sqlx::query_scalar("SELECT user_id FROM program_editors WHERE editor_id = ?")
-                .bind(editor)
-                .fetch_all(&self.read_pool)
-                .await?,
+        Ok(sqlx::query_scalar(
+            "SELECT m1.user_id
+             FROM session_members m2
+             JOIN session_members m1
+               ON m1.session_id = m2.session_id AND m1.user_id != m2.user_id
+             LEFT JOIN removed_friends r
+               ON r.user_id = m1.user_id AND r.friend_id = m2.user_id
+             WHERE m2.user_id = ?
+             GROUP BY m1.user_id
+             HAVING MAX(r.removed_at_ms) IS NULL
+                 OR MAX(m1.joined_at_ms) > MAX(r.removed_at_ms)",
         )
+        .bind(editor)
+        .fetch_all(&self.read_pool)
+        .await?)
     }
 
     /// Whether `a` and `b` are in the same session now (a read: no one

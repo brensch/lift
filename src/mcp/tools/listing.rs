@@ -29,7 +29,7 @@ fn plan_property() -> Value {
 
 fn from_user_property() -> Value {
     json!({
-        "description": "Start from someone's current programme (\"me\", or the id or username of a friend who lets your person in), made this account's: its own lifts, history keys and workout ids kept",
+        "description": "Start from someone's current programme (\"me\", or the id or username of one of your person's friends), made this account's: its own lifts, history keys and workout ids kept",
         "type": "string"
     })
 }
@@ -68,9 +68,9 @@ pub fn list() -> Vec<Value> {
         tool["inputSchema"]["properties"]["user"] = json!({
             "type": "string",
             "description": if write {
-                "Whose account: \"me\" (your own person), or the id or username of a friend who lets your person in (get_profile's people). It isn't made but sent, and waits for their yes on their phone, your own person's too"
+                "Whose account: \"me\" (your own person), or the id or username of one of your person's friends (get_profile's people). It isn't made but sent, and waits for their yes on their phone, your own person's too"
             } else {
-                "Whose account: left out or \"me\", your own person's; or the id or username of a friend who lets your person in (get_profile's people)"
+                "Whose account: left out or \"me\", your own person's; or the id or username of one of your person's friends (get_profile's people)"
             }
         });
         if write {
