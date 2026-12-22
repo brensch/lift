@@ -111,7 +111,8 @@ sequenceDiagram
 ```
 
 The invite token lives on the user, not the session — a stable personal
-handle. Everyone gathers into the *anchor's* session (the inviter, or whoever
+handle, replaced only when they remove a gym bro, so the one removed can't
+come back by it. Everyone gathers into the *anchor's* session (the inviter, or whoever
 sent a join request), creating one if they have none, so one host pulling in
 several people forms one group. The joiner leaves any other session first.
 
