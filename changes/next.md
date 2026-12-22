@@ -7,4 +7,4 @@
 - Setting up asks which body looks most like you instead of how strong you are; your first sessions find your weights from there.
 - Your AI can set a lift you already know your weight for, so it skips finding it.
 - In a group, a partner's workout shows first on Home: tap it to do the same lifts with them, with your own weights, and your workout follows their changes until you break up.
-- The Train together card now just asks "Got friends?" above Scan and Share link.
+- The Train together card now just asks "Got friend?" above Scan and Share link.
