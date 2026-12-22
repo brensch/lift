@@ -103,7 +103,7 @@ fuzz-api:
 # How long each call the app makes into the core takes (bench/src/main.rs),
 # on accounts fuzz writes once: 8 people of 60 workouts each. Run it on two
 # builds to compare them.
-BENCH_ACCOUNTS ?= .tmp/bench-accounts
+BENCH_ACCOUNTS ?= .tmp/bench-accounts-pb
 bench-core:
 	@if [ ! -d "$(BENCH_ACCOUNTS)" ]; then \
 		rm -rf "$(BENCH_ACCOUNTS).part" && mkdir -p "$(BENCH_ACCOUNTS).part" && \

@@ -23,8 +23,10 @@ import "workout/v1/workout.proto";
 // what one means, is a step in core/src/rewrite.rs and a MIN_APP_VERSION bump.
 // Never reuse a number: reserve it.
 //
-// A kind of fact a reader doesn't know (a newer app's) is kept as it came,
-// its bytes unchanged, and folds as nothing.
+// A kind of fact a reader doesn't know (a newer app's) reads as no kind set
+// and folds as nothing; a phone keeps every event as the server sent it
+// (RawBatch), so it reads as its kind once the app knows it. The server, the
+// newest reader, refuses one.
 
 message Event {
   // Its place in the account's history, given by the server: 1, 2, 3…, no
@@ -34,53 +36,65 @@ message Event {
   string id = 2;
   // Unix ms, on the recording device's clock.
   int64 at_ms = 3;
-  oneof fact {
-    WorkoutStarted workout_started = 4;
-    SetStarted set_started = 5;
-    SetCompleted set_completed = 6;
-    SetEdited set_edited = 7;
-    SetUndone set_undone = 8;
-    RungAnswered rung_answered = 9;
-    EffortAnswered effort_answered = 10;
-    LiftAnswered lift_answered = 11;
-    WarmupsSkipped warmups_skipped = 12;
-    ExercisesAdded exercises_added = 13;
-    ExerciseAdjusted exercise_adjusted = 14;
-    ExerciseRemoved exercise_removed = 15;
-    ExercisesReordered exercises_reordered = 16;
-    SessionSet session_set = 17;
-    WorkoutEnded workout_ended = 18;
-    HeartRateRecorded heart_rate_recorded = 19;
-    ProgramSet program_set = 20;
-    ProgramEdited program_edited = 21;
-    Onboarded onboarded = 22;
-    SettingUpdated setting_updated = 23;
-    HistoryImported history_imported = 24;
-    OverrideSet override_set = 25;
-    WorkoutDiscarded workout_discarded = 26;
-    WorkoutEndMoved workout_end_moved = 27;
-    WorkoutNoted workout_noted = 28;
-    BodyWeightMeasured body_weight_measured = 29;
-    BodyMeasureAdded body_measure_added = 30;
-    BodyMeasureEdited body_measure_edited = 31;
-    BodyMeasureRemoved body_measure_removed = 32;
-    BodyMeasured body_measured = 33;
-    SetsPlanned sets_planned = 34;
-    ExercisesGrouped exercises_grouped = 35;
-    ExercisesUngrouped exercises_ungrouped = 36;
-    PhaseStarted phase_started = 37;
-    ChangeProposed change_proposed = 38;
-    ChangeAnswered change_answered = 39;
-    // Retired: no version writes them, accounts still hold them. Folded as
-    // nothing.
-    ProgramSuggested program_suggested = 40;
-    SuggestionAnswered suggestion_answered = 41;
+  Fact fact = 4;
+}
+
+// What happened: one of these. Numbered by how often each is stored (a
+// number up to 15 is a one-byte tag): the sets of a workout are most of
+// every account. A reader that doesn't know a kind reads none set, and folds
+// it as nothing.
+message Fact {
+  oneof kind {
+    SetCompleted set_completed = 1;
+    SetStarted set_started = 2;
+    WorkoutStarted workout_started = 3;
+    WorkoutEnded workout_ended = 4;
+    HeartRateRecorded heart_rate_recorded = 5;
+    RungAnswered rung_answered = 6;
+    LiftAnswered lift_answered = 7;
+    SetsPlanned sets_planned = 8;
+    ExerciseAdjusted exercise_adjusted = 9;
+    WarmupsSkipped warmups_skipped = 10;
+    SetEdited set_edited = 11;
+    SetUndone set_undone = 12;
+    BodyWeightMeasured body_weight_measured = 13;
+    WorkoutNoted workout_noted = 14;
+    ExercisesAdded exercises_added = 15;
+    ExerciseRemoved exercise_removed = 16;
+    ExercisesReordered exercises_reordered = 17;
+    ExercisesGrouped exercises_grouped = 18;
+    ExercisesUngrouped exercises_ungrouped = 19;
+    SessionSet session_set = 20;
+    WorkoutDiscarded workout_discarded = 21;
+    WorkoutEndMoved workout_end_moved = 22;
+    EffortAnswered effort_answered = 23;
+    ProgramSet program_set = 24;
+    ProgramEdited program_edited = 25;
+    OverrideSet override_set = 26;
+    SettingUpdated setting_updated = 27;
+    BodyMeasured body_measured = 28;
+    BodyMeasureAdded body_measure_added = 29;
+    BodyMeasureEdited body_measure_edited = 30;
+    BodyMeasureRemoved body_measure_removed = 31;
+    PhaseStarted phase_started = 32;
+    ChangeProposed change_proposed = 33;
+    ChangeAnswered change_answered = 34;
+    Onboarded onboarded = 35;
+    HistoryImported history_imported = 36;
+    Retired retired = 37;
   }
 }
 
 // Events as sync carries them (core/src/sync.rs), zstd-compressed.
 message EventBatch {
   repeated Event events = 1;
+}
+
+// An EventBatch, its events left as their bytes: the same bytes on the
+// wire. A phone keeps each event as the server sent it, so one of a kind it
+// doesn't know yet reads as that kind once it does.
+message RawBatch {
+  repeated bytes events = 1;
 }
 
 // ─── A workout ───────────────────────────────────────────────────────────────
@@ -210,14 +224,14 @@ message WorkoutEnded {
 }
 
 // A finished workout's heart rate, whole: every reading, in time order,
-// replacing any recorded before. The first reading's time, then the gap to
-// each one after it (ms) and every reading's bpm, packed.
+// replacing any recorded before. The first reading's time, the gap to each
+// reading after it, and each reading's bpm as its change from the one before
+// (the first's from 0): small numbers, about two bytes a reading.
 message HeartRateRecorded {
   string workout_id = 1;
   int64 start_ms = 2;
-  // The gaps and each bpm's change from the one before as varints (zigzag
-  // for the changes), zstd compressed, base64: about a byte a reading.
-  string packed = 3;
+  repeated uint32 gaps_ms = 3;
+  repeated sint32 bpm_changes = 4;
 }
 
 // A workout thrown away, under way or finished: it is gone from the account,
@@ -525,19 +539,13 @@ message ChangeAnswered {
   bool accepted = 2;
   bool withdrawn = 3;
   // Accepted: what it does to the account, as decided when it was accepted,
-  // folded with the answer or not at all. Each holds only its fact.
-  repeated Event facts = 4;
+  // folded with the answer or not at all.
+  repeated Fact facts = 4;
 }
 
 // ─── Retired ─────────────────────────────────────────────────────────────────
 
-// A friend's workout sent before it was a ChangeProposed: the fact as it was
-// stored, JSON.
-message ProgramSuggested {
-  string json = 1;
-}
-
-// Its answer, as it was stored, JSON.
-message SuggestionAnswered {
-  string json = 1;
-}
+// A kind no version writes or folds any more, kept so that no event's seq
+// moves: ProgramSuggested and SuggestionAnswered, what ChangeProposed and
+// ChangeAnswered were first. What it held is gone; nothing read it.
+message Retired {}

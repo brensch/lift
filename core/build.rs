@@ -1,8 +1,14 @@
 // The proto messages (no services: the server generates those with tonic,
-// pointing them at these types), and the stamp of the rules accounts fold by.
+// pointing them at these types), what is generated over them from their
+// descriptors, the frozen messages events were stored as before 26.52.3,
+// and the stamp of the rules accounts fold by.
 
+use prost::Message;
 use sha2::{Digest, Sha256};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+#[path = "build/traits.rs"]
+mod traits;
 
 /// What decides how an account folds and how a snapshot is written: the
 /// core's sources and what they read in (programs, the template library),
@@ -19,6 +25,7 @@ const FOLD_INPUTS: &[&str] = &[
     "src",
     "programs",
     "build.rs",
+    "build",
     "Cargo.toml",
     "../templates",
     "../proto/workout/v1/workout.proto",
@@ -26,6 +33,23 @@ const FOLD_INPUTS: &[&str] = &[
     "../proto/workout/v1/snapshot.proto",
     "../proto/workout/v1/events.proto",
 ];
+
+/// Every proto the core compiles.
+const PROTOS: &[&str] = &[
+    "../proto/workout/v1/workout.proto",
+    "../proto/workout/v1/group.proto",
+    "../proto/workout/v1/auth.proto",
+    "../proto/workout/v1/settings.proto",
+    "../proto/workout/v1/analytics.proto",
+    "../proto/workout/v1/account.proto",
+    "../proto/workout/v1/assistant.proto",
+    "../proto/workout/v1/snapshot.proto",
+    "../proto/workout/v1/events.proto",
+];
+
+/// The messages events were stored as before 26.52.3, frozen
+/// (`src/legacy`).
+const LEGACY_PROTO: &str = "src/legacy/stored.proto";
 
 fn hash_into(hasher: &mut Sha256, path: &Path) -> std::io::Result<()> {
     if path.is_dir() {
@@ -58,39 +82,41 @@ fn fold_stamp() -> std::io::Result<String> {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rustc-env=SCHLIFT_FOLD={}", fold_stamp()?);
     println!("cargo:rerun-if-changed=../proto");
+    println!("cargo:rerun-if-changed={LEGACY_PROTO}");
+    let out = PathBuf::from(std::env::var("OUT_DIR")?);
+    let descriptors = out.join("descriptors.bin");
     prost_build::Config::new()
-        // Events stored before 26.52.2 are JSON, and the facts and what
-        // they hold (a decision, a workout, a set) read from it: the
-        // rewrite to protobuf reads them (src/rewrite.rs). A field at its
-        // default was not written, and reads back as it.
+        // Encoded in key order, so an event is the same bytes wherever it
+        // is written.
+        .btree_map([".workout.v1.ChangeOp.SortLift.weights"])
+        .file_descriptor_set_path(&descriptors)
+        .compile_protos(PROTOS, &["../proto"])?;
+    let set = prost_types::FileDescriptorSet::decode(std::fs::read(&descriptors)?.as_slice())?;
+    std::fs::write(
+        out.join("traits.rs"),
+        traits::generate(&set, ".workout.v1.Fact")?,
+    )?;
+
+    // Read from the JSON stored before 26.52.3 by the rewrite to protobuf
+    // alone: as serde wrote them then, a field at its default left out.
+    let legacy = out.join("legacy");
+    std::fs::create_dir_all(&legacy)?;
+    prost_build::Config::new()
+        .out_dir(&legacy)
         .message_attribute(
             ".",
             "#[derive(serde::Serialize, serde::Deserialize)] #[serde(default)]",
         )
         .enum_attribute(".", "#[derive(serde::Serialize, serde::Deserialize)]")
-        // Encoded in key order, so an event is the same bytes wherever it
-        // is written.
         .btree_map([".workout.v1.ChangeOp.SortLift.weights"])
-        .compile_protos(
-            &[
-                "../proto/workout/v1/workout.proto",
-                "../proto/workout/v1/group.proto",
-                "../proto/workout/v1/auth.proto",
-                "../proto/workout/v1/settings.proto",
-                "../proto/workout/v1/analytics.proto",
-                "../proto/workout/v1/account.proto",
-                "../proto/workout/v1/assistant.proto",
-                "../proto/workout/v1/snapshot.proto",
-                "../proto/workout/v1/events.proto",
-            ],
-            &["../proto"],
-        )?;
-    skip_defaults(&Path::new(&std::env::var("OUT_DIR")?).join("workout.v1.rs"))?;
+        .compile_protos(&[LEGACY_PROTO], &["src/legacy"])?;
+    skip_defaults(&legacy.join("workout.v1.rs"))?;
     Ok(())
 }
 
 /// Every message field (not a oneof's or an enum's variants, which prost's
-/// `field_attribute` would reach too) is left out of JSON at its default.
+/// `field_attribute` would reach too) is left out of JSON at its default,
+/// as serde wrote the stored events.
 fn skip_defaults(path: &Path) -> std::io::Result<()> {
     let source = std::fs::read_to_string(path)?;
     let lines: Vec<&str> = source.lines().collect();
@@ -104,7 +130,7 @@ fn skip_defaults(path: &Path) -> std::io::Result<()> {
         if field {
             let indent = &line[..line.len() - line.trim_start().len()];
             out.push_str(indent);
-            out.push_str("#[serde(skip_serializing_if = \"crate::is_default\")]\n");
+            out.push_str("#[serde(skip_serializing_if = \"crate::legacy::is_default\")]\n");
         }
         out.push_str(line);
         out.push('\n');

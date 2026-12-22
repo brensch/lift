@@ -128,7 +128,7 @@ pub struct ProgramVersion {
 }
 
 /// A `PhaseStarted`, and when.
-#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PhaseStart {
     pub at_ms: i64,
     pub started: PhaseStarted,
@@ -321,7 +321,9 @@ impl Account {
                 }
                 self.onboarded = true;
             }
-            Fact::SettingUpdated(updated) => self.set_setting(updated.setting.clone())?,
+            Fact::SettingUpdated(updated) => {
+                self.set_setting(updated.setting.clone().unwrap_or_default())?
+            }
             Fact::HistoryImported(imported) => self.import(imported),
             Fact::WorkoutDiscarded(discarded) => {
                 let index = self
@@ -343,12 +345,9 @@ impl Account {
             }
             Fact::BodyMeasured(measured) => self.measure_body(measured)?,
             // Recorded by a newer app: it folds once this one is updated.
-            Fact::Unknown(unknown) => {
-                return Err(invalid(format!(
-                    "{} is not known to this version",
-                    unknown.name
-                )))
-            }
+            Fact::Unknown => return Err(invalid("a kind not known to this version")),
+            // Kept so no seq moves; nothing reads it.
+            Fact::Retired(_) => return Err(invalid("a kind no longer folded")),
             workout_fact => self.change_workout(workout_fact, at, &mut ids)?,
         }
         Ok(())

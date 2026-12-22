@@ -24,7 +24,7 @@ use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 use schlift_core::account::Account;
 use schlift_core::api::{Call, View};
-use schlift_core::events::Event;
+use schlift_core::events::{wire, Event};
 use schlift_core::pb::{
     user_setting, workout_mutation::Mutation, AddExercisesRequest, AdjustExerciseWeightRequest,
     AnswerRungRequest, AppendWorkoutMutationsRequest, ApplyLibraryPlanRequest, BodyFigureConfig,
@@ -57,7 +57,7 @@ struct Args {
     /// Seed for reproducibility — a failure prints the seed to replay it.
     #[arg(long, default_value_t = 0xC0FFEE)]
     seed: u64,
-    /// Write each user's event log here as JSON (`<seed>-<user>.json`), so
+    /// Write each user's event log here as an `EventBatch` (`<seed>-<user>.pb`), so
     /// two builds can be checked to plan the same seed identically.
     #[arg(long)]
     dump_dir: Option<std::path::PathBuf>,
@@ -747,9 +747,14 @@ fn run_user(
         }
     }
 
-    // The log is the account: replaying it rebuilds exactly what the calls
-    // left behind.
-    if Account::fold(&sim.log) != sim.account {
+    // The log is the account: replaying it, as stored (each event written
+    // and read again), rebuilds exactly what the calls left behind.
+    let stored: Vec<Event> = sim
+        .log
+        .iter()
+        .map(|e| wire::decode(&wire::encode(e)).expect("an event reads back"))
+        .collect();
+    if stored != sim.log || Account::fold(&stored) != sim.account {
         violations.push(Violation {
             user: username.clone(),
             workout_id: String::new(),
@@ -759,9 +764,8 @@ fn run_user(
         });
     }
     if let Some(dir) = dump_dir {
-        let path = dir.join(format!("{seed}-{user_idx}.json"));
-        let json = serde_json::to_string_pretty(&sim.log).expect("events serialise");
-        std::fs::write(&path, json).expect("dump written");
+        let path = dir.join(format!("{seed}-{user_idx}.pb"));
+        std::fs::write(&path, wire::batch(&sim.log)).expect("dump written");
     }
 
     (violations, steps, too_heavy)

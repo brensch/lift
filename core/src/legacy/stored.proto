@@ -1,0 +1,766 @@
+// Frozen: never edited. The messages an event could hold as 26.52.3 stored
+// them, every one reachable from Event, copied out of proto/workout/v1 when
+// events moved from JSON to protobuf (comments left out). core/src/legacy
+// reads the JSON stored before 26.52.3 into these (serde), and their bytes
+// are those events as 26.52.3 encodes them. Never compiled by buf or for
+// any other language.
+syntax = "proto3";
+package workout.v1;
+
+message AddExercisesRequest {
+  string workout_id = 1;
+  repeated string exercises = 5;
+}
+
+message AdjustExerciseWeightRequest {
+  string workout_id = 1;
+  string exercise = 6;
+  float working_weight = 3;
+  int32 target_reps = 4;
+  int32 sets = 5;
+}
+
+message AnswerEffortRequest {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  .workout.v1.RepsLeft reps_left = 3;
+}
+
+message AnswerLiftRequest {
+  string workout_id = 1;
+  string exercise = 2;
+  .workout.v1.LiftAnswer answer = 3;
+}
+
+message AnswerRungRequest {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  .workout.v1.RepsLeft reps_left = 3;
+  float jump_lb = 4;
+}
+
+message AnswerSteps {
+  int32 easy = 1;
+  int32 perfect = 2;
+  int32 hard = 3;
+}
+
+message BodyFigureConfig {
+  string figure = 1;
+}
+
+message BodyMeasureAdded {
+  string name = 1;
+  string unit = 2;
+}
+
+message BodyMeasureEdited {
+  string measure_id = 1;
+  string name = 2;
+  string unit = 3;
+}
+
+message BodyMeasureRemoved {
+  string measure_id = 1;
+}
+
+message BodyMeasured {
+  int64 measured_at_ms = 1;
+  repeated .workout.v1.BodyMeasuredValue values = 2;
+}
+
+message BodyMeasuredValue {
+  string measure_id = 1;
+  float value = 2;
+}
+
+message BodyWeightMeasured {
+  float weight_kg = 1;
+  int64 measured_at_ms = 2;
+  bool from_health = 3;
+}
+
+message ChangeAnswered {
+  string change_id = 1;
+  bool accepted = 2;
+  bool withdrawn = 3;
+  repeated .workout.v1.Fact facts = 4;
+}
+
+message ChangeOp {
+  oneof op {
+    .workout.v1.ChangeOp.SetProgram set_program = 1;
+    .workout.v1.OverrideSet set_weight = 2;
+    .workout.v1.ChangeOp.BodyWeight body_weight = 3;
+    .workout.v1.ChangeOp.StartPhase start_phase = 4;
+    .workout.v1.ChangeOp.Discard discard = 5;
+    .workout.v1.ChangeOp.SortLift sort_lift = 6;
+    .workout.v1.ChangeOp.WorkoutChanges workout = 7;
+  }
+  message SetProgram {
+    string program_json = 1;
+    repeated string edits_json = 2;
+    string note = 3;
+  }
+  message BodyWeight {
+    float weight_kg = 1;
+    int64 measured_at_ms = 2;
+  }
+  message StartPhase {
+    string phase_id = 1;
+    bool deload = 2;
+    optional int32 utc_offset_seconds = 3;
+  }
+  message Discard {
+    string workout_id = 1;
+  }
+  message SortLift {
+    string exercise = 1;
+    string into = 2;
+    map<string, float> weights = 3;
+    string equipment = 4;
+  }
+  message WorkoutChanges {
+    string workout_id = 1;
+    repeated .workout.v1.WorkoutMutation mutations = 2;
+  }
+}
+
+message ChangeProposed {
+  repeated .workout.v1.ChangeOp ops = 1;
+  string note = 2;
+  string title = 3;
+  string from = 4;
+  string from_name = 5;
+  string via = 6;
+  string program_id = 7;
+}
+
+message CompleteSetRequest {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  int32 actual_reps = 3;
+  float actual_weight = 4;
+  int64 completed_at_ms = 5;
+}
+
+message CompletedSet {
+  string id = 1;
+  string workout_id = 2;
+  string proposed_set_id = 3;
+  int32 actual_reps = 4;
+  float actual_weight = 5;
+  int64 ended_at_ms = 7;
+  int64 rest_until_ms = 8;
+  int64 started_at_ms = 11;
+  .workout.v1.RepsLeft reps_left = 12;
+  float jump_lb = 13;
+}
+
+message DeleteCompletedSetRequest {
+  string workout_id = 1;
+  string completed_set_id = 2;
+}
+
+message EditCompletedSetRequest {
+  string workout_id = 1;
+  string completed_set_id = 2;
+  int32 actual_reps = 3;
+  float actual_weight = 4;
+}
+
+message EffortAnswered {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  .workout.v1.RepsLeft reps_left = 3;
+}
+
+message EndWorkoutRequest {
+  string workout_id = 1;
+  int64 ended_at_ms = 2;
+  optional int32 rating = 3;
+}
+
+message Event {
+  int64 seq = 1;
+  string id = 2;
+  int64 at_ms = 3;
+  .workout.v1.Fact fact = 4;
+}
+
+message ExerciseAdjusted {
+  string workout_id = 1;
+  string exercise = 2;
+  float working_weight = 3;
+  int32 target_reps = 4;
+  int32 sets = 5;
+}
+
+message ExerciseDecision {
+  string exercise = 14;
+  int32 sets = 2;
+  int32 reps = 3;
+  float weight = 4;
+  int32 rest_seconds = 5;
+  bool warmups = 6;
+  int32 rep_low = 7;
+  int32 rep_high = 8;
+  float max = 9;
+  bool calibration = 10;
+  int32 estimated_seconds = 12;
+  repeated .workout.v1.PlanReason reasons = 13;
+  string progression_kind = 16;
+  repeated .workout.v1.PlannedSet scheme_sets = 17;
+  .workout.v1.Measure measure = 18;
+  bool per_side = 19;
+  string tempo = 20;
+  string group = 21;
+  string scheme = 22;
+  string phase_id = 23;
+  float scale = 24;
+  .workout.v1.AnswerSteps answers = 25;
+  string hint = 26;
+}
+
+message ExerciseLog {
+  .workout.v1.ExerciseDecision decision = 1;
+  repeated .workout.v1.WeightChange changes = 2;
+  .workout.v1.LiftAnswer answer = 3;
+}
+
+message ExerciseRemoved {
+  string workout_id = 1;
+  string exercise = 2;
+}
+
+message ExerciseWeight {
+  string exercise = 3;
+  float weight_lb = 2;
+}
+
+message ExercisesAdded {
+  string workout_id = 1;
+  repeated .workout.v1.ExerciseDecision decisions = 2;
+  repeated string definitions_json = 3;
+}
+
+message ExercisesGrouped {
+  string workout_id = 1;
+  repeated string exercises = 2;
+  int32 rest_seconds = 3;
+}
+
+message ExercisesReordered {
+  string workout_id = 1;
+  repeated string exercises = 2;
+}
+
+message ExercisesUngrouped {
+  string workout_id = 1;
+  repeated string exercises = 2;
+}
+
+message Fact {
+  oneof kind {
+    .workout.v1.SetCompleted set_completed = 1;
+    .workout.v1.SetStarted set_started = 2;
+    .workout.v1.WorkoutStarted workout_started = 3;
+    .workout.v1.WorkoutEnded workout_ended = 4;
+    .workout.v1.HeartRateRecorded heart_rate_recorded = 5;
+    .workout.v1.RungAnswered rung_answered = 6;
+    .workout.v1.LiftAnswered lift_answered = 7;
+    .workout.v1.SetsPlanned sets_planned = 8;
+    .workout.v1.ExerciseAdjusted exercise_adjusted = 9;
+    .workout.v1.WarmupsSkipped warmups_skipped = 10;
+    .workout.v1.SetEdited set_edited = 11;
+    .workout.v1.SetUndone set_undone = 12;
+    .workout.v1.BodyWeightMeasured body_weight_measured = 13;
+    .workout.v1.WorkoutNoted workout_noted = 14;
+    .workout.v1.ExercisesAdded exercises_added = 15;
+    .workout.v1.ExerciseRemoved exercise_removed = 16;
+    .workout.v1.ExercisesReordered exercises_reordered = 17;
+    .workout.v1.ExercisesGrouped exercises_grouped = 18;
+    .workout.v1.ExercisesUngrouped exercises_ungrouped = 19;
+    .workout.v1.SessionSet session_set = 20;
+    .workout.v1.WorkoutDiscarded workout_discarded = 21;
+    .workout.v1.WorkoutEndMoved workout_end_moved = 22;
+    .workout.v1.EffortAnswered effort_answered = 23;
+    .workout.v1.ProgramSet program_set = 24;
+    .workout.v1.ProgramEdited program_edited = 25;
+    .workout.v1.OverrideSet override_set = 26;
+    .workout.v1.SettingUpdated setting_updated = 27;
+    .workout.v1.BodyMeasured body_measured = 28;
+    .workout.v1.BodyMeasureAdded body_measure_added = 29;
+    .workout.v1.BodyMeasureEdited body_measure_edited = 30;
+    .workout.v1.BodyMeasureRemoved body_measure_removed = 31;
+    .workout.v1.PhaseStarted phase_started = 32;
+    .workout.v1.ChangeProposed change_proposed = 33;
+    .workout.v1.ChangeAnswered change_answered = 34;
+    .workout.v1.Onboarded onboarded = 35;
+    .workout.v1.HistoryImported history_imported = 36;
+    .workout.v1.Retired retired = 37;
+  }
+}
+
+message FoodUnitConfig {
+  string key = 1;
+}
+
+message GroupExercisesRequest {
+  string workout_id = 1;
+  repeated string exercises = 2;
+  int32 rest_seconds = 3;
+}
+
+message HeartRateRecorded {
+  string workout_id = 1;
+  int64 start_ms = 2;
+  repeated uint32 gaps_ms = 3;
+  repeated sint32 bpm_changes = 4;
+}
+
+message HistoryImported {
+  repeated .workout.v1.ImportedWorkout workouts = 1;
+  repeated .workout.v1.ExerciseWeight starting_weights = 2;
+}
+
+message ImportedWorkout {
+  .workout.v1.Workout workout = 1;
+  repeated .workout.v1.ProposedSet proposed_sets = 2;
+  repeated .workout.v1.CompletedSet completed_sets = 3;
+  repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 4;
+  repeated .workout.v1.ExerciseLog exercise_logs = 5;
+}
+
+message LiftAnswered {
+  string workout_id = 1;
+  string exercise = 2;
+  .workout.v1.LiftAnswer answer = 3;
+}
+
+message OnMiss {
+  int32 rest_seconds = 1;
+  float fraction = 2;
+  bool stop = 3;
+}
+
+message Onboarded {
+  .workout.v1.WeightUnit unit = 1;
+  repeated .workout.v1.ExerciseWeight starting_weights = 2;
+  repeated string workouts_json = 3;
+}
+
+message OverrideSet {
+  string exercise = 1;
+  float weight = 2;
+  int32 reps = 3;
+  optional int32 sets = 4;
+}
+
+message PhaseResume {
+  string phase_id = 1;
+  int32 weeks_done = 2;
+}
+
+message PhaseStarted {
+  string phase_id = 1;
+  int32 utc_offset_seconds = 2;
+  .workout.v1.PhaseResume resume = 3;
+}
+
+message PlanReason {
+  .workout.v1.PlanReasonKind kind = 1;
+  float before = 2;
+  float after = 3;
+  int32 days_off = 4;
+  string workout_id = 5;
+  string set_id = 6;
+  int64 at_ms = 7;
+  .workout.v1.PlanChangeCause cause = 11;
+  int32 reps_before = 12;
+  int32 reps_after = 13;
+  int32 sets_before = 14;
+  int32 sets_after = 15;
+  string rule = 16;
+  string text = 17;
+  int32 count = 18;
+  int32 of = 19;
+}
+
+message PlanSetsRequest {
+  string workout_id = 1;
+  repeated .workout.v1.SetPlan sets = 2;
+}
+
+message PlannedSet {
+  .workout.v1.SetRole role = 1;
+  int32 reps = 2;
+  float fraction = 3;
+  int32 rest_seconds = 6;
+  int32 every_seconds = 7;
+  .workout.v1.OnMiss on_miss = 8;
+}
+
+message PlateColor {
+  float weight = 1;
+  string hex_color = 2;
+}
+
+message PlateColorsConfig {
+  repeated .workout.v1.PlateColor plates = 1;
+}
+
+message ProgramEdited {
+  oneof edit {
+    .workout.v1.ProgramEdited.SaveWorkout save = 1;
+    .workout.v1.ProgramEdited.DeleteWorkout delete = 2;
+    .workout.v1.ProgramEdited.ReorderWorkouts reorder = 3;
+    .workout.v1.ProgramEdited.AddWorkouts add = 4;
+  }
+  message SaveWorkout {
+    string workout_json = 1;
+  }
+  message DeleteWorkout {
+    string workout_id = 1;
+  }
+  message ReorderWorkouts {
+    repeated string workout_ids = 1;
+    optional int32 rotation_count = 2;
+  }
+  message AddWorkouts {
+    repeated string workouts_json = 1;
+  }
+}
+
+message ProgramSet {
+  string program_json = 1;
+  string author = 2;
+  string note = 3;
+}
+
+message ProposedSet {
+  string id = 1;
+  string workout_id = 2;
+  int32 workout_order = 3;
+  string exercise = 17;
+  int32 target_reps = 5;
+  float target_weight = 6;
+  bool warmup = 7;
+  int32 rest_seconds = 9;
+  bool cancelled = 11;
+  bool calibration = 15;
+  bool skipped = 16;
+  .workout.v1.SetRole role = 18;
+  .workout.v1.Measure measure = 21;
+  bool per_side = 22;
+  string tempo = 23;
+  string group = 24;
+  int32 every_seconds = 25;
+  float fraction = 26;
+  .workout.v1.OnMiss on_miss = 27;
+  string miss_from = 28;
+  float weight_before_miss = 29;
+  bool rest_fixed = 30;
+}
+
+message RemoveExerciseRequest {
+  string workout_id = 1;
+  string exercise = 3;
+}
+
+message ReorderExercisesRequest {
+  string workout_id = 1;
+  repeated string exercises = 3;
+}
+
+message Retired {
+}
+
+message RungAnswered {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  .workout.v1.RepsLeft reps_left = 3;
+  float jump_lb = 4;
+}
+
+message SessionSet {
+  string workout_id = 1;
+  string session_id = 2;
+}
+
+message SetCompleted {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  int32 actual_reps = 3;
+  float actual_weight = 4;
+  int64 completed_at_ms = 5;
+}
+
+message SetEdited {
+  string workout_id = 1;
+  string completed_set_id = 2;
+  int32 actual_reps = 3;
+  float actual_weight = 4;
+}
+
+message SetPlan {
+  string proposed_set_id = 1;
+  optional float target_weight = 2;
+  optional int32 target_reps = 3;
+  optional int32 rest_seconds = 4;
+  optional bool amrap = 5;
+  optional string tempo = 7;
+  optional bool skipped = 8;
+  optional bool cancelled = 9;
+}
+
+message SetPlanned {
+  string proposed_set_id = 1;
+  optional float target_weight = 2;
+  optional int32 target_reps = 3;
+  optional int32 rest_seconds = 4;
+  optional bool amrap = 5;
+  optional string tempo = 6;
+  optional bool skipped = 7;
+  optional bool cancelled = 8;
+}
+
+message SetStarted {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  int64 started_at_ms = 3;
+}
+
+message SetUndone {
+  string workout_id = 1;
+  string completed_set_id = 2;
+}
+
+message SetWorkoutSessionRequest {
+  string workout_id = 1;
+  string session_id = 2;
+}
+
+message SetsPlanned {
+  string workout_id = 1;
+  repeated .workout.v1.SetPlanned sets = 2;
+}
+
+message SettingUpdated {
+  .workout.v1.UserSetting setting = 1;
+}
+
+message SkipWarmupsRequest {
+  string workout_id = 1;
+  string exercise = 4;
+  string proposed_set_id = 3;
+}
+
+message StartSetRequest {
+  string workout_id = 1;
+  string proposed_set_id = 2;
+  int64 started_at_ms = 3;
+}
+
+message UngroupExercisesRequest {
+  string workout_id = 1;
+  repeated string exercises = 2;
+}
+
+message UserSetting {
+  oneof setting {
+    .workout.v1.PlateColorsConfig plate_colors = 10;
+    .workout.v1.WeightUnitConfig weight_unit = 12;
+    .workout.v1.FoodUnitConfig food_unit = 13;
+    .workout.v1.BodyFigureConfig body_figure = 14;
+  }
+}
+
+message WarmupsSkipped {
+  string workout_id = 1;
+  string exercise = 2;
+  string proposed_set_id = 3;
+}
+
+message WeightChange {
+  int64 at_ms = 1;
+  string from_set_id = 2;
+  float before = 3;
+  float after = 4;
+  .workout.v1.WeightChangeCause cause = 5;
+}
+
+message WeightUnitConfig {
+  .workout.v1.WeightUnit unit = 1;
+}
+
+message Workout {
+  string id = 1;
+  string name = 2;
+  int64 started_at_ms = 3;
+  int64 ended_at_ms = 4;
+  string session_id = 5;
+  string template_id = 6;
+  string lifting_set_id = 7;
+  int64 lifting_started_at_ms = 8;
+  string motivation = 9;
+  string motivation_by = 13;
+  repeated .workout.v1.WorkoutNote notes = 10;
+  optional int32 rating = 11;
+  int32 planned_seconds = 12;
+}
+
+message WorkoutDiscarded {
+  string workout_id = 1;
+  string author = 2;
+}
+
+message WorkoutEndMoved {
+  string workout_id = 1;
+  int64 ended_at_ms = 2;
+}
+
+message WorkoutEnded {
+  string workout_id = 1;
+  int64 ended_at_ms = 2;
+  optional int32 rating = 3;
+}
+
+message WorkoutHeartRatePoint {
+  int64 sampled_at_ms = 1;
+  float bpm = 2;
+}
+
+message WorkoutMutation {
+  oneof mutation {
+    .workout.v1.CompleteSetRequest complete_set = 11;
+    .workout.v1.DeleteCompletedSetRequest delete_completed_set = 13;
+    .workout.v1.EndWorkoutRequest end_workout = 14;
+    .workout.v1.AddExercisesRequest add_exercises = 17;
+    .workout.v1.AdjustExerciseWeightRequest adjust_exercise_weight = 18;
+    .workout.v1.RemoveExerciseRequest remove_exercise = 19;
+    .workout.v1.ReorderExercisesRequest reorder_exercises = 20;
+    .workout.v1.EditCompletedSetRequest edit_completed_set = 23;
+    .workout.v1.StartSetRequest start_set = 24;
+    .workout.v1.SkipWarmupsRequest skip_warmups = 25;
+    .workout.v1.SetWorkoutSessionRequest set_session = 26;
+    .workout.v1.AnswerRungRequest answer_rung = 27;
+    .workout.v1.AnswerEffortRequest answer_effort = 28;
+    .workout.v1.WriteWorkoutNoteRequest write_note = 29;
+    .workout.v1.PlanSetsRequest plan_sets = 30;
+    .workout.v1.GroupExercisesRequest group_exercises = 31;
+    .workout.v1.UngroupExercisesRequest ungroup_exercises = 32;
+    .workout.v1.AnswerLiftRequest answer_lift = 33;
+  }
+}
+
+message WorkoutNote {
+  string id = 1;
+  int64 at_ms = 2;
+  string text = 3;
+  string set_id = 4;
+  bool draft = 5;
+}
+
+message WorkoutNoted {
+  string workout_id = 1;
+  string note_id = 2;
+  string text = 3;
+  string set_id = 4;
+  bool draft = 5;
+}
+
+message WorkoutStarted {
+  string name = 1;
+  .workout.v1.WeightUnit unit = 2;
+  int64 started_at_ms = 3;
+  string template_id = 4;
+  repeated .workout.v1.ExerciseDecision decisions = 5;
+  string motivation = 6;
+  string motivation_by = 7;
+  string rules_json = 8;
+}
+
+message WriteWorkoutNoteRequest {
+  string workout_id = 1;
+  string note_id = 2;
+  string text = 3;
+  string set_id = 5;
+  bool draft = 6;
+}
+
+enum LiftAnswer {
+  LIFT_ANSWER_UNSPECIFIED = 0;
+  LIFT_ANSWER_EASY = 1;
+  LIFT_ANSWER_PERFECT = 2;
+  LIFT_ANSWER_HARD = 3;
+}
+
+enum Measure {
+  MEASURE_UNSPECIFIED = 0;
+  MEASURE_SECONDS = 1;
+  MEASURE_METRES = 2;
+}
+
+enum PlanChangeCause {
+  PLAN_CHANGE_CAUSE_UNSPECIFIED = 0;
+  PLAN_CHANGE_CAUSE_HIT = 1;
+  PLAN_CHANGE_CAUSE_MISSED = 2;
+  PLAN_CHANGE_CAUSE_STOPPED_EARLY = 3;
+  PLAN_CHANGE_CAUSE_SETS = 4;
+  PLAN_CHANGE_CAUSE_TIME_OFF = 5;
+  PLAN_CHANGE_CAUSE_RUSHED = 6;
+  PLAN_CHANGE_CAUSE_SAID_EASY = 7;
+  PLAN_CHANGE_CAUSE_SAID_HARD = 8;
+}
+
+enum PlanReasonKind {
+  PLAN_REASON_KIND_UNSPECIFIED = 0;
+  PLAN_REASON_KIND_MAX_UP = 1;
+  PLAN_REASON_KIND_MAX_FROM_MISS = 2;
+  PLAN_REASON_KIND_HELD = 3;
+  PLAN_REASON_KIND_TIME_OFF = 4;
+  PLAN_REASON_KIND_FIRST_TIME = 5;
+  PLAN_REASON_KIND_USER_SET = 6;
+  PLAN_REASON_KIND_WEIGHT_UP = 8;
+  PLAN_REASON_KIND_WEIGHT_DOWN = 9;
+  PLAN_REASON_KIND_REPS_UP = 10;
+  PLAN_REASON_KIND_REPS_DOWN = 11;
+  PLAN_REASON_KIND_SAME_AS_LAST = 12;
+  PLAN_REASON_KIND_RULE = 13;
+  PLAN_REASON_KIND_DELOAD = 14;
+  PLAN_REASON_KIND_FALLBACK = 15;
+  PLAN_REASON_KIND_CYCLE_STEP = 16;
+}
+
+enum RepsLeft {
+  REPS_LEFT_UNSPECIFIED = 0;
+  REPS_LEFT_ZERO_TO_ONE = 1;
+  REPS_LEFT_TWO_TO_FOUR = 2;
+  REPS_LEFT_FIVE_PLUS = 3;
+  REPS_LEFT_JUST_RIGHT = 4;
+}
+
+enum SetRole {
+  SET_ROLE_UNSPECIFIED = 0;
+  SET_ROLE_TOP = 1;
+  SET_ROLE_BACKOFF = 2;
+  SET_ROLE_DROP = 3;
+  SET_ROLE_MINI = 4;
+  SET_ROLE_AMRAP = 5;
+}
+
+enum WeightChangeCause {
+  WEIGHT_CHANGE_CAUSE_UNSPECIFIED = 0;
+  WEIGHT_CHANGE_CAUSE_USER_ADJUST = 1;
+  WEIGHT_CHANGE_CAUSE_CALIBRATION_STEP = 2;
+  WEIGHT_CHANGE_CAUSE_CALIBRATION_SETTLED = 3;
+  WEIGHT_CHANGE_CAUSE_CORRECTION = 4;
+  WEIGHT_CHANGE_CAUSE_MISS = 5;
+}
+
+enum WeightUnit {
+  WEIGHT_UNIT_UNSPECIFIED = 0;
+  WEIGHT_UNIT_LB = 1;
+  WEIGHT_UNIT_KG = 2;
+}
