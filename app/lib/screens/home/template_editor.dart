@@ -23,7 +23,6 @@ import '../../logic/plan_text.dart';
 import '../../logic/weight_units.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
 import '../../logic/program_doc.dart';
@@ -33,7 +32,7 @@ import '../../theme/theme_spec.dart';
 import '../../widgets/exercise_picker.dart';
 import '../../widgets/template_row.dart' show SelectBox;
 import '../../theme/app_icons.dart';
-import '../../widgets/dialogs/workout_sheet.dart';
+import '../../widgets/dialogs/workout_page.dart';
 import '../../widgets/common/even_row.dart';
 
 /// Edit [template] (null: a new one): one of the program's workouts.
@@ -181,36 +180,32 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
     final c = copy.templateEditor;
     var rest = block.rest;
     var split = false;
-    await showModalBottomSheet<void>(
-      context: context,
-      routeSettings: const RouteSettings(name: 'sheet/superset'),
-      builder: (sheet) => SafeArea(
-        child: StatefulBuilder(
-          builder: (_, redraw) => SheetScroll(
-            top: SheetTop(
-              title: block.lifts.map(exerciseShortName).join(' + '),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                NumberRow(
-                  label: c.supersetRest,
-                  value: rest ?? 90,
-                  min: 0,
-                  max: 1800,
-                  step: 15,
-                  onChanged: (v) => redraw(() => rest = v),
-                ),
-                FlatRow(
-                  label: c.supersetSplit,
-                  chevron: false,
-                  onTap: () {
-                    split = true;
-                    Navigator.pop(sheet);
-                  },
-                ),
-              ],
-            ),
+    await pushPage<void>(
+      context,
+      name: 'sheet/superset',
+      page: (sheet) => StatefulBuilder(
+        builder: (_, redraw) => FlatPage(
+          title: block.lifts.map(exerciseShortName).join(' + '),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              NumberRow(
+                label: c.supersetRest,
+                value: rest ?? 90,
+                min: 0,
+                max: 1800,
+                step: 15,
+                onChanged: (v) => redraw(() => rest = v),
+              ),
+              FlatRow(
+                label: c.supersetSplit,
+                chevron: false,
+                onTap: () {
+                  split = true;
+                  Navigator.pop(sheet);
+                },
+              ),
+            ],
           ),
         ),
       ),
@@ -652,7 +647,7 @@ class _BlockRow extends StatelessWidget {
   }
 }
 
-// ── Override sheet ───────────────────────────────────────────────────────────
+// ── Override page ───────────────────────────────────────────────────────────
 
 /// Set your own weight and reps (and optionally sets) for one exercise, or
 /// hand it back to the plan. An override follows the exercise everywhere —
@@ -663,11 +658,11 @@ Future<void> showOverrideSheet(
   required WeightUnit unit,
   required WorkoutProvider provider,
 }) {
-  return showWorkoutSheet(
+  return pushWorkoutPage(
     context,
     provider: provider,
     name: 'sheet/override',
-    child: _OverrideSheet(plan: plan, unit: unit),
+    page: _OverrideSheet(plan: plan, unit: unit),
   );
 }
 
@@ -757,43 +752,13 @@ class _OverrideSheetState extends State<_OverrideSheet> {
     final name = exerciseName(_decision.exercise);
     final reasons = reasonLines(_decision, widget.unit);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.sheetColor(context),
-        borderRadius: context.tokens.brMd,
-        border: Border.all(color: cs.outline.withValues(alpha: 0.5)),
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-        left: 20,
-        right: 20,
-        top: 8,
-      ),
-      // Its own Material: the switch row paints on it, not under the panel.
-      child: Material(
-        type: MaterialType.transparency,
+    return FlatPage(
+      title: name,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(child: AppTheme.sheetHandle(context, inset: 20)),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    name,
-                    style: TextStyle(
-                      fontSize: context.tokens.size.subtitle,
-                      fontWeight: context.tokens.weight.heavy,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(AppIcons.close),
-                ),
-              ],
-            ),
             // The next plan, and why.
             Text(
               planLine(_decision, widget.unit),

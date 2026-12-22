@@ -87,81 +87,7 @@ class NumberRow extends StatelessWidget {
       v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
 }
 
-/// One of a few choices as a full-width row: its label over a quieter
-/// line, and a tick when it's the one chosen (no chevron: it opens
-/// nothing). Without [onTap] it's shown but not choosable.
-class PickRow extends StatelessWidget {
-  final String label;
-  final String sub;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  const PickRow({
-    super.key,
-    required this.label,
-    required this.sub,
-    required this.selected,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Material(
-      color: selected ? t.primary.withValues(alpha: 0.08) : Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: FlatSection.margin,
-            vertical: 12,
-          ),
-          decoration: BoxDecoration(border: RowLines(t.hairline)),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: t.size.bodyLg,
-                        fontWeight: t.weight.bold,
-                        color: t.text,
-                      ),
-                    ),
-                    if (sub.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        sub,
-                        style: TextStyle(
-                          fontSize: t.size.small,
-                          color: t.muted,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Visibility.maintain(
-                visible: selected,
-                child: Icon(
-                  AppIcons.check,
-                  size: t.size.title,
-                  color: t.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A number changed in a sheet; what it was left at.
+/// A number changed on a page; what it was left at.
 Future<int> askNumber(
   BuildContext context,
   String label,
@@ -172,66 +98,25 @@ Future<int> askNumber(
   required String Function(int) show,
 }) async {
   var picked = value;
-  await showModalBottomSheet<void>(
-    context: context,
-    builder: (_) => StatefulBuilder(
-      builder: (_, redraw) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetTop(title: label),
-            NumberRow(
-              label: label,
-              value: picked,
-              min: min,
-              max: max,
-              step: step,
-              show: (v) => show(v.toInt()),
-              onChanged: (v) => redraw(() => picked = v.toInt()),
-            ),
-          ],
+  await pushPage<void>(
+    context,
+    page: (_) => StatefulBuilder(
+      builder: (_, redraw) => FlatPage(
+        title: label,
+        child: NumberRow(
+          label: label,
+          value: picked,
+          min: min,
+          max: max,
+          step: step,
+          show: (v) => show(v.toInt()),
+          onChanged: (v) => redraw(() => picked = v.toInt()),
         ),
       ),
     ),
   );
   return picked;
 }
-
-/// One of a few, picked in a sheet that closes on it; null when it's put
-/// away. Each of [options] is its value, its name and what it does ("" for
-/// nothing to say).
-Future<T?> askChoice<T>(
-  BuildContext context,
-  String title, {
-  required T selected,
-  required List<(T, String, String)> options,
-}) => showModalBottomSheet<T>(
-  context: context,
-  isScrollControlled: true,
-  builder: (sheet) => SafeArea(
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
-      ),
-      child: SheetScroll(
-        top: SheetTop(title: title),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (value, label, sub) in options)
-              PickRow(
-                label: label,
-                sub: sub,
-                selected: value == selected,
-                onTap: () => Navigator.pop(sheet, value),
-              ),
-          ],
-        ),
-      ),
-    ),
-  ),
-);
 
 /// A yes-or-no as a full-width row.
 class SwitchRow extends StatelessWidget {

@@ -1,4 +1,4 @@
-/// The edit sheet for an exercise mid-workout: its weight, reps, how many
+/// The edit page for an exercise mid-workout: its weight, reps, how many
 /// sets and the rest between them for the rest of this workout (the rest
 /// for every lift, with its switch), a superset with other lifts or out of
 /// one, or remove it. Warmups regenerate for the new
@@ -19,18 +19,17 @@ import '../../logic/weight_units.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../plate_visualization.dart';
-import '../../theme/app_theme.dart';
 import '../common/flat.dart';
 import '../common/weight_selector.dart';
 import 'confirm_dialog.dart';
 import 'sheet_stepper.dart';
 import 'superset_picker.dart';
 import '../../logic/session_state.dart' show formatRestClock;
-import 'workout_sheet.dart';
+import 'workout_page.dart';
 import '../../theme/theme_spec.dart';
 import '../../theme/app_icons.dart';
 
-/// Open the edit sheet for [block] of the live workout; its bin asks before
+/// Open the edit page for [block] of the live workout; its bin asks before
 /// removing the exercise. The pencil on the exercise and the one by the
 /// weight in the status box both come here.
 void editExercise(
@@ -59,10 +58,10 @@ Future<void> showWeightAdjustSheet(
   required WorkoutProvider provider,
   required VoidCallback onDelete,
 }) {
-  return showWorkoutSheet(
+  return pushWorkoutPage(
     context,
     provider: provider,
-    child: _WeightAdjustSheet(block: block, onDelete: onDelete),
+    page: _WeightAdjustSheet(block: block, onDelete: onDelete),
   );
 }
 
@@ -140,7 +139,7 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
     final working = widget.block.workingSets.toList();
     // The reps the row shows: the working sets', or mid-ramp the rung's.
     // A ramp's reps are its own and the working sets' come from where it
-    // settles, so this sheet shows no reps to change until then.
+    // settles, so this page shows no reps to change until then.
     _reps = sets.isEmpty ? 0 : sets.last.targetReps;
     _startWeight = _weight;
     _startReps = _reps;
@@ -250,171 +249,152 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
     final warmupLb =
         _previewWarmupLb ?? warmupNow?.targetWeight.toDouble() ?? 0;
 
-    return Container(
-      color: AppTheme.sheetColor(context),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-      ),
-      // It scrolls when it is taller than the screen (two sections during a
-      // warmup, on a short phone) rather than running off the bottom.
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppTheme.sheetHandle(context, gap: 0),
+    return FlatPage(
+      title: name,
+      actions: [
+        IconButton(
+          tooltip: copy.adjustWeight.removeTooltip,
+          onPressed: () {
+            Navigator.pop(context);
+            widget.onDelete();
+          },
+          icon: Icon(AppIcons.delete, color: t.error),
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // During a warmup the set in hand is not the one this page
+          // sets: it says what the warmup is, then what it changes.
+          // One line for it: "This warmup", its weight, the end of the
+          // bar with its plates. The selector under it is the working sets.
+          if (warmupNow != null) ...[
+            FlatHeading(copy.adjustWeight.warmupNow),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 4, 0),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
               child: Row(
                 children: [
-                  Expanded(child: PageTitle(name)),
-                  IconButton(
-                    tooltip: copy.adjustWeight.removeTooltip,
-                    onPressed: () {
-                      Navigator.pop(context);
-                      widget.onDelete();
-                    },
-                    icon: Icon(AppIcons.delete, color: t.error),
-                  ),
-                ],
-              ),
-            ),
-            // During a warmup the set in hand is not the one this sheet
-            // sets: it says what the warmup is, then what it changes.
-            // One line for it: "This warmup", its weight, the end of the
-            // bar with its plates. The selector under it is the working sets.
-            if (warmupNow != null) ...[
-              FlatHeading(copy.adjustWeight.warmupNow),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                child: Row(
-                  children: [
-                    // The weight on the left; on the right the same block
-                    // the selector has: the bar's end and the plates for
-                    // each side, never changing size. No text is scaled to
-                    // fit, so nothing shifts as the slider moves.
-                    Expanded(
-                      child: Text(
-                        formatWeight(warmupLb, unit, includeUnit: true),
-                        maxLines: 1,
-                        softWrap: false,
-                        style: t.mono(
-                          TextStyle(
-                            fontSize: t.size.headline,
-                            fontWeight: t.weight.bold,
-                            color: t.text,
-                          ),
+                  // The weight on the left; on the right the same block
+                  // the selector has: the bar's end and the plates for
+                  // each side, never changing size. No text is scaled to
+                  // fit, so nothing shifts as the slider moves.
+                  Expanded(
+                    child: Text(
+                      formatWeight(warmupLb, unit, includeUnit: true),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: t.mono(
+                        TextStyle(
+                          fontSize: t.size.headline,
+                          fontWeight: t.weight.bold,
+                          color: t.text,
                         ),
                       ),
                     ),
-                    if (_barbell && warmupLb > 0)
-                      PlateSummary(weightLb: warmupLb)
-                    else if (_dumbbells != Dumbbells.none && warmupLb > 0)
-                      DumbbellSummary(
-                        weightLb: warmupLb,
-                        dumbbells: _dumbbells,
-                      ),
-                  ],
-                ),
-              ),
-              FlatHeading(copy.adjustWeight.working),
-            ],
-            WeightSelector(
-              weightLb: _weight,
-              stepLb: context.read<WorkoutProvider>().weightStepOf(
-                widget.block.exercise,
-              ),
-              barbell: _barbell,
-              dumbbells: _dumbbells,
-              onChanged: _setWeight,
-            ),
-            // Straight under the selector, whose last line is the one over
-            // these: no second line, no gap. Not while ramping: the core
-            // keeps a rung's reps, and the ramp decides the working sets'.
-            if (_startSets > 0)
-              SheetStepperRow(
-                children: [
-                  SheetStepper(
-                    label: copy.adjustWeight.sets,
-                    value: '$_sets',
-                    onDown: () => setState(
-                      () => _sets = (_sets - 1).clamp(_minSets, _maxSets),
-                    ),
-                    onUp: () => setState(
-                      () => _sets = (_sets + 1).clamp(_minSets, _maxSets),
-                    ),
                   ),
-                  SheetStepper(
-                    label: copy.adjustWeight.reps,
-                    value: '$_reps',
-                    onDown: () =>
-                        setState(() => _reps = (_reps - 1).clamp(1, 100)),
-                    onUp: () =>
-                        setState(() => _reps = (_reps + 1).clamp(1, 100)),
-                    last: true,
-                  ),
+                  if (_barbell && warmupLb > 0)
+                    PlateSummary(weightLb: warmupLb)
+                  else if (_dumbbells != Dumbbells.none && warmupLb > 0)
+                    DumbbellSummary(weightLb: warmupLb, dumbbells: _dumbbells),
                 ],
               ),
-            // The rest after its sets, and the switch giving it to every
-            // lift in the workout.
+            ),
+            FlatHeading(copy.adjustWeight.working),
+          ],
+          WeightSelector(
+            weightLb: _weight,
+            stepLb: context.read<WorkoutProvider>().weightStepOf(
+              widget.block.exercise,
+            ),
+            barbell: _barbell,
+            dumbbells: _dumbbells,
+            onChanged: _setWeight,
+          ),
+          // Straight under the selector, whose last line is the one over
+          // these: no second line, no gap. Not while ramping: the core
+          // keeps a rung's reps, and the ramp decides the working sets'.
+          if (_startSets > 0)
             SheetStepperRow(
               children: [
                 SheetStepper(
-                  label: copy.adjustWeight.rest,
-                  value: formatRestClock(_rest),
+                  label: copy.adjustWeight.sets,
+                  value: '$_sets',
                   onDown: () => setState(
-                    () => _rest = (_rest - restStepSeconds).clamp(0, 3600),
+                    () => _sets = (_sets - 1).clamp(_minSets, _maxSets),
                   ),
                   onUp: () => setState(
-                    () => _rest = (_rest + restStepSeconds).clamp(0, 3600),
+                    () => _sets = (_sets + 1).clamp(_minSets, _maxSets),
                   ),
                 ),
-                Expanded(
-                  // Its own Material: the sheet's colour would hide the
-                  // tile's ink.
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: SwitchListTile(
-                      title: Text(copy.adjustWeight.restEveryLift),
-                      value: _everyLift,
-                      onChanged: (v) => setState(() => _everyLift = v),
-                    ),
-                  ),
+                SheetStepper(
+                  label: copy.adjustWeight.reps,
+                  value: '$_reps',
+                  onDown: () =>
+                      setState(() => _reps = (_reps - 1).clamp(1, 100)),
+                  onUp: () => setState(() => _reps = (_reps + 1).clamp(1, 100)),
+                  last: true,
                 ),
               ],
             ),
-            // In a superset: take it out. Otherwise: pick lifts to superset
-            // it with.
-            FlatRow(
-              icon: AppIcons.link,
-              label: _group.isEmpty
-                  ? copy.adjustWeight.superset
-                  : copy.adjustWeight.supersetLeave,
-              chevron: _group.isEmpty,
-              onTap: _isSaving ? null : _superset,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: SizedBox(
-                height: 56,
-                child: FilledButton(
-                  onPressed: _isSaving ? null : _apply,
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          _dirty
-                              ? copy.adjustWeight.save
-                              : copy.adjustWeight.done,
-                        ),
+          // The rest after its sets, and the switch giving it to every
+          // lift in the workout.
+          SheetStepperRow(
+            children: [
+              SheetStepper(
+                label: copy.adjustWeight.rest,
+                value: formatRestClock(_rest),
+                onDown: () => setState(
+                  () => _rest = (_rest - restStepSeconds).clamp(0, 3600),
+                ),
+                onUp: () => setState(
+                  () => _rest = (_rest + restStepSeconds).clamp(0, 3600),
                 ),
               ),
+              Expanded(
+                // Its own Material: the page's colour would hide the
+                // tile's ink.
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: SwitchListTile(
+                    title: Text(copy.adjustWeight.restEveryLift),
+                    value: _everyLift,
+                    onChanged: (v) => setState(() => _everyLift = v),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // In a superset: take it out. Otherwise: pick lifts to superset
+          // it with.
+          FlatRow(
+            icon: AppIcons.link,
+            label: _group.isEmpty
+                ? copy.adjustWeight.superset
+                : copy.adjustWeight.supersetLeave,
+            chevron: _group.isEmpty,
+            onTap: _isSaving ? null : _superset,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: SizedBox(
+              height: 56,
+              child: FilledButton(
+                onPressed: _isSaving ? null : _apply,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        _dirty
+                            ? copy.adjustWeight.save
+                            : copy.adjustWeight.done,
+                      ),
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

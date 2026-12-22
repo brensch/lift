@@ -278,18 +278,18 @@ Every screen shows the core's decisions, never its own numbers:
 
 | Screen | Shows | From |
 |---|---|---|
-| Home | Next workout: when it's due as a day (Due now, Tomorrow, Thu, a date; never a time), the workout, and this week Monday to Sunday with the days trained and the next ones due marked; its arrow opens Schedule. Then the rotation's chips (☆ on the suggestion) and Other, a sheet of the saved workouts and the Blank workout; under the suggested template's name, why (its rested muscles behind, what is still recovering, or that every workout opens on something recovering); the workout's estimated length — or, when a lift in it is never done, the calibration line in its place; each template's lifts as sets × reps @ weight with the reason (the plan against last time: "Down to 107.5 kg: 4 sets today, 3 last time.") | `GetHome`: `suggestion_reason` (`due_at_ms`), `upcoming`, `recent_started_at_ms`, `template_plans` |
+| Home | Next workout: when it's due as a day (Due now, Tomorrow, Thu, a date; never a time), the workout, and this week Monday to Sunday with the days trained and the next ones due marked; its arrow opens Schedule. Then the rotation's chips (☆ on the suggestion) and Other, a page of the saved workouts and the Blank workout; under the suggested template's name, why (its rested muscles behind, what is still recovering, or that every workout opens on something recovering); the workout's estimated length — or, when a lift in it is never done, the calibration line in its place; each template's lifts as sets × reps @ weight with the reason (the plan against last time: "Down to 107.5 kg: 4 sets today, 3 last time.") | `GetHome`: `suggestion_reason` (`due_at_ms`), `upcoming`, `recent_started_at_ms`, `template_plans` |
 | Schedule | why the next workout, the next week's workouts each with its day, and the muscles' week (sets against targets, recovery) | `GetHome`: `suggestion_reason`, `upcoming`, `volume`, `recovery` |
 | Your workouts (`template_library_sheet.dart`) | one `ReorderableListView`: the favourites (the program's rotation, which the app picks the next workout from), then The rest, greyed. Each row a drag handle, the name with its lifts, and a bin; a drag reorders or moves a workout across, a tap opens the editor. One button adds: a new one, one from the library, or a ready-made plan as the favourites | `GetHome`; `ListTemplateLibrary` (`plans`); `ApplyLibraryPlan`; `ReorderTemplates(rotation_count)`; `AddLibraryTemplates(in_rotation)`; `DeleteTemplate` |
 | Template editor | a page: the name and the lifts, a line down the side joining those in a superset, which are made by ticking lifts right there; no plans, so it opens whole. Adding lifts is the picker page a live workout uses. Saved as an edit to the program's workouts | `SaveTemplate` |
-| Template editor | each lift's next plan, the list on screen planned as one workout (so a saved template reads as Home's card does); the sheet that sets or removes an override | `GetTemplatePlan(exercises)`, `SetOverride` |
+| Template editor | each lift's next plan, the list on screen planned as one workout (so a saved template reads as Home's card does); the page that sets or removes an override | `GetTemplatePlan(exercises)`, `SetOverride` |
 | Live workout, watch | the set's weight and reps; the lift's reason when it comes up; weight changes | the workout's `exercise_logs` |
 | Workout summary | per lift: what was planned and why, the changes, the max after | the log, the walk |
 | Progress, exercise detail | the program's description of the lift when it has one (the only guide for a lift a program adds), then the estimated max over time beside the heaviest set each session | `GetExerciseProgress`; the catalog's `description` |
 | Settings → Program | the program that plans: its name, who set it (you in the app, Schlift, or an assistant by name) and when, its note; the earlier programs; "Back to the built-in rules" (confirmed); the connected assistants, each with when it was last used and Revoke, or a line when the server is out of reach. Any program row opens it: who set it and why, its document (selectable, Copy), and for an earlier one "Go back to these rules" (confirmed), which takes its rules and keeps today's workouts | `GetProgram`, `GetProgramVersion`, `ResetProgram(to)` (the core); `AssistantService.ListAssistants` / `RevokeAssistant` (the server) |
 | Waiting changes | what a friend or an assistant (theirs or the person's own) sent: a line a sender on Home opening their page, and a card each (`widgets/change_card.dart`) there, on the Program screen, on setup's bot step and in the workout's bottom bar. The card is one widget for all of them: its title by kind, who it's from, a row a thing (`logic/change_rows.dart`), Deny and Accept; one that can't be made any more says why, with Dismiss | `GetChanges`, `AnswerChange` (the core) |
 
-The weight sheet during a workout changes this workout only
+The weight page during a workout changes this workout only
 (`AdjustExerciseWeight`); a lasting change is an override, made in the
 template editor.
 
@@ -412,8 +412,24 @@ are the same weight (DM Sans's bold).
 **Plain pages.** A page is a title and lines (`FlatRow`, `flat.dart`), a
 hairline between them. Where a page needs a heading it is `FlatHeading`,
 plain bold text, never a filled bar. Something with a value to set is one
-line saying what it is now, and a tap opens a sheet to change it
-(`editRows` for a few together).
+line saying what it is now, and a tap changes it: one of a few is a
+`Choice` (below); anything else opens a page to change it (`askText`,
+`askNumber`, `editRows` for a few together).
+
+**No bottom sheets.** On an iPhone a tall sheet can't be pulled away: a
+pull down from its top opens Control Center. Anything that would have been
+one is a page pushed over the one it's opened from (`pushPage` and
+`FlatPage` in `flat.dart`; `pushWorkoutPage` mid-workout, over the workout
+bar, on the tutorial's sandbox provider when the tutorial opened it), with
+the app bar's back arrow, Android's back and iOS's swipe back.
+
+**Choices** (`widgets/common/choice.dart`) are one of a few picked. Two or
+three short options with nothing more to say are a toggle on the row
+itself; the rest open a menu anchored under the row tapped, which always
+lands whole on screen (under it, else over it, else on the side with more
+room, scrolling). `Choice` and `ChoiceLine` decide which, so how a choice
+looks lives in that one file. Long pickers (exercises, workouts, import
+mapping) are pages.
 
 **Another palette** is `ThemeSpec.copyWith` of the spec with other colours:
 whether it is light or dark follows from its background, and `inkOn` picks
@@ -449,8 +465,8 @@ widgets/workout_bar/   workout_bottom_bar, workout_focus
 widgets/heart_rate/    heart_rate_chart, models (zones/viewport — pure),
                        zone_summary, legend
 widgets/dialogs/       end-workout, participant workout,
-                       template update, weight adjust, workout sheet
-widgets/common/        flat, horizontal_shaker, primary_button,
+                       template update, weight adjust, workout page
+widgets/common/        flat, choice, horizontal_shaker, primary_button,
                        weight_selector — generic, screen-agnostic
 ```
 

@@ -73,7 +73,7 @@ class LiveSetCircle extends StatelessWidget {
       nextColor: nextColor,
       small: set.warmup,
       onTap: onTap,
-      // A long press opens the set's sheet: everything about it.
+      // A long press opens the set's page: everything about it.
       onLongPress: wp == null ? null : () => editSet(context, wp, set),
     );
   }

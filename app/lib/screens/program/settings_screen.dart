@@ -2,7 +2,7 @@
 /// programme's defaults, a phase, a lift's usual, or a lift in one
 /// workout. Each setting is a row: its value, whose it is (this level's
 /// own, or the level under it's), and what a running phase makes it now.
-/// Tapped, its editor in a sheet: a change makes it this level's own;
+/// Tapped, its editor in a page: a change makes it this level's own;
 /// "Use every lift's" gives it back to the level under. Nothing changes
 /// until Save, which sets the program as a whole.
 library;
@@ -53,7 +53,7 @@ Future<void> showSettings(
 class SettingsScreen extends StatefulWidget {
   final SettingsLevel level;
 
-  /// Set this lift's own next numbers (the override sheet); no row if null.
+  /// Set this lift's own next numbers (the override page); no row if null.
   final VoidCallback? onOverride;
 
   /// The program's document, read before this opened
@@ -79,7 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   ProgramDoc? _doc;
   bool _busy = false;
 
-  /// Bumped on every change, for an open editor sheet to show it.
+  /// Bumped on every change, for an open editor page to show it.
   final _changed = ValueNotifier(0);
 
   @override
@@ -368,7 +368,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
-  /// [field]'s editor, in a sheet. Not set here, it starts as the level
+  /// [field]'s editor, in a page. Not set here, it starts as the level
   /// under has it and becomes this level's own only if it is changed.
   Future<void> _edit(
     ProgramDoc doc,
@@ -385,39 +385,31 @@ class _SettingsScreenState extends State<SettingsScreen>
       setState(() => doc.settingsFor(_level)[field] = jsonCopy(inherited));
     }
     final start = jsonEncode(doc.settingsAt(_level)?[field]);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheet) => ListenableBuilder(
+    await pushPage<void>(
+      context,
+      page: (sheet) => ListenableBuilder(
         listenable: _changed,
         builder: (_, _) {
           final own = doc.settingsAt(_level)?[field];
-          return SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
-              ),
-              child: SheetScroll(
-                top: SheetTop(title: label),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (own != null) ...controls(),
-                    // Back to the level under, saying what that gives.
-                    if (!_level.isDefaults && (wasSet || own == null))
-                      FlatRow(
-                        icon: AppIcons.refresh,
-                        label: r.useLevel
-                            .replaceAll('{level}', levelName(doc, from))
-                            .replaceAll('{value}', show(inherited)),
-                        onTap: () {
-                          setState(() => doc.unset(_level, field));
-                          Navigator.pop(sheet);
-                        },
-                      ),
-                  ],
-                ),
-              ),
+          return FlatPage(
+            title: label,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (own != null) ...controls(),
+                // Back to the level under, saying what that gives.
+                if (!_level.isDefaults && (wasSet || own == null))
+                  FlatRow(
+                    icon: AppIcons.refresh,
+                    label: r.useLevel
+                        .replaceAll('{level}', levelName(doc, from))
+                        .replaceAll('{value}', show(inherited)),
+                    onTap: () {
+                      setState(() => doc.unset(_level, field));
+                      Navigator.pop(sheet);
+                    },
+                  ),
+              ],
             ),
           );
         },
@@ -702,7 +694,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     ];
   }
 
-  /// The tempo cue, typed in a sheet.
+  /// The tempo cue, typed in a page.
   Future<void> _editTempo(Json ex) async {
     final tempo = await askText(
       context,

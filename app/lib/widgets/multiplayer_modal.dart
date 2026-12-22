@@ -18,7 +18,6 @@ import '../logic/exercises.dart';
 import '../logic/set_labels.dart';
 import '../providers/settings_provider.dart';
 import '../providers/multiplayer_provider.dart';
-import '../theme/app_theme.dart';
 import 'common/flat.dart';
 import 'dialogs/confirm_dialog.dart';
 import '../theme/theme_spec.dart';
@@ -310,11 +309,9 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
   /// you can do with them: ask them to train, hear when they start, let
   /// them suggest workouts, send them one of yours, or remove them.
   Future<void> _friendPanel(String userId) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.sheetColor(context),
-      builder: (sheet) {
+    return pushPage<void>(
+      context,
+      page: (sheet) {
         final t = sheet.tokens;
         final cs = Theme.of(sheet).colorScheme;
         final c = copy.multiplayer;
@@ -322,7 +319,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         final p = mp.trainingPartners
             .where((p) => p.user.id == userId)
             .firstOrNull;
-        if (p == null) return const SizedBox.shrink();
+        if (p == null) return const FlatPage(child: SizedBox.shrink());
         final mine =
             sheet.watch<WorkoutProvider>().home?.templates ??
             const <WorkoutTemplate>[];
@@ -330,101 +327,84 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         // Training with you now: nothing to ask them.
         final together = mp.participants.any((m) => m.user.id == userId);
         final told = MultiplayerProvider.toldOfStart(p);
-        return SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(sheet).height * 0.85,
-            ),
-            child: SheetScroll(
-              top: Center(child: AppTheme.sheetHandle(sheet)),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: Row(
-                      children: [
-                        UserSquare(user: p.user, size: 64),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            p.user.name,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: t.size.titleLg,
-                              fontWeight: t.weight.heavy,
-                              height: 1.15,
-                              color: t.text,
-                            ),
-                          ),
+        return FlatPage(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Row(
+                  children: [
+                    UserSquare(user: p.user, size: 64),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        p.user.name,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: t.size.titleLg,
+                          fontWeight: t.weight.heavy,
+                          height: 1.15,
+                          color: t.text,
                         ),
-                      ],
-                    ),
-                  ),
-                  FlatMetricGrid(
-                    columns: 2,
-                    topLine: true,
-                    // Straight onto the switches (no ask button), theirs
-                    // is the line: not two.
-                    bottomLine: !together,
-                    metrics: [
-                      (c.friendSessions, '${p.sessionsTogether}', null),
-                      (
-                        c.friendLast,
-                        _relativeDay(p.lastTrainedAtMs.toInt()),
-                        null,
-                      ),
-                    ],
-                  ),
-                  if (!together)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: FilledButton.icon(
-                        onPressed: pending
-                            ? null
-                            : () => _askPartner(p.user.id),
-                        icon: const Icon(AppIcons.multiplayer),
-                        label: Text(pending ? c.pending : c.friendAsk),
                       ),
                     ),
-                  FriendSwitchRow(
-                    icon: told ? AppIcons.notifyOn : AppIcons.notifyOff,
-                    label: c.friendNotify,
-                    value: told,
-                    onChanged: (_) => _toggleStartAlert(p),
-                  ),
-                  FriendSwitchRow(
-                    icon: AppIcons.edit,
-                    label: copy.multiplayer.canSuggest,
-                    body: copy.multiplayer.canSuggestBody,
-                    value: p.canSuggestToMe,
-                    onChanged: (allowed) =>
-                        mp.setCanSuggest(p.user.id, allowed),
-                  ),
-                  if (p.letsMeSuggest && mine.isNotEmpty)
-                    FlatRow(
-                      icon: AppIcons.workout,
-                      label: c.suggestWorkout,
-                      onTap: () => _suggestWorkout(sheet, p, mine),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: cs.error,
-                        side: BorderSide(color: cs.error),
-                      ),
-                      onPressed: () => _removeFriend(sheet, p),
-                      icon: const Icon(AppIcons.delete),
-                      label: Text(c.removeFriend),
-                    ),
-                  ),
+                  ],
+                ),
+              ),
+              FlatMetricGrid(
+                columns: 2,
+                topLine: true,
+                // Straight onto the switches (no ask button), theirs
+                // is the line: not two.
+                bottomLine: !together,
+                metrics: [
+                  (c.friendSessions, '${p.sessionsTogether}', null),
+                  (c.friendLast, _relativeDay(p.lastTrainedAtMs.toInt()), null),
                 ],
               ),
-            ),
+              if (!together)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: FilledButton.icon(
+                    onPressed: pending ? null : () => _askPartner(p.user.id),
+                    icon: const Icon(AppIcons.multiplayer),
+                    label: Text(pending ? c.pending : c.friendAsk),
+                  ),
+                ),
+              FriendSwitchRow(
+                icon: told ? AppIcons.notifyOn : AppIcons.notifyOff,
+                label: c.friendNotify,
+                value: told,
+                onChanged: (_) => _toggleStartAlert(p),
+              ),
+              FriendSwitchRow(
+                icon: AppIcons.edit,
+                label: copy.multiplayer.canSuggest,
+                body: copy.multiplayer.canSuggestBody,
+                value: p.canSuggestToMe,
+                onChanged: (allowed) => mp.setCanSuggest(p.user.id, allowed),
+              ),
+              if (p.letsMeSuggest && mine.isNotEmpty)
+                FlatRow(
+                  icon: AppIcons.workout,
+                  label: c.suggestWorkout,
+                  onTap: () => _suggestWorkout(sheet, p, mine),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: cs.error,
+                    side: BorderSide(color: cs.error),
+                  ),
+                  onPressed: () => _removeFriend(sheet, p),
+                  icon: const Icon(AppIcons.delete),
+                  label: Text(c.removeFriend),
+                ),
+              ),
+            ],
           ),
         );
       },

@@ -11,7 +11,6 @@ import 'package:provider/provider.dart';
 import '../gen/copy.dart';
 import '../logic/exercises.dart';
 import '../providers/settings_provider.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
 
@@ -230,58 +229,40 @@ String liftForm(String exercise) {
   return lift.form.isNotEmpty ? lift.form : lift.description;
 }
 
-/// Whether [exercise] has anything for its info sheet: a guide or words.
+/// Whether [exercise] has anything for its info page: a guide or words.
 bool hasLiftInfo(String exercise) =>
     hasLiftGuide(exercise) ||
     liftForm(exercise).isNotEmpty ||
     (ExerciseCatalog.of(exercise)?.weights.isNotEmpty ?? false);
 
-/// The lift's info sheet: its guide moving through a rep, and its form
-/// cues under it. The same from a workout and from the lift's page.
+/// The lift's info page: its guide moving through a rep, and its form
+/// cues under it. The same from a workout and from the lift's page; over
+/// the whole app, the workout bar included.
 Future<void> showLiftInfo(BuildContext context, String exercise) async {
   await precacheLiftGuide(context, exercise);
   if (!context.mounted) return;
-  await showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    routeSettings: const RouteSettings(name: 'lift-info'),
-    builder: (_) => LiftInfoSheet(exercise: exercise),
+  await pushPage<void>(
+    context,
+    root: true,
+    name: 'lift-info',
+    page: (_) => LiftInfoPage(exercise: exercise),
   );
 }
 
-class LiftInfoSheet extends StatelessWidget {
+class LiftInfoPage extends StatelessWidget {
   final String exercise;
 
-  const LiftInfoSheet({super.key, required this.exercise});
+  const LiftInfoPage({super.key, required this.exercise});
 
   @override
-  Widget build(BuildContext context) {
-    // Headed as the lift's edit sheet is: the handle, then its name.
-    return Container(
-      color: AppTheme.sheetColor(context),
-      child: SafeArea(
-        child: SheetScroll(
-          key: const Key('lift-info'),
-          top: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppTheme.sheetHandle(context, gap: 0),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                child: PageTitle(exerciseName(exercise)),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            child: LiftInfoBody(exercise: exercise),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FlatPage(
+    key: const Key('lift-info'),
+    title: exerciseName(exercise),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+      child: LiftInfoBody(exercise: exercise),
+    ),
+  );
 }
 
 /// The guide, then the form cues.

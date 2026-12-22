@@ -55,6 +55,8 @@ const schliftSpec = ThemeSpec(
   dumbbellPlate: Color(0xFF6B7280),
   dumbbellHandle: Color(0xFF111827),
   scrim: Color(0x8C000000),
+  menuScrim: Color(0x1F000000),
+  menuShadow: Color(0x29000000),
   // Chart lines: deep, saturated, each distinct on the warm grey.
   series: [
     Color(0xFF1F4FD1), // blue

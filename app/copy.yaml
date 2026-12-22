@@ -2396,6 +2396,8 @@ app_import:
   choose_new: A new lift of my own
   choose_skip: Leave it out
   choose_other: One of my lifts…
+  # The title over the list of lifts that one goes to.
+  pick_lift: Which of your lifts
   problems_heading: Lines it couldn't read
   import: Import
   importing: Importing…

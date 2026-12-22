@@ -7,7 +7,7 @@
 ///    after the route's path template ("/settings", "/exercise/:ex").
 ///  * imperative routes and sheets — pass
 ///    `settings: RouteSettings(name: 'tutorial')` (or `routeSettings:` for a
-///    sheet). Unnamed routes, i.e. dialogs, are ignored.
+///    sheet, or `name:` for `pushPage`). Unnamed routes, i.e. dialogs, are ignored.
 ///  * steps inside one screen — wrap the step in [TrackedPage], or call
 ///    [PageTracker.enter] when the step changes.
 ///

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../logic/program_doc.dart';
 import '../../providers/workout_provider.dart';
+import '../../widgets/common/choice.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/phase_strip.dart' show weeksText;
@@ -83,7 +84,7 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
     ];
   }
 
-  /// A row that opens its number in a sheet.
+  /// A row that opens its number in a page.
   Widget _number(
     String label,
     num value, {
@@ -129,20 +130,14 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
                     padding: EdgeInsets.zero,
                     children: [
                       const LetAiDoIt(),
-                      ProgramLine(
+                      ChoiceLine<String>(
                         label: r.nextHeading,
+                        title: r.nextTitle,
                         labelWidth: _label,
-                        value: _ways.firstWhere((w) => w.$1 == _next).$2,
-                        onTap: () async {
-                          final picked = await askChoice(
-                            context,
-                            r.nextTitle,
-                            selected: _next,
-                            options: _ways,
-                          );
-                          if (picked == null || !mounted) return;
-                          setState(() => _d['next'] = picked);
-                        },
+                        selected: _next,
+                        options: _ways,
+                        onPicked: (picked) =>
+                            setState(() => _d['next'] = picked),
                       ),
                       if (_next == 'schedule') ..._week(),
                       // When the next is due (by schedule, on a day with
@@ -206,7 +201,7 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
   static String _hours(int hours) =>
       copy.rules.restHoursValue.replaceAll('{hours}', '$hours');
 
-  /// Each day and its workout, picked in a sheet.
+  /// Each day and its workout, picked from a menu under it.
   List<Widget> _week() {
     final r = copy.rules;
     final days = [
@@ -217,33 +212,25 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
     return [
       for (final (i, key) in weekdayKeys.indexed)
         if (_schedule[key] as String? ?? '' case final id)
-          ProgramLine(
+          ChoiceLine<String>(
             label: r.days[i],
             labelWidth: _label,
-            value: days.where((d) => d.$1 == id).firstOrNull?.$2 ?? '',
+            selected: id,
+            options: days,
             quiet: id.isEmpty,
-            onTap: () async {
-              final picked = await askChoice(
-                context,
-                r.days[i],
-                selected: id,
-                options: days,
-              );
-              if (picked == null || !mounted) return;
-              setState(
-                () => picked.isEmpty
-                    ? _schedule.remove(key)
-                    : _schedule[key] = picked,
-              );
-            },
+            onPicked: (picked) => setState(
+              () => picked.isEmpty
+                  ? _schedule.remove(key)
+                  : _schedule[key] = picked,
+            ),
           ),
     ];
   }
 
   /// The fewest and most sets a muscle should get in a week.
-  Future<void> _editTargets() => showModalBottomSheet<void>(
-    context: context,
-    builder: (_) => StatefulBuilder(
+  Future<void> _editTargets() => pushPage<void>(
+    context,
+    page: (_) => StatefulBuilder(
       builder: (_, redraw) {
         final r = copy.rules;
         final low = (_volume['target_low'] as num).toInt();
@@ -253,12 +240,11 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen>
           redraw(() {});
         }
 
-        return SafeArea(
+        return FlatPage(
+          title: r.targetsTitle,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SheetTop(title: r.targetsTitle),
               NumberRow(
                 label: r.targetLow,
                 value: low,

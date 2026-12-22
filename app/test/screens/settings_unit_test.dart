@@ -52,9 +52,8 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.text(copy.settings.weightUnit));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(copy.settings.kilograms));
+    // A toggle on the row: one tap, nothing opens.
+    await tester.tap(find.text(weightUnitSuffix(WeightUnit.WEIGHT_UNIT_KG)));
     for (var i = 0; i < 20; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),

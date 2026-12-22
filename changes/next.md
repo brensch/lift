@@ -6,3 +6,4 @@
 - Multiplayer in an app too old for the server says to update, instead of failing.
 - Setting up asks which body looks most like you instead of how strong you are; your first sessions find your weights from there.
 - Your AI can set a lift you already know your weight for, so it skips finding it.
+- Nothing opens as a sheet from the bottom any more: each is a page with a back arrow, so on an iPhone the lift guide and the rest close with a swipe back. Picking one of a few opens a small menu under the row, and two or three short ones (like lb or kg) switch right on the row.

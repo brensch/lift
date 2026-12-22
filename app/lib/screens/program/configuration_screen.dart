@@ -197,7 +197,7 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
   }
 
   /// A phase's own lines: its name, weeks and weight, each changed in a
-  /// sheet and kept at once; starting it now; removing it.
+  /// page and kept at once; starting it now; removing it.
   List<Widget> _phaseRows(ProgramDoc doc, String id, String? running) {
     final p = copy.phases;
     final phase = doc.phase(id)!;
@@ -257,7 +257,7 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
     await _store();
   }
 
-  /// A number in a sheet, kept when it changed.
+  /// A number in a page, kept when it changed.
   Future<void> _number(
     String label,
     int value, {

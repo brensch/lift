@@ -24,7 +24,6 @@ import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/wearable_bridge_service.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/menu_button.dart';
 import '../../widgets/multiplayer_button.dart';
@@ -130,63 +129,46 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// The saved workouts (out of the rotation) and a blank one, in a sheet:
+  /// The saved workouts (out of the rotation) and a blank one, in a page:
   /// the one tapped is picked.
   Future<void> _pickSaved(List<WorkoutTemplate> saved) async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      routeSettings: const RouteSettings(name: 'sheet/saved-workouts'),
-      useRootNavigator: true,
-      isScrollControlled: true,
-      builder: (sheet) => SafeArea(
-        child: SheetScroll(
-          top: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final picked = await pushPage<String>(
+      context,
+      root: true,
+      name: 'sheet/saved-workouts',
+      page: (sheet) => FlatPage(
+        title: copy.library.reservesHeading,
+        // The pencil, to manage them.
+        actions: [
+          IconButton(
+            tooltip: copy.library.sheetTitle,
+            onPressed: () {
+              Navigator.pop(sheet);
+              _editTemplates();
+            },
+            icon: const Icon(AppIcons.edit),
+          ),
+        ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              // The app's handle, as the end-workout sheet's.
-              AppTheme.sheetHandle(context, gap: 0),
-              // Titled as the app's other sheets are, the pencil (to
-              // manage them) beside it.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 4, 8),
-                child: Row(
-                  children: [
-                    Expanded(child: PageTitle(copy.library.reservesHeading)),
-                    IconButton(
-                      tooltip: copy.library.sheetTitle,
-                      onPressed: () {
-                        Navigator.pop(sheet);
-                        _editTemplates();
-                      },
-                      icon: const Icon(AppIcons.edit),
-                    ),
-                  ],
+              for (final template in saved)
+                TemplateChip(
+                  template: template,
+                  selected: template.id == _selectedTemplateId,
+                  recommended: false,
+                  onTap: () => Navigator.pop(sheet, template.id),
                 ),
+              _ActionChip(
+                icon: AppIcons.lightning,
+                label: copy.home.emptyChip,
+                selected: _selectedTemplateId == _emptyWorkoutId,
+                onTap: () => Navigator.pop(sheet, _emptyWorkoutId),
               ),
             ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final template in saved)
-                  TemplateChip(
-                    template: template,
-                    selected: template.id == _selectedTemplateId,
-                    recommended: false,
-                    onTap: () => Navigator.pop(sheet, template.id),
-                  ),
-                _ActionChip(
-                  icon: AppIcons.lightning,
-                  label: copy.home.emptyChip,
-                  selected: _selectedTemplateId == _emptyWorkoutId,
-                  onTap: () => Navigator.pop(sheet, _emptyWorkoutId),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -196,7 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// The Edit sheet: the user's workouts and the library.
+  /// The Edit page: the user's workouts and the library.
   Future<void> _editTemplates() =>
       showTemplateLibrary(context, provider: context.read<WorkoutProvider>());
 
@@ -364,7 +346,7 @@ class HomeHeader extends StatelessWidget {
             Expanded(
               child: Align(alignment: Alignment.centerLeft, child: Wordmark()),
             ),
-            // Training with others: the sheet to invite, join or leave.
+            // Training with others: the page to invite, join or leave.
             MultiplayerButton(),
             MenuButton(showCount: false),
           ],
@@ -422,7 +404,7 @@ class _TemplateChips extends StatelessWidget {
               ],
             ),
           ),
-        // No heading: the chips say it. More's sheet edits them.
+        // No heading: the chips say it. More's page edits them.
         FlatSection(
           child: rotation.isEmpty
               ? Column(

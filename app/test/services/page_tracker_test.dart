@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart' hide PageView;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:schlift/services/page_tracker.dart';
+import 'package:schlift/widgets/common/flat.dart';
 
 /// The router shape app_router.dart uses: a root navigator holding a ShellRoute,
 /// each with its own observer.
@@ -122,23 +123,24 @@ void main() {
     ]);
   });
 
-  testWidgets('a named sheet is a page; closing it returns to the route', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    showModalBottomSheet<void>(
-      context: rootKey.currentContext!,
-      useRootNavigator: true,
-      routeSettings: const RouteSettings(name: 'sheet/template-library'),
-      builder: (_) => const SizedBox(height: 100),
-    );
-    await tester.pumpAndSettle();
-    expect(tracker.currentPage, 'sheet/template-library');
+  testWidgets(
+    'a named pushed page is a page; closing it returns to the route',
+    (tester) async {
+      await pumpApp(tester);
+      pushPage<void>(
+        rootKey.currentContext!,
+        root: true,
+        name: 'sheet/template-library',
+        page: (_) => const FlatPage(child: SizedBox(height: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(tracker.currentPage, 'sheet/template-library');
 
-    rootKey.currentState!.pop();
-    await tester.pumpAndSettle();
-    expect(tracker.currentPage, '/');
-  });
+      rootKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(tracker.currentPage, '/');
+    },
+  );
 
   testWidgets('TrackedPage follows steps swapped in place', (tester) async {
     tracker.routePushed('/onboarding');

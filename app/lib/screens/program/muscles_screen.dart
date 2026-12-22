@@ -14,6 +14,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
+import '../../widgets/common/choice.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/program_lines.dart';
@@ -300,7 +301,7 @@ class _MuscleScreenState extends State<MuscleScreen>
 
   static const _label = 110.0;
 
-  /// A line of the muscle, its value changed in a sheet.
+  /// A line of the muscle, its value changed in a page.
   Widget _line(
     String label,
     String value, {
@@ -328,17 +329,6 @@ class _MuscleScreenState extends State<MuscleScreen>
       maxLength: most,
     )).trim();
     if (mounted && text.isNotEmpty) field.text = text;
-  }
-
-  Future<void> _pickRegion() async {
-    final picked = await askChoice(
-      context,
-      copy.muscles.region,
-      selected: _m['region'] as String,
-      options: [for (final key in regionKeys) (key, regionName(key), '')],
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _m['region'] = picked);
   }
 
   static String _hours(int hours) =>
@@ -442,16 +432,20 @@ class _MuscleScreenState extends State<MuscleScreen>
         quiet: short.isEmpty,
         onTap: () => _type(c.shortName, _short, 12),
       ),
-      _line(c.region, regionName(_m['region'] as String), onTap: _pickRegion),
-      ProgramLine(
+      ChoiceLine<String>(
+        label: c.region,
+        labelWidth: _label,
+        selected: _m['region'] as String,
+        options: [for (final key in regionKeys) (key, regionName(key), '')],
+        onPicked: (picked) => setState(() => _m['region'] = picked),
+      ),
+      ChoiceLine<bool>(
         label: c.tracked,
         labelWidth: _label,
-        value: tracked ? copy.rules.on : copy.rules.off,
+        selected: tracked,
+        options: [(true, copy.rules.on, ''), (false, copy.rules.off, '')],
         detail: tracked ? c.trackedDetail : null,
-        quiet: !tracked,
-        // Tapped, it flips: nothing opens.
-        trailing: const SizedBox.shrink(),
-        onTap: () => setState(() => _m['tracked'] = !tracked),
+        onPicked: (on) => setState(() => _m['tracked'] = on),
       ),
       _line(
         c.weeklySets,
