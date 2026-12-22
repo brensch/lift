@@ -12,6 +12,7 @@ import 'dialogs/confirm_dialog.dart';
 import 'join_request_banner.dart';
 import 'menu_profile.dart';
 import 'menu_button.dart';
+import '../services/app_navigation.dart';
 import 'workout_bar/workout_bar_frame.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';

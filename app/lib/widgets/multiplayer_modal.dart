@@ -52,7 +52,9 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
       if (!mounted || context.read<AccountSync?>()?.updateRequired == true) {
         return;
       }
-      context.read<MultiplayerProvider>().loadTrainingPartners();
+      final mp = context.read<MultiplayerProvider>();
+      unawaited(mp.loadTrainingPartners());
+      unawaited(mp.refreshInviteToken());
     });
   }
 
@@ -299,8 +301,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
   }
 
   /// A friend's panel: who they are, what you've done together, and all
-  /// you can do with them: ask them to train, hear when they start, let
-  /// them suggest workouts, send them one of yours, or remove them.
+  /// you can do with them: ask them to train, hear when they start, share
+  /// one of your workouts, or remove them.
   Future<void> _friendPanel(String userId) {
     return pushPage<void>(
       context,

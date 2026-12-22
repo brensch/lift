@@ -15,6 +15,7 @@ import '../../logic/user_profile.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/multiplayer_provider.dart';
 import '../../providers/workout_provider.dart';
+import '../../services/app_navigation.dart';
 import '../../services/error_modal_service.dart';
 import '../../services/wearable_bridge_service.dart';
 import '../../theme/app_icons.dart';
@@ -34,10 +35,8 @@ import 'workout_panels.dart';
 /// The tutorial's sandbox is outside the router: there [page] is pushed as
 /// it is.
 void _open(BuildContext context, String path, Widget page) {
-  final String current;
-  try {
-    current = GoRouterState.of(context).uri.path;
-  } on GoError {
+  final current = routerPath(context);
+  if (current == null) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     return;
   }

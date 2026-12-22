@@ -44,7 +44,7 @@ void main() {
     // session down the Sync stream and the app is solo again: the button
     // loses its count.
     await s.openMultiplayer();
-    await s.mustSee(copy.multiplayer.inSession, seconds: 8);
+    await s.mustSee(copy.multiplayer.leave, seconds: 8);
     await s.shot('In current werkout');
     await s.tap(find.text(copy.multiplayer.leave), shot: 'Leave werkout');
     await s.tap(find.text(copy.multiplayer.leaveConfirm), shot: 'Left');

@@ -1208,12 +1208,15 @@ class TrainingPartner extends $pb.GeneratedMessage {
     $core.int? sessionsTogether,
     $fixnum.Int64? lastTrainedAtMs,
     $core.Iterable<FriendAlert>? alerts,
+    $core.Iterable<$core.String>? sharedTemplateIds,
   }) {
     final result = create();
     if (user != null) result.user = user;
     if (sessionsTogether != null) result.sessionsTogether = sessionsTogether;
     if (lastTrainedAtMs != null) result.lastTrainedAtMs = lastTrainedAtMs;
     if (alerts != null) result.alerts.addAll(alerts);
+    if (sharedTemplateIds != null)
+      result.sharedTemplateIds.addAll(sharedTemplateIds);
     return result;
   }
 
@@ -1237,6 +1240,7 @@ class TrainingPartner extends $pb.GeneratedMessage {
         valueOf: FriendAlert.valueOf,
         enumValues: FriendAlert.values,
         defaultEnumValue: FriendAlert.FRIEND_ALERT_UNSPECIFIED)
+    ..pPS(7, _omitFieldNames ? '' : 'sharedTemplateIds')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1290,6 +1294,10 @@ class TrainingPartner extends $pb.GeneratedMessage {
   /// What the caller is told of them.
   @$pb.TagNumber(6)
   $pb.PbList<FriendAlert> get alerts => $_getList(3);
+
+  /// The caller's workouts already shared with them: each goes once.
+  @$pb.TagNumber(7)
+  $pb.PbList<$core.String> get sharedTemplateIds => $_getList(4);
 }
 
 class GetTrainingPartnersRequest extends $pb.GeneratedMessage {

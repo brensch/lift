@@ -15,7 +15,7 @@ import '../../logic/weight_units.dart';
 import '../../providers/settings_provider.dart';
 import '../../logic/exercises.dart';
 import '../../providers/workout_provider.dart';
-import '../../widgets/workout_bar/workout_bar_frame.dart';
+import '../../services/app_navigation.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/weight_selector.dart';
 import '../../widgets/dialogs/set_edit_sheet.dart';
@@ -52,7 +52,7 @@ class LiveSetCircle extends StatelessWidget {
     } else if (done == null &&
         state != SetCircleState.lifting &&
         w.isFirstTime(set)) {
-      onTap = () => showFirstTimeDialog(pageContext(context), wp, set);
+      onTap = () => showFirstTimeDialog(barContext(context), wp, set);
     } else {
       // Felt at once, as the watch's taps are; here only, not in [tapSet],
       // which the watch's taps run too.
@@ -77,7 +77,7 @@ class LiveSetCircle extends StatelessWidget {
       // A long press opens the set's page: everything about it.
       onLongPress: wp == null
           ? null
-          : () => editSet(pageContext(context), wp, set),
+          : () => editSet(barContext(context), wp, set),
     );
   }
 

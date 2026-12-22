@@ -201,7 +201,7 @@ const V29: &str = r#"
 DROP TABLE program_editors;
 "#;
 
-/// The friendships 29 makes, as [BASELINE] has them.
+/// The friendships 29 makes, and what friends share, as [BASELINE] has them.
 const FRIENDSHIPS: &str = r#"
 -- Two people who are friends (gym bros), one row a pair, user_a < user_b:
 -- made when they train together, deleted when either removes the other.
@@ -214,6 +214,16 @@ CREATE TABLE friendships (
     CHECK (user_a < user_b)
 ) WITHOUT ROWID;
 CREATE INDEX friendships_b ON friendships(user_b);
+-- The workouts one friend has shared with another: each once, for as long as
+-- they are friends.
+CREATE TABLE shared_workouts (
+    from_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    template_id TEXT NOT NULL,
+    at_ms INTEGER NOT NULL,
+    PRIMARY KEY (from_id, to_id, template_id)
+) WITHOUT ROWID;
+CREATE INDEX shared_workouts_to ON shared_workouts(to_id);
 "#;
 
 /// 29's friendships from who trained together and who removed whom.
@@ -590,6 +600,16 @@ CREATE TABLE friendships (
     CHECK (user_a < user_b)
 ) WITHOUT ROWID;
 CREATE INDEX friendships_b ON friendships(user_b);
+-- The workouts one friend has shared with another: each once, for as long as
+-- they are friends.
+CREATE TABLE shared_workouts (
+    from_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    template_id TEXT NOT NULL,
+    at_ms INTEGER NOT NULL,
+    PRIMARY KEY (from_id, to_id, template_id)
+) WITHOUT ROWID;
+CREATE INDEX shared_workouts_to ON shared_workouts(to_id);
 "#;
 
 #[cfg(test)]

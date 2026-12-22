@@ -115,6 +115,8 @@ impl ServerDb {
         .bind(user_id)
         .fetch_one(&mut *tx)
         .await?;
+        // Already in it, nothing is new: someone removed while in it isn't
+        // a friend again for that.
         if !already_in {
             befriend_session(&mut tx, session_id, user_id, now).await?;
         }
@@ -385,18 +387,25 @@ impl ServerDb {
         let now = now_ms();
         let mut tx = self.write_pool.begin().await?;
         for user in [a, b] {
-            befriend_session(&mut tx, &session, user, now).await?;
             sqlx::query(
                 "INSERT INTO session_members (session_id, user_id, joined_at_ms, left_at_ms)
-                 VALUES (?, ?, ?, ?)",
+                 VALUES (?1, ?2, ?3, ?3)",
             )
             .bind(&session)
             .bind(user)
             .bind(now)
-            .bind(now)
             .execute(&mut *tx)
             .await?;
         }
+        sqlx::query(
+            "INSERT INTO friendships (user_a, user_b, made_at_ms)
+             VALUES (MIN(?1, ?2), MAX(?1, ?2), ?3) ON CONFLICT DO NOTHING",
+        )
+        .bind(a)
+        .bind(b)
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
         Ok(())
     }
@@ -465,7 +474,10 @@ impl ServerDb {
     /// `user` and `friend` are friends no more, for both, until they train
     /// together again: neither is on the other's list, sees the other's
     /// training, sends them changes or is told of them, and what either
-    /// sent the other that still waits is withdrawn. If they are training together, `user` leaves.
+    /// sent the other that still waits is withdrawn. If they are training
+    /// together, `user` leaves. `user`'s invite link is replaced: `friend`
+    /// has likely used it, and joining by it would make them friends again
+    /// without `user` having a say.
     pub async fn remove_friend(&self, user: &str, friend: &str) -> DbResult<()> {
         // Training together now: the one who removes the other leaves the
         // session, and carries on alone.
@@ -489,6 +501,19 @@ impl ServerDb {
         .bind(friend)
         .execute(&mut *tx)
         .await?;
+        sqlx::query(
+            "DELETE FROM shared_workouts
+             WHERE (from_id = ?1 AND to_id = ?2) OR (from_id = ?2 AND to_id = ?1)",
+        )
+        .bind(user)
+        .bind(friend)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("UPDATE users SET invite_token = ? WHERE id = ?")
+            .bind(uuid::Uuid::new_v4().to_string())
+            .bind(user)
+            .execute(&mut *tx)
+            .await?;
         tx.commit().await?;
         let mine = self.access_removed(user, friend).await;
         let theirs = self.access_removed(friend, user).await;
@@ -568,6 +593,51 @@ impl ServerDb {
         .fetch_one(&self.read_pool)
         .await?;
         Ok(friends)
+    }
+
+    /// The workouts `from` has shared with each friend, by the friend.
+    pub async fn shared_workouts(&self, from: &str) -> DbResult<HashMap<String, Vec<String>>> {
+        let rows: Vec<(String, String)> = sqlx::query_as(
+            "SELECT to_id, template_id FROM shared_workouts WHERE from_id = ?
+             ORDER BY to_id, at_ms",
+        )
+        .bind(from)
+        .fetch_all(&self.read_pool)
+        .await?;
+        let mut shared: HashMap<String, Vec<String>> = HashMap::new();
+        for (to, template) in rows {
+            shared.entry(to).or_default().push(template);
+        }
+        Ok(shared)
+    }
+
+    /// Whether `from` has shared this workout with `to` already.
+    pub async fn has_shared(&self, from: &str, to: &str, template_id: &str) -> DbResult<bool> {
+        let shared = sqlx::query_scalar(
+            "SELECT COUNT(*) > 0 FROM shared_workouts
+             WHERE from_id = ? AND to_id = ? AND template_id = ?",
+        )
+        .bind(from)
+        .bind(to)
+        .bind(template_id)
+        .fetch_one(&self.read_pool)
+        .await?;
+        Ok(shared)
+    }
+
+    /// `from` shared this workout with `to`.
+    pub async fn record_shared(&self, from: &str, to: &str, template_id: &str) -> DbResult<()> {
+        sqlx::query(
+            "INSERT INTO shared_workouts (from_id, to_id, template_id, at_ms)
+             VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
+        )
+        .bind(from)
+        .bind(to)
+        .bind(template_id)
+        .bind(now_ms())
+        .execute(&self.write_pool)
+        .await?;
+        Ok(())
     }
 
     /// The user's friends' ids.
@@ -726,8 +796,9 @@ impl ServerDb {
     }
 }
 
-/// `user` joins `session`, at `at_ms`: friends with everyone who has been in
-/// it (again, for any pair that had removed each other).
+/// `user` joins `session`, at `at_ms`: friends with everyone in it now
+/// (again, for any pair that had removed each other). Not with those who
+/// left before: the two never trained together.
 async fn befriend_session(
     tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     session: &str,
@@ -737,7 +808,8 @@ async fn befriend_session(
     sqlx::query(
         "INSERT INTO friendships (user_a, user_b, made_at_ms)
          SELECT MIN(?1, user_id), MAX(?1, user_id), ?3
-         FROM session_members WHERE session_id = ?2 AND user_id != ?1
+         FROM session_members
+         WHERE session_id = ?2 AND user_id != ?1 AND left_at_ms = 0
          ON CONFLICT (user_a, user_b) DO NOTHING",
     )
     .bind(user)

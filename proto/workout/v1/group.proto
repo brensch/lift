@@ -190,6 +190,8 @@ message TrainingPartner {
   reserved "can_suggest_to_me", "lets_me_suggest";
   // What the caller is told of them.
   repeated FriendAlert alerts = 6;
+  // The caller's workouts already shared with them: each goes once.
+  repeated string shared_template_ids = 7;
 }
 
 message GetTrainingPartnersRequest {}

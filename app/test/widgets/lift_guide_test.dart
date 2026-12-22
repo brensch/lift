@@ -69,13 +69,18 @@ void main() {
         ),
       ),
     );
-    await tester.runAsync(() async {
-      await tester.tap(find.text('info'));
-      // The guide is read before the page opens.
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
+    await tester.tap(find.text('info'));
+    // The guide is read before the page opens: until it is, however long
+    // a busy machine takes.
+    final page = find.byKey(const Key('lift-info'));
+    for (var i = 0; i < 200 && page.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('lift-info')), findsOneWidget);
+    expect(page, findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(AppBar),

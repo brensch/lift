@@ -16,6 +16,7 @@ import 'gen/workout/v1/workout.pb.dart'
         WorkoutWithSummary;
 import 'services/app_icon.dart' show AppIconChoice;
 import 'services/app_logger.dart';
+import 'services/app_navigation.dart';
 import 'services/onboarding_draft.dart';
 import 'services/permissions_service.dart';
 import 'services/page_tracker.dart';
@@ -95,6 +96,7 @@ GoRouter appRouter({
     _route(path: '/permissions', builder: (_, __) => const PermissionsScreen()),
     _route(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
     ShellRoute(
+      navigatorKey: shellNavigatorKey,
       observers: [PageTrackObserver(), RouteMotion()],
       // The banner here, not in MainLayout: the tutorial's sandbox
       // layout has no session to lose.

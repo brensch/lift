@@ -13,7 +13,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/workout_provider.dart';
-import '../../services/error_modal_service.dart';
 import 'workout_bottom_bar.dart';
 
 /// [child] over the workout bar while a workout runs, and the whole
@@ -96,11 +95,3 @@ class _WorkoutBarFrameState extends State<WorkoutBarFrame> {
     );
   }
 }
-
-/// A context to open pages and dialogs from, for [context]: itself under a
-/// navigator; the app's navigator's when it sits beside it (the workout
-/// bar, below every page).
-BuildContext pageContext(BuildContext context) =>
-    Navigator.maybeOf(context) != null
-    ? context
-    : ErrorModalService.rootNavigatorKey.currentContext ?? context;

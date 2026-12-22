@@ -57,6 +57,21 @@ class MultiplayerProvider extends ChangeNotifier {
     await _ensureInviteToken();
   }
 
+  /// Ask for the invite token again: removing a gym bro, here or on another
+  /// phone, replaces it. The one held stays on show until then.
+  Future<void> refreshInviteToken() async {
+    try {
+      final token = await _service.getMyInviteToken();
+      if (_disposed || token == _myInviteToken) return;
+      _myInviteToken = token;
+      notifyListeners();
+    } catch (e) {
+      AppLogger.instance.warn('Multiplayer', 'refreshInviteToken failed', {
+        'error': '$e',
+      });
+    }
+  }
+
   List<TrainingPartner> _trainingPartners = [];
   List<TrainingPartner> get trainingPartners => _trainingPartners;
 
@@ -219,6 +234,8 @@ class MultiplayerProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _service.removeFriend(userId);
+      // The server gave me a new invite link, so theirs opens nothing.
+      unawaited(refreshInviteToken());
       return null;
     } catch (e) {
       _trainingPartners = before;
@@ -261,12 +278,11 @@ class MultiplayerProvider extends ChangeNotifier {
     }
   }
 
-  /// The workouts shared with each friend since the app opened, as
-  /// "friend/workout": each goes to a friend once.
-  final _shared = <String>{};
-
-  bool sharedWith(String userId, String templateId) =>
-      _shared.contains('$userId/$templateId');
+  /// Whether my workout [templateId] has gone to this friend: each does
+  /// once, as the server keeps it.
+  bool sharedWith(String userId, String templateId) => _trainingPartners.any(
+    (p) => p.user.id == userId && p.sharedTemplateIds.contains(templateId),
+  );
 
   /// Shares one of my workouts with a friend, once: shared already, it
   /// does nothing.
@@ -274,7 +290,13 @@ class MultiplayerProvider extends ChangeNotifier {
     if (sharedWith(userId, templateId)) return null;
     try {
       await _service.suggestWorkout(userId, templateId);
-      _shared.add('$userId/$templateId');
+      _trainingPartners = [
+        for (final p in _trainingPartners)
+          if (p.user.id != userId)
+            p
+          else
+            (p.deepCopy()..sharedTemplateIds.add(templateId)),
+      ];
       notifyListeners();
       return null;
     } catch (e) {

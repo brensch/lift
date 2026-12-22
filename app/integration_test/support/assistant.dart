@@ -3,7 +3,7 @@
 // /connect page's own RPC, with a PKCE challenge), and it trades the code
 // for a token. Then it calls the MCP tools over HTTP, as Claude does.
 //
-// The backend is at 127.0.0.1:50051, as for the app: its HTTP routes
+// The backend is at 127.0.0.1, on the app's own port: its HTTP routes
 // (/api/oauth/*, /api/mcp) share the port with gRPC.
 
 import 'dart:convert';
@@ -13,6 +13,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:grpc/grpc.dart';
 import 'package:schlift/gen/workout/v1/assistant.pbgrpc.dart';
+import 'package:schlift/main.dart' show serverPort;
 
 import 'api.dart';
 
@@ -27,7 +28,7 @@ class Assistant {
   /// The name it registered with: what the person's app says it came via.
   final String name;
 
-  static const _base = 'http://127.0.0.1:50051';
+  static final _base = 'http://127.0.0.1:$serverPort';
   static const _redirect = 'http://127.0.0.1:9/callback';
 
   /// [person]'s assistant called [name], allowed by them.
