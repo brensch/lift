@@ -345,8 +345,7 @@ bearer token opens MCP's listening stream (a GET without that Accept is
 405, as the transport says for a stream not offered; no token, 401 as for a
 POST); `?user=` follows a friend (403 otherwise),
 checked again with the token and ended at once by `Change::AccessRemoved`,
-and carries none of the changes others sent them, their body weight or
-measurements (nor the
+and carries none of the changes others sent them (nor the
 author and note of a programme set or workout discarded from one). It watches `Topic::User`, as the person's phones' Sync streams do,
 and forwards what multiplayer forwards: `Change::Live` (events as a phone
 pushes them) and `Change::Account` (placed), each event id once (a stream

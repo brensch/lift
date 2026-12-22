@@ -73,9 +73,9 @@ export function PrivacyPage() {
       </p>
       <p>
         When you train with someone in the app you become gym bros. A gym bro, and an AI assistant
-        they connect, can see your username, workouts, programme and progress, and can send you
-        changes that you accept or decline. They cannot see your body weight or measurements. Remove
-        a gym bro in the app and they can no longer see any of it.
+        they connect, can see your username, workouts, programme and progress, and any body weight
+        or measurements you record, and can send you changes that you accept or decline. Remove a
+        gym bro in the app and they can no longer see any of it.
       </p>
 
       <Heading>Data retention</Heading>
