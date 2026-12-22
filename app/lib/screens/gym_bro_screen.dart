@@ -62,13 +62,6 @@ class GymBroScreen extends StatefulWidget {
 class _GymBroScreenState extends State<GymBroScreen> {
   GymBroStats? _stats;
   bool _failed = false;
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   @override
   void initState() {
@@ -189,6 +182,8 @@ class _GymBroScreenState extends State<GymBroScreen> {
     final mine =
         context.watch<WorkoutProvider?>()?.home?.templates ??
         const <WorkoutTemplate>[];
+    // The page's own, so a tap on an iPhone's clock goes back to the top.
+    final scroll = PrimaryScrollController.of(context);
     final since = stats?.stats.firstTrainedAtMs.toInt() ?? 0;
     return Scaffold(
       extendBodyBehindAppBar: stats != null,
@@ -197,7 +192,7 @@ class _GymBroScreenState extends State<GymBroScreen> {
         open: stats != null,
         behind: stats == null
             ? null
-            : GymBroBarEmoji(user: user, scroll: _scroll),
+            : GymBroBarEmoji(user: user, scroll: scroll),
         detail: since > 0
             ? copy.gymBro.liftingSince.replaceAll(
                 '{month}',
@@ -226,7 +221,7 @@ class _GymBroScreenState extends State<GymBroScreen> {
             return false;
           },
           child: SingleChildScrollView(
-            controller: _scroll,
+            controller: scroll,
             // Pulled past its top there would be page between the colours.
             physics: const ClampingScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 16),

@@ -244,6 +244,17 @@ fn heart_rate_from_the_server_fills_in() {
     };
     keep(&mut phone, none.clone(), 2_020_000);
     assert_eq!(ask(&mut phone), vec![workout.clone()]);
+    // A server that keeps them in a shape this app can't read answers with
+    // the workout and no readings: asked again, once it can.
+    let unread = KeepHeartRatesRequest {
+        heart_rates: vec![schlift_core::pb::RecordedHeartRate {
+            workout_id: workout.clone(),
+            ..Default::default()
+        }],
+        none: Vec::new(),
+    };
+    keep(&mut phone, unread, 2_010_000 + 3_600_001);
+    assert_eq!(ask(&mut phone), vec![workout.clone()]);
     // An hour on: none, and not asked again.
     keep(&mut phone, none, 2_010_000 + 3_600_001);
     assert!(ask(&mut phone).is_empty());

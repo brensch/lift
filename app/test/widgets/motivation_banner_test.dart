@@ -141,33 +141,39 @@ void main() {
     }
   });
 
-  testWidgets('with animations off it is just there, nothing dancing', (
-    tester,
-  ) async {
-    final feed = _Feed();
-    final mp = MultiplayerProvider(
-      MultiplayerServiceWrapper(GrpcClient(host: '127.0.0.1', port: 1)),
-      feed: feed,
-    );
-    addTearDown(mp.dispose);
-    await tester.pumpWidget(
-      ChangeNotifierProvider<MultiplayerProvider>.value(
-        value: mp,
-        child: MaterialApp(
-          theme: AppTheme.theme,
-          home: const MediaQuery(
-            data: MediaQueryData(disableAnimations: true),
-            child: MotivationOverlay(child: Text('the page')),
+  for (final (setting, data) in const [
+    ('Android\'s', MediaQueryData(disableAnimations: true)),
+    ('iOS\'s', MediaQueryData(reduceMotion: true)),
+  ]) {
+    testWidgets(
+      '$setting: with animations off it is just there, nothing dancing',
+      (tester) async {
+        final feed = _Feed();
+        final mp = MultiplayerProvider(
+          MultiplayerServiceWrapper(GrpcClient(host: '127.0.0.1', port: 1)),
+          feed: feed,
+        );
+        addTearDown(mp.dispose);
+        await tester.pumpWidget(
+          ChangeNotifierProvider<MultiplayerProvider>.value(
+            value: mp,
+            child: MaterialApp(
+              theme: AppTheme.theme,
+              home: MediaQuery(
+                data: data,
+                child: const MotivationOverlay(child: Text('the page')),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+        feed.send(_from('m1', 'Go'));
+        await tester.pumpAndSettle();
+        expect(find.text('Go'), findsOneWidget);
+        expect(find.byKey(const Key('emoji-dance')), findsNothing);
+        await tester.tap(find.text(copy.motivate.thanks));
+        await tester.pump();
+        expect(find.text('Go'), findsNothing);
+      },
     );
-    feed.send(_from('m1', 'Go'));
-    await tester.pumpAndSettle();
-    expect(find.text('Go'), findsOneWidget);
-    expect(find.byKey(const Key('emoji-dance')), findsNothing);
-    await tester.tap(find.text(copy.motivate.thanks));
-    await tester.pump();
-    expect(find.text('Go'), findsNothing);
-  });
+  }
 }

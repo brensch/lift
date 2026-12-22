@@ -1406,7 +1406,7 @@ export const MultiplayerService: GenService<{
   /**
    * A few words to a gym bro who is training right now: down their Sync
    * stream (account.proto) if it is open, and as a notification. Not kept
-   * anywhere. One a minute from one person to another.
+   * anywhere. One every five minutes from one person to another.
    *
    * @generated from rpc workout.v1.MultiplayerService.Motivate
    */

@@ -54,6 +54,31 @@ void main() {
     }
   });
 
+  testWidgets('with big text and the keyboard up it can still be sent', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 667);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.theme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: const MotivateDialog(userId: 'bob'),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final send = tester.getRect(find.text(copy.motivate.send));
+    expect(send.bottom, lessThan(667 - 300));
+    expect(tester.getSize(find.byType(TextField)).height, greaterThan(100));
+  });
+
   testWidgets('it stays shut for five minutes after one is sent', (
     tester,
   ) async {

@@ -136,7 +136,9 @@ impl Store {
             })
             .collect();
         let tx = self.conn.transaction().map_err(storage)?;
-        for sent in &req.heart_rates {
+        // One without readings is from a server on the other side of a change
+        // of shape: asked for again, not taken for none.
+        for sent in req.heart_rates.iter().filter(|h| !h.bpm_changes.is_empty()) {
             let recorded = HeartRateRecorded {
                 workout_id: sent.workout_id.clone(),
                 start_ms: sent.start_ms,

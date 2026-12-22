@@ -513,7 +513,9 @@ class MultiplayerProvider extends ChangeNotifier {
     _clearSession();
     _myInviteToken = null;
     _inviteTokenFailed = false;
-    // The next account on this phone sees nothing of this one's.
+    // The next account on this phone sees nothing of this one's, nor an
+    // answer still on its way.
+    _partnersAsked++;
     _trainingPartners = [];
     _incomingRequests = [];
     _motivations.clear();

@@ -153,7 +153,7 @@ class MultiplayerServiceClient extends $grpc.Client {
 
   /// A few words to a gym bro who is training right now: down their Sync
   /// stream (account.proto) if it is open, and as a notification. Not kept
-  /// anywhere. One a minute from one person to another.
+  /// anywhere. One every five minutes from one person to another.
   $grpc.ResponseFuture<$0.MotivateResponse> motivate(
     $0.MotivateRequest request, {
     $grpc.CallOptions? options,

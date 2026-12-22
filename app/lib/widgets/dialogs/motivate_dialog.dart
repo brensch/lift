@@ -81,6 +81,8 @@ class _MotivateDialogState extends State<MotivateDialog> {
   Widget build(BuildContext context) {
     final c = copy.motivate;
     return AlertDialog(
+      // With big text and the keyboard up there isn't room for it all.
+      scrollable: true,
       title: Text(
         c.title,
         style: TextStyle(fontWeight: context.tokens.weight.heavy),

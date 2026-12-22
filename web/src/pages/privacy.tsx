@@ -78,8 +78,9 @@ export function PrivacyPage() {
         in their app shows how your training is going: your estimated one-rep maxes, the calories
         you have burned, how long you have lifted, rested and yapped, your streaks and achievements,
         and how the two of you rest and train together. They see when you are training and which
-        workout, and your streaks and progress rank beside theirs on their leaderboard. Remove a gym
-        bro in the app and they can no longer see any of it.
+        workout, and can send you a few words while you do, which are not kept. Your streaks and
+        progress rank beside theirs on their leaderboard. Remove a gym bro in the app and they can
+        no longer see any of it.
       </p>
 
       <Heading>Data retention</Heading>

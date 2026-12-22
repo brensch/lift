@@ -61,7 +61,10 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
   /// It has landed: the emoji are out.
   bool _landed = false;
 
-  bool get _still => MediaQuery.disableAnimationsOf(context);
+  /// Asked for less motion: Android's setting, or iOS's, which is its own.
+  bool get _still =>
+      MediaQuery.disableAnimationsOf(context) ||
+      MediaQuery.of(context).reduceMotion;
 
   /// The one on screen is the one to show.
   bool get _right => widget.motivation?.id == _shown?.id;
@@ -137,12 +140,16 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
                     child: Align(
                       alignment: Alignment.bottomCenter,
                       heightFactor: _down.value,
-                      child: MotivationBanner(
-                        motivation: shown,
-                        // Thanked once: not again on its way out.
-                        onThanks: _right
-                            ? this.context.read<MultiplayerProvider>().thank
-                            : null,
+                      // Said by a screen reader as it comes.
+                      child: Semantics(
+                        liveRegion: true,
+                        child: MotivationBanner(
+                          motivation: shown,
+                          // Thanked once: not again on its way out.
+                          onThanks: _right
+                              ? this.context.read<MultiplayerProvider>().thank
+                              : null,
+                        ),
                       ),
                     ),
                   ),

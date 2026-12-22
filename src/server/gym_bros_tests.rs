@@ -59,10 +59,10 @@ fn reason(status: &Status) -> &str {
         .unwrap_or("")
 }
 
-/// Only a gym bro, only while they train, in 140 characters, once a
-/// minute; it reaches their stream as one line, and nobody else's.
+/// Only a gym bro, only while they train, in 140 characters, once every
+/// five minutes; it reaches their stream as one line, and nobody else's.
 #[tokio::test]
-async fn motivating_is_for_a_gym_bro_training_now_once_a_minute() {
+async fn motivating_is_for_a_gym_bro_training_now_once_in_five_minutes() {
     let svc = setup().await;
     let (alice_id, alice_tok) = user(&svc, "alice").await;
     let (bob_id, bob_tok) = user(&svc, "bob").await;
