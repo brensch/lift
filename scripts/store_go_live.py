@@ -103,14 +103,32 @@ def play_status(user_fraction: float) -> dict:
     return {"status": "inProgress", "userFraction": user_fraction}
 
 
-def send_play_live(args: argparse.Namespace, version: str) -> None:
-    """Every named track's draft `v<version>` release, live. A track whose
-    release is live already is left as it is."""
+def play_publisher(args: argparse.Namespace):
     credentials = service_account.Credentials.from_service_account_info(
         load_service_account_info(args), scopes=[ANDROID_PUBLISHER_SCOPE]
     )
     http = google_auth_httplib2_request(credentials, httplib2.Http(timeout=120))
-    publisher = build("androidpublisher", "v3", http=http, cache_discovery=False)
+    return build("androidpublisher", "v3", http=http, cache_discovery=False)
+
+
+def print_play_state(args: argparse.Namespace) -> None:
+    """Where Google has each named track's releases: in review, approved and
+    waiting for Publish in the console (managed publishing), or out."""
+    releases = play_publisher(args).applications().tracks().releases()
+    for track in args.play_track:
+        parent = f"applications/{args.package_name}/tracks/{track}"
+        for release in releases.list(parent=parent).execute().get("releases", []):
+            state = release.get("releaseLifecycleState", "")
+            print(
+                f"Play {track!r}: {release.get('releaseName')} is "
+                f"{state.removeprefix('RELEASE_LIFECYCLE_STATE_')}"
+            )
+
+
+def send_play_live(args: argparse.Namespace, version: str) -> None:
+    """Every named track's draft `v<version>` release, live. A track whose
+    release is live already is left as it is."""
+    publisher = play_publisher(args)
     edits = publisher.edits()
     edit_id = edits.insert(packageName=args.package_name, body={}).execute()["id"]
     status = play_status(args.user_fraction)
@@ -187,6 +205,8 @@ def release_app_store(asc: AppStoreConnect, record: dict) -> None:
 
 def main() -> int:
     args = parse_args()
+    if args.dry_run:
+        print_play_state(args)
     if args.android_only:
         if not args.version:
             raise SystemExit("--android-only needs --version")
