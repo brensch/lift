@@ -965,8 +965,7 @@ multiplayer:
   friends: Gym bros
   friends_empty: No gym bros yet. Do a session with someone (scan their code or open their link) and they’ll show up here to re-invite in one tap.
   # The card at the top of the page: your code, Scan, Share link.
-  together_title: Train together
-  together_body: They scan this, or you scan theirs.
+  together_title: Got friends?
   ask: Ask
   # In place of Ask, while a request to them is still waiting.
   pending: Pending
