@@ -1,6 +1,6 @@
 """Measure the front head's face on each body chart, for BodyChart.face in
-app/lib/widgets/body/body_figure.dart: a square a little taller than the
-front head, centred on it.
+app/lib/widgets/body/body_figure.dart: a square well taller than the front
+head, on its middle (lower where it would leave the chart).
 
     python3 tools/body_map/face.py
 """
@@ -9,9 +9,9 @@ import re
 from pathlib import Path
 
 BODY = Path(__file__).resolve().parents[2] / "app/lib/widgets/body"
-# The emoji's side over the head's height: it spills past the head a little,
-# so it reads at the size the figure is drawn on Home.
-SIZE = 1.15
+# The emoji's side over the head's height: it spills well past the head, so
+# it reads at the size the figure is drawn on Home.
+SIZE = 1.6
 # The neck is at most this much of the head's widest.
 NECK = 0.7
 # The head is this much of the chart's height from its top, at most.
@@ -55,7 +55,8 @@ def face(outlines, aspect: float) -> tuple[float, float, float, float]:
     chin = next(y for y in sorted(width) if y > widest and width[y] <= NECK * width[widest])
     middle = sum(r[0] + r[1] for r in head.values()) / (2 * len(head))
     side = SIZE * (chin - top) / 1000
-    centre = (top + chin) / 2000
+    # On the head's middle, moved down as far as it must to stay on the chart.
+    centre = max((top + chin) / 2000, side / 2)
     half = side / aspect / 2
     return middle - half, centre - side / 2, middle + half, centre + side / 2
 
