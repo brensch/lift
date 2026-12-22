@@ -2,8 +2,8 @@
 //!
 //! Every tool but `read_guide` and `send_feedback` takes `user`: left out,
 //! `"me"`, or the person's own id or username, it is the assistant's own
-//! person; otherwise the id or username of someone whose friends that
-//! person is on (trained together, not removed since: every gym bro may),
+//! person; otherwise the id or username of one of that person's friends
+//! (`friendships`: every gym bro may),
 //! checked on every call by [`ServerDb::can_act_for`]. Reads are the same for anyone
 //! the person may act for, and so are writes: each is recorded on the
 //! account as a change waiting for its person's yes (`ChangeProposed`,
@@ -113,10 +113,10 @@ async fn may_act_for(db: &ServerDb, caller: &str) -> Result<String, Failure> {
     Ok(format!("one of: {}", names.join(", ")))
 }
 
-/// The people whose friends `caller` is on: their id and username.
+/// `caller`'s friends: their id and username.
 pub async fn people(db: &ServerDb, caller: &str) -> Result<Vec<Value>, Failure> {
     let mut people = Vec::new();
-    for id in db.owners_for(caller).await? {
+    for id in db.friends_of(caller).await? {
         if let Some(user) = db.get_user(&id).await? {
             people.push(json!({ "id": user.id, "name": user.name }));
         }

@@ -2,9 +2,9 @@
 
 use super::*;
 
-/// A friend may act for you with no switch to let them in; removing them
-/// ends it (on your side: you still may act for them until they remove
-/// you), and training together again brings it back. A stranger never may.
+/// Friends may act for each other with no switch to let them in; either
+/// removing the other ends it for both, and training together again brings
+/// it back for both. A stranger never may.
 #[tokio::test]
 async fn can_act_for_is_the_person_or_a_friend() {
     let mcp = mcp().await;
@@ -17,17 +17,15 @@ async fn can_act_for_is_the_person_or_a_friend() {
     assert!(mcp.db.can_act_for("u2", "u1").await.unwrap());
     assert!(!mcp.db.can_act_for("u3", "u2").await.unwrap(), "a stranger");
     assert!(!mcp.db.can_act_for("u2", "u3").await.unwrap(), "a stranger");
-    mcp.db
-        .remove_friend("u2", "u1", crate::time::now_ms())
-        .await
-        .unwrap();
+    mcp.db.remove_friend("u2", "u1").await.unwrap();
     assert!(!mcp.db.can_act_for("u1", "u2").await.unwrap());
     assert!(
-        mcp.db.can_act_for("u2", "u1").await.unwrap(),
-        "Lyss hasn't removed Sam"
+        !mcp.db.can_act_for("u2", "u1").await.unwrap(),
+        "Sam removing Lyss ends it for Sam too"
     );
     mcp.db.befriend("u2", "u1").await.unwrap();
     assert!(mcp.db.can_act_for("u1", "u2").await.unwrap(), "back again");
+    assert!(mcp.db.can_act_for("u2", "u1").await.unwrap(), "both ways");
 }
 
 /// `user` by id or username (any case), the person's own as "me"; anyone
@@ -324,7 +322,7 @@ async fn a_friends_workout_takes_all_but_a_note() {
 /// Revoked, or unfriended: refused from the next call, and what they sent
 /// that still waits is withdrawn.
 #[tokio::test]
-async fn a_friend_who_removes_them_is_refused_and_their_changes_withdrawn() {
+async fn removing_a_friend_refuses_both_and_withdraws_both_ways() {
     use schlift_core::account::ChangeAnswer;
     let mcp = mcp().await;
     with_sam(&mcp).await;
@@ -340,26 +338,41 @@ async fn a_friend_who_removes_them_is_refused_and_their_changes_withdrawn() {
         }
     };
     send().await.unwrap();
-    mcp.db
-        .remove_friend("u2", "u1", crate::time::now_ms())
-        .await
-        .unwrap();
+    // Sam's assistant sent Lyss one too: Lyss removing Sam withdraws both.
+    tool_as(
+        &mcp,
+        "u2",
+        "record_body_weight",
+        json!({ "user": "Lyss", "weight_lb": 150 }),
+    )
+    .await
+    .unwrap();
+    mcp.db.remove_friend("u1", "u2").await.unwrap();
     let changes = read_changes(&mcp, "u2").await;
     assert_eq!(
         changes[0].answer.map(|a| a.0),
         Some(ChangeAnswer::Withdrawn)
     );
+    let to_lyss = read_changes(&mcp, "u1").await;
+    assert_eq!(
+        to_lyss[0].answer.map(|a| a.0),
+        Some(ChangeAnswer::Withdrawn),
+        "what Sam sent is withdrawn too"
+    );
     assert!(send().await.unwrap_err().contains("isn't one of"));
     assert!(tool(&mcp, "get_history", json!({ "user": "Sam" }))
         .await
         .is_err());
+    assert!(
+        tool_as(&mcp, "u2", "get_history", json!({ "user": "Lyss" }))
+            .await
+            .is_err(),
+        "Sam can't read Lyss either"
+    );
 
     mcp.db.befriend("u2", "u1").await.unwrap();
     send().await.unwrap();
-    mcp.db
-        .remove_friend("u2", "u1", crate::time::now_ms())
-        .await
-        .unwrap();
+    mcp.db.remove_friend("u2", "u1").await.unwrap();
     let changes = read_changes(&mcp, "u2").await;
     assert_eq!(
         changes[1].answer.map(|a| a.0),

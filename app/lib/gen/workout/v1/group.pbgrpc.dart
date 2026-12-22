@@ -71,9 +71,9 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$getSessionRosters, request, options: options);
   }
 
-  /// People the caller has trained with (shared a session), most-recent first.
-  /// Backed by the durable session_members roster, so it survives leaving a
-  /// session and doubles as the "recent friends" list for quick re-pairing.
+  /// The caller's friends (made by training together, until either removes
+  /// the other), most-recent first, with their sessions together from the
+  /// durable session_members roster.
   $grpc.ResponseFuture<$0.GetTrainingPartnersResponse> getTrainingPartners(
     $0.GetTrainingPartnersRequest request, {
     $grpc.CallOptions? options,
@@ -109,9 +109,8 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$respondJoinRequest, request, options: options);
   }
 
-  /// Suggest one of the caller's workouts to a partner whose friends the
-  /// caller is on (trained together, not removed since): it arrives in the
-  /// partner's account as a suggestion they accept or decline.
+  /// Suggest one of the caller's workouts to a friend: it arrives in the
+  /// friend's account as a suggestion they accept or decline.
   $grpc.ResponseFuture<$0.SuggestWorkoutResponse> suggestWorkout(
     $0.SuggestWorkoutRequest request, {
     $grpc.CallOptions? options,
@@ -129,10 +128,10 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$setFriendAlert, request, options: options);
   }
 
-  /// Take a training partner off the caller's friends: they no longer
-  /// see the caller's training, send it changes or set off its alerts (what
-  /// they sent that still waits is withdrawn), and come back
-  /// only once the two train together again.
+  /// End a friendship, for both: neither is on the other's friends, sees
+  /// the other's training, sends them changes or is told of them (what
+  /// either sent the other that still waits is withdrawn), until the two
+  /// train together again.
   $grpc.ResponseFuture<$0.RemoveFriendResponse> removeFriend(
     $0.RemoveFriendRequest request, {
     $grpc.CallOptions? options,

@@ -299,10 +299,7 @@ async fn a_friends_stream_carries_their_training_until_they_let_go() {
     assert_eq!(events.len(), 1, "{message}");
     assert_eq!(events[0]["id"], "sams");
     assert_eq!(message["params"]["data"]["user"]["name"], "Sam");
-    mcp.db
-        .remove_friend("u2", "u1", crate::time::now_ms())
-        .await
-        .unwrap();
+    mcp.db.remove_friend("u2", "u1").await.unwrap();
     assert!(stream.ended().await);
 }
 

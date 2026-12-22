@@ -396,7 +396,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                     value: told,
                     onChanged: (_) => _toggleStartAlert(p),
                   ),
-                  if (p.letsMeSuggest && mine.isNotEmpty)
+                  if (mine.isNotEmpty)
                     FlatRow(
                       icon: AppIcons.workout,
                       label: c.suggestWorkout,

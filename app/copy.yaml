@@ -483,7 +483,7 @@ errors:
   # Training together.
   own_invite: That's your own code. Scan theirs.
   not_trained_together: You haven't trained with this person yet. Scan their code first.
-  not_let_in: You're not one of their gym bros any more.
+  not_let_in: You're not gym bros any more.
   already_asked: You've already asked them. Give them a chance to answer.
   asked_recently: You asked them not long ago. Give it a few minutes.
   too_many_reports: That's 3 in an hour. Try again later.
@@ -985,7 +985,7 @@ multiplayer:
   friend_notify: Tell me when they start training
   remove_friend: Remove gym bro
   remove_title: "Remove {name}?"
-  remove_body: "They come off your gym bros, can't see your training or send you changes, and you stop hearing when they train. Train together again and they're back."
+  remove_body: "You come off each other's gym bros: neither of you can see the other's training or send changes, and you stop hearing when they train. Train together again and you're back."
   remove_confirm: Remove
   remove_cancel: Keep
   # On a friend's panel: send them one of your workouts.

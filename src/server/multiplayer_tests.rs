@@ -1070,7 +1070,7 @@ mod session_history_tests {
     }
 
     #[tokio::test]
-    async fn a_removed_friend_leaves_your_list_until_you_train_again() {
+    async fn a_removed_friend_leaves_both_lists_until_you_train_again() {
         let svc = setup().await;
         let (alice_id, alice_tok) = user(&svc, "alice").await;
         let (bob_id, bob_tok) = user(&svc, "bob").await;
@@ -1093,7 +1093,7 @@ mod session_history_tests {
                     .into_inner()
                     .partners
                     .into_iter()
-                    .map(|p| (p.user.unwrap().id, p.lets_me_suggest))
+                    .map(|p| p.user.unwrap().id)
                     .collect::<Vec<_>>()
             }
         };
@@ -1121,15 +1121,36 @@ mod session_history_tests {
             friends(&alice_tok).await.is_empty(),
             "gone from Alice's list"
         );
-        assert_eq!(
-            friends(&bob_tok).await,
-            [(alice_id.clone(), false)],
-            "Bob still sees Alice, but may no longer suggest to her"
-        );
+        assert!(friends(&bob_tok).await.is_empty(), "and from Bob's");
+        assert!(!svc.db.can_act_for(&alice_id, &bob_id).await.unwrap());
+        assert!(!svc.db.can_act_for(&bob_id, &alice_id).await.unwrap());
 
-        // Removed before the session they shared: back on the list.
-        svc.db.remove_friend(&alice_id, &bob_id, 0).await.unwrap();
-        assert_eq!(friends(&alice_tok).await, [(bob_id, true)]);
+        // Still in the session they share, nothing brings it back; training
+        // together again does, for both.
+        svc.join_via_invite(authed(
+            &bob_tok,
+            JoinViaInviteRequest {
+                invite_token: svc.db.get_invite_token(&alice_id).await.unwrap().unwrap(),
+            },
+        ))
+        .await
+        .unwrap();
+        assert!(friends(&alice_tok).await.is_empty(), "still removed");
+        svc.leave_current_session(authed(&bob_tok, LeaveCurrentSessionRequest {}))
+            .await
+            .unwrap();
+        svc.join_via_invite(authed(
+            &bob_tok,
+            JoinViaInviteRequest {
+                invite_token: svc.db.get_invite_token(&alice_id).await.unwrap().unwrap(),
+            },
+        ))
+        .await
+        .unwrap();
+        assert_eq!(friends(&alice_tok).await, std::slice::from_ref(&bob_id));
+        assert_eq!(friends(&bob_tok).await, std::slice::from_ref(&alice_id));
+        assert!(svc.db.can_act_for(&alice_id, &bob_id).await.unwrap());
+        assert!(svc.db.can_act_for(&bob_id, &alice_id).await.unwrap());
     }
 
     #[tokio::test]
@@ -1260,9 +1281,6 @@ mod session_history_tests {
                     .partners
             }
         };
-        assert!(partners(&bob_tok).await.iter().all(|p| p.lets_me_suggest));
-        assert!(partners(&alice_tok).await.iter().all(|p| p.lets_me_suggest));
-
         // One more waits when Bob removes Alice: it is withdrawn, and she
         // may send no more.
         svc.suggest_workout(suggest(&alice_tok)).await.unwrap();
@@ -1282,10 +1300,10 @@ mod session_history_tests {
         let bob = svc.db.read_account(&bob_id, Clone::clone).await.unwrap();
         assert_eq!(waiting(&bob), 0, "what she sent is withdrawn");
         assert!(!svc.db.can_act_for(&alice_id, &bob_id).await.unwrap());
-        assert!(partners(&alice_tok)
-            .await
-            .iter()
-            .all(|p| !p.lets_me_suggest));
+        assert!(
+            partners(&alice_tok).await.is_empty(),
+            "Bob is off Alice's list too"
+        );
         assert_eq!(
             svc.suggest_workout(suggest(&alice_tok))
                 .await

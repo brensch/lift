@@ -228,7 +228,7 @@ impl ServerDb {
     pub async fn delete_user_account_and_data(&self, user_id: &str) -> DbResult<()> {
         let session = self.get_user_session_pointer(user_id).await?;
         // Those who let them in, read before the cascade takes the rows.
-        let owners = self.owners_for(user_id).await?;
+        let owners = self.friends_of(user_id).await?;
         // On the one write connection: a push already under way lands
         // before it (and goes with it), one after finds no account.
         let mut tx = self.write_pool.begin().await?;
@@ -830,8 +830,6 @@ mod tests {
         db.record_assistant_feedback(u, "Claude", "", "Edits were easy.")
             .await
             .unwrap();
-        // First: removing a friend clears what they were let do.
-        db.remove_friend(u, u, 1).await.unwrap();
         db.save_push_token(u, "fcm", &format!("{u}-phone"))
             .await
             .unwrap();
@@ -882,7 +880,12 @@ mod tests {
         let db = temp_db().await;
         seed(&db, "gone").await;
         seed(&db, "stays").await;
+        db.befriend("gone", "stays").await.unwrap();
         db.delete_user_account_and_data("gone").await.unwrap();
+        assert!(
+            db.friends_of("stays").await.unwrap().is_empty(),
+            "the friendship goes with them"
+        );
         assert!(db.get_user("gone").await.unwrap().is_none());
         assert!(db.get_user("stays").await.unwrap().is_some());
         for table in tables_with_user_id(&db).await {

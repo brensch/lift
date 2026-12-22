@@ -24,9 +24,9 @@ service MultiplayerService {
   // and a past workout's summary ("who did I train with").
   rpc GetSessionRosters(GetSessionRostersRequest) returns (GetSessionRostersResponse);
 
-  // People the caller has trained with (shared a session), most-recent first.
-  // Backed by the durable session_members roster, so it survives leaving a
-  // session and doubles as the "recent friends" list for quick re-pairing.
+  // The caller's friends (made by training together, until either removes
+  // the other), most-recent first, with their sessions together from the
+  // durable session_members roster.
   rpc GetTrainingPartners(GetTrainingPartnersRequest) returns (GetTrainingPartnersResponse);
 
   // Ask a partner the caller has trained with before to train together, without
@@ -42,9 +42,8 @@ service MultiplayerService {
   // requester's current session, or a fresh one if the requester has none.
   rpc RespondJoinRequest(RespondJoinRequestRequest) returns (RespondJoinRequestResponse);
 
-  // Suggest one of the caller's workouts to a partner whose friends the
-  // caller is on (trained together, not removed since): it arrives in the
-  // partner's account as a suggestion they accept or decline.
+  // Suggest one of the caller's workouts to a friend: it arrives in the
+  // friend's account as a suggestion they accept or decline.
   rpc SuggestWorkout(SuggestWorkoutRequest) returns (SuggestWorkoutResponse);
 
   // Be told, or no longer, when a training partner does something: a
@@ -52,10 +51,10 @@ service MultiplayerService {
   // trained with.
   rpc SetFriendAlert(SetFriendAlertRequest) returns (SetFriendAlertResponse);
 
-  // Take a training partner off the caller's friends: they no longer
-  // see the caller's training, send it changes or set off its alerts (what
-  // they sent that still waits is withdrawn), and come back
-  // only once the two train together again.
+  // End a friendship, for both: neither is on the other's friends, sees
+  // the other's training, sends them changes or is told of them (what
+  // either sent the other that still waits is withdrawn), until the two
+  // train together again.
   rpc RemoveFriend(RemoveFriendRequest) returns (RemoveFriendResponse);
 }
 
@@ -180,17 +179,15 @@ message ParticipantStatus {
 
 // ── Training-together history ──
 
-// Someone the caller has shared at least one session with.
+// A friend of the caller's: someone they have shared a session with.
 message TrainingPartner {
   User user = 1;
   int32 sessions_together = 2; // how many distinct sessions they shared
   int64 last_trained_at_ms = 3; // unix ms of the most recent shared session
-  // Every friend may send the caller changes: no switch any more.
-  reserved 4;
-  reserved "can_suggest_to_me";
-  // The caller is on their friends (they haven't removed the caller), so
-  // may see their training and send them changes.
-  bool lets_me_suggest = 5;
+  // Friends may see each other's training and send each other changes:
+  // no switch any more, and a friendship is both people's.
+  reserved 4, 5;
+  reserved "can_suggest_to_me", "lets_me_suggest";
   // What the caller is told of them.
   repeated FriendAlert alerts = 6;
 }

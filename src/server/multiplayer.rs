@@ -236,13 +236,6 @@ impl MultiplayerService for ServerMultiplayerService {
             .list_training_partners(&caller_id)
             .await
             .map_err(internal_error)?;
-        let theirs: std::collections::HashSet<String> = self
-            .db
-            .owners_for(&caller_id)
-            .await
-            .map_err(internal_error)?
-            .into_iter()
-            .collect();
         let started: std::collections::HashSet<String> = self
             .db
             .alerted_about(&caller_id, crate::push::Alert::Started.as_str())
@@ -262,7 +255,6 @@ impl MultiplayerService for ServerMultiplayerService {
                     user: Some(as_seen_by_others(user)),
                     sessions_together: sessions_together as i32,
                     last_trained_at_ms,
-                    lets_me_suggest: theirs.contains(&partner_id),
                     alerts: if started.contains(&partner_id) {
                         vec![FriendAlert::Started as i32]
                     } else {
@@ -317,7 +309,7 @@ impl MultiplayerService for ServerMultiplayerService {
             return Err(Status::invalid_argument("which friend?"));
         }
         self.db
-            .remove_friend(&caller_id, &req.user_id, crate::time::now_ms())
+            .remove_friend(&caller_id, &req.user_id)
             .await
             .map_err(internal_error)?;
         Ok(Response::new(RemoveFriendResponse {}))
@@ -332,14 +324,14 @@ impl MultiplayerService for ServerMultiplayerService {
         info!(rpc = "SuggestWorkout", %caller_id, owner = %req.user_id, "request");
         if !self
             .db
-            .can_suggest(&req.user_id, &caller_id)
+            .are_friends(&req.user_id, &caller_id)
             .await
             .map_err(internal_error)?
         {
             return Err(refused(
                 Code::PermissionDenied,
                 "not_let_in",
-                "you're not on their gym bros",
+                "you're not gym bros",
             ));
         }
         let from = self
@@ -358,14 +350,14 @@ impl MultiplayerService for ServerMultiplayerService {
         // Still their friend, now that nothing else is being sent or withdrawn.
         if !self
             .db
-            .can_suggest(&req.user_id, &caller_id)
+            .are_friends(&req.user_id, &caller_id)
             .await
             .map_err(internal_error)?
         {
             return Err(refused(
                 Code::PermissionDenied,
                 "not_let_in",
-                "you're not on their gym bros",
+                "you're not gym bros",
             ));
         }
         let mut account = self

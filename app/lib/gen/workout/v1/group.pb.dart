@@ -1201,20 +1201,18 @@ class ParticipantStatus extends $pb.GeneratedMessage {
   $pb.PbList<$1.ExerciseInfo> get exercises => $_getList(9);
 }
 
-/// Someone the caller has shared at least one session with.
+/// A friend of the caller's: someone they have shared a session with.
 class TrainingPartner extends $pb.GeneratedMessage {
   factory TrainingPartner({
     $1.User? user,
     $core.int? sessionsTogether,
     $fixnum.Int64? lastTrainedAtMs,
-    $core.bool? letsMeSuggest,
     $core.Iterable<FriendAlert>? alerts,
   }) {
     final result = create();
     if (user != null) result.user = user;
     if (sessionsTogether != null) result.sessionsTogether = sessionsTogether;
     if (lastTrainedAtMs != null) result.lastTrainedAtMs = lastTrainedAtMs;
-    if (letsMeSuggest != null) result.letsMeSuggest = letsMeSuggest;
     if (alerts != null) result.alerts.addAll(alerts);
     return result;
   }
@@ -1235,7 +1233,6 @@ class TrainingPartner extends $pb.GeneratedMessage {
     ..aOM<$1.User>(1, _omitFieldNames ? '' : 'user', subBuilder: $1.User.create)
     ..aI(2, _omitFieldNames ? '' : 'sessionsTogether')
     ..aInt64(3, _omitFieldNames ? '' : 'lastTrainedAtMs')
-    ..aOB(5, _omitFieldNames ? '' : 'letsMeSuggest')
     ..pc<FriendAlert>(6, _omitFieldNames ? '' : 'alerts', $pb.PbFieldType.KE,
         valueOf: FriendAlert.valueOf,
         enumValues: FriendAlert.values,
@@ -1290,20 +1287,9 @@ class TrainingPartner extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearLastTrainedAtMs() => $_clearField(3);
 
-  /// The caller is on their friends (they haven't removed the caller), so
-  /// may see their training and send them changes.
-  @$pb.TagNumber(5)
-  $core.bool get letsMeSuggest => $_getBF(3);
-  @$pb.TagNumber(5)
-  set letsMeSuggest($core.bool value) => $_setBool(3, value);
-  @$pb.TagNumber(5)
-  $core.bool hasLetsMeSuggest() => $_has(3);
-  @$pb.TagNumber(5)
-  void clearLetsMeSuggest() => $_clearField(5);
-
   /// What the caller is told of them.
   @$pb.TagNumber(6)
-  $pb.PbList<FriendAlert> get alerts => $_getList(4);
+  $pb.PbList<FriendAlert> get alerts => $_getList(3);
 }
 
 class GetTrainingPartnersRequest extends $pb.GeneratedMessage {

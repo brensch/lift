@@ -107,6 +107,17 @@ impl ServerDb {
         .bind(session_id)
         .fetch_optional(&mut *tx)
         .await?;
+        let already_in: bool = sqlx::query_scalar(
+            "SELECT COUNT(*) > 0 FROM session_members
+             WHERE session_id = ? AND user_id = ? AND left_at_ms = 0",
+        )
+        .bind(session_id)
+        .bind(user_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if !already_in {
+            befriend_session(&mut tx, session_id, user_id, now).await?;
+        }
         sqlx::query(
             "INSERT INTO session_members (session_id, user_id, joined_at_ms, left_at_ms)
              VALUES (?, ?, ?, 0)
@@ -366,14 +377,15 @@ impl ServerDb {
         Ok(())
     }
 
-    /// `a` and `b` trained together once, a session both have left, just
-    /// after now (so after any removal made this millisecond): each is on
-    /// the other's friends.
+    /// `a` and `b` trained together once, a session both have left: they
+    /// are friends.
     #[cfg(test)]
     pub async fn befriend(&self, a: &str, b: &str) -> DbResult<()> {
         let session = uuid::Uuid::new_v4().to_string();
-        let now = crate::time::now_ms() + 1;
+        let now = now_ms();
+        let mut tx = self.write_pool.begin().await?;
         for user in [a, b] {
+            befriend_session(&mut tx, &session, user, now).await?;
             sqlx::query(
                 "INSERT INTO session_members (session_id, user_id, joined_at_ms, left_at_ms)
                  VALUES (?, ?, ?, ?)",
@@ -382,9 +394,10 @@ impl ServerDb {
             .bind(user)
             .bind(now)
             .bind(now)
-            .execute(&self.write_pool)
+            .execute(&mut *tx)
             .await?;
         }
+        tx.commit().await?;
         Ok(())
     }
 
@@ -417,9 +430,8 @@ impl ServerDb {
         Ok(sessions)
     }
 
-    /// Everyone the user has shared a session with: (partner_id, sessions
-    /// together, when they last started one together). Most recent first.
-    /// Not those they removed, until the two start a session together again.
+    /// The user's friends (`friendships`): (partner_id, sessions together,
+    /// when they last started one together). Most recent first.
     pub async fn list_training_partners(&self, user_id: &str) -> DbResult<Vec<(String, i64, i64)>> {
         let rows = sqlx::query(
             "SELECT m2.user_id AS partner_id,
@@ -428,12 +440,11 @@ impl ServerDb {
              FROM session_members m1
              JOIN session_members m2
                ON m2.session_id = m1.session_id AND m2.user_id != m1.user_id
-             LEFT JOIN removed_friends r
-               ON r.user_id = m1.user_id AND r.friend_id = m2.user_id
+             JOIN friendships f
+               ON f.user_a = MIN(m1.user_id, m2.user_id)
+              AND f.user_b = MAX(m1.user_id, m2.user_id)
              WHERE m1.user_id = ?
              GROUP BY m2.user_id
-             HAVING MAX(r.removed_at_ms) IS NULL
-                 OR MAX(m1.joined_at_ms) > MAX(r.removed_at_ms)
              ORDER BY last_trained_at_ms DESC",
         )
         .bind(user_id)
@@ -451,27 +462,29 @@ impl ServerDb {
             .collect())
     }
 
-    /// `user` removes `friend` from their friends, at `at_ms`: off the list
-    /// until they train together again, so no longer let to send changes
-    /// or see their training, and no longer followed with alerts.
-    pub async fn remove_friend(&self, user: &str, friend: &str, at_ms: i64) -> DbResult<()> {
+    /// `user` and `friend` are friends no more, for both, until they train
+    /// together again: neither is on the other's list, sees the other's
+    /// training, sends them changes or is told of them, and what either
+    /// sent the other that still waits is withdrawn.
+    pub async fn remove_friend(&self, user: &str, friend: &str) -> DbResult<()> {
         let mut tx = self.write_pool.begin().await?;
-        sqlx::query(
-            "INSERT INTO removed_friends (user_id, friend_id, removed_at_ms) VALUES (?, ?, ?)
-             ON CONFLICT (user_id, friend_id) DO UPDATE SET removed_at_ms = excluded.removed_at_ms",
-        )
-        .bind(user)
-        .bind(friend)
-        .bind(at_ms)
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query("DELETE FROM friend_alerts WHERE user_id = ? AND friend_id = ?")
+        sqlx::query("DELETE FROM friendships WHERE user_a = MIN(?1, ?2) AND user_b = MAX(?1, ?2)")
             .bind(user)
             .bind(friend)
             .execute(&mut *tx)
             .await?;
+        sqlx::query(
+            "DELETE FROM friend_alerts
+             WHERE (user_id = ?1 AND friend_id = ?2) OR (user_id = ?2 AND friend_id = ?1)",
+        )
+        .bind(user)
+        .bind(friend)
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
-        self.access_removed(user, friend).await
+        let mine = self.access_removed(user, friend).await;
+        let theirs = self.access_removed(friend, user).await;
+        mine.and(theirs)
     }
 
     /// `owner`'s lock for changes others send them, held until the guard
@@ -526,54 +539,37 @@ impl ServerDb {
     }
 
     /// Whether `me` may act for `owner`: they are the same person, or
-    /// `me` is one of the owner's friends ([`Self::can_suggest`]). What
-    /// every assistant tool call and live stream for someone checks, each
-    /// time.
+    /// friends ([`Self::are_friends`]). What every assistant tool call and
+    /// live stream for someone checks, each time.
     pub async fn can_act_for(&self, me: &str, owner: &str) -> DbResult<bool> {
         if me == owner {
             return Ok(true);
         }
-        self.can_suggest(owner, me).await
+        self.are_friends(owner, me).await
     }
 
-    /// Whether `editor` may suggest changes to `owner`'s program, and so
-    /// see their training: `editor` is on `owner`'s friends (as
-    /// [`Self::list_training_partners`]): they have trained together, and
-    /// `owner` hasn't removed them since.
-    pub async fn can_suggest(&self, owner: &str, editor: &str) -> DbResult<bool> {
-        let allowed: bool = sqlx::query_scalar(
-            "SELECT EXISTS (
-                SELECT 1 FROM session_members m1
-                JOIN session_members m2
-                  ON m2.session_id = m1.session_id AND m2.user_id != m1.user_id
-                WHERE m1.user_id = ? AND m2.user_id = ?
-                  AND m1.joined_at_ms > COALESCE(
-                      (SELECT removed_at_ms FROM removed_friends
-                       WHERE user_id = m1.user_id AND friend_id = m2.user_id),
-                      -1))",
+    /// Whether `a` and `b` are friends (`friendships`): each may see the
+    /// other's training and send them changes.
+    pub async fn are_friends(&self, a: &str, b: &str) -> DbResult<bool> {
+        let friends: bool = sqlx::query_scalar(
+            "SELECT COUNT(*) > 0 FROM friendships
+             WHERE user_a = MIN(?1, ?2) AND user_b = MAX(?1, ?2)",
         )
-        .bind(owner)
-        .bind(editor)
+        .bind(a)
+        .bind(b)
         .fetch_one(&self.read_pool)
         .await?;
-        Ok(allowed)
+        Ok(friends)
     }
 
-    /// Whose friends `editor` is on: whose programs they may suggest to.
-    pub async fn owners_for(&self, editor: &str) -> DbResult<Vec<String>> {
+    /// The user's friends' ids.
+    pub async fn friends_of(&self, user: &str) -> DbResult<Vec<String>> {
         Ok(sqlx::query_scalar(
-            "SELECT m1.user_id
-             FROM session_members m2
-             JOIN session_members m1
-               ON m1.session_id = m2.session_id AND m1.user_id != m2.user_id
-             LEFT JOIN removed_friends r
-               ON r.user_id = m1.user_id AND r.friend_id = m2.user_id
-             WHERE m2.user_id = ?
-             GROUP BY m1.user_id
-             HAVING MAX(r.removed_at_ms) IS NULL
-                 OR MAX(m1.joined_at_ms) > MAX(r.removed_at_ms)",
+            "SELECT user_b FROM friendships WHERE user_a = ?1
+             UNION ALL
+             SELECT user_a FROM friendships WHERE user_b = ?1",
         )
-        .bind(editor)
+        .bind(user)
         .fetch_all(&self.read_pool)
         .await?)
     }
@@ -720,4 +716,26 @@ impl ServerDb {
         }
         Ok(())
     }
+}
+
+/// `user` joins `session`, at `at_ms`: friends with everyone who has been in
+/// it (again, for any pair that had removed each other).
+async fn befriend_session(
+    tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+    session: &str,
+    user: &str,
+    at_ms: i64,
+) -> DbResult<()> {
+    sqlx::query(
+        "INSERT INTO friendships (user_a, user_b, made_at_ms)
+         SELECT MIN(?1, user_id), MAX(?1, user_id), ?3
+         FROM session_members WHERE session_id = ?2 AND user_id != ?1
+         ON CONFLICT (user_a, user_b) DO NOTHING",
+    )
+    .bind(user)
+    .bind(session)
+    .bind(at_ms)
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
 }
