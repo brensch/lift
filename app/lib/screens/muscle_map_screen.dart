@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../theme/app_icons.dart';
@@ -76,6 +77,9 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
                             recovery: home.recovery,
                             figure: figure,
                             focus: _focus,
+                            face: context.select<AuthProvider?, String>(
+                              (a) => a?.profileEmoji ?? '',
+                            ),
                           ),
                         ),
                       ),

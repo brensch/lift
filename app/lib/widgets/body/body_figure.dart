@@ -23,10 +23,25 @@ class BodyChart {
   final Map<String, List<List<double>>> regions;
   final List<List<double>> lines;
 
-  const BodyChart._(this.aspect, this.regions, this.lines);
+  /// The largest square inside the front head, clear of its outline, as
+  /// fractions of the chart's width and height: measured from the
+  /// silhouette by tools/body_map/face.py.
+  final Rect face;
 
-  static const male = BodyChart._(bodyAspect, bodyRegions, bodyLines);
-  static const female = BodyChart._(femaleAspect, femaleRegions, femaleLines);
+  const BodyChart._(this.aspect, this.regions, this.lines, this.face);
+
+  static const male = BodyChart._(
+    bodyAspect,
+    bodyRegions,
+    bodyLines,
+    Rect.fromLTRB(0.190, 0.035, 0.286, 0.109),
+  );
+  static const female = BodyChart._(
+    femaleAspect,
+    femaleRegions,
+    femaleLines,
+    Rect.fromLTRB(0.186, 0.033, 0.289, 0.104),
+  );
 
   /// The chart for an account's figure ("m" or "f"; the men's for any
   /// other).
@@ -49,6 +64,10 @@ class BodyFigure extends StatelessWidget {
   /// The front alone, without the back beside it.
   final bool frontOnly;
 
+  /// Drawn on the front's face, as big as fits inside the head: the
+  /// person's own emoji. None when empty.
+  final String face;
+
   const BodyFigure({
     super.key,
     required this.volume,
@@ -56,6 +75,7 @@ class BodyFigure extends StatelessWidget {
     this.figure = 'm',
     this.focus,
     this.frontOnly = false,
+    this.face = '',
   });
 
   /// How full a muscle's orange is, 0 to 1: its week's sets against the
@@ -78,6 +98,7 @@ class BodyFigure extends StatelessWidget {
           chart: chart,
           share: share,
           focus: focus,
+          face: face,
           levels: {for (final v in volume) v.key: level(v)},
           recovering: {
             for (final r in recovery)
@@ -99,6 +120,7 @@ class _BodyPainter extends CustomPainter {
   /// [BodyChart.frontShare] for the front alone.
   final double share;
   final String? focus;
+  final String face;
   final Map<String, double> levels;
   final Set<String> recovering;
   final Color body;
@@ -109,6 +131,7 @@ class _BodyPainter extends CustomPainter {
     required this.chart,
     required this.share,
     required this.focus,
+    required this.face,
     required this.levels,
     required this.recovering,
     required this.body,
@@ -174,6 +197,35 @@ class _BodyPainter extends CustomPainter {
       }
     }
     canvas.drawPath(_linesOf(size), Paint()..color = ink);
+    if (face.isNotEmpty) _face(canvas, size);
+  }
+
+  /// [face] centred on the chart's face and scaled to fit inside it.
+  void _face(Canvas canvas, Size size) {
+    final box = Rect.fromLTRB(
+      chart.face.left * size.width,
+      chart.face.top * size.height,
+      chart.face.right * size.width,
+      chart.face.bottom * size.height,
+    );
+    final text = TextPainter(
+      text: TextSpan(
+        text: face,
+        style: TextStyle(fontSize: box.height, height: 1),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final scale = [
+      box.width / text.width,
+      box.height / text.height,
+    ].reduce((a, b) => a < b ? a : b);
+    canvas
+      ..save()
+      ..translate(box.center.dx, box.center.dy)
+      ..scale(scale);
+    text.paint(canvas, Offset(-text.width / 2, -text.height / 2));
+    canvas.restore();
+    text.dispose();
   }
 
   /// Diagonal stripes over a region still recovering.
@@ -201,6 +253,7 @@ class _BodyPainter extends CustomPainter {
       old.chart != chart ||
       old.share != share ||
       old.focus != focus ||
+      old.face != face ||
       old.body != body ||
       old.fill != fill ||
       old.ink != ink ||
