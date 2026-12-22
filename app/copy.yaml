@@ -490,7 +490,7 @@ errors:
   too_many_quotes: That's 3 in an hour. Have a lift and try again later.
   # Motivating a gym bro.
   not_training: They've stopped training. Save it for next time.
-  motivated_recently: Easy. One a minute.
+  motivated_recently: Easy. One every 5 minutes.
   # The account was swapped while something was loading.
   account_changed: The account changed before that finished. Try again.
   # Opening an exported account file.
@@ -998,7 +998,7 @@ gym_bro:
   notify_on: Telling you when they start. Tap to stop.
   notify_off: Tell me when they start training
   # The strip under that while they train, over the workout's name.
-  training: Training right now
+  training: Training literally right now!!!!!
   motivate: Motivate!
   # The big number at the top is a percentage; these two lines are beside
   # it. {month} is the month six months ago ("June").
@@ -1175,8 +1175,16 @@ achievements:
 # Sending a gym bro who's training a few words, and getting some.
 motivate:
   title: Motivate them, but not too hard
-  hint: One more rep, you animal
+  # Shown in the empty box one after another.
+  hints:
+    - e.g. i respect you more because you're lifting right now.
+    - e.g. that weight might seem heavy but it's actually light weight baby
+    - e.g. i'm so proud of you
+    - e.g. good job on all the lifting mate
+    - e.g. if you were a dinosaur you'd be the diplodocus (confusion motivation)
   send: Send
+  # Said once it has gone.
+  sent: Your gym bro has just been motivated, this is nice.
   cancel: Cancel
   # The banner over the app when a gym bro sends you some. {name} is theirs.
   from: "From {name}"

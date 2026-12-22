@@ -136,6 +136,24 @@ async fn motivating_is_for_a_gym_bro_training_now_once_a_minute() {
         .unwrap_err();
     assert_eq!(again.code(), tonic::Code::ResourceExhausted);
     assert_eq!(reason(&again), "motivated_recently");
+
+    // Her page of Bob says how long that lasts; his of her, nothing.
+    let wait = async |token: &str, of: &str| {
+        svc.get_gym_bro_stats(authed(
+            token,
+            GetGymBroStatsRequest {
+                user_ids: vec![of.to_string()],
+                ..Default::default()
+            },
+        ))
+        .await
+        .unwrap()
+        .into_inner()
+        .bros[0]
+            .motivate_in_seconds
+    };
+    assert!((290..=300).contains(&wait(&alice_tok, &bob_id).await));
+    assert_eq!(wait(&bob_tok, &alice_id).await, 0);
 }
 
 /// Each gym bro's card with what they're training, the caller's own, and

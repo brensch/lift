@@ -3,6 +3,7 @@ use rusqlite::OptionalExtension;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Weak};
 
+use crate::push::Alert;
 use schlift_core::events::{Event, Fact};
 use schlift_core::gym_stats::Shared;
 use schlift_core::session::SHOWN_FOR_MS;
@@ -846,17 +847,33 @@ async fn befriend_session(
     user: &str,
     at_ms: i64,
 ) -> DbResult<()> {
-    sqlx::query(
+    let made: Vec<(String, String)> = sqlx::query_as(
         "INSERT INTO friendships (user_a, user_b, made_at_ms)
          SELECT MIN(?1, user_id), MAX(?1, user_id), ?3
          FROM session_members
          WHERE session_id = ?2 AND user_id != ?1 AND left_at_ms = 0
-         ON CONFLICT (user_a, user_b) DO NOTHING",
+         ON CONFLICT (user_a, user_b) DO NOTHING
+         RETURNING user_a, user_b",
     )
     .bind(user)
     .bind(session)
     .bind(at_ms)
-    .execute(&mut **tx)
+    .fetch_all(&mut **tx)
     .await?;
+    // New friends are told when the other starts, until they turn that off;
+    // friends already keep what they chose.
+    for (a, b) in made {
+        sqlx::query(
+            "INSERT INTO friend_alerts (user_id, friend_id, kind, created_at)
+             VALUES (?1, ?2, ?3, ?4), (?2, ?1, ?3, ?4)
+             ON CONFLICT (user_id, friend_id, kind) DO NOTHING",
+        )
+        .bind(a)
+        .bind(b)
+        .bind(Alert::Started.as_str())
+        .bind(at_ms / 1000)
+        .execute(&mut **tx)
+        .await?;
+    }
     Ok(())
 }

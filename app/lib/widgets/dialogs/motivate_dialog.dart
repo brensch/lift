@@ -1,6 +1,8 @@
 /// A few words for a gym bro who is training: typed here and sent. Sent,
-/// it closes; refused, it says why and stays, with the words kept.
+/// it closes and says so; refused, it says why and stays, with the words kept.
 library;
+
+import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -13,12 +15,18 @@ import '../../theme/theme_spec.dart';
 /// The most a motivation says (the server's MOTIVATION_MOST_CHARS).
 const motivationMostChars = 140;
 
-/// Ask for words for [userId], and send them.
-Future<void> showMotivateDialog(BuildContext context, String userId) =>
-    showDialog<void>(
-      context: context,
-      builder: (_) => MotivateDialog(userId: userId),
-    );
+/// Ask for words for [userId], and send them; too soon after the last, say
+/// so instead.
+Future<void> showMotivateDialog(BuildContext context, String userId) async {
+  if (!context.read<MultiplayerProvider>().canMotivate(userId)) {
+    showToast(msg: copy.errors.motivatedRecently);
+    return;
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (_) => MotivateDialog(userId: userId),
+  );
+}
 
 class MotivateDialog extends StatefulWidget {
   final String userId;
@@ -33,8 +41,22 @@ class _MotivateDialogState extends State<MotivateDialog> {
   final _text = TextEditingController();
   bool _sending = false;
 
+  /// The example in the empty box: the next every few seconds.
+  int _hint = 0;
+  late final Timer _hints;
+
+  @override
+  void initState() {
+    super.initState();
+    _hints = Timer.periodic(
+      const Duration(seconds: 3),
+      (_) => setState(() => _hint = (_hint + 1) % copy.motivate.hints.length),
+    );
+  }
+
   @override
   void dispose() {
+    _hints.cancel();
     _text.dispose();
     super.dispose();
   }
@@ -48,6 +70,7 @@ class _MotivateDialogState extends State<MotivateDialog> {
     if (!mounted) return;
     if (error == null) {
       Navigator.pop(context);
+      showToast(msg: copy.motivate.sent);
       return;
     }
     setState(() => _sending = false);
@@ -66,10 +89,11 @@ class _MotivateDialogState extends State<MotivateDialog> {
         controller: _text,
         autofocus: true,
         maxLength: motivationMostChars,
-        minLines: 1,
-        maxLines: 4,
+        // Room for the longest example, so the box keeps its size.
+        minLines: 5,
+        maxLines: 5,
         textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(hintText: c.hint),
+        decoration: InputDecoration(hintText: c.hints[_hint], hintMaxLines: 5),
         onChanged: (_) => setState(() {}),
       ),
       actions: [

@@ -333,7 +333,7 @@ class TrainingStrip extends StatelessWidget {
               children: [
                 Text(
                   copy.gymBro.training,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: t.onPrimary,

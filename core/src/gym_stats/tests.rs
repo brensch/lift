@@ -498,6 +498,12 @@ fn a_page_totals_the_sets_and_the_calories_in_their_food() {
     // Four of 7:30 at five a minute, each whole.
     assert_eq!(s.total_kcal, 4 * 38);
     assert_eq!(s.food.as_ref().unwrap().key, "burger");
+    // Its time is every workout's own split, as the menu adds up yours.
+    let one = page(&account(daily(1, MONDAY - DAY_MS)), MONDAY, &[]);
+    assert!(one.lifting_ms + one.resting_ms + one.yapping_ms > 0);
+    assert_eq!(s.lifting_ms, 4 * one.lifting_ms);
+    assert_eq!(s.resting_ms, 4 * one.resting_ms);
+    assert_eq!(s.yapping_ms, 4 * one.yapping_ms);
     // The leaderboard doesn't work any of it out.
     let ranked = stats(&account(daily(4, MONDAY - DAY_MS)), MONDAY);
     assert_eq!(ranked.total_sets, 0);

@@ -130,7 +130,7 @@ impl World {
 }
 
 #[tokio::test]
-async fn a_friend_who_asked_is_told_on_each_phone_and_no_one_else() {
+async fn a_friend_who_wants_it_is_told_on_each_phone_and_no_one_else() {
     let w = world().await;
     let (alice, _) = w.user("alice").await;
     let (bob, bob_token) = w.user("bob").await;
@@ -140,8 +140,10 @@ async fn a_friend_who_asked_is_told_on_each_phone_and_no_one_else() {
     w.register(&bob_token, PushPlatform::Apns, "b1").await;
     w.register(&bob_token, PushPlatform::Fcm, "b2").await;
     w.register(&carol_token, PushPlatform::Fcm, "c1").await;
-    // Bob asks to hear when Alice starts; Carol doesn't.
-    w.alert(&bob_token, &alice, true).await.unwrap();
+    // New friends hear when the other starts; Carol would rather not, and
+    // training together again doesn't turn it back on.
+    w.alert(&carol_token, &alice, false).await.unwrap();
+    w.train_together(&alice, &carol_token).await;
     assert_eq!(
         w.partner(&bob_token, &alice).await.alerts,
         [FriendAlert::Started as i32]

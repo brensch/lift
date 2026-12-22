@@ -21,6 +21,7 @@ import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/theme/theme_spec.dart';
 import 'package:schlift/widgets/gym_bro/plate.dart';
+import 'package:schlift/widgets/split_bar.dart';
 
 final _bob = User(
   id: 'bob',
@@ -94,6 +95,9 @@ final _full = GymStats(
   totalWorkouts: 181,
   totalSets: 764,
   totalKcal: 30000,
+  liftingMs: Int64(20 * 3600 * 1000),
+  restingMs: Int64(60 * 3600 * 1000),
+  yappingMs: Int64(20 * 3600 * 1000),
   food: Food(key: 'burger', kcal: 500),
   lifts: [
     LiftGain(
@@ -235,6 +239,15 @@ void main() {
     );
     expect(find.text('+12%'), findsOneWidget);
     expect(find.text('181'), findsOneWidget);
+    // Where the time went, as in the menu, under the plates.
+    final time = tester.getRect(find.byType(SplitBar));
+    expect(find.textContaining('60%', findRichText: true), findsOneWidget);
+    expect(
+      time.top,
+      greaterThan(
+        tester.getBottomLeft(find.byKey(const Key('gym-bro-achievements'))).dy,
+      ),
+    );
     expect(find.text('764'), findsOneWidget);
     expect(find.text('60'), findsOneWidget, reason: '30,000 in burgers');
     expect(find.text('9'), findsWidgets);

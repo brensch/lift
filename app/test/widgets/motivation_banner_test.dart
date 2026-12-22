@@ -11,6 +11,7 @@ import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/multiplayer_service.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/emoji_dance.dart';
 import 'package:schlift/widgets/motivation_banner.dart';
 
 /// A stream that brings down what [send] is given.
@@ -31,8 +32,16 @@ Motivation _from(String id, String text) => Motivation(
   text: text,
 );
 
+/// Long enough for one to slide away and the next to slide in. The dance
+/// never settles.
+Future<void> _slid(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
-  testWidgets('a gym bro\'s words show over the app, emoji raining, '
+  testWidgets('a gym bro\'s words show over the app, emoji dancing, '
       'until thanked', (tester) async {
     final feed = _Feed();
     final mp = MultiplayerProvider(
@@ -50,29 +59,35 @@ void main() {
         ),
       ),
     );
-    expect(find.byKey(const Key('emoji-rain')), findsNothing);
+    expect(find.byKey(const Key('emoji-dance')), findsNothing);
 
     feed.send(_from('m1', 'One more rep <b>you</b>'));
     feed.send(_from('m1', 'One more rep <b>you</b>'));
     feed.send(_from('m2', 'Now another'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 100));
+    // On its way down, the page moving with it, and no emoji yet.
+    final coming = tester.getRect(find.byType(MotivationBanner));
+    expect(coming.top, lessThan(0));
+    expect(find.byKey(const Key('emoji-dance')), findsNothing);
+    await _slid(tester);
+    expect(tester.getRect(find.byType(MotivationBanner)).top, 0);
     expect(
       find.text(copy.motivate.from.replaceAll('{name}', 'alice')),
       findsOneWidget,
     );
     expect(find.text('One more rep <b>you</b>'), findsOneWidget);
-    expect(find.byKey(const Key('emoji-rain')), findsOneWidget);
+    expect(find.byKey(const Key('emoji-dance')), findsOneWidget);
     expect(find.text('the page'), findsOneWidget);
 
     // Thanked: the next, once (the same one twice is shown once).
     await tester.tap(find.text(copy.motivate.thanks));
-    await tester.pump();
+    await _slid(tester);
     expect(find.text('Now another'), findsOneWidget);
     await tester.tap(find.text(copy.motivate.thanks));
-    await tester.pump();
+    await _slid(tester);
     expect(find.text(copy.motivate.thanks), findsNothing);
-    expect(find.byKey(const Key('emoji-rain')), findsNothing);
+    expect(find.byKey(const Key('emoji-dance')), findsNothing);
     expect(find.text('the page'), findsOneWidget);
   });
 
@@ -103,12 +118,56 @@ void main() {
 
     // However many lines they typed, the way to say thanks is on screen.
     feed.send(_from('m1', 'Go${'\n' * 100}!'));
-    await tester.pump();
+    await _slid(tester);
     expect(find.text(copy.motivate.thanks).hitTestable(), findsOneWidget);
     final banner = tester.getRect(find.byType(MotivationBanner));
     final page = tester.getRect(find.byKey(app));
     expect(page.top, banner.bottom);
     expect(page.bottomRight, screen.bottomRight(Offset.zero));
     expect(page.left, 0);
+  });
+
+  test('every dance keeps to the floor', () {
+    const floor = Rect.fromLTWH(20, 200, 320, 480);
+    final near = floor.inflate(96);
+    for (final MapEntry(key: name, value: dance) in emojiDances.entries) {
+      for (var t = 0.0; t < 12; t += 0.13) {
+        for (var i = 0; i < 30; i++) {
+          final pose = dance(i, t, floor);
+          expect(near.contains(pose.at), isTrue, reason: '$name $i at $t');
+          expect(pose.scale, inInclusiveRange(0.5, 2.4), reason: name);
+        }
+      }
+    }
+  });
+
+  testWidgets('with animations off it is just there, nothing dancing', (
+    tester,
+  ) async {
+    final feed = _Feed();
+    final mp = MultiplayerProvider(
+      MultiplayerServiceWrapper(GrpcClient(host: '127.0.0.1', port: 1)),
+      feed: feed,
+    );
+    addTearDown(mp.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MultiplayerProvider>.value(
+        value: mp,
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          home: const MediaQuery(
+            data: MediaQueryData(disableAnimations: true),
+            child: MotivationOverlay(child: Text('the page')),
+          ),
+        ),
+      ),
+    );
+    feed.send(_from('m1', 'Go'));
+    await tester.pumpAndSettle();
+    expect(find.text('Go'), findsOneWidget);
+    expect(find.byKey(const Key('emoji-dance')), findsNothing);
+    await tester.tap(find.text(copy.motivate.thanks));
+    await tester.pump();
+    expect(find.text('Go'), findsNothing);
   });
 }

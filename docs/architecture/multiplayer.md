@@ -227,17 +227,19 @@ same weeks.
 
 `Motivate` sends a gym bro who is training now (their workout under way,
 touched in the last `SHOWN_FOR_MS`) a few words, at most 140 characters,
-once a minute from one person to another. They are kept nowhere: they go
-to the friend's open Sync streams (`Change::Motivated`, a `Motivation`
+once every five minutes from one person to another (`MOTIVATIONS`, in the
+server's memory; a gym bro's stats say how long is left, so the app doesn't
+open the box before then). They are kept nowhere: they go to the friend's open Sync streams (`Change::Motivated`, a `Motivation`
 message) and, like a join request, as a notification that isn't shown
 while the app is open, which shows its own banner instead
-(`MotivationOverlay`, over every page) with the sender's emoji raining
-down until they say thanks.
+(`MotivationOverlay`, over every page) with the sender's emoji bursting
+out of it and dancing until they say thanks.
 
 ## Told when a friend starts
 
 Each training partner has a bell (`SetFriendAlert`; a row in
 `friend_alerts`, kind `started`, only for someone you've trained with).
+It starts on, both ways, when two people become friends (`befriend_session`).
 When a phone's `WorkoutStarted` is taken (`buffer_events` →
 `push::events_taken`), everyone who rang that bell is sent a notification on
 each of their phones, unless they're in a session with them right now or the

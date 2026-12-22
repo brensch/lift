@@ -16,8 +16,14 @@ use crate::rate::Limiter;
 /// The most a motivation says, in characters.
 pub(super) const MOTIVATION_MOST_CHARS: usize = 140;
 
-/// One motivation from one person to another a minute.
-static MOTIVATIONS: LazyLock<Limiter> = LazyLock::new(|| Limiter::new(1, Duration::from_secs(60)));
+/// One motivation from one person to another every five minutes.
+static MOTIVATIONS: LazyLock<Limiter> =
+    LazyLock::new(|| Limiter::new(1, Duration::from_secs(5 * 60)));
+
+/// Whose allowance of [`MOTIVATIONS`] one from `from` to `to` spends.
+fn motivating(from: &str, to: &str) -> String {
+    format!("{from}>{to}")
+}
 
 /// The furthest from UTC a clock is.
 const MOST_OFFSET_SECONDS: i32 = 18 * 3600;
@@ -92,6 +98,9 @@ pub(super) async fn gym_bro_stats(
             HashMap::new()
         };
         let caller = caller_id.to_string();
+        // Up to the next whole second, so it is never said too soon.
+        let motivate_in = MOTIVATIONS.wait(&motivating(&caller, &friend));
+        let motivate_in_seconds = motivate_in.as_secs_f64().ceil() as u32;
         let bro = db
             .read_account(&friend, move |account| {
                 let training = Training::new(account, now, offset);
@@ -110,6 +119,7 @@ pub(super) async fn gym_bro_stats(
                         theirs: Some(training.with(&with_caller).1),
                     }),
                     training: under_way.is_some(),
+                    motivate_in_seconds,
                     workout_name: under_way.map(|w| w.name.clone()).unwrap_or_default(),
                 }
             })
@@ -124,7 +134,7 @@ pub(super) async fn gym_bro_stats(
 }
 
 /// `caller_id`'s words to a gym bro who is training now, over their open
-/// streams and as a notification, once a minute at most.
+/// streams and as a notification, once every five minutes at most.
 pub(super) async fn motivate(
     db: &ServerDb,
     caller_id: &str,
@@ -166,11 +176,11 @@ pub(super) async fn motivate(
         )
         .into());
     }
-    if !MOTIVATIONS.allow(&format!("{caller_id}>{}", req.user_id)) {
+    if !MOTIVATIONS.allow(&motivating(caller_id, &req.user_id)) {
         return Err(refused(
             tonic::Code::ResourceExhausted,
             "motivated_recently",
-            "one a minute",
+            "one every five minutes",
         )
         .into());
     }

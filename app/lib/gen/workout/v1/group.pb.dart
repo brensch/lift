@@ -1940,6 +1940,7 @@ class GymBroStats extends $pb.GeneratedMessage {
     TogetherStats? together,
     $core.bool? training,
     $core.String? workoutName,
+    $core.int? motivateInSeconds,
   }) {
     final result = create();
     if (user != null) result.user = user;
@@ -1947,6 +1948,7 @@ class GymBroStats extends $pb.GeneratedMessage {
     if (together != null) result.together = together;
     if (training != null) result.training = training;
     if (workoutName != null) result.workoutName = workoutName;
+    if (motivateInSeconds != null) result.motivateInSeconds = motivateInSeconds;
     return result;
   }
 
@@ -1970,6 +1972,8 @@ class GymBroStats extends $pb.GeneratedMessage {
         subBuilder: TogetherStats.create)
     ..aOB(4, _omitFieldNames ? '' : 'training')
     ..aOS(5, _omitFieldNames ? '' : 'workoutName')
+    ..aI(6, _omitFieldNames ? '' : 'motivateInSeconds',
+        fieldType: $pb.PbFieldType.OU3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2044,6 +2048,16 @@ class GymBroStats extends $pb.GeneratedMessage {
   $core.bool hasWorkoutName() => $_has(4);
   @$pb.TagNumber(5)
   void clearWorkoutName() => $_clearField(5);
+
+  /// How long until the caller can motivate them again: 0 when they can now.
+  @$pb.TagNumber(6)
+  $core.int get motivateInSeconds => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set motivateInSeconds($core.int value) => $_setUnsignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasMotivateInSeconds() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearMotivateInSeconds() => $_clearField(6);
 }
 
 /// One person's training.
@@ -2065,6 +2079,9 @@ class GymStats extends $pb.GeneratedMessage {
     $core.Iterable<$core.bool>? recentMuscleWeeks,
     $core.Iterable<LiftGain>? lifts,
     $core.Iterable<Achievement>? achievements,
+    $fixnum.Int64? liftingMs,
+    $fixnum.Int64? restingMs,
+    $fixnum.Int64? yappingMs,
   }) {
     final result = create();
     if (gymStreakWeeks != null) result.gymStreakWeeks = gymStreakWeeks;
@@ -2084,6 +2101,9 @@ class GymStats extends $pb.GeneratedMessage {
       result.recentMuscleWeeks.addAll(recentMuscleWeeks);
     if (lifts != null) result.lifts.addAll(lifts);
     if (achievements != null) result.achievements.addAll(achievements);
+    if (liftingMs != null) result.liftingMs = liftingMs;
+    if (restingMs != null) result.restingMs = restingMs;
+    if (yappingMs != null) result.yappingMs = yappingMs;
     return result;
   }
 
@@ -2122,6 +2142,9 @@ class GymStats extends $pb.GeneratedMessage {
         subBuilder: LiftGain.create)
     ..pPM<Achievement>(16, _omitFieldNames ? '' : 'achievements',
         subBuilder: Achievement.create)
+    ..aInt64(17, _omitFieldNames ? '' : 'liftingMs')
+    ..aInt64(18, _omitFieldNames ? '' : 'restingMs')
+    ..aInt64(19, _omitFieldNames ? '' : 'yappingMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2289,6 +2312,34 @@ class GymStats extends $pb.GeneratedMessage {
   /// one not earned has no key.
   @$pb.TagNumber(16)
   $pb.PbList<Achievement> get achievements => $_getList(15);
+
+  /// How long they lifted, rested and yapped over every finished workout.
+  @$pb.TagNumber(17)
+  $fixnum.Int64 get liftingMs => $_getI64(16);
+  @$pb.TagNumber(17)
+  set liftingMs($fixnum.Int64 value) => $_setInt64(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasLiftingMs() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearLiftingMs() => $_clearField(17);
+
+  @$pb.TagNumber(18)
+  $fixnum.Int64 get restingMs => $_getI64(17);
+  @$pb.TagNumber(18)
+  set restingMs($fixnum.Int64 value) => $_setInt64(17, value);
+  @$pb.TagNumber(18)
+  $core.bool hasRestingMs() => $_has(17);
+  @$pb.TagNumber(18)
+  void clearRestingMs() => $_clearField(18);
+
+  @$pb.TagNumber(19)
+  $fixnum.Int64 get yappingMs => $_getI64(18);
+  @$pb.TagNumber(19)
+  set yappingMs($fixnum.Int64 value) => $_setInt64(18, value);
+  @$pb.TagNumber(19)
+  $core.bool hasYappingMs() => $_has(18);
+  @$pb.TagNumber(19)
+  void clearYappingMs() => $_clearField(19);
 }
 
 /// Something earned by training: a weight plate of its own on their page.
@@ -2928,7 +2979,7 @@ class MotivateResponse extends $pb.GeneratedMessage {
 }
 
 /// Words from a gym bro while you train (Motivate): shown over the app, with
-/// their emoji raining down, until you say thanks.
+/// their emoji dancing, until you say thanks.
 class Motivation extends $pb.GeneratedMessage {
   factory Motivation({
     $core.String? id,

@@ -23,7 +23,7 @@ use crate::pb::{self, GymStats, LiftGain, Workout};
 use crate::phase::week_of;
 use crate::plan::{Planner, DAY_MS};
 use crate::program::{Measure, Next, Program, ProgramRef};
-use crate::progress::workout_kcal;
+use crate::progress::{compute_workout_summary, workout_kcal};
 use crate::session::SHOWN_FOR_MS;
 use crate::volume::dated_sets_after;
 
@@ -161,20 +161,20 @@ impl<'a> Training<'a> {
                 .map(|w| hit.contains_key(&w))
                 .collect()
         };
-        let kcal: f64 = self
-            .trained
-            .iter()
-            .map(|r| &r.workout)
-            .filter(|w| w.ended_at_ms > 0)
-            .map(|w| {
-                let lasted = w.ended_at_ms - w.started_at_ms;
-                f64::from(workout_kcal(
-                    w.ended_at_ms,
-                    lasted,
-                    &self.account.body_weights,
-                ))
-            })
-            .sum();
+        let (mut kcal, mut lifting_ms, mut resting_ms, mut yapping_ms) = (0.0, 0, 0, 0);
+        for r in self.trained.iter().filter(|r| r.workout.ended_at_ms > 0) {
+            let w = &r.workout;
+            let lasted = w.ended_at_ms - w.started_at_ms;
+            kcal += f64::from(workout_kcal(
+                w.ended_at_ms,
+                lasted,
+                &self.account.body_weights,
+            ));
+            let took = compute_workout_summary(w, &r.proposed_sets, &r.completed_sets);
+            lifting_ms += took.lifting_ms;
+            resting_ms += took.resting_ms;
+            yapping_ms += took.yapping_ms;
+        }
         let gains = self.gains();
         GymStats {
             first_trained_at_ms: self.first_ms().unwrap_or(0),
@@ -184,6 +184,9 @@ impl<'a> Training<'a> {
             total_workouts: self.trained.len() as i32,
             total_sets: self.trained.iter().map(|r| working_sets(r)).sum(),
             total_kcal: kcal.round() as i32,
+            lifting_ms,
+            resting_ms,
+            yapping_ms,
             food: Some(self.account.food()),
             gym_days_this_month: days_this_month.len() as i32,
             recent_weeks: recent(&self.gym_weeks),

@@ -67,10 +67,23 @@ class MultiplayerProvider extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  /// How long before someone can be motivated again (the server's
+  /// MOTIVATIONS), and when each next can be, from sending one here or
+  /// from the server with their stats.
+  static const _motivateEvery = Duration(minutes: 5);
+  final Map<String, DateTime> _motivateFrom = {};
+
+  /// Not motivated in the last five minutes: they can be again.
+  bool canMotivate(String userId) {
+    final from = _motivateFrom[userId];
+    return from == null || !Clock.now().isBefore(from);
+  }
+
   /// Send a gym bro who is training [text]. Null when sent, else why not.
   Future<String?> motivate(String userId, String text) async {
     try {
       await _service.motivate(userId, text.trim());
+      _motivateFrom[userId] = Clock.now().add(_motivateEvery);
       return null;
     } catch (e) {
       return sayError(e);
@@ -79,8 +92,17 @@ class MultiplayerProvider extends ChangeNotifier {
 
   /// Your gym bros' stats ([only] that one, or all) and your own, weeks
   /// and months on this phone's clock.
-  Future<GetGymBroStatsResponse> gymBroStats({String? only}) =>
-      _service.getGymBroStats([?only], Clock.now().timeZoneOffset.inSeconds);
+  Future<GetGymBroStatsResponse> gymBroStats({String? only}) async {
+    final response = await _service.getGymBroStats([
+      ?only,
+    ], Clock.now().timeZoneOffset.inSeconds);
+    for (final bro in response.bros) {
+      _motivateFrom[bro.user.id] = Clock.now().add(
+        Duration(seconds: bro.motivateInSeconds),
+      );
+    }
+    return response;
+  }
 
   String? get sessionId => _sessionId;
 
@@ -495,6 +517,7 @@ class MultiplayerProvider extends ChangeNotifier {
     _trainingPartners = [];
     _incomingRequests = [];
     _motivations.clear();
+    _motivateFrom.clear();
     _expiry?.cancel();
     if (!_disposed) notifyListeners();
   }

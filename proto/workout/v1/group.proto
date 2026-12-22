@@ -269,6 +269,8 @@ message GymBroStats {
   bool training = 4;
   // What, while they are: the workout's name ("" for one started empty).
   string workout_name = 5;
+  // How long until the caller can motivate them again: 0 when they can now.
+  uint32 motivate_in_seconds = 6;
 }
 
 // One person's training.
@@ -318,6 +320,10 @@ message GymStats {
   // Every achievement there is, those earned first, latest first. A secret
   // one not earned has no key.
   repeated Achievement achievements = 16;
+  // How long they lifted, rested and yapped over every finished workout.
+  int64 lifting_ms = 17;
+  int64 resting_ms = 18;
+  int64 yapping_ms = 19;
 }
 
 // Something earned by training: a weight plate of its own on their page.
@@ -393,7 +399,7 @@ message MotivateRequest {
 message MotivateResponse {}
 
 // Words from a gym bro while you train (Motivate): shown over the app, with
-// their emoji raining down, until you say thanks.
+// their emoji dancing, until you say thanks.
 message Motivation {
   string id = 1;
   User from = 2;

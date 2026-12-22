@@ -1,6 +1,6 @@
 /// The top of a gym bro's page, all in their colour and on from the bar with
 /// their name: how much huger they got, what they have put in, their
-/// streaks, and the plates they earned.
+/// streaks, and the plates they earned; then where their time went.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -12,10 +12,12 @@ import '../../logic/achievements.dart';
 import '../../logic/clock.dart';
 import '../../logic/foods.dart';
 import '../../logic/gym_stats_text.dart';
+import '../../logic/session_state.dart';
 import '../../logic/user_profile.dart';
 import '../../logic/weight_units.dart' show compactNumber;
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
+import '../split_bar.dart';
 import 'plate.dart';
 
 /// The plates shown: a row of them across a small phone.
@@ -45,7 +47,7 @@ class GymBroHero extends StatelessWidget {
     // The bar with their name lies over the page.
     final top = MediaQuery.paddingOf(context).top;
     final big = _headline(stats);
-    return Container(
+    final block = Container(
       color: colour,
       child: DefaultTextStyle.merge(
         style: TextStyle(color: ink, fontWeight: t.weight.bold),
@@ -63,25 +65,24 @@ class GymBroHero extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.only(left: 16, top: top + 4, bottom: 10),
+              padding: EdgeInsets.only(top: top + 4, bottom: 10),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (big != null) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(right: 16),
-                      child: _Big(value: big.$1, label: big.$2),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (big != null) ...[
+                          _Big(value: big.$1, label: big.$2),
+                          const SizedBox(height: 12),
+                        ],
+                        _Totals(stats: stats),
+                        const SizedBox(height: 10),
+                        _Streaks(stats: stats, colour: colour, ink: ink),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                  ],
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: _Totals(stats: stats),
-                  ),
-                  const SizedBox(height: 10),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: _Streaks(stats: stats, colour: colour, ink: ink),
                   ),
                   if (stats.achievements.isNotEmpty) ...[
                     const SizedBox(height: 4),
@@ -101,7 +102,18 @@ class GymBroHero extends StatelessWidget {
         ),
       ),
     );
+    if (!_timed) return block;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        block,
+        _Time(stats: stats),
+      ],
+    );
   }
+
+  /// They have a finished workout with time in it to split.
+  bool get _timed => stats.liftingMs + stats.restingMs + stats.yappingMs > 0;
 
   /// What they have to show for it: how much huger they got, else their
   /// streak, else nothing.
@@ -314,6 +326,35 @@ class _Streaks extends StatelessWidget {
   }
 }
 
+/// Where all their time went, as the menu shows yours: the bar right under
+/// their colour, its words on the page below.
+class _Time extends StatelessWidget {
+  final GymStats stats;
+  const _Time({required this.stats});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.hairline)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: SplitBar(
+          barFirst: true,
+          parts: [
+            (copy.workout.lifting, stats.liftingMs.toInt() ~/ 1000, t.lifting),
+            (copy.workout.resting, stats.restingMs.toInt() ~/ 1000, t.resting),
+            (copy.workout.yapping, stats.yappingMs.toInt() ~/ 1000, t.yapping),
+          ],
+          format: formatHoursMinutes,
+        ),
+      ),
+    );
+  }
+}
+
 /// A row of plates: those they earned, latest first, then the outlines of
 /// the ones they are nearest. A tap opens them all.
 class _Shelf extends StatelessWidget {
@@ -353,7 +394,7 @@ class _Shelf extends StatelessWidget {
           key: const Key('gym-bro-achievements'),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(0, 8, 10, 4),
+            padding: const EdgeInsets.fromLTRB(16, 8, 10, 4),
             child: Row(
               children: [
                 Expanded(
