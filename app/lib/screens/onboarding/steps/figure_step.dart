@@ -39,28 +39,25 @@ class FigureStep extends StatelessWidget {
         onPressed: figure == null ? null : onNext,
       ),
       children: [
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (key, label) in [
-                  ('m', copy.muscles.figureM),
-                  ('f', copy.muscles.figureF),
-                ]) ...[
-                  if (key == 'f') const SizedBox(width: 12),
-                  Expanded(
-                    child: _Choice(
-                      figure: key,
-                      label: label,
-                      selected: figure == key,
-                      onTap: () => onPick(key),
-                    ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Row(
+            children: [
+              for (final (key, label) in [
+                ('m', copy.muscles.figureM),
+                ('f', copy.muscles.figureF),
+              ]) ...[
+                if (key == 'f') const SizedBox(width: 12),
+                Expanded(
+                  child: _Choice(
+                    figure: key,
+                    label: label,
+                    selected: figure == key,
+                    onTap: () => onPick(key),
                   ),
-                ],
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ],
@@ -68,7 +65,10 @@ class FigureStep extends StatelessWidget {
   }
 }
 
-/// One body to pick: its muscle chart from the front, its letter under it.
+/// How tall each body is drawn.
+const double _figureHeight = 240;
+
+/// One body to pick: its muscle chart from the front.
 class _Choice extends StatelessWidget {
   final String figure;
   final String label;
@@ -103,29 +103,18 @@ class _Choice extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
-            child: Column(
-              children: [
-                Expanded(
-                  child: Center(
-                    child: BodyFigure(
-                      volume: const [],
-                      recovery: const [],
-                      figure: figure,
-                      frontOnly: true,
-                    ),
-                  ),
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            // Both bodies the same height, whatever their shape.
+            child: SizedBox(
+              height: _figureHeight,
+              child: Center(
+                child: BodyFigure(
+                  volume: const [],
+                  recovery: const [],
+                  figure: figure,
+                  frontOnly: true,
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: t.size.titleLg,
-                    fontWeight: t.weight.heavy,
-                    color: selected ? t.primary : t.text,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
