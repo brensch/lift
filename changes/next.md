@@ -9,3 +9,4 @@
 - In a group, a partner's workout shows first on Home: tap it to do the same lifts with them, with your own weights, and your workout follows their changes until you break up.
 - The Train together card now just asks "Got friend?" above Scan and Share link.
 - Picking a partner's workout on Home says you'll follow them, and its chip is framed in orange like the rest.
+- The lifts on Home have an info button beside them, in place of the open-page arrow.

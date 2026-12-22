@@ -306,7 +306,7 @@ class _ExerciseTable extends StatelessWidget {
                             ],
                           ],
                           const SizedBox(width: 6),
-                          Icon(AppIcons.opensPage, size: 16, color: t.muted),
+                          Icon(AppIcons.info, size: 16, color: t.muted),
                         ],
                       ),
                     ),
