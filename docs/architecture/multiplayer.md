@@ -216,7 +216,8 @@ caller's clock too, so one for training at some hour can differ between
 people in different timezones. A new one is a line in
 `core/src/gym_stats/achievements.rs`, its words in `app/copy.yaml` and
 `app/lib/logic/achievements.dart`, and a plate in
-`app/lib/widgets/gym_bro/plate.dart`; a test fails until it has all three. Weeks
+`app/lib/widgets/gym_bro/plate.dart`; a test fails until it has all three. Until `OPEN`
+there is true, every one is sent as a secret that nobody has. Weeks
 are Monday-first and months calendar months on the caller's clock
 (`utc_offset_seconds`), so everyone on one leaderboard is counted by the
 same weeks.

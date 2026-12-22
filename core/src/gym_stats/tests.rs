@@ -464,7 +464,23 @@ fn daily(n: i64, last: i64) -> Vec<WorkoutRecord> {
 }
 
 fn page(account: &Account, now_ms: i64, company: &[&Shared]) -> GymStats {
-    Training::new(account, now_ms, 0).page(company)
+    opened(&Training::new(account, now_ms, 0), company)
+}
+
+/// The page once achievements are open: their rules hold until then too.
+fn opened(training: &Training, company: &[&Shared]) -> GymStats {
+    GymStats {
+        achievements: training.earned(company),
+        ..training.page(company)
+    }
+}
+
+#[test]
+fn until_they_open_every_achievement_is_a_secret_nobody_has() {
+    let years = account(daily(400, MONDAY - DAY_MS));
+    let all = Training::new(&years, MONDAY, 0).page(&[]).achievements;
+    assert_eq!(all.len(), 26);
+    assert!(all.iter().all(|a| *a == crate::pb::Achievement::default()));
 }
 
 fn earned(stats: &GymStats, key: &str) -> i64 {
@@ -558,10 +574,10 @@ fn hours_and_dates_are_on_the_askers_clock() {
     // 2026-12-25 at 04:30 UTC.
     let at = MONDAY + 4 * DAY_MS - 7 * HOUR - HOUR / 2;
     let a = account(vec![bench(at, 100.0)]);
-    let utc = Training::new(&a, at + DAY_MS, 0).page(&[]);
+    let utc = opened(&Training::new(&a, at + DAY_MS, 0), &[]);
     assert_eq!((earned(&utc, "dawn"), earned(&utc, "christmas")), (at, at));
     // Five hours west it is still Christmas Eve, half past eleven.
-    let west = Training::new(&a, at + DAY_MS, -5 * 3600).page(&[]);
+    let west = opened(&Training::new(&a, at + DAY_MS, -5 * 3600), &[]);
     assert_eq!((earned(&west, "dawn"), earned(&west, "christmas")), (0, 0));
     assert_eq!(earned(&west, "night"), at);
 }

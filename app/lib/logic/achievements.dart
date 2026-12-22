@@ -65,5 +65,9 @@ class AchievementGroups {
     }
   }
 
+  /// None can be earned yet: every one is a secret.
+  bool get comingSoon =>
+      earned.isEmpty && nearly.isEmpty && notYet.every((a) => a.key.isEmpty);
+
   int get count => earned.length + nearly.length + notYet.length;
 }

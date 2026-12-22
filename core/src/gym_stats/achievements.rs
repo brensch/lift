@@ -13,6 +13,12 @@ use crate::history::done_set_ids;
 use crate::pb::Achievement;
 use crate::plan::DAY_MS;
 
+/// Whether they can be earned yet. Until the owner has settled their names
+/// and rules, every one is a secret that nothing earns, and the page says
+/// they are coming. Opening them, say in the privacy policy that some tell
+/// how often someone trains with others.
+const OPEN: bool = false;
+
 const HOUR_MS: i64 = 3_600_000;
 /// The rests a workout has at least, for its yapping to count.
 const YAPPED_RESTS: i64 = 5;
@@ -90,6 +96,15 @@ impl Training<'_> {
     /// earned has no key. `company` is the sessions shared with each person
     /// they have trained with.
     pub(super) fn achievements(&self, company: &[&Shared]) -> Vec<Achievement> {
+        let mut all = self.earned(company);
+        if !OPEN {
+            all.fill(Achievement::default());
+        }
+        all
+    }
+
+    /// [`Self::achievements`], open or not.
+    pub(super) fn earned(&self, company: &[&Shared]) -> Vec<Achievement> {
         let mut all = self.progress(company);
         all.sort_by(|a, b| {
             let near = |p: &Progress| f64::from(p.have) / f64::from(p.need.max(1));

@@ -1,6 +1,6 @@
 - A gym bro's arrow opens their page, all in their colour: how much huger they got in six months, their workouts, sets and calories burned in the food they picked, their gym and muscle streaks, and each main lift's 1RM then and now. A bell tells you when they start.
 - Under it, what the two of you do to each other: the sets you did together, how much longer you both rest with each other there, and whether either of you trains better for it.
-- Gym bros earn achievements, each a weight plate of its own, from everything they have ever logged.
+- Achievements are coming soon: a gym bro's page has a rack of secret weight plates waiting for them.
 - The leaderboard ranks you and your gym bros by gym streak, muscle streak, yap and huger, each against your own yesterday.
 - While a gym bro trains you can tap Motivate! and send them a few words: they show over their app with your emoji raining down until they say thanks.
 - History has a filter button beside its counts: pick gym bros, workouts and exercises on a page of their own, and what you picked shows on History, a tap to take off.

@@ -1081,6 +1081,9 @@ gym_bro:
 # the row of plates at the top of a gym bro's.
 achievements:
   count: "{n} of {all} achievements"
+  # At the top of the page, over a rack of secret ones, until any can be
+  # earned.
+  coming_soon: Achievements coming soon
   nearly: Nearly there
   not_yet: Not yet
   secret_name: Secret

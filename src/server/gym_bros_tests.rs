@@ -228,7 +228,7 @@ async fn a_page_asked_for_by_id_has_more_than_the_leaderboard() {
         .remove(0);
     let (stats, together) = (page.stats.unwrap(), page.together.unwrap());
     assert!(stats.food.is_some());
-    assert!(stats.achievements.iter().any(|a| a.key == "workouts_10"));
+    assert!(stats.achievements.iter().all(|a| a.key.is_empty()));
     assert!(together.mine.is_some() && together.theirs.is_some());
     // Once removed, not even by name.
     svc.db.remove_friend(&alice_id, &bob_id).await.unwrap();

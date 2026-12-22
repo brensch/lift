@@ -333,12 +333,14 @@ class _Shelf extends StatelessWidget {
     final shown = [
       ...groups.earned,
       ...groups.nearly,
-      ...groups.notYet.where((a) => a.key.isNotEmpty),
+      ...groups.notYet.where((a) => groups.comingSoon || a.key.isNotEmpty),
     ].take(_plates);
     return Semantics(
       button: true,
       onTap: onTap,
-      label: groups.earned.length == 1
+      label: groups.comingSoon
+          ? copy.achievements.comingSoon
+          : groups.earned.length == 1
           ? copy.gymBro.achievement
           : copy.gymBro.achievements.replaceAll(
               '{n}',

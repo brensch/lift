@@ -32,9 +32,11 @@ class AchievementsScreen extends StatelessWidget {
     return Scaffold(
       appBar: PersonBar(
         user: user,
-        detail: c.count
-            .replaceAll('{n}', '${groups.earned.length}')
-            .replaceAll('{all}', '${groups.count}'),
+        detail: groups.comingSoon
+            ? ''
+            : c.count
+                  .replaceAll('{n}', '${groups.earned.length}')
+                  .replaceAll('{all}', '${groups.count}'),
       ),
       body: SafeArea(
         top: false,
@@ -46,7 +48,8 @@ class AchievementsScreen extends StatelessWidget {
             if (groups.nearly.isNotEmpty) FlatHeading(c.nearly),
             for (final a in groups.nearly)
               _Row(a, end: '${a.have} / ${a.need}'),
-            if (groups.notYet.isNotEmpty) FlatHeading(c.notYet),
+            if (groups.notYet.isNotEmpty)
+              FlatHeading(groups.comingSoon ? c.comingSoon : c.notYet),
             for (final a in groups.notYet) _Row(a),
           ],
         ),

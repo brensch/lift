@@ -325,6 +325,22 @@ void main() {
     expect(find.text(c.secretName), findsOneWidget);
   });
 
+  testWidgets('until any can be earned they are secrets, coming soon', (
+    tester,
+  ) async {
+    final loaded = _stats(training: false);
+    loaded.bros.single.stats.achievements
+      ..clear()
+      ..addAll([for (var i = 0; i < 26; i++) Achievement()]);
+    await _open(tester, training: false, loaded: loaded);
+    expect(find.byType(AchievementPlate), findsNWidgets(6));
+    await tester.tap(find.byKey(const Key('gym-bro-achievements')));
+    await tester.pumpAndSettle();
+    expect(find.text(copy.achievements.comingSoon), findsOneWidget);
+    expect(find.text(copy.achievements.notYet), findsNothing);
+    expect(find.text(copy.achievements.secretName), findsWidgets);
+  });
+
   test('every plate has a name', () {
     for (final key in AchievementPlate.keys) {
       expect(achievementCopy(key), isNotNull, reason: key);
