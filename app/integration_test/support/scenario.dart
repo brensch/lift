@@ -519,7 +519,7 @@ class Scenario {
     await mustSee(copy.onboarding.unit.title, seconds: 6);
     await tapText(copy.onboarding.next); // unit → body
     await mustSee(copy.onboarding.figure.title, seconds: 6);
-    await tapText(copy.muscles.figureM); // Next waits for a body
+    await tap(find.bySemanticsLabel(copy.muscles.figureM)); // Next waits
     await tapText(copy.onboarding.next); // body → bodyweight
     await mustSee(copy.onboarding.weight.field, seconds: 6);
     await tapText(copy.onboarding.next); // bodyweight → bot

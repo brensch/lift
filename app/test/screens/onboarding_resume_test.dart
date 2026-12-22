@@ -105,7 +105,7 @@ void main() {
 
   /// The body step's Next waits for a body.
   Future<void> pickBody(WidgetTester tester, String label) async {
-    await tester.tap(find.text(label));
+    await tester.tap(find.bySemanticsLabel(label));
     await tester.pump(const Duration(milliseconds: 100));
   }
 

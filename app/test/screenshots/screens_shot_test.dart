@@ -297,7 +297,7 @@ void main() {
     expect(find.byType(BodyFigure), findsNWidgets(2));
     await tester.tap(find.text(copy.onboarding.next));
     expect(nexts, 0, reason: 'nothing picked yet');
-    await tester.tap(find.text(copy.muscles.figureF));
+    await tester.tap(find.bySemanticsLabel(copy.muscles.figureF));
     await tester.pumpAndSettle();
     expect(figure, 'f');
     await shoot(tester, 'onboarding_body');

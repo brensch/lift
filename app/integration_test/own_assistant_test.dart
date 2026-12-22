@@ -43,7 +43,7 @@ void main() {
       ]) {
         // The body step's Next waits for a body.
         if (s.isVisible(copy.onboarding.figure.title)) {
-          await s.tapText(copy.muscles.figureM);
+          await s.tap(find.bySemanticsLabel(copy.muscles.figureM));
         }
         await s.tapText(copy.onboarding.next);
         await s.mustSee(title);
