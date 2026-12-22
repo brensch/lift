@@ -33,6 +33,7 @@ class MotivationOverlay extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (motivation != null)
               MotivationBanner(

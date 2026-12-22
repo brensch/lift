@@ -75,4 +75,38 @@ void main() {
     expect(find.byKey(const Key('emoji-rain')), findsNothing);
     expect(find.text('the page'), findsOneWidget);
   });
+
+  testWidgets('the app fills the screen under it, motivated or not', (
+    tester,
+  ) async {
+    final feed = _Feed();
+    final mp = MultiplayerProvider(
+      MultiplayerServiceWrapper(GrpcClient(host: '127.0.0.1', port: 1)),
+      feed: feed,
+    );
+    addTearDown(mp.dispose);
+    // An app that takes the room it is given, as a stack of pages does.
+    const app = Key('app');
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MultiplayerProvider>.value(
+        value: mp,
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          home: const MotivationOverlay(
+            child: SizedBox(key: app, width: 0, height: 0),
+          ),
+        ),
+      ),
+    );
+    final screen = tester.getSize(find.byType(MaterialApp));
+    expect(tester.getSize(find.byKey(app)), screen);
+
+    feed.send(_from('m1', 'Go'));
+    await tester.pump();
+    final banner = tester.getRect(find.byType(MotivationBanner));
+    final page = tester.getRect(find.byKey(app));
+    expect(page.top, banner.bottom);
+    expect(page.bottomRight, screen.bottomRight(Offset.zero));
+    expect(page.left, 0);
+  });
 }
