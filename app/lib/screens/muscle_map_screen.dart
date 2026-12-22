@@ -9,11 +9,11 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
-import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../widgets/body/body_face.dart';
 import '../widgets/body/body_figure.dart';
 import '../widgets/body/body_figure_picker.dart';
 import '../widgets/common/flat.dart';
@@ -77,9 +77,7 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
                             recovery: home.recovery,
                             figure: figure,
                             focus: _focus,
-                            face: context.select<AuthProvider?, String>(
-                              (a) => a?.profileEmoji ?? '',
-                            ),
+                            face: bodyFace(context),
                           ),
                         ),
                       ),
@@ -87,6 +85,7 @@ class _MuscleMapScreenState extends State<MuscleMapScreen> {
                       const BodyLegend(),
                     ],
                   ),
+                  const Positioned(top: -8, left: -6, child: BodyFaceToggle()),
                   const Positioned(
                     top: -8,
                     right: -6,

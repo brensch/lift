@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../logic/user_profile.dart';
 import '../logic/weight_units.dart';
@@ -39,6 +40,10 @@ class SettingsProvider extends ChangeNotifier {
   WeightUnit _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
   String _bodyFigure = 'm';
   bool _bodyFigureChosen = false;
+  bool _showFace = true;
+
+  /// Where this phone keeps [showFace].
+  static const _showFaceKey = 'schlift-show-face';
 
   /// What a lifetime's calories can be counted in, the default first, and
   /// the one they are counted in, as the core says.
@@ -57,6 +62,17 @@ class SettingsProvider extends ChangeNotifier {
   /// Whether the account has a body figure of its own ([bodyFigure] is
   /// "m" until it does).
   bool get bodyFigureChosen => _bodyFigureChosen;
+
+  /// Whether the body charts wear the person's emoji as a face: on until
+  /// they turn it off, on this phone.
+  bool get showFace => _showFace;
+
+  Future<void> setShowFace(bool on) async {
+    if (_showFace == on) return;
+    _showFace = on;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setBool(_showFaceKey, on);
+  }
 
   /// The food totals are counted in (the core's `Account::food`); null
   /// until the foods are read.
@@ -82,6 +98,8 @@ class SettingsProvider extends ChangeNotifier {
   /// what it shows stays as it was.
   Future<void> load() async {
     await _loadFoods();
+    _showFace =
+        (await SharedPreferences.getInstance()).getBool(_showFaceKey) ?? true;
     final List<UserSetting> settings;
     try {
       settings = await _account.getSettings();

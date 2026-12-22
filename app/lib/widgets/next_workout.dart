@@ -10,11 +10,11 @@ import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
 import '../logic/next_due.dart';
-import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../gen/workout/v1/workout.pb.dart';
+import 'body/body_face.dart';
 import 'body/body_figure.dart';
 import 'common/flat.dart';
 import 'phase_strip.dart' show phaseLine;
@@ -220,9 +220,7 @@ class NextWorkoutSection extends StatelessWidget {
                           figure: context.select<SettingsProvider, String>(
                             (s) => s.bodyFigure,
                           ),
-                          face: context.select<AuthProvider?, String>(
-                            (a) => a?.profileEmoji ?? '',
-                          ),
+                          face: bodyFace(context),
                         ),
                       ),
                     ),

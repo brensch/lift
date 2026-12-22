@@ -32,6 +32,18 @@ void main() {
     }
   }
 
+  test('the emoji face is on until turned off, and stays off', () async {
+    await h.settings.load();
+    expect(h.settings.showFace, isTrue);
+    await h.settings.setShowFace(false);
+    expect(h.settings.showFace, isFalse);
+
+    // Kept on this phone: a fresh provider reads it back.
+    final fresh = SettingsProvider(h.service);
+    await fresh.load();
+    expect(fresh.showFace, isFalse);
+  });
+
   test('a kg account with no plate colours gets the kg defaults', () async {
     await h.service.updateSetting(
       UserSetting(weightUnit: WeightUnitConfig(unit: kg)),
