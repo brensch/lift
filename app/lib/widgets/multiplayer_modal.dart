@@ -294,7 +294,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             const SizedBox(width: 12),
             _askButton(p),
             const SizedBox(width: 4),
-            Icon(AppIcons.forward, size: 20, color: t.muted),
+            Icon(AppIcons.settings, size: 20, color: t.muted),
           ],
         ),
       ),
