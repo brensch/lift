@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/clock.dart';
+import '../../logic/exercise_blocks.dart' show isWorkingSet;
 import '../../logic/exercises.dart';
 import '../../logic/session_state.dart' show formatRestClock;
 import '../../logic/set_labels.dart' show isAmrap;
@@ -116,6 +117,10 @@ class _SetEditSheetState extends State<_SetEditSheet> {
   /// A set to do: skipped, or put back (a warmup), or taken out.
   Future<void> _plan(SetPlan plan) async {
     final wp = context.read<WorkoutProvider>();
+    // One working set fewer is a change of shape: asked about while
+    // following a partner, or their next change would bring it back.
+    if (plan.cancelled && isWorkingSet(set) && !await wp.mayEditShape()) return;
+    if (!mounted) return;
     Navigator.pop(context);
     await wp.planSets([plan..proposedSetId = set.id]);
   }

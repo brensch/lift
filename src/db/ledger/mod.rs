@@ -284,6 +284,7 @@ impl Ledger {
         let every = self.timing.batch_every;
         tokio::spawn(async move {
             let mut swept = Instant::now();
+            let mut dropped: Option<Instant> = None;
             // At a fixed rate: a write that took a while is followed by the
             // next at once, not by a whole interval more (an end would wait
             // up to twice the interval for its ack).
@@ -308,6 +309,10 @@ impl Ledger {
                 if swept.elapsed() > Duration::from_secs(60) {
                     this.sweep();
                     swept = Instant::now();
+                }
+                if dropped.is_none_or(|at| at.elapsed() > Duration::from_secs(3_600)) {
+                    this.drop_retired().await;
+                    dropped = Some(Instant::now());
                 }
             }
         });

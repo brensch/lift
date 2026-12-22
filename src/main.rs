@@ -344,7 +344,7 @@ async fn apple_app_site_association_handler() -> Json<serde_json::Value> {
 
 /// Admins are granted by username but stored by user id, so the name has to
 /// belong to a real account at the moment of the grant.
-/// `schlift ledger rewrites-known | rewrites-done | census | events
+/// `schlift ledger rewrites-known | rewrites-asked | census | events
 /// <account> | verify-rewrite <copy of a data folder>` (`db::ledger::cli`).
 async fn ledger_command(
     data_dir: &std::path::Path,
@@ -354,7 +354,7 @@ async fn ledger_command(
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let out = match args.as_slice() {
         ["rewrites-known"] => cli::rewrites_known(),
-        ["rewrites-done"] => cli::rewrites_done(data_dir).await?,
+        ["rewrites-asked"] => cli::rewrites_asked(data_dir).await?,
         ["census"] => cli::census(data_dir)?,
         ["events", account] => {
             let db = ServerDb::new_in_dir(data_dir).await?;
@@ -362,7 +362,7 @@ async fn ledger_command(
         }
         ["verify-rewrite", copy] => cli::verify_rewrite(std::path::Path::new(copy)).await?,
         _ => return Err(
-            "usage: schlift ledger rewrites-known | rewrites-done | census | events <account> | verify-rewrite <copy of a data folder>"
+            "usage: schlift ledger rewrites-known | rewrites-asked | census | events <account> | verify-rewrite <copy of a data folder>"
                 .into(),
         ),
     };

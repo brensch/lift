@@ -328,10 +328,12 @@ The ledger (`src/db/ledger/`) keeps the accounts:
   and every rewrite waiting is marked done. An event that doesn't move
   whole (doesn't read, isn't its seq and id, isn't the same bytes written
   again, a count not the index's) stops the start with nothing changed. The
-  old files, no longer indexed, are then moved aside to `retired/`, as below.
+  old files, no longer indexed, are then moved aside to `retired/`, as below,
+  and deleted after four weeks (`Ledger::drop_retired`), so nothing of a
+  deleted account outlasts the month the policy gives it.
   A database waiting on a rewrite the build doesn't know isn't opened, and
   `deploy/puller/release.sh` never goes back to a build that doesn't know
-  one done (`schlift ledger rewrites-known`, `rewrites-done`).
+  one asked for, done or waiting (`schlift ledger rewrites-known`, `rewrites-asked`).
   A crash before the commit leaves the old index whole, and the rewrite
   runs again.
 - **A file the index doesn't name** is looked at when the server starts

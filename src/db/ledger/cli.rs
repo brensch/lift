@@ -1,12 +1,12 @@
 //! `schlift ledger …`: looking at the events a data folder holds, and the
 //! moves of stored events (`schlift_core::rewrite`), from the command line.
-//! `rewrites-known`, `rewrites-done` and `census` never open the database
+//! `rewrites-known`, `rewrites-asked` and `census` never open the database
 //! to write, so they are safe beside a live server or on a build older or
 //! newer than the data; `events` and `verify-rewrite` open it as the
 //! server does (migrating it, and rewriting what waits): `verify-rewrite`
 //! only on a copy.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::time::Instant;
@@ -25,9 +25,11 @@ pub fn rewrites_known() -> String {
     schlift_core::rewrite::STEPS.join("\n")
 }
 
-/// The rewrites done on the database in `data_dir`, one a line, read
+/// The rewrites the database in `data_dir` asks for, done or not, one a
+/// line: a build that doesn't know one can't be gone back to, as it would
+/// take one still waiting for done having moved nothing. Read
 /// without migrating or writing: none for a folder with no database yet.
-pub async fn rewrites_done(data_dir: &Path) -> DbResult<String> {
+pub async fn rewrites_asked(data_dir: &Path) -> DbResult<String> {
     let path = data_dir.join("server.sqlite");
     if !path.exists() {
         return Ok(String::new());
@@ -41,16 +43,16 @@ pub async fn rewrites_done(data_dir: &Path) -> DbResult<String> {
     )
     .fetch_optional(&mut conn)
     .await?;
-    let done: Vec<String> = match has {
+    let asked: Vec<String> = match has {
         Some(_) => {
-            sqlx::query_scalar("SELECT name FROM ledger_rewrites WHERE done_at > 0 ORDER BY name")
+            sqlx::query_scalar("SELECT name FROM ledger_rewrites ORDER BY name")
                 .fetch_all(&mut conn)
                 .await?
         }
         None => Vec::new(),
     };
     conn.close().await?;
-    Ok(done.join("\n"))
+    Ok(asked.join("\n"))
 }
 
 /// How many events of each kind the events files in `data_dir` hold, and
@@ -104,11 +106,14 @@ pub async fn events(db: &ServerDb, account: &str) -> DbResult<String> {
 /// The rewrites waiting on the data in `copy` made there, as a start makes
 /// them, and checked: what the files and index held before and after, that
 /// every account's snapshot is the fold of its events as now stored, that
-/// every event is the same bytes written again, how long it took, the most
+/// every event is the same bytes written again, that each account the build
+/// before folded (its snapshot, from before the move) is what its events now
+/// fold to, how long it took, the most
 /// memory it held, and the disk the events take. Only ever on a copy: it
 /// migrates and rewrites what it is given.
 pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
     let before = index_counts(copy).await?;
+    let folded_before = snapshots_before(copy).await?;
     let disk_before = disk(&copy.join("events"));
     let started = Instant::now();
     let db = ServerDb::new_in_dir(copy).await?;
@@ -122,6 +127,7 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
         .await?;
     let mut problems = Vec::new();
     let mut checked = 0usize;
+    let mut as_before = 0usize;
     for user in &users {
         let rows = db.ledger.read_user(user, 0, true).await?;
         let mut events = Vec::with_capacity(rows.len());
@@ -156,6 +162,22 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
             problems.push(format!("{user}: its snapshot isn't the fold of its events"));
         }
         checked += events.len();
+        if let Some((seq, before)) = folded_before.get(user) {
+            let mut now = Account::fold_without_heart_rate([]);
+            for event in events
+                .iter()
+                .filter(|e| e.seq <= *seq && !super::is_heart_rate(e))
+            {
+                now.replay(event);
+            }
+            match before {
+                Ok(before) if *before == now => as_before += 1,
+                Ok(_) => problems.push(format!(
+                    "{user}: folds otherwise than the build before folded it (at {seq})"
+                )),
+                Err(e) => problems.push(format!("{user}: its old snapshot doesn't read ({e})")),
+            }
+        }
     }
     db.ledger.shut_down().await?;
     let mut out = String::new();
@@ -174,6 +196,10 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
     out.push_str(&format!(
         "events on disk: {disk_before} bytes before, {disk_after} after ({disk_retired} moved aside)\n"
     ));
+    out.push_str(&format!(
+        "{as_before} of {} accounts the build before had folded are the same account now\n",
+        folded_before.len()
+    ));
     if before != after {
         problems.push("the index counts changed".to_string());
     }
@@ -183,6 +209,37 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
     } else {
         Err(format!("{out}{}", problems.join("\n")).into())
     }
+}
+
+/// Each account as the build before folded it, and up to which event: the
+/// snapshots in the database not by this build's rules, read without
+/// migrating. The check of the move that nothing it does could hide from.
+async fn snapshots_before(
+    data_dir: &Path,
+) -> DbResult<HashMap<String, (i64, Result<Account, String>)>> {
+    let path = data_dir.join("server.sqlite");
+    let mut conn = SqliteConnectOptions::from_str(&format!("sqlite://{}", path.display()))?
+        .read_only(true)
+        .connect()
+        .await?;
+    let rows: Vec<(String, i64, Vec<u8>)> =
+        sqlx::query_as("SELECT user_id, seq, state FROM account_snapshots WHERE fold <> ?")
+            .bind(schlift_core::FOLD)
+            .fetch_all(&mut conn)
+            .await?;
+    conn.close().await?;
+    Ok(rows
+        .into_iter()
+        .map(|(user, seq, state)| {
+            let account = schlift_core::legacy::base(&state)
+                .and_then(|state| schlift_core::snapshot::restore_by_any_rules(&state))
+                .map(|(mut account, _)| {
+                    account.without_heart_rate = true;
+                    account
+                });
+            (user, (seq, account))
+        })
+        .collect())
 }
 
 /// Accounts and events the index names, read without migrating.

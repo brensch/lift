@@ -220,6 +220,74 @@ void main() {
     expect(r.follow.isFollowing, isTrue);
   });
 
+  testWidgets('their set count leaves the weight I went on to', (tester) async {
+    final r = await _rig(tester, [
+      alex([('squat', '')]),
+    ]);
+    await tester.runAsync(() => r.h.seedHistory({'squat': (150, 5)}));
+    await tester.runAsync(() => r.follow.start(r.session.partners.single));
+    await until(tester, () => _count(r, 'squat').$1 == 3);
+    final first = r.h.provider.proposedSets.firstWhere(
+      (s) => s.exercise == 'squat' && !s.warmup && !s.cancelled,
+    );
+    await tester.runAsync(
+      () => r.h.provider.completeSet(
+        first.id,
+        first.targetReps,
+        first.targetWeight,
+      ),
+    );
+    await tester.runAsync(
+      () => r.h.provider.adjustExerciseWeight('squat', 100),
+    );
+    for (final sets in [5, 2]) {
+      r.session.show([
+        alex([('squat', '')], counts: {'squat': sets}),
+      ]);
+      await until(tester, () => _count(r, 'squat').$1 == sets);
+      final left = r.h.provider.proposedSets.where(
+        (s) =>
+            s.exercise == 'squat' &&
+            !s.warmup &&
+            !s.cancelled &&
+            s.id != first.id,
+      );
+      expect({for (final s in left) s.targetWeight}, {100.0});
+    }
+  });
+
+  testWidgets('reopened, a partner not heard from yet is still followed', (
+    tester,
+  ) async {
+    final partner = alex([('squat', '')]);
+    final r = await _rig(tester, [partner]);
+    await tester.runAsync(() => r.follow.start(partner));
+    await until(
+      tester,
+      () => _count(r, 'squat').$1 > 0 || r.mine.lifts.isNotEmpty,
+    );
+    // The app opened again: the session first, then what they are doing.
+    final session = _Session()
+      ..partners = [ParticipantStatus(user: partner.user)];
+    final again = FollowProvider(r.h.provider, session);
+    addTearDown(() {
+      again.dispose();
+      session.dispose();
+    });
+    await until(tester, () => again.isFollowing);
+    session.show([ParticipantStatus(user: partner.user)]);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(again.isFollowing, isTrue);
+    session.show([partner]);
+    await tester.pump();
+    expect(again.isFollowing, isTrue);
+    // Heard from, then their workout gone: over.
+    session.show([ParticipantStatus(user: partner.user)]);
+    await until(tester, () => !again.isFollowing);
+  });
+
   testWidgets('changing my own set count asks first', (tester) async {
     final r = await _rig(tester, [
       alex([('bench_press', '')]),

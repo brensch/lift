@@ -432,8 +432,8 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
         "weights_are": "pounds, whatever the unit",
         "program": json!({ "name": theirs(&program_summary.name, mark), "author": program_summary.author, "note": theirs(&program_summary.note, mark) }),
         "phase": home.phase.as_ref().map(|p| json!({
-            "id": p.phase_id, "name": p.name, "week": p.week, "weeks": p.weeks,
-            "scale": p.scale, "deload_now": p.detour, "next": p.next_name,
+            "id": p.phase_id, "name": theirs(&p.name, mark), "week": p.week, "weeks": p.weeks,
+            "scale": p.scale, "deload_now": p.detour, "next": theirs(&p.next_name, mark),
         })),
         "workouts": home.templates.iter().map(|t| json!({
             "id": t.id, "name": theirs(&t.name, mark), "exercises": t.exercises, "rotation": t.in_rotation,
@@ -441,7 +441,8 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
         "suggested_next": home.suggested_template_id,
         "finished_workouts": view.finished().len(),
         "starting_weights_lb": account.starting_weights,
-        "body_weight_lb": account.body_weights.last().map(|b| round(kg_to_pounds(b.weight_kg))),
+        // Theirs alone: a friend's comes null.
+        "body_weight_lb": account.body_weights.last().filter(|_| !mark).map(|b| round(kg_to_pounds(b.weight_kg))),
         "weights_set": account.overrides.iter().map(|(k, o)| json!({
             "exercise": k, "weight_lb": round(o.weight), "reps": o.reps, "sets": o.sets, "on": date(o.at_ms),
         })).collect::<Vec<_>>(),

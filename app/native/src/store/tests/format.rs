@@ -140,3 +140,61 @@ fn a_file_of_format_7_holding_what_doesnt_read_is_left_as_it_was() {
         .unwrap();
     assert_eq!(waiting, 8);
 }
+
+/// The base's phase and changes were text in it: opened with no server to
+/// send the account again, the phase still runs and the change still holds
+/// what it would do.
+#[test]
+fn a_base_of_format_7_keeps_its_phase_and_what_waits() {
+    use prost::Message;
+    #[derive(Clone, PartialEq, Message)]
+    struct Change {
+        #[prost(string, tag = "1")]
+        id: String,
+        #[prost(string, tag = "3")]
+        proposed: String,
+    }
+    #[derive(Clone, PartialEq, Message)]
+    struct Texts {
+        #[prost(string, tag = "16")]
+        phase_start: String,
+        #[prost(message, repeated, tag = "17")]
+        changes: Vec<Change>,
+    }
+    let path = temp("format-7-base");
+    file_of_7(&path, 200);
+    let account = Account::fold_without_heart_rate([]);
+    let mut state =
+        zstd::decode_all(schlift_core::snapshot::snapshot(&account, 200).as_slice()).unwrap();
+    state.extend(
+        Texts {
+            phase_start: r#"{"at_ms":77,"started":{"phase_id":"deload"}}"#.into(),
+            changes: vec![Change {
+                id: "waits".into(),
+                proposed: r#"{"ops":[{"SetByHand":{"exercise":"squat","weight":225.0,"reps":5}}],"title":"Squat"}"#.into(),
+            }],
+        }
+        .encode_to_vec(),
+    );
+    let conn = Connection::open(&path).unwrap();
+    conn.execute(
+        "INSERT OR REPLACE INTO base (id, seq, fold, state) VALUES (1, 200, 'before', ?)",
+        [zstd::encode_all(state.as_slice(), 1).unwrap()],
+    )
+    .unwrap();
+    conn.execute("DELETE FROM placed", []).unwrap();
+    conn.execute("DELETE FROM pending", []).unwrap();
+    drop(conn);
+    let phone = Store::open(&path, U1, "una").unwrap();
+    let phase = phone.account.phase_start.as_ref().expect("a phase runs");
+    assert_eq!(
+        (phase.at_ms, phase.started.phase_id.as_str()),
+        (77, "deload")
+    );
+    let change = &phone.account.changes[0];
+    assert_eq!(
+        (change.id.as_str(), change.proposed.title.as_str()),
+        ("waits", "Squat")
+    );
+    assert_eq!(change.proposed.ops.len(), 1);
+}

@@ -148,34 +148,41 @@ class _NumberLineState extends State<NumberLine> {
       ),
     );
     final box = SizedBox(width: 76, child: _field(t));
-    return Container(
-      padding: const EdgeInsets.fromLTRB(FlatSection.margin, 8, 8, 8),
-      decoration: BoxDecoration(border: RowLines(t.hairline)),
-      child: _slides
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: label),
-                    ?widget.trailing,
-                  ],
-                ),
-                Row(
-                  children: [
-                    Expanded(child: _slider(t)),
-                    box,
-                  ],
-                ),
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(child: label),
-                box,
-                ?widget.trailing,
-              ],
-            ),
+    // Back with the box still in hand keeps what was typed, as leaving it
+    // any other way does.
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && _focus.hasFocus) _typed();
+      },
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(FlatSection.margin, 8, 8, 8),
+        decoration: BoxDecoration(border: RowLines(t.hairline)),
+        child: _slides
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: label),
+                      ?widget.trailing,
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(child: _slider(t)),
+                      box,
+                    ],
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: label),
+                  box,
+                  ?widget.trailing,
+                ],
+              ),
+      ),
     );
   }
 

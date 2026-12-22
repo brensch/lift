@@ -71,6 +71,12 @@ export function PrivacyPage() {
         We do not sell your personal data. We only share data when required to run the service, meet
         legal obligations, or protect users and the platform.
       </p>
+      <p>
+        When you train with someone in the app you become gym bros. A gym bro, and an AI assistant
+        they connect, can see your username, workouts, programme and progress, and can send you
+        changes that you accept or decline. They cannot see your body weight or measurements. Remove
+        a gym bro in the app and they can no longer see any of it.
+      </p>
 
       <Heading>Data retention</Heading>
       <p>

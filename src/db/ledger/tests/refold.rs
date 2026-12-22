@@ -368,3 +368,59 @@ async fn an_account_without_its_snapshot_is_folded_from_the_files() {
     let (account, _) = schlift_core::snapshot::restore(&snapshot).unwrap();
     assert_eq!(account, Account::fold_without_heart_rate(&events));
 }
+
+/// A move still waiting counts: going back to a build that doesn't know it
+/// would have it marked done with nothing moved.
+#[tokio::test]
+async fn a_rewrite_waiting_is_one_asked_for() {
+    let dir = dir();
+    let stored: Vec<serde_json::Value> = serde_json::from_str(STORED_BEFORE_2_0).unwrap();
+    stored_as_json(&dir, &stored, &["2.0", "proto-events"]).await;
+    let asked = crate::db::ledger::cli::rewrites_asked(&dir).await.unwrap();
+    assert!(asked.lines().any(|name| name == "proto-events"), "{asked}");
+}
+
+/// Files kept aside go after their days; nothing else there does.
+#[test]
+fn files_kept_aside_go_after_their_days() {
+    let retired = dir().join("retired");
+    for name in ["day-10", "day-11", "notes"] {
+        std::fs::create_dir_all(retired.join(name).join("events")).unwrap();
+    }
+    assert_eq!(
+        super::super::startup::drop_days_before(&retired, 11).unwrap(),
+        1
+    );
+    assert!(!retired.join("day-10").exists());
+    assert!(retired.join("day-11").exists() && retired.join("notes").exists());
+}
+
+/// `verify-rewrite` checks the move against the build before's own fold:
+/// the same account passes, another is a problem.
+#[tokio::test]
+async fn a_move_is_checked_against_what_the_build_before_folded() {
+    let stored: Vec<serde_json::Value> = serde_json::from_str(STORED_BEFORE_2_0).unwrap();
+    let events: Vec<Event> = stored
+        .iter()
+        .map(|v| schlift_core::legacy::read(v.clone()).unwrap())
+        .collect();
+    for (upto, passes) in [(events.len(), true), (events.len() / 2, false)] {
+        let dir = dir();
+        stored_as_json(&dir, &stored, &["2.0", "proto-events"]).await;
+        let before = Account::fold_without_heart_rate(&events[..upto]);
+        let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+            .await
+            .unwrap();
+        sqlx::query("UPDATE account_snapshots SET state = ? WHERE user_id = 'u'")
+            .bind(schlift_core::snapshot::snapshot(
+                &before,
+                events.len() as i64,
+            ))
+            .execute(&pool)
+            .await
+            .unwrap();
+        pool.close().await;
+        let checked = crate::db::ledger::cli::verify_rewrite(&dir).await;
+        assert_eq!(checked.is_ok(), passes, "{checked:?}");
+    }
+}

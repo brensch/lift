@@ -17,9 +17,11 @@ use serde_json::{Map, Value};
 
 use crate::events::{wire, Event};
 
+mod base;
 mod facts;
 mod moves;
 
+pub use base::base;
 pub use moves::program_now;
 
 /// The messages events were stored as when JSON was last stored, frozen,

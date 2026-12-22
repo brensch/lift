@@ -82,7 +82,9 @@ pub(super) const JSON: i64 = 7;
 /// file stays as it was, and doesn't open): what waits is never dropped.
 /// One placed that doesn't read lets go of the base and everything placed,
 /// for the server to send again; heart rate that doesn't read is asked
-/// for again. The base stays: it says by which rules it was folded.
+/// for again. The base stays, the phase and the changes in it moved too: it
+/// says by which rules it was folded, and is what shows until the server
+/// sends the account again. One that doesn't read goes, as those do.
 pub(super) fn from_json(conn: &mut Connection) -> StoreResult<()> {
     let tx = conn.transaction().map_err(storage)?;
     tx.execute_batch(
@@ -96,8 +98,18 @@ pub(super) fn from_json(conn: &mut Connection) -> StoreResult<()> {
         .into_iter()
         .map(|json| moved(&json))
         .collect::<StoreResult<Vec<Event>>>();
-    match placed {
-        Ok(placed) => {
+    let base = tx
+        .query_row("SELECT state FROM base", [], |r| r.get::<_, Vec<u8>>(0))
+        .optional()
+        .map_err(storage)?
+        .map(|state| schlift_core::legacy::base(&state))
+        .transpose();
+    match placed.and_then(|placed| Ok((placed, base?))) {
+        Ok((placed, base)) => {
+            if let Some(state) = base {
+                tx.execute("UPDATE base SET state = ?", [state])
+                    .map_err(storage)?;
+            }
             for event in &placed {
                 tx.prepare_cached("INSERT INTO placed (seq, id, event) VALUES (?, ?, ?)")
                     .and_then(|mut insert| {

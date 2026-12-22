@@ -4,7 +4,8 @@
 /// page, dialog, menu and drawer is laid out in the space above it. The
 /// app puts this around its navigator (MaterialApp's builder), so that is
 /// true of every route on every navigator, and the tutorial puts one
-/// around its sandbox app.
+/// around its sandbox app. Only a timer opened full screen has the whole
+/// screen: the bar is away while it is up.
 library;
 
 import 'dart:math';
@@ -13,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/workout_provider.dart';
+import '../../screens/workout/fullscreen_timer.dart' show timerIsFullscreen;
 import 'workout_bottom_bar.dart';
 
 /// [child] over the workout bar while a workout runs, and the whole
@@ -47,12 +49,27 @@ class _WorkoutBarFrameState extends State<WorkoutBarFrame> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    timerIsFullscreen.addListener(_rebuild);
+  }
+
+  @override
+  void dispose() {
+    timerIsFullscreen.removeListener(_rebuild);
+    super.dispose();
+  }
+
+  void _rebuild() => setState(() {});
+
+  @override
   Widget build(BuildContext context) {
     final wp = context.watch<WorkoutProvider>();
     final active = wp.hasActiveWorkout;
     if (active) WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     final media = MediaQuery.of(context);
-    final below = active ? _height : 0.0;
+    final shown = active && !timerIsFullscreen.value;
+    final below = shown ? _height : 0.0;
     final key = ValueKey(wp.workout?.id ?? 'none');
     // A new widget each time the route changes, so the bar builds again.
     final bar = switch (widget.route) {
@@ -69,7 +86,7 @@ class _WorkoutBarFrameState extends State<WorkoutBarFrame> {
       children: [
         Expanded(
           child: MediaQuery(
-            data: active
+            data: shown
                 ? media.copyWith(
                     padding: media.padding.copyWith(bottom: 0),
                     viewPadding: media.viewPadding.copyWith(bottom: 0),
@@ -86,9 +103,19 @@ class _WorkoutBarFrameState extends State<WorkoutBarFrame> {
             key: _bar,
             // Beside the navigator, not under it: its own overlay for its
             // tooltips and text fields, its own Material for its ink.
-            child: Material(
-              type: MaterialType.transparency,
-              child: Overlay.wrap(child: bar),
+            child: Offstage(
+              offstage: !shown,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Overlay.wrap(
+                  // Never taller than the screen: the bar cuts its own top
+                  // off.
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: media.size.height),
+                    child: bar,
+                  ),
+                ),
+              ),
             ),
           ),
       ],
