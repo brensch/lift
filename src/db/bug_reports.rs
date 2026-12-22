@@ -4,7 +4,7 @@ use super::{DbResult, ServerDb};
 use crate::time::now_ms;
 
 /// Reports one person may send in any hour.
-pub const PER_HOUR: i64 = 3;
+pub const PER_HOUR: i64 = 5;
 const HOUR_MS: i64 = 3_600_000;
 
 /// A report as the app sent it, with who and what sent it.
@@ -105,7 +105,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn three_reports_an_hour_each() {
+    async fn five_reports_an_hour_each() {
         let dir = std::env::temp_dir().join(format!("lift-bug-reports-{}", uuid::Uuid::new_v4()));
         let db = ServerDb::new_in_dir(&dir).await.unwrap();
         for user in ["ann", "bob"] {
@@ -127,7 +127,7 @@ mod tests {
                 .unwrap()
             }
         };
-        for _ in 0..3 {
+        for _ in 0..PER_HOUR {
             assert!(send("ann").await.is_some());
         }
         assert!(send("ann").await.is_none());

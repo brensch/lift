@@ -486,7 +486,7 @@ errors:
   not_let_in: You're not gym bros any more.
   already_asked: You've already asked them. Give them a chance to answer.
   asked_recently: You asked them not long ago. Give it a few minutes.
-  too_many_reports: That's 3 in an hour. Try again later.
+  too_many_reports: That's 5 in an hour. Try again later.
   too_many_quotes: That's 3 in an hour. Have a lift and try again later.
   # Motivating a gym bro.
   not_training: They've stopped training. Save it for next time.
