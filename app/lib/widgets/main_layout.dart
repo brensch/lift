@@ -145,8 +145,7 @@ class AppMenuHostState extends State<AppMenuHost> {
         alignment: DrawerAlignment.end,
         enableOpenDragGesture: false,
         drawerCallback: _changed,
-        // Beside the navigator: its own overlay, for its tooltips.
-        child: Overlay.wrap(child: const _MenuDrawer()),
+        child: const _MenuDrawer(),
       ),
     ],
   );
@@ -173,155 +172,159 @@ class _MenuDrawer extends StatelessWidget {
     }
 
     return Drawer(
-      child: SafeArea(
-        // The menu, then Settings along the bottom; on a screen too short
-        // for both, the whole menu scrolls.
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // You, and your totals. Tap to edit your profile.
-                      MenuProfile(
-                        onEditProfile: () => open('/settings/profile-marker'),
-                      ),
-                      MenuLifetime(
-                        onPickFood: (kcal) {
-                          menu.close();
-                          openFoods(nav, kcal: kcal);
-                        },
-                      ),
-                      // The pages, as rows like every other list in the app (the
-                      // Settings page's): an icon, the name, a line under each.
-                      FlatRow(
-                        icon: AppIcons.workout,
-                        large: true,
-                        label: copy.menu.lifts,
-                        onTap: () {
-                          menu.close();
-                          openLifts(nav);
-                        },
-                      ),
-                      FlatRow(
-                        icon: AppIcons.measure,
-                        large: true,
-                        label: copy.menu.body,
-                        onTap: () {
-                          menu.close();
-                          openBody(nav);
-                        },
-                      ),
-                      FlatRow(
-                        icon: AppIcons.history,
-                        large: true,
-                        label: copy.menu.history,
-                        onTap: () {
-                          menu.close();
-                          openHistory(nav);
-                        },
-                      ),
-                      FlatRow(
-                        icon: AppIcons.program,
-                        large: true,
-                        label: copy.menu.programme,
-                        onTap: () {
-                          menu.close();
-                          openProgram(nav);
-                        },
-                      ),
-                      FlatRow(
-                        icon: AppIcons.muscles,
-                        large: true,
-                        label: copy.menu.muscles,
-                        onTap: () {
-                          menu.close();
-                          openMuscleMap(nav);
-                        },
-                      ),
-                      FlatRow(
-                        icon: AppIcons.bot,
-                        large: true,
-                        label: copy.menu.connectAi,
-                        onTap: () => open('/connect-ai'),
-                      ),
-                      FlatRow(
-                        icon: AppIcons.download,
-                        large: true,
-                        label: copy.menu.importExport,
-                        onTap: () => open('/data'),
-                      ),
-                      FlatRow(
-                        icon: AppIcons.quotes,
-                        large: true,
-                        label: copy.menu.motivation,
-                        onTap: () {
-                          menu.close();
-                          openQuotes(nav);
-                        },
-                      ),
-                      FlatRow(
-                        icon: AppIcons.debug,
-                        large: true,
-                        label: copy.menu.reportBug,
-                        onTap: () {
-                          menu.close();
-                          openTickets(nav);
-                        },
-                      ),
-                    ],
-                  ),
-                  // Settings, the version and logging out in one small row
-                  // along the bottom. Logging out is red, and asks before
-                  // it does it.
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: context.tokens.hairline),
-                      ),
-                    ),
-                    child: Row(
+      // Beside the navigator: its own overlay, for its tooltips. Inside the
+      // drawer, so the drawer keeps its own width.
+      child: Overlay.wrap(
+        child: SafeArea(
+          // The menu, then Settings along the bottom; on a screen too short
+          // for both, the whole menu scrolls.
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _SettingsLink(onTap: () => open('/settings')),
-                        Expanded(
-                          child: _VersionLine(
-                            onTap: () {
-                              menu.close();
-                              openChangelog(nav);
-                            },
-                          ),
+                        // You, and your totals. Tap to edit your profile.
+                        MenuProfile(
+                          onEditProfile: () => open('/settings/profile-marker'),
                         ),
-                        IconButton(
-                          tooltip: copy.menu.logout,
-                          onPressed: () async {
-                            final sure = await confirmDialog(
-                              nav,
-                              title: copy.menu.logoutTitle,
-                              body: copy.menu.logoutBody,
-                              confirm: copy.menu.logout,
-                              cancel: copy.menu.logoutCancel,
-                              destructive: true,
-                            );
-                            if (!sure || !nav.mounted) return;
+                        MenuLifetime(
+                          onPickFood: (kcal) {
                             menu.close();
-                            authProvider.logout();
-                            nav.go('/login');
+                            openFoods(nav, kcal: kcal);
                           },
-                          icon: Icon(
-                            AppIcons.logout,
-                            size: context.tokens.size.title,
-                            color: colorScheme.error,
-                          ),
+                        ),
+                        // The pages, as rows like every other list in the app (the
+                        // Settings page's): an icon, the name, a line under each.
+                        FlatRow(
+                          icon: AppIcons.workout,
+                          large: true,
+                          label: copy.menu.lifts,
+                          onTap: () {
+                            menu.close();
+                            openLifts(nav);
+                          },
+                        ),
+                        FlatRow(
+                          icon: AppIcons.measure,
+                          large: true,
+                          label: copy.menu.body,
+                          onTap: () {
+                            menu.close();
+                            openBody(nav);
+                          },
+                        ),
+                        FlatRow(
+                          icon: AppIcons.history,
+                          large: true,
+                          label: copy.menu.history,
+                          onTap: () {
+                            menu.close();
+                            openHistory(nav);
+                          },
+                        ),
+                        FlatRow(
+                          icon: AppIcons.program,
+                          large: true,
+                          label: copy.menu.programme,
+                          onTap: () {
+                            menu.close();
+                            openProgram(nav);
+                          },
+                        ),
+                        FlatRow(
+                          icon: AppIcons.muscles,
+                          large: true,
+                          label: copy.menu.muscles,
+                          onTap: () {
+                            menu.close();
+                            openMuscleMap(nav);
+                          },
+                        ),
+                        FlatRow(
+                          icon: AppIcons.bot,
+                          large: true,
+                          label: copy.menu.connectAi,
+                          onTap: () => open('/connect-ai'),
+                        ),
+                        FlatRow(
+                          icon: AppIcons.download,
+                          large: true,
+                          label: copy.menu.importExport,
+                          onTap: () => open('/data'),
+                        ),
+                        FlatRow(
+                          icon: AppIcons.quotes,
+                          large: true,
+                          label: copy.menu.motivation,
+                          onTap: () {
+                            menu.close();
+                            openQuotes(nav);
+                          },
+                        ),
+                        FlatRow(
+                          icon: AppIcons.debug,
+                          large: true,
+                          label: copy.menu.reportBug,
+                          onTap: () {
+                            menu.close();
+                            openTickets(nav);
+                          },
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    // Settings, the version and logging out in one small row
+                    // along the bottom. Logging out is red, and asks before
+                    // it does it.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: context.tokens.hairline),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          _SettingsLink(onTap: () => open('/settings')),
+                          Expanded(
+                            child: _VersionLine(
+                              onTap: () {
+                                menu.close();
+                                openChangelog(nav);
+                              },
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: copy.menu.logout,
+                            onPressed: () async {
+                              final sure = await confirmDialog(
+                                nav,
+                                title: copy.menu.logoutTitle,
+                                body: copy.menu.logoutBody,
+                                confirm: copy.menu.logout,
+                                cancel: copy.menu.logoutCancel,
+                                destructive: true,
+                              );
+                              if (!sure || !nav.mounted) return;
+                              menu.close();
+                              authProvider.logout();
+                              nav.go('/login');
+                            },
+                            icon: Icon(
+                              AppIcons.logout,
+                              size: context.tokens.size.title,
+                              color: colorScheme.error,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

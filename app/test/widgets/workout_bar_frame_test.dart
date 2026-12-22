@@ -172,6 +172,11 @@ void main() {
     barClear(tester, find.byKey(const Key('choice-menu')));
   });
 
+  testWidgets('the app fills the screen under its closed menu', (tester) async {
+    await pump(tester);
+    expect(tester.getSize(find.byType(WorkoutBarFrame)), screen);
+  });
+
   testWidgets('the side menu, alone, covers the bar', (tester) async {
     await pump(tester);
     tester.state<AppMenuHostState>(find.byType(AppMenuHost)).open();
@@ -180,6 +185,9 @@ void main() {
     final r = tester.getRect(bar);
     expect(drawer.overlaps(r), isTrue);
     expect(drawer.bottom, screen.height);
+    // A menu's width from the right edge, not the whole screen.
+    expect(drawer.right, screen.width);
+    expect(drawer.width, lessThan(screen.width));
     // Under its shade, the bar can't be tapped.
     expect(bar.hitTestable(), findsNothing);
     tester.state<AppMenuHostState>(find.byType(AppMenuHost)).close();
