@@ -34,13 +34,13 @@ class BodyChart {
     bodyAspect,
     bodyRegions,
     bodyLines,
-    Rect.fromLTRB(0.080, -0.055, 0.396, 0.187),
+    Rect.fromLTRB(0.080, -0.045, 0.396, 0.197),
   );
   static const female = BodyChart._(
     femaleAspect,
     femaleRegions,
     femaleLines,
-    Rect.fromLTRB(0.077, -0.051, 0.398, 0.172),
+    Rect.fromLTRB(0.077, -0.045, 0.398, 0.177),
   );
 
   /// The chart for an account's figure ("m" or "f"; the men's for any

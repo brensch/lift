@@ -15,7 +15,7 @@ SIZE = 2.2
 # The neck is at most this much of the head's widest.
 NECK = 0.7
 # How far above the chart's top the face may reach, as a share of its height.
-RAISE = 0.06
+RAISE = 0.045
 # The head is this much of the chart's height from its top, at most.
 HEAD = 0.15
 
