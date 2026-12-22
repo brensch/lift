@@ -290,7 +290,7 @@ onboarding:
       - my bodyweight
     # Under the message: it's only an example; the chat is where it happens.
     ask_example: "The nonsense above is just an example, but you can use it if you want. Go back to your agent and chat with it about what you want. It will put a workout routine into Schlift for you. (Woah sweet!)"
-    ask_after: It can control everything for you, before or during a workout, including suggesting workouts to other people if you're friends with them and they give you permission.
+    ask_after: It can control everything for you, before or during a workout, including sharing workouts with your gym bros.
     # Once the bot sent what it built, under the line saying it connected,
     # like it. {name}: the bot ("Claude"); `built_someone` when none is.
     talked: "Even nicer, you talked to {name}"
@@ -989,7 +989,7 @@ multiplayer:
   remove_confirm: Remove
   remove_cancel: Keep
   # On a friend's panel: send them one of your workouts.
-  suggest_workout: Suggest a workout
+  suggest_workout: Share workout
 
 # The side menu.
 menu:

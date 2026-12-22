@@ -46,7 +46,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
   String? _joiningPartnerId;
 
   /// The workouts suggested from here, "friend/workout": ticked.
-  final _sent = <String>{};
 
   @override
   void initState() {
@@ -423,8 +422,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     );
   }
 
-  /// One of [mine] sent to [p]. Sent, a row's arrow turns to a tick: only a
-  /// failure is told.
+  /// One of [mine] shared with [p], each once: shared, a row's arrow
+  /// turns to a tick and the row no longer sends. Only a failure is told.
   Future<void> _suggestWorkout(
     BuildContext context,
     TrainingPartner p,
@@ -437,23 +436,24 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
       change: (made) => made(),
       rows: (sheet, set) => [
         for (final template in mine)
-          FlatRow(
-            label: template.name,
-            trailing: Icon(
-              _sent.contains('${p.user.id}/${template.id}')
-                  ? AppIcons.check
-                  : AppIcons.share,
-              color: sheet.tokens.muted,
+          if (mp.sharedWith(p.user.id, template.id))
+            FlatRow(
+              label: template.name,
+              trailing: Icon(AppIcons.check, color: sheet.tokens.muted),
+            )
+          else
+            FlatRow(
+              label: template.name,
+              trailing: Icon(AppIcons.share, color: sheet.tokens.muted),
+              onTap: () async {
+                final error = await mp.suggestWorkout(p.user.id, template.id);
+                if (error != null) {
+                  showToast(msg: error);
+                } else if (sheet.mounted) {
+                  set(() {});
+                }
+              },
             ),
-            onTap: () async {
-              final error = await mp.suggestWorkout(p.user.id, template.id);
-              if (error != null) {
-                showToast(msg: error);
-              } else if (sheet.mounted) {
-                set(() => _sent.add('${p.user.id}/${template.id}'));
-              }
-            },
-          ),
       ],
     );
   }

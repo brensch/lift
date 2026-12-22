@@ -262,9 +262,21 @@ class MultiplayerProvider extends ChangeNotifier {
   }
 
   /// Suggest one of your workouts to a partner. Null when sent, else why not.
+  /// The workouts shared with each friend since the app opened, as
+  /// "friend/workout": each goes to a friend once.
+  final _shared = <String>{};
+
+  bool sharedWith(String userId, String templateId) =>
+      _shared.contains('$userId/$templateId');
+
+  /// Shares one of my workouts with a friend, once: shared already, it
+  /// does nothing.
   Future<String?> suggestWorkout(String userId, String templateId) async {
+    if (sharedWith(userId, templateId)) return null;
     try {
       await _service.suggestWorkout(userId, templateId);
+      _shared.add('$userId/$templateId');
+      notifyListeners();
       return null;
     } catch (e) {
       return sayError(e);

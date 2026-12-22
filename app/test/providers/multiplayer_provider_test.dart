@@ -6,6 +6,16 @@ import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/multiplayer_service.dart';
 
+/// Counts the workouts it is asked to share.
+class _Sharer extends MultiplayerServiceWrapper {
+  _Sharer() : super(GrpcClient(host: '127.0.0.1', port: 1));
+
+  int sent = 0;
+
+  @override
+  Future<void> suggestWorkout(String userId, String templateId) async => sent++;
+}
+
 /// A stream that has brought down [requests], and no session.
 class _Feed extends AccountSync {
   _Feed(this.requests) : super(GrpcClient(host: '127.0.0.1', port: 1));
@@ -46,5 +56,20 @@ void main() {
 
     mp.dispose();
     feed.dispose();
+  });
+
+  test('a workout is shared with a friend once', () async {
+    final service = _Sharer();
+    final mp = MultiplayerProvider(service, feed: _Feed(const []));
+    expect(mp.sharedWith('bro', 'push'), isFalse);
+    expect(await mp.suggestWorkout('bro', 'push'), isNull);
+    expect(await mp.suggestWorkout('bro', 'push'), isNull);
+    expect(service.sent, 1);
+    expect(mp.sharedWith('bro', 'push'), isTrue);
+    // Another workout, or another friend, is its own.
+    await mp.suggestWorkout('bro', 'pull');
+    await mp.suggestWorkout('other', 'push');
+    expect(service.sent, 3);
+    mp.dispose();
   });
 }

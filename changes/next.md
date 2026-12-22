@@ -7,3 +7,4 @@
 - Setting up asks which body looks most like you instead of how strong you are; your first sessions find your weights from there.
 - Your AI can set a lift you already know your weight for, so it skips finding it.
 - Gym bros can see each other's training and send each other changes, with no switch to turn on; removing a gym bro ends it for both of you.
+- A friend's page says Share workout, and each workout goes to them once.
