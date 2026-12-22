@@ -1412,10 +1412,30 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
+  /// Asked before the person changes the workout's shape (which lifts it
+  /// has, their order, their supersets): false leaves it as it was. Set
+  /// while the workout follows a partner's ([FollowProvider]).
+  Future<bool> Function()? beforeShapeEdit;
+
+  /// Whether the person may change the workout's shape now: asked of
+  /// [beforeShapeEdit], so a page can ask before it opens a picker.
+  Future<bool> mayEditShape() async =>
+      await (beforeShapeEdit?.call() ?? Future.value(true));
+
+  /// Whether an edit may go ahead: [mirrored] (a partner's, followed) or
+  /// with nothing to ask goes now, without waiting, so it shows at once.
+  bool _shapeFree(bool mirrored) => mirrored || beforeShapeEdit == null;
+
   /// Add exercises to the workout, each planned by the core exactly as a
   /// start would plan it.
-  Future<void> addPrescribedExercises(List<String> exercises) async {
+  Future<void> addPrescribedExercises(
+    List<String> exercises, {
+    bool mirrored = false,
+  }) async {
     if (_workout == null || exercises.isEmpty) return;
+    if (!_shapeFree(mirrored) && (!await mayEditShape() || _workout == null)) {
+      return;
+    }
     await _mutate(
       WorkoutMutation()
         ..addExercises = (AddExercisesRequest()
@@ -1530,8 +1550,12 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> groupExercises(
     List<String> exercises, {
     int restSeconds = 0,
+    bool mirrored = false,
   }) async {
     if (_workout == null || exercises.length < 2) return;
+    if (!_shapeFree(mirrored) && (!await mayEditShape() || _workout == null)) {
+      return;
+    }
     await _mutate(
       WorkoutMutation()
         ..groupExercises = (GroupExercisesRequest()
@@ -1542,8 +1566,14 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// [exercises] out of their superset or circuit: one lift after another.
-  Future<void> ungroupExercises(List<String> exercises) async {
+  Future<void> ungroupExercises(
+    List<String> exercises, {
+    bool mirrored = false,
+  }) async {
     if (_workout == null || exercises.isEmpty) return;
+    if (!_shapeFree(mirrored) && (!await mayEditShape() || _workout == null)) {
+      return;
+    }
     await _mutate(
       WorkoutMutation()
         ..ungroupExercises = (UngroupExercisesRequest()
@@ -1570,8 +1600,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Cancel an exercise's remaining sets. Sets already done stay.
-  Future<void> removeExercise(String exercise) async {
+  Future<void> removeExercise(String exercise, {bool mirrored = false}) async {
     if (_workout == null) return;
+    if (!_shapeFree(mirrored) && (!await mayEditShape() || _workout == null)) {
+      return;
+    }
     await _mutate(
       WorkoutMutation()
         ..removeExercise = (RemoveExerciseRequest()
@@ -1604,8 +1637,14 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   String? _sessionRecording;
 
-  Future<void> reorderExercises(List<String> exercises) async {
+  Future<void> reorderExercises(
+    List<String> exercises, {
+    bool mirrored = false,
+  }) async {
     if (_workout == null) return;
+    if (!_shapeFree(mirrored) && (!await mayEditShape() || _workout == null)) {
+      return;
+    }
     // Show the new order now. The core answers a beat later, and until then
     // the list would draw the old order again, so names would flash back.
     final moved = [

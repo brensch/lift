@@ -1,0 +1,316 @@
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:schlift/gen/copy.dart';
+import 'package:schlift/gen/workout/v1/group.pb.dart';
+import 'package:schlift/gen/workout/v1/settings.pb.dart';
+import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/workout_shape.dart';
+import 'package:schlift/providers/auth_provider.dart';
+import 'package:schlift/providers/follow_provider.dart';
+import 'package:schlift/providers/multiplayer_provider.dart';
+import 'package:schlift/screens/home/home_screen.dart';
+import 'package:schlift/services/auth_service.dart';
+import 'package:schlift/services/error_modal_service.dart';
+import 'package:schlift/services/grpc_client.dart';
+import 'package:schlift/services/multiplayer_service.dart';
+import 'package:schlift/services/wearable_bridge_service.dart';
+import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/theme/theme_spec.dart';
+import 'package:schlift/widgets/participant_ticker.dart';
+
+import '../support/provider_harness.dart';
+
+/// The session as the stream would bring it: [partners], set by the test.
+class _Session extends MultiplayerProvider {
+  _Session()
+    : super(MultiplayerServiceWrapper(GrpcClient(host: '127.0.0.1', port: 1)));
+
+  List<ParticipantStatus> partners = const [];
+
+  @override
+  List<ParticipantStatus> get participants => partners;
+
+  void show(List<ParticipantStatus> next) {
+    partners = next;
+    notifyListeners();
+  }
+}
+
+/// Alex, training [name]: three sets of each lift at [weight], in order,
+/// each lift in the group beside it ('' for none); [removed] cancelled.
+ParticipantStatus alex(
+  List<(String, String)> lifts, {
+  String name = 'Push day',
+  double weight = 100,
+  Set<String> removed = const {},
+}) {
+  final sets = <ProposedSet>[];
+  for (final (lift, group) in lifts) {
+    for (var i = 0; i < 3; i++) {
+      sets.add(
+        ProposedSet(
+          id: '$lift-$i',
+          workoutId: 'theirs',
+          workoutOrder: sets.length,
+          exercise: lift,
+          targetReps: 5,
+          targetWeight: weight,
+          group: group,
+          cancelled: removed.contains(lift),
+        ),
+      );
+    }
+  }
+  return ParticipantStatus(
+    user: User(id: 'alex', name: 'alex', profileEmoji: '🦍'),
+    activeWorkoutId: 'theirs',
+    activeWorkout: Workout(id: 'theirs', name: name),
+    proposedSets: sets,
+  );
+}
+
+class _Rig {
+  final ProviderHarness h;
+  final _Session session;
+  final FollowProvider follow;
+  _Rig(this.h, this.session, this.follow);
+
+  WorkoutShape get mine => WorkoutShape.of(
+    h.provider.proposedSets,
+    WorkoutShape.doneIds(h.provider.completedSets),
+  );
+}
+
+/// A real core and workout, a session of [partners], following asked of
+/// [ask] (the on-screen dialog when null).
+Future<_Rig> _rig(
+  WidgetTester tester,
+  List<ParticipantStatus> partners, {
+  Future<bool> Function(String)? ask,
+}) async {
+  final h = (await tester.runAsync(() async {
+    final h = await ProviderHarness.boot();
+    await h.service.completeOnboarding(
+      unit: WeightUnit.WEIGHT_UNIT_LB,
+      libraryIds: ['stronglifts_a', 'stronglifts_b'],
+    );
+    await h.provider.loadActiveWorkout('test');
+    return h;
+  }))!;
+  final session = _Session()..partners = partners;
+  final follow = FollowProvider(h.provider, session, ask: ask);
+  addTearDown(() {
+    follow.dispose();
+    session.dispose();
+    h.dispose();
+  });
+  return _Rig(h, session, follow);
+}
+
+/// Let the core answer until [done].
+Future<void> until(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 60 && !done(); i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  expect(done(), isTrue);
+}
+
+Future<void> _pumpHome(WidgetTester tester, _Rig r) async {
+  tester.view.physicalSize = const Size(1080, 2280);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
+  final grpc = GrpcClient(host: '127.0.0.1', port: 1);
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: r.h.provider),
+        ChangeNotifierProvider.value(value: r.h.settings),
+        ChangeNotifierProvider<FollowProvider>.value(value: r.follow),
+        Provider<WearableBridgeService>.value(
+          value: NoopWearableBridgeService(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(
+            authService: AuthService(grpcClient: grpc),
+            grpcClient: grpc,
+          ),
+        ),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.theme,
+        home: const Scaffold(body: HomeScreen()),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('a partner training shows first on Home, on their colour, and '
+      'Start does their workout with my numbers', (tester) async {
+    final partner = alex([
+      ('bench_press', 'g1'),
+      ('barbell_row', 'g1'),
+      ('their_own_lift', ''),
+      ('squat', ''),
+    ], weight: 999);
+    final r = await _rig(tester, [partner]);
+    await _pumpHome(tester, r);
+
+    final label = copy.follow.chip
+        .replaceAll('{username}', 'alex')
+        .replaceAll('{workout}', 'Push day');
+    final chip = find.widgetWithText(PartnerChip, label);
+    expect(chip, findsOneWidget);
+    expect(
+      find.descendant(of: chip, matching: find.text('🦍')),
+      findsOneWidget,
+    );
+    // Before the rotation's.
+    expect(
+      tester.getTopLeft(chip).dx,
+      lessThan(tester.getTopLeft(find.text('StrongLifts A')).dx),
+    );
+    final fill = participantProfileColor(partner);
+    final box = tester.widget<Container>(
+      find.descendant(of: chip, matching: find.byType(Container)).first,
+    );
+    expect((box.decoration! as BoxDecoration).color, fill);
+    final ink = tester.widget<Text>(find.text(label)).style!.color;
+    final tokens = tester.element(chip).tokens;
+    expect(ink, tokens.inkOn(fill));
+
+    // Picked: its lifts, planned as mine, the one I haven't said.
+    await tester.tap(chip);
+    await until(
+      tester,
+      () => find.textContaining('Not in your programme').evaluate().isNotEmpty,
+    );
+    expect(find.text('Push day'), findsOneWidget);
+
+    await tester.tap(find.text(copy.home.start));
+    await until(
+      tester,
+      () => r.h.provider.hasActiveWorkout && r.follow.isFollowing,
+    );
+    await until(tester, () => r.mine.groups.isNotEmpty);
+    expect(r.h.provider.workout!.name, 'Push day');
+    expect(r.h.provider.workout!.templateId, '');
+    expect(r.mine.lifts, ['bench_press', 'barbell_row', 'squat']);
+    expect(r.mine.groups, [
+      ['bench_press', 'barbell_row'],
+    ]);
+    // My numbers, not theirs.
+    expect(
+      r.h.provider.proposedSets.where((s) => s.targetWeight == 999),
+      isEmpty,
+    );
+    // Nothing saved to my programme.
+    expect(r.h.provider.templates.where((t) => t.name == 'Push day'), isEmpty);
+    expect(r.follow.followingName, 'alex');
+  });
+
+  testWidgets('their add is mine too; their weight change is not', (
+    tester,
+  ) async {
+    final r = await _rig(tester, [
+      alex([('bench_press', ''), ('squat', '')]),
+    ]);
+    await tester.runAsync(() => r.follow.start(r.session.partners.single));
+    await until(tester, () => r.mine.lifts.length == 2);
+    final before = [
+      for (final s in r.h.provider.proposedSets) s.writeToBuffer(),
+    ];
+
+    // Heavier for them: mine stays exactly as it was.
+    r.session.show([
+      alex([('bench_press', ''), ('squat', '')], weight: 500),
+    ]);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    expect([
+      for (final s in r.h.provider.proposedSets) s.writeToBuffer(),
+    ], before);
+
+    // Deadlift added, first; squat taken out.
+    r.session.show([
+      alex(
+        [('deadlift', ''), ('bench_press', ''), ('squat', '')],
+        removed: {'squat'},
+      ),
+    ]);
+    await until(
+      tester,
+      () =>
+          r.mine.lifts.length == 2 &&
+          r.mine.lifts.first == 'deadlift' &&
+          r.mine.lifts.last == 'bench_press',
+    );
+    expect(r.follow.isFollowing, isTrue);
+
+    // They finish: following stops, my workout carries on.
+    r.session.show([
+      alex([('deadlift', ''), ('bench_press', '')])
+        ..activeWorkout.endedAtMs = Int64(1),
+    ]);
+    await until(tester, () => !r.follow.isFollowing);
+    expect(r.h.provider.hasActiveWorkout, isTrue);
+  });
+
+  testWidgets('an edit of my own asks first: keep following leaves it, '
+      'break up makes it', (tester) async {
+    final r = await _rig(tester, [
+      alex([('bench_press', ''), ('squat', '')]),
+    ]);
+    await tester.runAsync(() => r.follow.start(r.session.partners.single));
+    await until(tester, () => r.mine.lifts.length == 2);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.theme,
+        navigatorKey: ErrorModalService.rootNavigatorKey,
+        home: const Scaffold(body: SizedBox.shrink()),
+      ),
+    );
+    final body = copy.follow.breakUpBody.replaceAll('{username}', 'alex');
+    expect(body, contains('You are following alex. Do you want to break up?'));
+
+    var removed = false;
+    void remove() =>
+        r.h.provider.removeExercise('squat').then((_) => removed = true);
+    remove();
+    await tester.pumpAndSettle();
+    expect(find.text(body), findsOneWidget);
+    await tester.tap(find.text(copy.follow.keepFollowing));
+    await tester.pumpAndSettle();
+    await until(tester, () => removed);
+    expect(find.text(body), findsNothing);
+    expect(r.mine.lifts, ['bench_press', 'squat']);
+    expect(r.follow.isFollowing, isTrue);
+
+    removed = false;
+    remove();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(copy.follow.breakUp));
+    await tester.pumpAndSettle();
+    await until(tester, () => removed && r.mine.lifts.length == 1);
+    expect(r.follow.isFollowing, isFalse);
+
+    // Broken up: their changes are theirs alone.
+    r.session.show([
+      alex([('deadlift', ''), ('bench_press', ''), ('squat', '')]),
+    ]);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    expect(r.mine.lifts, ['bench_press']);
+  });
+}

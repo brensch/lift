@@ -11,6 +11,7 @@ import '../../widgets/common/quiet_link.dart';
 import 'save_workout_page.dart';
 import '../../widgets/dialogs/weight_adjust_sheet.dart';
 import '../../widgets/exercise_picker.dart';
+import '../../widgets/following_line.dart';
 import '../../widgets/notifications_off_notice.dart';
 import '../../widgets/workout_bar/workout_focus.dart';
 import 'exercise_section.dart';
@@ -204,6 +205,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             physics: const ClampingScrollPhysics(),
             padding: EdgeInsets.zero,
             children: [
+              // Whom it follows, when it follows a partner's.
+              const FollowingLine(),
               // With nothing in hand (every set done) the line has no
               // exercise to sit with: it heads the list.
               if (focusedBlock == null)
@@ -286,7 +289,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 },
               ),
               if (!isEnded) ...[
-                AddExerciseRow(onTap: () => _showAddExercise(context, wp)),
+                AddExerciseRow(
+                  onTap: () async {
+                    // Following a partner: asked before the picker opens.
+                    if (!await wp.mayEditShape() || !context.mounted) return;
+                    _showAddExercise(context, wp);
+                  },
+                ),
                 divider,
               ],
 

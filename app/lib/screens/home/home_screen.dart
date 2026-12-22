@@ -19,8 +19,13 @@ import '../../tutorial/tutorial_target.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
+import '../../gen/workout/v1/group.pb.dart';
+import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../../gen/workout/v1/workout.pb.dart';
+import '../../logic/exercises.dart';
+import '../../logic/session_state.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/follow_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/wearable_bridge_service.dart';
@@ -28,6 +33,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/menu_button.dart';
 import '../../widgets/multiplayer_button.dart';
+import '../../widgets/participant_ticker.dart';
 import '../../widgets/wordmark.dart';
 import '../tutorial_screen.dart';
 import 'template_editor.dart';
@@ -99,17 +105,21 @@ class _HomeScreenState extends State<HomeScreen> {
     await context.read<WorkoutProvider>().loadActiveWorkout(userId);
   }
 
-  Future<void> _start({String templateId = ''}) async {
+  Future<void> _start({
+    String templateId = '',
+    ParticipantStatus? partner,
+  }) async {
     if (_isStarting) return;
     setState(() => _isStarting = true);
     try {
       final wearableBridge = context.read<WearableBridgeService>();
       final workoutProvider = context.read<WorkoutProvider>();
-      // No name: the core names it after the template, or 'Workout'.
-      final workoutId = await workoutProvider.startWorkout(
-        '',
-        templateId: templateId,
-      );
+      final follow = context.read<FollowProvider?>();
+      // No name: the core names it after the template, or 'Workout'. A
+      // partner's: theirs, followed.
+      final workoutId = partner != null && follow != null
+          ? await follow.start(partner)
+          : await workoutProvider.startWorkout('', templateId: templateId);
       if (workoutId != null && mounted) {
         unawaited(_setUpHealthAndWatch(wearableBridge));
       }
@@ -223,13 +233,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final templates = home.templates;
     final suggestedId = home.suggestedTemplateId;
+    // Partners training now: their workouts first, to do with them.
+    final follow = context.watch<FollowProvider?>();
+    final partners = follow?.partnersTraining ?? const <ParticipantStatus>[];
+    final partner = partners
+        .where((p) => _partnerId(p) == _selectedTemplateId)
+        .firstOrNull;
     final suggested = templates.where((t) => t.id == suggestedId).firstOrNull;
 
     // Resolve the selection: sticky while valid, otherwise the suggestion,
     // otherwise the first template. '_empty' selects the freestyle card.
     final emptySelected = _selectedTemplateId == _emptyWorkoutId;
     WorkoutTemplate? selected;
-    if (!emptySelected) {
+    if (!emptySelected && partner == null) {
       for (final t in templates) {
         if (t.id == _selectedTemplateId) selected = t;
       }
@@ -290,6 +306,15 @@ class _HomeScreenState extends State<HomeScreen> {
             TutorialTarget(
               id: 'home_templates',
               child: _TemplateChips(
+                partners: [
+                  for (final p in partners)
+                    PartnerChip(
+                      partner: p,
+                      selected: p == partner,
+                      onTap: () =>
+                          setState(() => _selectedTemplateId = _partnerId(p)),
+                    ),
+                ],
                 suggested: [
                   // Changes sent, waiting: a line a sender.
                   ...waitingChangeLines(context),
@@ -317,7 +342,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            if (emptySelected)
+            if (partner != null && follow != null)
+              _partnerCard(follow, partner, unit)
+            else if (emptySelected)
               _EmptyWorkoutCard(
                 isStarting: _isStarting,
                 onStart: () => _start(),
@@ -340,6 +367,86 @@ class _HomeScreenState extends State<HomeScreen> {
     );
 
     return list;
+  }
+
+  /// [partner]'s workout as yours would start: their lifts planned by your
+  /// programme, and which of theirs it hasn't.
+  Widget _partnerCard(
+    FollowProvider follow,
+    ParticipantStatus partner,
+    WeightUnit unit,
+  ) {
+    final lifts = FollowProvider.shapeOf(partner).lifts;
+    final plan = follow.planFor(partner);
+    final planned = {for (final p in plan?.plans ?? []) p.decision.exercise};
+    final skipped = plan == null
+        ? const <String>[]
+        : [
+            for (final lift in lifts)
+              if (!planned.contains(lift)) exerciseName(lift),
+          ];
+    return SelectedTemplateCard(
+      template: WorkoutTemplate(
+        name: partner.activeWorkout.name,
+        exercises: lifts,
+      ),
+      plan: plan,
+      unit: unit,
+      recommended: false,
+      boxed: false,
+      isStarting: _isStarting,
+      note: skipped.isEmpty
+          ? null
+          : copy.follow.skipped.replaceAll('{lifts}', skipped.join(', ')),
+      onStart: () => _start(partner: partner),
+    );
+  }
+}
+
+/// The selection id of [partner]'s workout.
+String _partnerId(ParticipantStatus partner) => 'partner:${partner.user.id}';
+
+/// A partner's workout, to do with them: their emoji and
+/// "username: workout" on their colour.
+class PartnerChip extends StatelessWidget {
+  final ParticipantStatus partner;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const PartnerChip({
+    super.key,
+    required this.partner,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final fill = participantProfileColor(partner);
+    final ink = t.inkOn(fill);
+    return _ChipShell(
+      selected: selected,
+      fill: fill,
+      onTap: onTap,
+      children: [
+        Text(
+          participantProfileEmoji(partner),
+          style: TextStyle(fontSize: t.size.body, height: 1),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          copy.follow.chip
+              .replaceAll('{username}', participantDisplayName(partner))
+              .replaceAll('{workout}', partner.activeWorkout.name),
+          style: TextStyle(
+            fontSize: t.size.body,
+            fontWeight: t.weight.heavy,
+            color: ink,
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -380,6 +487,9 @@ class HomeHeader extends StatelessWidget {
 class _TemplateChips extends StatelessWidget {
   final List<Widget> rotation;
 
+  /// Partners' workouts, before the rotation's.
+  final List<Widget> partners;
+
   /// The chip that opens the saved workouts, after the rotation's.
   final Widget other;
 
@@ -391,6 +501,7 @@ class _TemplateChips extends StatelessWidget {
     required this.rotation,
     required this.other,
     this.suggested = const [],
+    this.partners = const [],
   });
 
   @override
@@ -428,6 +539,10 @@ class _TemplateChips extends StatelessWidget {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (partners.isNotEmpty) ...[
+                      wrap(partners),
+                      const SizedBox(height: 8),
+                    ],
                     Text(
                       l.rotationEmptyHome,
                       style: TextStyle(fontSize: t.size.body, color: t.muted),
@@ -436,7 +551,7 @@ class _TemplateChips extends StatelessWidget {
                     other,
                   ],
                 )
-              : wrap([...rotation, other]),
+              : wrap([...partners, ...rotation, other]),
         ),
       ],
     );
@@ -494,26 +609,38 @@ class _ChipShell extends StatelessWidget {
   final VoidCallback onTap;
   final List<Widget> children;
 
+  /// The whole chip's colour, selected or not (a partner's); framed in the
+  /// ink that reads on it when selected.
+  final Color? fill;
+
   const _ChipShell({
     required this.selected,
     required this.onTap,
     required this.children,
+    this.fill,
   });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final fill = this.fill;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: selected
-              ? cs.primary.withValues(alpha: 0.12)
-              : context.tokens.panel,
+          color:
+              fill ??
+              (selected
+                  ? cs.primary.withValues(alpha: 0.12)
+                  : context.tokens.panel),
           borderRadius: context.tokens.brSm,
           border: Border.all(
-            color: selected ? cs.primary : cs.outline.withValues(alpha: 0.5),
+            color: fill != null
+                ? (selected ? context.tokens.inkOn(fill) : fill)
+                : selected
+                ? cs.primary
+                : cs.outline.withValues(alpha: 0.5),
             width: selected ? 2 : 1,
           ),
         ),

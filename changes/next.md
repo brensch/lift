@@ -6,3 +6,4 @@
 - Multiplayer in an app too old for the server says to update, instead of failing.
 - Setting up asks which body looks most like you instead of how strong you are; your first sessions find your weights from there.
 - Your AI can set a lift you already know your weight for, so it skips finding it.
+- In a group, a partner's workout shows first on Home: tap it to do the same lifts with them, with your own weights, and your workout follows their changes until you break up.

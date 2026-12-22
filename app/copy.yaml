@@ -1254,6 +1254,20 @@ template_update:
 # A partner's workout, opened from their box in the bottom bar.
 participant:
   no_workout: No workout yet.
+# Doing a session partner's workout with them, and following their changes
+# to it. {username}: theirs.
+follow:
+  # Home's chip for a partner's workout. {workout}: its name.
+  chip: "{username}: {workout}"
+  # Under a partner's workout on Home, when some of its lifts aren't in
+  # your programme. {lifts}: their names.
+  skipped: "Not in your programme, so left out: {lifts}"
+  # The line at the top of your workout while it follows theirs.
+  following: "Following {username}"
+  # Asked when you change which lifts it has, their order or supersets.
+  break_up_body: "You are following {username}. Do you want to break up? If not but you want that change, ask them to make the change and it will update for you too. What a great feature."
+  break_up: Break up
+  keep_following: Keep following
 # After a workout is written to the phone's health store. {store} is the
 # store's name, below.
 health:

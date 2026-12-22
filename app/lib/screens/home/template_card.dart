@@ -33,6 +33,9 @@ class SelectedTemplateCard extends StatelessWidget {
   final bool isStarting;
   final VoidCallback onStart;
 
+  /// A line under its lifts, when there is something to say of them.
+  final String? note;
+
   const SelectedTemplateCard({
     super.key,
     required this.template,
@@ -42,6 +45,7 @@ class SelectedTemplateCard extends StatelessWidget {
     required this.isStarting,
     required this.onStart,
     this.boxed = true,
+    this.note,
   });
 
   @override
@@ -91,6 +95,17 @@ class SelectedTemplateCard extends StatelessWidget {
             child: _Duration(plan: plan ?? TemplatePlan.getDefault()),
           ),
           _ExerciseTable(plans: plans, unit: unit),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                note!,
+                style: TextStyle(
+                  fontSize: context.tokens.size.small,
+                  color: context.tokens.muted,
+                ),
+              ),
+            ),
           const SizedBox(height: 10),
           TutorialTarget(
             id: 'home_start',
