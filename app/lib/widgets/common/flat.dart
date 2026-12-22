@@ -464,6 +464,10 @@ class FlatMetricGrid extends StatelessWidget {
 /// has its own list.
 class FlatPage extends StatelessWidget {
   final String? title;
+
+  /// In place of [title], [headerHeight] tall and right beside the back
+  /// arrow.
+  final Widget? header;
   final List<Widget>? actions;
   final bool scrolls;
   final Widget child;
@@ -471,15 +475,24 @@ class FlatPage extends StatelessWidget {
   const FlatPage({
     super.key,
     this.title,
+    this.header,
     this.actions,
     this.scrolls = true,
     required this.child,
   });
 
+  static const double headerHeight = 64;
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: title == null ? null : PageTitle(title!),
+      toolbarHeight: header == null ? null : headerHeight,
+      titleSpacing: header == null ? null : 0,
+      title: header != null
+          ? SizedBox(height: headerHeight, child: header)
+          : title == null
+          ? null
+          : PageTitle(title!),
       actions: actions,
     ),
     body: SafeArea(

@@ -29,7 +29,8 @@ Future<void> showParticipantWorkoutModal(
 }
 
 /// Live: it follows the session as it updates (their sets, their stage),
-/// ticking each second so rest turning into yapping shows on time.
+/// ticking each second so rest turning into yapping colours its circle on
+/// time.
 class _ParticipantWorkoutPage extends StatelessWidget {
   final ParticipantStatus participant;
 
@@ -47,18 +48,17 @@ class _ParticipantWorkoutPage extends StatelessWidget {
       origins: stageOrigins(
         latest.hasStateSnapshot() ? latest.stateSnapshot : null,
       ),
-      builder: (context, nowMs) => _page(context, latest, nowMs),
+      builder: (context, _) => _page(context, latest),
     );
   }
 
-  Widget _page(BuildContext context, ParticipantStatus p, int nowMs) {
+  Widget _page(BuildContext context, ParticipantStatus p) {
     final t = context.tokens;
     final workout = SectionWorkout.of(p);
     final blocks = blocksFromSets(
       p.proposedSets.toList()
         ..sort((a, b) => a.workoutOrder.compareTo(b.workoutOrder)),
     );
-    final status = describeParticipantStatus(p, tokens: t, nowMs: nowMs);
     final nextExercise = workout.nextSetId == null
         ? null
         : p.proposedSets
@@ -73,81 +73,87 @@ class _ParticipantWorkoutPage extends StatelessWidget {
 
     return FlatPage(
       scrolls: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Who: their emoji on their colour, their name, where they are.
-          Container(
-            height: 64,
-            decoration: BoxDecoration(border: RowLines(t.hairline)),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      header: _Who(participant: p),
+      child: blocks.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                copy.participant.noWorkout,
+                style: TextStyle(fontSize: t.size.body, color: t.muted),
+              ),
+            )
+          : ListView(
+              padding: EdgeInsets.zero,
               children: [
-                Container(
-                  width: 64,
-                  alignment: Alignment.center,
-                  color: participantProfileColor(p),
-                  child: Text(
-                    participantProfileEmoji(p),
-                    style: TextStyle(fontSize: t.size.headline, height: 1),
+                for (final section in sectionsOf(blocks))
+                  DecoratedBox(
+                    // Over the section, not behind it: the one in
+                    // focus fills itself with the panel colour, which
+                    // was covering the line under it.
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(border: RowLines(t.hairline)),
+                    child: ExerciseSection(
+                      blocks: section,
+                      workout: workout,
+                      focused: section.any((b) => b.exercise == nextExercise),
+                      finished: section.every(finished),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      PageTitle(participantDisplayName(p)),
-                      Text(
-                        status.stateLabel,
-                        style: TextStyle(
-                          fontSize: t.size.small,
-                          fontWeight: t.weight.bold,
-                          color: status.stateColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
+    );
+  }
+}
+
+/// Whose workout it is, beside the back arrow: their emoji on their colour,
+/// the bar's height, then their name over the workout they are doing.
+class _Who extends StatelessWidget {
+  final ParticipantStatus participant;
+
+  const _Who({required this.participant});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final workout = participant.activeWorkout.name;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          width: FlatPage.headerHeight,
+          alignment: Alignment.center,
+          color: participantProfileColor(participant),
+          child: Text(
+            participantProfileEmoji(participant),
+            style: TextStyle(
+              fontSize: t.size.headline,
+              height: 1,
+              color: t.text,
+            ),
           ),
-          Expanded(
-            child: blocks.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      copy.participant.noWorkout,
-                      style: TextStyle(fontSize: t.size.body, color: t.muted),
-                    ),
-                  )
-                : ListView(
-                    padding: EdgeInsets.zero,
-                    children: [
-                      for (final section in sectionsOf(blocks))
-                        DecoratedBox(
-                          // Over the section, not behind it: the one in
-                          // focus fills itself with the panel colour, which
-                          // was covering the line under it.
-                          position: DecorationPosition.foreground,
-                          decoration: BoxDecoration(
-                            border: RowLines(t.hairline),
-                          ),
-                          child: ExerciseSection(
-                            blocks: section,
-                            workout: workout,
-                            focused: section.any(
-                              (b) => b.exercise == nextExercise,
-                            ),
-                            finished: section.every(finished),
-                          ),
-                        ),
-                    ],
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PageTitle(participantDisplayName(participant)),
+              if (workout.isNotEmpty)
+                Text(
+                  workout,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: t.size.small,
+                    fontWeight: t.weight.bold,
+                    color: t.muted,
                   ),
+                ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
