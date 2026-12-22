@@ -180,9 +180,14 @@ class _BodyPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size shown) {
-    // The whole chart at the scale shown, cut to the part that shows.
+    // The whole chart at the scale shown, cut at the side to the part that
+    // shows; the face may reach above the top.
     final size = Size(shown.width / share, shown.height);
-    if (share < 1) canvas.clipRect(Offset.zero & shown);
+    if (share < 1) {
+      canvas.clipRect(
+        Rect.fromLTRB(0, -shown.height, shown.width, shown.height),
+      );
+    }
     final unit = size.width / 300;
     canvas.drawPath(_pathOf('', size), Paint()..color = body);
     for (final key in chart.regions.keys) {
