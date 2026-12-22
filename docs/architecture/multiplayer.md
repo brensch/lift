@@ -194,6 +194,31 @@ the historical rosters of `GetSessionRosters`, which the phone keeps
 who you trained with, not what they did: their workouts stay in their own
 accounts.
 
+## A gym bro's page and the leaderboard
+
+A gym bro's page and the leaderboard show each person's training against
+their own past: streaks, gym days, and how much huger they got, as
+percentages, never weights. `GetGymBroStats` works them out when asked,
+for the caller's gym bros only (and the caller), with one core function
+over each account (`schlift_core::gym_stats`): the gym bro's numbers from
+their account, which friends may read, and the caller's numbers with them
+from the caller's account, the workouts with them found from
+`session_members` (`ServerDb::trained_with`). Nothing is stored. Weeks
+are Monday-first and months calendar months on the caller's clock
+(`utc_offset_seconds`), so everyone on one leaderboard is counted by the
+same weeks.
+
+## Motivation
+
+`Motivate` sends a gym bro who is training now (their workout under way,
+touched in the last `SHOWN_FOR_MS`) a few words, at most 140 characters,
+once a minute from one person to another. They are kept nowhere: they go
+to the friend's open Sync streams (`Change::Motivated`, a `Motivation`
+message) and, like a join request, as a notification that isn't shown
+while the app is open, which shows its own banner instead
+(`MotivationOverlay`, over every page) with the sender's emoji raining
+down until they say thanks.
+
 ## Told when a friend starts
 
 Each training partner has a bell (`SetFriendAlert`; a row in

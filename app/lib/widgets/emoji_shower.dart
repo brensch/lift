@@ -10,6 +10,7 @@ library;
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -682,4 +683,145 @@ double _bounce(double x, double min, double max) {
   if (span <= 0) return min;
   final m = (x - min) % (2 * span);
   return min + (m <= span ? m : 2 * span - m);
+}
+
+/// [emoji] falling down the whole screen until this is taken away: each
+/// of [count] at its own place, speed, size and spin, round again from the
+/// top once off the bottom. Over everything, touching nothing.
+class EmojiRain extends StatefulWidget {
+  final String emoji;
+  final int count;
+
+  const EmojiRain({super.key, required this.emoji, this.count = 36});
+
+  @override
+  State<EmojiRain> createState() => _EmojiRainState();
+}
+
+/// One emoji of the rain: where across the screen it falls (0 to 1), how
+/// far through its fall it starts (0 to 1), how fast it falls (px/s), how
+/// big it is, how it turns, and how far and how fast it sways.
+class _Drop {
+  final double across;
+  final double phase;
+  final double speed;
+  final double scale;
+  final double tilt;
+  final double spin;
+  final double sway;
+  final double swaySpeed;
+
+  _Drop(Random r)
+    : across = r.nextDouble(),
+      phase = r.nextDouble(),
+      speed = 140 + r.nextDouble() * 260,
+      scale = 0.6 + r.nextDouble() * 1.2,
+      tilt = _j(r) * 0.5,
+      spin = _j(r) * 1.5,
+      sway = r.nextDouble() * 18,
+      swaySpeed = 0.5 + r.nextDouble() * 1.5;
+
+  /// The largest [scale] a drop is given.
+  static const most = 1.8;
+}
+
+class _EmojiRainState extends State<EmojiRain>
+    with SingleTickerProviderStateMixin {
+  late final List<_Drop> _drops = () {
+    final r = Random();
+    return [for (var i = 0; i < widget.count; i++) _Drop(r)];
+  }();
+
+  /// Seconds since it began: the painter repaints as it moves, and nothing
+  /// else is rebuilt.
+  final _seconds = ValueNotifier<double>(0);
+
+  late final Ticker _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(
+      (elapsed) => _seconds.value = elapsed.inMicroseconds / 1e6,
+    )..start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _seconds.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = context.tokens.size.titleLg;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final px = (size * _Drop.most * 1.15 * dpr).ceil();
+    return IgnorePointer(
+      key: const Key('emoji-rain'),
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: _RainPainter(
+            seconds: _seconds,
+            drops: _drops,
+            size: size,
+            sprite: _sprite(widget.emoji, px),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RainPainter extends CustomPainter {
+  final ValueNotifier<double> seconds;
+  final List<_Drop> drops;
+  final double size;
+  final ui.Image sprite;
+
+  _RainPainter({
+    required this.seconds,
+    required this.drops,
+    required this.size,
+    required this.sprite,
+  }) : super(repaint: seconds);
+
+  // Kept between frames: one each a drop.
+  final _transforms = <RSTransform>[];
+  final _rects = <Rect>[];
+  final _paint = Paint()..filterQuality = FilterQuality.low;
+
+  @override
+  void paint(Canvas canvas, Size screen) {
+    final t = seconds.value;
+    final px = sprite.width.toDouble();
+    final whole = Rect.fromLTWH(0, 0, px, px);
+    _transforms.clear();
+    _rects.clear();
+    for (final d in drops) {
+      final side = size * d.scale;
+      // From just above the top to just below the bottom, and round again.
+      final fall = screen.height + 2 * side;
+      final y = (d.phase * fall + d.speed * t) % fall - side;
+      final x = d.across * screen.width + sin(t * d.swaySpeed) * d.sway;
+      _transforms.add(
+        RSTransform.fromComponents(
+          rotation: d.tilt + d.spin * t,
+          scale: side * 1.15 / px,
+          anchorX: px / 2,
+          anchorY: px / 2,
+          translateX: x,
+          translateY: y,
+        ),
+      );
+      _rects.add(whole);
+    }
+    canvas.drawAtlas(sprite, _transforms, _rects, null, null, null, _paint);
+  }
+
+  @override
+  bool shouldRepaint(_RainPainter old) =>
+      old.sprite != sprite || old.drops != drops;
 }

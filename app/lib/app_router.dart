@@ -5,6 +5,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import 'gen/workout/v1/group.pb.dart' show GetGymBroStatsResponse;
 import 'gen/workout/v1/workout.pb.dart'
     show
         ExercisePlan,
@@ -40,7 +41,9 @@ import 'screens/body_measure_screen.dart';
 import 'screens/body_record_screen.dart';
 import 'screens/body_screen.dart';
 import 'screens/lifts_screen.dart';
+import 'screens/gym_bro_screen.dart';
 import 'screens/history_screen.dart';
+import 'screens/leaderboard_screen.dart';
 import 'screens/muscle_map_screen.dart';
 import 'screens/next_lift_screen.dart';
 import 'screens/next_workout_screen.dart';
@@ -186,6 +189,19 @@ GoRouter appRouter({
         _route(
           path: '/multiplayer',
           builder: (_, __) => const MultiplayerModal(),
+        ),
+        _route(
+          path: '/gym-bro/:id',
+          builder: (_, state) => GymBroScreen(
+            userId: state.pathParameters['id']!,
+            loaded: loadedAs<GetGymBroStatsResponse>(state),
+          ),
+        ),
+        _route(
+          path: '/leaderboard',
+          builder: (_, state) => LeaderboardScreen(
+            loaded: loadedAs<GetGymBroStatsResponse>(state),
+          ),
         ),
         _route(path: '/body', builder: (_, __) => const BodyScreen()),
         _route(

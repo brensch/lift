@@ -6,19 +6,16 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../screens/gym_bro_screen.dart';
+import '../screens/leaderboard_screen.dart';
 import '../services/account_sync.dart';
-import '../services/grpc_client.dart';
-import '../services/push_service.dart';
 import '../services/toast.dart';
-import '../providers/workout_provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
-import '../gen/workout/v1/workout.pb.dart' show WorkoutTemplate;
 import '../logic/exercises.dart';
 import '../logic/set_labels.dart';
 import '../providers/settings_provider.dart';
 import '../providers/multiplayer_provider.dart';
-import '../theme/app_theme.dart';
 import 'common/flat.dart';
 import 'dialogs/confirm_dialog.dart';
 import '../theme/theme_spec.dart';
@@ -27,7 +24,6 @@ import 'participant_ticker.dart';
 import 'seconds_builder.dart';
 import 'user_square.dart';
 import '../theme/app_icons.dart';
-import '../logic/clock.dart';
 import 'multiplayer_rows.dart';
 import 'update_required_banner.dart';
 
@@ -116,20 +112,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     );
   }
 
-  /// Be told, or not, when [p] starts training: the bell flips at once.
-  Future<void> _toggleStartAlert(TrainingPartner p) async {
-    final on = !MultiplayerProvider.toldOfStart(p);
-    final mp = context.read<MultiplayerProvider>();
-    final messenger = ScaffoldMessenger.of(context);
-    if (on) unawaited(PushService.register(context.read<GrpcClient>()));
-    final error = await mp.setStartAlert(p.user.id, on);
-    // The switch says it: only a failure is told.
-    if (error == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(error)));
-  }
-
   Future<void> _askPartner(String partnerUserId) async {
     setState(() => _joiningPartnerId = partnerUserId);
     final mp = context.read<MultiplayerProvider>();
@@ -141,28 +123,9 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
   }
 
-  String _relativeDay(int atMs) {
-    if (atMs <= 0) return copy.multiplayer.recently;
-    final then = DateTime.fromMillisecondsSinceEpoch(atMs);
-    final days = Clock.now().difference(then).inDays;
-    if (days <= 0) return copy.multiplayer.today;
-    if (days == 1) return copy.multiplayer.yesterday;
-    if (days < 7) return copy.multiplayer.daysAgo.replaceAll('{n}', '$days');
-    if (days < 30) {
-      return copy.multiplayer.weeksAgo.replaceAll(
-        '{n}',
-        '${(days / 7).floor()}',
-      );
-    }
-    return copy.multiplayer.monthsAgo.replaceAll(
-      '{n}',
-      '${(days / 30).floor()}',
-    );
-  }
-
   /// Someone training with you now: their emoji on their colour, name,
   /// the workout and set they are on, and its stage, turning over when
-  /// their rest runs out. Tapped, their panel.
+  /// their rest runs out. Tapped, their page.
   Widget _sessionRow(ParticipantStatus p) {
     return SecondsBuilder(
       origins: stageOrigins(p.hasStateSnapshot() ? p.stateSnapshot : null),
@@ -175,8 +138,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         final set = status.proposedSet;
         final unit = context.watch<SettingsProvider>().weightUnit;
         return SessionRow(
-          // Their settings, as from the gym bros below.
-          onTap: () => _friendPanel(p.user.id),
+          // Their page, as from the gym bros below.
+          onTap: () => openGymBro(context, p.user.id),
           user: p.user,
           name: participantDisplayName(p),
           // The workout they are doing, when they have started one.
@@ -223,7 +186,21 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FlatHeading(copy.multiplayer.friends),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: FlatHeading(copy.multiplayer.friends)),
+            Padding(
+              padding: const EdgeInsets.only(right: 8, bottom: 4),
+              child: TextButton.icon(
+                onPressed: () => openLeaderboard(context),
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(AppIcons.forward, size: 18),
+                label: Text(copy.multiplayer.leaderboard),
+              ),
+            ),
+          ],
+        ),
         if (here.isEmpty && rest.isEmpty)
           Container(
             width: double.infinity,
@@ -266,12 +243,12 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
   }
 
   /// A friend: their emoji on their colour, their name (any length: it
-  /// wraps to a second line, then ellipses), the button that asks them to train, and the way into
-  /// their panel, where everything else is.
+  /// wraps to a second line, then ellipses), the button that asks them to
+  /// train, and the arrow to their page, where everything else is.
   Widget _friendRow(TrainingPartner p) {
     final t = context.tokens;
     return InkWell(
-      onTap: () => _friendPanel(p.user.id),
+      onTap: () => openGymBro(context, p.user.id),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         child: Row(
@@ -299,179 +276,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         ),
       ),
     );
-  }
-
-  /// A friend's panel: who they are, what you've done together, and all
-  /// you can do with them: ask them to train, hear when they start, let
-  /// them suggest workouts, send them one of yours, or remove them.
-  Future<void> _friendPanel(String userId) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.sheetColor(context),
-      builder: (sheet) {
-        final t = sheet.tokens;
-        final cs = Theme.of(sheet).colorScheme;
-        final c = copy.multiplayer;
-        final mp = sheet.watch<MultiplayerProvider>();
-        final p = mp.trainingPartners
-            .where((p) => p.user.id == userId)
-            .firstOrNull;
-        if (p == null) return const SizedBox.shrink();
-        final mine =
-            sheet.watch<WorkoutProvider>().home?.templates ??
-            const <WorkoutTemplate>[];
-        final pending = mp.isAskPending(p.user.id);
-        // Training with you now: nothing to ask them.
-        final together = mp.participants.any((m) => m.user.id == userId);
-        final told = MultiplayerProvider.toldOfStart(p);
-        return SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(sheet).height * 0.85,
-            ),
-            child: SheetScroll(
-              top: Center(child: AppTheme.sheetHandle(sheet)),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: Row(
-                      children: [
-                        UserSquare(user: p.user, size: 64),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            p.user.name,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: t.size.titleLg,
-                              fontWeight: t.weight.heavy,
-                              height: 1.15,
-                              color: t.text,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  FlatMetricGrid(
-                    columns: 2,
-                    topLine: true,
-                    // Straight onto the switch (no ask button), its top
-                    // line is the line: not two.
-                    bottomLine: !together,
-                    metrics: [
-                      (c.friendSessions, '${p.sessionsTogether}', null),
-                      (
-                        c.friendLast,
-                        _relativeDay(p.lastTrainedAtMs.toInt()),
-                        null,
-                      ),
-                    ],
-                  ),
-                  if (!together)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: FilledButton.icon(
-                        onPressed: pending
-                            ? null
-                            : () => _askPartner(p.user.id),
-                        icon: const Icon(AppIcons.multiplayer),
-                        label: Text(pending ? c.pending : c.friendAsk),
-                      ),
-                    ),
-                  FriendSwitchRow(
-                    icon: told ? AppIcons.notifyOn : AppIcons.notifyOff,
-                    label: c.friendNotify,
-                    value: told,
-                    onChanged: (_) => _toggleStartAlert(p),
-                  ),
-                  if (mine.isNotEmpty)
-                    FlatRow(
-                      icon: AppIcons.workout,
-                      label: c.suggestWorkout,
-                      onTap: () => _suggestWorkout(sheet, p, mine),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: cs.error,
-                        side: BorderSide(color: cs.error),
-                      ),
-                      onPressed: () => _removeFriend(sheet, p),
-                      icon: const Icon(AppIcons.delete),
-                      label: Text(c.removeFriend),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  /// One of [mine] shared with [p], each once: shared, a row's arrow
-  /// turns to a tick and the row no longer sends. Only a failure is told.
-  Future<void> _suggestWorkout(
-    BuildContext context,
-    TrainingPartner p,
-    List<WorkoutTemplate> mine,
-  ) {
-    final mp = context.read<MultiplayerProvider>();
-    return editRows(
-      context,
-      copy.multiplayer.suggestWorkout,
-      change: (made) => made(),
-      rows: (sheet, set) => [
-        for (final template in mine)
-          if (mp.sharedWith(p.user.id, template.id))
-            FlatRow(
-              label: template.name,
-              trailing: Icon(AppIcons.check, color: sheet.tokens.muted),
-            )
-          else
-            FlatRow(
-              label: template.name,
-              trailing: Icon(AppIcons.share, color: sheet.tokens.muted),
-              onTap: () async {
-                final error = await mp.suggestWorkout(p.user.id, template.id);
-                if (error != null) {
-                  showToast(msg: error);
-                } else if (sheet.mounted) {
-                  set(() {});
-                }
-              },
-            ),
-      ],
-    );
-  }
-
-  /// Asked first: removing [p] can't be taken back except by training
-  /// together again.
-  Future<void> _removeFriend(BuildContext sheet, TrainingPartner p) async {
-    final c = copy.multiplayer;
-    final mp = context.read<MultiplayerProvider>();
-    final yes = await confirmDialog(
-      sheet,
-      title: c.removeTitle,
-      body: c.removeBody,
-      confirm: c.removeConfirm,
-      cancel: c.removeCancel,
-      destructive: true,
-    );
-    if (!yes || !sheet.mounted) return;
-    Navigator.of(sheet).pop();
-    final error = await mp.removeFriend(p.user.id);
-    // They leave the list: only a failure is told.
-    if (error != null) showToast(msg: error);
   }
 
   /// Ask [p] to train: a paper plane on a soft round of the accent. While

@@ -63,6 +63,9 @@ String? _sayReason(String? reason) {
     'asked_recently' => t.askedRecently,
     'too_many_reports' => t.tooManyReports,
     'too_many_quotes' => t.tooManyQuotes,
+    'not_friends' => t.notLetIn,
+    'not_training' => t.notTraining,
+    'motivated_recently' => t.motivatedRecently,
     _ => null,
   };
 }

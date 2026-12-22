@@ -37,7 +37,43 @@ class MultiplayerProvider extends ChangeNotifier {
   /// which trains alone.
   MultiplayerProvider(this._service, {AccountSync? feed}) : _feed = feed {
     _feed?.addListener(_heard);
+    _motivationsHeard = _feed?.motivations.listen(_motivated);
   }
+
+  StreamSubscription<Motivation>? _motivationsHeard;
+  final List<Motivation> _motivations = [];
+
+  /// The words from a gym bro on show over the app, until thanked; then
+  /// the next, if more came meanwhile.
+  Motivation? get motivation => _motivations.firstOrNull;
+
+  void _motivated(Motivation motivation) {
+    if (_motivations.any((m) => m.id == motivation.id)) return;
+    _motivations.add(motivation);
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Thanked: the words on show go.
+  void thank() {
+    if (_motivations.isEmpty) return;
+    _motivations.removeAt(0);
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Send a gym bro who is training [text]. Null when sent, else why not.
+  Future<String?> motivate(String userId, String text) async {
+    try {
+      await _service.motivate(userId, text.trim());
+      return null;
+    } catch (e) {
+      return sayError(e);
+    }
+  }
+
+  /// Your gym bros' stats ([only] that one, or all) and your own, weeks
+  /// and months on this phone's clock.
+  Future<GetGymBroStatsResponse> gymBroStats({String? only}) =>
+      _service.getGymBroStats([?only], Clock.now().timeZoneOffset.inSeconds);
 
   String? get sessionId => _sessionId;
 
@@ -430,6 +466,7 @@ class MultiplayerProvider extends ChangeNotifier {
     // The next account on this phone sees nothing of this one's.
     _trainingPartners = [];
     _incomingRequests = [];
+    _motivations.clear();
     _expiry?.cancel();
     if (!_disposed) notifyListeners();
   }
@@ -442,6 +479,7 @@ class MultiplayerProvider extends ChangeNotifier {
       timer.cancel();
     }
     _feed?.removeListener(_heard);
+    unawaited(_motivationsHeard?.cancel());
     super.dispose();
   }
 }

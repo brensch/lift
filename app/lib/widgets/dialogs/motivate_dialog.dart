@@ -1,0 +1,87 @@
+/// A few words for a gym bro who is training: typed here and sent. Sent,
+/// it closes; refused, it says why and stays, with the words kept.
+library;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../gen/copy.dart';
+import '../../providers/multiplayer_provider.dart';
+import '../../services/toast.dart';
+import '../../theme/theme_spec.dart';
+
+/// The most a motivation says (the server's MOTIVATION_MOST_CHARS).
+const motivationMostChars = 140;
+
+/// Ask for words for [userId], and send them.
+Future<void> showMotivateDialog(BuildContext context, String userId) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => MotivateDialog(userId: userId),
+    );
+
+class MotivateDialog extends StatefulWidget {
+  final String userId;
+
+  const MotivateDialog({super.key, required this.userId});
+
+  @override
+  State<MotivateDialog> createState() => _MotivateDialogState();
+}
+
+class _MotivateDialogState extends State<MotivateDialog> {
+  final _text = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    setState(() => _sending = true);
+    final error = await context.read<MultiplayerProvider>().motivate(
+      widget.userId,
+      _text.text,
+    );
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.pop(context);
+      return;
+    }
+    setState(() => _sending = false);
+    showToast(msg: error);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = copy.motivate;
+    return AlertDialog(
+      title: Text(
+        c.title,
+        style: TextStyle(fontWeight: context.tokens.weight.heavy),
+      ),
+      content: TextField(
+        controller: _text,
+        autofocus: true,
+        maxLength: motivationMostChars,
+        minLines: 1,
+        maxLines: 4,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(hintText: c.hint),
+        onChanged: (_) => setState(() {}),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(c.cancel),
+        ),
+        FilledButton(
+          onPressed: _sending || _text.text.trim().isEmpty ? null : _send,
+          child: Text(c.send),
+        ),
+      ],
+    );
+  }
+}

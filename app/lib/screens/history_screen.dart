@@ -28,6 +28,12 @@ Future<void> openHistory(BuildContext context) => openLoaded(
   context.read<WorkoutServiceWrapper>().listWorkoutSummaries,
 );
 
+/// Open History on the workouts done with [partnerUserId], over the page
+/// it was opened from: back returns there. Every way to a gym bro's
+/// workouts with you comes through here.
+Future<void> openHistoryWith(BuildContext context, String partnerUserId) =>
+    openHistory(context);
+
 class HistoryScreen extends StatefulWidget {
   /// The workouts, loaded before the page opened (see [openHistory]).
   final List<WorkoutWithSummary>? loaded;

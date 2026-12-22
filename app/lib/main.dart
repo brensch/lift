@@ -36,6 +36,7 @@ import 'services/wearable_sync_coordinator.dart';
 import 'providers/auth_provider.dart';
 import 'providers/body_provider.dart';
 import 'widgets/common/transition_done.dart';
+import 'widgets/motivation_banner.dart';
 import 'widgets/update_required_banner.dart';
 import 'providers/workout_provider.dart';
 import 'providers/multiplayer_provider.dart';
@@ -584,8 +585,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         scaffoldMessengerKey: appMessengerKey,
         theme: AppTheme.theme,
         routerConfig: _router,
-        builder: (context, child) =>
-            UpdateRequiredBanner(child: child ?? const SizedBox.shrink()),
+        // Over every page: a gym bro's motivation, then the ask to update.
+        builder: (context, child) => MotivationOverlay(
+          child: UpdateRequiredBanner(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

@@ -488,6 +488,9 @@ errors:
   asked_recently: You asked them not long ago. Give it a few minutes.
   too_many_reports: That's 3 in an hour. Try again later.
   too_many_quotes: That's 3 in an hour. Have a lift and try again later.
+  # Motivating a gym bro.
+  not_training: They've stopped training. Save it for next time.
+  motivated_recently: Easy. One a minute.
   # The account was swapped while something was loading.
   account_changed: The account changed before that finished. Try again.
   # Opening an exported account file.
@@ -977,18 +980,88 @@ multiplayer:
   months_ago: "{n}mo ago"
   # Your own code, shown big when its small copy is tapped.
   your_code: Your code
-  # A friend's panel, opened by tapping their row.
-  friend_sessions: Sessions together
-  friend_last: Last trained
-  friend_ask: Ask to train
-  friend_notify: Tell me when they start training
   remove_friend: Remove gym bro
   remove_title: Saying goodbye?
   remove_body: Parting ways is such sweet sorrow
   remove_confirm: Remove
   remove_cancel: Keep
-  # On a friend's panel: send them one of your workouts.
+  # On a friend's page: send them one of your workouts.
   suggest_workout: Share workout
+  # Beside the Gym bros heading: opens the leaderboard.
+  leaderboard: Leaderboard
+
+# A gym bro's page, opened by the arrow on their row in Multiplayer. Every
+# number on it is against their own past, never anyone's weights.
+gym_bro:
+  # Under their name. {month} is a month and year, like "Mar 2025".
+  lifting_since: "Lifting since {month}"
+  # The bell in the header, as its tooltip says while on and while off.
+  notify_on: Telling you when they start. Tap to stop.
+  notify_off: Tell me when they start training
+  # The strip along the top while they train, over the workout's name.
+  training: "{name} is training"
+  motivate: Motivate!
+  # The gym streak card's big line, over a row of the last ten weeks.
+  gym_streak: "{n} week gym streak"
+  gym_streak_body: Weeks in a row with every planned workout done.
+  # The tiles under it.
+  muscle_streak: Muscle streak
+  gym_days: Gym days this month
+  last_trained: Last trained
+  huger: Huger in 6 months
+  # In place of `huger`, for someone who started under eight weeks ago.
+  huger_since_start: Huger since starting
+  # A tile's value in weeks.
+  weeks: "{n} wk"
+  # A tile with nothing to say yet.
+  none: "–"
+  # Over each main lift's gain, as a bar and a percent.
+  lifts: Huger, last 6 months
+  lifts_since_start: Huger since starting
+  # Under that heading when no lift has been done twice.
+  lifts_none: Not enough lifts done twice yet to say.
+  # The section about the two of you. {name} is theirs.
+  you_and: "You and {name}"
+  together: Werkouts together
+  together_streak: Together streak
+  # How much longer you rest with them than without.
+  yap: Yap with them
+  huger_together: Huger since teaming up
+  # When their numbers couldn't be fetched, beside a button to try again.
+  failed: Couldn't get their numbers.
+
+# Sending a gym bro who's training a few words, and getting some.
+motivate:
+  title: Motivate them, but not too hard
+  hint: One more rep, you animal
+  send: Send
+  cancel: Cancel
+  # The banner over the app when a gym bro sends you some. {name} is theirs.
+  from: "From {name}"
+  thanks: Ok, thanks?
+
+# Gym bros, and you, ranked: opened from Multiplayer.
+leaderboard:
+  title: Leaderboard
+  motto: The only person you need to be better than is you yesterday.
+  motto_also: And also someone else compared to their yesterday.
+  # The tabs.
+  gym_streak: Gym streak
+  muscle_streak: Muscle streak
+  yap: Yap
+  huger: Huger
+  # Under the tabs: what each ranks.
+  gym_streak_about: Weeks in a row with every planned workout done.
+  muscle_streak_about: Weeks in a row with every muscle's sets in.
+  yap_about: How far over the prescribed rest they go. Lowest wins.
+  huger_about: How much stronger than 6 months ago, on average.
+  # Someone too new to rank (under four weeks). {name} is theirs.
+  warming_up: "Warming up: {name}"
+  # Your own row's name.
+  you: You
+  # When nobody has a number for the tab yet.
+  nobody: Nobody has a number for this yet.
+  failed: Couldn't get the leaderboard.
 
 # The side menu.
 menu:

@@ -8,3 +8,6 @@
 - Your AI can set a lift you already know your weight for, so it skips finding it.
 - Gym bros can see each other's training and send each other changes, with no switch to turn on; removing a gym bro ends it for both of you, and if you're training together you leave the werkout.
 - A friend's page says Share workout, and each workout goes to them once.
+- A gym bro's arrow opens their page: their gym streak, muscle streak, gym days, how much huger they got as percentages (never their weights), what the two of you have done together, and a bell to hear when they start.
+- The leaderboard ranks you and your gym bros by gym streak, muscle streak, yap and huger, each against your own yesterday.
+- While a gym bro trains you can tap Motivate! and send them a few words: they show over their app with your emoji raining down until they say thanks.

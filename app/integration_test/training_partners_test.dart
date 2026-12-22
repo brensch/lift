@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart' show Key;
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/clock.dart';
 
@@ -98,14 +99,14 @@ void main() {
       reason: 'the peer should be listed as a training partner in the UI',
     );
 
-    // A row is a name, the ask button and the way into their panel,
+    // A row is a name, the ask button and the way into their page,
     // where everything else is.
     await s.tap(
       find.textContaining('maximiliana').first,
-      shot: "A friend's panel",
+      shot: "A gym bro's page",
     );
     await s.tap(
-      find.text(copy.multiplayer.friendNotify),
+      find.byKey(const Key('gym-bro-bell')),
       shot: 'Told when they start',
     );
     await s.tap(
