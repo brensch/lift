@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../gen/copy.dart';
+import '../providers/workout_provider.dart';
 import '../services/account_sync.dart';
 import '../theme/theme_spec.dart';
 
@@ -31,11 +32,25 @@ class UpdateRequiredBanner extends StatelessWidget {
     mode: LaunchMode.externalApplication,
   );
 
+  /// Whether the update stops Home: turned away before the account was on
+  /// this phone, so nothing loads and Home says so whole, in place of this
+  /// banner.
+  static bool stopsHome(BuildContext context) {
+    final required = context.select<AccountSync?, bool>(
+      (sync) => sync?.updateRequired ?? false,
+    );
+    final nothing = context.select<WorkoutProvider?, bool>(
+      (wp) => wp != null && wp.home == null && !wp.hasActiveWorkout,
+    );
+    return required && nothing;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final required = context.select<AccountSync, bool>(
-      (sync) => sync.updateRequired,
-    );
+    // Not when Home says it whole: one ask to update, not two.
+    final required =
+        context.select<AccountSync, bool>((sync) => sync.updateRequired) &&
+        !stopsHome(context);
     final t = context.tokens;
     // The same tree either way, so the app under it keeps its state.
     return Column(

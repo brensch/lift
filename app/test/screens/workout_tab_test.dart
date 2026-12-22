@@ -6,6 +6,7 @@ import 'package:schlift/screens/workout_tab.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/update_required_banner.dart';
 
 import '../support/provider_harness.dart';
 
@@ -76,7 +77,11 @@ void main() {
           ChangeNotifierProvider.value(value: h.provider),
           ChangeNotifierProvider<AccountSync>.value(value: sync),
         ],
-        child: MaterialApp(theme: AppTheme.theme, home: const WorkoutTab()),
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          builder: (context, child) => UpdateRequiredBanner(child: child!),
+          home: const WorkoutTab(),
+        ),
       ),
     );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -84,7 +89,11 @@ void main() {
     sync.tooOld();
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text(copy.updateRequired.body), findsOneWidget);
+    expect(find.text(copy.updateRequired.pageBody), findsOneWidget);
+    expect(find.text(copy.updateRequired.present), findsOneWidget);
+    // Said once, whole: the banner over the top stays away.
+    expect(find.text(copy.updateRequired.title), findsOneWidget);
+    expect(find.text(copy.updateRequired.body), findsNothing);
     expect(find.text(copy.updateRequired.button), findsOneWidget);
   });
 }
