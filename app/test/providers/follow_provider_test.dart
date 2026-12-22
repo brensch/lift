@@ -217,6 +217,24 @@ void main() {
     expect(r.follow.followingName, 'alex');
   });
 
+  testWidgets('a partner who starts while Home is open shows at once', (
+    tester,
+  ) async {
+    final r = await _rig(tester, const []);
+    await _pumpHome(tester, r);
+    expect(find.byType(PartnerChip), findsNothing);
+
+    r.session.show([
+      alex([('bench_press', '')], weight: 100),
+    ]);
+    await tester.pump();
+    expect(find.byType(PartnerChip), findsOneWidget);
+
+    r.session.show(const []);
+    await tester.pump();
+    expect(find.byType(PartnerChip), findsNothing);
+  });
+
   testWidgets('their add is mine too; their weight change is not', (
     tester,
   ) async {

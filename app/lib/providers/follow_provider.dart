@@ -165,8 +165,22 @@ class FollowProvider extends ChangeNotifier {
   bool _busy = false;
   bool _again = false;
 
+  /// The partners training as Home last heard of them: who, which
+  /// workout, and its name and lifts, which is all their chips show.
+  String _training = '';
+
   void _changed() {
-    if (!isFollowing || _disposed) return;
+    if (_disposed) return;
+    final training = [
+      for (final p in partnersTraining)
+        '${p.user.id} ${p.activeWorkoutId} ${p.activeWorkout.name} '
+            '${shapeOf(p).lifts.join(',')}',
+    ].join('\n');
+    if (training != _training) {
+      _training = training;
+      notifyListeners();
+    }
+    if (!isFollowing) return;
     if (_busy) {
       _again = true;
       return;
