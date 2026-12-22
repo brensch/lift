@@ -211,7 +211,7 @@ fn record_changes(account: &mut Account, at_ms: i64) -> Vec<Event> {
     let change = call
         .propose_change(
             ChangeProposed {
-                ops: vec![ChangeOp::SetByHand(OverrideSet {
+                ops: vec![ChangeOp::SetWeight(OverrideSet {
                     exercise: "squat".into(),
                     weight: 225.0,
                     reps: 5,

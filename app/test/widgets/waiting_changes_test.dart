@@ -29,7 +29,7 @@ Change _change(
 );
 
 ChangeStep _byHand(String line) =>
-    ChangeStep(kind: 'set_by_hand', lines: [line]);
+    ChangeStep(kind: 'set_weight', lines: [line]);
 
 /// A change of a lift's next numbers, as the server places it in the account.
 Map<String, Object> _sent(int seq, String id, String exercise) => {

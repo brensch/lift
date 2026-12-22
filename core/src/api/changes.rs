@@ -289,7 +289,7 @@ impl<'a> Call<'a> {
                         return Err(CoreError::InvalidArgument(first_error(&problems)));
                     }
                 }
-                ChangeOp::SetByHand(set) => {
+                ChangeOp::SetWeight(set) => {
                     self.set_override(SetOverrideRequest {
                         exercise: set.exercise.clone(),
                         weight: set.weight,

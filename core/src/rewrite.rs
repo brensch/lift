@@ -29,6 +29,9 @@
 //!   its defaults) asks, and what it did after every rep hit is what
 //!   "perfect", and no answer, do: one step; easy two and hard none.
 //!
+//! - A change that set a lift's weight (`SetByHand`, until 26.52) is a
+//!   `SetWeight`.
+//!
 //! An event already in today's shapes reads as it is.
 
 use serde_json::{json, Map, Value};
@@ -156,6 +159,9 @@ fn move_fact(value: &mut Value) {
         "ChangeProposed" => {
             if let Some(Value::Array(ops)) = fact.get_mut("ops") {
                 for op in ops.iter_mut() {
+                    if let Some(set) = op.as_object_mut().and_then(|o| o.remove("SetByHand")) {
+                        op["SetWeight"] = set;
+                    }
                     if let Some(program) = op
                         .get_mut("SetProgram")
                         .and_then(|o| o.get_mut("program"))

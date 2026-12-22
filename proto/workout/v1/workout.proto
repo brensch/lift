@@ -1565,7 +1565,7 @@ message ProgramDiff {
 
 // One thing a change does.
 message ChangeStep {
-  // set_program, set_by_hand, body_weight, start_phase, discard, sort_lift
+  // set_program, set_weight, body_weight, start_phase, discard, sort_lift
   // or workout.
   string kind = 1;
   // What it does, in short lines (English, from the core): "Squat: 225 lb
@@ -1579,7 +1579,7 @@ message ChangeStep {
   string workout_id = 5;
   string workout_name = 6;
   int64 workout_started_at_ms = 7; // unix ms
-  // A set_by_hand or sort_lift: the lift (key). A set_by_hand's numbers (lb).
+  // A set_weight or sort_lift: the lift (key). A set_weight's numbers (lb).
   string exercise = 8;
   float weight_lb = 9;
   int32 reps = 10;

@@ -4914,7 +4914,7 @@ export const ProgramDiffSchema: GenMessage<ProgramDiff> = /*@__PURE__*/
  */
 export type ChangeStep = Message<"workout.v1.ChangeStep"> & {
   /**
-   * set_program, set_by_hand, body_weight, start_phase, discard, sort_lift
+   * set_program, set_weight, body_weight, start_phase, discard, sort_lift
    * or workout.
    *
    * @generated from field: string kind = 1;
@@ -4963,7 +4963,7 @@ export type ChangeStep = Message<"workout.v1.ChangeStep"> & {
   workoutStartedAtMs: bigint;
 
   /**
-   * A set_by_hand or sort_lift: the lift (key). A set_by_hand's numbers (lb).
+   * A set_weight or sort_lift: the lift (key). A set_weight's numbers (lb).
    *
    * @generated from field: string exercise = 8;
    */

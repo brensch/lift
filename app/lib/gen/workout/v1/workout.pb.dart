@@ -12123,7 +12123,7 @@ class ChangeStep extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<ChangeStep>(create);
   static ChangeStep? _defaultInstance;
 
-  /// set_program, set_by_hand, body_weight, start_phase, discard, sort_lift
+  /// set_program, set_weight, body_weight, start_phase, discard, sort_lift
   /// or workout.
   @$pb.TagNumber(1)
   $core.String get kind => $_getSZ(0);
@@ -12189,7 +12189,7 @@ class ChangeStep extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   void clearWorkoutStartedAtMs() => $_clearField(7);
 
-  /// A set_by_hand or sort_lift: the lift (key). A set_by_hand's numbers (lb).
+  /// A set_weight or sort_lift: the lift (key). A set_weight's numbers (lb).
   @$pb.TagNumber(8)
   $core.String get exercise => $_getSZ(7);
   @$pb.TagNumber(8)
