@@ -8881,18 +8881,20 @@ class GetWorkoutHeartRateResponse extends $pb.GeneratedMessage {
   $pb.PbList<WorkoutHeartRatePoint> get samples => $_getList(0);
 }
 
-/// A finished workout's heart rate as recorded: HeartRateRecorded's packed
-/// form (schlift_core::events), a byte or so a reading. Empty packed: none.
+/// A finished workout's heart rate as recorded: HeartRateRecorded's
+/// readings (events.proto). No readings: none. (3 was them packed as text.)
 class RecordedHeartRate extends $pb.GeneratedMessage {
   factory RecordedHeartRate({
     $core.String? workoutId,
     $fixnum.Int64? startMs,
-    $core.String? packed,
+    $core.Iterable<$core.int>? gapsMs,
+    $core.Iterable<$core.int>? bpmChanges,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (startMs != null) result.startMs = startMs;
-    if (packed != null) result.packed = packed;
+    if (gapsMs != null) result.gapsMs.addAll(gapsMs);
+    if (bpmChanges != null) result.bpmChanges.addAll(bpmChanges);
     return result;
   }
 
@@ -8911,7 +8913,8 @@ class RecordedHeartRate extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..aInt64(2, _omitFieldNames ? '' : 'startMs')
-    ..aOS(3, _omitFieldNames ? '' : 'packed')
+    ..p<$core.int>(4, _omitFieldNames ? '' : 'gapsMs', $pb.PbFieldType.KU3)
+    ..p<$core.int>(5, _omitFieldNames ? '' : 'bpmChanges', $pb.PbFieldType.KS3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8951,14 +8954,11 @@ class RecordedHeartRate extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearStartMs() => $_clearField(2);
 
-  @$pb.TagNumber(3)
-  $core.String get packed => $_getSZ(2);
-  @$pb.TagNumber(3)
-  set packed($core.String value) => $_setString(2, value);
-  @$pb.TagNumber(3)
-  $core.bool hasPacked() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearPacked() => $_clearField(3);
+  @$pb.TagNumber(4)
+  $pb.PbList<$core.int> get gapsMs => $_getList(2);
+
+  @$pb.TagNumber(5)
+  $pb.PbList<$core.int> get bpmChanges => $_getList(3);
 }
 
 class ListHeartRatesRequest extends $pb.GeneratedMessage {

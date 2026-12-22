@@ -76,3 +76,21 @@ pub fn encoded(stored: Value) -> Result<Vec<u8>, String> {
 pub fn event(stored: &Value) -> Option<Event> {
     read(stored.clone()).ok()
 }
+
+/// A workout's heart rate as a phone kept it apart from its events until
+/// 26.52.3 (its start, and its readings packed as text; none is empty).
+pub fn heart_rate(
+    workout_id: &str,
+    start_ms: i64,
+    packed: &str,
+) -> Result<crate::events::HeartRateRecorded, String> {
+    let legacy = facts::HeartRateRecorded {
+        workout_id: workout_id.to_string(),
+        start_ms,
+        packed: packed.to_string(),
+    }
+    .message()?;
+    // The frozen message is 26.52.3's, field for field.
+    crate::events::HeartRateRecorded::decode(legacy.encode_to_vec().as_slice())
+        .map_err(|e| e.to_string())
+}

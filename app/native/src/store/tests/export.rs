@@ -262,7 +262,6 @@ fn an_export_from_2_0_comes_in_moved() {
     let path = temp("import-2-0");
     let mut old = Store::open(&path, U1, "una").unwrap();
     onboard(&mut old);
-    let recorded = old.pending().unwrap().len();
     drop(old);
     let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
     for muscle in program["muscles"].as_array_mut().unwrap() {
@@ -272,7 +271,9 @@ fn an_export_from_2_0_comes_in_moved() {
         }
     }
     let set = serde_json::json!({"seq": 0, "id": "old-program", "at_ms": 3_000, "ProgramSet": {"program": program}});
+    // As 2.0 stored it: events as JSON (this one alone waiting).
     let conn = Connection::open(&path).unwrap();
+    conn.execute("DELETE FROM pending", []).unwrap();
     conn.execute(
         "INSERT INTO pending (id, event) VALUES ('old-program', ?)",
         [set.to_string()],
@@ -282,14 +283,16 @@ fn an_export_from_2_0_comes_in_moved() {
     drop(conn);
 
     let mut fresh = Store::open(&temp("import-2-0-fresh"), U1, "").unwrap();
-    assert_eq!(fresh.import(&path, 9_000_000).unwrap(), recorded + 1);
+    assert_eq!(fresh.import(&path, 9_000_000).unwrap(), 1);
     let glutes = fresh.account.program.muscle("glutes").unwrap();
     let now = Program::builtin().muscle("glutes").unwrap();
     assert_ne!(now.name, "Glutes");
     assert_eq!(glutes.name, now.name);
     let sent = fresh.pending().unwrap();
-    let written =
-        serde_json::to_string(sent.iter().find(|e| e.id == "old-program").unwrap()).unwrap();
+    let Fact::ProgramSet(set) = &sent.iter().find(|e| e.id == "old-program").unwrap().fact else {
+        panic!("a program")
+    };
+    let written = schlift_core::events::wire::AsMessage::to_message(set).program_json;
     assert!(!written.contains("\"Glutes\""), "{written}");
 }
 

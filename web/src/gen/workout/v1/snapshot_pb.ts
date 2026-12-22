@@ -4,6 +4,8 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { ChangeProposed, PhaseStarted } from "./events_pb";
+import { file_workout_v1_events } from "./events_pb";
 import type { UserSetting } from "./settings_pb";
 import { file_workout_v1_settings } from "./settings_pb";
 import type { BodyMeasure, BodyWeightReading, CompletedSet, ExerciseLog, ProposedSet, Workout, WorkoutHeartRatePoint } from "./workout_pb";
@@ -14,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/snapshot.proto.
  */
 export const file_workout_v1_snapshot: GenFile = /*@__PURE__*/
-  fileDesc("Chl3b3Jrb3V0L3YxL3NuYXBzaG90LnByb3RvEgp3b3Jrb3V0LnYxIs0ECg9BY2NvdW50U25hcHNob3QSDAoEZm9sZBgBIAEoCRILCgNzZXEYAiABKAMSEAoIcHJvZ3JhbXMYAyADKAkSKQoIc2V0dGluZ3MYBCADKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nEjQKCHZlcnNpb25zGAUgAygLMiIud29ya291dC52MS5TbmFwc2hvdFByb2dyYW1WZXJzaW9uEg8KB3Byb2dyYW0YBiABKA0SPAoQc3RhcnRpbmdfd2VpZ2h0cxgHIAMoCzIiLndvcmtvdXQudjEuU25hcHNob3RTdGFydGluZ1dlaWdodBIvCglvdmVycmlkZXMYCCADKAsyHC53b3Jrb3V0LnYxLlNuYXBzaG90T3ZlcnJpZGUSLQoId29ya291dHMYCSADKAsyGy53b3Jrb3V0LnYxLlNuYXBzaG90V29ya291dBIZChFhY3RpdmVfd29ya291dF9pZBgLIAEoCRIRCglvbmJvYXJkZWQYDCABKAgSGgoSd2l0aG91dF9oZWFydF9yYXRlGA0gASgIEjMKDGJvZHlfd2VpZ2h0cxgOIAMoCzIdLndvcmtvdXQudjEuQm9keVdlaWdodFJlYWRpbmcSKQoIbWVhc3VyZXMYDyADKAsyFy53b3Jrb3V0LnYxLkJvZHlNZWFzdXJlEhMKC3BoYXNlX3N0YXJ0GBAgASgJEisKB2NoYW5nZXMYESADKAsyGi53b3Jrb3V0LnYxLlNuYXBzaG90Q2hhbmdlSgQIChALUgtzdWdnZXN0aW9ucyJiChZTbmFwc2hvdFByb2dyYW1WZXJzaW9uEgoKAmlkGAEgASgJEg0KBWF0X21zGAIgASgDEg4KBmF1dGhvchgDIAEoCRIMCgRub3RlGAQgASgJEg8KB3Byb2dyYW0YBSABKA0iNgoWU25hcHNob3RTdGFydGluZ1dlaWdodBIMCgRsaWZ0GAEgASgJEg4KBndlaWdodBgCIAEoAiJtChBTbmFwc2hvdE92ZXJyaWRlEgwKBGxpZnQYASABKAkSDQoFYXRfbXMYAiABKAMSDgoGd2VpZ2h0GAMgASgCEgwKBHJlcHMYBCABKAUSEAoIaGFzX3NldHMYBSABKAgSDAoEc2V0cxgGIAEoBSKdAgoPU25hcHNob3RXb3Jrb3V0EiQKB3dvcmtvdXQYASABKAsyEy53b3Jrb3V0LnYxLldvcmtvdXQSLgoNcHJvcG9zZWRfc2V0cxgCIAMoCzIXLndvcmtvdXQudjEuUHJvcG9zZWRTZXQSMAoOY29tcGxldGVkX3NldHMYAyADKAsyGC53b3Jrb3V0LnYxLkNvbXBsZXRlZFNldBIuCg1leGVyY2lzZV9sb2dzGAQgAygLMhcud29ya291dC52MS5FeGVyY2lzZUxvZxIKCgJrZxgFIAEoCBIPCgdwcm9ncmFtGAYgASgNEjUKCmhlYXJ0X3JhdGUYByADKAsyIS53b3Jrb3V0LnYxLldvcmtvdXRIZWFydFJhdGVQb2ludCKaAQoOU25hcHNob3RDaGFuZ2USCgoCaWQYASABKAkSDQoFYXRfbXMYAiABKAMSEAoIcHJvcG9zZWQYAyABKAkSEAoIYW5zd2VyZWQYBCABKAgSEAoIYWNjZXB0ZWQYBSABKAgSEQoJd2l0aGRyYXduGAYgASgIEhYKDmFuc3dlcmVkX2F0X21zGAcgASgDEgwKBGJhc2UYCCABKARiBnByb3RvMw", [file_workout_v1_settings, file_workout_v1_workout]);
+  fileDesc("Chl3b3Jrb3V0L3YxL3NuYXBzaG90LnByb3RvEgp3b3Jrb3V0LnYxIowFCg9BY2NvdW50U25hcHNob3QSDAoEZm9sZBgBIAEoCRILCgNzZXEYAiABKAMSEAoIcHJvZ3JhbXMYAyADKAkSKQoIc2V0dGluZ3MYBCADKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nEjQKCHZlcnNpb25zGAUgAygLMiIud29ya291dC52MS5TbmFwc2hvdFByb2dyYW1WZXJzaW9uEg8KB3Byb2dyYW0YBiABKA0SPAoQc3RhcnRpbmdfd2VpZ2h0cxgHIAMoCzIiLndvcmtvdXQudjEuU25hcHNob3RTdGFydGluZ1dlaWdodBIvCglvdmVycmlkZXMYCCADKAsyHC53b3Jrb3V0LnYxLlNuYXBzaG90T3ZlcnJpZGUSLQoId29ya291dHMYCSADKAsyGy53b3Jrb3V0LnYxLlNuYXBzaG90V29ya291dBIZChFhY3RpdmVfd29ya291dF9pZBgLIAEoCRIRCglvbmJvYXJkZWQYDCABKAgSGgoSd2l0aG91dF9oZWFydF9yYXRlGA0gASgIEjMKDGJvZHlfd2VpZ2h0cxgOIAMoCzIdLndvcmtvdXQudjEuQm9keVdlaWdodFJlYWRpbmcSKQoIbWVhc3VyZXMYDyADKAsyFy53b3Jrb3V0LnYxLkJvZHlNZWFzdXJlEisKB2NoYW5nZXMYESADKAsyGi53b3Jrb3V0LnYxLlNuYXBzaG90Q2hhbmdlEi8KDXBoYXNlX3N0YXJ0ZWQYEiABKAsyGC53b3Jrb3V0LnYxLlBoYXNlU3RhcnRlZBIbChNwaGFzZV9zdGFydGVkX2F0X21zGBMgASgDSgQIChALSgQIEBARUgtzdWdnZXN0aW9ucyJiChZTbmFwc2hvdFByb2dyYW1WZXJzaW9uEgoKAmlkGAEgASgJEg0KBWF0X21zGAIgASgDEg4KBmF1dGhvchgDIAEoCRIMCgRub3RlGAQgASgJEg8KB3Byb2dyYW0YBSABKA0iNgoWU25hcHNob3RTdGFydGluZ1dlaWdodBIMCgRsaWZ0GAEgASgJEg4KBndlaWdodBgCIAEoAiJtChBTbmFwc2hvdE92ZXJyaWRlEgwKBGxpZnQYASABKAkSDQoFYXRfbXMYAiABKAMSDgoGd2VpZ2h0GAMgASgCEgwKBHJlcHMYBCABKAUSEAoIaGFzX3NldHMYBSABKAgSDAoEc2V0cxgGIAEoBSKdAgoPU25hcHNob3RXb3Jrb3V0EiQKB3dvcmtvdXQYASABKAsyEy53b3Jrb3V0LnYxLldvcmtvdXQSLgoNcHJvcG9zZWRfc2V0cxgCIAMoCzIXLndvcmtvdXQudjEuUHJvcG9zZWRTZXQSMAoOY29tcGxldGVkX3NldHMYAyADKAsyGC53b3Jrb3V0LnYxLkNvbXBsZXRlZFNldBIuCg1leGVyY2lzZV9sb2dzGAQgAygLMhcud29ya291dC52MS5FeGVyY2lzZUxvZxIKCgJrZxgFIAEoCBIPCgdwcm9ncmFtGAYgASgNEjUKCmhlYXJ0X3JhdGUYByADKAsyIS53b3Jrb3V0LnYxLldvcmtvdXRIZWFydFJhdGVQb2ludCK8AQoOU25hcHNob3RDaGFuZ2USCgoCaWQYASABKAkSDQoFYXRfbXMYAiABKAMSLAoIcHJvcG9zZWQYCSABKAsyGi53b3Jrb3V0LnYxLkNoYW5nZVByb3Bvc2VkEhAKCGFuc3dlcmVkGAQgASgIEhAKCGFjY2VwdGVkGAUgASgIEhEKCXdpdGhkcmF3bhgGIAEoCBIWCg5hbnN3ZXJlZF9hdF9tcxgHIAEoAxIMCgRiYXNlGAggASgESgQIAxAEYgZwcm90bzM", [file_workout_v1_events, file_workout_v1_settings, file_workout_v1_workout]);
 
 /**
  * @generated from message workout.v1.AccountSnapshot
@@ -104,16 +106,21 @@ export type AccountSnapshot = Message<"workout.v1.AccountSnapshot"> & {
   measures: BodyMeasure[];
 
   /**
-   * The last PhaseStarted, as JSON with its time (`at_ms`); "" for none.
-   *
-   * @generated from field: string phase_start = 16;
-   */
-  phaseStart: string;
-
-  /**
    * @generated from field: repeated workout.v1.SnapshotChange changes = 17;
    */
   changes: SnapshotChange[];
+
+  /**
+   * The last PhaseStarted, and its event's time; none for none.
+   *
+   * @generated from field: workout.v1.PhaseStarted phase_started = 18;
+   */
+  phaseStarted?: PhaseStarted | undefined;
+
+  /**
+   * @generated from field: int64 phase_started_at_ms = 19;
+   */
+  phaseStartedAtMs: bigint;
 };
 
 /**
@@ -286,11 +293,9 @@ export type SnapshotChange = Message<"workout.v1.SnapshotChange"> & {
   atMs: bigint;
 
   /**
-   * The ChangeProposed fact, as JSON.
-   *
-   * @generated from field: string proposed = 3;
+   * @generated from field: workout.v1.ChangeProposed proposed = 9;
    */
-  proposed: string;
+  proposed?: ChangeProposed | undefined;
 
   /**
    * @generated from field: bool answered = 4;

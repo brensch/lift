@@ -1,5 +1,5 @@
 //! What the account file is made of: its tables, the format it says it is,
-//! and the move of a file from before 2.0.
+//! and the moves of a file from before.
 
 use super::*;
 
@@ -19,21 +19,22 @@ CREATE TABLE IF NOT EXISTS base (
     state BLOB NOT NULL
 );
 
--- Events the server placed after the base, in its order, each an event as
--- JSON (schlift_core::events): folded into the base once there are
+-- Events the server placed after the base, in its order, each an `Event`
+-- (events.proto) as the server sent it: folded into the base once there are
 -- `FOLD_PLACED_AT`, and deleted.
 CREATE TABLE IF NOT EXISTS placed (
     seq INTEGER PRIMARY KEY,
     id TEXT NOT NULL UNIQUE,
-    event TEXT NOT NULL
+    event BLOB NOT NULL
 );
 
 -- Events recorded on this device that the server hasn't given a place yet,
--- oldest first: sent on every connect until they come back with one.
+-- oldest first, each an `Event`: sent on every connect until they come
+-- back with one.
 CREATE TABLE IF NOT EXISTS pending (
     n INTEGER PRIMARY KEY AUTOINCREMENT,
     id TEXT NOT NULL UNIQUE,
-    event TEXT NOT NULL
+    event BLOB NOT NULL
 );
 
 -- Heart rate heard during a workout under way, this device's alone and
@@ -47,13 +48,13 @@ CREATE TABLE IF NOT EXISTS heart_rate (
 ) WITHOUT ROWID;
 
 -- Each finished workout's heart rate as last recorded (HeartRateRecorded's
--- start and packed readings), from its events, an import, or the server
--- filling in what a base from it left out. An empty `packed`: the server
--- holds none, so it isn't asked again.
+-- start, and its readings: a `HeartRateRecorded` holding only them), from
+-- its events, an import, or the server filling in what a base from it left
+-- out. Empty `readings`: the server holds none, so it isn't asked again.
 CREATE TABLE IF NOT EXISTS workout_heart_rate (
     workout_id TEXT PRIMARY KEY,
     start_ms INTEGER NOT NULL,
-    packed TEXT NOT NULL
+    readings BLOB NOT NULL
 ) WITHOUT ROWID;
 
 -- Who else was in each session, as the server last said
@@ -64,14 +65,121 @@ CREATE TABLE IF NOT EXISTS session_roster (
 ) WITHOUT ROWID;
 "#;
 
-/// What `PRAGMA user_version` says a file is: 7 since programs say what an
-/// answer to how a lift went does (6 since built-in muscles' names stopped
-/// being stored, 5 was 2.0's). A file from before keeps only
-/// who it's for and its events not yet sent, moved to today's shapes
-/// (`schlift_core::rewrite`); the server sends the rest again.
-pub(super) const FORMAT: i64 = 7;
+/// What `PRAGMA user_version` says a file is: 8 since events are stored as
+/// protobuf (7 since programs say what an answer to how a lift went does, 6
+/// since built-in muscles' names stopped being stored, 5 was 2.0's). A file
+/// of 7 moves in place ([from_json]); one from before keeps only who it's
+/// for, its events not yet sent and the heart rate it keeps ([from_before]);
+/// the server sends the rest again.
+pub(super) const FORMAT: i64 = 8;
 
-/// A file from before [FORMAT] (or a new one): who it's for, its events not
+/// The last format that stored events as JSON.
+pub(super) const JSON: i64 = 7;
+
+/// A file of format 7 moved to 8 where it is, in one transaction: each
+/// event, placed and waiting, written again as protobuf, and the heart
+/// rate kept. An event waiting that no longer reads stops the move (the
+/// file stays as it was, and doesn't open): what waits is never dropped.
+/// One placed that doesn't read lets go of the base and everything placed,
+/// for the server to send again; heart rate that doesn't read is asked
+/// for again. The base stays: it says by which rules it was folded.
+pub(super) fn from_json(conn: &mut Connection) -> StoreResult<()> {
+    let tx = conn.transaction().map_err(storage)?;
+    tx.execute_batch(
+        "ALTER TABLE placed RENAME TO placed_json;
+         ALTER TABLE pending RENAME TO pending_json;
+         ALTER TABLE workout_heart_rate RENAME TO workout_heart_rate_json;",
+    )
+    .map_err(storage)?;
+    tx.execute_batch(SCHEMA).map_err(storage)?;
+    let placed = texts(&tx, "SELECT event FROM placed_json ORDER BY seq")?
+        .into_iter()
+        .map(|json| moved(&json))
+        .collect::<StoreResult<Vec<Event>>>();
+    match placed {
+        Ok(placed) => {
+            for event in &placed {
+                tx.prepare_cached("INSERT INTO placed (seq, id, event) VALUES (?, ?, ?)")
+                    .and_then(|mut insert| {
+                        insert.execute(params![event.seq, event.id, wire::encode(event)])
+                    })
+                    .map_err(storage)?;
+            }
+        }
+        Err(_) => {
+            tx.execute("DELETE FROM base", []).map_err(storage)?;
+            write_last_id(&tx, "")?;
+        }
+    }
+    // In their order: `n` is kept.
+    let mut query = tx
+        .prepare("SELECT n, event FROM pending_json ORDER BY n")
+        .map_err(storage)?;
+    let waiting = query
+        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
+        .map_err(storage)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(storage)?;
+    drop(query);
+    for (n, json) in waiting {
+        let event = moved(&json)?;
+        tx.prepare_cached("INSERT INTO pending (n, id, event) VALUES (?, ?, ?)")
+            .and_then(|mut insert| insert.execute(params![n, event.id, wire::encode(&event)]))
+            .map_err(storage)?;
+    }
+    let mut query = tx
+        .prepare("SELECT workout_id, start_ms, packed FROM workout_heart_rate_json")
+        .map_err(storage)?;
+    let kept = query
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })
+        .map_err(storage)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(storage)?;
+    drop(query);
+    for (workout_id, start_ms, packed) in kept {
+        if let Ok(recorded) = schlift_core::legacy::heart_rate(&workout_id, start_ms, &packed) {
+            tx.execute(
+                "INSERT INTO workout_heart_rate (workout_id, start_ms, readings) VALUES (?, ?, ?)",
+                params![workout_id, start_ms, readings(&recorded)],
+            )
+            .map_err(storage)?;
+        }
+    }
+    tx.execute_batch(&format!(
+        "DROP TABLE placed_json;
+         DROP TABLE pending_json;
+         DROP TABLE workout_heart_rate_json;
+         PRAGMA user_version = {FORMAT};"
+    ))
+    .map_err(storage)?;
+    tx.commit().map_err(storage)
+}
+
+/// An event stored as JSON, as it is now.
+pub(super) fn moved(json: &str) -> StoreResult<Event> {
+    let value = serde_json::from_str(json).map_err(storage)?;
+    schlift_core::legacy::read(value)
+        .map_err(|e| storage(format!("an event that no longer reads: {e}")))
+}
+
+/// The text `sql` selects, a row each.
+pub(super) fn texts(conn: &Connection, sql: &str) -> StoreResult<Vec<String>> {
+    let mut query = conn.prepare(sql).map_err(storage)?;
+    let rows = query
+        .query_map([], |r| r.get::<_, String>(0))
+        .map_err(storage)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(storage);
+    rows
+}
+
+/// A file from before [JSON] (or a new one): who it's for, its events not
 /// yet sent, moved to today's shapes, and the heart rate it keeps (the
 /// server sends the account again, never with that); everything else (the
 /// base, what was placed, heart rate heard) goes.
@@ -100,17 +208,10 @@ pub(super) fn from_before(conn: &mut Connection) -> StoreResult<()> {
     } else {
         Vec::new()
     };
-    let waiting: Vec<serde_json::Value> = if has_pending {
-        let mut query = conn
-            .prepare("SELECT event FROM pending ORDER BY n")
-            .map_err(storage)?;
-        let rows = query
-            .query_map([], |r| r.get::<_, String>(0))
-            .map_err(storage)?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(storage)?;
-        rows.iter()
-            .filter_map(|json| serde_json::from_str(json).ok())
+    let waiting: Vec<Event> = if has_pending {
+        texts(conn, "SELECT event FROM pending ORDER BY n")?
+            .iter()
+            .filter_map(|json| moved(json).ok())
             .collect()
     } else {
         Vec::new()
@@ -152,21 +253,20 @@ pub(super) fn from_before(conn: &mut Connection) -> StoreResult<()> {
             .map_err(storage)?;
     }
     for (workout_id, start_ms, packed) in &heart_rate {
+        let Ok(recorded) = schlift_core::legacy::heart_rate(workout_id, *start_ms, packed) else {
+            continue;
+        };
         tx.execute(
-            "INSERT INTO workout_heart_rate (workout_id, start_ms, packed) VALUES (?, ?, ?)",
-            params![workout_id, start_ms, packed],
+            "INSERT INTO workout_heart_rate (workout_id, start_ms, readings) VALUES (?, ?, ?)",
+            params![workout_id, start_ms, readings(&recorded)],
         )
         .map_err(storage)?;
     }
-    for event in waiting.iter().filter_map(schlift_core::rewrite::event) {
-        let json = serde_json::to_string(&Event {
-            seq: 0,
-            ..event.clone()
-        })
-        .map_err(storage)?;
+    for event in waiting {
+        let event = Event { seq: 0, ..event };
         tx.execute(
             "INSERT OR IGNORE INTO pending (id, event) VALUES (?, ?)",
-            [&event.id, &json],
+            params![event.id, wire::encode(&event)],
         )
         .map_err(storage)?;
     }

@@ -401,10 +401,10 @@ impl ChangeAnswered {
 /// gaps and each bpm's change (zigzag), varints, zstd, base64.
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct HeartRateRecorded {
-    workout_id: String,
-    start_ms: i64,
-    packed: String,
+pub(super) struct HeartRateRecorded {
+    pub(super) workout_id: String,
+    pub(super) start_ms: i64,
+    pub(super) packed: String,
 }
 
 /// The most readings a packed series unpacked to: a reading a second for
@@ -412,7 +412,7 @@ struct HeartRateRecorded {
 const MAX_PACKED_READINGS: usize = 100_000;
 
 impl HeartRateRecorded {
-    fn message(self) -> Result<pb::HeartRateRecorded, String> {
+    pub(super) fn message(self) -> Result<pb::HeartRateRecorded, String> {
         let (gaps_ms, bpm_changes) = if self.packed.is_empty() {
             (Vec::new(), Vec::new())
         } else {

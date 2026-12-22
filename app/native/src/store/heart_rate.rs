@@ -49,22 +49,20 @@ impl Store {
         &self,
         workout_id: &str,
     ) -> StoreResult<Vec<WorkoutHeartRatePoint>> {
-        let row: Option<(i64, String)> = self
+        let row: Option<(i64, Vec<u8>)> = self
             .conn
-            .prepare_cached("SELECT start_ms, packed FROM workout_heart_rate WHERE workout_id = ?")
+            .prepare_cached(
+                "SELECT start_ms, readings FROM workout_heart_rate WHERE workout_id = ?",
+            )
             .and_then(|mut query| {
                 query
                     .query_row([workout_id], |r| Ok((r.get(0)?, r.get(1)?)))
                     .optional()
             })
             .map_err(storage)?;
-        let Some((start_ms, packed)) = row else {
+        let Some(recorded) = row.and_then(|(start_ms, kept)| recorded(workout_id, start_ms, &kept))
+        else {
             return Ok(Vec::new());
-        };
-        let recorded = HeartRateRecorded {
-            workout_id: workout_id.to_string(),
-            start_ms,
-            packed,
         };
         let end = self
             .account
@@ -142,14 +140,15 @@ impl Store {
             let recorded = HeartRateRecorded {
                 workout_id: sent.workout_id.clone(),
                 start_ms: sent.start_ms,
-                packed: sent.packed.clone(),
+                gaps_ms: sent.gaps_ms.clone(),
+                bpm_changes: sent.bpm_changes.clone(),
             };
             keep_recorded(&tx, &recorded, false)?;
         }
         for workout_id in settled {
             tx.execute(
-                "INSERT OR IGNORE INTO workout_heart_rate (workout_id, start_ms, packed)
-                 VALUES (?, 0, '')",
+                "INSERT OR IGNORE INTO workout_heart_rate (workout_id, start_ms, readings)
+                 VALUES (?, 0, X'')",
                 [workout_id],
             )
             .map_err(storage)?;
@@ -214,25 +213,53 @@ pub(super) fn keep_recorded(
     replace: bool,
 ) -> StoreResult<()> {
     let sql = if replace {
-        "INSERT INTO workout_heart_rate (workout_id, start_ms, packed) VALUES (?, ?, ?)
+        "INSERT INTO workout_heart_rate (workout_id, start_ms, readings) VALUES (?, ?, ?)
          ON CONFLICT (workout_id) DO UPDATE SET start_ms = excluded.start_ms,
-             packed = excluded.packed"
+             readings = excluded.readings"
     } else {
-        "INSERT INTO workout_heart_rate (workout_id, start_ms, packed) VALUES (?, ?, ?)
+        "INSERT INTO workout_heart_rate (workout_id, start_ms, readings) VALUES (?, ?, ?)
          ON CONFLICT (workout_id) DO UPDATE SET start_ms = excluded.start_ms,
-             packed = excluded.packed
-         WHERE workout_heart_rate.packed = ''"
+             readings = excluded.readings
+         WHERE length(workout_heart_rate.readings) = 0"
     };
     tx.prepare_cached(sql)
         .and_then(|mut query| {
             query.execute(params![
                 recorded.workout_id,
                 recorded.start_ms,
-                recorded.packed
+                readings(recorded)
             ])
         })
         .map_err(storage)?;
     Ok(())
+}
+
+/// A workout's readings as kept: a `HeartRateRecorded` holding only them
+/// (its workout and start are the row's). None recorded is empty.
+pub(super) fn readings(recorded: &HeartRateRecorded) -> Vec<u8> {
+    HeartRateRecorded {
+        workout_id: String::new(),
+        start_ms: 0,
+        gaps_ms: recorded.gaps_ms.clone(),
+        bpm_changes: recorded.bpm_changes.clone(),
+    }
+    .encode_to_vec()
+}
+
+/// A workout's heart rate as kept: none if "none" is kept, or what is
+/// kept doesn't read.
+pub(super) fn recorded(
+    workout_id: &str,
+    start_ms: i64,
+    readings: &[u8],
+) -> Option<HeartRateRecorded> {
+    let kept = HeartRateRecorded::decode(readings).ok()?;
+    Some(HeartRateRecorded {
+        workout_id: workout_id.to_string(),
+        start_ms,
+        gaps_ms: kept.gaps_ms,
+        bpm_changes: kept.bpm_changes,
+    })
 }
 
 /// What `events` (placed or recorded here) say of the heart rate kept: a
