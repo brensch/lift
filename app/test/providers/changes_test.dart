@@ -55,7 +55,7 @@ void main() {
     expect(waiting.first.fromName, 'Sam');
     expect(waiting.first.via, 'Claude');
     expect(waiting.first.problem, isEmpty);
-    expect(waiting.first.steps.single.kind, 'set_by_hand');
+    expect(waiting.first.steps.single.kind, 'set_weight');
     expect(waiting.first.steps.single.exercise, 'squat');
 
     expect(await h.provider.answerChanges(waiting, true), isNull);
