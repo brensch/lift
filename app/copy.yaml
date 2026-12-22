@@ -1375,6 +1375,22 @@ history:
   yesterday: Yesterday
   days_ago: "{days} days ago"
   last_week: Last week
+  # The filters. The button that opens the picker, and the picker's title.
+  filter: Filter
+  # The picker's three groups: people, workout names and lifts.
+  trained_with: Trained with
+  workout_names: Workouts
+  lifts: Lifts
+  # The picker's buttons.
+  clear_filters: Clear all
+  done: Done
+  # A person filtered on, as its chip; {name} is their name.
+  with_person: "With {name}"
+  # A person filtered on whose name the phone doesn't have.
+  someone: a gym bro
+  # The × on a chip, read aloud: {filter} is the chip's words.
+  remove_filter: "Remove {filter}"
+  none_match: Nothing matches these filters.
 
 # Lifts: a table of every lift, sorted and filtered. {…} are substituted
 # by the code.

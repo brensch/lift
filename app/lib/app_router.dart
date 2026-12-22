@@ -41,6 +41,7 @@ import 'screens/body_record_screen.dart';
 import 'screens/body_screen.dart';
 import 'screens/lifts_screen.dart';
 import 'screens/history_screen.dart';
+import 'logic/history_filter.dart';
 import 'screens/muscle_map_screen.dart';
 import 'screens/next_lift_screen.dart';
 import 'screens/next_workout_screen.dart';
@@ -223,8 +224,10 @@ GoRouter appRouter({
         ),
         _route(
           path: '/history',
-          builder: (_, state) =>
-              HistoryScreen(loaded: loadedAs<List<WorkoutWithSummary>>(state)),
+          builder: (_, state) => HistoryScreen(
+            loaded: loadedAs<HistoryLoaded>(state),
+            filter: HistoryFilter.fromQuery(state.uri.queryParametersAll),
+          ),
         ),
         _route(
           path: '/connect-ai',
