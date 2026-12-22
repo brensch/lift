@@ -999,6 +999,8 @@ gym_bro:
   notify_off: Tell me when they start training
   # The strip under that while they train, over the workout's name.
   training: Training literally right now!!!!!
+  # All their workouts' time, beside how much was lifting, resting, yapping.
+  total_time: Total
   motivate: Motivate!
   # The big number at the top is a percentage; these two lines are beside
   # it. {month} is the month six months ago ("June").

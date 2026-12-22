@@ -161,7 +161,8 @@ impl<'a> Training<'a> {
                 .map(|w| hit.contains_key(&w))
                 .collect()
         };
-        let (mut kcal, mut lifting_ms, mut resting_ms, mut yapping_ms) = (0.0, 0, 0, 0);
+        let (mut kcal, mut total_ms) = (0.0, 0);
+        let (mut lifting_ms, mut resting_ms, mut yapping_ms) = (0, 0, 0);
         for r in self.trained.iter().filter(|r| r.workout.ended_at_ms > 0) {
             let w = &r.workout;
             let lasted = w.ended_at_ms - w.started_at_ms;
@@ -171,6 +172,7 @@ impl<'a> Training<'a> {
                 &self.account.body_weights,
             ));
             let took = compute_workout_summary(w, &r.proposed_sets, &r.completed_sets);
+            total_ms += took.duration_ms;
             lifting_ms += took.lifting_ms;
             resting_ms += took.resting_ms;
             yapping_ms += took.yapping_ms;
@@ -187,6 +189,7 @@ impl<'a> Training<'a> {
             lifting_ms,
             resting_ms,
             yapping_ms,
+            total_ms,
             food: Some(self.account.food()),
             gym_days_this_month: days_this_month.len() as i32,
             recent_weeks: recent(&self.gym_weeks),

@@ -349,6 +349,10 @@ class _Time extends StatelessWidget {
             (copy.workout.yapping, stats.yappingMs.toInt() ~/ 1000, t.yapping),
           ],
           format: formatHoursMinutes,
+          total: (
+            copy.gymBro.totalTime,
+            formatHoursMinutes(stats.totalMs.toInt() ~/ 1000),
+          ),
         ),
       ),
     );

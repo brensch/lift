@@ -324,6 +324,9 @@ message GymStats {
   int64 lifting_ms = 17;
   int64 resting_ms = 18;
   int64 yapping_ms = 19;
+  // How long those workouts took, start to end: more than the three, which
+  // leave out the time before the first set and after the last.
+  int64 total_ms = 20;
 }
 
 // Something earned by training: a weight plate of its own on their page.

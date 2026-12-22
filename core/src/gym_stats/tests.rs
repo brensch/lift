@@ -504,6 +504,7 @@ fn a_page_totals_the_sets_and_the_calories_in_their_food() {
     assert_eq!(s.lifting_ms, 4 * one.lifting_ms);
     assert_eq!(s.resting_ms, 4 * one.resting_ms);
     assert_eq!(s.yapping_ms, 4 * one.yapping_ms);
+    assert_eq!(s.total_ms, 4 * 450_000);
     // The leaderboard doesn't work any of it out.
     let ranked = stats(&account(daily(4, MONDAY - DAY_MS)), MONDAY);
     assert_eq!(ranked.total_sets, 0);

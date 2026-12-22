@@ -2082,6 +2082,7 @@ class GymStats extends $pb.GeneratedMessage {
     $fixnum.Int64? liftingMs,
     $fixnum.Int64? restingMs,
     $fixnum.Int64? yappingMs,
+    $fixnum.Int64? totalMs,
   }) {
     final result = create();
     if (gymStreakWeeks != null) result.gymStreakWeeks = gymStreakWeeks;
@@ -2104,6 +2105,7 @@ class GymStats extends $pb.GeneratedMessage {
     if (liftingMs != null) result.liftingMs = liftingMs;
     if (restingMs != null) result.restingMs = restingMs;
     if (yappingMs != null) result.yappingMs = yappingMs;
+    if (totalMs != null) result.totalMs = totalMs;
     return result;
   }
 
@@ -2145,6 +2147,7 @@ class GymStats extends $pb.GeneratedMessage {
     ..aInt64(17, _omitFieldNames ? '' : 'liftingMs')
     ..aInt64(18, _omitFieldNames ? '' : 'restingMs')
     ..aInt64(19, _omitFieldNames ? '' : 'yappingMs')
+    ..aInt64(20, _omitFieldNames ? '' : 'totalMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2340,6 +2343,17 @@ class GymStats extends $pb.GeneratedMessage {
   $core.bool hasYappingMs() => $_has(18);
   @$pb.TagNumber(19)
   void clearYappingMs() => $_clearField(19);
+
+  /// How long those workouts took, start to end: more than the three, which
+  /// leave out the time before the first set and after the last.
+  @$pb.TagNumber(20)
+  $fixnum.Int64 get totalMs => $_getI64(19);
+  @$pb.TagNumber(20)
+  set totalMs($fixnum.Int64 value) => $_setInt64(19, value);
+  @$pb.TagNumber(20)
+  $core.bool hasTotalMs() => $_has(19);
+  @$pb.TagNumber(20)
+  void clearTotalMs() => $_clearField(20);
 }
 
 /// Something earned by training: a weight plate of its own on their page.

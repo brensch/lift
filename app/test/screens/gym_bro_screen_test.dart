@@ -98,6 +98,7 @@ final _full = GymStats(
   liftingMs: Int64(20 * 3600 * 1000),
   restingMs: Int64(60 * 3600 * 1000),
   yappingMs: Int64(20 * 3600 * 1000),
+  totalMs: Int64(104 * 3600 * 1000),
   food: Food(key: 'burger', kcal: 500),
   lifts: [
     LiftGain(
@@ -242,6 +243,7 @@ void main() {
     // Where the time went, as in the menu, under the plates.
     final time = tester.getRect(find.byType(SplitBar));
     expect(find.textContaining('60%', findRichText: true), findsOneWidget);
+    expect(find.text('104:00h'), findsOneWidget);
     expect(
       time.top,
       greaterThan(
