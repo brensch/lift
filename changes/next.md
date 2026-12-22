@@ -7,3 +7,4 @@
 - Setting up asks which body looks most like you instead of how strong you are; your first sessions find your weights from there.
 - Your AI can set a lift you already know your weight for, so it skips finding it.
 - Your emoji sits on the face of your body chart; a switch beside it on the body page turns it off.
+- Saving your emoji and colour closes the page.

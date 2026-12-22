@@ -69,6 +69,10 @@ class _ProfileMarkerScreenState extends State<ProfileMarkerScreen> {
         _selectedColorHex = user.profileColorHex;
         _emojiChoices = withSelectedVisible(_emojiChoices, _selectedEmoji);
       });
+      // Saved, so nothing keeps the page open: close it once the page has
+      // let go of its unsaved-changes guard.
+      final navigator = Navigator.of(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) => navigator.pop());
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
