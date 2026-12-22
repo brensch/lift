@@ -8,4 +8,3 @@
 - Your AI can set a lift you already know your weight for, so it skips finding it.
 - Gym bros can see each other's training and send each other changes, with no switch to turn on; removing a gym bro ends it for both of you, and if you're training together you leave the werkout.
 - A friend's page says Share workout, and each workout goes to them once.
-- Gym bros on the multiplayer page have a cog for their settings.
