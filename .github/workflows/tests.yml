@@ -146,10 +146,14 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          # main's history, for the protos to be checked against it.
+          fetch-depth: 0
       - name: Install pinned formatters and linters
         run: scripts/install_tools.sh ruff shellcheck shfmt ktlint swiftformat swiftlint buf zizmor
       - name: Format check and lint (python, shell, kotlin, swift, proto, workflows)
         run: scripts/lint.sh check python shell kotlin swift proto workflows
+      - name: The protos read what main's wrote
+        run: scripts/proto_breaking.sh
       # The Xcode project is committed and built as-is, so a Swift file that is
       # not registered in it is silently left out of the iOS/watchOS build.
       - name: Every Swift file is in the Xcode project
@@ -340,6 +344,9 @@ jobs:
 
       - name: Run API invariant harness
         run: make fuzz-api-ci
+
+      - name: Read random and damaged bytes as events
+        run: make fuzz-decode-ci
 
       - name: Record the commit the build is of
         if: github.ref == 'refs/heads/main'

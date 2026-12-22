@@ -1,28 +1,26 @@
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:schlift/gen/workout/v1/events.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 
 import '../support/packed.dart';
 import '../support/provider_harness.dart';
 
 /// A change a friend sent, as the server places it in the account.
-Map<String, Object> _proposed(
+Event _proposed(
   int seq,
   String id,
   List<Map<String, Object>> ops, {
   String title = 'A change',
-}) => {
-  'seq': seq,
-  'id': id,
-  'at_ms': DateTime.now().millisecondsSinceEpoch,
-  'ChangeProposed': {
+}) => event(seq, id, DateTime.now().millisecondsSinceEpoch, {
+  'changeProposed': {
     'ops': ops,
     'title': title,
     'from': 'person:u2',
-    'from_name': 'Sam',
+    'fromName': 'Sam',
     'via': 'Claude',
   },
-};
+});
 
 /// Changes sent to the account come from the core, and answering them
 /// goes through it: what waits, then what was used.
@@ -36,14 +34,14 @@ void main() {
       packed([
         _proposed(1, 'c1', [
           {
-            'SetByHand': {'exercise': 'squat', 'weight': 225.0, 'reps': 5},
+            'setWeight': {'exercise': 'squat', 'weight': 225.0, 'reps': 5},
           },
         ]),
         _proposed(2, 'c2', [
           {
-            'BodyWeight': {
-              'weight_kg': 80.0,
-              'measured_at_ms': DateTime.now().millisecondsSinceEpoch,
+            'bodyWeight': {
+              'weightKg': 80.0,
+              'measuredAtMs': DateTime.now().millisecondsSinceEpoch,
             },
           },
         ]),
@@ -73,7 +71,7 @@ void main() {
       packed([
         _proposed(1, 'c1', [
           {
-            'SetByHand': {'exercise': 'squat', 'weight': 225.0, 'reps': 5},
+            'setWeight': {'exercise': 'squat', 'weight': 225.0, 'reps': 5},
           },
         ]),
       ]),
@@ -99,17 +97,15 @@ void main() {
         packed([
           _proposed(1, 'w1', [
             {
-              'Workout': {
-                'workout_id': workoutId,
+              'workout': {
+                'workoutId': workoutId,
                 'mutations': [
                   {
-                    'mutation': {
-                      'AdjustExerciseWeight': {
-                        'workout_id': workoutId,
-                        'exercise': 'squat',
-                        'working_weight': before + 20,
-                        'target_reps': 5,
-                      },
+                    'adjustExerciseWeight': {
+                      'workoutId': workoutId,
+                      'exercise': 'squat',
+                      'workingWeight': before + 20,
+                      'targetReps': 5,
                     },
                   },
                 ],
@@ -136,7 +132,7 @@ void main() {
       packed([
         _proposed(1, 'gone', [
           {
-            'Discard': {'workout_id': 'nope'},
+            'discard': {'workoutId': 'nope'},
           },
         ]),
       ]),

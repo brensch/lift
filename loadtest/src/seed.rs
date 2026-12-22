@@ -19,7 +19,7 @@ use schlift::workout::v1::auth_service_client::AuthServiceClient;
 use schlift::workout::v1::sync_service_client::SyncServiceClient;
 use schlift::workout::v1::*;
 use schlift_core::account::Account;
-use schlift_core::events::{Event, Fact};
+use schlift_core::events::{wire, Event, Fact};
 use schlift_native::store::Store;
 use schlift_testkit::Lifter;
 use std::path::Path;
@@ -63,8 +63,9 @@ struct Args {
     #[arg(long)]
     name: Option<String>,
     /// Instead of a seeded lifter's, the finished workouts these stored
-    /// events make (a JSON array of them, as an account's are stored: a
-    /// real workout, heart rate and all, to look at on a dev account).
+    /// events make (an `EventBatch`, as `cargo run --example fuzz --
+    /// --dump-dir` writes them: a real workout, heart rate and all, to look
+    /// at on a dev account).
     #[arg(long)]
     events: Option<std::path::PathBuf>,
     /// Discard the workouts earlier history imports brought in first.
@@ -138,9 +139,11 @@ fn schedule(args: &Args, until: i64, offset: i64) -> Vec<i64> {
 fn workouts(args: &Args) -> Result<Vec<ImportHistory>, String> {
     let account = match &args.events {
         Some(path) => {
-            let json = std::fs::read_to_string(path).map_err(|e| format!("{path:?}: {e}"))?;
-            let events: Vec<Event> =
-                serde_json::from_str(&json).map_err(|e| format!("{path:?}: {e}"))?;
+            let batch = std::fs::read(path).map_err(|e| format!("{path:?}: {e}"))?;
+            let events = wire::split(&batch)
+                .map(|bytes| wire::decode(bytes?))
+                .collect::<Result<Vec<Event>, String>>()
+                .map_err(|e| format!("{path:?}: {e}"))?;
             Account::fold(&events)
         }
         None => {

@@ -3,9 +3,10 @@
 //!
 //! - `testdata/stored_events.json` holds one of every fact as JSON stored
 //!   it, before 26.52.3: what the rewrite to protobuf reads
-//!   (`schlift_core::legacy`).
+//!   (`schlift_core::legacy`). It is never changed.
 //! - `testdata/stored_events.pb` holds the same events as 26.52.3 stores
-//!   them, an `EventBatch`. A field renumbered or retyped, in a fact or in a
+//!   them, an `EventBatch`, then those of [since]: the kinds added since,
+//!   written as protobuf. A field renumbered or retyped, in a fact or in a
 //!   message one holds, changes these bytes and fails here; a field added is
 //!   fine (its default isn't written). Changing a fact's shape on purpose is
 //!   a step in `schlift_core::rewrite`, with `MIN_APP_VERSION` raised to the
@@ -40,12 +41,26 @@ fn moved(json: &str) -> Vec<Event> {
         .collect()
 }
 
+/// The events of kinds added since 26.52.3, after the JSON's: a new kind
+/// gets one here (numbered on from the last), and the bytes written again.
+fn since() -> Vec<Event> {
+    Vec::new()
+}
+
+/// Every stored event, as this core reads it.
+fn stored() -> Vec<Event> {
+    let mut events = moved(STORED);
+    events.extend(since());
+    events
+}
+
 /// `STORED_EVENTS=write cargo test -p schlift-core --test stored_events`
-/// writes `stored_events.pb` again: only for a change of shape made on
-/// purpose (a rewrite step), never to make this pass.
+/// writes `stored_events.pb` again: only for events added in [since], or a
+/// change of shape made on purpose (a rewrite step), never to make this
+/// pass.
 #[test]
 fn stored_events_are_these_bytes() {
-    let events = moved(STORED);
+    let events = stored();
     let batch = wire::batch(&events);
     if std::env::var("STORED_EVENTS").as_deref() == Ok("write") {
         std::fs::write(
@@ -78,11 +93,11 @@ fn stored_events_are_these_bytes() {
 
 #[test]
 fn every_kind_is_stored() {
-    let events = moved(STORED);
+    let events = stored();
     for name in Fact::NAMES {
         assert!(
             events.iter().any(|e| e.fact.name() == *name),
-            "no {name} in testdata/stored_events.json: add one"
+            "no {name} stored: add one to since()"
         );
     }
     // And each reads back as itself, as recorded.
@@ -144,7 +159,7 @@ fn every_field_is_stored_somewhere() {
     let mut seen = BTreeSet::new();
     for event in moved(std::str::from_utf8(&json).unwrap())
         .into_iter()
-        .chain(moved(STORED))
+        .chain(stored())
     {
         let fact = event.fact.to_message().encode_to_vec();
         schema.walk(".workout.v1.Fact", &fact, &mut seen);

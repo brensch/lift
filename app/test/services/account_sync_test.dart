@@ -72,12 +72,7 @@ List<SyncResponse> _restore(int pieces, {int per = 3}) {
           head: Int64(head),
           packed: packed([
             for (var i = 1; i <= per; i++)
-              {
-                'seq': piece * per + i,
-                'id': 'e${piece * per + i}',
-                'at_ms': 0,
-                'later_fact': <String, Object>{},
-              },
+              later(piece * per + i, 'e${piece * per + i}'),
           ]),
         ),
       ),

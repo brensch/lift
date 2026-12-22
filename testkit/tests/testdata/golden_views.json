@@ -29,7 +29,7 @@
           },
           "estimated_seconds": 660,
           "exercise": "squat",
-          "max": 109.08332824707031,
+          "max": 109.08333,
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -43,9 +43,9 @@
               "sets_before": 2
             },
             {
-              "after": 109.08332824707031,
+              "after": 109.08333,
               "at_ms": 1789761232000,
-              "before": 109.08332824707031,
+              "before": 109.08333,
               "kind": 2,
               "set_id": "9726a68b-2d66-5727-8ada-9fa65f0f822c",
               "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
@@ -72,7 +72,7 @@
           },
           "estimated_seconds": 660,
           "exercise": "bench_press",
-          "max": 89.83332824707031,
+          "max": 89.83333,
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -86,9 +86,9 @@
               "sets_before": 4
             },
             {
-              "after": 89.83332824707031,
+              "after": 89.83333,
               "at_ms": 1789501754000,
-              "before": 88.66666412353516,
+              "before": 88.666664,
               "kind": 1,
               "workout_id": "06479fc8-7577-4412-88d2-602878a6a8de"
             }
@@ -114,7 +114,7 @@
           },
           "estimated_seconds": 660,
           "exercise": "deadlift",
-          "max": 129.8333282470703,
+          "max": 129.83333,
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -128,9 +128,9 @@
               "sets_before": 5
             },
             {
-              "after": 129.8333282470703,
+              "after": 129.83333,
               "at_ms": 1789761232000,
-              "before": 129.8333282470703,
+              "before": 129.83333,
               "kind": 2,
               "set_id": "ef5638f1-c815-5df0-b8f3-9858ec50da15",
               "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
@@ -157,7 +157,7 @@
           },
           "estimated_seconds": 660,
           "exercise": "overhead_press",
-          "max": 66.66667175292969,
+          "max": 66.66667,
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -171,7 +171,7 @@
               "sets_before": 3
             },
             {
-              "after": 66.66667175292969,
+              "after": 66.66667,
               "at_ms": 1789761232000,
               "before": 65.0,
               "kind": 1,
@@ -6286,7 +6286,7 @@
               },
               "estimated_seconds": 660,
               "exercise": "squat",
-              "max": 109.08332824707031,
+              "max": 109.08333,
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -6300,9 +6300,9 @@
                   "sets_before": 2
                 },
                 {
-                  "after": 109.08332824707031,
+                  "after": 109.08333,
                   "at_ms": 1789761232000,
-                  "before": 109.08332824707031,
+                  "before": 109.08333,
                   "kind": 2,
                   "set_id": "9726a68b-2d66-5727-8ada-9fa65f0f822c",
                   "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
@@ -6371,7 +6371,7 @@
               },
               "estimated_seconds": 840,
               "exercise": "bench_press",
-              "max": 89.83332824707031,
+              "max": 89.83333,
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -6385,9 +6385,9 @@
                   "sets_before": 4
                 },
                 {
-                  "after": 89.83332824707031,
+                  "after": 89.83333,
                   "at_ms": 1789501754000,
-                  "before": 88.66666412353516,
+                  "before": 88.666664,
                   "kind": 1,
                   "workout_id": "06479fc8-7577-4412-88d2-602878a6a8de"
                 }
@@ -6419,7 +6419,7 @@
               },
               "estimated_seconds": 660,
               "exercise": "squat",
-              "max": 109.08332824707031,
+              "max": 109.08333,
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -6433,9 +6433,9 @@
                   "sets_before": 2
                 },
                 {
-                  "after": 109.08332824707031,
+                  "after": 109.08333,
                   "at_ms": 1789761232000,
-                  "before": 109.08332824707031,
+                  "before": 109.08333,
                   "kind": 2,
                   "set_id": "9726a68b-2d66-5727-8ada-9fa65f0f822c",
                   "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
@@ -6462,7 +6462,7 @@
               },
               "estimated_seconds": 840,
               "exercise": "overhead_press",
-              "max": 66.66667175292969,
+              "max": 66.66667,
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -6476,7 +6476,7 @@
                   "sets_before": 3
                 },
                 {
-                  "after": 66.66667175292969,
+                  "after": 66.66667,
                   "at_ms": 1789761232000,
                   "before": 65.0,
                   "kind": 1,
@@ -6504,7 +6504,7 @@
               },
               "estimated_seconds": 840,
               "exercise": "deadlift",
-              "max": 129.8333282470703,
+              "max": 129.83333,
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -6518,9 +6518,9 @@
                   "sets_before": 5
                 },
                 {
-                  "after": 129.8333282470703,
+                  "after": 129.83333,
                   "at_ms": 1789761232000,
-                  "before": 129.8333282470703,
+                  "before": 129.83333,
                   "kind": 2,
                   "set_id": "ef5638f1-c815-5df0-b8f3-9858ec50da15",
                   "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
@@ -6720,7 +6720,7 @@
         "points": [
           {
             "date_ms": 1782669709000,
-            "estimated_max": 89.83332824707031,
+            "estimated_max": 89.83333,
             "sets": 4,
             "top_reps": 5,
             "top_weight": 70.0,
@@ -6729,7 +6729,7 @@
           },
           {
             "date_ms": 1782845093000,
-            "estimated_max": 85.16667175292969,
+            "estimated_max": 85.16667,
             "sets": 2,
             "top_reps": 6,
             "top_weight": 70.0,
@@ -6738,7 +6738,7 @@
           },
           {
             "date_ms": 1783102006000,
-            "estimated_max": 83.41666412353516,
+            "estimated_max": 83.416664,
             "sets": 3,
             "top_reps": 6,
             "top_weight": 65.0,
@@ -6747,7 +6747,7 @@
           },
           {
             "date_ms": 1783276236000,
-            "estimated_max": 82.33333587646484,
+            "estimated_max": 82.333336,
             "sets": 5,
             "top_reps": 5,
             "top_weight": 65.0,
@@ -6756,7 +6756,7 @@
           },
           {
             "date_ms": 1783447500000,
-            "estimated_max": 83.41666412353516,
+            "estimated_max": 83.416664,
             "sets": 2,
             "top_reps": 6,
             "top_weight": 65.0,
@@ -6765,7 +6765,7 @@
           },
           {
             "date_ms": 1783706654000,
-            "estimated_max": 85.58332824707031,
+            "estimated_max": 85.58333,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 65.0,
@@ -6783,7 +6783,7 @@
           },
           {
             "date_ms": 1784054805000,
-            "estimated_max": 88.83333587646484,
+            "estimated_max": 88.833336,
             "sets": 5,
             "top_reps": 7,
             "top_weight": 65.0,
@@ -6801,7 +6801,7 @@
           },
           {
             "date_ms": 1784486898000,
-            "estimated_max": 92.16666412353516,
+            "estimated_max": 92.166664,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 70.0,
@@ -6810,7 +6810,7 @@
           },
           {
             "date_ms": 1784656811000,
-            "estimated_max": 92.16666412353516,
+            "estimated_max": 92.166664,
             "sets": 4,
             "top_reps": 6,
             "top_weight": 70.0,
@@ -6828,7 +6828,7 @@
           },
           {
             "date_ms": 1785091407000,
-            "estimated_max": 93.33333587646484,
+            "estimated_max": 93.333336,
             "sets": 3,
             "top_reps": 7,
             "top_weight": 70.0,
@@ -6846,7 +6846,7 @@
           },
           {
             "date_ms": 1785521483000,
-            "estimated_max": 96.83333587646484,
+            "estimated_max": 96.833336,
             "sets": 4,
             "top_reps": 8,
             "top_weight": 70.0,
@@ -6855,7 +6855,7 @@
           },
           {
             "date_ms": 1785697152000,
-            "estimated_max": 95.66666412353516,
+            "estimated_max": 95.666664,
             "sets": 5,
             "top_reps": 8,
             "top_weight": 70.0,
@@ -6900,7 +6900,7 @@
           },
           {
             "date_ms": 1786731357000,
-            "estimated_max": 102.66666412353516,
+            "estimated_max": 102.666664,
             "sets": 2,
             "top_reps": 6,
             "top_weight": 80.0,
@@ -6909,7 +6909,7 @@
           },
           {
             "date_ms": 1786903715000,
-            "estimated_max": 105.33332824707031,
+            "estimated_max": 105.33333,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 80.0,
@@ -6927,7 +6927,7 @@
           },
           {
             "date_ms": 1787336085000,
-            "estimated_max": 106.66667175292969,
+            "estimated_max": 106.66667,
             "sets": 5,
             "top_reps": 6,
             "top_weight": 80.0,
@@ -6936,7 +6936,7 @@
           },
           {
             "date_ms": 1787510960000,
-            "estimated_max": 109.33333587646484,
+            "estimated_max": 109.333336,
             "sets": 3,
             "top_reps": 8,
             "top_weight": 80.0,
@@ -6945,7 +6945,7 @@
           },
           {
             "date_ms": 1787681879000,
-            "estimated_max": 111.91666412353516,
+            "estimated_max": 111.916664,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 85.0,
@@ -6954,7 +6954,7 @@
           },
           {
             "date_ms": 1787943251000,
-            "estimated_max": 111.91666412353516,
+            "estimated_max": 111.916664,
             "sets": 4,
             "top_reps": 7,
             "top_weight": 85.0,
@@ -6963,7 +6963,7 @@
           },
           {
             "date_ms": 1788114192000,
-            "estimated_max": 113.33333587646484,
+            "estimated_max": 113.333336,
             "sets": 3,
             "top_reps": 7,
             "top_weight": 85.0,
@@ -6972,7 +6972,7 @@
           },
           {
             "date_ms": 1788286551000,
-            "estimated_max": 113.33333587646484,
+            "estimated_max": 113.333336,
             "sets": 3,
             "top_reps": 7,
             "top_weight": 85.0,
@@ -6981,7 +6981,7 @@
           },
           {
             "date_ms": 1788547361000,
-            "estimated_max": 111.91666412353516,
+            "estimated_max": 111.916664,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 85.0,
@@ -6990,7 +6990,7 @@
           },
           {
             "date_ms": 1788719722000,
-            "estimated_max": 110.49999237060547,
+            "estimated_max": 110.49999,
             "sets": 3,
             "top_reps": 6,
             "top_weight": 85.0,
@@ -6999,7 +6999,7 @@
           },
           {
             "date_ms": 1788892079000,
-            "estimated_max": 110.49999237060547,
+            "estimated_max": 110.49999,
             "sets": 5,
             "top_reps": 6,
             "top_weight": 85.0,
@@ -7008,7 +7008,7 @@
           },
           {
             "date_ms": 1789150788000,
-            "estimated_max": 111.91666412353516,
+            "estimated_max": 111.916664,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 85.0,
@@ -7017,7 +7017,7 @@
           },
           {
             "date_ms": 1789325805000,
-            "estimated_max": 111.91666412353516,
+            "estimated_max": 111.916664,
             "sets": 4,
             "top_reps": 6,
             "top_weight": 85.0,
@@ -7026,7 +7026,7 @@
           },
           {
             "date_ms": 1789498424000,
-            "estimated_max": 109.08332824707031,
+            "estimated_max": 109.08333,
             "sets": 4,
             "top_reps": 7,
             "top_weight": 85.0,
@@ -7035,7 +7035,7 @@
           },
           {
             "date_ms": 1789757972000,
-            "estimated_max": 109.08332824707031,
+            "estimated_max": 109.08333,
             "sets": 2,
             "top_reps": 6,
             "top_weight": 85.0,
@@ -7059,7 +7059,7 @@
           },
           {
             "date_ms": 1783102006000,
-            "estimated_max": 101.33332824707031,
+            "estimated_max": 101.33333,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 80.0,
@@ -7077,7 +7077,7 @@
           },
           {
             "date_ms": 1783881823000,
-            "estimated_max": 102.66666412353516,
+            "estimated_max": 102.666664,
             "sets": 2,
             "top_reps": 6,
             "top_weight": 80.0,
@@ -7095,7 +7095,7 @@
           },
           {
             "date_ms": 1784656811000,
-            "estimated_max": 105.33332824707031,
+            "estimated_max": 105.33333,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 80.0,
@@ -7104,7 +7104,7 @@
           },
           {
             "date_ms": 1785091407000,
-            "estimated_max": 106.66667175292969,
+            "estimated_max": 106.66667,
             "sets": 3,
             "top_reps": 7,
             "top_weight": 80.0,
@@ -7122,7 +7122,7 @@
           },
           {
             "date_ms": 1785868081000,
-            "estimated_max": 109.33333587646484,
+            "estimated_max": 109.333336,
             "sets": 3,
             "top_reps": 8,
             "top_weight": 80.0,
@@ -7131,7 +7131,7 @@
           },
           {
             "date_ms": 1786299573000,
-            "estimated_max": 110.49999237060547,
+            "estimated_max": 110.49999,
             "sets": 3,
             "top_reps": 6,
             "top_weight": 85.0,
@@ -7140,7 +7140,7 @@
           },
           {
             "date_ms": 1786731357000,
-            "estimated_max": 113.33333587646484,
+            "estimated_max": 113.333336,
             "sets": 3,
             "top_reps": 7,
             "top_weight": 85.0,
@@ -7185,7 +7185,7 @@
           },
           {
             "date_ms": 1788719722000,
-            "estimated_max": 118.49999237060547,
+            "estimated_max": 118.49999,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 90.0,
@@ -7218,7 +7218,7 @@
         "points": [
           {
             "date_ms": 1782669709000,
-            "estimated_max": 83.41666412353516,
+            "estimated_max": 83.416664,
             "sets": 3,
             "top_reps": 6,
             "top_weight": 65.0,
@@ -7227,7 +7227,7 @@
           },
           {
             "date_ms": 1783102006000,
-            "estimated_max": 82.33333587646484,
+            "estimated_max": 82.333336,
             "sets": 5,
             "top_reps": 5,
             "top_weight": 65.0,
@@ -7236,7 +7236,7 @@
           },
           {
             "date_ms": 1783447500000,
-            "estimated_max": 82.33333587646484,
+            "estimated_max": 82.333336,
             "sets": 5,
             "top_reps": 4,
             "top_weight": 65.0,
@@ -7245,7 +7245,7 @@
           },
           {
             "date_ms": 1783881823000,
-            "estimated_max": 82.33333587646484,
+            "estimated_max": 82.333336,
             "sets": 5,
             "top_reps": 5,
             "top_weight": 65.0,
@@ -7254,7 +7254,7 @@
           },
           {
             "date_ms": 1784311530000,
-            "estimated_max": 82.33333587646484,
+            "estimated_max": 82.333336,
             "sets": 5,
             "top_reps": 5,
             "top_weight": 65.0,
@@ -7263,7 +7263,7 @@
           },
           {
             "date_ms": 1784656811000,
-            "estimated_max": 82.33333587646484,
+            "estimated_max": 82.333336,
             "sets": 5,
             "top_reps": 5,
             "top_weight": 65.0,
@@ -7272,7 +7272,7 @@
           },
           {
             "date_ms": 1785091407000,
-            "estimated_max": 82.33333587646484,
+            "estimated_max": 82.333336,
             "sets": 5,
             "top_reps": 5,
             "top_weight": 65.0,
@@ -7290,7 +7290,7 @@
           },
           {
             "date_ms": 1785868081000,
-            "estimated_max": 86.66667175292969,
+            "estimated_max": 86.66667,
             "sets": 5,
             "top_reps": 6,
             "top_weight": 65.0,
@@ -7299,7 +7299,7 @@
           },
           {
             "date_ms": 1786299573000,
-            "estimated_max": 88.83333587646484,
+            "estimated_max": 88.833336,
             "sets": 5,
             "top_reps": 7,
             "top_weight": 65.0,
@@ -7308,7 +7308,7 @@
           },
           {
             "date_ms": 1786731357000,
-            "estimated_max": 88.83333587646484,
+            "estimated_max": 88.833336,
             "sets": 5,
             "top_reps": 8,
             "top_weight": 65.0,
@@ -7317,7 +7317,7 @@
           },
           {
             "date_ms": 1787078098000,
-            "estimated_max": 88.83333587646484,
+            "estimated_max": 88.833336,
             "sets": 5,
             "top_reps": 7,
             "top_weight": 65.0,
@@ -7335,7 +7335,7 @@
           },
           {
             "date_ms": 1787943251000,
-            "estimated_max": 92.16666412353516,
+            "estimated_max": 92.166664,
             "sets": 4,
             "top_reps": 6,
             "top_weight": 70.0,
@@ -7344,7 +7344,7 @@
           },
           {
             "date_ms": 1788286551000,
-            "estimated_max": 89.83332824707031,
+            "estimated_max": 89.83333,
             "sets": 5,
             "top_reps": 6,
             "top_weight": 70.0,
@@ -7353,7 +7353,7 @@
           },
           {
             "date_ms": 1788719722000,
-            "estimated_max": 88.66666412353516,
+            "estimated_max": 88.666664,
             "sets": 5,
             "top_reps": 4,
             "top_weight": 70.0,
@@ -7362,7 +7362,7 @@
           },
           {
             "date_ms": 1789150788000,
-            "estimated_max": 88.66666412353516,
+            "estimated_max": 88.666664,
             "sets": 5,
             "top_reps": 5,
             "top_weight": 70.0,
@@ -7371,7 +7371,7 @@
           },
           {
             "date_ms": 1789498424000,
-            "estimated_max": 89.83332824707031,
+            "estimated_max": 89.83333,
             "sets": 4,
             "top_reps": 5,
             "top_weight": 70.0,
@@ -7386,7 +7386,7 @@
         "points": [
           {
             "date_ms": 1782845093000,
-            "estimated_max": 120.33332824707031,
+            "estimated_max": 120.33333,
             "sets": 3,
             "top_reps": 5,
             "top_weight": 95.0,
@@ -7395,7 +7395,7 @@
           },
           {
             "date_ms": 1783276236000,
-            "estimated_max": 123.49999237060547,
+            "estimated_max": 123.49999,
             "sets": 3,
             "top_reps": 6,
             "top_weight": 95.0,
@@ -7404,7 +7404,7 @@
           },
           {
             "date_ms": 1783706654000,
-            "estimated_max": 121.91666412353516,
+            "estimated_max": 121.916664,
             "sets": 4,
             "top_reps": 5,
             "top_weight": 95.0,
@@ -7413,7 +7413,7 @@
           },
           {
             "date_ms": 1784054805000,
-            "estimated_max": 120.33332824707031,
+            "estimated_max": 120.33333,
             "sets": 4,
             "top_reps": 6,
             "top_weight": 95.0,
@@ -7422,7 +7422,7 @@
           },
           {
             "date_ms": 1784486898000,
-            "estimated_max": 117.16667175292969,
+            "estimated_max": 117.16667,
             "sets": 4,
             "top_reps": 5,
             "top_weight": 95.0,
@@ -7431,7 +7431,7 @@
           },
           {
             "date_ms": 1784918401000,
-            "estimated_max": 118.49999237060547,
+            "estimated_max": 118.49999,
             "sets": 4,
             "top_reps": 6,
             "top_weight": 90.0,
@@ -7467,7 +7467,7 @@
           },
           {
             "date_ms": 1786474529000,
-            "estimated_max": 125.08332824707031,
+            "estimated_max": 125.08333,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 95.0,
@@ -7476,7 +7476,7 @@
           },
           {
             "date_ms": 1786903715000,
-            "estimated_max": 125.08332824707031,
+            "estimated_max": 125.08333,
             "sets": 4,
             "top_reps": 6,
             "top_weight": 95.0,
@@ -7485,7 +7485,7 @@
           },
           {
             "date_ms": 1787336085000,
-            "estimated_max": 125.08332824707031,
+            "estimated_max": 125.08333,
             "sets": 2,
             "top_reps": 7,
             "top_weight": 95.0,
@@ -7494,7 +7494,7 @@
           },
           {
             "date_ms": 1787681879000,
-            "estimated_max": 126.66667175292969,
+            "estimated_max": 126.66667,
             "sets": 5,
             "top_reps": 6,
             "top_weight": 95.0,
@@ -7503,7 +7503,7 @@
           },
           {
             "date_ms": 1788114192000,
-            "estimated_max": 126.66667175292969,
+            "estimated_max": 126.66667,
             "sets": 3,
             "top_reps": 8,
             "top_weight": 95.0,
@@ -7512,7 +7512,7 @@
           },
           {
             "date_ms": 1788547361000,
-            "estimated_max": 126.66667175292969,
+            "estimated_max": 126.66667,
             "sets": 5,
             "top_reps": 7,
             "top_weight": 95.0,
@@ -7530,7 +7530,7 @@
           },
           {
             "date_ms": 1789325805000,
-            "estimated_max": 129.8333282470703,
+            "estimated_max": 129.83333,
             "sets": 3,
             "top_reps": 8,
             "top_weight": 95.0,
@@ -7539,7 +7539,7 @@
           },
           {
             "date_ms": 1789757972000,
-            "estimated_max": 129.8333282470703,
+            "estimated_max": 129.83333,
             "sets": 5,
             "top_reps": 7,
             "top_weight": 95.0,
@@ -7563,7 +7563,7 @@
           },
           {
             "date_ms": 1783276236000,
-            "estimated_max": 64.16666412353516,
+            "estimated_max": 64.166664,
             "sets": 2,
             "top_reps": 6,
             "top_weight": 50.0,
@@ -7572,7 +7572,7 @@
           },
           {
             "date_ms": 1783706654000,
-            "estimated_max": 63.33333206176758,
+            "estimated_max": 63.333332,
             "sets": 5,
             "top_reps": 5,
             "top_weight": 50.0,
@@ -7581,7 +7581,7 @@
           },
           {
             "date_ms": 1784054805000,
-            "estimated_max": 61.66666793823242,
+            "estimated_max": 61.666668,
             "sets": 2,
             "top_reps": 6,
             "top_weight": 50.0,
@@ -7599,7 +7599,7 @@
           },
           {
             "date_ms": 1784918401000,
-            "estimated_max": 61.66666793823242,
+            "estimated_max": 61.666668,
             "sets": 2,
             "top_reps": 6,
             "top_weight": 50.0,
@@ -7635,7 +7635,7 @@
           },
           {
             "date_ms": 1786474529000,
-            "estimated_max": 60.833335876464844,
+            "estimated_max": 60.833336,
             "sets": 3,
             "top_reps": 5,
             "top_weight": 50.0,
@@ -7653,7 +7653,7 @@
           },
           {
             "date_ms": 1787336085000,
-            "estimated_max": 63.33333206176758,
+            "estimated_max": 63.333332,
             "sets": 3,
             "top_reps": 5,
             "top_weight": 50.0,
@@ -7671,7 +7671,7 @@
           },
           {
             "date_ms": 1788114192000,
-            "estimated_max": 64.16666412353516,
+            "estimated_max": 64.166664,
             "sets": 4,
             "top_reps": 5,
             "top_weight": 50.0,
@@ -7680,7 +7680,7 @@
           },
           {
             "date_ms": 1788547361000,
-            "estimated_max": 63.33333206176758,
+            "estimated_max": 63.333332,
             "sets": 3,
             "top_reps": 6,
             "top_weight": 50.0,
@@ -7707,7 +7707,7 @@
           },
           {
             "date_ms": 1789757972000,
-            "estimated_max": 66.66667175292969,
+            "estimated_max": 66.66667,
             "sets": 3,
             "top_reps": 7,
             "top_weight": 50.0,

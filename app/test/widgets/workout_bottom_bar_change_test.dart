@@ -165,23 +165,18 @@ void main() {
     await run(tester, () async {
       await h.core.receive(
         packed([
-          {
-            'seq': 1,
-            'id': 'sent',
-            'at_ms': Clock.nowMs(),
-            'ChangeProposed': {
+          event(1, 'sent', Clock.nowMs(), {
+            'changeProposed': {
               'ops': [
                 {
-                  'Workout': {
-                    'workout_id': workoutId,
+                  'workout': {
+                    'workoutId': workoutId,
                     'mutations': [
                       {
-                        'mutation': {
-                          'AdjustExerciseWeight': {
-                            'workout_id': workoutId,
-                            'exercise': 'squat',
-                            'working_weight': heavier,
-                          },
+                        'adjustExerciseWeight': {
+                          'workoutId': workoutId,
+                          'exercise': 'squat',
+                          'workingWeight': heavier,
                         },
                       },
                     ],
@@ -190,10 +185,10 @@ void main() {
               ],
               'title': 'Heavier',
               'from': 'person:u2',
-              'from_name': 'Sam',
+              'fromName': 'Sam',
               'via': 'Claude',
             },
-          },
+          }),
         ]),
       );
       await h.provider.refreshChanges();

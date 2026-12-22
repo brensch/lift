@@ -25,7 +25,12 @@ use crate::collections::FastMap;
 use crate::account::Account;
 use crate::api::{problem_proto, Call};
 use crate::history::WorkoutRecord;
-use crate::pb::*;
+use crate::pb::{
+    workout_mutation, AnswerRungRequest, AppendWorkoutMutationsRequest, CompleteSetRequest,
+    EndWorkoutRequest, ExerciseDecision, RepsLeft, SetRole, SimulateProgramRequest,
+    SimulateProgramResponse, SimulatedEffort, SimulatedLift, SimulatedWorkout, StartSetRequest,
+    StartWorkoutRequest, WorkoutMutation,
+};
 use crate::plan::{Planner, DAY_MS};
 use crate::program::{self, Program, ProgramRef};
 use crate::progress::compute_next_up_set;

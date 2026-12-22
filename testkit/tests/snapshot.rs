@@ -12,11 +12,8 @@ use schlift_core::events::Event;
 use schlift_core::snapshot::{restore, snapshot};
 
 fn history(name: &str) -> Vec<Event> {
-    let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/testdata")
-        .join(name);
-    let packed = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    serde_json::from_slice(&zstd::decode_all(packed.as_slice()).unwrap()).unwrap()
+    let dir: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/testdata");
+    schlift_testkit::read_history(&dir, name.trim_end_matches(".json.zst"))
 }
 
 fn fold(events: &[Event], with_heart_rate: bool) -> Account {
