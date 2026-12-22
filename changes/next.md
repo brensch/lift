@@ -1,0 +1,1 @@
+- You can send 5 bugs or feature requests an hour, up from 3.
