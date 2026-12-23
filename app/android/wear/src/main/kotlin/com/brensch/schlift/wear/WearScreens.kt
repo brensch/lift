@@ -123,8 +123,9 @@ private val RIM = 3.dp
 
 /**
  * Where each row starts and how tall it is, on a face [d] across: [sets]
- * circles in the top row, the bottom line [statsWidth] wide and [statsLine]
- * tall, a line of text elsewhere [line] tall.
+ * circles in the top row, the times [timesWidth] wide and the heart rate under
+ * them [beatWidth], each a line [statsLine] tall, a line of text elsewhere
+ * [line] tall.
  */
 private class FaceRows(
     d: Dp,
@@ -132,7 +133,8 @@ private class FaceRows(
     sets: Int,
     line: Dp,
     statsLine: Dp,
-    statsWidth: Dp,
+    timesWidth: Dp,
+    beatWidth: Dp,
 ) {
     val circlesHeight: Dp
     val bandTop: Dp
@@ -144,7 +146,7 @@ private class FaceRows(
     val statsTop: Dp
     val statsHeight = statsLine * 0.94f
 
-    /** Whether every row has the room it wants, the bottom line this big. */
+    /** Whether every row has the room it wants, the bottom lines this big. */
     val roomy: Boolean
 
     init {
@@ -155,12 +157,14 @@ private class FaceRows(
         val middle = if (round) r - chord(r - circle - RIM, aside) else circle + RIM
         circlesHeight = middle + circle + RIM
         bandTop = circlesHeight + RULE
-        // The bottom line's digits just clear it.
-        val lowest = if (round) r + chord(r - RIM, statsWidth / 2) else d - RIM
+        // The digits of the heart rate, and of the times above it, just clear
+        // the rim.
+        val lowest = { width: Dp -> (if (round) r + chord(r - RIM, width / 2) else d - RIM) - statsLine * DIGITS_REACH }
+        val timesTop = minOf(lowest(timesWidth), lowest(beatWidth) - RULE - statsHeight)
         val leastBand = d * BAND_ROW
         val leastLine = maxOf(d * LINE_ROW, line)
         val above = bandTop + leastBand + leastLine + RULE * 2
-        statsTop = maxOf(lowest - statsLine * DIGITS_REACH, above + TouchTarget + RULE)
+        statsTop = maxOf(timesTop, above + TouchTarget + RULE)
         // The weight row is as tall as the rep circle wants; past that the
         // band and the exercise's line share the rest.
         val between = statsTop - RULE - above
@@ -184,8 +188,8 @@ private val RULE = 1.dp
 
 /**
  * The face: the set circles, the band (who, the stage, its clock), the
- * exercise, the weight × reps (asked how a set went, its answers × reps), then
- * heart rate | workout length | time. A tap
+ * exercise, the weight × reps (asked how a set went, its answers × reps),
+ * workout length | time, then the heart rate. A tap
  * on a circle runs [onTapSet] with its set; on the rep circle, [onRep]; on the
  * weight, with plates to show, [onWeight]. On a first-time set the weight row
  * says to open the phone and no circle can be tapped. Rows sit from the top
@@ -225,20 +229,23 @@ private fun Face(
     ) {
         val d = minOf(maxWidth, maxHeight)
         val density = LocalDensity.current
-        val statsChars = BPM_CHARS + maxOf(face.elapsed.length, ELAPSED_CHARS) + face.clock.length
-        // The bottom line's text is as big as leaves the other rows their
+        val timesChars = face.elapsed.length + face.clock.length
+        // The bottom lines' text is as big as leaves the other rows their
         // room: bigger, it is wider too, so it sits higher on a round face.
         val (stats, rows) =
-            remember(d, round, face.circles.size, statsChars, density) {
+            remember(d, round, face.circles.size, timesChars, density) {
                 fun rowsAt(sp: Float) =
-                    FaceRows(
-                        d = d,
-                        round = round,
-                        sets = face.circles.size,
-                        line = MIN_SP.sp.lineHeight(density),
-                        statsLine = sp.sp.lineHeight(density),
-                        statsWidth = statsWidth(d, statsChars, sp.sp, density),
-                    )
+                    with(density) { sp.sp.toDp() * MONO_ADVANCE }.let { digit ->
+                        FaceRows(
+                            d = d,
+                            round = round,
+                            sets = face.circles.size,
+                            line = MIN_SP.sp.lineHeight(density),
+                            statsLine = sp.sp.lineHeight(density),
+                            timesWidth = digit * timesChars + TIMES_GAP,
+                            beatWidth = digit * (BPM_CHARS + HEART),
+                        )
+                    }
                 var sp = MIN_ASIDE_SP
                 while (rowsAt(sp + STATS_STEP).roomy) sp += STATS_STEP
                 sp.sp to rowsAt(sp)
@@ -297,8 +304,9 @@ private fun Face(
                 )
             }
             Rule(c.hairline)
-            Stats(face = face, d = d, size = stats, height = rows.statsHeight, inset = textInset(rows.statsTop, rows.statsHeight, stats))
+            Times(face = face, size = stats, height = rows.statsHeight)
             Rule(c.hairline)
+            HeartRate(bpm = face.bpm, size = stats, height = rows.statsHeight)
         }
     }
 }
@@ -833,71 +841,58 @@ private fun RepCircle(
     }
 }
 
-private const val HEART = 0.05f
-private const val STATS_STEP = 0.25f
+// The heart and the space after it, in digits.
+private const val HEART = 1.2f
 private const val BPM_CHARS = 3
-private const val ELAPSED_CHARS = 5
+private const val STATS_STEP = 0.25f
 
-/** How wide the bottom line is with [chars] characters in its three parts. */
-private fun statsWidth(
-    d: Dp,
-    chars: Int,
-    size: TextUnit,
-    density: Density,
-): Dp = with(density) { size.toDp() } * MONO_ADVANCE * chars + d * HEART + 3.dp * 3
+// Between the workout's length and the time, for the line there.
+private val TIMES_GAP = 9.dp
 
-/**
- * Heart rate | workout length | the time. Asides, so on a small face with
- * large text they may go under the size the rest keeps to; with no room for
- * all three even so, the time goes (dimmed, the heart rate).
- */
+/** Workout length | the time. */
 @Composable
-private fun Stats(
+private fun Times(
     face: WearFace,
-    d: Dp,
     size: TextUnit,
     height: Dp,
-    inset: Dp,
 ) {
     val c = LocalFaceColors.current
-    val bpm = face.bpm?.let { "${it.toInt()}" } ?: "--"
-    val sp = size.value
-    val whole = statsWidth(d, bpm.length + face.elapsed.length + face.clock.length, size, LocalDensity.current) <= d - inset * 2 + 8.dp
-
-    @Composable
-    fun Divider() {
-        Box(
-            modifier =
-                Modifier
-                    .width(1.dp)
-                    .fillMaxHeight()
-                    .background(c.hairline),
-        )
-    }
     Row(
-        modifier = Modifier.fillMaxWidth().height(height).padding(horizontal = inset),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        modifier = Modifier.fillMaxWidth().height(height),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FitText(text = face.elapsed, size = size, color = c.muted, min = size.value)
+        if (face.elapsed.isNotEmpty()) {
+            Box(modifier = Modifier.padding(horizontal = TIMES_GAP / 2).width(1.dp).fillMaxHeight().background(c.hairline))
+        }
+        FitText(text = face.clock, size = size, color = c.muted, min = size.value)
+    }
+}
+
+/** The heart rate, in the middle of the narrow foot of a round face. */
+@Composable
+private fun HeartRate(
+    bpm: Float?,
+    size: TextUnit,
+    height: Dp,
+) {
+    val c = LocalFaceColors.current
+    val ink = if (c.dim) c.muted else heartRateColor(bpm)
+    val digit = with(LocalDensity.current) { size.toDp() } * MONO_ADVANCE
+    Row(
+        modifier = Modifier.fillMaxWidth().height(height),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // A drawn heart: a "♥" character falls back to the emoji font.
-        if (whole || !c.dim) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val ink = if (c.dim) c.muted else heartRateColor(face.bpm)
-                Icon(
-                    imageVector = Icons.Filled.Favorite,
-                    contentDescription = null,
-                    tint = ink,
-                    modifier = Modifier.size(d * HEART),
-                )
-                FitText(text = bpm, size = sp.sp, color = ink, min = sp)
-            }
-            Divider()
-        }
-        FitText(text = face.elapsed, size = sp.sp, color = c.muted, align = TextAlign.Center, min = sp)
-        if (whole || c.dim) {
-            Divider()
-            FitText(text = face.clock, size = sp.sp, color = c.muted, align = TextAlign.Center, min = sp)
-        }
+        Icon(
+            imageVector = Icons.Filled.Favorite,
+            contentDescription = null,
+            tint = ink,
+            modifier = Modifier.size(digit * HEART),
+        )
+        FitText(text = bpm?.let { "${it.toInt()}" } ?: "--", size = size, color = ink, min = size.value)
     }
 }
 

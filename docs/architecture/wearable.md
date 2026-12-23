@@ -109,8 +109,9 @@ The watch has one face for every live state: the phone's status box stacked
 for the wrist. From the top: the exercise's set circles, the status band
 (stage, UP NEXT! when you lift next in a session, its timer; the rest drains
 the band from `last_set_ended_at_ms` to `rest_until_ms`), the exercise and set, the
-weight (tap for the plates) × the reps in the set's circle, then heart rate,
-workout length and the time. A tap on any circle is a `TapSetIntent`: the
+weight (tap for the plates) × the reps in the set's circle, then workout
+length and the time, and heart rate (under them on Wear OS, in the narrow foot
+of a round face; beside them on the Apple Watch). A tap on any circle is a `TapSetIntent`: the
 phone does what a tap on its own circle does (start, done, a rep off, undone),
 so the watch knows no workout rules. The rep circle taps the set in hand.
 The first set of an exercise never done (`first_time`, until it is started)
@@ -148,8 +149,8 @@ watch's text size, the clock or the drawn bar giving way when there is no
 room. Two things are narrower than 48dp on purpose: the set circles, four of
 which show at once, close together, and the rest scroll; and the question's
 answers, which sit in the weight row. The rows are worked out from the face
-(`FaceRows`): the circles as high and the bottom line as low as they clear
-the rim, the rows between sharing what is left. Permissions are asked for once each time the app is opened, never on a
+(`FaceRows`): the circles as high and the bottom two lines as low as they
+clear the rim, their text as big as leaves the rows between their room. Permissions are asked for once each time the app is opened, never on a
 resume: a refusal for good comes straight back, and asking again would loop.
 Check a change to it on a 192dp and a 227dp round emulator, at text size 1.0
 and 1.24.
