@@ -1108,6 +1108,8 @@ achievements:
   secret_body: Don't worry about it
   # Said over the app when one is won outside a workout, above its name.
   won: Achievement unlocked
+  # A switch on the page of a debug build, to look at them all.
+  unlock_all: Unlock them all (debug only)
   # Each one's name, what it takes (body), and what is said of it once it is
   # earned (said). The owner's words, spelled as they wrote them.
   n00b:
@@ -1192,19 +1194,19 @@ achievements:
     said: "Brendan releases very frequently you can probably get this pretty easily."
   bench_1_you:
     name: "bench 1 you"
-    body: "Bench your bodyweight (add your weight in Measure first)"
+    body: "Bench your bodyweight"
     said: "For some reason this is harder than doing a pushup, i'm sure it's something to do with angles."
   squat_2_you:
     name: "Squat 2 you"
-    body: "Squat twice your bodyweight (add your weight in Measure first)"
+    body: "Squat twice your bodyweight"
     said: "this is useful if you ever need to standup twice at the same time"
   squat_1_you:
     name: "squat 1 you"
-    body: "Squat your bodyweight (add your weight in Measure first)"
+    body: "Squat your bodyweight"
     said: "useful for getting up out of chairs while you're sitting on yourself"
   deadlift_3_you:
     name: "deadlift 3 you"
-    body: "Deadlift 3 times your bodyweight (add your weight in Measure first)"
+    body: "Deadlift 3 times your bodyweight"
     said: "You're either really strong or really light, or possibly both"
   good_achievement:
     name: "This is a good achievement"
@@ -1243,13 +1245,53 @@ achievements:
     body: "Use 10 releases of the app"
     said: "Do not complain about downloading updates every other day please."
   vibe_peruser:
-    name: "Vibe peruser"
+    name: "Change watcher"
     body: "Open the release notes"
-    said: "Claude worked hard on this"
+    said: "That's a lot of changes...."
   picky:
     name: "Picky"
     body: "Change your emoji 3 times"
     said: "You had to get the vibe just right"
+  new_year:
+    name: "New year new busy gym"
+    body: "Workout on Jan 1"
+    said: "New year's resolutions are great until you have to find a squat rack in a gym."
+  gymmas:
+    name: "Merry Gymmas"
+    body: "Workout on December 25th"
+    said: "Curling presents doesn't count as a workout."
+  yapfessional:
+    name: "Léon: the yapfessional"
+    body: "Yap for over 1 hour in a workout. No cheating just leaving it on at the end"
+    said: "You just have a lot to catch up on"
+  huge_bird:
+    name: "Early huge bird gets the worm"
+    body: "Workout between 3am and 6am"
+    said: "This is not the natural order of things"
+  huge_owl:
+    name: "Night huge owl"
+    body: "Workout between 10pm and 3am"
+    said: "I've never seen an owl in the gym but i bet if i did see one it would be you."
+  da_club:
+    name: "In Da club"
+    body: "Do a set of squat, bench and deadlift that add up to 1000lb"
+    said: "I don't judge how you split this up."
+  infinite_growth:
+    name: "fairy tales of eternal hugeness growth"
+    body: "Double any lift from where you start"
+    said: "This sounds nice, and you made it possible!"
+  best_gym_bros:
+    name: "Best gym bros"
+    body: "Do 25 workouts with the same gym bro"
+    said: "You must like each other"
+  tour_de_france:
+    name: "Tour de France"
+    body: "Work out with 10 different people"
+    said: "Something to do with bicycles"
+  grim_spotter:
+    name: "Don't spot me I'm here to die"
+    body: "Miss a rep in a benchpress"
+    said: "The only way to spot someone."
   # Drafts nobody sees, kept to pick from: a name and what it takes.
   workouts_10:
     name: Double digits
@@ -1558,6 +1600,9 @@ plates:
   # Under the drawing of a barbell lighter than the bar: one of the light
   # bars with fixed ends, nothing to load.
   fixed_bar: Fixed bar
+  # Last under the plates, when they don't make the weight someone typed:
+  # what is still missing on each side. {weight} is a number, "0.65".
+  custom: "{weight} (custom)"
 
 # The sheet for changing a lift's weight and reps mid-workout. {…} are
 # substituted.
@@ -1949,9 +1994,7 @@ share:
   receipt: Receipt
   records: Records
   achievements: Achievements
-  # Over the sticker of what the workout won.
   achievements_one: Achievement unlocked
-  achievements_many: Achievements unlocked
   full_workout: Full workout
   badge: Medal
   pills: Pills
@@ -2005,7 +2048,12 @@ share:
   record_workout_volume: Most volume in a workout
   record_was: (was {was})
   # Over a card whose workout set records.
-  wow: Wow!
+  record_tag: Record!
+  # Over a card of an achievement.
+  achievement_tag: Achievement
+  # Over the spinning video's card: Instagram's own name for the sticker
+  # that takes it off its background.
+  cutout: Use 'Cutout'
   # A sticker's colours.
   ink_light: White
   ink_dark: Black
@@ -2028,6 +2076,12 @@ share:
   # The buttons under the cards, for the one picked.
   save: Save
   saved: Saved to your photos
+  # The parts of an achievement shared by itself: its plate, its words, and
+  # the plate turning, as a video, with what is said once that is saved.
+  plate: Plate
+  words: Words
+  video: Spinning video
+  video_saved: "Use Cutout on Insta Reels, it's sick"
   copy: Copy
   more: More
   # Sends the workout as a file Garmin Connect, Strava and others import.

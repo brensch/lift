@@ -10,14 +10,15 @@ import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import java.io.File
 
-// / A picture the app made (a share card), into the phone's photos or onto
-// / its clipboard: the "schlift/images" channel (`lib/services/image_saver.dart`).
+// / A picture or video the app made (a share card), into the phone's photos,
+// / or a picture onto its clipboard: the "schlift/images" channel (`lib/services/image_saver.dart`).
 object Images {
     // / The provider the clipboard reads a copied picture through: it serves
     // / only the cache's share/ folder (res/xml/share_images.xml).
     private fun authority(context: Context) = "${context.packageName}.images"
 
-    // / Into Pictures/Schlift, as the gallery shows it. Android 10 on needs
+    // / Into Pictures/Schlift, or a video (.mp4) into Movies/Schlift, as the
+    // / gallery shows them. Android 10 on needs
     // / no permission for it; before, false (the share sheet saves it).
     fun saveToPhotos(
         context: Context,
@@ -25,16 +26,25 @@ object Images {
     ): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
         val file = File(path)
+        val video = file.extension == "mp4"
         val resolver = context.contentResolver
         val values =
             ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
-                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Schlift")
-                put(MediaStore.Images.Media.IS_PENDING, 1)
+                put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                put(MediaStore.MediaColumns.MIME_TYPE, if (video) "video/mp4" else "image/png")
+                val folder = if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "$folder/Schlift")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
         val uri =
-            resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            resolver.insert(
+                if (video) {
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                } else {
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                },
+                values,
+            )
                 ?: return false
         try {
             resolver.openOutputStream(uri).use { out ->
@@ -42,7 +52,7 @@ object Images {
                 file.inputStream().use { it.copyTo(out) }
             }
             values.clear()
-            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
             return true
         } catch (e: Exception) {

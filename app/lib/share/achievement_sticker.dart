@@ -1,4 +1,4 @@
-/// The sticker of the achievements the workout won.
+/// The stickers of an achievement: all of it, or a part.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,72 +10,67 @@ import '../widgets/gym_bro/plate.dart';
 import 'share_workout.dart';
 import 'sticker_ink.dart';
 
-/// The most it has room for.
-const _most = 4;
+/// The one [w] won: its picture, large, with its words under it.
+Widget achievementSticker(ThemeSpec t, InkColors i, ShareWorkout w) => SizedBox(
+  width: 270,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      AchievementPlate(w.achievements.first, earned: true, size: 210),
+      const SizedBox(height: 14),
+      wordsSticker(t, i, w),
+    ],
+  ),
+);
 
-/// One won: its picture, large, with its name and what is said of it under
-/// it. More: smaller, each beside its name.
-Widget achievementsSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
-  final won = [
-    for (final key in w.achievements)
-      if (achievementCopy(key, earned: true) case final said?) (key, said),
-  ].take(_most).toList();
-  // Every one switched off: an empty card.
-  if (won.isEmpty) return const SizedBox.shrink();
-  Text words(String text, double size, FontWeight weight, Color color) => Text(
-    text,
-    textAlign: won.length == 1 ? TextAlign.center : TextAlign.start,
-    style: TextStyle(
-      fontSize: size,
-      fontWeight: weight,
-      color: color,
-      shadows: i.shadows,
-    ),
-  );
-  final heading = words(
-    won.length == 1 ? copy.share.achievementsOne : copy.share.achievementsMany,
-    t.size.bodyLg,
-    t.weight.bold,
-    i.panel == null ? i.accent : i.fg,
-  );
-  if (won.length == 1) {
-    final (key, (name, said)) = won.single;
-    return SizedBox(
-      width: 270,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AchievementPlate(key, earned: true, size: 210),
-          const SizedBox(height: 14),
-          heading,
-          words(name, t.size.headline, t.weight.heavy, i.fg),
-          const SizedBox(height: 4),
-          words(said, t.size.body, t.weight.regular, i.quiet),
-        ],
+/// The plate alone of the one [w] is of.
+Widget plateSticker(ShareWorkout w) =>
+    AchievementPlate(w.achievements.first, earned: true, size: 300);
+
+/// Its words alone.
+Widget wordsSticker(ThemeSpec t, InkColors i, ShareWorkout w) {
+  final said = achievementCopy(w.achievements.first, earned: true);
+  if (said == null) return const SizedBox.shrink();
+  return SizedBox(width: 270, child: _said(t, i, said));
+}
+
+/// An achievement's name and what is said of it, under what it is.
+Widget _said(ThemeSpec t, InkColors i, (String, String) achievement) {
+  final (name, said) = achievement;
+  Text line(String text, double size, FontWeight weight, Color color) =>
+      _text(i, text, size, weight, color, TextAlign.center);
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      line(
+        copy.share.achievementsOne,
+        t.size.bodyLg,
+        t.weight.bold,
+        _headed(i),
       ),
-    );
-  }
-  return SizedBox(
-    width: 290,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        heading,
-        for (final (key, (name, _)) in won)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Row(
-              children: [
-                AchievementPlate(key, earned: true, size: 76),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: words(name, t.size.title, t.weight.heavy, i.fg),
-                ),
-              ],
-            ),
-          ),
-      ],
-    ),
+      line(name, t.size.headline, t.weight.heavy, i.fg),
+      const SizedBox(height: 4),
+      line(said, t.size.body, t.weight.regular, i.quiet),
+    ],
   );
 }
+
+Color _headed(InkColors i) => i.panel == null ? i.accent : i.fg;
+
+Text _text(
+  InkColors i,
+  String text,
+  double size,
+  FontWeight weight,
+  Color color, [
+  TextAlign align = TextAlign.start,
+]) => Text(
+  text,
+  textAlign: align,
+  style: TextStyle(
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    shadows: i.shadows,
+  ),
+);

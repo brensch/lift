@@ -13,6 +13,7 @@ import com.brensch.schlift.livestatus.LiveStatusPhase
 import com.brensch.schlift.permissions.Permissions
 import com.brensch.schlift.push.Push
 import com.brensch.schlift.share.SharedFile
+import com.brensch.schlift.video.VideoChannel
 import com.brensch.schlift.wearbridge.WearBridgeManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -141,7 +142,10 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
 
-        // A share card into the phone's photos or onto its clipboard
+        VideoChannel.register(flutterEngine.dartExecutor.binaryMessenger)
+
+        // A share card or video into the phone's photos, or a card onto its
+        // clipboard
         // (images/Images.kt): true when done.
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

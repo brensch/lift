@@ -17,6 +17,9 @@ class StoryCanvas {
 enum StickerKind {
   wordmark,
   achievements,
+  plate,
+  words,
+  spin,
   records,
   badge,
   sets,
@@ -47,6 +50,9 @@ extension StickerKindName on StickerKind {
   String get label => switch (this) {
     StickerKind.wordmark => copy.share.wordmark,
     StickerKind.achievements => copy.share.achievements,
+    StickerKind.plate => copy.share.plate,
+    StickerKind.words => copy.share.words,
+    StickerKind.spin => copy.share.video,
     StickerKind.records => copy.share.records,
     StickerKind.sets => copy.share.fullWorkout,
     StickerKind.badge => copy.share.badge,
@@ -107,25 +113,43 @@ extension StickerKindName on StickerKind {
   };
 
   /// Whether it can be drawn in each [StickerInk]: the receipt, the boarding
-  /// pass and the facts are their own paper. (The barbell's bar takes the ink only when its plates aren't
+  /// pass and the facts are their own paper, and a plate its own rubber. (The barbell's bar takes the ink only when its plates aren't
   /// in their own colours.)
   bool get inked =>
       this != StickerKind.receipt &&
       this != StickerKind.boarding &&
-      this != StickerKind.facts;
+      this != StickerKind.facts &&
+      this != StickerKind.plate &&
+      this != StickerKind.spin;
 }
 
 /// The stickers [w] has something for, as the page offers them: what it won
 /// and its records first, when it has any; the receipt last. Not the mark, which
 /// every sticker carries already.
-List<StickerKind> stickersFor(ShareWorkout w) => [
-  if (w.achievements.isNotEmpty) StickerKind.achievements,
+///
+/// One achievement is in parts too: its plate, its words and, where the phone
+/// [spins] it, its plate turning.
+List<StickerKind> stickersFor(ShareWorkout w, {bool spins = false}) => [
+  if (w.achievements.isNotEmpty) ...[
+    StickerKind.achievements,
+    StickerKind.plate,
+    StickerKind.words,
+    if (spins) StickerKind.spin,
+  ],
+  // The rest are of a workout.
+  if (!w.alone) ..._workoutStickers(w),
+];
+
+List<StickerKind> _workoutStickers(ShareWorkout w) => [
   if (w.records.isNotEmpty) StickerKind.records,
   for (final k in StickerKind.values)
     if (switch (k) {
       StickerKind.wordmark ||
       StickerKind.receipt ||
       StickerKind.achievements ||
+      StickerKind.plate ||
+      StickerKind.words ||
+      StickerKind.spin ||
       StickerKind.records => false,
       StickerKind.sets => w.lifts.any((l) => l.done.isNotEmpty),
       StickerKind.badge => w.records.isNotEmpty,
@@ -167,7 +191,7 @@ class CardStyle {
   /// The heart rate's line shaded by the lift being done.
   final bool regions;
 
-  /// The records ([WorkoutRecord.key]) or achievements left off.
+  /// The records ([WorkoutRecord.key]) left off.
   final Set<String> hidden;
 
   /// The warmups shown, where the sticker has them.
@@ -218,6 +242,15 @@ class CardStyle {
 }
 
 extension StickerChoices on StickerKind {
+  /// Whether it is of an achievement: all of these show the same one.
+  bool get ofAchievement => switch (this) {
+    StickerKind.achievements ||
+    StickerKind.plate ||
+    StickerKind.words ||
+    StickerKind.spin => true,
+    _ => false,
+  };
+
   /// Whether the card can pick which lift it shows.
   bool get picksLift =>
       this == StickerKind.bestSet || this == StickerKind.barbell;
@@ -226,6 +259,7 @@ extension StickerChoices on StickerKind {
   /// middle) rather than over it as a heading (it reads from the left).
   bool get markBelow => switch (this) {
     StickerKind.achievements ||
+    StickerKind.words ||
     StickerKind.badge ||
     StickerKind.barbell ||
     StickerKind.cars ||
@@ -239,8 +273,11 @@ extension StickerChoices on StickerKind {
     _ => false,
   };
 
-  /// Whether the sticker carries the mark itself, so its card needs none.
+  /// Whether its card needs no mark: the sticker carries it, or is a plate
+  /// by itself.
   bool get marked =>
+      this == StickerKind.plate ||
+      this == StickerKind.spin ||
       this == StickerKind.receipt ||
       this == StickerKind.boarding ||
       this == StickerKind.facts ||

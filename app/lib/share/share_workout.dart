@@ -179,6 +179,30 @@ class ShareWorkout {
   /// The workout's motivational quote.
   final Motivation motivation;
 
+  /// No workout at all: an achievement shared by itself.
+  final bool alone;
+
+  /// The achievement [key] by itself.
+  ShareWorkout.achievement(String key)
+    : this(
+        id: key,
+        name: '',
+        startedAt: DateTime.fromMillisecondsSinceEpoch(0),
+        durationMs: 0,
+        volumeLb: 0,
+        sets: 0,
+        reps: 0,
+        kcal: 0,
+        unit: WeightUnit.WEIGHT_UNIT_UNSPECIFIED,
+        lifts: const [],
+        highlight: null,
+        achievements: [key],
+        muscles: const [],
+        bpm: const [],
+        friends: const [],
+        alone: true,
+      );
+
   const ShareWorkout({
     required this.id,
     required this.name,
@@ -202,6 +226,7 @@ class ShareWorkout {
     this.yappingMs = 0,
     this.phases = const [],
     this.motivation = (text: '', by: ''),
+    this.alone = false,
   });
 
   ShareWorkout _with({
@@ -233,17 +258,18 @@ class ShareWorkout {
     yappingMs: yappingMs,
     phases: phases,
     motivation: motivation,
+    alone: alone,
   );
 
-  /// The same workout without the records ([WorkoutRecord.key]) and
-  /// achievements [hidden] names.
+  /// The same workout with [achievement] the only one it won.
+  ShareWorkout winning(String achievement) =>
+      _with(achievements: [achievement]);
+
+  /// The same workout without the records ([WorkoutRecord.key]) [hidden]
+  /// names.
   ShareWorkout without(Set<String> hidden) => hidden.isEmpty
       ? this
       : _with(
-          achievements: [
-            for (final a in achievements)
-              if (!hidden.contains(a)) a,
-          ],
           records: [
             for (final r in records)
               if (!hidden.contains(r.key)) r,

@@ -19,6 +19,7 @@ import '../widgets/dialogs/motivation_dialog.dart';
 import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../logic/weight_units.dart';
+import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/grpc_client.dart';
@@ -578,6 +579,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
         friends: friends,
         achievements: _won,
       ),
+      name: context.read<AuthProvider?>()?.username ?? '',
       record: record,
       achievement: achievement,
     );
@@ -676,8 +678,9 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   }
 }
 
-/// The achievements a workout won, a line each: its picture, its name and
-/// what is said of it. A tap shares that one alone.
+/// The achievements a workout won, a line each as the achievements page has
+/// them: its picture, its name, what is said of it and what it took. A tap
+/// shares that one alone.
 class _Achievements extends StatelessWidget {
   final List<String> won;
   final ValueChanged<String> onShare;
@@ -687,6 +690,7 @@ class _Achievements extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final quiet = TextStyle(fontSize: t.size.small, color: t.muted);
     return DecoratedBox(
       decoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Column(
@@ -714,13 +718,6 @@ class _Achievements extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              copy.achievements.won,
-                              style: TextStyle(
-                                fontSize: t.size.small,
-                                color: t.primary,
-                              ),
-                            ),
-                            Text(
                               name,
                               style: TextStyle(
                                 fontSize: t.size.bodyLg,
@@ -728,11 +725,11 @@ class _Achievements extends StatelessWidget {
                                 color: t.text,
                               ),
                             ),
+                            Text(said, style: quiet),
                             Text(
-                              said,
-                              style: TextStyle(
-                                fontSize: t.size.body,
-                                color: t.muted,
+                              achievementCopy(key)!.$2,
+                              style: quiet.copyWith(
+                                fontStyle: FontStyle.italic,
                               ),
                             ),
                           ],

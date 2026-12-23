@@ -506,8 +506,25 @@ struct Rests {
 impl Rests {
     fn of(record: &WorkoutRecord) -> Self {
         let mut rests = Self::default();
+        for (rested, given) in Self::each(record) {
+            rests.count += 1;
+            rests.rested_ms += rested;
+            rests.prescribed_ms += given;
+            rests.over_ms += (rested - given).max(0);
+        }
+        rests
+    }
+
+    /// What each rest in `record` ran over by.
+    fn over(record: &WorkoutRecord) -> impl Iterator<Item = i64> {
+        let each = Self::each(record).into_iter();
+        each.map(|(rested, given)| (rested - given).max(0))
+    }
+
+    /// How long each rest in `record` ran, and was prescribed.
+    fn each(record: &WorkoutRecord) -> Vec<(i64, i64)> {
         if !planned_here(record) {
-            return rests;
+            return vec![];
         }
         let mut done: Vec<_> = record
             .completed_sets
@@ -515,28 +532,20 @@ impl Rests {
             .filter(|c| c.ended_at_ms > 0)
             .collect();
         done.sort_by_key(|c| c.ended_at_ms);
-        for pair in done.windows(2) {
-            let (set, next) = (pair[0], pair[1]);
-            let given = set.rest_until_ms - set.ended_at_ms;
-            if given <= 0 {
-                continue;
-            }
-            // The next set began at its start, or its end if never started.
-            let began = if next.started_at_ms > 0 {
-                next.started_at_ms
-            } else {
-                next.ended_at_ms
-            };
-            let rested = (began - set.ended_at_ms).max(0);
-            if rested >= LEFT_MS {
-                continue;
-            }
-            rests.count += 1;
-            rests.rested_ms += rested;
-            rests.prescribed_ms += given;
-            rests.over_ms += (rested - given).max(0);
-        }
-        rests
+        done.windows(2)
+            .filter_map(|pair| {
+                let (set, next) = (pair[0], pair[1]);
+                let given = set.rest_until_ms - set.ended_at_ms;
+                // The next set began at its start, or its end if never started.
+                let began = if next.started_at_ms > 0 {
+                    next.started_at_ms
+                } else {
+                    next.ended_at_ms
+                };
+                let rested = (began - set.ended_at_ms).max(0);
+                (given > 0 && rested < LEFT_MS).then_some((rested, given))
+            })
+            .collect()
     }
 
     /// How long they ran against what was prescribed; None without any.

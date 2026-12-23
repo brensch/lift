@@ -132,6 +132,36 @@ import '../gen/workout/v1/group.pb.dart';
       a.vibePeruser.said,
     ),
     'picky' => of(a.picky.name, a.picky.body, a.picky.said),
+    'new_year' => of(a.newYear.name, a.newYear.body, a.newYear.said),
+    'gymmas' => of(a.gymmas.name, a.gymmas.body, a.gymmas.said),
+    'yapfessional' => of(
+      a.yapfessional.name,
+      a.yapfessional.body,
+      a.yapfessional.said,
+    ),
+    'huge_bird' => of(a.hugeBird.name, a.hugeBird.body, a.hugeBird.said),
+    'huge_owl' => of(a.hugeOwl.name, a.hugeOwl.body, a.hugeOwl.said),
+    'da_club' => of(a.daClub.name, a.daClub.body, a.daClub.said),
+    'infinite_growth' => of(
+      a.infiniteGrowth.name,
+      a.infiniteGrowth.body,
+      a.infiniteGrowth.said,
+    ),
+    'best_gym_bros' => of(
+      a.bestGymBros.name,
+      a.bestGymBros.body,
+      a.bestGymBros.said,
+    ),
+    'tour_de_france' => of(
+      a.tourDeFrance.name,
+      a.tourDeFrance.body,
+      a.tourDeFrance.said,
+    ),
+    'grim_spotter' => of(
+      a.grimSpotter.name,
+      a.grimSpotter.body,
+      a.grimSpotter.said,
+    ),
     'workouts_10' => (a.workouts10.name, a.workouts10.body),
     'workouts_50' => (a.workouts50.name, a.workouts50.body),
     'workouts_100' => (a.workouts100.name, a.workouts100.body),
@@ -177,6 +207,9 @@ const _shares = {
   'squat_2_you',
   'deadlift_3_you',
   'gold_standard',
+  'yapfessional',
+  'da_club',
+  'infinite_growth',
 };
 
 /// Someone's achievements by where their page lists them, each in the

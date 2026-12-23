@@ -198,6 +198,15 @@ ShareWorkout _workout({
   achievements: achievements,
 );
 
+/// All but the parts of an achievement shared by itself.
+final _ofWorkouts = [
+  for (final kind in StickerKind.values)
+    if (kind != StickerKind.plate &&
+        kind != StickerKind.words &&
+        kind != StickerKind.spin)
+      kind,
+];
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
@@ -239,8 +248,15 @@ void main() {
 
   test('the stickers offered are the ones the workout has', () {
     expect(stickersFor(_workout()).first, StickerKind.records);
-    final all = stickersFor(_workout(achievements: const ['n00b']));
-    expect(all.first, StickerKind.achievements, reason: 'what it won leads');
+    final won = _workout(achievements: const ['n00b']);
+    final all = stickersFor(won, spins: true);
+    expect(all.take(4), const [
+      StickerKind.achievements,
+      StickerKind.plate,
+      StickerKind.words,
+      StickerKind.spin,
+    ], reason: 'what it won leads');
+    expect(stickersFor(won), isNot(contains(StickerKind.spin)));
     expect(all.last, StickerKind.receipt, reason: 'the receipt is last');
     expect(all, isNot(contains(StickerKind.wordmark)), reason: 'always there');
     expect(
@@ -406,7 +422,7 @@ void main() {
                     spacing: 16,
                     runSpacing: 16,
                     children: [
-                      for (final kind in StickerKind.values)
+                      for (final kind in _ofWorkouts)
                         Sticker(
                           kind: kind,
                           workout: _workout(
@@ -536,6 +552,19 @@ void main() {
       expect(on(c.datAss.name), findsOneWidget);
       expect(on(c.datAss.said), findsOneWidget);
       expect(on(c.nice.name), findsNothing);
+      // So do its parts.
+      expect(
+        tester
+            .widgetList<Sticker>(find.byType(Sticker))
+            .where(
+              (s) => s.kind == StickerKind.plate || s.kind == StickerKind.words,
+            )
+            .map((s) => s.workout.achievements),
+        [
+          ['dat_ass'],
+          ['dat_ass'],
+        ],
+      );
     });
 
     testWidgets('a card for each sticker, the records first and picked', (

@@ -17,6 +17,10 @@ class Drawing {
   /// [svg], read once.
   factory Drawing(String svg) => _read[svg] ??= Drawing._(_parse(svg));
 
+  /// The colour [svg] is drawn on: its first shape's.
+  static Color ground(String svg) =>
+      _colour(RegExp(r'fill="(#\w+)"').firstMatch(svg)![1]!);
+
   /// Draw it, its words in [words]' font.
   void paint(Canvas canvas, TextStyle words) {
     for (final step in _steps) {

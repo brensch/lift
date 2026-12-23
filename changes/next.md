@@ -6,11 +6,13 @@
 - The Apple Watch app uses less battery during a workout, and picks a workout back up if the app stops partway.
 - The Wear OS app has bigger numbers and text that follows your watch's text size, and it no longer gets stuck if you say no to its permissions.
 - You can send 5 bugs or feature requests an hour, up from 3.
-- Planks and mountain climbers are timed: the seconds count down, in place of a number of reps.
+- Planks and mountain climbers are timed: the seconds count down, in place of a number of reps, and the set's circle counts up what you've got. Stop early and that's what is logged.
 - Lifts done one side at a time, like lunges and one-arm rows, say "each side".
 - Changing a lift's rest in a workout no longer has an "Every lift" switch: it changes that lift.
 - In a workout together, "UP NEXT!" changes colour once a second, which uses less battery.
-- Achievements are here: 35 of them, six of them secret, each with its own picture on your page. The workouts you've already done in the app count, and workouts imported from another app don't.
-- An achievement you win in a workout shows on its summary. Tap it to share it.
+- Setting a weight has a 2.5 step above the 5, and 1.25 lb plates count.
+- Type any weight and it stays exactly as you typed it. What your plates can't make is shown under them as "(custom)".
+- Achievements are here: 45 of them, six of them secret, each with its own picture on your page. The workouts you've already done in the app count, and workouts imported from another app don't.
+- An achievement you win in a workout shows on its summary. Tap it to share it: all of it, just its plate, just its words, or a video of the plate spinning.
 - Some achievements are won outside a workout, and the app tells you when you get one.
-- The achievements list says what each one takes, and tapping one you've earned opens its picture large.
+- The achievements list says what each one takes, and tapping one you've earned opens it as a weight plate with your name on the back, slowly turning, that you can spin with your finger. Share it from the button at the bottom, as a sticker or as a video of it spinning.

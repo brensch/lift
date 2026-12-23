@@ -31,25 +31,36 @@ class AchievementPlate extends StatelessWidget {
   static Iterable<String> get keys =>
       achievementPictures.keys.followedBy(_faces.keys);
 
+  /// What draws [achievement]'s plate; only the picture on it when
+  /// [printed], for a plate that has a shape of its own.
+  static CustomPainter painterOf(
+    ThemeSpec t,
+    String achievement, {
+    required bool earned,
+    Color? outline,
+    bool printed = false,
+  }) => achievementPictures.containsKey(achievement)
+      ? _PicturePainter(
+          picture: achievementPictures[achievement]!,
+          earned: earned,
+          printed: printed,
+          outline: outline ?? t.muted,
+          words: t.mono(const TextStyle(fontWeight: FontWeight.w500)),
+        )
+      : _PlatePainter(
+          face: _faces[achievement] ?? _secret,
+          earned: earned,
+          outline: outline ?? t.muted,
+          label: t.mono(const TextStyle(fontWeight: FontWeight.w500)),
+        );
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: achievementPictures.containsKey(achievement)
-            ? _PicturePainter(
-                picture: achievementPictures[achievement]!,
-                earned: earned,
-                outline: outline ?? t.muted,
-                words: t.mono(const TextStyle(fontWeight: FontWeight.w500)),
-              )
-            : _PlatePainter(
-                face: _faces[achievement] ?? _secret,
-                earned: earned,
-                outline: outline ?? t.muted,
-                label: t.mono(const TextStyle(fontWeight: FontWeight.w500)),
-              ),
+        painter: painterOf(t, achievement, earned: earned, outline: outline),
       ),
     );
   }
@@ -523,18 +534,60 @@ final Map<String, _Face> _faces = {
   }),
 };
 
-/// A picture in a round frame; not earned, a faint grey one, dashed round.
+/// A picture on a plate, with its steps and the hole through it as the
+/// large one has them (`shaders/plate.frag`), seen square on; not earned, a
+/// faint grey one, dashed round.
 class _PicturePainter extends CustomPainter {
   final String picture;
   final bool earned;
+  final bool printed;
   final Color outline;
   final TextStyle words;
   _PicturePainter({
     required this.picture,
     required this.earned,
+    required this.printed,
     required this.outline,
     required this.words,
   });
+
+  static const double _rim = 47;
+  static const double _bore = 5.6;
+  static const double _sleeve = 7.3;
+
+  /// The lamp is above and to the left: what faces it is light, and what
+  /// faces away dark.
+  static const _light = Color(0x61FFFFFF);
+  static const _dark = Color(0x52000000);
+
+  /// Its rolled edge, the ring let into its face, and the steel round its
+  /// hole.
+  static void _shape(Canvas canvas) {
+    void step(double r, double width, Color towards, Color away) =>
+        canvas.drawCircle(
+          _centre,
+          r,
+          _line(_white, width)
+            ..shader = LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                towards,
+                towards.withValues(alpha: 0),
+                away.withValues(alpha: 0),
+                away,
+              ],
+              stops: const [0.15, 0.5, 0.5, 0.85],
+            ).createShader(Rect.fromCircle(center: _centre, radius: r)),
+        );
+    step(_rim - 0.9, 1.8, _light, _dark);
+    step(38.4, 1.3, _dark, _light);
+    step(21.6, 1.3, _light, _dark);
+    const steel = Color(0xFFC9CED3);
+    _ring(canvas, (_bore + _sleeve) / 2, steel, _sleeve - _bore);
+    step(_sleeve, 0.9, _light, _dark);
+    step(_bore + 0.3, 0.8, _dark, _light);
+  }
 
   /// Greys, by how bright each colour looks, and faint.
   static const _faint = ColorFilter.matrix([
@@ -547,18 +600,24 @@ class _PicturePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 100, size.height / 100);
-    if (earned) {
-      canvas.drawCircle(
-        _centre + const Offset(0, 3),
-        47,
-        _fill(const Color(0x47000000)),
-      );
+    final round = Rect.fromCircle(center: _centre, radius: _rim);
+    final plate = Path()..addOval(round);
+    if (!printed) {
+      plate
+        ..fillType = PathFillType.evenOdd
+        ..addOval(Rect.fromCircle(center: _centre, radius: _bore));
+      if (earned) {
+        canvas.drawPath(
+          plate.shift(const Offset(0, 3)),
+          _fill(const Color(0x47000000)),
+        );
+      }
     }
-    final round = Rect.fromCircle(center: _centre, radius: 47);
     canvas.save();
-    canvas.clipPath(Path()..addOval(round));
+    canvas.clipPath(plate);
     if (!earned) canvas.saveLayer(round, Paint()..colorFilter = _faint);
     Drawing(picture).paint(canvas, words);
+    if (!printed) _shape(canvas);
     if (!earned) canvas.restore();
     canvas.restore();
     if (!earned) _dashes(canvas, 47.5, outline, 2.5, n: 26, share: 0.55);
@@ -566,7 +625,10 @@ class _PicturePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PicturePainter old) =>
-      old.picture != picture || old.earned != earned || old.outline != outline;
+      old.picture != picture ||
+      old.earned != earned ||
+      old.printed != printed ||
+      old.outline != outline;
 }
 
 class _PlatePainter extends CustomPainter {

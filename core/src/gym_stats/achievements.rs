@@ -13,7 +13,7 @@ use super::{GAIN_LEAST_MS, GAIN_SESSIONS};
 use crate::collections::FastMap;
 use crate::history::{done_set_ids, WorkoutRecord};
 use crate::import::is_imported;
-use crate::pb::{Achievement, ProposedSet};
+use crate::pb::{Achievement, CompletedSet, ProposedSet};
 use crate::plan::DAY_MS;
 use crate::program::EquipmentStyle;
 use crate::progress::{body_weight_kg, compute_workout_summary};
@@ -66,6 +66,11 @@ const TWO_PLATES_LB: f64 = 220.4;
 const PRODIGAL_MS: i64 = 30 * DAY_MS;
 /// This many exercises in one workout is a lot.
 const MANY_LIFTS: usize = 10;
+/// The most one yap counts for: over an hour takes more than three of them,
+/// so a workout left going until its last set is ticked off isn't one.
+const YAP_MOST_MS: i64 = 20 * 60_000;
+/// What the three big lifts add up to in da club, in pounds.
+const DA_CLUB_LB: f64 = 1000.0;
 /// The rests a workout has at least, for its yapping to count.
 const YAPPED_RESTS: i64 = 5;
 /// Away this long, and back, is a comeback.
@@ -234,6 +239,8 @@ impl Training<'_> {
         let started: Vec<i64> = done.iter().map(at).collect();
         let first = |hit: &dyn Fn(&WorkoutRecord) -> bool| done.iter().find(|r| hit(r)).map(at);
         let day = |at_ms: i64| day_of(at_ms, self.utc_offset_seconds);
+        let on = |date: (i64, i64)| first(&|r| month_and_day(day(r.workout.started_at_ms)) == date);
+        let hour = |r: &WorkoutRecord| self.hour(r.workout.started_at_ms);
         // The first started when `hit` says so of the one before and it.
         let after_last = |hit: &dyn Fn(i64, i64) -> bool| {
             let mut pairs = started.windows(2);
@@ -340,7 +347,51 @@ impl Training<'_> {
             Progress::count("many_releases", &known.releases, 10),
             Progress::once("vibe_peruser", known.release_notes.first().copied()).secret(),
             Progress::count("picky", &known.emoji_changes, 3).secret(),
+            Progress::once("new_year", on((1, 1))),
+            Progress::once("gymmas", on((12, 25))),
+            Progress::share(
+                "yapfessional",
+                done.iter().map(|r| {
+                    // Over an hour, not an hour.
+                    (at(r), yapped_ms(r) as f64 / (HOUR_MS + 1) as f64)
+                }),
+            ),
+            Progress::once("huge_bird", first(&|r| (3..6).contains(&hour(r)))),
+            Progress::once("huge_owl", first(&|r| !(3..22).contains(&hour(r)))),
+            Progress::share("da_club", self.big_three(&done).into_iter()),
+            lift_gained("infinite_growth", &lifts, 100),
+            with_one_bro("best_gym_bros", &done, &known.company),
+            with_different_bros("tour_de_france", &done, &known.company, 10),
+            Progress::once("grim_spotter", first(&|r| self.missed(r, "bench_press"))),
         ]
+    }
+
+    /// The hour of the day `at_ms` was in.
+    fn hour(&self, at_ms: i64) -> i64 {
+        at_ms
+            .saturating_add(i64::from(self.utc_offset_seconds) * 1000)
+            .rem_euclid(DAY_MS)
+            / HOUR_MS
+    }
+
+    /// How much of [`DA_CLUB_LB`] the heaviest squat, bench and deadlift so
+    /// far came to, at each of the workouts `done` since all three were.
+    fn big_three(&self, done: &[&WorkoutRecord]) -> Vec<(i64, f64)> {
+        let mut best: [Option<f64>; 3] = [None; 3];
+        let mut totals = vec![];
+        for record in done {
+            for (best, lift) in best.iter_mut().zip(["squat", "bench_press", "deadlift"]) {
+                // None is less than any.
+                if let Some(lb) = self.heaviest(record, lift).filter(|lb| Some(*lb) > *best) {
+                    *best = Some(lb);
+                }
+            }
+            if let [Some(squat), Some(bench), Some(deadlift)] = best {
+                let total = squat + bench + deadlift + ROUNDING_LB;
+                totals.push((record.workout.started_at_ms, total / DA_CLUB_LB));
+            }
+        }
+        totals
     }
 
     /// Each lift's maxes from the workouts `done`, alone.
@@ -398,24 +449,40 @@ impl Training<'_> {
         })
     }
 
-    /// The heaviest set done in `record`, in pounds, of a barbell `lift` or
-    /// a way of doing it (`pause_squat` is a squat).
-    fn heaviest(&self, record: &WorkoutRecord, lift: &str) -> Option<f64> {
+    /// The sets done in `record` of a barbell `lift` or a way of doing it
+    /// (`pause_squat` is a squat), each with what was planned.
+    fn sets_of<'r>(
+        &'r self,
+        record: &'r WorkoutRecord,
+        lift: &'r str,
+    ) -> impl Iterator<Item = (&'r CompletedSet, &'r ProposedSet)> {
         let program = &self.account.program;
-        record
-            .completed_sets
-            .iter()
-            .filter(|c| c.ended_at_ms > 0 && c.actual_reps > 0)
-            .filter(|c| {
-                record.proposed_sets.iter().any(|s| {
-                    s.id == c.proposed_set_id
-                        && s.exercise.ends_with(lift)
-                        && s.exercise != "landmine_squat"
-                        && program.equipment_of(&s.exercise) == EquipmentStyle::Barbell
-                })
-            })
-            .map(|c| f64::from(c.actual_weight))
+        let done = record.completed_sets.iter().filter(|c| c.ended_at_ms > 0);
+        done.filter_map(move |c| {
+            let mut planned = record.proposed_sets.iter();
+            let set = planned.find(|s| s.id == c.proposed_set_id)?;
+            (set.exercise.ends_with(lift)
+                && set.exercise != "landmine_squat"
+                && program.equipment_of(&set.exercise) == EquipmentStyle::Barbell)
+                .then_some((c, set))
+        })
+    }
+
+    /// The heaviest set done in `record`, in pounds, of a barbell `lift`.
+    fn heaviest(&self, record: &WorkoutRecord, lift: &str) -> Option<f64> {
+        self.sets_of(record, lift)
+            .filter(|(done, _)| done.actual_reps > 0)
+            .map(|(done, _)| f64::from(done.actual_weight))
             .max_by(f64::total_cmp)
+    }
+
+    /// Whether a rep of a barbell `lift` was missed in `record`: not in a
+    /// warmup, a rung that finds the weight, or a set taken to failure by
+    /// design.
+    fn missed(&self, record: &WorkoutRecord, lift: &str) -> bool {
+        self.sets_of(record, lift).any(|(done, set)| {
+            set.is_working() && !set.is_partial() && done.actual_reps < set.target_reps
+        })
     }
 
     #[cfg(test)]
@@ -435,12 +502,6 @@ impl Training<'_> {
         let legs = self.leg_weeks();
         let now_week = self.week(self.now_ms);
         let sets = self.set_times();
-        let hour = |at_ms: i64| {
-            at_ms
-                .saturating_add(i64::from(self.utc_offset_seconds) * 1000)
-                .rem_euclid(DAY_MS)
-                / HOUR_MS
-        };
         let first = |hit: &dyn Fn(usize) -> bool| {
             (0..self.trained.len())
                 .find(|&i| hit(i))
@@ -467,8 +528,8 @@ impl Training<'_> {
             lift_gained("lift_50", &self.lifts, 50),
             lift_gained("lift_100", &self.lifts, 100),
             Progress::once("records_3", first(&|i| records[i] >= 3)),
-            Progress::once("dawn", first(&|i| (3..6).contains(&hour(started[i])))),
-            Progress::once("night", first(&|i| hour(started[i]) >= 22)),
+            Progress::once("dawn", first(&|i| (3..6).contains(&self.hour(started[i])))),
+            Progress::once("night", first(&|i| self.hour(started[i]) >= 22)),
             Progress::once(
                 "yapper",
                 first(&|i| {
@@ -476,7 +537,7 @@ impl Training<'_> {
                     rests.count >= YAPPED_RESTS && rests.ratio().is_some_and(|r| r >= 2.0)
                 }),
             ),
-            self.with_one_bro(company),
+            with_one_bro("bro_25", &self.trained, company),
             self.with_three_bros(company),
             Progress::once(
                 "comeback",
@@ -525,25 +586,6 @@ impl Training<'_> {
         weeks
     }
 
-    /// 25 workouts with the same person.
-    fn with_one_bro(&self, company: &[Shared]) -> Progress {
-        const NEED: usize = 25;
-        company
-            .iter()
-            .map(|shared| {
-                let times: Vec<i64> = self
-                    .trained
-                    .iter()
-                    .filter(|r| shared.includes(&r.workout))
-                    .map(|r| r.workout.started_at_ms)
-                    .collect();
-                Progress::count("bro_25", &times, NEED)
-            })
-            // The first reached, or else the nearest.
-            .min_by_key(|p| (p.earned_at_ms.unwrap_or(i64::MAX), -p.have))
-            .unwrap_or_else(|| Progress::count("bro_25", &[], NEED))
-    }
-
     /// A workout with three others.
     fn with_three_bros(&self, company: &[Shared]) -> Progress {
         let rack = self
@@ -552,6 +594,42 @@ impl Training<'_> {
             .find(|r| company.iter().filter(|s| s.includes(&r.workout)).count() >= 3);
         Progress::once("rack_4", rack.map(|r| r.workout.started_at_ms))
     }
+}
+
+/// How long was yapped in `record`: what each rest ran over by, no one of
+/// them more than [`YAP_MOST_MS`]. Nothing after the last set.
+fn yapped_ms(record: &WorkoutRecord) -> i64 {
+    Rests::over(record).map(|ms| ms.min(YAP_MOST_MS)).sum()
+}
+
+/// When each of `records` shared with someone was.
+fn times_with(records: &[&WorkoutRecord], shared: &Shared) -> Vec<i64> {
+    let with = records.iter().filter(|r| shared.includes(&r.workout));
+    with.map(|r| r.workout.started_at_ms).collect()
+}
+
+/// 25 of `records` with the same person.
+fn with_one_bro(key: &'static str, records: &[&WorkoutRecord], company: &[Shared]) -> Progress {
+    const NEED: usize = 25;
+    company
+        .iter()
+        .map(|shared| Progress::count(key, &times_with(records, shared), NEED))
+        // The first reached, or else the nearest.
+        .min_by_key(|p| (p.earned_at_ms.unwrap_or(i64::MAX), -p.have))
+        .unwrap_or_else(|| Progress::count(key, &[], NEED))
+}
+
+/// `need` people trained with, each since the first of `records` with them.
+fn with_different_bros(
+    key: &'static str,
+    records: &[&WorkoutRecord],
+    company: &[Shared],
+    need: usize,
+) -> Progress {
+    let firsts = company.iter().map(|shared| times_with(records, shared));
+    let mut met: Vec<i64> = firsts.filter_map(|t| t.first().copied()).collect();
+    met.sort_unstable();
+    Progress::count(key, &met, need)
 }
 
 /// One of `lifts`' estimated max up `need` percent on where it settled, each
