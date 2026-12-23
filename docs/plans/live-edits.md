@@ -51,26 +51,43 @@ when deciding as well as when folding.
   "edits": [ ], "replaces": "<change id>" }
 ```
 
-- `sets` is **always the whole lift, done sets included**, as today: a number
-  (1 to 20, else refused), or a list, one object a set from set 1. A list's
-  entries for done sets change nothing today and count for `keep`; shorter than
-  what's done is refused.
+- `sets` is **always the whole lift's working sets, done ones included**, as
+  today: a number (1 to 20, else refused), or a list, one object a set from set
+  1. A field an entry leaves out is as that set is planned now (`{}` changes
+  nothing); fields beside the list are every entry's unless it says otherwise.
+  Entries for done sets change nothing today and count for `keep`; a list
+  shorter than what's done is refused.
+- `add` still takes a list of keys; the fields are then each lift's.
 - `swap`: the new lift takes the old one's place, group, sets, reps and rest;
-  its own weight and progression. An incompatible measure falls back to its own
-  settings. Sets already done stay with the old lift.
+  its own weight and progression; its own settings where the measure differs.
+  Sets done stay with the old lift and the new one gets the rest: 2 of 5 done
+  is 3 today and 5 kept. Kept, `workouts[t].lifts.<new>` gets those numbers and
+  the old lift's entry goes. A lift already in the workout is refused.
+- A loaded lift never done, added or swapped in with no `weight_lb`, finds its
+  weight first (a ramp): `sets`, `reps`, `rest_seconds` hold for the sets after
+  it and may be kept; anything per set is refused with "give weight_lb".
 - `edits` are programme edits, permanent whatever `keep` says, made first;
   everything after is checked against the programme they leave.
-- `keep`, on the call or on one change (which wins). A call's applies to what
-  can be kept, and the answer lists `kept` and `just_today`; asked for on a
-  change that can't be, it is refused with why.
+- `keep`, on the call or on one change (which wins). A call's applies field by
+  field to what can be kept, and the answer lists `kept` and `just_today` by
+  field; on one change that can't all be kept it is refused, saying which field
+  to send as its own change.
+- `null` with `keep` writes an explicit off, so a pace set lower down doesn't
+  come back. With `every_seconds` off, rest is the lift's own again; a rest for
+  every lift leaves sets on an interval alone and says so.
 - **Names:** `<lift>:<n>` / `<lift>:last`: the nth working set not taken out,
   from one shared function that the card and `get_history` (`"name"`) use too.
   Every kind that takes a set takes a name. An error lists the lift's sets.
 - **Nothing is ignored:** a field a kind doesn't take, or of the wrong type, is
   refused, naming those it does. `tempo`: "gone: use rep_seconds".
-- **Several changes waiting:** a sender's next call for the same workout
-  carries the waiting one's programme edits *and* workout changes forward, or
-  withdraws it with `replaces`. Every answer lists `also_waiting`.
+- **One change waits at a time** for each sender *and* assistant. The next call,
+  `edit_workout` or `set_program`, is read as if the waiting one were accepted
+  (its sets have names), carries **all** of it forward, and says so
+  (`builds_on`). A part that no longer applies (its set is done) is left out
+  and listed in `dropped`. `program` and `from_user` start the programme half
+  over, nothing else. `replaces` drops the waiting one instead, and with no
+  `changes` withdraws it; if it was answered already, the answer says how.
+  `discard` withdraws it too. `also_waiting` lists other assistants' changes.
 - `set_program` gains `starting_weights`; `log_set`/`fix_set` take `seconds`
   and `metres`; `get_history` shows unit, pace, interval and style.
 - **The card** says it all: "Push-Up: added, 1 x 10+"; "Squat: 5 x 5, 4 s a
@@ -108,7 +125,9 @@ phone's at the tap.
 
 | Changed | What is written, for the workout being done |
 |---|---|
-| Sets | that lift's `sets`; a by-hand number for the lift loses its own `sets`, which would win |
+| Sets, reps where the way of doing it gives them (a scheme of numbered steps) | a new scheme with them |
+| Sets, reps that `cycle` or the lift's formula gives | refused, naming the progression |
+| Sets, otherwise | that lift's `sets`; a by-hand number for the lift loses its own `sets`, which would win |
 | Reps inside its range | the range stays; the card says it keeps climbing |
 | Reps outside it | `double`, `estimated_max`: a range as wide from there; else the number |
 | Rest, interval, pace, style | that field |
@@ -218,6 +237,14 @@ and refuses a whole batch holding `band`. So a flag the server sends
 unset as on a local backend; nothing else to switch) holds everything new: the assistants' new words, "From now
 on", pace, seconds and intervals by hand, `band`. 26.52.4 *reads* all of it
 from the start.
+
+While it is off, `tools/list`, the instructions and the guide are as they were,
+and a new word is refused: "`rep_seconds` isn't available yet". Names, carrying
+forward, `replaces`, refusing unknown fields and `starting_weights` (sent as
+today's weight changes) don't need the phone and are on from the start. Old
+forms keep working after, and the text that says a workout's changes never
+reach the programme goes, with "1 x 10+ push-ups", "5 x 5 at 4 s from now on",
+a swap and a superset as the examples.
 
 1. The server, flag off. 2. Each store as soon as it approves. 3. Both live:
 `MIN_APP_VERSION` 26.52.4, which turns the flag on.
