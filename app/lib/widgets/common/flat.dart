@@ -94,28 +94,32 @@ class FlatTabs extends StatelessWidget {
         children: [
           for (var i = 0; i < labels.length; i++)
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelect(i),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        labels[i],
-                        style: TextStyle(
-                          fontSize: t.size.body,
-                          fontWeight: t.weight.bold,
-                          color: i == selected ? t.text : t.muted,
+              child: Semantics(
+                button: true,
+                selected: i == selected,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelect(i),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          labels[i],
+                          style: TextStyle(
+                            fontSize: t.size.body,
+                            fontWeight: t.weight.bold,
+                            color: i == selected ? t.text : t.muted,
+                          ),
                         ),
                       ),
-                    ),
-                    Container(
-                      height: 3,
-                      color: i == selected ? t.primary : Colors.transparent,
-                    ),
-                  ],
+                      Container(
+                        height: 3,
+                        color: i == selected ? t.primary : Colors.transparent,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -127,11 +127,11 @@ impl<'a> Call<'a> {
             ));
         }
         let template = Some(record.workout.template_id.as_str()).filter(|id| !id.is_empty());
-        let mut decisions =
-            Planner::new(self.account, self.now_ms).workout(template, &added, &planned);
+        let planner = Planner::new(self.account, self.now_ms);
+        let mut decisions = planner.workout(template, &added, &planned);
         for plan in &req.lifts {
             if let Some(d) = decisions.iter_mut().find(|d| d.exercise == plan.exercise) {
-                as_asked(d, plan)?;
+                as_asked(&planner, d, plan)?;
             }
         }
         check_decisions(&decisions)?;
@@ -275,8 +275,9 @@ impl<'a> Call<'a> {
 /// `d` as the person asked for the lift: its weight, sets, reps and the rest
 /// in place of what the program gives. Given a weight, a lift never done
 /// skips the ramp that finds one; without, it ramps, and only straight
-/// sets' numbers can be given.
-fn as_asked(d: &mut ExerciseDecision, plan: &LiftPlan) -> Result<(), CoreError> {
+/// sets' numbers can be given. Reps without a weight get the one the max
+/// gives for them.
+fn as_asked(planner: &Planner, d: &mut ExerciseDecision, plan: &LiftPlan) -> Result<(), CoreError> {
     let invalid = |why: &str| Err(CoreError::InvalidArgument(why.into()));
     if let Some(weight) = plan.weight {
         if !(0.0..=2000.0).contains(&weight) {
@@ -311,9 +312,6 @@ fn as_asked(d: &mut ExerciseDecision, plan: &LiftPlan) -> Result<(), CoreError> 
     {
         return invalid("Out of range");
     }
-    if let Some(reps) = plan.reps {
-        d.reps = reps;
-    }
     if let Some(warmups) = plan.warmups {
         d.warmups = warmups && !d.calibration;
     }
@@ -324,6 +322,11 @@ fn as_asked(d: &mut ExerciseDecision, plan: &LiftPlan) -> Result<(), CoreError> 
         d.sets = sets;
         d.scheme_sets.clear();
         d.scheme.clear();
+    }
+    match plan.reps {
+        Some(reps) if plan.weight.is_some() => d.reps = reps,
+        Some(reps) => planner.at_reps(d, reps),
+        None => {}
     }
     if let Some(rest) = plan.rest_seconds {
         d.rest_seconds = rest;

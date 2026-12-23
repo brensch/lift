@@ -51,6 +51,15 @@ void main() {
       final second = blocks[1].exercise;
       bool undone(ProposedSet set) =>
           !set.cancelled && !s.workout.isSetDone(set.id);
+      // Its working sets and the warmup straight before them: the rests
+      // between warmups are their own.
+      List<ProposedSet> rested() {
+        final sets = [
+          for (final x in s.workout.proposedSets)
+            if (undone(x) && x.exercise == first) x,
+        ];
+        return sets.sublist(sets.lastIndexWhere((x) => x.warmup));
+      }
 
       // The first lift's rest, from its sheet: the other lifts keep theirs.
       Map<String, int> restsOfOthers() => {
@@ -62,19 +71,16 @@ void main() {
       await s.tap(find.byTooltip(copy.workoutPage.weightAndReps).first);
       await s.tap(plusOf(copy.adjustWeight.rest));
       await s.shot('Rest for the lift');
-      await s.tap(find.text(copy.keep.save).last);
+      await s.tap(find.text(copy.keep.today).last);
       await s.eventually(
-        () => s.workout.proposedSets
-            .where((x) => undone(x) && x.exercise == first)
-            .every((x) => x.restSeconds == restBefore + restStepSeconds),
+        () => rested().every(
+          (x) => x.restSeconds == restBefore + restStepSeconds,
+        ),
       );
       expect(
-        s.workout.proposedSets
-            .where((x) => undone(x) && x.exercise == first)
-            .map((x) => x.restSeconds)
-            .toSet(),
+        rested().map((x) => x.restSeconds).toSet(),
         {restBefore + restStepSeconds},
-        reason: 'every set of the lift still to do rests the new rest',
+        reason: 'the lift rests the new rest, before its first working set too',
       );
       expect(restsOfOthers(), others, reason: 'the other lifts as they were');
 
@@ -84,6 +90,8 @@ void main() {
       await s.tap(find.text(exerciseName(second)).last);
       await s.shot('Superset picked');
       await s.tap(find.text(copy.adjustWeight.supersetPickConfirm));
+      await s.shot('Superset, today or from now on');
+      await s.tap(find.text(copy.keep.today).last);
       await s.eventually(
         () => s.workout.proposedSets
             .where((x) => undone(x) && x.exercise == first)
@@ -109,7 +117,7 @@ void main() {
       await s.quiet();
       await s.tap(plusOf(copy.setForm.reps));
       await s.shot('One set');
-      await s.tap(find.text(copy.keep.save).last);
+      await s.tap(find.text(copy.keep.today).last);
       await s.eventually(
         () =>
             s.workout.proposedSetById(target.id)?.targetReps ==

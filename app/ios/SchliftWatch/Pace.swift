@@ -4,6 +4,9 @@ import Foundation
 /// moment is worked out from the start, never from the tick before, so a late one is late
 /// alone. The phone (`pace.dart`) and Wear OS (`Pace.kt`) do the same sums.
 struct Pace: Equatable {
+    /// As long as the buzz for the last rep asked for goes on.
+    private static let endCueMs: Int64 = 1500
+
     /// How long a paced set with no end goes on being cued.
     private static let openEndedMs: Int64 = 10 * 60000
 
@@ -44,6 +47,13 @@ struct Pace: Equatable {
         let next = goMs + ((nowMs - goMs) / repMs + 1) * repMs
         let last = openEnded ? startMs + Pace.openEndedMs : endMs
         return next <= last ? next : nil
+    }
+
+    /// Whether a buzz is due at `atMs`, one of `nextMs`'s moments. Not at the tap on Start,
+    /// and not at the last rep asked for, which buzzes as a rest's end does; nor, going on
+    /// past it, until that has played out.
+    func cues(_ atMs: Int64) -> Bool {
+        atMs > startMs && (atMs < endMs || (openEnded && atMs >= endMs + Pace.endCueMs))
     }
 }
 

@@ -382,3 +382,140 @@ async fn the_new_words_wait_for_every_app() {
         "the guide"
     );
 }
+
+/// What can't be done as asked is refused, not done some other way.
+#[tokio::test]
+async fn what_would_be_left_out_is_refused_or_said() {
+    let mcp = mcp().await;
+    let id = legs(&mcp).await;
+    let refused = async |ask: Value, why: &str| {
+        let error = tool(&mcp, "edit_workout", ask).await.unwrap_err();
+        assert!(error.contains(why), "{error}");
+    };
+    // A set's number is what it counts, and one of them.
+    refused(
+        json!({ "changes": [{ "log_set": "squat:1", "seconds": 30 }] }),
+        "counts reps",
+    )
+    .await;
+    refused(
+        json!({ "changes": [{ "log_set": "squat:1", "reps": [8, 12] }] }),
+        "one number",
+    )
+    .await;
+    // A set taken out is today's.
+    refused(
+        json!({ "changes": [{ "set": "squat:3", "cancel": true, "keep": true }] }),
+        "just for today",
+    )
+    .await;
+    let sent = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "keep": true, "changes": [
+            { "set": "squat:3", "cancel": true },
+            { "adjust": "squat", "rep_seconds": 4 }
+        ] }),
+    )
+    .await
+    .unwrap();
+    assert!(sent["notes"].to_string().contains("today"), "{sent}");
+    // Throwing the workout away takes the programme's part too, and says so.
+    refused(
+        json!({ "keep": true, "changes": [{ "discard": true }] }),
+        "set_program",
+    )
+    .await;
+    let discard = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "discard": true }] }),
+    )
+    .await
+    .unwrap();
+    assert!(
+        discard["withdrawn"].to_string().contains(change_id(&sent)),
+        "{discard}"
+    );
+    assert_eq!(answer(&mcp, "u1", change_id(&discard), false).await, "");
+    let account = read(&mcp).await;
+    assert_eq!(account.active_workout().unwrap().workout.id, id);
+}
+
+/// A change for a workout that ended lapses whole: the next one doesn't
+/// bring its programme half back.
+#[tokio::test]
+async fn a_change_to_a_workout_that_is_over_isnt_gone_on_from() {
+    let mcp = mcp().await;
+    let id = legs(&mcp).await;
+    let waiting = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "keep": true, "changes": [{ "adjust": "squat", "sets": 5 }] }),
+    )
+    .await
+    .unwrap();
+    let mut account = read(&mcp).await;
+    let mut call = schlift_core::api::Call::new(&mut account, crate::time::now_ms(), "legs-end");
+    call.end_workout(schlift_core::pb::EndWorkoutRequest {
+        workout_id: id,
+        ..Default::default()
+    })
+    .unwrap();
+    let events = std::mem::take(&mut call.events);
+    mcp.db.buffer_events("u1", events, true).await.unwrap();
+    let sent = tool(
+        &mcp,
+        "set_program",
+        json!({ "note": "Rest", "edits": [
+            { "set": "exercises[bench_press].settings.rest_seconds", "value": 150 }
+        ] }),
+    )
+    .await
+    .unwrap();
+    assert!(
+        sent["dropped"].to_string().contains(change_id(&waiting)),
+        "{sent}"
+    );
+    assert!(sent.get("builds_on").is_none(), "{sent}");
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let program = read(&mcp).await.program;
+    assert!(!program.workout("legs").unwrap().lifts.contains_key("squat"));
+}
+
+/// Kept in a phase that sets the same thing, it reaches every workout: the
+/// card and the answer say so.
+#[tokio::test]
+async fn a_phases_reach_is_said() {
+    let mcp = mcp().await;
+    let phase = |id: &str, name: &str, sets: i32| {
+        json!({ "set": format!("phases[{id}]"), "value": {
+            "name": name, "weeks": 4, "settings": { "sets": sets } } })
+    };
+    accepted(
+        &mcp,
+        "set_program",
+        json!({ "note": "Phases", "edits": [
+            phase("volume", "Volume", 4), phase("strength", "Strength", 3)
+        ] }),
+    )
+    .await;
+    legs(&mcp).await;
+    let sent = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "keep": true, "changes": [{ "adjust": "squat", "sets": 5 }] }),
+    )
+    .await
+    .unwrap();
+    let does = lines(&sent);
+    assert!(
+        does.iter()
+            .any(|l| l.starts_with("From now on, in every Volume workout: Squat: 5 × ")),
+        "{does:?}"
+    );
+    assert!(
+        sent["from_now_on"].to_string().contains("every workout"),
+        "{sent}"
+    );
+}

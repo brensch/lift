@@ -39,6 +39,8 @@ pub struct TrackView {
     /// The lift was done another way since the last of them: the track
     /// resumes, and starts no lower than the max gives.
     pub resumed: bool,
+    /// When the last of them was; 0 with none.
+    pub last_at_ms: i64,
 }
 
 impl TrackView {
@@ -48,7 +50,7 @@ impl TrackView {
         let mine: Vec<&SessionOutcome> = kept
             .iter()
             .copied()
-            .filter(|s| s.track.counts_for(track, program))
+            .filter(|s| s.counts_for(track, program))
             .collect();
         let (hits_in_row, fails_in_row) = runs(&mine);
         let said = |answer: LiftAnswer| {
@@ -66,6 +68,7 @@ impl TrackView {
             easies_in_row: said(LiftAnswer::Easy),
             hards_in_row: said(LiftAnswer::Hard),
             resumed: matches!((mine.last(), kept.last()), (Some(a), Some(b)) if a.workout_id != b.workout_id),
+            last_at_ms: mine.last().map_or(0, |s| s.at_ms),
         }
     }
 }
@@ -435,6 +438,24 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
         at_ms: walk.last_at_ms,
         ..Default::default()
     };
+    // A way taken up again is cut for the time since it was itself last
+    // done, however lately the lift was.
+    let way_days = if track.resumed {
+        now_ms.saturating_sub(track.last_at_ms) / DAY_MS
+    } else {
+        days
+    };
+    let way_factor = p.time_off_factor(way_days);
+    let way_off = (way_factor < 1.0).then_some(way_days);
+    let way_time_off = |before: f32, after: f32| PlanReason {
+        days_off: way_days as i32,
+        at_ms: if track.resumed {
+            track.last_at_ms
+        } else {
+            walk.last_at_ms
+        },
+        ..time_off(before, after)
+    };
 
     // The user's own numbers are the next session's, exactly.
     if let Some(o) = over.filter(|_| walk.from_override && factor >= 1.0) {
@@ -491,7 +512,7 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
             } else {
                 p.step_lb(ex, unit)
             };
-            match (&track.last, off) {
+            match (&track.last, way_off) {
                 (Some(last), None) => {
                     d.weight = match last.outcome {
                         PlanChangeCause::Hit => {
@@ -519,10 +540,10 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
                     d.reasons.insert(0, comparison);
                 }
                 (Some(last), Some(_)) => {
-                    d.weight = p.snap_down_lb(ex, last.weight * factor, unit);
+                    d.weight = p.snap_down_lb(ex, last.weight * way_factor, unit);
                     d.weight = resume_floor(d.weight, d.reps);
-                    d.reasons.push(time_off(last.weight, d.weight));
-                    let comparison = versus_last(&d, last, (d.weight, d.reps), off);
+                    d.reasons.push(way_time_off(last.weight, d.weight));
+                    let comparison = versus_last(&d, last, (d.weight, d.reps), way_off);
                     d.reasons.insert(0, comparison);
                 }
                 (None, _) => {
@@ -544,7 +565,7 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
             } else {
                 p.step_lb(ex, unit)
             };
-            match (&track.last, off) {
+            match (&track.last, way_off) {
                 (Some(last), None) => {
                     let reps = last.reps.clamp(rep_low, rep_high);
                     (d.weight, d.reps) = match last.outcome {
@@ -567,11 +588,11 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
                     d.reasons.insert(0, comparison);
                 }
                 (Some(last), Some(_)) => {
-                    d.weight = p.snap_down_lb(ex, last.weight * factor, unit);
+                    d.weight = p.snap_down_lb(ex, last.weight * way_factor, unit);
                     d.reps = last.reps.clamp(rep_low, rep_high);
                     d.weight = resume_floor(d.weight, d.reps);
-                    d.reasons.push(time_off(last.weight, d.weight));
-                    let comparison = versus_last(&d, last, (d.weight, d.reps), off);
+                    d.reasons.push(way_time_off(last.weight, d.weight));
+                    let comparison = versus_last(&d, last, (d.weight, d.reps), way_off);
                     d.reasons.insert(0, comparison);
                 }
                 (None, _) => {
@@ -644,7 +665,14 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
 }
 
 /// The heaviest loadable weight `max` covers for `sets` × `reps`.
-fn from_max(p: &Program, ex: &str, max: f32, reps: i32, sets: i32, unit: AppWeightUnit) -> f32 {
+pub(super) fn from_max(
+    p: &Program,
+    ex: &str,
+    max: f32,
+    reps: i32,
+    sets: i32,
+    unit: AppWeightUnit,
+) -> f32 {
     if p.is_bodyweight(ex) {
         return 0.0;
     }

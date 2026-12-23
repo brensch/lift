@@ -64,7 +64,8 @@ impl<'a> Call<'a> {
 
     /// The schemes a workout's kept changes made stay in the programme
     /// while a session was done with them: they say which way of doing the
-    /// lift that was. Their names mean nothing else.
+    /// lift that was. One made that no session was done with, and nothing
+    /// names, goes. Their names mean nothing else.
     fn keep_schemes(&self, program: &mut Program) -> Result<(), CoreError> {
         let done: BTreeSet<&str> = self
             .account
@@ -92,6 +93,11 @@ impl<'a> Call<'a> {
                 Some(_) => {}
             }
         }
+        let named = named_schemes(program);
+        program.schemes.retain(|name, scheme| {
+            let made = !scheme.like.is_empty() && name.contains("_kept");
+            !made || done.contains(name.as_str()) || named.contains(name)
+        });
         Ok(())
     }
 
@@ -514,6 +520,20 @@ pub(crate) fn as_set(account: &Account, program: &Program, now_ms: i64) -> Vec<P
     problems
 }
 
+/// The schemes a programme's settings name, at any level.
+fn named_schemes(program: &Program) -> BTreeSet<String> {
+    let of = |s: &program::Settings| s.scheme.clone();
+    let exercises = program.exercises.iter().filter_map(|e| of(&e.settings));
+    let workouts = program.workouts.iter();
+    let workouts = workouts.flat_map(|w| w.lifts.values().chain([&w.settings]));
+    let phases = program.phases.iter();
+    let phases = phases.flat_map(|p| p.lifts.values().chain([&p.settings]));
+    exercises
+        .chain(workouts.chain(phases).filter_map(of))
+        .chain([program.defaults.scheme.clone()])
+        .collect()
+}
+
 /// What a programme uses that only an app from 26.52.4 on reads.
 fn new_words(program: &Program) -> BTreeSet<&'static str> {
     use crate::program::EquipmentStyle;
@@ -521,6 +541,11 @@ fn new_words(program: &Program) -> BTreeSet<&'static str> {
     let mut settings = |s: &program::Settings| {
         if s.rep_seconds.is_some() {
             words.insert("`rep_seconds`");
+        }
+        if let Some(program::Progression::Formula(f)) = &s.progression {
+            let read = program::formula::reads(f);
+            let new = program::formula::NEW_VARIABLES.iter();
+            words.extend(new.filter(|v| read.iter().any(|name| name == *v)));
         }
     };
     program.exercises.iter().for_each(|e| settings(&e.settings));
@@ -532,6 +557,10 @@ fn new_words(program: &Program) -> BTreeSet<&'static str> {
         p.lifts.values().for_each(&mut settings);
         settings(&p.settings);
     }
+    settings(&program::Settings {
+        progression: Some(program.defaults.progression.clone()),
+        ..Default::default()
+    });
     if program.defaults.rep_seconds > 0.0 {
         words.insert("`rep_seconds`");
     }

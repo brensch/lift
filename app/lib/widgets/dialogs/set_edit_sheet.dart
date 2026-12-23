@@ -149,6 +149,7 @@ class _SetEditSheetState extends State<_SetEditSheet> {
           onDone: () => Navigator.pop(context),
           plain: !_ofTheLift,
           unchecked: done != null,
+          tooLong: _form.tooLong,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

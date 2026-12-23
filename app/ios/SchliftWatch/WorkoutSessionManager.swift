@@ -5,15 +5,25 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
     var onLatestHeartRateChanged: ((Double?) -> Void)?
     /// A heart-rate reading: when it was taken (this watch's clock) and its bpm.
     var onHeartRateSample: ((Date, Double) -> Void)?
+    /// The session began or stopped running; on the main thread.
+    var onRunningChanged: (() -> Void)?
 
     private let healthStore = HKHealthStore()
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var starting = false
-    private var currentSessionState: HKWorkoutSessionState = .notStarted
+    private var currentSessionState: HKWorkoutSessionState = .notStarted {
+        didSet {
+            guard (currentSessionState == .running) != (oldValue == .running) else { return }
+            DispatchQueue.main.async { [weak self] in self?.onRunningChanged?() }
+        }
+    }
     private var builderCollectionStarted = false
     /// True while a graceful end is in flight (stopActivity → .stopped → discard → end()).
     private var endingInProgress = false
+
+    /// The system keeps this app running, dimmed or not on screen.
+    var isRunning: Bool { currentSessionState == .running }
 
     private var isSessionRunning: Bool {
         session != nil &&

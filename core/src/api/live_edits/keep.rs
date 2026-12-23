@@ -190,6 +190,11 @@ impl Keeper {
         });
     }
 
+    /// A change that is only ever for today.
+    pub(super) fn todays(&mut self, exercise: &str, field: &str, why: &str) {
+        self.field(exercise, field, KeptState::JustToday, why);
+    }
+
     fn kept(&mut self, exercise: &str, field: &str) {
         self.field(exercise, field, KeptState::Kept, "");
     }
@@ -405,8 +410,17 @@ impl Keeper {
         };
         let running = self.runs.clone();
         let of = |p: &program::Phase| running.as_deref() == Some(p.id.as_str());
-        let ours = self.program.phases.iter().any(|p| of(p) && sets(p));
-        let others = self.program.phases.iter().any(|p| !of(p) && sets(p));
+        // What the workout itself says wins over every phase already.
+        let said_here = self
+            .program
+            .workout(&id)
+            .and_then(|w| w.lifts.get(exercise))
+            .is_some_and(|s| s.sets_field(field));
+        let phased = |mine: bool| {
+            let mut phases = self.program.phases.iter();
+            !said_here && phases.any(|p| of(p) == mine && sets(p))
+        };
+        let (ours, others) = (phased(true), phased(false));
         let phase = running
             .as_deref()
             .filter(|_| ours || others)
@@ -448,6 +462,12 @@ impl Keeper {
         self.program.exercise_or_unknown(exercise).name.clone()
     }
 
+    /// Which of a lift's sets, reps and rest its progression gives itself.
+    pub(super) fn gives(&self, exercise: &str) -> (bool, bool, bool) {
+        let rule = Rule::of(&self.settings(exercise).progression);
+        (rule.gives_sets, rule.gives_reps, rule.gives_rest)
+    }
+
     fn settings(&self, exercise: &str) -> Resolved {
         self.program.resolve(
             exercise,
@@ -470,6 +490,7 @@ impl Keeper {
     ) -> Result<(), CoreError> {
         let ex = ask.exercise.as_str();
         let asked = asked_fields(ask, all);
+        let counts = self.program.exercise_or_unknown(ex).measure;
         if self.workout.is_none() {
             for field in asked {
                 self.workout_or(ex, field);
@@ -478,13 +499,15 @@ impl Keeper {
         }
         let was = self.settings(ex);
         let by = Rule::of(&was.progression);
+        let lighter = was.scale < 1.0;
         // In a deload the weight is already cut: what it was before.
         let full_weight = decision
             .reasons
             .iter()
-            .find(|r| r.kind() == PlanReasonKind::Deload)
+            .rfind(|r| lighter && r.kind() == PlanReasonKind::Deload)
             .map_or(weight, |r| r.before);
-        let lighter = was.scale < 1.0;
+        let mains = self.main_steps(&was.scheme);
+        let (ask, all) = &whole_lift(ask, all, &mains);
         let per_set = ask.each.iter().any(|one| *one != SetAsk::default());
 
         if let (Some(ms), false) = (all.rep_ms, ask.exercise.is_empty()) {
@@ -499,7 +522,8 @@ impl Keeper {
                 self.kept(ex, "rest_seconds");
             }
         }
-        if let Some(reps) = all.reps.filter(|_| all.measure.is_none()) {
+        let as_lift = all.measure.is_none_or(|m| m == counts.to_proto() as i32);
+        if let Some(reps) = all.reps.filter(|_| as_lift) {
             self.reps(ex, reps, all.reps_high, &was, &by)?;
         }
 
@@ -519,8 +543,10 @@ impl Keeper {
             now: &self.settings(ex),
             planned_reps: all.reps.unwrap_or(decision.reps),
             weight: all.weight.unwrap_or(weight),
-            by_hand: account.overrides.get(ex).and_then(|o| o.sets),
+            by_hand: self.by_hand(account, ex),
             sets_too: !by.gives_sets,
+            reps_too: !by.gives_reps,
+            shares_of_heaviest: !lighter && !matches!(by.kind, Kind::Given),
         }
         .work_out();
         // What can't be laid out as the programme's is just for today.
@@ -558,8 +584,16 @@ impl Keeper {
         // Every set says nothing of strength: there is nothing for a
         // progression to go by, so it stays at its weight.
         let becomes_fixed = layout.says_nothing && !matches!(by.kind, Kind::Fixed);
+        // Sets that count again: the weight kept still for the others goes.
+        let said_nothing = !mains.is_empty() && mains.iter().all(|s| s.says_nothing(counts));
+        let mut kind = by.kind;
+        if said_nothing && layout.scheme.is_some() && !layout.says_nothing {
+            self.climb_again(ex)?;
+            kind = Rule::of(&self.settings(ex).progression).kind;
+        }
+        let to = layout.weight.or(all.weight);
         if becomes_fixed {
-            let at = match all.weight {
+            let at = match to {
                 Some(w) if !lighter => w,
                 _ => full_weight,
             };
@@ -578,15 +612,57 @@ impl Keeper {
                 format!("From now on the weight stays {stays} until you change it."),
             );
         }
-        if let Some(to) = all.weight {
-            self.weight(
-                ex,
-                to,
-                by.kind,
-                becomes_fixed,
-                lighter,
-                decision.calibration,
-            )?;
+        if let Some(to) = to {
+            self.weight(ex, to, kind, becomes_fixed, lighter, decision.calibration)?;
+        }
+        Ok(())
+    }
+
+    /// The main sets a scheme lays out.
+    fn main_steps(&self, scheme: &str) -> Vec<Step> {
+        let mut steps = self
+            .program
+            .scheme(scheme)
+            .map_or_else(straight_steps, |s| s.steps.clone());
+        steps.retain(|s| s.role.is_main());
+        steps
+    }
+
+    /// The by-hand number of sets still in force.
+    fn by_hand(&self, account: &Account, ex: &str) -> Option<i32> {
+        let cleared = self.cleared.iter().any(|c| c.exercise == ex);
+        let over = account.overrides.get(ex).filter(|_| !cleared)?;
+        over.sets
+    }
+
+    /// The weight `lift` fixed when its sets said nothing of strength, let
+    /// go: the lift's own progression again.
+    fn climb_again(&mut self, ex: &str) -> Result<(), CoreError> {
+        let fixed = |s: Option<&Settings>| {
+            s.is_some_and(|s| matches!(s.progression, Some(Progression::Fixed { .. })))
+        };
+        let mut edits = Vec::new();
+        for p in &self.program.phases {
+            if self.runs.as_deref() == Some(p.id.as_str()) && fixed(p.lifts.get(ex)) {
+                edits.push(json!({"unset": format!("phases[{}].lifts.{ex}.progression", p.id)}));
+            }
+        }
+        let workout = self
+            .workout
+            .as_deref()
+            .and_then(|id| self.program.workout(id));
+        if let Some(w) = workout.filter(|w| fixed(w.lifts.get(ex))) {
+            edits.push(json!({"unset": format!("workouts[{}].lifts.{ex}.progression", w.id)}));
+        }
+        if edits.is_empty() {
+            return Ok(());
+        }
+        self.edit(edits)?;
+        if !matches!(self.settings(ex).progression, Progression::Fixed { .. }) {
+            self.say(
+                ABOUT_THIS_LIFT,
+                "From now on its weight goes up with you again.",
+            );
         }
         Ok(())
     }
@@ -661,7 +737,12 @@ impl Keeper {
                 let why = if by.picks_reps {
                     "Next time's reps are picked from your max.".to_string()
                 } else if top > low {
-                    format!("Reps keep climbing from {reps}, up to {top}.")
+                    let what = match self.program.exercise_or_unknown(ex).measure {
+                        program::Measure::Reps => "Reps",
+                        program::Measure::Seconds => "Seconds",
+                        program::Measure::Metres => "Metres",
+                    };
+                    format!("{what} keep climbing from {reps}, up to {top}.")
                 } else {
                     String::new()
                 };
@@ -691,15 +772,9 @@ impl Keeper {
 
     /// A by-hand number with sets of its own would win over what is kept.
     fn clear_by_hand(&mut self, account: &Account, ex: &str) {
-        let Some(over) = account.overrides.get(ex) else {
+        let Some(sets) = self.by_hand(account, ex) else {
             return;
         };
-        let Some(sets) = over.sets else {
-            return;
-        };
-        if self.cleared.iter().any(|c| c.exercise == ex) {
-            return;
-        }
         self.cleared.push(OverrideSet {
             exercise: ex.to_string(),
             clear_sets: true,
@@ -757,6 +832,31 @@ impl Keeper {
         ])?;
         Ok(name)
     }
+}
+
+/// A list that gives every set the same reps, as the lift's own: they go on
+/// from there. Reps alone, on sets counted another way, are that way's.
+fn whole_lift(ask: &LiftAsk, all: &SetAsk, mains: &[Step]) -> (LiftAsk, SetAsk) {
+    let (mut ask, mut all) = (ask.clone(), *all);
+    let other = mains.first().and_then(|s| s.measure);
+    let alike = mains.iter().all(|s| s.measure == other);
+    if let (Some(measure), true) = (other, alike) {
+        if all.reps.is_some() && all.measure.is_none() {
+            all.measure = Some(measure.to_proto() as i32);
+        }
+    }
+    let first = ask.each.first().and_then(|one| one.reps);
+    let same = all.reps.is_none()
+        && mains.iter().all(|s| s.measure.is_none())
+        && ask
+            .each
+            .iter()
+            .all(|one| one.reps == first && one.measure.is_none());
+    if let (Some(reps), true) = (first, same) {
+        all.reps = Some(reps);
+        ask.each.iter_mut().for_each(|one| one.reps = None);
+    }
+    (ask, all)
 }
 
 const FROM_PROGRAMME: &str = "Its progression gives it.";
@@ -870,6 +970,11 @@ struct Layout<'a> {
     by_hand: Option<i32>,
     /// Its number of sets, and sets of their own, can be kept.
     sets_too: bool,
+    /// Its reps are the lift's to say, not its progression's.
+    reps_too: bool,
+    /// The next weight goes from the heaviest set (or stays at it), so
+    /// that is what the sets are shares of.
+    shares_of_heaviest: bool,
 }
 
 /// What that comes to.
@@ -877,6 +982,8 @@ struct Layout<'a> {
 struct LaidOut {
     sets: Option<i32>,
     scheme: Option<Vec<Step>>,
+    /// What the sets are now shares of, when that isn't the lift's weight.
+    weight: Option<f32>,
     /// Every main set is counted another way than the lift, or is pulses.
     says_nothing: bool,
 }
@@ -897,7 +1004,7 @@ impl Layout<'_> {
         let differ = each.iter().any(|one| *one != SetAsk::default());
         let rest = steps.iter().any(|s| s.count.is_rest());
         let extras = steps.iter().any(|s| !s.role.is_main());
-        let mut sets = None;
+        let (mut sets, mut weight) = (None, None);
         if differ || (count.is_some() && (!rest || extras)) {
             let mut one_by_one = self.expand(&steps);
             if let Some(n) = count {
@@ -918,7 +1025,7 @@ impl Layout<'_> {
                     far + 1
                 )));
             }
-            self.for_each(&mut one_by_one, each)?;
+            weight = self.for_each(&mut one_by_one, each)?;
             let main = one_by_one.iter().filter(|s| s.role.is_main()).count() as i32;
             sets = Some(main);
             steps = compress(&one_by_one);
@@ -926,12 +1033,14 @@ impl Layout<'_> {
             sets = count;
         }
         let same_sets = self.by_hand.is_none() && sets == Some(self.now.sets);
-        let says_nothing = steps.iter().filter(|s| s.role.is_main()).all(|s| {
-            s.measure.is_some_and(|m| m != self.measure()) || s.style == Some(Style::Pulse)
-        });
+        let says_nothing = steps
+            .iter()
+            .filter(|s| s.role.is_main())
+            .all(|s| s.says_nothing(self.measure()));
         Ok(LaidOut {
             sets: sets.filter(|_| !same_sets),
             scheme: (steps != was).then_some(steps),
+            weight,
             says_nothing,
         })
     }
@@ -944,7 +1053,7 @@ impl Layout<'_> {
     /// What the lift's own settings now say is left to them.
     fn for_every(&self, step: &mut Step) {
         let all = self.all;
-        if all.reps.is_some() && all.measure.is_none() {
+        if all.reps.is_some() && all.measure.is_none() && self.reps_too {
             step.reps = None;
         }
         if all.rest_seconds.is_some() {
@@ -1027,42 +1136,56 @@ impl Layout<'_> {
             .collect()
     }
 
-    fn for_each(&self, steps: &mut [Step], each: &[SetAsk]) -> Result<(), CoreError> {
-        // Of the working weight; a drop's is multiplied through the sets
-        // before it.
-        let mut before = 1.0;
+    /// Each set as asked. What they are shares of, when their own weights
+    /// make that another than the lift's.
+    fn for_each(&self, steps: &mut [Step], each: &[SetAsk]) -> Result<Option<f32>, CoreError> {
+        // What each set weighs; a drop's share is multiplied through the
+        // sets before it.
+        let mut weighs: Vec<f32> = Vec::new();
         for (i, step) in steps.iter_mut().enumerate() {
             let ask = each.get(i).copied().unwrap_or_default();
             self.own(step, &ask, true);
-            let drop = step.role == Role::Drop;
-            if let Some(weight) = ask.weight {
-                if self.weight <= 0.0 && weight > 0.0 {
-                    return Err(refused(
-                        "a set's own weight is kept as a share of the lift's, which has none",
-                    ));
-                }
-                let share = if self.weight > 0.0 {
-                    weight / self.weight
-                } else {
-                    1.0
-                };
-                let share = if drop { share / before } else { share };
-                let most = if drop { 0.99 } else { 1.5 };
-                if !(share > 0.0 && share <= most) {
-                    return Err(refused(format!(
-                        "set {}'s weight is too far from the lift's to keep",
-                        i + 1
-                    )));
-                }
-                step.fraction = (share * 1000.0).round() / 1000.0;
-            }
-            before = if drop {
-                before * step.fraction
-            } else {
-                step.fraction
+            let of = match step.role {
+                Role::Drop => weighs.last().copied().unwrap_or(self.weight),
+                _ => self.weight,
             };
+            weighs.push(ask.weight.unwrap_or(of * step.fraction));
         }
-        Ok(())
+        let given = |i: usize| each.get(i).is_some_and(|one| one.weight.is_some());
+        if !(0..steps.len()).any(given) {
+            return Ok(None);
+        }
+        let heaviest = steps
+            .iter()
+            .zip(&weighs)
+            .filter(|(s, _)| s.role.is_main())
+            .map(|(_, w)| *w)
+            .fold(0.0, f32::max);
+        let moved = self.shares_of_heaviest && (heaviest - self.weight).abs() > 0.05;
+        let whole = if moved { heaviest } else { self.weight };
+        for i in 0..steps.len() {
+            let drop = steps[i].role == Role::Drop;
+            // A set told nothing keeps its share while the whole stays; a
+            // drop's is of the set before it.
+            if !given(i) && (drop || !moved) {
+                continue;
+            }
+            let of = if drop && i > 0 { weighs[i - 1] } else { whole };
+            if of <= 0.0 && weighs[i] <= 0.0 {
+                steps[i].fraction = 1.0;
+                continue;
+            }
+            let share = weighs[i] / of;
+            let most = if drop { 0.99 } else { 1.5 };
+            if of <= 0.0 || !(share > 0.0 && share <= most) {
+                return Err(refused(format!(
+                    "set {}'s weight is too far from the others' to keep",
+                    i + 1
+                )));
+            }
+            steps[i].fraction = (share * 1000.0).round() / 1000.0;
+        }
+        Ok(moved.then_some(whole))
     }
 }
 
@@ -1186,13 +1309,12 @@ pub(super) fn undone(account: &Account, kept: &[KeptEdit]) -> Result<Kept, CoreE
         let (before, after) = (read(&k.before_json)?, read(&k.after_json)?);
         if let Some(ex) = k.path.strip_prefix(BY_HAND) {
             let sets = before.and_then(|v| v.as_i64()).map(|n| n as i32);
-            if let Some(over) = account.overrides.get(ex).filter(|o| o.sets.is_none()) {
+            if account.overrides.get(ex).is_some_and(|o| o.sets.is_none()) {
                 overrides.push(OverrideSet {
                     exercise: ex.to_string(),
-                    weight: over.weight,
-                    reps: over.reps,
                     sets,
-                    clear_sets: false,
+                    clear_sets: true,
+                    ..Default::default()
                 });
             }
             continue;
@@ -1245,6 +1367,14 @@ fn lifts_back(
             .filter(|l| !before.contains(l) && now.contains(l))
             .map(|l| json!({"remove": format!("{path}[{l}]")})),
     );
+    // Only taken out, with nothing moved: what was moved since stays so.
+    let both = |of: &[String], other: &[String]| -> Vec<String> {
+        of.iter().filter(|l| other.contains(l)).cloned().collect()
+    };
+    let gone = before.iter().any(|l| !after.contains(l));
+    if !gone && both(&before, &after) == both(&after, &before) {
+        return edits;
+    }
     let there = |l: &&String| now.contains(l) || !after.contains(l);
     let others: Vec<&String> = now
         .iter()

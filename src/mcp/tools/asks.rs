@@ -194,9 +194,24 @@ impl<'a> Asked<'a> {
         set_ask(self.json, measure, now != measure)
     }
 
-    /// The reps, seconds or metres done.
-    pub fn count(&self) -> Read<Option<i32>> {
-        Ok(counted(self.json)?.map(|(_, n, _)| n))
+    /// The reps, seconds or metres done of a set that counts `measure`; its
+    /// number may be given as `reps` whatever it counts.
+    pub fn count(&self, measure: Measure) -> Read<Option<i32>> {
+        let Some((given, n, high)) = counted(self.json)? else {
+            return Ok(None);
+        };
+        if high != 0 {
+            return Err("what was done is one number, not a range".into());
+        }
+        if given != Measure::Unspecified && given != measure {
+            let (counts, field) = match measure {
+                Measure::Seconds => ("seconds", "seconds"),
+                Measure::Metres => ("metres", "metres"),
+                Measure::Unspecified => ("reps", "reps"),
+            };
+            return Err(format!("that set counts {counts}: give `{field}`"));
+        }
+        Ok(Some(n))
     }
 }
 

@@ -156,7 +156,7 @@ impl<'a> View<'a> {
             ChangeOp::SetWeight(set) => {
                 let line = if set.clear_sets {
                     format!(
-                        "{}: Its number of sets, in every workout",
+                        "{}: Each workout's own number of sets, not the one set by hand",
                         lift(&set.exercise)
                     )
                 } else if set.reps <= 0 {
@@ -462,14 +462,24 @@ fn mutation_lines(
                 "{}: Corrected to {} × {}",
                 done_set(&r.completed_set_id),
                 weight(r.actual_weight),
-                r.actual_reps
+                done_count(
+                    record,
+                    |c| c.id == r.completed_set_id,
+                    |_| false,
+                    r.actual_reps
+                )
             )
         }
         M::CompleteSet(r) => format!(
             "{}: Done, {} × {}",
             set_name(&r.proposed_set_id),
             weight(r.actual_weight),
-            r.actual_reps
+            done_count(
+                record,
+                |_| false,
+                |s| s.id == r.proposed_set_id,
+                r.actual_reps
+            )
         ),
         M::DeleteCompletedSet(r) => format!("{}: Not done", done_set(&r.completed_set_id)),
         M::StartSet(r) => format!("{}: Start now", set_name(&r.proposed_set_id)),
@@ -556,6 +566,11 @@ fn lift_measure(record: Option<&WorkoutRecord>, exercise: &str) -> i32 {
 /// What an added lift was told, after "Added": ", 1 × 10+, 4 s a rep".
 fn added_words(plan: &LiftPlan, measure: i32, weight: &dyn Fn(f32) -> String) -> String {
     let mut parts = Vec::new();
+    // A rest of its own is said of a set where they aren't all the same.
+    let rests_differ = plan
+        .each
+        .iter()
+        .any(|s| s.rest_seconds != plan.each[0].rest_seconds);
     // Sets alike beside each other are said once.
     let mut runs: Vec<(i32, &PlannedSet)> = Vec::new();
     for set in &plan.each {
@@ -580,6 +595,11 @@ fn added_words(plan: &LiftPlan, measure: i32, weight: &dyn Fn(f32) -> String) ->
         }
         if set.every_seconds > 0 {
             said.push_str(&format!(", {}", every_words(set.every_seconds)));
+        } else if rests_differ {
+            said.push_str(&format!(", rest {} s", set.rest_seconds));
+        }
+        if let Some(ms) = set.rep_ms {
+            said.push_str(&format!(", {}", pace_words(ms)));
         }
         parts.push(said);
     }
@@ -762,11 +782,42 @@ fn next_working_set(record: &WorkoutRecord, exercise: &str) -> Option<(usize, f3
 
 /// Each phase a programme change adds, changes or takes away: "Strength
 /// phase: 3 weeks, its own settings", "Deload phase: 1 week, weights at 60%".
+/// Whether more of a phase changes than its lifts, which are said one by one
+/// (`kept_lines`).
+fn changes_itself(was: &program::Phase, now: &program::Phase) -> bool {
+    let mut lifts_apart = was.clone();
+    lifts_apart.lifts.clone_from(&now.lifts);
+    lifts_apart != *now
+}
+
+/// What was done of a set, as it counts: "5", "30 s". The set is the one
+/// planned, or the one a done set was.
+fn done_count(
+    record: Option<&WorkoutRecord>,
+    done: impl Fn(&CompletedSet) -> bool,
+    planned: impl Fn(&ProposedSet) -> bool,
+    n: i32,
+) -> String {
+    let measure = record.map_or(0, |r| {
+        let was = r.completed_sets.iter().find(|c| done(c));
+        let set = r
+            .proposed_sets
+            .iter()
+            .find(|s| planned(s) || was.is_some_and(|c| c.proposed_set_id == s.id));
+        set.map_or(0, |s| s.measure)
+    });
+    if measure == 0 {
+        n.to_string()
+    } else {
+        count_words(n, measure, false)
+    }
+}
+
 fn phase_lines(before: &Program, after: &Program) -> Vec<String> {
     let mut lines: Vec<String> = after
         .phases
         .iter()
-        .filter(|p| before.phase(&p.id) != Some(p))
+        .filter(|p| before.phase(&p.id).is_none_or(|was| changes_itself(was, p)))
         .map(|p| {
             let mut what = match p.weeks {
                 1 => "1 week".to_string(),

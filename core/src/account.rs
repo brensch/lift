@@ -254,11 +254,7 @@ impl Account {
                     .ok_or_else(|| CoreError::NotFound("No such change".into()))?;
                 // Accepted by someone who hadn't heard another took its
                 // place: it counts, while the other still waits.
-                let other = self.changes.iter().position(|c| {
-                    c.answer.is_none()
-                        && !c.id.is_empty()
-                        && c.id == self.changes[index].replaced_by
-                });
+                let other = self.took_its_place(index);
                 let replaced = answer == ChangeAnswer::Accepted
                     && matches!(
                         self.changes[index].answer,
@@ -773,6 +769,23 @@ impl Account {
         });
     }
 
+    /// The change still waiting that took the place of the one at `index`,
+    /// itself or by way of others that did.
+    fn took_its_place(&self, index: usize) -> Option<usize> {
+        let mut at = index;
+        for _ in 0..self.changes.len() {
+            let next = &self.changes[at].replaced_by;
+            if next.is_empty() {
+                return None;
+            }
+            at = self.changes.iter().position(|c| c.id == *next)?;
+            if self.changes[at].answer.is_none() {
+                return Some(at);
+            }
+        }
+        None
+    }
+
     /// An edit to the current program's workouts, if the program it
     /// leaves checks out.
     fn edit_program(&mut self, edited: &ProgramEdited) -> Result<(), CoreError> {
@@ -813,8 +826,11 @@ impl Account {
             return Err(invalid("Unknown exercise"));
         }
         if req.clear_sets {
+            if req.sets.is_some_and(|sets| !(1..=20).contains(&sets)) {
+                return Err(invalid("Sets out of range"));
+            }
             if let Some(over) = self.overrides.get_mut(&req.exercise) {
-                over.sets = None;
+                over.sets = req.sets;
             }
             return Ok(());
         }

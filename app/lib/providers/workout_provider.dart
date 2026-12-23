@@ -52,6 +52,32 @@ class KeptChange {
   final List<KeptEdit> kept;
 
   const KeptChange({required this.words, required this.kept});
+
+  /// This one with [before], which changed some of the same things, as one:
+  /// back is to how each was before the first of them.
+  KeptChange after(KeptChange before) => KeptChange(
+    words: before.words == words ? words : '${before.words} $words',
+    kept: [
+      for (final edit in before.kept)
+        KeptEdit(
+          path: edit.path,
+          beforeJson: edit.beforeJson,
+          afterJson:
+              kept.where((k) => k.path == edit.path).firstOrNull?.afterJson ??
+              edit.afterJson,
+        ),
+      for (final edit in kept)
+        if (!before.kept.any((k) => k.path == edit.path)) edit,
+    ],
+  );
+
+  /// Whether both changed the same thing. A workout's list of lifts isn't
+  /// one: each lift added or taken out is taken back by itself.
+  bool touches(KeptChange other) => kept.any(
+    (k) =>
+        !k.path.endsWith('.exercises') &&
+        other.kept.any((o) => o.path == k.path),
+  );
 }
 
 class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
@@ -439,7 +465,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         _onScreen) {
       _timedSetCued = snapshot.liftingStartedAtMs.toInt();
       _soundProvider?.playCurrentSound();
-      if (!_watchCues) {
+      if (!watchCues) {
         unawaited(NotificationService.playRestCompletionHaptic());
       }
     }
@@ -571,25 +597,35 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   late final _paceCues = PaceCues(
     tick: () => unawaited(_soundProvider?.playTick()),
-    buzzes: () => !_watchCues,
+    buzzes: () => !watchCues,
   );
 
-  /// The set a watch buzzes for: its id, and when it was started.
-  ({String setId, int startedAtMs})? _watchCueing;
+  /// The set a watch buzzes for: its id, when it was started, and when the
+  /// watch last said so.
+  ({String setId, int startedAtMs, int heardAtMs})? _watchCueing;
+
+  /// A watch says it again every ten seconds. One not heard for this long is
+  /// out of reach or off, and this phone buzzes again.
+  static const _cueingLapsesMs = 25 * 1000;
 
   /// A watch says it buzzes for [setId], started at [startedAtMs]: this
   /// phone then only ticks for it.
-  void watchCueing(String setId, int startedAtMs) =>
-      _watchCueing = (setId: setId, startedAtMs: startedAtMs);
+  void watchCueing(String setId, int startedAtMs) => _watchCueing = (
+    setId: setId,
+    startedAtMs: startedAtMs,
+    heardAtMs: Clock.nowMs(),
+  );
 
   /// Whether a watch buzzes for the set being lifted.
-  bool get _watchCues {
+  @visibleForTesting
+  bool get watchCues {
     final w = _workout;
     final cueing = _watchCueing;
     return w != null &&
         cueing != null &&
         w.liftingSetId == cueing.setId &&
-        w.liftingStartedAtMs.toInt() == cueing.startedAtMs;
+        w.liftingStartedAtMs.toInt() == cueing.startedAtMs &&
+        Clock.nowMs() - cueing.heardAtMs < _cueingLapsesMs;
   }
 
   /// Tick the paced set being lifted, while the app is on screen.
@@ -725,15 +761,16 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// The change to the workout under way to offer in the bar: waiting,
-  /// still applying, every step of it a change to this workout; the
-  /// newest when there are several. Null when there's none.
+  /// still applying, a change to this workout, and to the programme with it
+  /// where it is from now on; the newest when there are several. Null when
+  /// there's none.
   Change? get workoutChange {
     final id = _workout?.id;
     if (id == null || isWorkoutEnded) return null;
     for (final c in pendingChanges.reversed) {
       if (c.problem.isEmpty &&
-          c.steps.isNotEmpty &&
-          c.steps.every((s) => s.kind == 'workout' && s.workoutId == id)) {
+          c.steps.any((s) => s.kind == 'workout') &&
+          c.steps.every((s) => s.kind != 'workout' || s.workoutId == id)) {
         return c;
       }
     }
@@ -1660,17 +1697,25 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final made = await _service.editLive(_workoutId, edits, keep: keep);
       if (made.hasWorkoutState()) _applyWorkoutResponse(made.workoutState);
-      final kept = made.kept.isEmpty
+      var kept = made.kept.isEmpty
           ? null
           : KeptChange(words: words, kept: made.kept);
-      if (kept != null) _kept.add(kept);
+      if (kept != null) {
+        // Changes to the same thing are taken back together: apart, the
+        // first would put back nothing and the second only the first.
+        for (final earlier in _kept.reversed.where(kept.touches).toList()) {
+          kept = kept!.after(earlier);
+          _kept.remove(earlier);
+        }
+        _kept.add(kept!);
+      }
       notifyListeners();
       if (kept != null) {
         showToast(
-          msg: words,
+          msg: kept.words,
           duration: const Duration(seconds: 8),
           action: copy.keep.today,
-          onAction: () => unawaited(undoKept(kept)),
+          onAction: () => unawaited(undoKept(kept!)),
         );
         unawaited(refreshHome());
       }

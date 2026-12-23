@@ -87,7 +87,7 @@ struct FaceScreen: View {
     private var gotText: String? { gotSoFar(snapshot, nowMs: nowMs, dim: colors.dim) }
 
     private var stage: WatchStage {
-        let stage = watchStage(snapshot, nowMs: nowMs)
+        let stage = watchStage(snapshot, nowMs: nowMs, dim: colors.dim)
         guard colors.dim else { return stage }
         return WatchStage(label: stage.label, color: .black, ink: colors.text, timer: ambientRest?.minutes ?? "")
     }

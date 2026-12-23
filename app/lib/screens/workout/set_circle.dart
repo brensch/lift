@@ -5,6 +5,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../gen/copy.dart';
 import '../../theme/theme_spec.dart';
 
 /// What a circle shows. The number is the target until the set is done,
@@ -110,6 +111,7 @@ class SetCircle extends StatelessWidget {
       excludeSemantics: line != null,
       onTap: onTap,
       onLongPress: onLongPress,
+      onLongPressHint: onLongPress == null ? null : copy.setEdit.hint,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,

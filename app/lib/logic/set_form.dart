@@ -5,7 +5,7 @@ library;
 
 import '../gen/workout/v1/workout.pb.dart';
 import 'exercise_blocks.dart' show isWorkingSet;
-import 'set_labels.dart' show isAmrap;
+import 'set_labels.dart' show isAmrap, isPartial;
 
 /// Which of a lift's sets are for as many as they can.
 enum AmrapSets { none, last, every }
@@ -29,6 +29,10 @@ class SetForm {
   /// How many working sets the lift has in all.
   int sets;
 
+  /// Its sets don't all count the same thing: a number given to them all
+  /// says what it counts.
+  final bool mixed;
+
   SetForm({
     required this.weight,
     required this.count,
@@ -38,10 +42,12 @@ class SetForm {
     this.repMs = 0,
     this.amrap = AmrapSets.none,
     this.sets = 1,
+    this.mixed = false,
   });
 
   /// One set as it is planned.
-  factory SetForm.of(ProposedSet set) => SetForm(
+  factory SetForm.of(ProposedSet set, {bool mixed = false}) => SetForm(
+    mixed: mixed,
     weight: set.targetWeight,
     count: set.targetReps,
     measure: set.measure,
@@ -52,27 +58,39 @@ class SetForm {
   );
 
   /// A lift as its [working] sets are planned, [isDone] saying which are
-  /// done: the next one to do speaks for the lift.
+  /// done: the next one to do speaks for the lift, drops and the like
+  /// aside, which follow the set before them.
   factory SetForm.lift(
     List<ProposedSet> working,
     bool Function(ProposedSet) isDone,
   ) {
     if (working.isEmpty) return SetForm(weight: 0, count: 0, rest: 0, sets: 0);
-    final next = working.where((s) => !isDone(s)).firstOrNull ?? working.last;
+    final mains = working.where((s) => !isPartial(s)).toList();
+    if (mains.isEmpty) mains.addAll(working);
+    final next = mains.where((s) => !isDone(s)).firstOrNull ?? mains.last;
+    final mixed = mains.any((s) => s.measure != next.measure);
     // The heaviest number the card shows is its last set's.
-    return SetForm.of(next)
+    return SetForm.of(next, mixed: mixed)
       ..weight = working.last.targetWeight
-      ..count = working.last.targetReps
-      ..measure = working.last.measure
       ..sets = working.length
-      ..amrap = working.every(isAmrap)
+      ..amrap = mains.every(isAmrap)
           ? AmrapSets.every
-          : isAmrap(working.last)
+          : isAmrap(mains.last)
           ? AmrapSets.last
           : AmrapSets.none;
   }
 
+  /// Its reps at that pace, with the count-in, take longer than there is
+  /// before the next set starts: the core refuses it.
+  bool get tooLong =>
+      every > 0 &&
+      repMs > 0 &&
+      measure == Measure.MEASURE_UNSPECIFIED &&
+      _countInMs + repMs * count > every * 1000;
+  static const _countInMs = 3000;
+
   SetForm copy() => SetForm(
+    mixed: mixed,
     weight: weight,
     count: count,
     measure: measure,
@@ -94,6 +112,7 @@ class SetForm {
         ..reps = count;
     } else if (count != from.count) {
       ask.reps = count;
+      if (mixed) ask.measure = measure;
     }
     if (every != from.every) ask.everySeconds = every;
     if (every == 0 && (rest != from.rest || from.every > 0)) {
@@ -150,23 +169,31 @@ class SetForm {
   void stepSets(int by, {int least = 1}) =>
       sets = (sets + by).clamp(least < 1 ? 1 : least, maxSets);
 
-  void stepCount(int by, {int least = 1}) {
-    final step = measure == Measure.MEASURE_UNSPECIFIED ? 1 : 5;
+  /// The most a set counts, as the core has it.
+  int get _most => switch (measure) {
+    Measure.MEASURE_SECONDS => 600,
+    Measure.MEASURE_METRES => 1000,
+    _ => 100,
+  };
+
+  /// Reps go by one, seconds and metres by five; [oneByOne] is for what was
+  /// done, which is any number.
+  void stepCount(int by, {int least = 1, bool oneByOne = false}) {
+    final step = oneByOne || measure == Measure.MEASURE_UNSPECIFIED ? 1 : 5;
     // From 32 s, up is 35 and down is 30.
     final next = by > 0
         ? (count ~/ step + 1) * step
         : (count + step - 1) ~/ step * step - step;
-    count = next.clamp(
-      least == 0 ? 0 : step,
-      measure == Measure.MEASURE_UNSPECIFIED ? 100 : 3600,
-    );
+    // One planned past the most stays where it is until it's brought down.
+    final most = count > _most ? count : _most;
+    count = next.clamp(least == 0 ? 0 : step, most);
   }
 
   static const restStep = 15;
 
   void stepRest(int by) => every > 0
       ? every = (every + by * restStep).clamp(15, 600)
-      : rest = (rest + by * restStep).clamp(0, 3600);
+      : rest = (rest + by * restStep).clamp(0, 1800);
 
   /// A pace starts at 4 s a rep, by halves; under a second there is none.
   void stepPace(int by) {
@@ -181,8 +208,9 @@ class SetForm {
   /// Reps counted as seconds, or back.
   void turnMeasure(SetForm from) {
     if (measure == Measure.MEASURE_UNSPECIFIED) {
-      measure = Measure.MEASURE_SECONDS;
-      count = from.measure == measure ? from.count : 30;
+      final timed = from.measure != Measure.MEASURE_UNSPECIFIED;
+      measure = timed ? from.measure : Measure.MEASURE_SECONDS;
+      count = timed ? from.count : 30;
       repMs = 0;
     } else {
       measure = Measure.MEASURE_UNSPECIFIED;

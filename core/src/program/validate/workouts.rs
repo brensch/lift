@@ -40,8 +40,13 @@ pub(super) fn scheme_known(p: &Program, name: &str) -> bool {
 /// a mini follows one), at most one `rest` step and only for main sets,
 /// numbers in range, and not more sets than a lift takes.
 pub(super) fn check_schemes(p: &Program, c: &mut Checker) {
-    if p.schemes.len() > 50 {
+    // Those a workout's kept changes made are counted apart.
+    let made = p.schemes.values().filter(|s| !s.like.is_empty()).count();
+    if p.schemes.len() - made > 50 {
         c.err("schemes", "at most 50");
+    }
+    if made > 1000 {
+        c.err("schemes", "at most 1000 versions of others (`like`)");
     }
     for (name, scheme) in &p.schemes {
         let at = format!("schemes.{name}");

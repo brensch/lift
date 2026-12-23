@@ -383,8 +383,9 @@ message OverrideSet {
   float weight = 2;
   int32 reps = 3;
   optional int32 sets = 4;
-  // Only its number of sets goes, with nothing else here read: its weight,
-  // reps and place in the history stay. Nothing by hand: nothing happens.
+  // Only its number of sets changes, to `sets` or to none, with nothing else
+  // here read: its weight, reps and place in the history stay. Nothing by
+  // hand: nothing happens.
   bool clear_sets = 5;
 }
 

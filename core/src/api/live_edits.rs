@@ -275,18 +275,7 @@ impl<'a> LiveEdits<'a> {
         }
         let working = self.working(exercise);
         if working.is_empty() {
-            let weight_alone = SetAsk {
-                weight: all.weight,
-                ..Default::default()
-            };
-            return if ask.sets.is_none() && ask.each.is_empty() && *all == weight_alone {
-                self.weigh(exercise, all.weight.unwrap_or_default(), 0)
-            } else {
-                Err(refused(format!(
-                    "{exercise} is finding its weight first: give `weight_lb` alone, or change its \
-                     sets once it has found it"
-                )))
-            };
+            return self.finding(ask, all, keep);
         }
         let wanted = count_asked(ask)?;
         let done = working.iter().filter(|w| w.done).count();
@@ -319,6 +308,13 @@ impl<'a> LiveEdits<'a> {
             .map_or(0, |d| d.rest_seconds);
         let last = working.last().expect("it has working sets");
         let mut plans = Vec::new();
+        // The last warmup rests as a working set does.
+        if let Some(to) = all.rest_seconds {
+            let was = working.iter().find(|w| !w.done).unwrap_or(last);
+            plans = self.rests(exercise, to, |s| {
+                s.warmup && s.rest_seconds == was.set.rest_seconds
+            });
+        }
         for (i, now) in self.working(exercise).iter().enumerate() {
             if now.done {
                 continue;
@@ -345,6 +341,51 @@ impl<'a> LiveEdits<'a> {
             plans.extend(plan_of(&now.set, &one, rest)?);
         }
         self.plan(plans)
+    }
+
+    /// A lift still finding its weight: the weight it tries next, and the
+    /// rest between its sets.
+    fn finding(&mut self, ask: &LiftAsk, all: &SetAsk, keep: bool) -> Result<(), CoreError> {
+        let exercise = ask.exercise.as_str();
+        let only = SetAsk {
+            weight: all.weight,
+            rest_seconds: all.rest_seconds,
+            ..Default::default()
+        };
+        if ask.sets.is_some() || !ask.each.is_empty() || *all != only {
+            return Err(refused(format!(
+                "{exercise} is finding its weight first: give `weight_lb` or `rest_seconds` alone, \
+                 or change its sets once it has found it"
+            )));
+        }
+        if keep {
+            self.keep_lift(ask, all)?;
+        }
+        if let Some(weight) = all.weight {
+            self.weigh(exercise, weight, 0)?;
+        }
+        if let Some(to) = all.rest_seconds {
+            let plans = self.rests(exercise, to, |s| s.calibration);
+            self.plan(plans)?;
+        }
+        Ok(())
+    }
+
+    /// The lift's sets still to do that are `which`, resting `to`.
+    fn rests(&self, exercise: &str, to: i32, which: impl Fn(&ProposedSet) -> bool) -> Vec<SetPlan> {
+        let record = self.record();
+        let done = crate::history::done_set_ids(&record.completed_sets);
+        record
+            .proposed_sets
+            .iter()
+            .filter(|s| s.exercise == exercise && !s.cancelled && !done.contains(&s.id))
+            .filter(|s| which(s) && s.rest_seconds != to)
+            .map(|s| SetPlan {
+                proposed_set_id: s.id.clone(),
+                rest_seconds: Some(to),
+                ..Default::default()
+            })
+            .collect()
     }
 
     /// The lift moved to `weight`, with `sets` working sets in all (0: as
@@ -391,13 +432,15 @@ impl<'a> LiveEdits<'a> {
                 set.exercise
             )));
         }
-        if keep {
-            let working = self.working(&set.exercise);
-            let Some(at) = working.iter().position(|w| w.set.id == set.id) else {
-                return Err(refused(
-                    "A warmup or a set that finds the weight isn't kept: leave `keep` out",
-                ));
-            };
+        let working = self.working(&set.exercise);
+        let at = working.iter().position(|w| w.set.id == set.id);
+        if let (true, None) = (keep, at) {
+            self.keeper.todays(
+                &set.exercise,
+                "set",
+                "A warmup, or a set that finds the weight, is laid out afresh each time.",
+            );
+        } else if let (true, Some(at)) = (keep, at) {
             let mut each = vec![SetAsk::default(); working.len()];
             each[at] = *ask;
             let lift = LiftAsk {
@@ -497,10 +540,19 @@ impl<'a> LiveEdits<'a> {
             ..Default::default()
         };
         if per_set {
-            plan.reps = all.reps.filter(|_| all.measure.is_none());
-            plan.each = self.sets_as_asked(ask, all, &plan)?;
+            // A list's sets go at a weight the most of them can be done at.
+            let listed = ask.each.iter().filter(|one| one.measure.is_none());
+            plan.reps = all
+                .reps
+                .filter(|_| all.measure.is_none())
+                .max(listed.filter_map(|one| one.reps).max());
+            let (weight, each) = self.sets_as_asked(ask, all, &plan)?;
+            plan.each = each;
             plan.sets = None;
-            plan.reps = None;
+            // The weight their reps were given.
+            if plan.reps.take().is_some() {
+                plan.weight = Some(weight);
+            }
         }
         let nothing = LiftPlan {
             exercise: exercise.to_string(),
@@ -524,14 +576,14 @@ impl<'a> LiveEdits<'a> {
         ))
     }
 
-    /// An added lift's sets one by one: laid out on a copy as the programme
-    /// has them, then each as asked.
+    /// An added lift's weight, and its sets one by one: laid out on a copy as
+    /// the programme has them, then each as asked.
     fn sets_as_asked(
         &self,
         ask: &LiftAsk,
         all: &SetAsk,
         plan: &LiftPlan,
-    ) -> Result<Vec<PlannedSet>, CoreError> {
+    ) -> Result<(f32, Vec<PlannedSet>), CoreError> {
         let mut copy = self.call.account.clone();
         let mut dry = Call::new(&mut copy, self.call.now_ms, self.call.event_id.clone());
         dry.apply_workout_changes(vec![WorkoutMutation {
@@ -591,7 +643,7 @@ impl<'a> LiveEdits<'a> {
                 weight: one.weight.unwrap_or(0.0),
             });
         }
-        Ok(each)
+        Ok((decision.weight, each))
     }
 
     fn swap(&mut self, swap: &LiveSwap, keep: bool) -> Result<(), CoreError> {
@@ -619,22 +671,25 @@ impl<'a> LiveEdits<'a> {
         });
         let given_sets = count_asked(&ask)?;
         let mut all = ask.all.unwrap_or_default();
-        if all.reps.is_none() && all.measure.is_none() && same_measure {
-            all.reps = main
-                .iter()
-                .find(|w| !w.done)
+        let next = main.iter().find(|w| !w.done);
+        let as_counted = next.is_none_or(|w| w.set.measure == decision.measure);
+        let (own_sets, own_reps, own_rest) = self.keeper.gives(&to);
+        let same = same_measure && as_counted && !own_reps;
+        if all.reps.is_none() && all.measure.is_none() && ask.each.is_empty() && same {
+            all.reps = next
                 .map(|w| w.set.target_reps)
                 .or(Some(decision.reps))
                 .filter(|r| *r > 0);
         }
-        if all.rest_seconds.is_none() && all.every_seconds.is_none() && decision.rest_seconds > 0 {
+        let told_rest = all.rest_seconds.is_some() || all.every_seconds.is_some();
+        if !told_rest && !own_rest && decision.rest_seconds > 0 {
             all.rest_seconds = Some(decision.rest_seconds);
         }
         ask.all = Some(all);
         let mut today = ask.clone();
         if given_sets.is_none() {
             today.sets = Some(if left == 0 { whole } else { left } as i32);
-            ask.sets = Some(whole as i32);
+            ask.sets = (!own_sets).then_some(whole as i32);
         }
         let group = main
             .first()
@@ -754,13 +809,13 @@ fn check_ask(ask: &SetAsk, whole_lift: bool, measure: i32) -> Result<(), CoreErr
         return Err(refused("no such measure"));
     }
     let reps = counts == Measure::Unspecified as i32;
-    let most = if reps { 100 } else { 600 };
+    let most = if reps { 100 } else { 1000 };
     let in_reach = |n: i32| (1..=most).contains(&n);
     if ask.reps.is_some_and(|n| !in_reach(n)) || (ask.reps_high != 0 && !in_reach(ask.reps_high)) {
         return Err(refused(if reps {
             "`reps` is 1 to 100"
         } else {
-            "`seconds` and `metres` are 1 to 600"
+            "`seconds` and `metres` are 1 to 1000"
         }));
     }
     if ask.reps_high != 0 {

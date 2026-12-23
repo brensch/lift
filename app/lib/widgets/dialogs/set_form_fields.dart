@@ -49,6 +49,13 @@ class SetFormFields extends StatelessWidget {
     required this.restLabel,
   });
 
+  void _step(int by) =>
+      change(() => form.stepCount(by, least: least, oneByOne: least == 0));
+
+  /// A set every so often is one of the newer ways: shown, not changed,
+  /// where they aren't offered.
+  bool get _rests => options || form.every == 0;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -73,8 +80,8 @@ class SetFormFields extends StatelessWidget {
                     ? () => change(() => form.turnMeasure(from))
                     : null,
                 turnHint: reps ? c.toSeconds : c.toReps,
-                onDown: () => change(() => form.stepCount(-1, least: least)),
-                onUp: () => change(() => form.stepCount(1, least: least)),
+                onDown: () => _step(-1),
+                onUp: () => _step(1),
                 last: true,
               ),
             ],
@@ -88,8 +95,8 @@ class SetFormFields extends StatelessWidget {
                   ? () => change(() => form.turnRest(from))
                   : null,
               turnHint: form.every > 0 ? c.toRest : c.toEvery,
-              onDown: () => change(() => form.stepRest(-1)),
-              onUp: () => change(() => form.stepRest(1)),
+              onDown: _rests ? () => change(() => form.stepRest(-1)) : null,
+              onUp: _rests ? () => change(() => form.stepRest(1)) : null,
               last: !paced,
             ),
             if (paced)

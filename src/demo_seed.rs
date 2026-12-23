@@ -419,6 +419,7 @@ fn live_session(
         start: i64,
     ) -> (Vec<Event>, i64) {
         let mut call = Call::new(account, start, Uuid::new_v4().to_string());
+        call.set_options = crate::server::set_options();
         let started = call
             .start_workout(StartWorkoutRequest {
                 template_id: template_id.to_string(),
@@ -542,6 +543,7 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
     let mut events = Vec::new();
     if !spec.body.is_empty() {
         let mut call = Call::new(&mut account, now, Uuid::new_v4().to_string());
+        call.set_options = crate::server::set_options();
         call.update_setting(UpdateSettingRequest {
             setting: Some(UserSetting {
                 setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
@@ -557,6 +559,7 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
             continue;
         }
         let mut call = Call::new(&mut account, now, Uuid::new_v4().to_string());
+        call.set_options = crate::server::set_options();
         call.add_library_templates(AddLibraryTemplatesRequest {
             library_ids: ids.clone(),
             in_rotation,
@@ -629,6 +632,7 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
             })
             .collect();
         let mut call = Call::new(&mut account, now, Uuid::new_v4().to_string());
+        call.set_options = crate::server::set_options();
         call.import_history(ImportHistory {
             workouts,
             starting_weights: history

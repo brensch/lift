@@ -14,8 +14,10 @@ import '../common/flat.dart';
 class SheetStepper extends StatelessWidget {
   final String label;
   final String value;
-  final VoidCallback onDown;
-  final VoidCallback onUp;
+
+  /// Null: it can't be changed here, only read.
+  final VoidCallback? onDown;
+  final VoidCallback? onUp;
 
   /// Tapping the label turns what it counts into something else (reps into
   /// seconds); [turnHint] says what, to a screen reader.
@@ -36,12 +38,15 @@ class SheetStepper extends StatelessWidget {
     this.last = false,
   });
 
+  static const _labelBox = BoxConstraints(minHeight: 44);
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        // The label's own box is tall enough to tap.
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
         decoration: BoxDecoration(
           border: Border(
             right: last ? BorderSide.none : BorderSide(color: t.hairline),
@@ -51,7 +56,11 @@ class SheetStepper extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (onTurn == null)
-              SectionLabel(label)
+              Container(
+                constraints: _labelBox,
+                alignment: Alignment.centerLeft,
+                child: SectionLabel(label),
+              )
             else
               Semantics(
                 button: true,
@@ -61,17 +70,22 @@ class SheetStepper extends StatelessWidget {
                 onTap: onTurn,
                 child: InkWell(
                   onTap: onTurn,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(child: SectionLabel(label)),
-                      const SizedBox(width: 6),
-                      Icon(AppIcons.swap, size: t.size.bodyLg, color: t.muted),
-                    ],
+                  child: Container(
+                    constraints: _labelBox,
+                    child: Row(
+                      children: [
+                        Flexible(child: SectionLabel(label)),
+                        const SizedBox(width: 6),
+                        Icon(
+                          AppIcons.swap,
+                          size: t.size.bodyLg,
+                          color: t.muted,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            const SizedBox(height: 10),
             Row(
               children: [
                 StepButton(
@@ -126,7 +140,9 @@ class SheetStepperRow extends StatelessWidget {
 /// A square − / + for the steppers.
 class StepButton extends StatelessWidget {
   final IconData icon;
-  final VoidCallback onTap;
+
+  /// Null: greyed, nothing to tap.
+  final VoidCallback? onTap;
 
   /// What it does, to a screen reader: "Reps, more".
   final String? label;
@@ -154,7 +170,7 @@ class StepButton extends StatelessWidget {
           child: Icon(
             icon,
             size: t.size.title,
-            color: t.text,
+            color: onTap == null ? t.muted : t.text,
             semanticLabel: label,
           ),
         ),

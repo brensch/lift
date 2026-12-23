@@ -1375,8 +1375,9 @@ export type OverrideSet = Message<"workout.v1.OverrideSet"> & {
   sets?: number | undefined;
 
   /**
-   * Only its number of sets goes, with nothing else here read: its weight,
-   * reps and place in the history stay. Nothing by hand: nothing happens.
+   * Only its number of sets changes, to `sets` or to none, with nothing else
+   * here read: its weight, reps and place in the history stay. Nothing by
+   * hand: nothing happens.
    *
    * @generated from field: bool clear_sets = 5;
    */

@@ -1,0 +1,111 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/set_form.dart';
+import 'package:schlift/providers/workout_provider.dart' show KeptChange;
+
+ProposedSet _set(
+  String id,
+  int count, {
+  Measure measure = Measure.MEASURE_UNSPECIFIED,
+  SetRole role = SetRole.SET_ROLE_UNSPECIFIED,
+}) => ProposedSet(
+  id: id,
+  exercise: 'squat',
+  targetReps: count,
+  targetWeight: 200,
+  restSeconds: 120,
+  measure: measure,
+  role: role,
+);
+
+void main() {
+  test('a lift is its next main set, whatever its last one counts', () {
+    final from = SetForm.lift([
+      _set('1', 5),
+      _set('2', 5),
+      _set('3', 30, measure: Measure.MEASURE_SECONDS),
+    ], (s) => s.id == '1');
+    expect(from.count, 5);
+    expect(from.measure, Measure.MEASURE_UNSPECIFIED);
+
+    // The weight alone asks nothing of the reps.
+    final heavier = from.copy()..weight = 210;
+    final ask = heavier.editLift('squat', from)!.adjust.all;
+    expect(ask.hasReps(), isFalse);
+    expect(ask.hasMeasure(), isFalse);
+
+    // A number given to them all says what it counts.
+    final more = from.copy()..stepCount(1);
+    final all = more.editLift('squat', from)!.adjust.all;
+    expect(all.reps, 6);
+    expect(all.hasMeasure(), isTrue);
+    expect(all.measure, Measure.MEASURE_UNSPECIFIED);
+  });
+
+  test('a drop after them says nothing of the lift', () {
+    final from = SetForm.lift([
+      _set('1', 8),
+      _set('2', 8, role: SetRole.SET_ROLE_AMRAP),
+      _set('3', 12, role: SetRole.SET_ROLE_DROP),
+    ], (_) => false);
+    expect(from.count, 8);
+    expect(from.amrap, AmrapSets.last);
+  });
+
+  test('numbers stop where the core does', () {
+    SetForm of(int count, Measure measure) =>
+        SetForm(weight: 0, count: count, rest: 1800, measure: measure);
+    final hold = of(598, Measure.MEASURE_SECONDS)
+      ..stepCount(1)
+      ..stepCount(1);
+    expect(hold.count, 600);
+    // One planned longer comes down a step at a time.
+    final row = of(2000, Measure.MEASURE_METRES)..stepCount(1);
+    expect(row.count, 2000);
+    expect((row..stepCount(-1)).count, 1995);
+    expect((row..stepRest(1)).rest, 1800);
+    // What was done is any number.
+    final done = of(47, Measure.MEASURE_SECONDS)
+      ..stepCount(-1, least: 0, oneByOne: true);
+    expect(done.count, 46);
+  });
+
+  test('metres turned to reps come back as metres', () {
+    final from = SetForm(
+      weight: 0,
+      count: 40,
+      rest: 60,
+      measure: Measure.MEASURE_METRES,
+    );
+    final form = from.copy()..turnMeasure(from);
+    expect(form.measure, Measure.MEASURE_UNSPECIFIED);
+    form.turnMeasure(from);
+    expect((form.measure, form.count), (Measure.MEASURE_METRES, 40));
+  });
+
+  test('reps that take longer than their interval are known', () {
+    final form = SetForm(weight: 0, count: 10, rest: 0, every: 40, repMs: 4000);
+    expect(form.tooLong, isTrue);
+    expect((form..count = 9).tooLong, isFalse);
+  });
+
+  test('two changes to the same thing are taken back as one', () {
+    KeptEdit edit(String path, String before, String after) =>
+        KeptEdit(path: path, beforeJson: before, afterJson: after);
+    final first = KeptChange(
+      words: 'Squat changed.',
+      kept: [edit('sets', '3', '4'), edit('rest', '', '90')],
+    );
+    final second = KeptChange(
+      words: 'Squat changed.',
+      kept: [edit('sets', '4', '5')],
+    );
+    expect(second.touches(first), isTrue);
+    final both = second.after(first);
+    expect(both.words, 'Squat changed.');
+    expect(
+      [for (final k in both.kept) (k.path, k.beforeJson, k.afterJson)],
+      [('sets', '3', '5'), ('rest', '', '90')],
+    );
+  });
+}

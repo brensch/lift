@@ -203,8 +203,11 @@ tap on a circle does depends on the one before it.
 
 While one is lifted the snapshot carries `lifting_rep_ms` with its count-in,
 target and whether it is open-ended (as does `after_tap`). The watch counts and
-buzzes it by itself (`PaceCues` on each) and sends `CueingIntent` once as it
-begins, so the phone ticks but doesn't buzz. The end of a timed or a paced set
+buzzes it by itself (`PaceCues` on each) and sends `CueingIntent` as it
+begins and every ten seconds after, so the phone ticks but doesn't buzz. The
+phone gives no answer to one, and buzzes again itself 25 s after the last. A
+watch buzzes only while the system is sure to let it run on: its workout service
+or session is running, or it is on screen. The end of a timed or a paced set
 uses the rest-end buzz and its timer. Wear OS holds one wakelock from tick to
 tick; Apple Watch uses a strict dispatch timer inside the workout session.
 

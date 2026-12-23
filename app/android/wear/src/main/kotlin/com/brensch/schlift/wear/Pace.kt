@@ -44,7 +44,17 @@ internal data class Pace(
         return next.takeIf { it <= last }
     }
 
+    /**
+     * Whether a buzz is due at [atMs], one of [nextMs]'s moments. Not at the
+     * tap on Start, and not at the last rep asked for, which buzzes as a
+     * rest's end does; nor, going on past it, until that has played out.
+     */
+    fun cues(atMs: Long): Boolean = atMs > startMs && (atMs < endMs || (openEnded && atMs >= endMs + END_CUE_MS))
+
     companion object {
+        /** As long as the buzz for the last rep asked for goes on. */
+        private const val END_CUE_MS = 1_500L
+
         /** How long a paced set with no end goes on being cued. */
         private const val OPEN_ENDED_MS = 10 * 60_000L
 

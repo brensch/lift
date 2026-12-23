@@ -40,6 +40,16 @@ class PaceTest {
     }
 
     @Test
+    fun `buzzes, not at Start, nor over the end's`() {
+        fun buzzes(pace: Pace) = generateSequence(pace.nextMs(start - 1)) { pace.nextMs(it) }.filter(pace::cues).map { it - start }
+
+        assertEquals(listOf(1000L, 2000, 3000, 7000, 11000, 15000, 19000), buzzes(Pace.of(lifting())!!).toList())
+        // 5 reps at 1 s: done at 8 s, and the end's buzz goes on to 9.5 s.
+        val quick = Pace.of(lifting(open = true).toBuilder().setLiftingRepMs(1000).build())!!
+        assertEquals(listOf(1000L, 2000, 3000, 4000, 5000, 6000, 7000, 10000, 11000), buzzes(quick).take(9).toList())
+    }
+
+    @Test
     fun `the circle counts in, then the reps`() {
         val s = lifting()
         assertEquals(listOf("3", "2", "1", "0", "1", "5"), listOf(0, 1500, 2999, 3000, 7000, 90_000).map { countText(s, start + it) })

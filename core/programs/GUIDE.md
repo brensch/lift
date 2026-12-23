@@ -706,15 +706,17 @@ load).
 | `hards_in_row` | Sessions in a row, to the last, with every rep hit that they said were hard |
 | `days_off` | Whole days since the lift was last done |
 | `max` | The walked estimated max (lb; reps for bodyweight); 0 when unknown |
-| `max_now` | `max` after `time_off` |
-| `recent.weight` | The heaviest working set in the 28 days up to the last session, however it was done, no deloads (lb); 0 when never done |
-| `recent.reps` | The most reps done in one set at it |
 | `start` | The lift's starting weight (lb), or 0 |
 | `step` | The equipment's step (lb) in the person's unit |
 | `kg` | 1 when they lift in kilograms |
 | `bodyweight` | 1 for a bodyweight lift |
 | `rep_low` | The bottom of the settings' rep range |
 | `rep_high` | The top of the settings' rep range |
+<!-- new -->
+| `max_now` | `max` after `time_off` |
+| `recent.weight` | The heaviest working set in the 28 days up to the last session, however it was done, no deloads (lb); 0 when never done |
+| `recent.reps` | The most reps done in one set at it |
+<!-- /new -->
 
 For a periodised formula, use `sessions % n` to know where in a block the
 lift is.

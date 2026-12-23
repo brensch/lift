@@ -291,6 +291,14 @@ pub struct Step {
     pub style: Option<Style>,
 }
 
+impl Step {
+    /// Its sets say nothing of the strength of a lift counted in `measure`:
+    /// counted another way, or pulses.
+    pub fn says_nothing(&self, measure: Measure) -> bool {
+        self.measure.is_some_and(|m| m != measure) || self.style == Some(Style::Pulse)
+    }
+}
+
 /// How a set's reps are done, where they aren't whole ones.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]

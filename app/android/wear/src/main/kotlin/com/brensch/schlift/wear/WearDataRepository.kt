@@ -73,10 +73,13 @@ object WearDataRepository {
         // passed over: see PhoneClock.
         PhoneClock.heard(if (snapshot.sentAtMs > 0L) snapshot.sentAtMs else incomingEmittedAt)
         _snapshot.value = snapshot
-        PaceCues.follow(context, snapshot.takeIf { WearProtocol.updateNeeded(it) == null })
+        followPace(context)
         reconcileRestCompletionAlert(context, snapshot)
         return true
     }
+
+    /** The paced set in the held snapshot is buzzed from now on, or not: asked again as the app starts or stops being sure to run. */
+    fun followPace(context: Context) = PaceCues.follow(context, _snapshot.value?.takeIf { WearProtocol.updateNeeded(it) == null })
 
     private fun reconcileRestCompletionAlert(
         context: Context,
@@ -186,8 +189,12 @@ object WearDataRepository {
         vibrator.vibrate(effect)
     }
 
-    fun setLit(lit: Boolean) {
+    fun setLit(
+        context: Context,
+        lit: Boolean,
+    ) {
         _lit.value = lit
+        followPace(context)
     }
 
     fun updateLatestBpm(bpm: Float?) {

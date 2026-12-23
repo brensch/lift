@@ -61,6 +61,24 @@ void main() {
     expect(pace.nextMs(start + 7350), start + 11000);
   });
 
+  test('ticks: not at Start, nor over the end cue', () {
+    List<int> ticks(Pace pace, int until) => [
+      for (int? at = start - 1; (at = pace.nextMs(at!)) != null;)
+        if (at! > start + until) ...[] else if (pace.cues(at)) at - start,
+    ];
+    expect(ticks(Pace.of(set(), start)!, 99000), [
+      1000, 2000, 3000, 7000, 11000, 15000, 19000, //
+    ]);
+    // 5 reps at 1 s: done at 8 s, and the end's cue plays to 9.5 s.
+    final quick = Pace.of(
+      set(role: SetRole.SET_ROLE_AMRAP)..repMs = 1000,
+      start,
+    )!;
+    expect(ticks(quick, 11000), [
+      1000, 2000, 3000, 4000, 5000, 6000, 7000, 10000, 11000, //
+    ]);
+  });
+
   test('a tap: nothing at once, the start back before a rep, then reps', () {
     bool soon(int ms) =>
         tappedTooSoon(set(), startedAtMs: start, atMs: start + ms);

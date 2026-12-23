@@ -67,8 +67,7 @@ class PaceCues {
   void _cue(Pace pace, int at) {
     final reps = pace.repsDue(at);
     final go = at == pace.goMs;
-    // The last rep's own cue is the workout's.
-    if (!pace.openEnded && at >= pace.endMs) return;
+    if (!pace.cues(at)) return;
     tick();
     if (buzzes()) {
       unawaited(

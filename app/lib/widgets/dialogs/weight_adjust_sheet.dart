@@ -61,7 +61,9 @@ Future<void> addLifts(
   List<String> picked,
 ) async {
   if (picked.isEmpty) return;
-  if (!wp.setOptions) return wp.addPrescribedExercises(picked);
+  if (!wp.setOptions || (!wp.mayKeep && picked.length > 1)) {
+    return wp.addPrescribedExercises(picked);
+  }
   final edits = [
     for (final lift in picked)
       LiveEdit(
@@ -393,6 +395,7 @@ class _LiftPageState extends State<_LiftPage> {
           doneLabel: c.done,
           onDone: () => Navigator.pop(context),
           saveLabel: widget.adding ? c.addConfirm : null,
+          tooLong: _form.tooLong,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -473,7 +476,7 @@ class _LiftPageState extends State<_LiftPage> {
             ),
             if (!_finding) ...[
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: SectionLabel(c.amrap),
               ),
               FlatTabs(
@@ -525,7 +528,7 @@ class _LiftPageState extends State<_LiftPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (options && _doneSets < _working.length)
+                    if (options && (_finding || _doneSets < _working.length))
                       FlatRow(icon: AppIcons.swap, label: c.swap, onTap: _swap),
                     // In a superset: take it out. Otherwise: pick lifts to
                     // superset it with.

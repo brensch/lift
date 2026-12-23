@@ -311,7 +311,7 @@ private fun WorkoutScreens(
             label =
                 when {
                     question != null -> question.title
-                    pace != null -> if (pace.countIn(now) > 0) WearCopy.GET_READY else WearCopy.LIFTING
+                    pace != null -> if (countingIn) WearCopy.GET_READY else WearCopy.LIFTING
                     yapping -> card.yappingLabel.ifEmpty { card.stateLabel }
                     else -> card.stateLabel
                 },

@@ -98,9 +98,9 @@ impl Event {
 fn fact_is_sane(fact: &Fact) -> bool {
     let sane = |decisions: &[ExerciseDecision]| {
         decisions.len() <= 100
-            && decisions
-                .iter()
-                .all(|d| d.sets <= 100 && d.weight.abs() <= 100_000.0)
+            && decisions.iter().all(|d| {
+                d.sets <= 100 && d.scheme_sets.len() <= 1000 && d.weight.abs() <= 100_000.0
+            })
     };
     match fact {
         Fact::WorkoutStarted(started) => sane(&started.decisions),

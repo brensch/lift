@@ -10,6 +10,9 @@ import '../gen/workout/v1/workout.pb.dart';
 /// (`COUNT_IN_MS`), and sent to the watch with each set.
 const countInMs = 3000;
 
+/// As long as the cue for the last rep asked for goes on.
+const _endCueMs = 1500;
+
 /// How long a paced set with no end (as many as they can) goes on ticking.
 const _openEndedMs = 10 * 60 * 1000;
 
@@ -93,6 +96,13 @@ class Pace {
     final next = dueMs((nowMs - goMs) ~/ repMs + 1);
     return next > _lastMs ? null : next;
   }
+
+  /// Whether a tick is due at [atMs], one of [nextMs]'s moments. Not at the
+  /// tap on Start, and not at the last rep asked for, which rings as a
+  /// rest's end does; nor, going on past it, until that has played out.
+  bool cues(int atMs) =>
+      atMs > startMs &&
+      (atMs < endMs || (openEnded && atMs >= endMs + _endCueMs));
 
   @override
   bool operator ==(Object other) =>

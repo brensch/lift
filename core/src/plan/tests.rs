@@ -89,6 +89,7 @@ fn set(weight: f32, reps: i32, hit: bool) -> SetDone {
     SetDone {
         set_id: format!("{weight}x{reps}"),
         weight,
+        whole: weight,
         reps,
         target: if hit { reps } else { reps + 1 },
         hit,
@@ -114,6 +115,8 @@ fn session(id: &str, day: i64, sets: Vec<SetDone>) -> SessionOutcome {
         percent: None,
         answer: LiftAnswer::Perfect,
         steps: 1,
+        planned_reps: 0,
+        own_reps: Vec::new(),
         max_rungs: 6,
     }
 }

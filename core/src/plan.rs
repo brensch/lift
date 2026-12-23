@@ -289,6 +289,26 @@ impl<'a> Planner<'a> {
             .collect()
     }
 
+    /// `d` at `reps` in place of its own: at the weight the max gives for
+    /// them, where it has one, not the one chosen for other reps.
+    pub fn at_reps(&self, d: &mut ExerciseDecision, reps: i32) {
+        if d.calibration {
+            // The ramp settles on the reps asked for.
+            (d.rep_low, d.rep_high) = (reps, reps);
+        } else if reps != d.reps && d.max > 0.0 && !self.program.is_bodyweight(&d.exercise) {
+            let unit = self.account.unit();
+            let whole = lift::from_max(self.program, &d.exercise, d.max, reps, d.sets, unit);
+            d.weight = if d.scale > 0.0 && d.scale < 1.0 {
+                self.program
+                    .snap_down_lb(&d.exercise, whole * d.scale, unit)
+            } else {
+                whole
+            };
+            d.reasons.clear();
+        }
+        d.reps = reps;
+    }
+
     /// Every workout of the programme as it would go now: its name, its
     /// lifts with their settings and numbers, and how they are grouped.
     fn upcoming(&self) -> Vec<(&WorkoutDef, Vec<Resolved>, Vec<ExerciseDecision>)> {

@@ -41,9 +41,16 @@ class _KeptRowState extends State<KeptRow> {
             FlatRow(
               label: change.words,
               chevron: false,
-              trailing: OutlinedButton(
-                onPressed: () => unawaited(wp.undoKept(change)),
-                child: Text(c.today),
+              // Which change is said with it: the rows' buttons are alike.
+              trailing: Semantics(
+                button: true,
+                label: '${c.today}: ${change.words}',
+                excludeSemantics: true,
+                onTap: () => unawaited(wp.undoKept(change)),
+                child: OutlinedButton(
+                  onPressed: () => unawaited(wp.undoKept(change)),
+                  child: Text(c.today),
+                ),
               ),
             ),
       ],

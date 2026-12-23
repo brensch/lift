@@ -287,6 +287,17 @@ class WearableSyncCoordinator {
     if (workoutId == null) return;
     if (intent.intentId.isEmpty) return;
     if (!_handledIntentIds.add(intent.intentId)) return;
+    if (intent.hasCueing()) {
+      // Said every few seconds of a paced set: it changes nothing on the
+      // watch, so there is nothing to answer.
+      if (intent.cueing.workoutId == workoutId) {
+        _workoutProvider.watchCueing(
+          intent.cueing.setId,
+          intent.cueing.startedAtMs.toInt(),
+        );
+      }
+      return;
+    }
 
     _inFlightIntents++;
     try {
@@ -349,12 +360,6 @@ class WearableSyncCoordinator {
             atMs: _tapMs(intent.tapSet.atMs, setId: set.id),
           );
         }
-      } else if (intent.hasCueing() && intent.cueing.workoutId == workoutId) {
-        // It buzzes for this set: one device does.
-        _workoutProvider.watchCueing(
-          intent.cueing.setId,
-          intent.cueing.startedAtMs.toInt(),
-        );
       } else if (intent.hasAnswerQuestion() &&
           intent.answerQuestion.workoutId == workoutId) {
         // The banner's question answered on the watch.

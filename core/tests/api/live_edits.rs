@@ -6,6 +6,7 @@ use live_edit::Kind;
 use schlift_core::program::{
     GroupDef, Phase, Program, Progression, Reps, Role, Settings, WorkoutDef,
 };
+use serde_json::json;
 
 fn current(app: &App) -> Program {
     (*app.account.program).clone()
@@ -800,4 +801,433 @@ fn an_app_without_the_new_fields_has_the_same_sets() {
         sets.map(|s| (s.id.clone(), s.cancelled)).collect()
     };
     assert_eq!(ids(&Account::fold(&old)), ids(&app.account));
+}
+
+fn weighing(weight: f32) -> SetAsk {
+    SetAsk {
+        weight: Some(weight),
+        ..Default::default()
+    }
+}
+
+fn reps(reps: i32) -> SetAsk {
+    SetAsk {
+        reps: Some(reps),
+        ..Default::default()
+    }
+}
+
+fn range(p: &mut Program, lift: &str, low: i32, high: i32) {
+    p.exercises
+        .update(lift, |e| e.settings.reps = Some(Reps::Range(low, high)));
+}
+
+/// The `at`th working set of a lift, asked to be something.
+fn nth(app: &App, lift: &str, at: usize, ask: SetAsk) -> Kind {
+    Kind::Set(SetAskOne {
+        proposed_set_id: sets_now(app, lift)[at].id.clone(),
+        ask: Some(ask),
+    })
+}
+
+/// A lift's sets as weight × reps.
+fn laid(app: &App, lift: &str) -> Vec<(f32, i32)> {
+    let sets = sets_now(app, lift);
+    sets.iter()
+        .map(|s| (s.target_weight, s.target_reps))
+        .collect()
+}
+
+/// The next `n` sessions, every rep hit in each.
+fn sessions(app: &mut App, lift: &str, n: usize) -> Vec<Vec<(f32, i32)>> {
+    (0..n)
+        .map(|_| {
+            finish_and_plan(app);
+            laid(app, lift)
+        })
+        .collect()
+}
+
+/// A set kept at a weight of its own goes up with the lift, a step a
+/// session, however the lift moves.
+#[test]
+fn a_sets_own_weight_kept_climbs_with_the_lift() {
+    let mut app = app_with(&[("squat", 200.0)], |p| progression(p, "squat", linear()));
+    begin(&mut app);
+    assert_eq!(laid(&app, "squat"), [(205.0, 5); 3]);
+    let heavier = nth(&app, "squat", 2, weighing(225.0));
+    edit(&mut app, true, heavier).unwrap();
+    for (i, sets) in sessions(&mut app, "squat", 5).iter().enumerate() {
+        let up = 5.0 * (i as f32 + 1.0);
+        assert_eq!(sets[2], (225.0 + up, 5));
+        assert_eq!(sets[0], (205.0 + up, 5));
+    }
+
+    let mut app = app_with(&[("squat", 200.0)], |p| progression(p, "squat", linear()));
+    begin(&mut app);
+    edit(&mut app, true, each("squat", vec![weighing(180.0); 3])).unwrap();
+    assert_eq!(
+        sessions(&mut app, "squat", 3),
+        [[(185.0, 5); 3], [(190.0, 5); 3], [(195.0, 5); 3]]
+    );
+}
+
+/// A scheme's own set over the lift's weight is read back as its share.
+#[test]
+fn a_scheme_over_the_lifts_weight_doesnt_climb_on_itself() {
+    let mut app = app_with(&[("squat", 200.0)], |p| {
+        progression(p, "squat", linear());
+        let step =
+            |count, fraction| json!({"role": "working", "count": count, "fraction": fraction});
+        let steps = json!({"steps": [step(json!("rest"), 1.0), step(json!(1), 1.1)]});
+        p.schemes
+            .insert("over".into(), serde_json::from_value(steps).unwrap());
+        p.exercises
+            .update("squat", |e| e.settings.scheme = Some("over".into()));
+    });
+    begin(&mut app);
+    let first = laid(&app, "squat")[0].0;
+    let after = sessions(&mut app, "squat", 4);
+    assert_eq!(after[3][0].0, first + 20.0, "{after:?}");
+}
+
+#[test]
+fn a_sets_own_reps_kept_dont_hold_or_drive_the_others() {
+    for own in [8, 15] {
+        let mut app = app_with(&[("squat", 135.0)], |p| {
+            progression(p, "squat", double());
+            range(p, "squat", 8, 12);
+        });
+        begin(&mut app);
+        finish_and_plan(&mut app);
+        assert_eq!(laid(&app, "squat"), [(125.0, 10); 3]);
+        let first = nth(&app, "squat", 0, reps(own));
+        edit(&mut app, true, first).unwrap();
+        let after = sessions(&mut app, "squat", 4);
+        let others: Vec<_> = after.iter().map(|s| s[1]).collect();
+        assert_eq!(others, [(125.0, 11), (125.0, 12), (130.0, 8), (130.0, 9)]);
+        assert!(after.iter().all(|s| s[0].1 == own));
+    }
+    // Every set given the same is the lift's own reps, and they climb.
+    let mut app = app_with(&[("squat", 135.0)], |p| {
+        progression(p, "squat", double());
+        range(p, "squat", 8, 12);
+    });
+    begin(&mut app);
+    edit(&mut app, true, each("squat", vec![reps(10); 3])).unwrap();
+    assert!(here(&app, "squat").is_none_or(|s| s.scheme.is_none()));
+    let after = sessions(&mut app, "squat", 3);
+    assert_eq!(after[2], [(130.0, 8); 3]);
+}
+
+#[test]
+fn a_lift_given_reps_is_given_a_weight_for_them() {
+    for keep in [false, true] {
+        let mut app = app_with(&[("leg_press", 300.0), ("squat", 225.0)], |p| {
+            range(p, "leg_press", 12, 15);
+            range(p, "squat", 5, 5);
+            p.workouts[0].exercises = vec!["leg_press".into()];
+        });
+        assert_eq!(plan(&app, "squat").weight, 230.0);
+        begin(&mut app);
+        let to = LiveSwap {
+            exercise: "leg_press".into(),
+            lift: Some(LiftAsk {
+                exercise: "squat".into(),
+                ..Default::default()
+            }),
+        };
+        edit(&mut app, keep, Kind::Swap(to)).unwrap();
+        assert_eq!(laid(&app, "squat"), [(190.0, 12); 3], "kept: {keep}");
+    }
+    // In a list, with sets of their own.
+    let mut app = app_with(&[("leg_press", 300.0), ("squat", 225.0)], |p| {
+        range(p, "squat", 5, 5);
+        p.workouts[0].exercises = vec!["leg_press".into()];
+    });
+    begin(&mut app);
+    let squat = LiftAsk {
+        exercise: "squat".into(),
+        each: vec![reps(12), reps(12), reps(10)],
+        ..Default::default()
+    };
+    let add = LiveAdd {
+        lift: Some(squat),
+        ..Default::default()
+    };
+    edit(&mut app, false, Kind::Add(add)).unwrap();
+    assert_eq!(laid(&app, "squat"), [(190.0, 12), (190.0, 12), (190.0, 10)]);
+}
+
+/// A session done at reps its plan doesn't have counts for the way that
+/// has them: today's alone doesn't, and one kept does.
+#[test]
+fn a_session_counts_for_the_way_it_was_done() {
+    let heavy = SetAsk {
+        weight: Some(255.0),
+        ..reps(2)
+    };
+    let light = SetAsk {
+        weight: Some(155.0),
+        ..reps(10)
+    };
+    for (keep, ask, next) in [(false, heavy, (240.0, 5)), (true, light, (160.0, 10))] {
+        let mut app = app_with(&[("squat", 225.0)], |p| progression(p, "squat", linear()));
+        begin(&mut app);
+        finish_and_plan(&mut app);
+        assert_eq!(laid(&app, "squat"), [(235.0, 5); 3]);
+        edit(&mut app, keep, adjust("squat", ask)).unwrap();
+        assert_eq!(sessions(&mut app, "squat", 1), [[next; 3]]);
+    }
+}
+
+#[test]
+fn what_the_workout_says_already_is_what_changes_in_a_phase() {
+    let phase = |id: &str, sets| Phase {
+        id: id.into(),
+        name: id.into(),
+        weeks: 4,
+        scale: 1.0,
+        settings: Settings {
+            sets,
+            ..Default::default()
+        },
+        lifts: Default::default(),
+    };
+    let mut app = app_with(&[("squat", 200.0)], |p| {
+        p.phases = vec![phase("volume", None), phase("strength", Some(3))];
+        p.workouts[0].lifts.insert(
+            "squat".into(),
+            Settings {
+                sets: Some(5),
+                ..Default::default()
+            },
+        );
+    });
+    begin(&mut app);
+    let said = edit(&mut app, true, counted("squat", 4)).unwrap();
+    assert!(said.lines.is_empty(), "{:?}", said.lines);
+    finish_and_plan(&mut app);
+    assert_eq!(sets_now(&app, "squat").len(), 4);
+}
+
+#[test]
+fn timed_then_back_to_reps_climbs_again() {
+    let mut app = app_with(&[("squat", 200.0)], |p| progression(p, "squat", linear()));
+    begin(&mut app);
+    let timed = SetAsk {
+        measure: Some(Measure::Seconds as i32),
+        weight: Some(95.0),
+        ..reps(30)
+    };
+    edit(&mut app, true, adjust("squat", timed)).unwrap();
+    finish_and_plan(&mut app);
+    assert_eq!(laid(&app, "squat"), [(95.0, 30); 3]);
+    let back = SetAsk {
+        measure: Some(Measure::Unspecified as i32),
+        ..reps(5)
+    };
+    let said = edit(&mut app, true, adjust("squat", back)).unwrap();
+    assert_eq!(
+        said.lines,
+        ["From now on its weight goes up with you again."]
+    );
+    let after = sessions(&mut app, "squat", 2);
+    assert_eq!(after[1][0].0, after[0][0].0 + 5.0);
+}
+
+/// A cut after misses isn't a deload week: the weight made timed is the cut
+/// one.
+#[test]
+fn a_lift_cut_after_misses_is_kept_at_what_it_was_cut_to() {
+    let mut app = app_with(&[("squat", 200.0)], |p| {
+        let cut = Progression::Linear {
+            increment_lb: 5.0,
+            deload_after_fails: 1,
+            deload_factor: 0.8,
+        };
+        progression(p, "squat", cut);
+    });
+    import_session(&mut app, "squat", 200.0, 5, &[5, 5, 3], NOW - DAY);
+    begin(&mut app);
+    let timed = SetAsk {
+        measure: Some(Measure::Seconds as i32),
+        ..reps(30)
+    };
+    edit(&mut app, true, adjust("squat", timed)).unwrap();
+    finish_and_plan(&mut app);
+    assert_eq!(laid(&app, "squat"), [(160.0, 30); 3]);
+}
+
+/// A way of doing a lift taken up again is cut for the time since it was
+/// last done, though the lift was done lately another way.
+#[test]
+fn a_way_taken_up_again_is_cut_for_its_time_off() {
+    let mut app = App::new();
+    onboard(&mut app, WeightUnit::Lb);
+    import_session(&mut app, "squat", 300.0, 5, &[5, 5, 5], NOW - 120 * DAY);
+    for days in [90, 60, 50, 30, 20, 2] {
+        import_session(&mut app, "squat", 135.0, 10, &[10, 10, 7], NOW - days * DAY);
+    }
+    let mut p = current(&app);
+    progression(&mut p, "squat", linear());
+    range(&mut p, "squat", 5, 5);
+    set_program(&mut app, &p);
+    let weight = plan(&app, "squat").weight;
+    assert!((200.0..300.0).contains(&weight), "{weight}");
+}
+
+#[test]
+fn reps_of_a_cycle_leave_its_scheme_alone() {
+    let mut app = app_with(&[("squat", 200.0)], |p| {
+        let steps = vec![schlift_core::program::CycleStep {
+            sets: 4,
+            reps: 5,
+            fraction: 0.7,
+        }];
+        progression(p, "squat", Progression::Cycle { steps });
+        p.exercises.update("squat", |e| {
+            e.settings.scheme = Some("top_backoff".into());
+        });
+    });
+    begin(&mut app);
+    let before = laid(&app, "squat");
+    edit(&mut app, true, adjust("squat", reps(3))).unwrap();
+    assert_eq!(sessions(&mut app, "squat", 1), [before]);
+}
+
+#[test]
+fn the_rest_changes_while_a_lift_finds_its_weight() {
+    let mut app = App::new();
+    let mut p = (*Program::builtin()).clone();
+    p.workouts = vec![serde_json::from_value(json!({
+        "id": "a", "name": "A", "exercises": ["squat"], "rotation": true, "notes": "",
+        "groups": [], "lifts": {}, "settings": {}
+    }))
+    .unwrap()];
+    onboard(&mut app, WeightUnit::Lb);
+    set_program(&mut app, &p);
+    begin(&mut app);
+    let rests = |app: &App| -> Vec<i32> {
+        let record = app.account.workout(&app.account.active_workout_id).unwrap();
+        let sets = record.proposed_sets.iter().filter(|s| s.calibration);
+        sets.map(|s| s.rest_seconds).collect()
+    };
+    assert_eq!(rests(&app).len(), 1);
+    let rest = SetAsk {
+        rest_seconds: Some(210),
+        ..Default::default()
+    };
+    edit(&mut app, false, adjust("squat", rest)).unwrap();
+    assert_eq!(rests(&app), [210]);
+    assert!(edit(&mut app, false, adjust("squat", reps(3))).is_err());
+}
+
+#[test]
+fn the_last_warmup_rests_as_the_sets_after_it_do() {
+    let mut app = app_with(&[("squat", 200.0)], |_| {});
+    begin(&mut app);
+    let warmups = |app: &App| -> Vec<i32> {
+        let record = app.account.workout(&app.account.active_workout_id).unwrap();
+        let sets = record.proposed_sets.iter().filter(|s| s.warmup);
+        sets.map(|s| s.rest_seconds).collect()
+    };
+    let before = warmups(&app);
+    let rest = SetAsk {
+        rest_seconds: Some(235),
+        ..Default::default()
+    };
+    edit(&mut app, false, adjust("squat", rest)).unwrap();
+    let after = warmups(&app);
+    assert_eq!(after.last(), Some(&235));
+    assert_eq!(after[..after.len() - 1], before[..before.len() - 1]);
+}
+
+/// A by-hand number's place in the history stays when its sets come back.
+#[test]
+fn a_by_hand_number_of_sets_comes_back_with_its_date() {
+    let mut app = app_with(&[("squat", 135.0)], |p| progression(p, "squat", linear()));
+    app.call()
+        .set_override(SetOverrideRequest {
+            exercise: "squat".into(),
+            weight: 135.0,
+            reps: 5,
+            sets: Some(3),
+        })
+        .unwrap();
+    begin(&mut app);
+    sessions(&mut app, "squat", 4);
+    let before = plan(&app, "squat").weight;
+    assert!(before > 150.0, "{before}");
+    let over = app.account.overrides["squat"].clone();
+    // One call's second change goes on from the first.
+    let workout_id = app.account.active_workout_id.clone();
+    let last = nth(&app, "squat", 1, amrap());
+    let edits = [counted("squat", 5), last]
+        .map(|kind| LiveEdit {
+            kind: Some(kind),
+            keep: None,
+        })
+        .to_vec();
+    let said = app
+        .call()
+        .edit_live(EditLiveRequest {
+            workout_id,
+            edits,
+            keep: true,
+            check: false,
+        })
+        .unwrap();
+    assert_eq!(here(&app, "squat").unwrap().sets, Some(5));
+    app.call()
+        .undo_kept(UndoKeptRequest { kept: said.kept })
+        .unwrap();
+    assert_eq!(app.account.overrides["squat"], over);
+    assert_eq!(plan(&app, "squat").weight, before);
+}
+
+/// Schemes made by changes nothing names, and no session was done with, go.
+#[test]
+fn a_scheme_made_and_never_done_goes() {
+    let mut app = app_with(&[("squat", 200.0)], |_| {});
+    begin(&mut app);
+    for at in 0..3 {
+        let set = nth(&app, "squat", at, amrap());
+        edit(&mut app, true, set).unwrap();
+    }
+    let program = current(&app);
+    let made = program.schemes.values().filter(|s| !s.like.is_empty());
+    assert!(made.count() <= 1, "{:?}", program.schemes.keys());
+}
+
+#[test]
+fn a_formula_reads_the_new_variables_once_every_app_does() {
+    let mut app = App::new();
+    onboard(&mut app, WeightUnit::Lb);
+    let mut p = current(&app);
+    let formula = |own: &str, weight: &str| -> Progression {
+        let lets = if own.is_empty() {
+            json!({})
+        } else {
+            json!({"max_now": own})
+        };
+        let f = json!({"kind": "formula", "let": lets, "reps": "5", "weight": weight, "note": ""});
+        serde_json::from_value(f).unwrap()
+    };
+    progression(&mut p, "squat", formula("", "max_now * 0.8"));
+    let mut set = |set_options: bool| {
+        let mut call = app.call();
+        call.set_options = set_options;
+        call.set_program(SetProgramRequest {
+            program_json: p.to_json(),
+            ..Default::default()
+        })
+    };
+    let error = set(false).unwrap_err().to_string();
+    assert!(error.contains("max_now"), "{error}");
+    set(true).unwrap();
+    // A programme from before may have named one of its own so.
+    progression(&mut p, "squat", formula("100", "max_now"));
+    let (_, problems) = schlift_core::program::validate(&p.to_json());
+    assert!(problems.iter().all(|p| !p.error), "{problems:?}");
 }

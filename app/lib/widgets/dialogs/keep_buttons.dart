@@ -59,8 +59,13 @@ class KeepButtons extends StatefulWidget {
   /// A done set's record: not a change the core is asked about first.
   final bool unchecked;
 
+  /// Why the core refuses it, when it does: the reps at their pace don't fit
+  /// before the next set.
+  final bool tooLong;
+
   const KeepButtons({
     this.unchecked = false,
+    this.tooLong = false,
     super.key,
     required this.provider,
     required this.edits,
@@ -192,7 +197,9 @@ class _KeepButtonsState extends State<KeepButtons> {
     if (buttons.isEmpty) return const SizedBox.shrink();
     // Side by side; one over the other where big text wouldn't fit.
     final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final lines = _refused ? [c.refused] : _lines;
+    final lines = _refused
+        ? [widget.tooLong ? c.refusedPace : c.refused]
+        : _lines;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.background,

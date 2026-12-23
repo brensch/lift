@@ -15,21 +15,52 @@ pub(super) fn in_workouts(
     after: &Program,
     unit: AppWeightUnit,
 ) -> Vec<WorkoutLines> {
-    after
-        .workouts
-        .iter()
-        .filter_map(|now| {
-            let was = before.workout(&now.id).filter(|was| *was != now)?;
-            let mut lines = lines(before, after, was, now, unit);
-            if was.name != now.name {
-                lines.insert(0, format!("Name: {}", now.name));
-            }
-            (!lines.is_empty()).then(|| WorkoutLines {
-                name: now.name.clone(),
-                lines,
-            })
+    let workouts = after.workouts.iter().filter_map(|now| {
+        let was = before.workout(&now.id).filter(|was| *was != now)?;
+        let mut lines = lines(before, after, was, now, unit);
+        if was.name != now.name {
+            lines.insert(0, format!("Name: {}", now.name));
+        }
+        (!lines.is_empty()).then(|| WorkoutLines {
+            name: now.name.clone(),
+            lines,
         })
-        .collect()
+    });
+    workouts.chain(in_phases(before, after, unit)).collect()
+}
+
+/// What each phase changes of its lifts, which is in every workout done
+/// while it runs.
+fn in_phases<'a>(
+    before: &'a Program,
+    after: &'a Program,
+    unit: AppWeightUnit,
+) -> impl Iterator<Item = WorkoutLines> + 'a {
+    after.phases.iter().filter_map(move |now| {
+        let was = before.phase(&now.id)?;
+        let lifts = after.exercises.iter().filter(|e| {
+            was.lifts.get(&e.key) != now.lifts.get(&e.key) && before.exercise(&e.key).is_some()
+        });
+        let lines: Vec<String> = lifts
+            .filter_map(|e| {
+                let during = |phase| Context {
+                    workout: None,
+                    phase: Some(phase),
+                };
+                let changed = changed_words(
+                    (before, &before.resolve(&e.key, during(was))),
+                    (after, &after.resolve(&e.key, during(now))),
+                    &e.key,
+                    unit,
+                );
+                (!changed.is_empty()).then(|| format!("{}: {}", e.name, changed.join(", ")))
+            })
+            .collect();
+        (!lines.is_empty()).then(|| WorkoutLines {
+            name: format!("every {} workout", now.name),
+            lines,
+        })
+    })
 }
 
 fn lines(

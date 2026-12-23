@@ -20,6 +20,9 @@ use crate::program::Program;
 pub struct SetDone {
     pub set_id: String,
     pub weight: f32, // lb
+    /// The working weight that stands for: a set laid out at more than the
+    /// lift's own weight is that share of it, any other is the weight.
+    pub whole: f32,
     pub reps: i32,
     /// The reps it was planned for.
     pub target: i32,
@@ -121,6 +124,10 @@ pub struct SessionOutcome {
     /// rep hit, as the programme said when it was planned; 1 when the
     /// programme didn't ask.
     pub steps: i32,
+    /// The reps its rule planned: 0 without a decision.
+    pub planned_reps: i32,
+    /// The reps its scheme gives sets of their own.
+    pub own_reps: Vec<i32>,
     /// The most rungs its ramp could have (`calibration.max_rungs`), by the
     /// rules it was done under.
     pub max_rungs: usize,
@@ -133,6 +140,50 @@ impl SessionOutcome {
             && !self.rushed
             && !self.sets.is_empty()
             && self.sets.iter().all(|s| s.hit)
+    }
+
+    /// It was done the way `way` says: planned so, or, when every set was
+    /// asked for at reps its plan doesn't have, at reps `way` has.
+    pub fn counts_for(&self, way: &Track, program: &Program) -> bool {
+        let mut done = self.track.clone();
+        if let Some(reps) = self.asked_reps() {
+            (done.rep_low, done.rep_high) = (way.rep_low, way.rep_high);
+            if !(way.rep_low..=way.rep_high).contains(&reps) {
+                return false;
+            }
+        }
+        done.counts_for(way, program)
+    }
+
+    /// The reps the person asked for in place of the plan's, when no set
+    /// kept the plan's and they are outside its range.
+    fn asked_reps(&self) -> Option<i32> {
+        let track = &self.track;
+        let ranged = self.planned_reps > 0 && track.rep_low > 0;
+        let first = self.sets.first().filter(|_| ranged)?.target;
+        let planned = |s: &SetDone| {
+            s.target == self.planned_reps
+                || self.own_reps.contains(&s.target)
+                || (track.rep_low..=track.rep_high).contains(&s.target)
+        };
+        (!self.sets.iter().any(planned)).then_some(first)
+    }
+
+    /// The reps the next plan goes on from: its rule's, or the ones its
+    /// heaviest sets were asked for today. Never a set's own.
+    pub fn rule_reps(&self, heaviest: &SetDone) -> i32 {
+        let mut top = self
+            .sets
+            .iter()
+            .filter(|s| (s.weight - heaviest.weight).abs() < 0.05);
+        let as_planned = self.planned_reps > 0
+            && (top.clone().any(|s| s.target == self.planned_reps)
+                || top.all(|s| self.own_reps.contains(&s.target)));
+        if as_planned {
+            self.planned_reps
+        } else {
+            heaviest.target
+        }
     }
 
     /// The max holds: the session stopped early, or a miss was rushed.
@@ -178,6 +229,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
         let set = SetDone {
             set_id: proposed.id.clone(),
             weight: completed.actual_weight,
+            whole: whole_weight(record, proposed, completed.actual_weight),
             reps: completed.actual_reps,
             target: proposed.target_reps,
             hit: proposed.target_reps > 0 && completed.actual_reps >= proposed.target_reps,
@@ -206,6 +258,8 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
                 percent: None,
                 answer: LiftAnswer::Perfect,
                 steps: 1,
+                planned_reps: 0,
+                own_reps: Vec::new(),
                 max_rungs: record.program.calibration.max_rungs,
             });
         if off {
@@ -235,6 +289,13 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
         };
         if let Some(outcome) = out.get_mut(decision.exercise.as_str()) {
             outcome.planned_sets = decision.sets;
+            outcome.planned_reps = decision.reps;
+            outcome.own_reps = decision
+                .scheme_sets
+                .iter()
+                .map(|s| s.reps)
+                .filter(|reps| *reps > 0 && *reps != decision.reps)
+                .collect();
             outcome.track = Track::new(
                 &decision.progression_kind,
                 decision.rep_low,
@@ -272,6 +333,21 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
         }
     }
     out
+}
+
+/// The working weight a set done at `weight` stands for. One planned over
+/// the lift's own weight is read back as its share of it, so the share isn't
+/// taken again of itself next time.
+fn whole_weight(record: &WorkoutRecord, set: &ProposedSet, weight: f32) -> f32 {
+    if set.fraction <= 1.0 {
+        return weight;
+    }
+    let planned = record.planned_weight(&set.exercise);
+    if weight == set.target_weight && (planned * set.fraction - weight).abs() < 3.0 {
+        planned
+    } else {
+        weight / set.fraction
+    }
 }
 
 /// Whether a set finished at `ended_at_ms` was done early: before the rest

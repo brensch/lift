@@ -3689,8 +3689,9 @@ class OverrideSet extends $pb.GeneratedMessage {
   @$pb.TagNumber(4)
   void clearSets() => $_clearField(4);
 
-  /// Only its number of sets goes, with nothing else here read: its weight,
-  /// reps and place in the history stay. Nothing by hand: nothing happens.
+  /// Only its number of sets changes, to `sets` or to none, with nothing else
+  /// here read: its weight, reps and place in the history stay. Nothing by
+  /// hand: nothing happens.
   @$pb.TagNumber(5)
   $core.bool get clearSets_5 => $_getBF(4);
   @$pb.TagNumber(5)

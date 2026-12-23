@@ -244,7 +244,10 @@ pub async fn propose(
     let changes = View::new(&account, now).changes();
     if let Some(this) = changes.iter().find(|c| c.id == change_id) {
         // The words its card shows them.
-        let does: Vec<String> = this.steps.iter().flat_map(does).collect();
+        let does = this.steps.iter().flat_map(does);
+        let does: Vec<Value> = does
+            .map(|line| super::tools::theirs(&line, !user.me))
+            .collect();
         out["does"] = json!(does);
         // Beside a workout's own, a programme change is no bother.
         let alone = this.steps.iter().all(|s| s.kind == "set_program");
@@ -256,7 +259,7 @@ pub async fn propose(
         .iter()
         .filter(|c| c.id != change_id && c.state == 0 && (user.me || c.from == from))
         .map(|c| {
-            let theirs = c.from != from;
+            let theirs = c.from != from || !user.me;
             let mut other = json!({ "id": c.id, "does": c
                 .steps
                 .iter()

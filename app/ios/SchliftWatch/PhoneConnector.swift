@@ -31,7 +31,12 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     private var confirmedSnapshot: Workout_V1_WearWorkoutSnapshot?
     var restExpiryRequest: DispatchWorkItem?
     var restCompletionHaptic: StrictTimer?
-    lazy var paceCues = PaceCues { [weak self] in self?.phoneNowMs() ?? 0 }
+    lazy var paceCues = PaceCues(
+        nowMs: { [weak self] in self?.phoneNowMs() ?? 0 },
+        tellPhone: { [weak self] setID, startMs in self?.tellCueing(setID: setID, startMs: startMs) }
+    )
+    /// The system lets this app run on: its workout session is running, or it is on screen.
+    var isSureToRun: Bool { isFaceLit || workoutSessionManager.isRunning }
     var scheduledRestCompletionForRestUntil: Int64 = 0
     var lastHapticForRestUntil: Int64 = 0
     private var lastSnapshotKey: String?
@@ -57,6 +62,9 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         super.init()
         workoutSessionManager.onLatestHeartRateChanged = { [weak self] bpm in
             self?.latestBpm = bpm
+        }
+        workoutSessionManager.onRunningChanged = { [weak self] in
+            self?.followPace()
         }
         workoutSessionManager.onHeartRateSample = { [weak self] sampledAt, bpm in
             guard let self = self else { return }
@@ -121,7 +129,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         if let id = id, !id.isEmpty {
             endedWorkoutID = id
         }
-        _ = paceCues.follow(nil, setID: "")
+        paceCues.follow(nil, setID: "")
         stopHRWatchdog()
         followHeartRate(of: "")
         workoutSessionManager.endSessionIfActive()
@@ -195,6 +203,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         } else {
             stopHeartbeat()
         }
+        followPace()
     }
 
     /// Now, on the phone's clock (unix ms): what the snapshot's times are compared
@@ -253,6 +262,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         confirmedSnapshot = snapshot
         foretoldIntentID = intentID
         snapshot = shown
+        followPace()
     }
 
     private func manageCompanionSession(for snapshot: Workout_V1_WearWorkoutSnapshot) {
@@ -327,6 +337,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
             foretoldIntentID = nil
             confirmedSnapshot = nil
             snapshot = confirmed
+            followPace()
             WKInterfaceDevice.current().play(.failure)
         }
         clearPendingAction()

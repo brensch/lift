@@ -124,7 +124,7 @@ pub(super) fn changes(account: &Account, now: i64, me: bool, sent_by: &str) -> V
                 "state": state,
                 // What the core says it does, from the account's own data
                 // and the sender's (a programme's names).
-                "does": c.steps.iter().flat_map(does).map(|l| theirs(&l, other)).collect::<Vec<_>>(),
+                "does": c.steps.iter().flat_map(does).map(|l| theirs(&l, other || !me)).collect::<Vec<_>>(),
                 // Written by whoever sent it.
                 "title": theirs(&c.title, other),
                 "note": theirs(&c.note, other),

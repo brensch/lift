@@ -23,6 +23,9 @@ pub(super) struct Before {
     pub weights: Vec<OverrideSet>,
     /// Its changes to a workout.
     pub workout: Option<(String, Vec<WorkoutMutation>)>,
+    /// It was for a workout that is over: all of it lapsed, and none is
+    /// gone on from. What to say of that.
+    pub lapsed: Option<String>,
 }
 
 impl Before {
@@ -37,7 +40,20 @@ impl Before {
         } else {
             view.waiting_program(&from, ctx.client)
         };
-        waiting.map(|c| Self::read(c, account)).unwrap_or_default()
+        let before = waiting.map(|c| Self::read(c, account)).unwrap_or_default();
+        let over = |id: &String| *id != account.active_workout_id;
+        match &before.workout {
+            Some((id, _)) if over(id) => Self {
+                lapsed: Some(format!(
+                    "your change {} was for a workout that is over, so none of it was made, its \
+                     programme part too: send again what should still be",
+                    before.id
+                )),
+                id: before.id,
+                ..Self::default()
+            },
+            _ => before,
+        }
     }
 
     fn read(change: &Change, account: &Account) -> Self {
@@ -109,9 +125,14 @@ pub(super) fn still_waiting(ctx: &Ctx<'_>, account: &Account, id: &str) -> Resul
     )))
 }
 
-/// `account` with `weights` set, where they can be: what a lift added after
-/// them is planned from.
+/// `account` with `weights` set, or a lift's by-hand number of sets cleared,
+/// where they can be: what a lift added after them is planned from.
 pub(super) fn weigh(ctx: &Ctx<'_>, account: &mut Account, weights: &[OverrideSet]) {
+    for set in weights.iter().filter(|s| s.clear_sets) {
+        if let Some(over) = account.overrides.get_mut(&set.exercise) {
+            over.sets = set.sets;
+        }
+    }
     let mut call = Call::new(account, ctx.now, uuid::Uuid::new_v4().to_string());
     for set in weights.iter().filter(|s| !s.clear_sets) {
         // One that can't be is refused when the change is sent.

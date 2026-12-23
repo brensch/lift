@@ -1689,9 +1689,9 @@ set_form:
   seconds: Seconds
   metres: Metres
   every: Start every
-  pace: Pace
+  pace: Rep every
   pace_off: "Off"
-  pace_value: "{seconds} s a rep"
+  pace_value: "{seconds} s"
   pace_note: Ticks each rep. Needs this screen on, or a watch.
   to_seconds: Count seconds instead
   to_reps: Count reps instead
@@ -1708,7 +1708,10 @@ keep:
   always: From now on
   save: Save
   cancel: Cancel
-  refused: Those reps don't fit in the time before the next set starts.
+  # Why it can't be saved: the reps at their pace take longer than there is
+  # before the next set; or anything else the app won't do.
+  refused_pace: Those reps don't fit in the time before the next set starts.
+  refused: That can't be changed that way now.
   changed: "{exercise} changed from now on."
   added: "{exercise} added from now on."
   removed: "{exercise} removed from now on."
@@ -1731,6 +1734,8 @@ set_edit:
   remove: Remove set
   undo: Undo set
   close: Done
+  # What holding a set's circle does, to a screen reader.
+  hint: Change this set
 
 # The rest running now, from a tap on the band while resting: shorter,
 # longer, or over now.
