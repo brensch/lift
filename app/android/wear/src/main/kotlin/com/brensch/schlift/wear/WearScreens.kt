@@ -93,6 +93,9 @@ internal data class WearFace(
     val repState: Wearable.WearCircleState,
     val bpm: Float?,
     val elapsed: String,
+    // How many characters the workout's length takes, dimmed too, when
+    // [elapsed] is when rest ends: the rows stay where they are.
+    val elapsedChars: Int,
     val clock: String,
     val hasPlates: Boolean,
     // The plates for one side, heaviest first: drawn beside the weight.
@@ -108,28 +111,59 @@ internal data class WearFace(
 )
 
 // The face's rows, top to bottom, as fractions of the face. The sets sit as
-// high, and the bottom line as low, as they fit on a round face; the weight
-// and the rep circle have what is left between.
-private const val CIRCLES_ROW = 0.225f
+// high, and the bottom line as low, as what is in them fits on the face; the
+// weight and the rep circle have all that is left between.
 private const val BAND_ROW = 0.165f
 private const val LINE_ROW = 0.10f
-private const val STATS_MIDDLE = 0.86f
 
-/** Where each row starts and how tall it is, on a face [d] across. */
+/** Kept between what is drawn and a round face's rim. */
+private val RIM = 3.dp
+
+/**
+ * Where each row starts and how tall it is, on a face [d] across: [sets]
+ * circles in the top row, the bottom line [statsWidth] wide and [statsLine]
+ * tall, a line of text elsewhere [line] tall.
+ */
 private class FaceRows(
     d: Dp,
+    round: Boolean,
+    sets: Int,
     line: Dp,
+    statsLine: Dp,
+    statsWidth: Dp,
 ) {
-    val circlesHeight = d * CIRCLES_ROW
-    val bandTop = circlesHeight + RULE
+    val circlesHeight: Dp
+    val bandTop: Dp
     val bandHeight = d * BAND_ROW
-    val lineTop = bandTop + bandHeight + RULE
+    val lineTop: Dp
     val lineHeight = maxOf(d * LINE_ROW, line)
-    val weightTop = lineTop + lineHeight + RULE
-    val statsHeight = lineHeight
-    val weightHeight = maxOf(d * STATS_MIDDLE - statsHeight / 2 - RULE - weightTop, TouchTarget)
-    val statsTop = weightTop + weightHeight + RULE
+    val weightTop: Dp
+    val weightHeight: Dp
+    val statsTop: Dp
+    val statsHeight = statsLine
+
+    init {
+        val r = d / 2
+        // The outermost circle just clears the rim.
+        val circle = d * CIRCLE / 2
+        val aside = d * CIRCLES_PITCH * (minOf(sets, CIRCLES_SHOWN) - 1).coerceAtLeast(0) / 2
+        val middle = if (round) r - chord(r - circle - RIM, aside) else circle + RIM
+        circlesHeight = middle + circle + RIM
+        bandTop = circlesHeight + RULE
+        lineTop = bandTop + bandHeight + RULE
+        weightTop = lineTop + lineHeight + RULE
+        // The bottom line's words just clear it: they are most of its height.
+        val lowest = if (round) r + chord(r - RIM, statsWidth / 2) else d - RIM
+        statsTop = maxOf(lowest - statsLine * 0.9f, weightTop + TouchTarget + RULE)
+        weightHeight = statsTop - RULE - weightTop
+    }
 }
+
+/** How far from the middle of a circle of [radius] its edge is, [aside] from the middle. */
+private fun chord(
+    radius: Dp,
+    aside: Dp,
+): Dp = sqrt((radius.value * radius.value - aside.value * aside.value).coerceAtLeast(0f)).dp
 
 private val RULE = 1.dp
 
@@ -175,7 +209,16 @@ private fun Face(
                 .background(c.ground),
     ) {
         val d = minOf(maxWidth, maxHeight)
-        val rows = FaceRows(d, line = MIN_SP.sp.lineHeight())
+        val stats = statsSize(d)
+        val rows =
+            FaceRows(
+                d = d,
+                round = round,
+                sets = face.circles.size,
+                line = MIN_SP.sp.lineHeight(),
+                statsLine = stats.lineHeight(),
+                statsWidth = statsWidth(d, BPM_CHARS + face.elapsedChars + face.clock.length, stats),
+            )
         // Inside the circle, a line of [size] text in the middle of a row.
         val textInset: @Composable (Dp, Dp, TextUnit) -> Dp = { top, height, size ->
             val half = size.lineHeight() * 0.4f
@@ -230,8 +273,7 @@ private fun Face(
                 )
             }
             Rule(c.hairline)
-            Stats(face = face, d = d, height = rows.statsHeight, inset = textInset(rows.statsTop, rows.statsHeight, MIN_SP.sp))
-            Rule(c.hairline)
+            Stats(face = face, d = d, height = rows.statsHeight, inset = textInset(rows.statsTop, rows.statsHeight, stats))
         }
     }
 }
@@ -247,9 +289,9 @@ private fun circleInset(
     height: Dp,
 ): Dp {
     if (!round) return 4.dp
-    val reach = (d / 2 - repCircle(height) / 2 - 4.dp).value
+    val reach = (d / 2 - repCircle(d, height) / 2 - 4.dp).value
     val off = (middle - d / 2).value
-    return d / 2 - sqrt((reach * reach - off * off).coerceAtLeast(0f)).dp - height / 2
+    return d / 2 - sqrt((reach * reach - off * off).coerceAtLeast(0f)).dp - repCircle(d, height) / 2 - 2.dp
 }
 
 /**
@@ -589,14 +631,14 @@ private fun QuestionRow(
             ) {
                 FitText(
                     text = answer.label,
-                    size = (d * 0.07f).asText(),
+                    size = (d * 0.1f).asText(),
                     color = WearPalette.OnDark,
                     family = WearBodyFontFamily,
                     align = TextAlign.Center,
                 )
             }
         }
-        RepCircle(face, repCircle(height), enabled, onRep)
+        RepCircle(face, repCircle(d, height), enabled, onRep)
     }
 }
 
@@ -618,8 +660,8 @@ private fun WeightRow(
     val pressed by press.collectIsPressedAsState()
     // The bar is drawn when the weight keeps a size to be read at beside it.
     val density = LocalDensity.current
-    val bar = d * 0.15f
-    val unit = d * 0.05f
+    val bar = height * 0.55f
+    val unit = d * 0.06f
     val words =
         with(density) {
             WEIGHT_MIN_SP.sp.toDp() * MONO_ADVANCE * face.weight.length +
@@ -628,7 +670,7 @@ private fun WeightRow(
     val times = with(density) { (d * 0.067f).asText().toDp() } * MONO_ADVANCE + d * 0.02f
     val showsBar =
         face.plates.isNotEmpty() &&
-            inset + halfBarWidth(face.plates, bar) + d * 0.02f + words + times + height + end <= d
+            inset + halfBarWidth(face.plates, bar) + d * 0.02f + words + times + repCircle(d, height) + 4.dp + end <= d
     Row(
         modifier = Modifier.fillMaxWidth().height(height).padding(end = end),
         verticalAlignment = Alignment.CenterVertically,
@@ -660,7 +702,7 @@ private fun WeightRow(
             Row(modifier = Modifier.weight(1f, fill = false)) {
                 FitText(
                     text = face.weight,
-                    size = (d * 0.147f).asText(),
+                    size = (height * 0.56f).asText(),
                     color = c.text,
                     align = TextAlign.Start,
                     modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
@@ -686,15 +728,18 @@ private fun WeightRow(
             fontFamily = WearMonoFontFamily,
             modifier = Modifier.padding(horizontal = d * 0.01f),
         )
-        RepCircle(face, repCircle(height), enabled, onRep)
+        RepCircle(face, repCircle(d, height), enabled, onRep)
     }
 }
 
 // What the weight shrinks to before the bar beside it goes.
 private const val WEIGHT_MIN_SP = 16f
 
-/** The rep circle in a row [height] tall: as big as the row, less a rim. */
-private fun repCircle(height: Dp): Dp = height - 4.dp
+/** The rep circle in a row [height] tall: as big as the row, less a rim, up to where the weight needs the room. */
+private fun repCircle(
+    d: Dp,
+    height: Dp,
+): Dp = minOf(height - 4.dp, d * 0.3f)
 
 /**
  * The reps in the circle of the set in hand. Held, the set just done, as the
@@ -757,6 +802,20 @@ private fun RepCircle(
     }
 }
 
+private const val HEART = 0.042f
+private const val BPM_CHARS = 3
+
+/** The bottom line's text: asides, so under the size the rest keeps to on a small face. */
+private fun statsSize(d: Dp): TextUnit = (d.value * 0.05f).coerceIn(MIN_ASIDE_SP, MIN_SP).sp
+
+/** How wide the bottom line is with [chars] characters in its three parts. */
+@Composable
+private fun statsWidth(
+    d: Dp,
+    chars: Int,
+    size: TextUnit,
+): Dp = with(LocalDensity.current) { size.toDp() } * MONO_ADVANCE * chars + d * HEART + 5.dp * 3
+
 /**
  * Heart rate | workout length | the time. Asides, so on a small face with
  * large text they may go under the size the rest keeps to; with no room for
@@ -771,18 +830,9 @@ private fun Stats(
 ) {
     val c = LocalFaceColors.current
     val bpm = face.bpm?.let { "${it.toInt()}" } ?: "--"
-    val heart = d * 0.042f
-    val density = LocalDensity.current
-
-    fun fits(
-        chars: Int,
-        parts: Int,
-        sp: Float,
-    ) = with(density) { sp.sp.toDp() } * MONO_ADVANCE * chars + heart + 5.dp * parts <= d - inset * 2
-
-    val all = bpm.length + face.elapsed.length + face.clock.length
-    val sp = if (fits(all, 3, MIN_SP)) MIN_SP else MIN_ASIDE_SP
-    val whole = fits(all, 3, sp)
+    val size = statsSize(d)
+    val sp = size.value
+    val whole = statsWidth(d, bpm.length + face.elapsed.length + face.clock.length, size) <= d - inset * 2 + 8.dp
 
     @Composable
     fun Divider() {
@@ -807,7 +857,7 @@ private fun Stats(
                     imageVector = Icons.Filled.Favorite,
                     contentDescription = null,
                     tint = ink,
-                    modifier = Modifier.size(heart),
+                    modifier = Modifier.size(d * HEART),
                 )
                 FitText(text = bpm, size = sp.sp, color = ink, min = sp)
             }

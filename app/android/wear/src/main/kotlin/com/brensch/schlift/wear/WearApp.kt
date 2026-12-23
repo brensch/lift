@@ -362,6 +362,7 @@ private fun WorkoutScreens(
             bpm = latestBpm,
             // Dimmed, when rest ends in place of a ticking length.
             elapsed = if (dim) rest?.until ?: "" else elapsedText,
+            elapsedChars = elapsedText.length.coerceAtLeast(5),
             clock = java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()).format(java.util.Date(nowTick)),
             hasPlates = card.platesText.isNotEmpty(),
             plates = card.platesList,
