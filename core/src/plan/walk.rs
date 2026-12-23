@@ -34,7 +34,13 @@ pub struct Walk {
     /// with. None after an override, or when the last session was a ramp
     /// alone.
     pub last: Option<LastSession>,
+    /// The heaviest main set in the four weeks up to its last session, done
+    /// any way but in a deload, and the most reps done at it.
+    pub recent: Option<(f32, i32)>,
 }
+
+/// The days up to a lift's last session its recent weight is from.
+const RECENT_DAYS: i64 = 28;
 
 /// What a lift's last session lifted: its heaviest working set's weight
 /// and the reps it was planned for, the working sets planned, and how it
@@ -85,9 +91,9 @@ pub fn walk(
             let days = session.started_at_ms.saturating_sub(walk.last_at_ms) / DAY_MS;
             walk.max = Some(max * program.time_off_factor(days));
         }
-        // A deload says nothing about strength, but the lift was done:
-        // time off counts from it.
-        if session.deload() {
+        // One that says nothing about strength: the lift was done, and time
+        // off counts from it.
+        if session.says_nothing() {
             walk.last_at_ms = session.at_ms;
             continue;
         }
@@ -96,7 +102,22 @@ pub fn walk(
     if let Some(o) = pending {
         walker.apply_override(&mut walk, o);
     }
+    walk.recent = recent(sessions);
     walk
+}
+
+fn recent(sessions: &[SessionOutcome]) -> Option<(f32, i32)> {
+    let told = || {
+        sessions
+            .iter()
+            .filter(|s| !s.says_nothing() && !s.sets.is_empty())
+    };
+    let since = told().last()?.at_ms.saturating_sub(RECENT_DAYS * DAY_MS);
+    told()
+        .filter(|s| s.at_ms >= since)
+        .flat_map(|s| &s.sets)
+        .map(|s| (s.weight, s.reps))
+        .max_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
 }
 
 struct Walker<'a> {
@@ -191,7 +212,12 @@ impl Walker<'_> {
     /// stepped the ramp down and gives nothing — except when it is the last
     /// rung and the ramp could go no further or left nothing else: then it
     /// is read as best it can be, a set to failure with at least one rep.
-    fn ramp_max<'s>(&self, rungs: &'s [SetDone], sets: i32) -> Option<(f32, &'s str)> {
+    fn ramp_max<'s>(
+        &self,
+        rungs: &'s [SetDone],
+        sets: i32,
+        max_rungs: usize,
+    ) -> Option<(f32, &'s str)> {
         let c = &self.program.calibration;
         let e = self.estimate();
         let too_heavy = |r: &SetDone| !r.hit && r.reps < c.too_heavy_reps;
@@ -200,7 +226,7 @@ impl Walker<'_> {
         let last_fair = rungs.iter().rev().find(|r| !too_heavy(r));
         let (rung, reps, reserve) = match (missed, last_fair) {
             (Some(missed), _) => (missed, missed.reps, 0.0),
-            (None, Some(fair)) if rungs.len() < c.max_rungs || !too_heavy(last) => (
+            (None, Some(fair)) if rungs.len() < max_rungs || !too_heavy(last) => (
                 fair,
                 fair.reps,
                 if fair.reps_left == RepsLeft::JustRight as i32 {
@@ -241,7 +267,7 @@ impl Walker<'_> {
 
     fn step(&self, walk: &mut Walk, session: &SessionOutcome) {
         let ramp = if walk.max.is_none() {
-            self.ramp_max(&session.rungs, session.planned_sets)
+            self.ramp_max(&session.rungs, session.planned_sets, session.max_rungs)
         } else {
             None
         };
@@ -263,6 +289,12 @@ impl Walker<'_> {
                 (Some(b), _) => (PlanReasonKind::Held, Some(b), ""),
                 (None, s) => (PlanReasonKind::MaxUp, s, ""),
             }
+        } else if let (Some(b), true) = (
+            before,
+            !session.sets.is_empty() && session.sets.iter().all(|s| s.hit || s.harder),
+        ) {
+            // Every rep missed was a harder one than it counts as.
+            (PlanReasonKind::Held, Some(b), "")
         } else if let (Some(b), Some(share)) = (before, session.percent) {
             // A light percent-of-max set missed is a bad day, not a lower
             // max; a heavy one is read, though no further than

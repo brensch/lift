@@ -10,7 +10,9 @@ use super::*;
 use crate::collections::{FastMap, FastSet};
 use crate::history::done_set_ids;
 use crate::ids::Ids;
-use crate::pb::{ExerciseDecision, ExerciseLog, SetRole, WeightChange, WeightChangeCause};
+use crate::pb::{
+    ExerciseDecision, ExerciseLog, Measure, SetRole, SetStyle, WeightChange, WeightChangeCause,
+};
 use crate::program::Program;
 use crate::weight_units::AppWeightUnit;
 
@@ -104,6 +106,7 @@ pub fn apply_adjust_exercise_weight(
     apply_target_reps(workout_ref, req);
     let exercise = req.exercise.as_str();
     let program = workout_ref.program.clone();
+    let lifts_measure = workout_ref.decision(exercise).map(|d| d.measure);
     let done = done_set_ids(&workout_ref.completed_sets);
     let before = workout_ref.planned_weight(exercise);
 
@@ -190,7 +193,7 @@ pub fn apply_adjust_exercise_weight(
         set.id = ids.new_id();
         // The lift's own: what its number counts, sides, tempo, its group.
         if let Some(like) = &dressed {
-            set.measure = like.measure;
+            set.measure = lifts_measure.unwrap_or(like.measure);
             set.per_side = like.per_side;
             set.tempo = like.tempo.clone();
             set.group = like.group.clone();
@@ -323,6 +326,25 @@ pub fn apply_reorder_exercises(
     Ok(())
 }
 
+/// How often a set on an interval may start: 10 seconds to 10 minutes.
+pub const EVERY_SECONDS: std::ops::RangeInclusive<i32> = 10..=600;
+/// How long one paced rep may take: 1 to 30 seconds.
+pub const REP_MS: std::ops::RangeInclusive<i32> = 1_000..=30_000;
+
+/// Whether what a set is given is in range: an interval and a pace are 0
+/// (none) or in theirs, a measure and a style ones this core knows.
+pub fn in_range(
+    measure: Option<i32>,
+    every_seconds: Option<i32>,
+    rep_ms: Option<i32>,
+    style: Option<i32>,
+) -> bool {
+    measure.is_none_or(|m| Measure::try_from(m).is_ok())
+        && every_seconds.is_none_or(|s| s == 0 || EVERY_SECONDS.contains(&s))
+        && rep_ms.is_none_or(|ms| ms == 0 || REP_MS.contains(&ms))
+        && style.is_none_or(|s| SetStyle::try_from(s).is_ok())
+}
+
 /// Undone sets changed one by one; a rest for a done set is the rest after
 /// it, from when it ended. A set it doesn't have, a change to a done set
 /// other than its rest, or a number out of range changes nothing.
@@ -333,6 +355,11 @@ pub fn apply_plan_sets(
     require_open_workout(workout_ref)?;
     let done = done_set_ids(&workout_ref.completed_sets);
     for change in &req.sets {
+        let lifts_measure = workout_ref
+            .proposed_sets
+            .iter()
+            .find(|s| s.id == change.proposed_set_id)
+            .and_then(|s| workout_ref.decision(&s.exercise).map(|d| d.measure));
         let Some(set) = workout_ref
             .proposed_sets
             .iter_mut()
@@ -348,6 +375,12 @@ pub fn apply_plan_sets(
                 .rest_seconds
                 .is_some_and(|r| !(0..=3600).contains(&r))
             || change.tempo.as_ref().is_some_and(|t| t.len() > 20)
+            || !in_range(
+                change.measure,
+                change.every_seconds,
+                change.rep_ms,
+                change.style,
+            )
         {
             return Err(WorkoutError::FailedPrecondition("Out of range"));
         }
@@ -394,6 +427,25 @@ pub fn apply_plan_sets(
         }
         if let Some(tempo) = &change.tempo {
             set.tempo = tempo.clone();
+        }
+        if let Some(measure) = change.measure {
+            set.measure = measure;
+            if set.measure() != Measure::Unspecified {
+                set.rep_ms = 0;
+                set.style = SetStyle::Unspecified as i32;
+            }
+        }
+        if let Some(every) = change.every_seconds {
+            set.every_seconds = every;
+        }
+        if let Some(rep_ms) = change.rep_ms {
+            set.rep_ms = rep_ms;
+        }
+        if let Some(style) = change.style {
+            set.style = style;
+        }
+        if change.measure.is_some() || change.style.is_some() {
+            set.mark_off_measure(lifts_measure.unwrap_or_default());
         }
         if let Some(skipped) = change.skipped {
             set.skipped = skipped;

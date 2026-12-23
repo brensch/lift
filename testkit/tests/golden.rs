@@ -206,6 +206,7 @@ fn record_changes(account: &mut Account, at_ms: i64) -> Vec<Event> {
                     weight: 225.0,
                     reps: 5,
                     sets: None,
+                    clear_sets: false,
                 })],
                 note: "Heavier".into(),
                 title: "Squat".into(),

@@ -11,12 +11,13 @@ pub const MAX_WAITING_PER_SENDER: usize = 20;
 impl<'a> Call<'a> {
     /// Run `f` on a copy of the account: what it records is kept only if
     /// it succeeds; on an error the account and the call are as they were.
-    fn all_or_none<R>(
+    pub(super) fn all_or_none<R>(
         &mut self,
         f: impl FnOnce(&mut Call<'_>) -> Result<R, CoreError>,
     ) -> Result<R, CoreError> {
         let mut account = self.account.clone();
         let mut trial = Call {
+            set_options: self.set_options,
             account: &mut account,
             now_ms: self.now_ms,
             utc_offset_seconds: self.utc_offset_seconds,
@@ -137,6 +138,7 @@ impl<'a> Call<'a> {
                 proposed: proposed.clone(),
                 answer: None,
                 base: 0,
+                replaced_by: String::new(),
             };
             dry.run_ops(&change, false)?;
             dry.run_ops(&change, true)?;
@@ -289,6 +291,9 @@ impl<'a> Call<'a> {
                         return Err(CoreError::InvalidArgument(first_error(&problems)));
                     }
                 }
+                ChangeOp::SetWeight(set) if set.clear_sets => {
+                    self.record(Fact::OverrideSet(set.clone()))?;
+                }
                 ChangeOp::SetWeight(set) => {
                     self.set_override(SetOverrideRequest {
                         exercise: set.exercise.clone(),
@@ -345,7 +350,7 @@ impl<'a> Call<'a> {
     /// A change's changes to one workout, each against it as the ones
     /// before left it; a set one of them makes is called by its name in the
     /// later ones (`NewSets`).
-    fn run_workout_ops(
+    pub(super) fn run_workout_ops(
         &mut self,
         workout_id: &str,
         mutations: &[WorkoutMutation],
@@ -423,6 +428,8 @@ impl<'a> Call<'a> {
     ) -> Result<(), CoreError> {
         let mut copy = self.account.clone();
         let mut trial = Call {
+            // Decided when it was sent: accepting it asks nothing more.
+            set_options: true,
             account: &mut copy,
             now_ms: self.now_ms,
             utc_offset_seconds: self.utc_offset_seconds,
@@ -442,6 +449,7 @@ impl<'a> Call<'a> {
             accepted: true,
             withdrawn: false,
             facts,
+            replaced_by: String::new(),
         }))?;
         self.run_ops(change, true)
     }

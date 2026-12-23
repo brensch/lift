@@ -182,6 +182,7 @@ fn a_change_to_the_lifts_says_what_becomes_of_each() {
             Mutation::AddExercises(AddExercisesRequest {
                 workout_id: id.clone(),
                 exercises: keys(&["overhead_press", "barbell_row"]),
+                lifts: Vec::new(),
             }),
             &["Overhead Press: Added", "Barbell Row: Added"],
         ),

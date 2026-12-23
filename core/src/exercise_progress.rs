@@ -13,6 +13,7 @@ use crate::collections::{FastMap, FastSet};
 
 use crate::history::{workout_time, WorkoutRecord};
 use crate::pb::{LiftAnswer, ProposedSet, SetRole};
+use crate::program::Program;
 
 /// One set as lifted.
 #[derive(Clone, Debug, PartialEq)]
@@ -30,6 +31,9 @@ pub struct SetDone {
     pub reps_left: i32,
     /// As many as you can: `target` was the minimum.
     pub amrap: bool,
+    /// Paced, or one and a quarter reps: harder than its reps say. It can
+    /// show a max is higher, never that it is lower.
+    pub harder: bool,
 }
 
 /// The way a lift was done: its progression, rep range and set layout. A
@@ -70,13 +74,16 @@ impl Track {
 
     /// A session done this way counts for `way`: the same way, or one
     /// brought in without a plan whose reps fit it.
-    pub fn counts_for(&self, way: &Track) -> bool {
+    pub fn counts_for(&self, way: &Track, program: &Program) -> bool {
+        let scheme = |track: &Track| program.scheme_root(&track.scheme).to_string();
+        let same_scheme = scheme(self) == scheme(way);
         if !self.progression.is_empty() {
-            return self == way;
+            return same_scheme
+                && self.progression == way.progression
+                && (self.rep_low, self.rep_high) == (way.rep_low, way.rep_high);
         }
         let any_reps = way.rep_low == 0 && way.rep_high == 0;
-        self.scheme == way.scheme
-            && (any_reps || (way.rep_low..=way.rep_high).contains(&self.rep_low))
+        same_scheme && (any_reps || (way.rep_low..=way.rep_high).contains(&self.rep_low))
     }
 }
 
@@ -114,6 +121,9 @@ pub struct SessionOutcome {
     /// rep hit, as the programme said when it was planned; 1 when the
     /// programme didn't ask.
     pub steps: i32,
+    /// The most rungs its ramp could have (`calibration.max_rungs`), by the
+    /// rules it was done under.
+    pub max_rungs: usize,
 }
 
 impl SessionOutcome {
@@ -130,9 +140,11 @@ impl SessionOutcome {
         self.stopped_early || self.rushed
     }
 
-    /// Planned in a deload: it says nothing about strength.
-    pub fn deload(&self) -> bool {
-        self.scale < 1.0
+    /// It says nothing about strength, only that the lift was done: planned
+    /// in a deload, or every set counted another way than the lift
+    /// (`ProposedSet::off_measure`).
+    pub fn says_nothing(&self) -> bool {
+        self.scale < 1.0 || (self.sets.is_empty() && self.rungs.is_empty() && !self.rushed)
     }
 }
 
@@ -162,6 +174,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
         if proposed.warmup || proposed.cancelled || proposed.is_partial() {
             continue;
         }
+        let off = proposed.off_measure;
         let set = SetDone {
             set_id: proposed.id.clone(),
             weight: completed.actual_weight,
@@ -170,6 +183,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
             hit: proposed.target_reps > 0 && completed.actual_reps >= proposed.target_reps,
             reps_left: completed.reps_left,
             amrap: proposed.role == SetRole::Amrap as i32,
+            harder: proposed.rep_ms > 0 || proposed.style != 0,
         };
         let outcome = out
             .entry(proposed.exercise.clone())
@@ -192,8 +206,11 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
                 percent: None,
                 answer: LiftAnswer::Perfect,
                 steps: 1,
+                max_rungs: record.program.calibration.max_rungs,
             });
-        if proposed.calibration {
+        if off {
+            // Done, and that is all it says.
+        } else if proposed.calibration {
             outcome.rungs.push(set);
         } else if !set.hit && done_early(record, completed.ended_at_ms) {
             outcome.rushed = true;
@@ -248,7 +265,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
     for set in record
         .proposed_sets
         .iter()
-        .filter(|s| s.is_main() && !done_ids.contains(s.id.as_str()))
+        .filter(|s| s.is_judged() && !done_ids.contains(s.id.as_str()))
     {
         if let Some(outcome) = out.get_mut(set.exercise.as_str()) {
             outcome.stopped_early = true;

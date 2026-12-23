@@ -260,7 +260,7 @@ pub(super) fn set_name(record: &WorkoutRecord, id: &str, lift: &dyn Fn(&str) -> 
 }
 
 /// A weight in pounds as the person reads it, in their unit.
-fn weight_text(lb: f32, unit: crate::weight_units::AppWeightUnit) -> String {
+pub(super) fn weight_text(lb: f32, unit: crate::weight_units::AppWeightUnit) -> String {
     let (value, name) = match unit {
         crate::weight_units::AppWeightUnit::Kg => (unit.from_lb(lb), "kg"),
         crate::weight_units::AppWeightUnit::Lb => (lb, "lb"),

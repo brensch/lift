@@ -48,6 +48,8 @@ fn jefferson() -> ExerciseDef {
         tempo: String::new(),
         unsorted: false,
         also_called: Vec::new(),
+        easier: String::new(),
+        harder: String::new(),
     }
 }
 
@@ -196,6 +198,7 @@ fn a_custom_exercise_trains_end_to_end() {
         notes: String::new(),
         groups: Vec::new(),
         lifts: Default::default(),
+        settings: Default::default(),
     });
     assert_eq!(
         errors(&set(&mut app, &p, "mcp:test").problems),

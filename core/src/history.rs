@@ -4,8 +4,8 @@
 use crate::collections::FastSet;
 
 use crate::pb::{
-    CompletedSet, ExerciseDecision, ExerciseLog, LiftAnswer, ProposedSet, SetRole, WeightChange,
-    WeightChangeCause, Workout, WorkoutHeartRatePoint,
+    CompletedSet, ExerciseDecision, ExerciseLog, LiftAnswer, ProposedSet, SetRole, SetStyle,
+    WeightChange, WeightChangeCause, Workout, WorkoutHeartRatePoint,
 };
 use crate::program::ProgramRef;
 use crate::weight_units::AppWeightUnit;
@@ -154,6 +154,18 @@ impl ProposedSet {
             SetRole::try_from(self.role),
             Ok(SetRole::Drop | SetRole::Mini)
         )
+    }
+
+    /// One that says how strong the lift is: a working set counted the way
+    /// its lift is.
+    pub fn is_judged(&self) -> bool {
+        self.is_main() && !self.off_measure
+    }
+
+    /// Mark whether it is counted as a lift that counts `measure` is.
+    pub fn mark_off_measure(&mut self, measure: i32) {
+        self.off_measure =
+            self.is_working() && (self.measure != measure || self.style == SetStyle::Pulse as i32);
     }
 
     /// A working set that isn't partial: what a lift's sets count and its

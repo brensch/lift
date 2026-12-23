@@ -65,6 +65,7 @@ pub(super) fn check_numbers(p: &Program, c: &mut Checker) {
     c.above("calibration.start_fraction", r.start_fraction, 0.0, 1.0);
     c.above("calibration.rung_factor", r.rung_factor, 1.0, 2.0);
     c.int("calibration.max_rungs", r.max_rungs as i64, 1, 12);
+    c.num("calibration.five_plus_factor", r.five_plus_factor, 1.0, 2.0);
     c.int(
         "calibration.too_heavy_reps",
         r.too_heavy_reps.into(),

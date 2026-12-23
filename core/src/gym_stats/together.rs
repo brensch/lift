@@ -108,6 +108,7 @@ fn reps(record: &WorkoutRecord) -> (i64, i64) {
         let counted = set.is_main()
             && !set.cancelled
             && set.target_reps > 0
+            && !set.off_measure
             && set.measure == Measure::Unspecified as i32;
         if !counted {
             continue;

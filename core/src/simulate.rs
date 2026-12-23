@@ -130,7 +130,7 @@ fn reps_possible(program: &Program, exercise: &str, max: f32, weight: f32) -> i3
 }
 
 /// A lift's calibration rungs and working sets as done in `record`.
-fn done_sets(program: &Program, record: &WorkoutRecord, exercise: &str) -> LiftDone {
+fn done_sets(record: &WorkoutRecord, exercise: &str) -> LiftDone {
     let mut lift = LiftDone {
         exercise: exercise.to_string(),
         ..Default::default()
@@ -154,7 +154,7 @@ fn done_sets(program: &Program, record: &WorkoutRecord, exercise: &str) -> LiftD
             lift.working.push(pair);
         }
     }
-    lift.ramp_capped = lift.ramp.len() >= program.calibration.max_rungs;
+    lift.ramp_capped = lift.ramp.len() >= record.program.calibration.max_rungs;
     lift
 }
 
@@ -254,7 +254,7 @@ fn lifted(record: &WorkoutRecord, exercise: &str) -> (f32, i32, bool) {
     for set in record
         .proposed_sets
         .iter()
-        .filter(|s| s.exercise == exercise && s.is_main() && !s.cancelled)
+        .filter(|s| s.exercise == exercise && s.is_judged() && !s.cancelled)
     {
         match record
             .completed_sets
@@ -461,7 +461,7 @@ fn forward(
             minutes: ((clock - at) / 60_000) as i32,
             lifts: lifts
                 .iter()
-                .map(|d| done_sets(&sim.program, record, &d.exercise))
+                .map(|d| done_sets(record, &d.exercise))
                 .collect(),
         });
         out.push(SimulatedWorkout {

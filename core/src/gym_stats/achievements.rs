@@ -445,7 +445,7 @@ impl Training<'_> {
                 && record
                     .proposed_sets
                     .iter()
-                    .any(|s| s.id == c.proposed_set_id && s.exercise == exercise)
+                    .any(|s| s.id == c.proposed_set_id && s.exercise == exercise && !s.off_measure)
         })
     }
 
@@ -462,6 +462,7 @@ impl Training<'_> {
             let mut planned = record.proposed_sets.iter();
             let set = planned.find(|s| s.id == c.proposed_set_id)?;
             (set.exercise.ends_with(lift)
+                && !set.off_measure
                 && set.exercise != "landmine_squat"
                 && program.equipment_of(&set.exercise) == EquipmentStyle::Barbell)
                 .then_some((c, set))

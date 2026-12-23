@@ -108,6 +108,7 @@ fn a_lift_added_grows_what_is_left() {
         vec![mutation(Mutation::AddExercises(AddExercisesRequest {
             workout_id: started.id.clone(),
             exercises: vec!["barbell_row".to_string()],
+            lifts: Vec::new(),
         }))],
     )
     .workout_state
@@ -211,6 +212,7 @@ fn a_superset_rests_its_rounds() {
             rest_seconds: Some(90),
         }],
         lifts: Default::default(),
+        settings: Default::default(),
     });
     let transition = p.transition_seconds;
     let between = p.costs.between_seconds;

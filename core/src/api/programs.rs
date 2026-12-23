@@ -235,6 +235,7 @@ impl<'a> Call<'a> {
             notes: template.notes.clone(),
             groups,
             lifts,
+            settings: existing.map(|w| w.settings.clone()).unwrap_or_default(),
         };
         let id = workout.id.clone();
         if existing != Some(&workout) {
@@ -286,6 +287,7 @@ impl<'a> Call<'a> {
             weight: req.weight,
             reps: req.reps,
             sets: req.sets,
+            clear_sets: false,
         }))?;
         Ok(SetOverrideResponse {
             plan: Some(self.view().exercise_plan(&exercise)),
@@ -428,6 +430,7 @@ pub(super) fn library_copy(
         notes: String::new(),
         groups: Vec::new(),
         lifts: Default::default(),
+        settings: Default::default(),
     }
 }
 

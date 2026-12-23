@@ -1,6 +1,6 @@
 # Changing a workout while it's under way
 
-**Status: design, third version, after two panels (storage, API, phone, training, timing).** Ships in 26.52.4.
+**Status: design agreed after three panels (storage, API, phone, training, timing): no blockers left.** Ships in 26.52.4.
 
 What the owner asked for, in their words: "everything should be able to be
 added in realtime to a workout"; "can't you propose multiple changes at
@@ -130,12 +130,12 @@ phone's at the tap.
 | Sets, reps that `cycle` or the lift's formula gives | refused, naming the progression |
 | Sets, where the scheme's steps are all numbered | a new scheme with them |
 | Sets, otherwise | that lift's `sets`. If a by-hand number for the lift has its own `sets`, which would win, they are cleared (`OverrideSet.clear_sets`: its weight, time and place in the history stay); the card says that is every workout |
-| Reps inside its range | nothing: it goes on from what is done. `estimated_max`: "picked from your max" |
-| Reps outside it | `double`, `estimated_max`: a range as wide from there; else the number. The next weight then comes from the max at those reps, as when the range is changed by hand today |
+| Reps inside its range, `double` and `estimated_max` | nothing: it goes on from what is done (`estimated_max`: is picked from the max); the answer says so, and an explicit `keep` is taken |
+| Reps outside it | `double`, `estimated_max`: a range as wide from there; else (`linear`, `fixed`, `percent_of_max`, which work at the bottom of a range) the number, whenever it isn't the bottom already. The next weight then comes from the max at those reps, as when the range is changed by hand today |
 | Rest, pace | that field |
 | Sets that differ, AMRAP, an interval, a style, some timed | a scheme (below) |
-| Every set timed, or a pulse | the scheme, and `progression: fixed` at that weight |
-| Weight: `fixed` | its `weight_lb`, here |
+| Every set timed, or a pulse | the scheme, and `progression: fixed` at that weight (in a deload, the weight before its cut) |
+| Weight: `fixed` | its `weight_lb`, here; not in a deload, whose weight is already cut |
 | Weight: any other | not kept: next time's goes from what is lifted, or from the max. An assistant is told so, field by field |
 | Added, taken out, swapped, reordered, grouped, warmups off | `workouts[t]`'s exercises and groups; one added or swapped in, its `lifts` entry too |
 
@@ -143,13 +143,19 @@ phone's at the tap.
 the lift had (or `"straight"`). Sessions done either way are one way of doing
 the lift, so a progression, its fails and a cycle's step carry on; nothing about
 it is stored in the workout. The main run is `count: "rest"`, with reps left out
-where they are the rule's and weights as fractions; an identical scheme is
-reused. Taking the change back points the lift at its old scheme and leaves the
+where they are the rule's and weights as fractions; an identical scheme from
+the same root is reused. Taking the change back points the lift at its old scheme and leaves the
 new one in the programme, so sessions done with it still count.
+
+- `like` is one level deep: it names a root, never a scheme that has one itself
+  (refused); a root the programme no longer has counts by its name.
+- A programme set whole keeps the `like` schemes that history names, and may not
+  reuse such a name for something else; ones neither history nor a lift names go.
 
 If **any** phase sets that field for the lift, `phases[p].lifts.<lift>` of the
 phase under way is written **as well as** the workout's, unless another phase
-would lose its own numbers to the workout's: then only the phase's. Card and
+would lose its own numbers to the workout's: then only the phase's. A "deload now" that
+is no phase of the programme's uses the phase it returns to, or none. Card and
 page say which: "You're in Volume, so this changes squats in every workout until
 it ends, then stays in Legs." / "… until it ends."
 
@@ -173,6 +179,8 @@ Accept, the whole change lapses, and the card and answer say so.
   watch's tap whichever kind it sends; the watch shows nothing until it answers.
 - An AMRAP's count includes racking, so once done its circle asks "How many?"
   with a minus as well as the plus.
+- It is taken back only if that set is still being lifted from the same start. A
+  question passed over at Start doesn't come back.
 - Lifting time includes the count-in, which is one constant in the core.
 - The phone keeps its screen on from Start to the target, an AMRAP to the tap
   (10 minutes at most), and re-arms both on resume. The app says ticks
@@ -203,8 +211,9 @@ sets, one set, superset and swap.
 - **The two save buttons are the choice**, pinned at the bottom: **Just today**
   and **From now on**. Unchanged: **Done**. No template, following a partner, a
   done set, or the flag (§8) off: **Save**. No switch at the end of the workout.
-- Nothing on the page can be kept: only **Just today**. A refused button is
-  never offered.
+- What today's lift carries on by itself (a weight on `linear` and the like, reps
+  inside the range): one **Save**. Nothing on the page can be kept: only **Just
+  today**. A refused button is never offered.
 - One line above the buttons, worked out before the tap, only when needed:
 
 | Case | Line |
@@ -214,7 +223,15 @@ sets, one set, superset and swap.
 | A deload | "This is a lighter week, so the weight is just for today." |
 | Reps inside the range | "Reps keep climbing from 10, up to 12." |
 | Reps outside it | "From now on: 5 to 9 reps." |
+| Reps inside it, `estimated_max` | "Next time's reps are picked from your max." |
+| Every set timed, or a pulse | "From now on the weight stays at 225 lb until you change it." (no weight: "it stays at 30 s") |
+| A by-hand number's sets cleared | "From now on changes its sets in every workout." |
+| Sets or reps a cycle or formula gives | "Next time's sets and reps come from your programme." |
 | A phase sets it | as §4 |
+
+At most two, the one about other workouts first. Several things kept beside one
+that isn't: "From now on keeps your other changes."
+
 
 - Removing asks "Remove Squat?" with the same two. A drag says "New order for
   today." with **From now on**. Adding one lift shows "3 sets x 10", which
@@ -255,8 +272,9 @@ unset as on a local backend; nothing else to switch) holds everything new: the a
 on", pace, seconds and intervals by hand, `band`. 26.52.4 *reads* all of it
 from the start.
 
-While it is off, `tools/list`, the instructions and the guide are as they were,
-and a new word is refused: "`rep_seconds` isn't available yet". Names, carrying
+While it is off, `tools/list`, the instructions and the guide are as they were
+plus what is on from the start, `tempo` is still taken, and a new word is refused:
+"`rep_seconds` isn't available yet". Names, carrying
 forward, `replaces`, refusing unknown fields and `starting_weights` (sent as
 today's weight changes) don't need the phone and are on from the start. Old
 forms keep working after, and the text that says a workout's changes never
@@ -266,8 +284,10 @@ a swap and a superset as the examples.
 1. The server, flag off. 2. Each store as soon as it approves. 3. Both live:
 `MIN_APP_VERSION` 26.52.4, which turns the flag on.
 
-The flag is checked in one place, the core's `Call`: with it off it refuses the
-new set fields, new programme fields, `band` and the ramp's.
+The flag is checked in one place, the core's `Call`, and only for *writing
+something new*: accepting a change and keeping what a programme already holds
+pass, and neither the fold nor `validate` looks at it. `replaced_by` is written
+only with it on; before that the next call waits beside the first, as now.
 
 Tests to have: new events with the new fields stripped lay out the same set
 ids; keep then keep, keep then `set_program`, and the reverse; every row of §4;

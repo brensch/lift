@@ -108,7 +108,7 @@ pub(super) async fn edit_workout(
             )));
         }
         if let Some(m) = &mut mutation.mutation {
-            new.to_names(m);
+            new.to_names(m, true);
         }
         new.applied(call.account, &workout_id);
         mutations.push(mutation);
@@ -218,6 +218,7 @@ fn workout_change(
                 M::AddExercises(AddExercisesRequest {
                     workout_id: workout_id.clone(),
                     exercises: keys,
+                    lifts: Vec::new(),
                 })
             }
             "remove" => M::RemoveExercise(RemoveExerciseRequest {

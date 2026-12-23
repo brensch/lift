@@ -83,7 +83,12 @@ pub fn compute_workout_summary(
         if !proposed.is_working() {
             continue;
         }
-        let set_volume = c.actual_reps as f32 * c.actual_weight;
+        let counted = !proposed.off_measure;
+        let set_volume = if counted {
+            c.actual_reps as f32 * c.actual_weight
+        } else {
+            0.0
+        };
         if set_volume.is_finite() {
             total_volume += set_volume;
         }
@@ -98,11 +103,13 @@ pub fn compute_workout_summary(
             });
         let e = &mut exercises[idx];
         e.total_sets += 1;
-        e.total_reps += c.actual_reps;
+        if counted {
+            e.total_reps += c.actual_reps;
+        }
         if set_volume.is_finite() {
             e.total_volume += set_volume;
         }
-        if c.actual_weight > e.heaviest_set_weight {
+        if counted && c.actual_weight > e.heaviest_set_weight {
             e.heaviest_set_weight = c.actual_weight;
         }
     }
@@ -227,6 +234,9 @@ pub fn compute_exercise_progress(
                 sets: 0,
             });
             a.sets += 1;
+            if p.off_measure {
+                continue;
+            }
             a.volume += c.actual_reps as f32 * c.actual_weight;
             if c.actual_weight > a.top_weight {
                 a.top_weight = c.actual_weight;

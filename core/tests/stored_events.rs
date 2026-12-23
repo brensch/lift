@@ -45,7 +45,13 @@ fn moved(json: &str) -> Vec<Event> {
 /// The events of kinds added since 26.52.3, after the JSON's: a new kind
 /// gets one here (numbered on from the last), and the bytes written again.
 fn since() -> Vec<Event> {
-    vec![Event {
+    let mut events = vec![barbell()];
+    events.extend(set_options());
+    events
+}
+
+fn barbell() -> Event {
+    Event {
         seq: 60,
         id: "every-field-barbell".into(),
         at_ms: 1_800_000_600_000,
@@ -57,7 +63,145 @@ fn since() -> Vec<Event> {
                 })),
             }),
         }),
-    }]
+    }
+}
+
+/// A set's pace, interval, style and measure of its own, and what came
+/// with changing a workout while it runs (26.52.4).
+fn set_options() -> Vec<Event> {
+    use schlift_core::events::{
+        ChangeAnswered, ChangeOp, ChangeProposed, ExercisesAdded, HistoryImported, SetsPlanned,
+    };
+    use schlift_core::pb::{
+        workout_mutation::Mutation, AddExercisesRequest, ExerciseDecision, ImportedWorkout,
+        LiftPlan, Measure, OverrideSet, PlanSetsRequest, PlannedSet, ProposedSet, SetPlan,
+        SetPlanned, SetRole, SetStyle, Workout, WorkoutMutation,
+    };
+    let seconds = Measure::Seconds as i32;
+    let quarter = SetStyle::OneAndQuarter as i32;
+    let planned = PlannedSet {
+        role: SetRole::Amrap as i32,
+        reps: 12,
+        fraction: 1.0,
+        rest_seconds: 60,
+        every_seconds: 90,
+        on_miss: None,
+        measure: Some(seconds),
+        rep_ms: Some(3_500),
+        style: quarter,
+        weight: 47.5,
+    };
+    let of = "new-ways".to_string();
+    let workout = Workout {
+        id: of.clone(),
+        name: "New ways".into(),
+        started_at_ms: 1_800_000_610_000,
+        ended_at_ms: 1_800_000_620_000,
+        ..Default::default()
+    };
+    let facts = vec![
+        Fact::HistoryImported(HistoryImported {
+            workouts: vec![ImportedWorkout {
+                workout: Some(workout),
+                proposed_sets: vec![ProposedSet {
+                    id: "new-ways-1".into(),
+                    workout_id: of.clone(),
+                    exercise: "squat".into(),
+                    target_reps: 30,
+                    target_weight: 100.0,
+                    every_seconds: 90,
+                    rep_ms: 4_000,
+                    style: SetStyle::Pulse as i32,
+                    off_measure: true,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }),
+        Fact::ExercisesAdded(ExercisesAdded {
+            workout_id: of.clone(),
+            decisions: vec![ExerciseDecision {
+                exercise: "squat".into(),
+                sets: 1,
+                reps: 12,
+                rep_ms: 4_000,
+                scheme_sets: vec![planned.clone()],
+                ..Default::default()
+            }],
+            definitions: Vec::new(),
+        }),
+        Fact::SetsPlanned(SetsPlanned {
+            workout_id: of.clone(),
+            sets: vec![SetPlanned {
+                proposed_set_id: "new-ways-1".into(),
+                measure: Some(seconds),
+                every_seconds: Some(120),
+                rep_ms: Some(2_500),
+                style: Some(quarter),
+                ..Default::default()
+            }],
+        }),
+        Fact::OverrideSet(OverrideSet {
+            exercise: "squat".into(),
+            clear_sets: true,
+            ..Default::default()
+        }),
+        Fact::ChangeProposed(ChangeProposed {
+            ops: vec![ChangeOp::Workout {
+                workout_id: of.clone(),
+                mutations: vec![
+                    WorkoutMutation {
+                        mutation: Some(Mutation::AddExercises(AddExercisesRequest {
+                            workout_id: of.clone(),
+                            exercises: vec!["squat".into()],
+                            lifts: vec![LiftPlan {
+                                exercise: "squat".into(),
+                                weight: Some(135.0),
+                                sets: Some(3),
+                                reps: Some(8),
+                                rest_seconds: Some(75),
+                                rep_ms: Some(3_000),
+                                each: vec![planned],
+                                warmups: Some(false),
+                            }],
+                        })),
+                    },
+                    WorkoutMutation {
+                        mutation: Some(Mutation::PlanSets(PlanSetsRequest {
+                            workout_id: of,
+                            sets: vec![SetPlan {
+                                proposed_set_id: "new.0.w1".into(),
+                                measure: Some(seconds),
+                                every_seconds: Some(60),
+                                rep_ms: Some(2_000),
+                                style: Some(quarter),
+                                ..Default::default()
+                            }],
+                        })),
+                    },
+                ],
+            }],
+            title: "New ways".into(),
+            from: "person:someone".into(),
+            ..Default::default()
+        }),
+        Fact::ChangeAnswered(ChangeAnswered {
+            change_id: "every-field-new-5".into(),
+            withdrawn: true,
+            replaced_by: "another".into(),
+            ..Default::default()
+        }),
+    ];
+    (61..)
+        .zip(facts)
+        .map(|(seq, fact)| Event {
+            seq,
+            id: format!("every-field-new-{}", seq - 60),
+            at_ms: 1_800_000_600_000 + (seq - 60) * 1000,
+            fact,
+        })
+        .collect()
 }
 
 /// Every stored event, as this core reads it.

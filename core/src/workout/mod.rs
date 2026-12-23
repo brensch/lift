@@ -8,7 +8,7 @@ pub use crate::pb::{
     CompletedSet, GetWorkoutResponse, ProposedSet, StartWorkoutResponse, WorkoutStateSnapshot,
 };
 
-mod planning;
+pub(crate) mod planning;
 mod reducer;
 
 pub use planning::{

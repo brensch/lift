@@ -83,6 +83,9 @@ pub fn dress(mut set: ProposedSet, decision: &ExerciseDecision) -> ProposedSet {
     set.measure = decision.measure;
     set.per_side = decision.per_side;
     set.tempo = decision.tempo.clone();
+    if set.is_main() && !set.calibration {
+        set.rep_ms = decision.rep_ms;
+    }
     set.group = decision.group.clone();
     set
 }
@@ -191,7 +194,11 @@ fn working_sets(
                 workout_id,
                 &decision.exercise,
                 if planned.reps > 0 { planned.reps } else { reps },
-                scaled(program, &decision.exercise, weight, fraction, unit),
+                if planned.weight > 0.0 {
+                    planned.weight
+                } else {
+                    scaled(program, &decision.exercise, weight, fraction, unit)
+                },
                 false,
                 planned.rest_seconds,
             );
@@ -199,7 +206,19 @@ fn working_sets(
             set.every_seconds = planned.every_seconds;
             set.fraction = fraction;
             set.on_miss = planned.on_miss;
-            dress(set, decision)
+            let mut set = dress(set, decision);
+            set.style = planned.style;
+            if let Some(measure) = planned.measure {
+                set.measure = measure;
+            }
+            if let Some(rep_ms) = planned.rep_ms {
+                set.rep_ms = rep_ms;
+            }
+            if set.measure() != Measure::Unspecified {
+                set.rep_ms = 0;
+            }
+            set.mark_off_measure(decision.measure);
+            set
         })
         .collect()
 }

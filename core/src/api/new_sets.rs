@@ -11,6 +11,10 @@ pub struct NewSets {
     known: FastSet<String>,
     /// Each made set's name and id.
     made: Vec<(String, String)>,
+    /// The working ones by theirs, "new.2.w0" the first the third change
+    /// made: a weight changed again makes warmups anew, and how many is
+    /// left to make depends on when.
+    working: Vec<(String, String)>,
     changes: usize,
 }
 
@@ -20,6 +24,7 @@ impl NewSets {
         Self {
             known: Self::ids(account, workout_id).collect(),
             made: Vec::new(),
+            working: Vec::new(),
             changes: 0,
         }
     }
@@ -37,6 +42,16 @@ impl NewSets {
         let new: Vec<String> = Self::ids(account, workout_id)
             .filter(|id| !self.known.contains(id))
             .collect();
+        let works: Vec<String> = account
+            .workout(workout_id)
+            .into_iter()
+            .flat_map(|w| &w.proposed_sets)
+            .filter(|s| s.is_working() && new.contains(&s.id))
+            .map(|s| s.id.clone())
+            .collect();
+        for (n, id) in works.into_iter().enumerate() {
+            self.working.push((format!("new.{change}.w{n}"), id));
+        }
         for (n, id) in new.into_iter().enumerate() {
             self.known.insert(id.clone());
             self.made.push((format!("new.{change}.{n}"), id));
@@ -44,23 +59,28 @@ impl NewSets {
         self.changes += 1;
     }
 
-    /// Sets called by their ids in `m`, by name instead.
-    pub fn to_names(&self, m: &mut workout_mutation::Mutation) {
-        self.swap(m, |(name, id)| (id, name));
+    /// Sets called by their ids in `m`, by name instead: a working set by
+    /// its place among those, once every app reads that (`set_options`).
+    pub fn to_names(&self, m: &mut workout_mutation::Mutation, set_options: bool) {
+        if set_options {
+            Self::swap(&self.working, m, |(name, id)| (id, name));
+        }
+        Self::swap(&self.made, m, |(name, id)| (id, name));
     }
 
     /// Sets called by name in `m`, by their ids.
     pub(super) fn to_ids(&self, m: &mut workout_mutation::Mutation) {
-        self.swap(m, |(name, id)| (name, id));
+        Self::swap(&self.working, m, |(name, id)| (name, id));
+        Self::swap(&self.made, m, |(name, id)| (name, id));
     }
 
     fn swap<'a>(
-        &'a self,
+        made: &'a [(String, String)],
         m: &mut workout_mutation::Mutation,
         way: impl Fn(&'a (String, String)) -> (&'a String, &'a String),
     ) {
         for id in named_sets(m) {
-            if let Some((_, to)) = self.made.iter().map(&way).find(|(from, _)| *from == id) {
+            if let Some((_, to)) = made.iter().map(&way).find(|(from, _)| *from == id) {
                 id.clone_from(to);
             }
         }

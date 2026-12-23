@@ -93,6 +93,8 @@ pub struct Change {
     /// The programme it was sent against ([`program_digest`]): another
     /// now means the programme changed since, in any way.
     pub base: u64,
+    /// The change that took its place, when it was withdrawn for one.
+    pub replaced_by: String,
 }
 
 /// What an empty barbell can weigh: from a light training bar to a heavy
@@ -235,6 +237,7 @@ impl Account {
                     proposed: proposed.clone(),
                     answer: None,
                     base: program_digest(&self.program),
+                    replaced_by: String::new(),
                 });
             }
             Fact::ChangeAnswered(answered) => {
@@ -249,7 +252,20 @@ impl Account {
                     .iter()
                     .position(|c| c.id == answered.change_id)
                     .ok_or_else(|| CoreError::NotFound("No such change".into()))?;
-                if self.changes[index].answer.is_some() {
+                // Accepted by someone who hadn't heard another took its
+                // place: it counts, while the other still waits.
+                let other = self.changes.iter().position(|c| {
+                    c.answer.is_none()
+                        && !c.id.is_empty()
+                        && c.id == self.changes[index].replaced_by
+                });
+                let replaced = answer == ChangeAnswer::Accepted
+                    && matches!(
+                        self.changes[index].answer,
+                        Some((ChangeAnswer::Withdrawn, _))
+                    )
+                    && other.is_some();
+                if self.changes[index].answer.is_some() && !replaced {
                     return Err(invalid("that change is already answered"));
                 }
                 // What an accepted change does lands with the answer, or
@@ -274,9 +290,15 @@ impl Account {
                 }
                 let change = &mut self.changes[index];
                 change.answer = Some((answer, at));
+                change.replaced_by.clone_from(&answered.replaced_by);
                 // What it did is in the log: answered, it keeps who sent it
                 // and what it was called, not the programmes it held.
                 change.proposed.ops.clear();
+                if let Some(other) = other.filter(|_| replaced) {
+                    let other = &mut self.changes[other];
+                    other.answer = Some((ChangeAnswer::Withdrawn, at));
+                    other.proposed.ops.clear();
+                }
                 let answered_count = self.changes.iter().filter(|c| c.answer.is_some()).count();
                 if answered_count > MAX_ANSWERED_CHANGES {
                     let oldest = self
@@ -789,6 +811,12 @@ impl Account {
     fn set_override(&mut self, req: &OverrideSet, at: i64) -> Result<(), CoreError> {
         if !self.program.knows(&req.exercise) {
             return Err(invalid("Unknown exercise"));
+        }
+        if req.clear_sets {
+            if let Some(over) = self.overrides.get_mut(&req.exercise) {
+                over.sets = None;
+            }
+            return Ok(());
         }
         if req.reps <= 0 {
             self.overrides.remove(&req.exercise);

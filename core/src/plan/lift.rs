@@ -43,12 +43,12 @@ pub struct TrackView {
 
 impl TrackView {
     /// `sessions` (a lift's, oldest first) done the way `track` says.
-    pub fn of(sessions: &[SessionOutcome], track: &Track) -> Self {
-        let kept: Vec<&SessionOutcome> = sessions.iter().filter(|s| !s.deload()).collect();
+    pub fn of(program: &Program, sessions: &[SessionOutcome], track: &Track) -> Self {
+        let kept: Vec<&SessionOutcome> = sessions.iter().filter(|s| !s.says_nothing()).collect();
         let mine: Vec<&SessionOutcome> = kept
             .iter()
             .copied()
-            .filter(|s| s.track.counts_for(track))
+            .filter(|s| s.track.counts_for(track, program))
             .collect();
         let (hits_in_row, fails_in_row) = runs(&mine);
         let said = |answer: LiftAnswer| {
@@ -149,6 +149,12 @@ impl<'a> LiftScope<'a> {
             ("hards_in_row", track.hards_in_row as f64),
             ("days_off", days_off as f64),
             ("max", walk.max.unwrap_or(0.0) as f64),
+            (
+                "max_now",
+                (walk.max.unwrap_or(0.0) * p.time_off_factor(days_off)) as f64,
+            ),
+            ("recent.weight", walk.recent.map_or(0.0, |r| r.0) as f64),
+            ("recent.reps", walk.recent.map_or(0.0, |r| r.1 as f64)),
             ("start", inputs.start.unwrap_or(0.0) as f64),
             ("step", p.step_lb(ex, inputs.unit) as f64),
             ("kg", flag(inputs.unit == AppWeightUnit::Kg)),
@@ -258,6 +264,9 @@ pub fn plan_lift(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
     let mut d = plan_unscaled(inputs, sets);
     let s = inputs.settings;
     d.hint = s.hint.clone();
+    if inputs.program.counts_reps(inputs.exercise) {
+        d.rep_ms = s.rep_ms;
+    }
     d.answers = s
         .answers
         .filter(|_| answers_move(inputs))
@@ -511,6 +520,7 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
                 }
                 (Some(last), Some(_)) => {
                     d.weight = p.snap_down_lb(ex, last.weight * factor, unit);
+                    d.weight = resume_floor(d.weight, d.reps);
                     d.reasons.push(time_off(last.weight, d.weight));
                     let comparison = versus_last(&d, last, (d.weight, d.reps), off);
                     d.reasons.insert(0, comparison);
@@ -559,6 +569,7 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
                 (Some(last), Some(_)) => {
                     d.weight = p.snap_down_lb(ex, last.weight * factor, unit);
                     d.reps = last.reps.clamp(rep_low, rep_high);
+                    d.weight = resume_floor(d.weight, d.reps);
                     d.reasons.push(time_off(last.weight, d.weight));
                     let comparison = versus_last(&d, last, (d.weight, d.reps), off);
                     d.reasons.insert(0, comparison);
@@ -704,8 +715,8 @@ fn estimated_max(
     }
 }
 
-/// A decision given its lift's shape: what its number counts, sides, a
-/// tempo cue, and, when its scheme isn't straight sets (and the weight
+/// A decision given its lift's shape: what its number counts, sides,
+/// and, when its scheme isn't straight sets (and the weight
 /// wasn't set by hand, which is exactly that), its sets one by one. The
 /// rule's sets are the main sets: the scheme's numbered ones, and its
 /// `rest` step's share of the rest. Drops chain off the set before.
@@ -715,7 +726,6 @@ pub fn shape_lift(inputs: &LiftInputs, d: &mut ExerciseDecision) {
     if let Some(def) = p.exercise(ex) {
         d.measure = def.measure.to_proto() as i32;
         d.per_side = def.per_side;
-        d.tempo = def.tempo.clone();
     }
     let Some(scheme) = p.scheme(&inputs.settings.scheme) else {
         return;
@@ -756,6 +766,10 @@ pub fn shape_lift(inputs: &LiftInputs, d: &mut ExerciseDecision) {
                     fraction: m.fraction.unwrap_or(0.0),
                     stop: m.stop,
                 }),
+                measure: step.measure.map(|m| m.to_proto() as i32),
+                rep_ms: step.rep_seconds.map(|s| (s * 1000.0).round() as i32),
+                style: step.style.map_or(0, |s| s.to_proto() as i32),
+                weight: 0.0,
             });
         }
     }

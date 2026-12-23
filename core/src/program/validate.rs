@@ -20,7 +20,7 @@ pub use paths::name_paths;
 
 use formulas::check_progression;
 use lifts::{
-    check_defaults, check_exercises, check_lifts, check_muscles, check_percent_of_max,
+    check_defaults, check_exercises, check_lifts, check_muscles, check_pace, check_percent_of_max,
     check_settings,
 };
 use numbers::check_numbers;

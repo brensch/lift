@@ -283,6 +283,7 @@ fn a_superset_alternates() {
             rest_seconds: Some(90),
         }],
         lifts: Default::default(),
+        settings: Default::default(),
     });
     set_program(&mut app, &p);
     let started = app
@@ -461,7 +462,7 @@ fn a_timed_lift_says_what_it_counts() {
         .filter(|s| s.exercise == "plank")
     {
         assert_eq!(set.measure, schlift_core::pb::Measure::Seconds as i32);
-        assert!(set.per_side && set.tempo == "hold");
+        assert!(set.per_side && set.tempo.is_empty(), "a tempo is no more");
     }
 }
 
@@ -529,6 +530,7 @@ fn home_previews_a_superset_as_it_starts() {
             rest_seconds: Some(90),
         }],
         lifts: Default::default(),
+        settings: Default::default(),
     });
     set_program(&mut app, &p);
     let home = home(&mut app);
@@ -582,6 +584,7 @@ fn started_with(app: &mut App, lifts: &[&str], grouped: bool) -> StartWorkoutRes
             Vec::new()
         },
         lifts: Default::default(),
+        settings: Default::default(),
     });
     set_program(app, &p);
     app.call()

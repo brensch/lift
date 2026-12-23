@@ -233,6 +233,7 @@ fn a_weight_set_by_hand_is_a_set_weight() {
             weight: 225.0,
             reps: 5,
             sets: Some(3),
+            clear_sets: false,
         })]
     );
 }

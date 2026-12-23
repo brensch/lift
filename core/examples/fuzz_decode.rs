@@ -140,6 +140,7 @@ fn nested(depth: usize) -> Vec<u8> {
                 accepted: true,
                 withdrawn: false,
                 facts: vec![fact],
+                replaced_by: String::new(),
             })),
         };
     }

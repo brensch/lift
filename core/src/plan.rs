@@ -208,7 +208,7 @@ impl<'a> Planner<'a> {
 
     fn planned(&self, ex: &str, workout: Option<&str>) -> Planned {
         let settings = self.settings(ex, workout);
-        let track = TrackView::of(self.sessions(ex), &settings.track());
+        let track = TrackView::of(self.program, self.sessions(ex), &settings.track());
         Planned {
             walk: self.walk(ex),
             settings,

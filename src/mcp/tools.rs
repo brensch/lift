@@ -475,6 +475,7 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                 weight,
                 reps,
                 sets,
+                clear_sets: false,
             });
             make(ctx, user, op).await.map_err(|e| match e {
                 Failure::Tool(why) => Failure::Tool(format!("{lift}: {why}")),

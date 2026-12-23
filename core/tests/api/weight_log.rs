@@ -226,6 +226,7 @@ fn a_lift_added_through_the_batch_is_planned() {
         Mutation::AddExercises(AddExercisesRequest {
             workout_id,
             exercises: vec!["barbell_curl".to_string()],
+            lifts: Vec::new(),
         }),
     );
     assert!(state

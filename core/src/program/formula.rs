@@ -78,6 +78,18 @@ pub const VARIABLES: &[(&str, &str)] = &[
         "Sessions in a row, to the last, with every rep hit that they said were hard",
     ),
     (
+        "recent.weight",
+        "The heaviest working set in the 28 days up to the last session, however it was done (lb); 0 when never done",
+    ),
+    (
+        "recent.reps",
+        "The most reps done in one set at recent.weight; 0 when never done",
+    ),
+    (
+        "max_now",
+        "The estimated max after `time_off` (lb); 0 when never done",
+    ),
+    (
         "days_off",
         "Whole days since the lift was last done (0 when never)",
     ),

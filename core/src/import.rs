@@ -421,6 +421,7 @@ pub fn exercise_from_draft(program: &Program, draft: &ExerciseDraft) -> Exercise
         Ok(EquipmentKind::Dumbbell) => EquipmentStyle::Dumbbell,
         Ok(EquipmentKind::Cable) => EquipmentStyle::Cable,
         Ok(EquipmentKind::Bodyweight) => EquipmentStyle::Bodyweight,
+        Ok(EquipmentKind::Band) => EquipmentStyle::Band,
         _ => EquipmentStyle::Machine,
     };
     let measure = match Measure::try_from(draft.measure) {
@@ -451,6 +452,8 @@ pub fn exercise_from_draft(program: &Program, draft: &ExerciseDraft) -> Exercise
         tempo: String::new(),
         unsorted: false,
         also_called: Vec::new(),
+        easier: String::new(),
+        harder: String::new(),
     }
 }
 
