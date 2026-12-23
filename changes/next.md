@@ -1,6 +1,8 @@
 - The Apple Watch and Wear OS apps are black.
-- The Wear OS app dims between steps to save battery, and lights up when you raise your wrist, when a rest is ending and when it has something to ask.
+- The Wear OS app dims between steps to save battery. Raise your wrist to light it up.
 - A workout on a Wear OS watch runs as the watch's own strength training session, so your heart rate is followed to the end.
+- Heart rate your watch recorded out of reach of your phone joins the workout, even if it's over by then.
+- The Wear OS app keeps its workout notification and its buzz at the end of a rest if you say no to heart rate, and a screen reader says what each set is.
 - The Apple Watch app uses less battery during a workout, and picks a workout back up if the app stops partway.
 - The Wear OS app has bigger numbers and text that follows your watch's text size, and it no longer gets stuck if you say no to its permissions.
 - You can send 5 bugs or feature requests an hour, up from 3.

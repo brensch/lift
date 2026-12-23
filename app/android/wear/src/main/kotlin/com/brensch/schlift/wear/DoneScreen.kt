@@ -34,6 +34,7 @@ internal fun DoneScreen(
     label: String,
     endWorkout: Wearable.WearAction?,
     enabled: Boolean,
+    dim: Boolean,
     onAction: (Wearable.WearAction) -> Unit,
 ) {
     BoxWithConstraints(
@@ -69,7 +70,7 @@ internal fun DoneScreen(
                     FitText(
                         text = line.text,
                         size = (d * line.size).asText(),
-                        color = line.color,
+                        color = if (dim) WearPalette.AmbientText else line.color,
                         family = line.family,
                         modifier = Modifier.fillMaxWidth().padding(start = roundInset(d, round, top, top + heights[i])),
                     )
@@ -81,14 +82,14 @@ internal fun DoneScreen(
                     Modifier
                         .width(1.dp)
                         .fillMaxHeight()
-                        .background(WearPalette.Rule),
+                        .background(if (dim) WearPalette.AmbientLine else WearPalette.Rule),
             )
             Box(
                 modifier =
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .background(if (endWorkout != null) WearPalette.Ready else WearPalette.Ground)
+                        .background(if (endWorkout != null && !dim) WearPalette.Ready else WearPalette.Ground)
                         .clickable(enabled = enabled && endWorkout != null) { endWorkout?.let(onAction) }
                         .padding(start = 4.dp, end = d * 0.05f),
                 contentAlignment = Alignment.Center,
@@ -97,7 +98,7 @@ internal fun DoneScreen(
                     FitText(
                         text = endWorkout.label,
                         size = (d * 0.07f).asText(),
-                        color = WearPalette.OnDark,
+                        color = if (dim) WearPalette.AmbientText else WearPalette.OnDark,
                         family = WearBodyFontFamily,
                         align = TextAlign.Center,
                         lines = 2,

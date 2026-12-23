@@ -597,6 +597,46 @@ void main() {
       },
     );
 
+    test('heart rate that comes after the end joins its workout', () async {
+      final workout = h.provider.workout!;
+      final startMs = workout.startedAtMs.toInt();
+      WearSensorBatch beat(String id, int atMs, [String? workoutId]) =>
+          WearSensorBatch(
+            batchId: id,
+            workoutId: workoutId ?? workout.id,
+            heartRate: [
+              WorkoutHeartRatePoint(sampledAtMs: Int64(atMs), bpm: 120),
+            ],
+          );
+      bridge.sensors.add(beat('live', startMs + 1));
+      await until(() => h.provider.wearHeartRateSamples.isNotEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await h.provider.endWorkout(fireEndedCallback: false);
+      await pumpEventQueue();
+      final before = bridge.snapshots.length;
+
+      // What the watch still held, and one for a workout nobody has.
+      bridge.sensors.add(beat('late-1', startMs + 2));
+      bridge.sensors.add(beat('late-2', startMs + 3));
+      bridge.sensors.add(beat('gone', startMs + 3, 'thrown-away'));
+      await pumpEventQueue();
+      expect(
+        bridge.snapshots.where((s) => s.workoutId == workout.id).length,
+        lessThanOrEqualTo(before),
+        reason: 'told a moment ago',
+      );
+      await Future<void>.delayed(
+        WearableSyncCoordinator.lateHeartRateWait +
+            const Duration(milliseconds: 300),
+      );
+      final kept = await h.service.getWorkoutHeartRate(workout.id);
+      expect(kept.map((s) => s.sampledAtMs.toInt()), [
+        startMs + 1,
+        startMs + 2,
+        startMs + 3,
+      ]);
+    });
+
     test('a heart-rate batch for another workout is not taken', () async {
       bridge.sensors.add(
         WearSensorBatch(

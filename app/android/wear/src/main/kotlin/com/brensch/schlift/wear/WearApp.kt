@@ -22,6 +22,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.material.LocalTextStyle
 import com.brensch.schlift.feel.DoubleKnock
 import kotlinx.coroutines.delay
@@ -43,6 +46,7 @@ internal fun WearApp(
     // dimmed, when the watch does so ([ambientUpdates]) and as each timer
     // comes to another minute.
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val nowTick by produceState(
         initialValue = System.currentTimeMillis(),
         isAmbientMode,
@@ -51,11 +55,15 @@ internal fun WearApp(
         snapshot?.liftingStartedAtMs,
         ambientUpdates,
     ) {
-        while (true) {
-            value = System.currentTimeMillis()
-            val turn = if (isAmbientMode) snapshot?.let { msToNextMinute(it, PhoneClock.nowMs()) } else null
-            // A moment past the turn, so the timer has already changed.
-            if (turn != null) waitAwake(context, turn + TURN_SLACK_MS) else delay(msToClockMinute() + TURN_SLACK_MS)
+        // Only while on screen: behind another app nothing is drawn, and
+        // nothing should wake the watch for it.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = System.currentTimeMillis()
+                val turn = if (isAmbientMode) snapshot?.let { msToNextMinute(it, PhoneClock.nowMs()) } else null
+                // A moment past the turn, so the timer has already changed.
+                if (turn != null) waitAwake(context, turn + TURN_SLACK_MS) else delay(msToClockMinute() + TURN_SLACK_MS)
+            }
         }
     }
     LaunchedEffect(snapshot) {
@@ -185,22 +193,9 @@ private fun WorkoutScreens(
     val now = rememberSecond(origin, !isAmbientMode, nowTick)
     val latestBpm = remember(now) { WearDataRepository.latestBpm.value }
     val restTimer = deriveRestTimer(data, now)
-    val elapsedText = deriveElapsedText(data, if (origin > 0L && !isAmbientMode) PhoneClock.turnMs(origin) else now)
-
-    // When the local rest countdown expires, request a fresh snapshot, so
-    // the screen moves on the moment the timer hits 0:00.
-    val restRequestContext = LocalContext.current
-    LaunchedEffect(data.workoutId, data.restUntilMs) {
-        val restUntilMs = data.restUntilMs
-        if (restUntilMs <= 0L) return@LaunchedEffect
-        val delayMs = restUntilMs - PhoneClock.nowMs()
-        if (delayMs > 0L) delay(delayMs)
-        runCatching {
-            WearTransport.requestSnapshot(restRequestContext)
-        }.onFailure {
-            Log.d(SCHLIFT_WEAR_TAG, "Rest-expiry snapshot request not delivered", it)
-        }
-    }
+    // Of the tick, not of whenever this is drawn again between two.
+    val turn = remember(now, origin, isAmbientMode) { if (origin > 0L && !isAmbientMode) PhoneClock.turnMs(origin) else now }
+    val elapsedText = deriveElapsedText(data, turn)
 
     val card = data.youCard
 
@@ -244,7 +239,8 @@ private fun WorkoutScreens(
             summary = if (data.hasCompletionSummary()) data.completionSummary else null,
             label = WearCopy.ALL_DONE,
             endWorkout = action(Wearable.WearActionType.WEAR_ACTION_TYPE_END_WORKOUT),
-            enabled = !isActionPending,
+            enabled = !isActionPending && !isAmbientMode,
+            dim = isAmbientMode,
             onAction = fire,
         )
         return
@@ -263,9 +259,7 @@ private fun WorkoutScreens(
 
     // The band drains as a rest runs out, from the end of the last set to
     // restUntilMs, and as a timed set does, from its start to its seconds'
-    // end: a step each second as its clock turns, the same moment its
-    // figures change. One redraw a second, nothing between. Each step waits
-    // for a frame, so the loop parks while the face is off screen.
+    // end: a step each second, in the frame its clock's figures turn.
     val timedSetMs = data.liftingTargetSeconds * 1000L
     val (drainFromMs, drainToMs) =
         when {
@@ -274,23 +268,7 @@ private fun WorkoutScreens(
             else -> 0L to 0L
         }
     val draining = drainFromMs in 1 until drainToMs
-    val fillNow = {
-        val leftMs = drainToMs - PhoneClock.nowMs()
-        if (draining) (leftMs.toFloat() / (drainToMs - drainFromMs)).coerceIn(0f, 1f) else 1f
-    }
-    val bandFill = remember(draining, drainFromMs, drainToMs) { mutableFloatStateOf(fillNow()) }
-    val drainingFill = remember(bandFill) { { bandFill.floatValue } }
-    // Dimmed, the band is never drawn draining: nothing to update.
-    LaunchedEffect(draining, drainFromMs, drainToMs, isAmbientMode) {
-        if (isAmbientMode || !draining) return@LaunchedEffect
-        while (drainToMs > PhoneClock.nowMs()) {
-            bandFill.floatValue = fillNow()
-            // A moment past the turn, as the clock's figures (rememberSecond).
-            delay(PhoneClock.msToNextSecond(drainToMs) + TURN_SLACK_MS)
-            withFrameMillis { }
-        }
-        bandFill.floatValue = 0f
-    }
+    val left = if (draining) ((drainToMs - now).toFloat() / (drainToMs - drainFromMs)).coerceIn(0f, 1f) else 1f
 
     val stageColor =
         when {
@@ -338,7 +316,7 @@ private fun WorkoutScreens(
                     lifting -> WearPalette.OnDark
                     else -> WearPalette.OnDark
                 },
-            bandFill = if (draining && !dim) drainingFill else FULL_BAND,
+            bandFill = if (draining && !dim) ({ left }) else FULL_BAND,
             exercise = told?.title ?: card.exerciseName,
             position = if (told != null) "" else card.setLine,
             weight = card.weightText.ifEmpty { card.setText },
@@ -351,6 +329,7 @@ private fun WorkoutScreens(
                         ?.answersList
                         ?.firstOrNull { it.answer == Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS }
                         ?.label ?: card.repsText,
+            repsAction = primary?.label.orEmpty(),
             // A set held for its reps is drawn as it was done: short of
             // them, in the effort colour.
             repState =
@@ -361,7 +340,10 @@ private fun WorkoutScreens(
             bpm = latestBpm,
             // Dimmed, when rest ends in place of a ticking length.
             elapsed = shown(elapsedText),
-            clock = java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()).format(java.util.Date(nowTick)),
+            clock =
+                remember(nowTick) {
+                    java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()).format(java.util.Date(nowTick))
+                },
             hasPlates = card.platesText.isNotEmpty(),
             plates = card.platesList,
             // A question about the set just done comes first: its answers
@@ -440,11 +422,16 @@ private fun rememberSecond(
 ): Long {
     // Now from the first frame of a new origin, not the last one's last turn.
     var now by remember(originMs, ticking, redraw) { mutableLongStateOf(PhoneClock.nowMs()) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(originMs, ticking, redraw) {
-        while (ticking && originMs > 0L) {
-            // A moment past the turn, so the count has already changed.
-            delay(PhoneClock.msToNextSecond(originMs) + TURN_SLACK_MS)
+        if (!ticking || originMs <= 0L) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             now = PhoneClock.nowMs()
+            while (true) {
+                // A moment past the turn, so the count has already changed.
+                delay(PhoneClock.msToNextSecond(originMs) + TURN_SLACK_MS)
+                now = PhoneClock.nowMs()
+            }
         }
     }
     return now
@@ -454,9 +441,10 @@ private const val TURN_SLACK_MS = 5L
 
 /**
  * Keeps the face lit while there is something to look at or tap: a while
- * after each step of the workout and each look at the watch, the end of a
- * rest, a timed set, a question. Otherwise the watch dims it as it does any
- * app (the same face, always on), and a turn of the wrist lights it again.
+ * after each step of the workout, the end of a rest, a timed set, a question.
+ * Otherwise the watch dims it as it does any app (the same face, always on),
+ * and a turn of the wrist lights it again for as long as the watch gives any
+ * app: an arm moved by a lift costs no more than that.
  * A lit screen is most of what a workout costs the battery.
  */
 @Composable
@@ -465,25 +453,28 @@ private fun KeepLit(
     isAmbientMode: Boolean,
     set: (Boolean) -> Unit,
 ) {
-    val timed = snapshot != null && snapshot.liftingStartedAtMs > 0L && snapshot.liftingTargetSeconds > 0
+    val timed =
+        snapshot?.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_LIFTING &&
+            snapshot.liftingStartedAtMs > 0L &&
+            snapshot.liftingTargetSeconds > 0
     val asking = snapshot?.hasQuestion() == true
-    LaunchedEffect(
-        snapshot?.workoutId,
-        snapshot?.state,
-        snapshot?.liftingStartedAtMs,
-        snapshot?.restUntilMs,
-        asking,
-        isAmbientMode,
-    ) {
+    val step = listOf(snapshot?.workoutId, snapshot?.state, snapshot?.liftingStartedAtMs, snapshot?.restUntilMs, asking)
+    // The step it was last lit for: the next look at it is only a look.
+    var litFor by remember { mutableStateOf<List<Any?>?>(null) }
+    LaunchedEffect(step, isAmbientMode) {
         if (snapshot == null || isAmbientMode) {
             set(false)
             return@LaunchedEffect
         }
-        set(true)
-        if (snapshot.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_LIFTING && timed) {
+        if (timed) {
+            set(true)
             delay(snapshot.liftingStartedAtMs + snapshot.liftingTargetSeconds * 1000L - PhoneClock.nowMs())
         }
-        delay(if (asking) ASKING_LIT_MS else LOOK_MS)
+        if (timed || litFor != step) {
+            litFor = step
+            set(true)
+            delay(if (asking) ASKING_LIT_MS else LOOK_MS)
+        }
         val restLeftMs = snapshot.restUntilMs - PhoneClock.nowMs()
         if (restLeftMs > 0L) {
             if (restLeftMs > REST_END_MS) {

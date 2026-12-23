@@ -2,12 +2,14 @@ package com.brensch.schlift.wear
 
 import android.app.AlarmManager
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import workout.v1.Wearable
+import workout.v1.WorkoutOuterClass
 import kotlin.coroutines.resume
 
 // ── Text the watch assembles: timers from timestamps. It never formats a
@@ -96,6 +98,8 @@ internal fun msToNextMinute(
     snapshot: Wearable.WearWorkoutSnapshot,
     nowMs: Long,
 ): Long? {
+    // The end screen has no timers.
+    if (snapshot.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE) return null
     val lifting = snapshot.liftingStartedAtMs
     val target = snapshot.liftingTargetSeconds
     val stage =
@@ -128,26 +132,59 @@ internal fun msToClockMinute(): Long = MINUTE_MS - Math.floorMod(System.currentT
 internal suspend fun waitAwake(
     context: Context,
     ms: Long,
-) {
-    val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    suspendCancellableCoroutine { waiting ->
-        val alarm =
-            AlarmManager.OnAlarmListener {
-                (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
-                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "schlift:minute")
-                    .acquire(DRAW_MS)
-                waiting.resume(Unit)
-            }
-        waiting.invokeOnCancellation { alarms.cancel(alarm) }
-        alarms.setExact(
-            AlarmManager.ELAPSED_REALTIME_WAKEUP,
-            SystemClock.elapsedRealtime() + ms,
-            "schlift:minute",
-            alarm,
-            Handler(Looper.getMainLooper()),
-        )
-    }
+) = suspendCancellableCoroutine { waiting ->
+    val cancel =
+        wakeIn(context, ms, "schlift:minute") {
+            wakeLock(context, "schlift:minute").acquire(DRAW_MS)
+            waiting.resume(Unit)
+        }
+    waiting.invokeOnCancellation { cancel() }
 }
 
+/**
+ * Runs [then] on the main thread in [ms], waking the watch for it; what it
+ * returns calls that off. An alarm, but for a moment so near that Android
+ * would put the alarm off (it sets none sooner than 5 s): the watch is kept
+ * awake until then.
+ */
+internal fun wakeIn(
+    context: Context,
+    ms: Long,
+    tag: String,
+    then: () -> Unit,
+): () -> Unit {
+    val handler = Handler(Looper.getMainLooper())
+    if (ms < SOONEST_ALARM_MS) {
+        val lock = wakeLock(context, tag)
+        lock.acquire(ms.coerceAtLeast(0L) + DRAW_MS)
+        val run = Runnable(then)
+        handler.postDelayed(run, ms)
+        return {
+            handler.removeCallbacks(run)
+            if (lock.isHeld) lock.release()
+        }
+    }
+    val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    val alarm = AlarmManager.OnAlarmListener(then)
+    val atMs = SystemClock.elapsedRealtime() + ms
+    // On Wear OS 4 the person can turn exact alarms off for an app.
+    val exact =
+        Build.VERSION.SDK_INT !in Build.VERSION_CODES.S..Build.VERSION_CODES.TIRAMISU || alarms.canScheduleExactAlarms()
+    if (exact) {
+        alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, atMs, tag, alarm, handler)
+    } else {
+        alarms.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, atMs, tag, alarm, handler)
+    }
+    return { alarms.cancel(alarm) }
+}
+
+private fun wakeLock(
+    context: Context,
+    tag: String,
+): PowerManager.WakeLock =
+    (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, tag)
+
+private const val SOONEST_ALARM_MS = 5_000L
 private const val MINUTE_MS = 60_000L
 private const val DRAW_MS = 500L

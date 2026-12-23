@@ -391,11 +391,12 @@ class MainActivity : FlutterFragmentActivity() {
                     arguments: Any?,
                     events: EventChannel.EventSink?,
                 ) {
+                    intentSink = events
                     WearBridgeManager.setIntentSink(events)
                 }
 
                 override fun onCancel(arguments: Any?) {
-                    WearBridgeManager.setIntentSink(null)
+                    WearBridgeManager.dropIntentSink(intentSink)
                 }
             },
         )
@@ -409,13 +410,28 @@ class MainActivity : FlutterFragmentActivity() {
                     arguments: Any?,
                     events: EventChannel.EventSink?,
                 ) {
+                    sensorSink = events
                     WearBridgeManager.setSensorSink(events)
                 }
 
                 override fun onCancel(arguments: Any?) {
-                    WearBridgeManager.setSensorSink(null)
+                    WearBridgeManager.dropSensorSink(sensorSink)
                 }
             },
         )
+    }
+
+    // What this activity's engine listens to the watch with.
+    private var intentSink: EventChannel.EventSink? = null
+    private var sensorSink: EventChannel.EventSink? = null
+
+    /**
+     * The engine goes without cancelling its streams: a tap or heart rate
+     * handed to them after that would be lost, the watch told it arrived.
+     */
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        WearBridgeManager.dropIntentSink(intentSink)
+        WearBridgeManager.dropSensorSink(sensorSink)
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 }

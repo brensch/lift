@@ -8,13 +8,12 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.CancellationException
+import androidx.core.content.edit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import workout.v1.Wearable
 import workout.v1.WorkoutOuterClass
 import java.util.UUID
@@ -26,13 +25,20 @@ import java.util.UUID
  * hands them over, so nothing here wakes it. Everything runs on one thread of
  * its own.
  */
-class HeartRateStreamer(
+class HeartRateStreamer private constructor(
     private val context: Context,
 ) {
     private val thread = HandlerThread("heart-rate").apply { start() }
     private val handler = Handler(thread.looper)
     private val scope = CoroutineScope(SupervisorJob() + handler.asCoroutineDispatcher())
-    private val exercise = WatchExercise(context, handler::post, ::take, ::onExerciseLost)
+    private val exercise =
+        WatchExercise(
+            context,
+            executor = handler::post,
+            onReading = ::take,
+            onNoReading = { WearDataRepository.updateLatestBpm(null) },
+            onLost = ::onExerciseLost,
+        )
 
     // Held from a batch's arrival until it is handed to the Data Layer:
     // nothing else keeps the watch awake that long.
@@ -52,29 +58,30 @@ class HeartRateStreamer(
 
     private var tracking = false
 
-    // Another app's exercise ended ours, this workout.
-    private var takenOver = false
+    // Nothing left running: not known until the first stop, as this app may
+    // have been killed with an exercise under way.
+    private var idle = false
+    private var lastBootMs = 0L
 
-    /** Follows [workoutId]'s heart rate; asked again for the same one, nothing changes unless it isn't being read. */
+    /**
+     * Follows [workoutId]'s heart rate. Asked again with each snapshot, which
+     * starts it if it isn't running: refused before, or ended since.
+     */
     fun start(workoutId: String) =
         then {
+            idle = false
             if (this.workoutId != workoutId) {
                 // What was read in the workout before is that one's.
                 sendPending()
                 this.workoutId = workoutId
-                takenOver = false
             }
-            if (tracking || takenOver || !hasPermission()) return@then
-            tracking =
-                try {
-                    exercise.start()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // Tried again at the phone's next snapshot.
-                    Log.w("SchliftWear", "Exercise not started", e)
-                    false
-                }
+            if (!hasPermission() || (tracking && exercise.isRunning())) return@then
+            // Starting a workout takes the watch over from another app, once:
+            // one started there since is the later choice, and is left alone
+            // until it ends.
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            tracking = exercise.start(takeOver = prefs.getString(KEY_BEGAN, null) != workoutId)
+            if (tracking) prefs.edit { putString(KEY_BEGAN, workoutId) }
         }
 
     /** Whether the face is lit: how often readings are sent. */
@@ -83,24 +90,21 @@ class HeartRateStreamer(
             this.lit = lit
         }
 
-    /** The workout is over: what the hub still holds is sent, then the exercise ended. */
-    fun stop() =
+    /** The workout is over: the exercise is ended and its last readings sent. */
+    fun stop() {
+        // Until it is done: nothing else keeps the watch awake for it.
+        sending.acquire(STOP_HOLD_MS)
         then {
-            if (workoutId == null) return@then
-            if (tracking) {
-                withTimeoutOrNull(FLUSH_WAIT_MS) { exercise.flushReadings() }
+            if (!idle) {
                 exercise.end()
                 tracking = false
+                idle = true
             }
-            sendPending()
+            val sent = sendPending()
             workoutId = null
             WearDataRepository.updateLatestBpm(null)
+            if (!sent && sending.isHeld) sending.release()
         }
-
-    /** [stop], and the thread let go. */
-    fun close() {
-        stop()
-        then { thread.quitSafely() }
     }
 
     private fun then(block: suspend () -> Unit) {
@@ -114,18 +118,11 @@ class HeartRateStreamer(
         }
     }
 
-    /**
-     * The exercise ended, the workout not over. Another app's in its place is
-     * left alone until the next workout: taking the watch back would have the
-     * two end each other's in turn. Otherwise it is started again.
-     */
-    private fun onExerciseLost(toAnotherApp: Boolean) =
-        then {
-            if (!tracking) return@then
-            tracking = false
-            takenOver = toAnotherApp
-            WearDataRepository.updateLatestBpm(null)
-        }
+    /** The exercise ended, the workout not over: see [start]. */
+    private fun onExerciseLost() {
+        tracking = false
+        WearDataRepository.updateLatestBpm(null)
+    }
 
     private fun take(
         bpm: Float,
@@ -134,6 +131,9 @@ class HeartRateStreamer(
         // The sensor gives 0 until it has a reading (the first of each
         // session, often) and nonsense off the wrist: never sent or shown.
         if (!isPlausibleBpm(bpm) || workoutId == null) return
+        // Listening to an exercise under way gives its last reading again.
+        if (bootMs <= lastBootMs) return
+        lastBootMs = bootMs
         // Readings arrive in bursts, so each is stamped with when it was
         // taken (since the watch started), not when it came, on the phone's
         // clock like everything the watch sends.
@@ -156,10 +156,11 @@ class HeartRateStreamer(
         handler.postDelayed(send, BURST_MS)
     }
 
-    private fun sendPending() {
+    /** Whether there was anything to send. */
+    private fun sendPending(): Boolean {
         handler.removeCallbacks(send)
         val workoutId = workoutId
-        if (workoutId == null || pending.isEmpty()) return
+        if (workoutId == null || pending.isEmpty()) return false
         sentAt = SystemClock.elapsedRealtime()
         val batch =
             Wearable.WearSensorBatch
@@ -172,28 +173,45 @@ class HeartRateStreamer(
         sending.acquire(SEND_HOLD_MS)
         WearSensorBatchOutbox.enqueue(context, batch)
         WearSensorBatchOutbox.flush(context) { if (sending.isHeld) sending.release() }
+        return true
     }
 
     private fun hasPermission(): Boolean =
         listOf(android.Manifest.permission.BODY_SENSORS, "android.permission.health.READ_HEART_RATE")
             .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
 
-    private companion object {
+    companion object {
+        // One for as long as the app runs: a workout stopped and another
+        // begun straight after take turns on it, where a second would find
+        // the first's exercise still running and lose it.
+        @Volatile
+        private var shared: HeartRateStreamer? = null
+
+        fun get(context: Context): HeartRateStreamer =
+            shared ?: synchronized(this) {
+                shared ?: HeartRateStreamer(context.applicationContext).also { shared = it }
+            }
+
+        private const val PREFS = "schlift_heart_rate"
+
+        /** The last workout an exercise was started for. */
+        private const val KEY_BEGAN = "began_workout"
+
         /** The lowest and highest bpm a heart gives: the phone's own bounds. */
-        const val MIN_PLAUSIBLE_BPM = 25f
-        const val MAX_PLAUSIBLE_BPM = 250f
+        private const val MIN_PLAUSIBLE_BPM = 25f
+        private const val MAX_PLAUSIBLE_BPM = 250f
 
-        fun isPlausibleBpm(bpm: Float): Boolean = bpm in MIN_PLAUSIBLE_BPM..MAX_PLAUSIBLE_BPM
+        private fun isPlausibleBpm(bpm: Float): Boolean = bpm in MIN_PLAUSIBLE_BPM..MAX_PLAUSIBLE_BPM
 
-        const val LIT_SEND_MS = 10_000L
-        const val DIMMED_SEND_MS = 28_000L
-        const val BURST_MS = 150L
-        const val SEND_HOLD_MS = 5_000L
-        const val FLUSH_WAIT_MS = 2_000L
+        private const val LIT_SEND_MS = 10_000L
+        private const val DIMMED_SEND_MS = 28_000L
+        private const val BURST_MS = 150L
+        private const val SEND_HOLD_MS = 5_000L
+        private const val STOP_HOLD_MS = 15_000L
 
         // Asleep, readings wait in the hub until the watch wakes, so they can
         // be old; an age past this means the sensor's clock isn't the
         // watch's, so it is capped rather than trusted.
-        const val MAX_SAMPLE_AGE_MS = 2 * 60 * 60_000L
+        private const val MAX_SAMPLE_AGE_MS = 2 * 60 * 60_000L
     }
 }

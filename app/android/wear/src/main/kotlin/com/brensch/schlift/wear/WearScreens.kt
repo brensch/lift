@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,6 +48,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -90,6 +93,8 @@ internal data class WearFace(
     val weight: String,
     val unit: String,
     val reps: String,
+    /** What a tap on the reps does, for the screen reader: Start, Done. */
+    val repsAction: String,
     // How the rep circle looks: the set it stands for, as its circle does.
     val repState: Wearable.WearCircleState,
     val bpm: Float?,
@@ -247,7 +252,7 @@ private fun Face(
                         )
                     }
                 var sp = MIN_ASIDE_SP
-                while (rowsAt(sp + STATS_STEP).roomy) sp += STATS_STEP
+                while (sp < MAX_STATS_SP && rowsAt(sp + STATS_STEP).roomy) sp += STATS_STEP
                 sp.sp to rowsAt(sp)
             }
         // Inside the circle, a line of [size] text in the middle of a row.
@@ -395,6 +400,23 @@ private fun circleLook(
         }
     }
 
+/** A set circle's state, which the face shows by its colour, in words. */
+private fun saidState(state: Wearable.WearCircleState): String =
+    when (state) {
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT -> WearCopy.SET_NEXT
+
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING -> WearCopy.SET_LIFTING
+
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_FULL,
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_SHORT,
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_ZERO,
+        -> WearCopy.SET_DONE
+
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_SKIPPED -> WearCopy.SET_SKIPPED
+
+        else -> WearCopy.SET_TO_DO
+    }
+
 /** A stage's colour as a line or text on black: the resting blue is lifted to read. */
 private fun stageInk(stage: Color): Color = if (stage == WearPalette.Resting) WearPalette.RestingInk else stage
 
@@ -444,13 +466,18 @@ private fun SetRow(
             flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start),
             modifier = Modifier.width(d * CIRCLES_PITCH * minOf(face.circles.size, CIRCLES_SHOWN)).fillMaxHeight(),
         ) {
-            items(face.circles, key = { it.setId }) { circle ->
+            itemsIndexed(face.circles, key = { _, circle -> circle.setId }) { index, circle ->
+                val said = WearCopy.SET_SAID.replace("{n}", "${index + 1}").replace("{reps}", circle.text)
                 val look = circleLook(circle.state, face.stageColor, c)
                 Box(
                     modifier =
                         Modifier
                             .size(width = d * CIRCLES_PITCH, height = height)
                             .clickable(enabled = enabled) { onTapSet(circle) }
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = said
+                                stateDescription = saidState(circle.state)
+                            }
                             // Low in its target, where a round face is wider.
                             .padding(bottom = d * 0.013f),
                     contentAlignment = Alignment.BottomCenter,
@@ -724,6 +751,7 @@ private fun WeightRow(
                         interactionSource = press,
                         indication = null,
                         enabled = face.hasPlates,
+                        onClickLabel = WearCopy.SHOW_PLATES,
                         onClick = onWeight,
                     ).padding(start = if (showsBar) 0.dp else inset),
             verticalAlignment = Alignment.CenterVertically,
@@ -799,7 +827,7 @@ private fun RepCircle(
             Modifier
                 .size(across + 4.dp)
                 .clip(CircleShape)
-                .clickable(enabled = enabled, onClick = onRep),
+                .clickable(enabled = enabled, onClickLabel = face.repsAction.ifEmpty { null }, onClick = onRep),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -845,6 +873,9 @@ private fun RepCircle(
 private const val HEART = 1.2f
 private const val BPM_CHARS = 3
 private const val STATS_STEP = 0.25f
+
+/** More than any watch has room for: only so the search for a size ends. */
+private const val MAX_STATS_SP = 24f
 
 // Between the workout's length and the time, for the line there.
 private val TIMES_GAP = 9.dp
@@ -895,7 +926,7 @@ private fun HeartRate(
         // A drawn heart: a "♥" character falls back to the emoji font.
         Icon(
             imageVector = Icons.Filled.Favorite,
-            contentDescription = null,
+            contentDescription = WearCopy.HEART_RATE,
             tint = ink,
             modifier = Modifier.size(digit * HEART),
         )

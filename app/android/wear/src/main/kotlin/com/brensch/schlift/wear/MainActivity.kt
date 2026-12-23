@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
                 logLifecycleEvent("ambient onEnter", "details=$ambientDetails")
                 isAmbientMode = true
                 WearDataRepository.setLit(false)
+                stopSnapshotRequests()
             }
 
             override fun onExitAmbient() {
@@ -229,11 +230,6 @@ class MainActivity : ComponentActivity() {
     private fun granted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-    /** Whether heart rate can be read: what tracking is for. */
-    private fun canTrack(): Boolean =
-        granted(Manifest.permission.BODY_SENSORS) ||
-            granted(READ_HEART_RATE)
-
     private fun askForPermissions() {
         if (permissionsAsked) return
         permissionsAsked = true
@@ -248,10 +244,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun ensureCompanionSessionIfNeeded() {
-        if (!canTrack()) {
-            Log.d(SCHLIFT_WEAR_TAG, "ensureCompanionSessionIfNeeded skipped: missing permissions")
-            return
-        }
         val snapshot =
             WearDataRepository.snapshot.value ?: run {
                 Log.d(SCHLIFT_WEAR_TAG, "ensureCompanionSessionIfNeeded skipped: no snapshot yet")

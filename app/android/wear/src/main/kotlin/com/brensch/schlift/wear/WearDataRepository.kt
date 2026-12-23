@@ -1,10 +1,7 @@
 package com.brensch.schlift.wear
 
-import android.app.AlarmManager
 import android.content.Context
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -26,7 +23,6 @@ object WearDataRepository {
 
     /** Whether the face is on screen and lit: someone may be looking. */
     val lit: StateFlow<Boolean> = _lit.asStateFlow()
-    private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
     private var scheduledRestCompletionForRestUntilMs: Long = 0L
@@ -42,10 +38,12 @@ object WearDataRepository {
 
     private var cancelRestAlarm: (() -> Unit)? = null
 
+    /** False if [snapshot] is older than the one held, and passed over. */
+    @Synchronized
     fun updateSnapshot(
         context: Context,
         snapshot: Wearable.WearWorkoutSnapshot,
-    ) {
+    ): Boolean {
         heardAtMs = SystemClock.elapsedRealtime()
         val previous = _snapshot.value
         // Drop-stale guard: out-of-order sends from the phone (unawaited
@@ -57,7 +55,7 @@ object WearDataRepository {
             incomingEmittedAt > 0L &&
             incomingEmittedAt < previous.emittedAtMs
         ) {
-            return
+            return false
         }
         if (previous == null ||
             previous.workoutId != snapshot.workoutId ||
@@ -76,6 +74,7 @@ object WearDataRepository {
         PhoneClock.heard(if (snapshot.sentAtMs > 0L) snapshot.sentAtMs else incomingEmittedAt)
         _snapshot.value = snapshot
         reconcileRestCompletionAlert(context, snapshot)
+        return true
     }
 
     private fun reconcileRestCompletionAlert(
@@ -133,11 +132,16 @@ object WearDataRepository {
         scheduledRestCompletionForRestUntilMs = restUntilMs
         // An alarm, not a wait in the app: with the face dimmed the watch
         // sleeps, and a wait stops with it.
-        val alarm = AlarmManager.OnAlarmListener { fireRestCompletionAlert(context, restUntilMs) }
-        val atMs = SystemClock.elapsedRealtime() + (restUntilMs - nowMs)
-        val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, atMs, "schlift:rest", alarm, mainHandler)
-        cancelRestAlarm = { alarms.cancel(alarm) }
+        cancelRestAlarm = wakeIn(context, restUntilMs - nowMs, "schlift:rest") { onRestAlarm(context, restUntilMs) }
+    }
+
+    /** Snapshots come on another thread: the rest may have been changed as its alarm went off. */
+    @Synchronized
+    private fun onRestAlarm(
+        context: Context,
+        restUntilMs: Long,
+    ) {
+        if (scheduledRestCompletionForRestUntilMs == restUntilMs) fireRestCompletionAlert(context, restUntilMs)
     }
 
     private fun maybeCatchUpRestCompletionAlert(

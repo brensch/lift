@@ -37,7 +37,7 @@ class WorkoutForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = true
-        heartRateStreamer = HeartRateStreamer(applicationContext)
+        heartRateStreamer = HeartRateStreamer.get(this)
     }
 
     override fun onStartCommand(
@@ -46,24 +46,29 @@ class WorkoutForegroundService : Service() {
         startId: Int,
     ): Int {
         when (intent?.action) {
+            null -> {
+                return if (resume()) START_STICKY else giveUp(startId)
+            }
+
             ACTION_STOP -> {
                 stopWorkoutTracking()
                 shown = null
                 stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                // Not if a start has come since.
+                stopSelf(startId)
                 return START_NOT_STICKY
             }
 
-            ACTION_START, ACTION_UPDATE, null -> {
-                val workoutLabel = intent?.getStringExtra(EXTRA_WORKOUT_LABEL).orEmpty()
-                val stateLabel = intent?.getStringExtra(EXTRA_STATE_LABEL).orEmpty()
-                val workoutId = intent?.getStringExtra(EXTRA_WORKOUT_ID).orEmpty()
-                val activeWorkout = intent?.getBooleanExtra(EXTRA_ACTIVE_WORKOUT, false) == true
+            ACTION_START, ACTION_UPDATE -> {
+                val workoutLabel = intent.getStringExtra(EXTRA_WORKOUT_LABEL).orEmpty()
+                val stateLabel = intent.getStringExtra(EXTRA_STATE_LABEL).orEmpty()
+                val workoutId = intent.getStringExtra(EXTRA_WORKOUT_ID).orEmpty()
+                val activeWorkout = intent.getBooleanExtra(EXTRA_ACTIVE_WORKOUT, false)
                 // Each start must be answered with the notification; an update
                 // that says the same is only a check, and redraws nothing.
                 val shows = workoutLabel to stateLabel
-                if (intent?.action != ACTION_UPDATE || shows != shown) {
-                    startWorkoutForeground(buildNotification(workoutLabel, stateLabel))
+                if (intent.action != ACTION_UPDATE || shows != shown) {
+                    if (!startWorkoutForeground(buildNotification(workoutLabel, stateLabel))) return giveUp(startId)
                     shown = shows
                 }
                 syncWorkoutTracking(workoutId, activeWorkout)
@@ -76,18 +81,47 @@ class WorkoutForegroundService : Service() {
         }
     }
 
+    /**
+     * Android stopped the app mid-workout and has started it again, without
+     * saying which workout. The phone is asked at once, and its answer goes
+     * on with it or stops this.
+     */
+    private fun resume(): Boolean {
+        if (!startWorkoutForeground(buildNotification("", ""))) return false
+        startLiveCheck()
+        return true
+    }
+
+    private fun giveUp(startId: Int): Int {
+        stopSelf(startId)
+        return START_NOT_STICKY
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
         running = false
         stopWorkoutTracking()
-        heartRateStreamer.close()
         scope.cancel()
         super.onDestroy()
     }
 
-    private fun startWorkoutForeground(notification: Notification) {
+    /** False if Android won't have it now: the app is in the background, say. */
+    private fun startWorkoutForeground(notification: Notification): Boolean {
         createNotificationChannel()
+        try {
+            showInForeground(notification)
+        } catch (e: IllegalStateException) {
+            Log.w("SchliftWear", "Workout service not allowed", e)
+            return false
+        } catch (e: SecurityException) {
+            Log.w("SchliftWear", "Workout service not allowed", e)
+            return false
+        }
+        return true
+    }
+
+    private fun showInForeground(notification: Notification) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceCompat.startForeground(
                 this,

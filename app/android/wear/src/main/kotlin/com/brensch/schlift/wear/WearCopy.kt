@@ -15,4 +15,12 @@ internal object WearCopy {
     const val CHANNEL = "Workout tracking"
     const val CHANNEL_DESCRIPTION = "Ongoing workout tracking on Wear OS"
     const val CLOSE_PLATES = "Close"
+    const val SET_SAID = "Set {n}: {reps}"
+    const val SET_TO_DO = "to do"
+    const val SET_NEXT = "next"
+    const val SET_LIFTING = "being lifted"
+    const val SET_DONE = "done"
+    const val SET_SKIPPED = "skipped"
+    const val SHOW_PLATES = "Show the plates"
+    const val HEART_RATE = "Heart rate"
 }

@@ -13,4 +13,12 @@ enum WatchCopy {
     static let channel = "Workout tracking"
     static let channelDescription = "Ongoing workout tracking on Wear OS"
     static let closePlates = "Close"
+    static let setSaid = "Set {n}: {reps}"
+    static let setToDo = "to do"
+    static let setNext = "next"
+    static let setLifting = "being lifted"
+    static let setDone = "done"
+    static let setSkipped = "skipped"
+    static let showPlates = "Show the plates"
+    static let heartRate = "Heart rate"
 }
