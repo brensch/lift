@@ -334,7 +334,8 @@ private fun circleInset(
 
 /**
  * The face's colours: the app's, or dimmed for always-on, where lines and text
- * are grey on black. The band and the sets' circles keep theirs.
+ * are grey on black. The band is an outline in its colour; the sets' circles keep
+ * theirs.
  */
 internal data class FaceColors(
     val ground: Color,
@@ -415,6 +416,7 @@ private const val CIRCLES_SHOWN = 4
 private const val CIRCLE = 0.134f
 private const val CIRCLES_PITCH = 0.15f
 private const val SCROLLED_MS = 800L
+private val BAND_OUTLINE = 2.dp
 
 /**
  * The exercise's sets, tappable unless a first time waits, scrolled to the
@@ -514,7 +516,8 @@ private fun SetRow(
 
 /**
  * The phone's status band: the stage, up next when it's you, its clock.
- * While resting the stage colour drains off it.
+ * While resting the stage colour drains off it. Dimmed it is an outline and
+ * its words in the stage's colour: a filled one lights too much of the screen.
  */
 @Composable
 private fun Band(
@@ -523,13 +526,26 @@ private fun Band(
     height: Dp,
     inset: Dp,
 ) {
+    val dim = LocalFaceColors.current.dim
+    val outline = stageInk(face.stageColor)
+    val ink = if (dim) outline else face.bandInk
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .height(height)
-                .background(face.trackColor)
+                .background(if (dim) WearPalette.Ground else face.trackColor)
                 .drawBehind {
+                    if (dim) {
+                        val line = BAND_OUTLINE.toPx()
+                        drawRect(
+                            color = outline,
+                            topLeft = Offset(line / 2, line / 2),
+                            size = Size(size.width - line, size.height - line),
+                            style = Stroke(line),
+                        )
+                        return@drawBehind
+                    }
                     val width = size.width * face.bandFill().coerceIn(0f, 1f)
                     val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
                     drawRect(face.stageColor, topLeft = Offset(left, 0f), size = Size(width, size.height))
@@ -539,7 +555,7 @@ private fun Band(
             FitText(
                 text = face.label,
                 size = (height * 0.46f).asText(),
-                color = face.bandInk,
+                color = ink,
                 family = WearBodyFontFamily,
                 align = TextAlign.Start,
                 modifier = Modifier.weight(1f).padding(start = inset),
@@ -549,7 +565,7 @@ private fun Band(
                     text = face.timer,
                     // The question's words come first.
                     size = (height * if (face.answers.isEmpty()) 0.72f else 0.5f).asText(),
-                    color = face.bandInk,
+                    color = ink,
                     modifier = Modifier.padding(start = 4.dp, end = inset),
                 )
             }

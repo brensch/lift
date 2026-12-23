@@ -305,10 +305,9 @@ private fun WorkoutScreens(
                 },
             stageColor = stageColor,
             // A rest or a timed set drains to the stage colour, darkened.
-            // Dimmed, redrawn once a minute, the band is simply full.
-            trackColor = if (draining && !dim) lerp(stageColor, WearPalette.Ground, 0.6f) else stageColor,
+            trackColor = if (draining) lerp(stageColor, WearPalette.Ground, 0.6f) else stageColor,
             bandInk = WearPalette.OnDark,
-            bandFill = if (draining && !dim) ({ left }) else FULL_BAND,
+            bandFill = if (draining) ({ left }) else FULL_BAND,
             exercise = told?.title ?: card.exerciseName,
             position = if (told != null) "" else card.setLine,
             weight = card.weightText.ifEmpty { card.setText },

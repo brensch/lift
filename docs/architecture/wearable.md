@@ -135,7 +135,10 @@ Done (on `ALL_DONE`, with `END_WORKOUT`) and Idle (no snapshot, or on Wear OS
 an ended one: "Start a workout on your phone") are their own screens. Hardware keys (the crown) never act on the face.
 
 Always-on draws the same face dimmed: grey lines and text on black, the sets'
-circles and the band in their colours, the band full rather than draining. It is redrawn once a minute, so its timers
+circles in their colours, and the band as an outline and words in its colour.
+Google asks an always-on app to keep 85% of the screen black: a filled band
+broke that (up to 21% average light), the outline doesn't (at most 14.3%, on a
+last set with large text). It is redrawn once a minute, so its timers
 show their minutes and no seconds (`27:--`, or `<1`), and as each comes to another
 minute (`msToNextMinute`), by an alarm, since a wait stops while the watch
 sleeps.
