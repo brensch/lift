@@ -152,6 +152,7 @@ class NotificationService {
   static Future<void> scheduleRest({
     required int restUntilMs,
     required String soundPresetId,
+    String? title,
     required String body,
   }) => _bestEffort('scheduleRest', () async {
     _knowZones();
@@ -199,7 +200,7 @@ class NotificationService {
     Future<void> schedule(AndroidScheduleMode mode) async =>
         (await _plugin).zonedSchedule(
           id: _restNotificationId,
-          title: copy.restNotification.title,
+          title: title ?? copy.restNotification.title,
           body: body,
           scheduledDate: scheduledTime,
           notificationDetails: details,

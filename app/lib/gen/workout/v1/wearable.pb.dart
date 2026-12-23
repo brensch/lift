@@ -321,6 +321,10 @@ class WearAfterTap extends $pb.GeneratedMessage {
     $core.int? liftingTargetSeconds,
     WearCircleState? circleState,
     $core.String? circleText,
+    $core.int? liftingRepMs,
+    $core.int? liftingLeadMs,
+    $core.int? liftingTargetReps,
+    $core.bool? liftingOpenEnded,
   }) {
     final result = create();
     if (setId != null) result.setId = setId;
@@ -331,6 +335,10 @@ class WearAfterTap extends $pb.GeneratedMessage {
       result.liftingTargetSeconds = liftingTargetSeconds;
     if (circleState != null) result.circleState = circleState;
     if (circleText != null) result.circleText = circleText;
+    if (liftingRepMs != null) result.liftingRepMs = liftingRepMs;
+    if (liftingLeadMs != null) result.liftingLeadMs = liftingLeadMs;
+    if (liftingTargetReps != null) result.liftingTargetReps = liftingTargetReps;
+    if (liftingOpenEnded != null) result.liftingOpenEnded = liftingOpenEnded;
     return result;
   }
 
@@ -356,6 +364,10 @@ class WearAfterTap extends $pb.GeneratedMessage {
     ..aE<WearCircleState>(6, _omitFieldNames ? '' : 'circleState',
         enumValues: WearCircleState.values)
     ..aOS(7, _omitFieldNames ? '' : 'circleText')
+    ..aI(8, _omitFieldNames ? '' : 'liftingRepMs')
+    ..aI(9, _omitFieldNames ? '' : 'liftingLeadMs')
+    ..aI(10, _omitFieldNames ? '' : 'liftingTargetReps')
+    ..aOB(11, _omitFieldNames ? '' : 'liftingOpenEnded')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -439,6 +451,43 @@ class WearAfterTap extends $pb.GeneratedMessage {
   $core.bool hasCircleText() => $_has(6);
   @$pb.TagNumber(7)
   void clearCircleText() => $_clearField(7);
+
+  /// LIFTING a paced set: as in the snapshot.
+  @$pb.TagNumber(8)
+  $core.int get liftingRepMs => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set liftingRepMs($core.int value) => $_setSignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasLiftingRepMs() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearLiftingRepMs() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.int get liftingLeadMs => $_getIZ(8);
+  @$pb.TagNumber(9)
+  set liftingLeadMs($core.int value) => $_setSignedInt32(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasLiftingLeadMs() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearLiftingLeadMs() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.int get liftingTargetReps => $_getIZ(9);
+  @$pb.TagNumber(10)
+  set liftingTargetReps($core.int value) => $_setSignedInt32(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasLiftingTargetReps() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearLiftingTargetReps() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get liftingOpenEnded => $_getBF(10);
+  @$pb.TagNumber(11)
+  set liftingOpenEnded($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasLiftingOpenEnded() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearLiftingOpenEnded() => $_clearField(11);
 }
 
 class WearSetCircle extends $pb.GeneratedMessage {
@@ -748,6 +797,10 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     $core.String? lastIntentId,
     $fixnum.Int64? sentAtMs,
     WearTold? told,
+    $core.int? liftingRepMs,
+    $core.int? liftingLeadMs,
+    $core.int? liftingTargetReps,
+    $core.bool? liftingOpenEnded,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
@@ -774,6 +827,10 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     if (lastIntentId != null) result.lastIntentId = lastIntentId;
     if (sentAtMs != null) result.sentAtMs = sentAtMs;
     if (told != null) result.told = told;
+    if (liftingRepMs != null) result.liftingRepMs = liftingRepMs;
+    if (liftingLeadMs != null) result.liftingLeadMs = liftingLeadMs;
+    if (liftingTargetReps != null) result.liftingTargetReps = liftingTargetReps;
+    if (liftingOpenEnded != null) result.liftingOpenEnded = liftingOpenEnded;
     return result;
   }
 
@@ -820,6 +877,10 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     ..aInt64(32, _omitFieldNames ? '' : 'sentAtMs')
     ..aOM<WearTold>(33, _omitFieldNames ? '' : 'told',
         subBuilder: WearTold.create)
+    ..aI(40, _omitFieldNames ? '' : 'liftingRepMs')
+    ..aI(41, _omitFieldNames ? '' : 'liftingLeadMs')
+    ..aI(42, _omitFieldNames ? '' : 'liftingTargetReps')
+    ..aOB(43, _omitFieldNames ? '' : 'liftingOpenEnded')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1062,6 +1123,45 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
   void clearTold() => $_clearField(33);
   @$pb.TagNumber(33)
   WearTold ensureTold() => $_ensure(20);
+
+  /// LIFTING a set done at a pace: rep n is due at lifting_started_at_ms +
+  /// lifting_lead_ms + n × this. 0 for any other set (then so are the rest,
+  /// and lifting_target_seconds is 0 for a paced one).
+  @$pb.TagNumber(40)
+  $core.int get liftingRepMs => $_getIZ(21);
+  @$pb.TagNumber(40)
+  set liftingRepMs($core.int value) => $_setSignedInt32(21, value);
+  @$pb.TagNumber(40)
+  $core.bool hasLiftingRepMs() => $_has(21);
+  @$pb.TagNumber(40)
+  void clearLiftingRepMs() => $_clearField(40);
+
+  @$pb.TagNumber(41)
+  $core.int get liftingLeadMs => $_getIZ(22);
+  @$pb.TagNumber(41)
+  set liftingLeadMs($core.int value) => $_setSignedInt32(22, value);
+  @$pb.TagNumber(41)
+  $core.bool hasLiftingLeadMs() => $_has(22);
+  @$pb.TagNumber(41)
+  void clearLiftingLeadMs() => $_clearField(41);
+
+  @$pb.TagNumber(42)
+  $core.int get liftingTargetReps => $_getIZ(23);
+  @$pb.TagNumber(42)
+  set liftingTargetReps($core.int value) => $_setSignedInt32(23, value);
+  @$pb.TagNumber(42)
+  $core.bool hasLiftingTargetReps() => $_has(23);
+  @$pb.TagNumber(42)
+  void clearLiftingTargetReps() => $_clearField(42);
+
+  @$pb.TagNumber(43)
+  $core.bool get liftingOpenEnded => $_getBF(24);
+  @$pb.TagNumber(43)
+  set liftingOpenEnded($core.bool value) => $_setBool(24, value);
+  @$pb.TagNumber(43)
+  $core.bool hasLiftingOpenEnded() => $_has(24);
+  @$pb.TagNumber(43)
+  void clearLiftingOpenEnded() => $_clearField(43);
 }
 
 /// What an answer made next time, shown in place of the weight until
@@ -1812,12 +1912,92 @@ class AnswerQuestionIntent extends $pb.GeneratedMessage {
   void clearAnswer() => $_clearField(3);
 }
 
+/// The watch is buzzing this set's reps: the phone needn't.
+class CueingIntent extends $pb.GeneratedMessage {
+  factory CueingIntent({
+    $core.String? workoutId,
+    $core.String? setId,
+    $fixnum.Int64? startedAtMs,
+  }) {
+    final result = create();
+    if (workoutId != null) result.workoutId = workoutId;
+    if (setId != null) result.setId = setId;
+    if (startedAtMs != null) result.startedAtMs = startedAtMs;
+    return result;
+  }
+
+  CueingIntent._();
+
+  factory CueingIntent.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory CueingIntent.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CueingIntent',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'workoutId')
+    ..aOS(2, _omitFieldNames ? '' : 'setId')
+    ..aInt64(3, _omitFieldNames ? '' : 'startedAtMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CueingIntent clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CueingIntent copyWith(void Function(CueingIntent) updates) =>
+      super.copyWith((message) => updates(message as CueingIntent))
+          as CueingIntent;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static CueingIntent create() => CueingIntent._();
+  @$core.override
+  CueingIntent createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static CueingIntent getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CueingIntent>(create);
+  static CueingIntent? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get workoutId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set workoutId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get setId => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set setId($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasSetId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearSetId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get startedAtMs => $_getI64(2);
+  @$pb.TagNumber(3)
+  set startedAtMs($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasStartedAtMs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearStartedAtMs() => $_clearField(3);
+}
+
 enum WearIntent_Intent {
   completeSet,
   endWorkout,
   startSet,
   tapSet,
   answerQuestion,
+  cueing,
   notSet
 }
 
@@ -1829,6 +2009,7 @@ class WearIntent extends $pb.GeneratedMessage {
     StartSetIntent? startSet,
     TapSetIntent? tapSet,
     AnswerQuestionIntent? answerQuestion,
+    CueingIntent? cueing,
   }) {
     final result = create();
     if (intentId != null) result.intentId = intentId;
@@ -1837,6 +2018,7 @@ class WearIntent extends $pb.GeneratedMessage {
     if (startSet != null) result.startSet = startSet;
     if (tapSet != null) result.tapSet = tapSet;
     if (answerQuestion != null) result.answerQuestion = answerQuestion;
+    if (cueing != null) result.cueing = cueing;
     return result;
   }
 
@@ -1856,13 +2038,14 @@ class WearIntent extends $pb.GeneratedMessage {
     17: WearIntent_Intent.startSet,
     19: WearIntent_Intent.tapSet,
     20: WearIntent_Intent.answerQuestion,
+    21: WearIntent_Intent.cueing,
     0: WearIntent_Intent.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'WearIntent',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..oo(0, [11, 13, 17, 19, 20])
+    ..oo(0, [11, 13, 17, 19, 20, 21])
     ..aOS(1, _omitFieldNames ? '' : 'intentId')
     ..aOM<CompleteSetIntent>(11, _omitFieldNames ? '' : 'completeSet',
         subBuilder: CompleteSetIntent.create)
@@ -1874,6 +2057,8 @@ class WearIntent extends $pb.GeneratedMessage {
         subBuilder: TapSetIntent.create)
     ..aOM<AnswerQuestionIntent>(20, _omitFieldNames ? '' : 'answerQuestion',
         subBuilder: AnswerQuestionIntent.create)
+    ..aOM<CueingIntent>(21, _omitFieldNames ? '' : 'cueing',
+        subBuilder: CueingIntent.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1899,12 +2084,14 @@ class WearIntent extends $pb.GeneratedMessage {
   @$pb.TagNumber(17)
   @$pb.TagNumber(19)
   @$pb.TagNumber(20)
+  @$pb.TagNumber(21)
   WearIntent_Intent whichIntent() => _WearIntent_IntentByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(11)
   @$pb.TagNumber(13)
   @$pb.TagNumber(17)
   @$pb.TagNumber(19)
   @$pb.TagNumber(20)
+  @$pb.TagNumber(21)
   void clearIntent() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -1970,6 +2157,17 @@ class WearIntent extends $pb.GeneratedMessage {
   void clearAnswerQuestion() => $_clearField(20);
   @$pb.TagNumber(20)
   AnswerQuestionIntent ensureAnswerQuestion() => $_ensure(5);
+
+  @$pb.TagNumber(21)
+  CueingIntent get cueing => $_getN(6);
+  @$pb.TagNumber(21)
+  set cueing(CueingIntent value) => $_setField(21, value);
+  @$pb.TagNumber(21)
+  $core.bool hasCueing() => $_has(6);
+  @$pb.TagNumber(21)
+  void clearCueing() => $_clearField(21);
+  @$pb.TagNumber(21)
+  CueingIntent ensureCueing() => $_ensure(6);
 }
 
 class WearSensorBatch extends $pb.GeneratedMessage {

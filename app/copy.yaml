@@ -568,6 +568,25 @@ workout:
   done: Done
   ready: Ready
   lifting: Lifting
+  # A paced set's count-in, before its first rep; then what a screen reader
+  # is told as it goes: the start, and that the last rep has begun.
+  get_ready: Get ready
+  pace_go: Go
+  pace_last: Last rep
+  # After a paced set of as many as you can, which counts reps by itself:
+  # how many there really were, with a minus and a plus.
+  how_many: How many?
+  how_many_less: One fewer
+  how_many_more: One more
+  # A set's circle to a screen reader: its line, the set, and where it is.
+  circle_said:
+    line: "{line}, {set}, {state}"
+    pending: to do
+    next: up next
+    lifting: lifting now
+    done: done
+    zero: missed
+    skipped: skipped
   yapping: Yapping
   resting: Resting
   all_done: Nice
@@ -603,7 +622,12 @@ workout:
   amrap_line: As many as you can
   amrap_line_many: "As many as you can, {n} of {m}"
   each_side: each side
-  tempo_line: "tempo {tempo}"
+  # What else a set asks, after its line: its pace, a set started every so
+  # often, and reps done some other way than whole.
+  pace_line: "{seconds} s a rep"
+  every_line: "every {time}"
+  style_pulse: pulses
+  style_one_and_quarter: one and a quarter reps
   superset_label: Superset
   circuit_label: Circuit
   # In the band of whoever's turn on the rack it is, on two lines.
@@ -674,6 +698,9 @@ watch:
   update_watch: Update Schlift on this watch
   # Every set done: over the workout's time, sets and volume.
   all_done: All done
+  # Over the clock of a set done at a pace: through its count-in, then.
+  get_ready: Get ready
+  lifting: Lifting
   done_sets: "{n} sets"
   # The rest are Wear OS's only. The whole screen, when the phone has been
   # heard from and has no workout running.
@@ -1612,23 +1639,83 @@ adjust_weight:
   # this sheet does change.
   warmup_now: This warmup
   working: Working sets
-  reps: Reps
   sets: Sets
-  save: Save
   done: Done
-  remove_tooltip: Remove from this workout
+  remove: Remove
   remove_title: "Remove {exercise}?"
-  remove_body: This will remove its remaining sets. Sets you already did stay.
+  remove_body: Sets you already did stay.
   remove_confirm: Remove
-  remove_cancel: Cancel
   # The rest after each of this lift's sets still to do.
   rest: Rest
+  # How many of its sets are for as many as you can: none, its last, or
+  # all of them.
+  amrap: As many as you can
+  amrap_none: "Off"
+  amrap_last: Last set
+  amrap_every: Every set
+  # Its sets as circles: a tap opens that one alone.
+  one_set: Change one set
+  # Another lift in its place, picked from the list with the easier and the
+  # harder way of doing this one first. Then the prompt before it is done.
+  swap: Swap for…
+  swap_title: "Swap {exercise} for"
+  swap_ask: "{to} in place of {from}?"
+  swap_done: "Sets you already did stay with {exercise}."
+  swap_confirm: Swap
+  easier: Easier
+  harder: Harder
   # Make this lift a superset with others in the workout, or take it out
   # of the one it's in. The picker's title names this lift.
   superset: Superset with…
   superset_leave: Take out of superset
+  superset_leave_title: "Take {exercise} out of its superset?"
+  superset_leave_confirm: Take out
   superset_pick_title: "Superset {exercise} with"
   superset_pick_confirm: Superset
+  superset_title: "Superset {exercises}?"
+  # Adding a lift to the workout under way: its page, before it is in.
+  # add_finding is for one never done, which starts with sets that find its
+  # weight.
+  add_title: "Add {exercise}"
+  add_confirm: Add
+  add_finding: You haven't done this one yet, so it starts by finding your weight.
+  add_many_title: "Add {n} exercises?"
+
+# The rows a lift's page and a set's page share. Tapping "Reps" turns it to
+# seconds and back, "Rest" to starting a set every so often; the to_ lines
+# say so to a screen reader, as less and more say what a − and + are for.
+set_form:
+  reps: Reps
+  seconds: Seconds
+  metres: Metres
+  every: Start every
+  pace: Pace
+  pace_off: "Off"
+  pace_value: "{seconds} s a rep"
+  pace_note: Ticks each rep. Needs this screen on, or a watch.
+  to_seconds: Count seconds instead
+  to_reps: Count reps instead
+  to_every: Start a set every so often instead
+  to_rest: Rest between sets instead
+  less: "{what}, less"
+  more: "{what}, more"
+
+# A change to the workout under way, for today or in the programme too: the
+# two buttons, what is said once it is kept (with "Just today" beside it,
+# to take that back), and the list of what this workout has kept.
+keep:
+  today: Just today
+  always: From now on
+  save: Save
+  cancel: Cancel
+  refused: Those reps don't fit in the time before the next set starts.
+  changed: "{exercise} changed from now on."
+  added: "{exercise} added from now on."
+  removed: "{exercise} removed from now on."
+  swapped: "{to} replaces {from} from now on."
+  order: New order from now on.
+  order_today: New order for today.
+  list_title: Changed from now on
 
 # One set's sheet, from a long press on its circle mid-workout: its weight,
 # reps and the rest after it, as many as you can, and skipping or removing
@@ -1637,15 +1724,12 @@ set_edit:
   warmup: Warmup
   working: Set
   done: Done
-  weight: Weight
-  reps: Reps
   rest_after: Rest after
   amrap: As many as you can
   skip: Skip
   unskip: Don't skip
   remove: Remove set
   undo: Undo set
-  save: Save
   close: Done
 
 # The rest running now, from a tap on the band while resting: shorter,
@@ -1744,6 +1828,10 @@ rest_notification:
   next_up: "Next up: {exercise}, {set}"
   next_up_warmup: "Next up: Warmup {exercise}, {set}"
   all_done: All sets complete!
+  # The end of a timed or paced set, with the phone away. {reps} is what it
+  # asked for: "30s", "8".
+  set_title: Set done
+  set_body: "{exercise}: {reps}. Tap when you're finished."
 
 # Joining a group from an invite code or link.
 invite:
@@ -2463,6 +2551,11 @@ changes:
   heading_discard: Delete workout suggestion
   heading_sort: Matching exercise suggestion
   heading_other: Update suggestion
+  # The parts of a change that does more than one thing: the workout under
+  # way, and what stays in the programme, in one workout or anywhere.
+  part_workout: This workout
+  part_always: From now on
+  part_in: "From now on, in {workout}"
   # Who it's from ({who}): a friend; their assistant; or the person's own
   # ({via} is what the assistant calls itself).
   from: "From: {who}"

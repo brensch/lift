@@ -206,6 +206,40 @@ class WorkoutServiceWrapper {
     AppendWorkoutMutationsResponse.fromBuffer,
   );
 
+  /// Changes to the workout under way as they were asked for, today only or
+  /// kept in the programme too; [check] works them out without making them.
+  Future<EditLiveResponse> editLive(
+    String workoutId,
+    List<LiveEdit> edits, {
+    bool keep = false,
+    bool check = false,
+  }) => _call(
+    'EditLive',
+    EditLiveRequest(
+      workoutId: workoutId,
+      edits: edits,
+      keep: keep,
+      check_4: check,
+    ),
+    EditLiveResponse.fromBuffer,
+  );
+
+  /// Take back what a change kept in the programme; today's workout stays
+  /// as it is.
+  Future<void> undoKept(List<KeptEdit> kept) => _call(
+    'UndoKept',
+    UndoKeptRequest(kept: kept),
+    UndoKeptResponse.fromBuffer,
+  );
+
+  /// Whether every app reads the newer ways of doing a set, as the server
+  /// last told this phone; [setOptions] is what it says now.
+  Future<bool> phoneOptions({bool? setOptions}) async => (await _call(
+    'PhoneOptions',
+    PhoneOptionsRequest(setOptions: setOptions),
+    PhoneOptionsResponse.fromBuffer,
+  )).setOptions;
+
   /// Ends the workout at [endedAtMs], with how it went (0 to 4; null not
   /// said).
   Future<EndWorkoutResponse> endWorkout(

@@ -30,7 +30,8 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     private var foretoldIntentID: String?
     private var confirmedSnapshot: Workout_V1_WearWorkoutSnapshot?
     var restExpiryRequest: DispatchWorkItem?
-    var restCompletionHaptic: DispatchWorkItem?
+    var restCompletionHaptic: StrictTimer?
+    lazy var paceCues = PaceCues { [weak self] in self?.phoneNowMs() ?? 0 }
     var scheduledRestCompletionForRestUntil: Int64 = 0
     var lastHapticForRestUntil: Int64 = 0
     private var lastSnapshotKey: String?
@@ -120,6 +121,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         if let id = id, !id.isEmpty {
             endedWorkoutID = id
         }
+        _ = paceCues.follow(nil, setID: "")
         stopHRWatchdog()
         followHeartRate(of: "")
         workoutSessionManager.endSessionIfActive()
@@ -238,6 +240,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         lastSnapshotKey = snapshotKey
         scheduleRestExpiryRequest(for: snapshot)
         reconcileRestCompletionAlert()
+        followPace()
     }
 
     private func existingWorkout(is snapshot: Workout_V1_WearWorkoutSnapshot) -> Bool {

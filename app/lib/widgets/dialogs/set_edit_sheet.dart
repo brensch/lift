@@ -15,12 +15,14 @@ import '../../logic/clock.dart';
 import '../../logic/exercise_blocks.dart' show isWorkingSet;
 import '../../logic/exercises.dart';
 import '../../logic/session_state.dart' show formatRestClock;
-import '../../logic/set_labels.dart' show isAmrap;
+import '../../logic/set_form.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../common/flat.dart';
 import '../common/unsaved_guard.dart';
 import '../common/weight_selector.dart';
+import 'keep_buttons.dart';
+import 'set_form_fields.dart';
 import 'sheet_stepper.dart';
 import 'workout_page.dart';
 
@@ -48,15 +50,11 @@ class _SetEditSheet extends StatefulWidget {
 class _SetEditSheetState extends State<_SetEditSheet> {
   /// Its record, when it is done.
   CompletedSet? _done;
-  late double _weight;
-  late int _reps;
-  late int _rest;
-  late bool _amrap;
-  late final double _startWeight;
-  late final int _startReps;
-  late final int _startRest;
-  late final bool _startAmrap;
-  bool _saving = false;
+
+  /// The set as it was when the page opened, and as it is asked to be: what
+  /// was done, for a done one.
+  late final SetForm _from;
+  late final SetForm _form;
 
   ProposedSet get set => widget.set;
 
@@ -67,52 +65,48 @@ class _SetEditSheetState extends State<_SetEditSheet> {
     for (final c in wp.completedSets) {
       if (c.proposedSetId == set.id && c.endedAtMs != Int64.ZERO) _done = c;
     }
-    final done = _done;
-    _weight = done?.actualWeight ?? set.targetWeight;
-    _reps = done?.actualReps ?? set.targetReps;
-    _rest = done == null
-        ? set.restSeconds
-        : ((done.restUntilMs - done.endedAtMs).toInt() / 1000).round().clamp(
-            0,
-            3600,
-          );
-    _amrap = isAmrap(set);
-    _startWeight = _weight;
-    _startReps = _reps;
-    _startRest = _rest;
-    _startAmrap = _amrap;
+    _from = SetForm.of(set);
+    if (_done case final done?) {
+      _from
+        ..weight = done.actualWeight
+        ..count = done.actualReps
+        ..every = 0
+        ..rest = ((done.restUntilMs - done.endedAtMs).toInt() / 1000)
+            .round()
+            .clamp(0, 3600);
+    }
+    _form = _from.copy();
   }
 
-  bool get _recordDirty =>
-      (_startWeight - _weight).abs() > 0.01 || _startReps != _reps;
+  /// A set to do that is one of the lift's own: the change can be kept.
+  bool get _ofTheLift => _done == null && isWorkingSet(set);
 
-  bool get _dirty =>
-      _recordDirty || _startRest != _rest || _startAmrap != _amrap;
+  List<LiveEdit> get _edits => [?_form.editSet(set.id, _from)];
 
-  Future<void> _save() async {
-    if (!_dirty) {
-      Navigator.pop(context);
+  Future<void> _save(bool keep) async {
+    final wp = context.read<WorkoutProvider>();
+    if (_done case final done?) {
+      if ((_from.weight - _form.weight).abs() > 0.01 ||
+          _from.count != _form.count) {
+        await wp.editDoneSet(done.id, _form.count, _form.weight);
+      }
+      if (_from.rest != _form.rest) {
+        await wp.planSets([
+          SetPlan(proposedSetId: set.id, restSeconds: _form.rest),
+        ]);
+      }
+      if (mounted) Navigator.pop(context);
       return;
     }
-    setState(() => _saving = true);
-    final wp = context.read<WorkoutProvider>();
-    final done = _done;
-    final plan = SetPlan()..proposedSetId = set.id;
-    if (_startRest != _rest) plan.restSeconds = _rest;
-    if (done != null) {
-      if (_recordDirty) await wp.editDoneSet(done.id, _reps, _weight);
-    } else {
-      if ((_startWeight - _weight).abs() > 0.01) plan.targetWeight = _weight;
-      if (_startReps != _reps) plan.targetReps = _reps;
-      if (_startAmrap != _amrap) plan.amrap = _amrap;
-    }
-    if (plan.hasRestSeconds() ||
-        plan.hasTargetWeight() ||
-        plan.hasTargetReps() ||
-        plan.hasAmrap()) {
-      await wp.planSets([plan]);
-    }
-    if (mounted) Navigator.pop(context);
+    final saved = await wp.saveLive(
+      _edits,
+      keep: keep,
+      words: copy.keep.changed.replaceAll(
+        '{exercise}',
+        exerciseName(set.exercise),
+      ),
+    );
+    if (saved && mounted) Navigator.pop(context);
   }
 
   /// A set to do: skipped, or put back (a warmup), or taken out.
@@ -144,52 +138,48 @@ class _SetEditSheetState extends State<_SetEditSheet> {
         ? c.warmup
         : c.working;
     return UnsavedGuard(
-      edited: _dirty,
+      edited: _edits.isNotEmpty,
       child: FlatPage(
         title: '${exerciseName(set.exercise)} · $kind',
+        footer: KeepButtons(
+          provider: wp,
+          edits: _edits,
+          onSave: _save,
+          doneLabel: c.close,
+          onDone: () => Navigator.pop(context),
+          plain: !_ofTheLift,
+          unchecked: done != null,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             WeightSelector(
-              weightLb: _weight,
+              weightLb: _form.weight,
               stepLb: wp.weightStepOf(set.exercise),
               barbell:
                   wp.equipmentOf(set.exercise) ==
                   EquipmentKind.EQUIPMENT_KIND_BARBELL,
               dumbbells: wp.dumbbellsOf(set.exercise),
-              onChanged: (lb) => setState(() => _weight = lb),
+              onChanged: (lb) => setState(() => _form.weight = lb),
             ),
-            SheetStepperRow(
-              children: [
-                SheetStepper(
-                  label: c.reps,
-                  value: '$_reps',
-                  onDown: () =>
-                      setState(() => _reps = (_reps - 1).clamp(0, 1000)),
-                  onUp: () =>
-                      setState(() => _reps = (_reps + 1).clamp(0, 1000)),
-                ),
-                SheetStepper(
-                  label: c.restAfter,
-                  value: formatRestClock(_rest),
-                  onDown: () => setState(
-                    () => _rest = (_rest - restStepSeconds).clamp(0, 3600),
-                  ),
-                  onUp: () => setState(
-                    () => _rest = (_rest + restStepSeconds).clamp(0, 3600),
-                  ),
-                  last: true,
-                ),
-              ],
+            SetFormFields(
+              form: _form,
+              from: _from,
+              change: setState,
+              options: wp.setOptions && _ofTheLift,
+              restLabel: c.restAfter,
+              least: done == null ? 1 : 0,
             ),
-            if (done == null && !set.warmup)
+            if (_ofTheLift)
               // Its own Material: the page's colour would hide its ink.
               Material(
                 type: MaterialType.transparency,
                 child: SwitchListTile(
                   title: Text(c.amrap),
-                  value: _amrap,
-                  onChanged: (v) => setState(() => _amrap = v),
+                  value: _form.amrap != AmrapSets.none,
+                  onChanged: (v) => setState(
+                    () => _form.amrap = v ? AmrapSets.every : AmrapSets.none,
+                  ),
                 ),
               ),
             if (done == null && set.warmup)
@@ -213,16 +203,6 @@ class _SetEditSheetState extends State<_SetEditSheet> {
                 chevron: false,
                 onTap: _undo,
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: SizedBox(
-                height: 56,
-                child: FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: Text(_dirty ? c.save : c.close),
-                ),
-              ),
-            ),
           ],
         ),
       ),

@@ -300,20 +300,28 @@ class WearableSyncCoordinator {
         final done = intent.completeSet;
         final workout = _workoutProvider.workout;
         final at = _tapMs(done.completedAtMs, setId: done.setId);
-        // The watch sends a timed set's target: it is done with the seconds
-        // got, as on the phone.
+        // The watch sends a timed or paced set's target: it is done with
+        // what it came to, as on the phone, or, with no rep of a paced one
+        // done, its start is taken back.
         final timed = workout?.liftingSetId != done.setId
             ? null
             : _workoutProvider.proposedSets
                   .where(
                     (s) =>
                         s.id == done.setId &&
-                        s.measure == Measure.MEASURE_SECONDS,
+                        (s.measure == Measure.MEASURE_SECONDS || s.repMs > 0),
                   )
                   .firstOrNull;
         final startedAtMs = workout?.liftingStartedAtMs.toInt() ?? 0;
         final atMs = at ?? Clock.nowMs();
-        if (timed == null ||
+        if (timed != null &&
+            !tappedTooSoon(timed, startedAtMs: startedAtMs, atMs: atMs) &&
+            takesStartBack(timed, startedAtMs: startedAtMs, atMs: atMs)) {
+          await _workoutProvider.takeStartBack(
+            timed.id,
+            startedAtMs: startedAtMs,
+          );
+        } else if (timed == null ||
             !tappedTooSoon(timed, startedAtMs: startedAtMs, atMs: atMs)) {
           await _workoutProvider.completeSet(
             done.setId,
@@ -341,6 +349,12 @@ class WearableSyncCoordinator {
             atMs: _tapMs(intent.tapSet.atMs, setId: set.id),
           );
         }
+      } else if (intent.hasCueing() && intent.cueing.workoutId == workoutId) {
+        // It buzzes for this set: one device does.
+        _workoutProvider.watchCueing(
+          intent.cueing.setId,
+          intent.cueing.startedAtMs.toInt(),
+        );
       } else if (intent.hasAnswerQuestion() &&
           intent.answerQuestion.workoutId == workoutId) {
         // The banner's question answered on the watch.

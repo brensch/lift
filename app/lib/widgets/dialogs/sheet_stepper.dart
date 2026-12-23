@@ -5,6 +5,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../gen/copy.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../common/flat.dart';
@@ -16,6 +17,11 @@ class SheetStepper extends StatelessWidget {
   final VoidCallback onDown;
   final VoidCallback onUp;
 
+  /// Tapping the label turns what it counts into something else (reps into
+  /// seconds); [turnHint] says what, to a screen reader.
+  final VoidCallback? onTurn;
+  final String? turnHint;
+
   /// The row's last cell: no hairline after it.
   final bool last;
 
@@ -25,6 +31,8 @@ class SheetStepper extends StatelessWidget {
     required this.value,
     required this.onDown,
     required this.onUp,
+    this.onTurn,
+    this.turnHint,
     this.last = false,
   });
 
@@ -42,11 +50,35 @@ class SheetStepper extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SectionLabel(label),
+            if (onTurn == null)
+              SectionLabel(label)
+            else
+              Semantics(
+                button: true,
+                label: label,
+                hint: turnHint,
+                excludeSemantics: true,
+                onTap: onTurn,
+                child: InkWell(
+                  onTap: onTurn,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(child: SectionLabel(label)),
+                      const SizedBox(width: 6),
+                      Icon(AppIcons.swap, size: t.size.bodyLg, color: t.muted),
+                    ],
+                  ),
+                ),
+              ),
             const SizedBox(height: 10),
             Row(
               children: [
-                StepButton(icon: AppIcons.remove, onTap: onDown),
+                StepButton(
+                  icon: AppIcons.remove,
+                  onTap: onDown,
+                  label: copy.setForm.less.replaceAll('{what}', label),
+                ),
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -62,7 +94,11 @@ class SheetStepper extends StatelessWidget {
                     ),
                   ),
                 ),
-                StepButton(icon: AppIcons.add, onTap: onUp),
+                StepButton(
+                  icon: AppIcons.add,
+                  onTap: onUp,
+                  label: copy.setForm.more.replaceAll('{what}', label),
+                ),
               ],
             ),
           ],
@@ -91,7 +127,15 @@ class SheetStepperRow extends StatelessWidget {
 class StepButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
-  const StepButton({super.key, required this.icon, required this.onTap});
+
+  /// What it does, to a screen reader: "Reps, more".
+  final String? label;
+  const StepButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.label,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +151,12 @@ class StepButton extends StatelessWidget {
         child: SizedBox(
           width: 44,
           height: 44,
-          child: Icon(icon, size: t.size.title, color: t.text),
+          child: Icon(
+            icon,
+            size: t.size.title,
+            color: t.text,
+            semanticLabel: label,
+          ),
         ),
       ),
     );

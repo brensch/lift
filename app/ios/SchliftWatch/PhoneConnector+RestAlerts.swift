@@ -36,6 +36,12 @@ extension PhoneConnector {
             return
         }
 
+        // A timed or a paced set's end buzzes as a rest's does.
+        if snapshot.state == .lifting, let end = setEndMs(snapshot) {
+            scheduleRestCompletionAlert(for: end)
+            return
+        }
+
         // The rest already ended before this snapshot landed (the watch was asleep and
         // the phone has moved on to ready). Fire the alert once if it is still recent.
         if snapshot.restUntilMs > 0 {
@@ -67,12 +73,10 @@ extension PhoneConnector {
 
         restCompletionHaptic?.cancel()
         let delayMs = max(0, restUntilMs - nowMs)
-        let workItem = DispatchWorkItem { [weak self] in
+        scheduledRestCompletionForRestUntil = restUntilMs
+        restCompletionHaptic = StrictTimer(afterMs: delayMs) { [weak self] in
             self?.fireRestCompletionAlert(restUntilMs: restUntilMs)
         }
-        restCompletionHaptic = workItem
-        scheduledRestCompletionForRestUntil = restUntilMs
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(Int(delayMs)), execute: workItem)
     }
 
     private func maybeCatchUpRestCompletionAlert(restUntilMs: Int64) {

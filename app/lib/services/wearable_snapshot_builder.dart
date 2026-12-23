@@ -18,6 +18,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
 import '../logic/exercises.dart';
 import '../logic/how_it_went.dart';
+import '../logic/pace.dart';
 import '../logic/plate_calculator.dart';
 import '../logic/session_state.dart';
 import '../logic/set_labels.dart';
@@ -212,6 +213,17 @@ class WearableSnapshotBuilder {
         stateSnapshot.displaySet.measure == Measure.MEASURE_SECONDS) {
       snapshot.liftingTargetSeconds = stateSnapshot.displaySet.targetReps;
     }
+    // A paced one counts in, then its reps, there as here.
+    final pace = lifting && stateSnapshot != null
+        ? paceOf(stateSnapshot)
+        : null;
+    if (pace != null) {
+      snapshot
+        ..liftingRepMs = pace.repMs
+        ..liftingLeadMs = pace.leadMs
+        ..liftingTargetReps = pace.target
+        ..liftingOpenEnded = pace.openEnded;
+    }
     // A set just done, held as the banner holds it: its reps to tap down,
     // and Easy, Perfect and Hard while it asks how it went.
     if (asking.isNotEmpty && !isEnded) {
@@ -307,6 +319,9 @@ class WearableSnapshotBuilder {
     required bool lifting,
   }) {
     if (lifting) {
+      // What a tap on a paced set comes to turns on when it is: a rep more,
+      // or its start taken back. The phone says.
+      if (Pace.of(target, w.liftingStartedAtMs) != null) return null;
       final rest = workoutProvider.restIfDoneMs;
       if (rest <= 0) return null;
       return WearAfterTap(
@@ -320,6 +335,8 @@ class WearableSnapshotBuilder {
     }
     // The phone asks first.
     if (w.isFirstTime(target)) return null;
+    // As it would be started now: only its rhythm is read.
+    final pace = Pace.of(target, 1);
     return WearAfterTap(
       setId: target.id,
       state: WorkoutState.WORKOUT_STATE_LIFTING,
@@ -327,6 +344,10 @@ class WearableSnapshotBuilder {
       liftingTargetSeconds: target.measure == Measure.MEASURE_SECONDS
           ? target.targetReps
           : 0,
+      liftingRepMs: pace?.repMs ?? 0,
+      liftingLeadMs: pace?.leadMs ?? 0,
+      liftingTargetReps: pace?.target ?? 0,
+      liftingOpenEnded: pace?.openEnded ?? false,
       circleState: WearCircleState.WEAR_CIRCLE_STATE_LIFTING,
       circleText: repsLabel(target, target.targetReps),
     );

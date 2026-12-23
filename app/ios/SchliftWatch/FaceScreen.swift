@@ -60,7 +60,7 @@ struct FaceScreen: View {
     // MARK: - The stage
 
     /// What drains the band, in ms on the phone's clock: a rest, from the end of the last
-    /// set to the rest's end, or a timed set, from its start to its seconds' end.
+    /// set to the rest's end, or a timed or a paced set, from its start to its end.
     private var drainSpan: ClosedRange<Int64>? {
         let start: Int64
         let end: Int64
@@ -68,9 +68,9 @@ struct FaceScreen: View {
         case .resting, .yapping:
             start = snapshot.lastSetEndedAtMs
             end = snapshot.restUntilMs
-        case .lifting where snapshot.liftingTargetSeconds > 0:
+        case .lifting:
             start = snapshot.liftingStartedAtMs
-            end = start + Int64(snapshot.liftingTargetSeconds) * 1000
+            end = setEndMs(snapshot) ?? 0
         default:
             return nil
         }
@@ -318,7 +318,10 @@ struct FaceScreen: View {
 extension FaceScreen {
     private func repCircle(stage: WatchStage, size: CGFloat) -> some View {
         // The set just done is drawn as it was done, short once a rep is tapped off.
-        let look = circleLook(held?.state ?? inHand?.state ?? .pending, stage: stage.color, colors: colors)
+        // Through a paced set's count-in it is an outline: not a rep yet.
+        let countingIn = !colors.dim && snapshot.state == .lifting && (Pace(snapshot)?.countIn(nowMs) ?? 0) > 0
+        let state = held?.state ?? (countingIn ? .next : inHand?.state) ?? .pending
+        let look = circleLook(state, stage: stage.color, colors: colors)
         return Button {
             tapRep()
         } label: {

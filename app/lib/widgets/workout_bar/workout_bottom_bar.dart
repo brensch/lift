@@ -264,6 +264,9 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
         final justDone = justDoneId.isEmpty || justDoneId == wp.questionSetId
             ? null
             : wp.proposedSetById(justDoneId);
+        // A paced set of as many as they can: how many there really were.
+        final howMany =
+            justDone != null && WorkoutProvider.asksHowMany(justDone);
         // A set is still held in the banner -- through its Easy/Hard answer, or
         // the orange "one less" countdown after it. Until it is behind you the
         // workout has not moved on: nothing is up next, no first-time card, and
@@ -596,9 +599,11 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                               final band = youAt(nowMs);
                               // While the held set is being answered, the band
                               // asks the question rather than showing the state.
-                              return asking
+                              return asking || howMany
                                   ? ParticipantVisualStatus(
-                                      stateLabel: copy.workout.quickQuestion,
+                                      stateLabel: asking
+                                          ? copy.workout.quickQuestion
+                                          : copy.workout.howMany,
                                       stateColor: t.yapping,
                                       timerText: band.timerText,
                                       left: band.left,
@@ -655,6 +660,8 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                 ),
                             question: asking
                                 ? QuickQuestion(setId: wp.questionSetId)
+                                : howMany
+                                ? HowMany(setId: justDone.id)
                                 : told == null
                                 ? null
                                 : ToldNextTime(next: told),

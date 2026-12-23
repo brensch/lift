@@ -33,8 +33,8 @@ internal data class RestTimer(
 )
 
 /**
- * Counts up from the set's start while it is lifted; a timed set counts
- * down from its seconds instead, as on the phone. At [nowMs] on the
+ * Counts up from the set's start while it is lifted; a timed or a paced set
+ * counts down to its end instead, as on the phone. At [nowMs] on the
  * phone's clock.
  */
 internal fun deriveLiftingTimer(
@@ -43,10 +43,10 @@ internal fun deriveLiftingTimer(
 ): String {
     val startedAtMs = snapshot.liftingStartedAtMs
     if (startedAtMs <= 0L) return ""
-    val target = snapshot.liftingTargetSeconds
-    if (target > 0) {
+    val endMs = setEndMs(snapshot)
+    if (endMs > 0L) {
         // Round up so the countdown reads 0:01 until it is truly over.
-        val leftMs = (startedAtMs + target * 1000L - nowMs).coerceAtLeast(0L)
+        val leftMs = (endMs - nowMs).coerceAtLeast(0L)
         return formatDuration(((leftMs + 999L) / 1000L).toInt())
     }
     return formatElapsedDuration(((nowMs - startedAtMs).coerceAtLeast(0L) / 1000L).toInt())
@@ -68,11 +68,14 @@ internal fun timedSetGot(
     return got.coerceAtMost(if (open) 3600 else target)
 }
 
-/** Whether a tap at [atMs] is the second of a double tap on a timed set's Start: with not a second got, it does nothing. */
+/**
+ * Whether a tap at [atMs] is the second of a double tap on the Start of a timed
+ * or a paced set: less than a second in, it does nothing.
+ */
 internal fun tappedTooSoon(
     snapshot: Wearable.WearWorkoutSnapshot,
     atMs: Long,
-): Boolean = timedSetGot(snapshot, atMs) == 0 && atMs >= snapshot.liftingStartedAtMs
+): Boolean = setEndMs(snapshot) > 0L && atMs - snapshot.liftingStartedAtMs in 0L until 1000L
 
 /**
  * Counts down to the end of rest, then up from it until the next start.
@@ -130,10 +133,10 @@ internal fun msToNextMinute(
     // The end screen has no timers.
     if (snapshot.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE) return null
     val lifting = snapshot.liftingStartedAtMs
-    val target = snapshot.liftingTargetSeconds
+    val end = setEndMs(snapshot)
     val stage =
         when {
-            lifting > 0L && target > 0 -> countdownTurn(lifting + target * 1000L - nowMs)
+            end > 0L -> countdownTurn(end - nowMs)
             lifting > 0L -> countUpTurn(nowMs - lifting)
             snapshot.restUntilMs > 0L -> countdownTurn(snapshot.restUntilMs - nowMs) ?: countUpTurn(nowMs - snapshot.restUntilMs)
             else -> null
@@ -207,7 +210,7 @@ internal fun wakeIn(
     return { alarms.cancel(alarm) }
 }
 
-private fun wakeLock(
+internal fun wakeLock(
     context: Context,
     tag: String,
 ): PowerManager.WakeLock =

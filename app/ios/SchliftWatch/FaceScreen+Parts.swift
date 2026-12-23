@@ -75,8 +75,10 @@ func watchStage(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> Wat
     let onDark = WatchPalette.onDark
     switch snapshot.state {
     case .lifting:
+        // Get ready through a paced set's count-in, whatever it was when the phone sent this.
+        let label = Pace(snapshot).map { $0.countIn(nowMs) > 0 ? WatchCopy.getReady : WatchCopy.lifting }
         return WatchStage(
-            label: card.stateLabel, color: WatchPalette.lifting, ink: onDark,
+            label: label ?? card.stateLabel, color: WatchPalette.lifting, ink: onDark,
             timer: deriveLiftingTimer(snapshot, nowMs: nowMs)
         )
     case .resting, .yapping:

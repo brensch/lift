@@ -12,6 +12,7 @@ import 'package:fixnum/fixnum.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/group.pb.dart';
+import 'pace.dart';
 import 'set_labels.dart' show isAmrap;
 
 /// Whole seconds counted up over a span of [ms]: a second shows once it
@@ -126,9 +127,11 @@ bool timedSetEndedJustNow(WorkoutStateSnapshot snapshot, int nowMs) {
   return switch (state) {
     WorkoutState.WORKOUT_STATE_LIFTING => (
       state: state,
-      label: copy.workout.lifting,
+      label: paceOf(snapshot!)?.countingIn(nowMs) ?? false
+          ? copy.workout.getReady
+          : copy.workout.lifting,
       timer: formatRestClock(
-        timedSetLeft(snapshot!, nowMs) ??
+        timedSetLeft(snapshot, nowMs) ??
             secondsUp(nowMs - snapshot.liftingStartedAtMs.toInt()),
       ),
     ),
@@ -155,10 +158,19 @@ bool timedSetEndedJustNow(WorkoutStateSnapshot snapshot, int nowMs) {
   };
 }
 
-/// When a timed set being lifted runs out (unix ms). Null for any other
-/// set.
+/// The pace of the set being lifted; null with none.
+Pace? paceOf(WorkoutStateSnapshot snapshot) =>
+    snapshot.state == WorkoutState.WORKOUT_STATE_LIFTING &&
+        snapshot.hasDisplaySet()
+    ? Pace.of(snapshot.displaySet, snapshot.liftingStartedAtMs.toInt())
+    : null;
+
+/// When a timed set being lifted runs out, or a paced one's last rep is due
+/// (unix ms). Null for any other set.
 int? timedSetEndMs(WorkoutStateSnapshot snapshot) {
   if (!snapshot.hasDisplaySet()) return null;
+  final pace = paceOf(snapshot);
+  if (pace != null) return pace.endMs;
   final set = snapshot.displaySet;
   if (set.measure != Measure.MEASURE_SECONDS || set.targetReps <= 0) {
     return null;
@@ -166,7 +178,7 @@ int? timedSetEndMs(WorkoutStateSnapshot snapshot) {
   return snapshot.liftingStartedAtMs.toInt() + set.targetReps * 1000;
 }
 
-/// A timed set being lifted: the whole seconds it has left (at least 0). Null
+/// A timed or paced set being lifted: the whole seconds it has left (at least 0). Null
 /// for any other set.
 int? timedSetLeft(WorkoutStateSnapshot snapshot, int nowMs) {
   final end = timedSetEndMs(snapshot);
@@ -175,27 +187,39 @@ int? timedSetLeft(WorkoutStateSnapshot snapshot, int nowMs) {
 
 /// What [set], started at [startedAtMs], has come to by [atMs]: a timed set's
 /// whole seconds so far, up to what it asks for, or past it when it is as
-/// long as they can (an hour at most: one forgotten). Any other set, and one
-/// started later than the clock now says, is done with every rep.
+/// long as they can (an hour at most: one forgotten); a paced set's reps, as
+/// its pace has them ([Pace.repsAt]). Any other set, and one started later
+/// than the clock now says, is done with every rep.
 int repsGot(ProposedSet set, {required int startedAtMs, required int atMs}) =>
-    set.measure == Measure.MEASURE_SECONDS &&
-        startedAtMs > 0 &&
-        atMs >= startedAtMs
+    atMs >= startedAtMs && Pace.of(set, startedAtMs) != null
+    ? min(Pace.of(set, startedAtMs)!.repsAt(atMs), 1000)
+    : set.measure == Measure.MEASURE_SECONDS &&
+          startedAtMs > 0 &&
+          atMs >= startedAtMs
     ? min(secondsUp(atMs - startedAtMs), isAmrap(set) ? 3600 : set.targetReps)
     : set.targetReps;
 
 /// Whether a tap at [atMs] on the set being lifted, started at
-/// [startedAtMs], is the second of a double tap on Start: a timed set with
-/// not a second got isn't done, so the tap does nothing.
+/// [startedAtMs], is the second of a double tap on Start: a timed or paced
+/// set not a second old isn't done, so the tap does nothing.
 bool tappedTooSoon(
   ProposedSet set, {
   required int startedAtMs,
   required int atMs,
 }) =>
-    set.measure == Measure.MEASURE_SECONDS &&
+    (set.measure == Measure.MEASURE_SECONDS ||
+        Pace.of(set, startedAtMs) != null) &&
     startedAtMs > 0 &&
     atMs >= startedAtMs &&
     atMs - startedAtMs < 1000;
+
+/// Whether a tap at [atMs] takes the start back: a paced set with no rep
+/// done yet, in its count-in or just after it.
+bool takesStartBack(
+  ProposedSet set, {
+  required int startedAtMs,
+  required int atMs,
+}) => atMs >= startedAtMs && Pace.of(set, startedAtMs)?.repsAt(atMs) == 0;
 
 /// How much of a timed set being lifted is still to go, 0..1, as
 /// [restLeftFraction] for a rest. Null for any other set.

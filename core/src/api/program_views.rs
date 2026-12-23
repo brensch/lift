@@ -173,6 +173,8 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         builtin: Program::builtin().knows(&e.key),
         one_dumbbell: program.one_dumbbell(&e.key),
         unsorted: e.unsorted,
+        easier: e.easier.clone(),
+        harder: e.harder.clone(),
     }
 }
 

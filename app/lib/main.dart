@@ -400,6 +400,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         _multiplayerProvider.stopSync();
       }
       _hadServerSession = hasServerSession;
+      final setOptions = _authProvider.setOptions;
+      if (userId != null && setOptions != null) {
+        unawaited(_workoutProvider.keepSetOptions(setOptions));
+      }
     });
 
     // Load persisted state at app startup. The auth listener above handles

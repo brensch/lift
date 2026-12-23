@@ -469,6 +469,9 @@ class FlatPage extends StatelessWidget {
   final String? title;
   final List<Widget>? actions;
   final bool scrolls;
+
+  /// Pinned under the page, however far it scrolls: its buttons.
+  final Widget? footer;
   final Widget child;
 
   const FlatPage({
@@ -476,6 +479,7 @@ class FlatPage extends StatelessWidget {
     this.title,
     this.actions,
     this.scrolls = true,
+    this.footer,
     required this.child,
   });
 
@@ -487,14 +491,24 @@ class FlatPage extends StatelessWidget {
     ),
     body: SafeArea(
       top: false,
-      child: scrolls
-          ? SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 24),
-              child: child,
-            )
-          : child,
+      child: footer == null
+          ? _body
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _body),
+                footer!,
+              ],
+            ),
     ),
   );
+
+  Widget get _body => scrolls
+      ? SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: child,
+        )
+      : child;
 }
 
 /// [page] (a [FlatPage]) pushed over the page [context] is on, whole

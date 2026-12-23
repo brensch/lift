@@ -5,6 +5,8 @@ enum WatchCopy {
     static let updatePhone = "Update Schlift on your phone"
     static let updateWatch = "Update Schlift on this watch"
     static let allDone = "All done"
+    static let getReady = "Get ready"
+    static let lifting = "Lifting"
     static let doneSets = "{n} sets"
     static let startOnPhone = "Start a workout on your phone"
     static let phoneNotConnected = "Phone not connected"

@@ -20,6 +20,10 @@ extension Workout_V1_WearWorkoutSnapshot {
             next.restUntilMs = 0
             next.liftingStartedAtMs = atMs
             next.liftingTargetSeconds = after.liftingTargetSeconds
+            next.liftingRepMs = after.liftingRepMs
+            next.liftingLeadMs = after.liftingLeadMs
+            next.liftingTargetReps = after.liftingTargetReps
+            next.liftingOpenEnded = after.liftingOpenEnded
         }
         var circle = (state: after.circleState, text: after.circleText)
         // A timed set is done with the seconds got.

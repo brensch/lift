@@ -44,7 +44,6 @@ void main() {
                 context,
                 block: block,
                 provider: h.provider,
-                onDelete: () {},
               ),
               child: const Text('open'),
             ),
@@ -62,7 +61,7 @@ void main() {
     final working = h.working(lift).where(isWorkingSet).toList();
     expect(working, isNotEmpty);
 
-    expect(find.text(copy.adjustWeight.reps), findsOneWidget);
+    expect(find.text(copy.setForm.reps), findsOneWidget);
     expect(find.text(copy.adjustWeight.sets), findsOneWidget);
     expect(find.text('${working.last.targetReps}'), findsWidgets);
   });
@@ -76,7 +75,7 @@ void main() {
 
     // Only the weight: the row's "× 5" is the rung's, the working sets'
     // reps come from where the ramp settles.
-    expect(find.text(copy.adjustWeight.reps), findsNothing);
+    expect(find.text(copy.setForm.reps), findsNothing);
     expect(find.text(copy.adjustWeight.sets), findsNothing);
   });
 
@@ -89,7 +88,7 @@ void main() {
     expect(find.text(copy.unsaved.title), findsOneWidget);
     await tester.tap(find.text(copy.unsaved.stay));
     await tester.pumpAndSettle();
-    expect(find.text(copy.adjustWeight.save), findsOneWidget);
+    expect(find.text(copy.keep.save), findsOneWidget);
 
     await tester.tap(find.text('−5'));
     await tester.pump();

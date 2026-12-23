@@ -62,7 +62,7 @@ void main() {
       await s.tap(find.byTooltip(copy.workoutPage.weightAndReps).first);
       await s.tap(plusOf(copy.adjustWeight.rest));
       await s.shot('Rest for the lift');
-      await s.tap(find.text(copy.adjustWeight.save).last);
+      await s.tap(find.text(copy.keep.save).last);
       await s.eventually(
         () => s.workout.proposedSets
             .where((x) => undone(x) && x.exercise == first)
@@ -107,9 +107,9 @@ void main() {
       await tester.ensureVisible(s.circleFor(target.id));
       await tester.longPress(s.circleFor(target.id));
       await s.quiet();
-      await s.tap(plusOf(copy.setEdit.reps));
+      await s.tap(plusOf(copy.setForm.reps));
       await s.shot('One set');
-      await s.tap(find.text(copy.setEdit.save).last);
+      await s.tap(find.text(copy.keep.save).last);
       await s.eventually(
         () =>
             s.workout.proposedSetById(target.id)?.targetReps ==

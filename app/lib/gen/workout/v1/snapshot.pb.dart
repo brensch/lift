@@ -635,6 +635,7 @@ class SnapshotChange extends $pb.GeneratedMessage {
     $fixnum.Int64? answeredAtMs,
     $fixnum.Int64? base,
     $2.ChangeProposed? proposed,
+    $core.String? replacedBy,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -645,6 +646,7 @@ class SnapshotChange extends $pb.GeneratedMessage {
     if (answeredAtMs != null) result.answeredAtMs = answeredAtMs;
     if (base != null) result.base = base;
     if (proposed != null) result.proposed = proposed;
+    if (replacedBy != null) result.replacedBy = replacedBy;
     return result;
   }
 
@@ -671,6 +673,7 @@ class SnapshotChange extends $pb.GeneratedMessage {
         defaultOrMaker: $fixnum.Int64.ZERO)
     ..aOM<$2.ChangeProposed>(9, _omitFieldNames ? '' : 'proposed',
         subBuilder: $2.ChangeProposed.create)
+    ..aOS(10, _omitFieldNames ? '' : 'replacedBy')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -767,6 +770,16 @@ class SnapshotChange extends $pb.GeneratedMessage {
   void clearProposed() => $_clearField(9);
   @$pb.TagNumber(9)
   $2.ChangeProposed ensureProposed() => $_ensure(7);
+
+  /// ChangeAnswered.replaced_by.
+  @$pb.TagNumber(10)
+  $core.String get replacedBy => $_getSZ(8);
+  @$pb.TagNumber(10)
+  set replacedBy($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(10)
+  $core.bool hasReplacedBy() => $_has(8);
+  @$pb.TagNumber(10)
+  void clearReplacedBy() => $_clearField(10);
 }
 
 const $core.bool _omitFieldNames =

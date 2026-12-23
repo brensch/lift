@@ -139,6 +139,26 @@ extension PhoneConnector {
         return intent.intentID
     }
 
+    /// Buzzes the reps of a paced set, and tells the phone so: only one of the two does.
+    func followPace() {
+        let shown = snapshot.flatMap { WearProtocol.updateNeeded($0) == nil ? $0 : nil }
+        let set = shown?.circles.first { $0.state == .lifting }
+        guard let shown, let set, let pace = Pace(shown) else {
+            _ = paceCues.follow(nil, setID: "")
+            return
+        }
+        guard paceCues.follow(pace, setID: set.setID) else { return }
+        var cueing = Workout_V1_CueingIntent()
+        cueing.workoutID = shown.workoutID
+        cueing.setID = set.setID
+        cueing.startedAtMs = pace.startMs
+        var intent = Workout_V1_WearIntent()
+        intent.intentID = UUID().uuidString
+        intent.intent = .cueing(cueing)
+        guard let data = try? intent.serializedData() else { return }
+        sendToPhone(path: WatchPaths.wearToPhoneIntent, data: data)
+    }
+
     /// Sets the intent's payload from the action the phone sent, tapped at `atMs` (the
     /// phone's clock). False for an action type the watch does not know how to send.
     private func fill(

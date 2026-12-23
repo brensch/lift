@@ -54,15 +54,15 @@ func deriveElapsedText(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64)
     return formatElapsedDuration(elapsedSeconds)
 }
 
-/// The Lifting screen's timer: a count-up from Start; a timed set counts down from its
-/// seconds instead, as on the phone.
+/// The Lifting screen's timer: a count-up from Start; a timed or a paced set counts
+/// down to its end instead, as on the phone.
 func deriveLiftingTimer(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> String {
     guard snapshot.liftingStartedAtMs > 0 else { return "" }
-    let seconds = Int(max(0, (nowMs - snapshot.liftingStartedAtMs) / 1000))
-    let target = Int(snapshot.liftingTargetSeconds)
-    if target > 0 {
-        return formatDuration(max(0, target - seconds))
+    if let end = setEndMs(snapshot) {
+        // Round up so the countdown reads 0:01 until it is truly over.
+        return formatDuration(Int((max(0, end - nowMs) + 999) / 1000))
     }
+    let seconds = Int(max(0, (nowMs - snapshot.liftingStartedAtMs) / 1000))
     return formatElapsedDuration(seconds)
 }
 
@@ -76,17 +76,23 @@ func timedSetGot(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> In
     return snapshot.circles.contains { $0.state == .lifting && $0.countsUp } ? min(3600, got) : min(target, got)
 }
 
-/// Whether a tap at `atMs` is the second of a double tap on a timed set's Start: with not a
-/// second got, it does nothing.
+/// Whether a tap at `atMs` is the second of a double tap on the Start of a timed or a
+/// paced set: less than a second in, it does nothing.
 func tappedTooSoon(_ snapshot: Workout_V1_WearWorkoutSnapshot, atMs: Int64) -> Bool {
-    timedSetGot(snapshot, nowMs: atMs) == 0 && atMs >= snapshot.liftingStartedAtMs
+    setEndMs(snapshot) != nil && (0 ..< 1000).contains(atMs - snapshot.liftingStartedAtMs)
 }
 
-/// What the circle of the timed set being lifted says: the seconds got. Nil for any other
-/// set, and dimmed, when it can't keep count and says the target.
+/// What the circle of the set being lifted counts: the seconds got of a timed one, or the
+/// count-in and then the reps due of a paced one. Nil for any other set, with this watch's
+/// clock behind the start, and dimmed, when it can't keep count and says the target.
 func gotSoFar(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64, dim: Bool) -> String? {
     guard !dim, snapshot.state == .lifting else { return nil }
-    return timedSetGot(snapshot, nowMs: nowMs).map { "\($0)s" }
+    if let got = timedSetGot(snapshot, nowMs: nowMs) {
+        return "\(got)s"
+    }
+    guard let pace = Pace(snapshot), nowMs >= pace.startMs else { return nil }
+    let countIn = pace.countIn(nowMs)
+    return countIn > 0 ? "\(countIn)" : "\(pace.repsDue(nowMs))"
 }
 
 /// The Rest screen's timer: a countdown to `restUntilMs` while it is ahead, then a

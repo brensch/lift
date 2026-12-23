@@ -364,7 +364,9 @@ class ShareWorkout {
     for (final c in response.completedSets) {
       final p = working[c.proposedSetId];
       if (p == null || c.workoutId != workout.id) continue;
-      totalReps += c.actualReps;
+      // Seconds or metres in place of its reps say nothing of its best, or
+      // of how many reps there were.
+      if (p.measure == Measure.MEASURE_UNSPECIFIED) totalReps += c.actualReps;
       spanned(p.exercise, c);
       done.putIfAbsent(p.exercise, () => []).add((
         p.workoutOrder,
@@ -379,9 +381,13 @@ class ShareWorkout {
               p.role == SetRole.SET_ROLE_MINI,
         ),
       ));
-      reps[p.exercise] = (reps[p.exercise] ?? 0) + c.actualReps;
+      if (!p.offMeasure) {
+        reps[p.exercise] = (reps[p.exercise] ?? 0) + c.actualReps;
+      }
       final best = top[p.exercise];
-      if (best == null ||
+      if (p.offMeasure) {
+        // Not one to go by.
+      } else if (best == null ||
           c.actualWeight > best.$1 ||
           (c.actualWeight == best.$1 && c.actualReps > best.$2)) {
         top[p.exercise] = (c.actualWeight, c.actualReps);

@@ -91,7 +91,36 @@ class SoundPlayer {
     }
   }
 
+  /// A paced set's tick, kept open so it plays at once. Over any music, as
+  /// the rest's sound is: it never pauses or quietens it.
+  AudioPlayer? _tick;
+  Future<void>? _tickReady;
+
+  Future<void> prepareTick() => _tickReady ??= () async {
+    try {
+      await _ensureSession();
+      final player = AudioPlayer(handleAudioSessionActivation: Platform.isIOS);
+      await player.setAsset('assets/sounds/tick.wav');
+      _tick = player;
+    } catch (e) {
+      // Without its sound a set is still paced: seen, and felt.
+      _tickReady = null;
+    }
+  }();
+
+  Future<void> tick() async {
+    try {
+      final player = _tick;
+      if (player == null) return;
+      await player.seek(Duration.zero);
+      await player.play();
+    } catch (e) {
+      // As every sound: not worth stopping for.
+    }
+  }
+
   void dispose() {
+    _tick?.dispose();
     for (final player in _players.values) {
       player.dispose();
     }

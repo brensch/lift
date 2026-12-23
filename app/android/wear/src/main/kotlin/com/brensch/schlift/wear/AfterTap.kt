@@ -32,6 +32,10 @@ fun Wearable.WearWorkoutSnapshot.afterTap(
             .setRestUntilMs(0L)
             .setLiftingStartedAtMs(atMs)
             .setLiftingTargetSeconds(after.liftingTargetSeconds)
+            .setLiftingRepMs(after.liftingRepMs)
+            .setLiftingLeadMs(after.liftingLeadMs)
+            .setLiftingTargetReps(after.liftingTargetReps)
+            .setLiftingOpenEnded(after.liftingOpenEnded)
     }
     // A timed set is done with the seconds got.
     val got = if (after.state == WorkoutState.WORKOUT_STATE_RESTING) timedSetGot(this, atMs) else null

@@ -73,6 +73,7 @@ object WearDataRepository {
         // passed over: see PhoneClock.
         PhoneClock.heard(if (snapshot.sentAtMs > 0L) snapshot.sentAtMs else incomingEmittedAt)
         _snapshot.value = snapshot
+        PaceCues.follow(context, snapshot.takeIf { WearProtocol.updateNeeded(it) == null })
         reconcileRestCompletionAlert(context, snapshot)
         return true
     }
@@ -90,6 +91,13 @@ object WearDataRepository {
             snapshot.restUntilMs > 0L
         ) {
             scheduleRestCompletionAlert(context.applicationContext, snapshot.restUntilMs)
+            return
+        }
+
+        // A timed or a paced set's end buzzes as a rest's does.
+        val setEnd = setEndMs(snapshot)
+        if (setEnd > 0L) {
+            scheduleRestCompletionAlert(context.applicationContext, setEnd)
             return
         }
 
@@ -172,16 +180,7 @@ object WearDataRepository {
     }
 
     private fun playRestFinishedHaptic(context: Context) {
-        val vibrator =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val manager = context.getSystemService(VibratorManager::class.java)
-                manager?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
-        if (vibrator?.hasVibrator() != true) return
-
+        val vibrator = vibratorOf(context) ?: return
         val pattern = longArrayOf(0L, 120L, 180L, 120L, 180L, 120L, 180L, 120L, 180L, 120L)
         val effect = VibrationEffect.createWaveform(pattern, -1)
         vibrator.vibrate(effect)
@@ -194,4 +193,16 @@ object WearDataRepository {
     fun updateLatestBpm(bpm: Float?) {
         _latestBpm.value = bpm
     }
+}
+
+/** The watch's vibrator; null without one. */
+internal fun vibratorOf(context: Context): Vibrator? {
+    val vibrator =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    return vibrator?.takeIf { it.hasVibrator() }
 }

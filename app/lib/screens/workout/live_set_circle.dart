@@ -10,6 +10,8 @@ import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
+import '../../gen/workout/v1/settings.pb.dart';
+import '../../logic/pace.dart';
 import '../../logic/session_state.dart';
 import '../../logic/set_labels.dart';
 import '../../logic/weight_units.dart';
@@ -29,12 +31,24 @@ class LiveSetCircle extends StatelessWidget {
   final SectionWorkout workout;
   final ProposedSet set;
 
-  const LiveSetCircle({super.key, required this.workout, required this.set});
+  /// What a tap does in place of logging the set: opening it, on its lift's
+  /// page. No long press then.
+  final VoidCallback? onTap;
+
+  const LiveSetCircle({
+    super.key,
+    required this.workout,
+    required this.set,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final w = workout;
+    final unit =
+        context.watch<SettingsProvider?>()?.weightUnit ??
+        WeightUnit.WEIGHT_UNIT_LB;
     final wp = w.actions;
 
     // The up-next circle wears the workout's state colour, like the banner.
@@ -49,7 +63,9 @@ class LiveSetCircle extends StatelessWidget {
     final state = setCircleState(w, set);
 
     final VoidCallback? onTap;
-    if (wp == null) {
+    if (this.onTap != null) {
+      onTap = this.onTap;
+    } else if (wp == null) {
       onTap = null;
     } else if (done == null &&
         state != SetCircleState.lifting &&
@@ -64,25 +80,42 @@ class LiveSetCircle extends StatelessWidget {
         tapSet(wp, w, set);
       };
     }
-    SetCircle circle(int reps, {required bool got}) => SetCircle(
-      number: reps,
-      state: state,
-      // Nothing known yet about a first-ever exercise; otherwise its number
-      // as it counts ("8+", "30s").
-      text: done == null && w.isFirstTime(set)
-          ? '?'
-          : needsLabel(set)
-          ? repsLabel(set, reps, done: got)
-          : null,
-      nextColor: nextColor,
-      small: set.warmup,
-      onTap: onTap,
-      // A long press opens the set's page: everything about it.
-      onLongPress: wp == null
-          ? null
-          : () => fromBar(context, (page) => editSet(page, wp, set)),
-    );
+    SetCircle circle(int reps, {required bool got, bool ready = false}) =>
+        SetCircle(
+          number: reps,
+          state: state,
+          outlined: ready,
+          line: circleLine(w, set, state, unit),
+          // Nothing known yet about a first-ever exercise; otherwise its number
+          // as it counts ("8+", "30s").
+          text: ready
+              ? '$reps'
+              : done == null && w.isFirstTime(set)
+              ? '?'
+              : needsLabel(set)
+              ? repsLabel(set, reps, done: got)
+              : null,
+          nextColor: nextColor,
+          small: set.warmup,
+          onTap: onTap,
+          // A long press opens the set's page: everything about it.
+          onLongPress: wp == null || this.onTap != null
+              ? null
+              : () => fromBar(context, (page) => editSet(page, wp, set)),
+        );
 
+    // A paced one: the count-in, outlined, then its reps as they come due.
+    final pace = state == SetCircleState.lifting
+        ? Pace.of(set, w.liftingStartedAtMs)
+        : null;
+    if (pace != null) {
+      return PaceBuilder(
+        pace: pace,
+        builder: (_, nowMs) => pace.countingIn(nowMs)
+            ? circle(pace.countIn(nowMs), got: true, ready: true)
+            : circle(pace.repsDue(nowMs), got: true),
+      );
+    }
     // A timed set being lifted: the seconds got so far, counting up to its
     // target as the clock beside it counts down.
     if (state == SetCircleState.lifting &&
@@ -115,6 +148,34 @@ class LiveSetCircle extends StatelessWidget {
     return SetCircleState.pending;
   }
 
+  /// What a screen reader calls the circle: "Set 2 of 5, 225 lb × 5, up
+  /// next".
+  static String circleLine(
+    SectionWorkout w,
+    ProposedSet set,
+    SetCircleState state,
+    WeightUnit unit,
+  ) {
+    final s = copy.workout.circleSaid;
+    final done = w.doneFor(set.id);
+    return s.line
+        .replaceAll('{line}', setLineFor(set, w.sets))
+        .replaceAll(
+          '{set}',
+          done == null
+              ? setTextFor(set, unit)
+              : repsLabel(set, done.actualReps, done: true),
+        )
+        .replaceAll('{state}', switch (state) {
+          SetCircleState.pending => s.pending,
+          SetCircleState.next => s.next,
+          SetCircleState.lifting => s.lifting,
+          SetCircleState.full || SetCircleState.short => s.done,
+          SetCircleState.zero => s.zero,
+          SetCircleState.skipped => s.skipped,
+        });
+  }
+
   /// A tap on a set's circle: a done set loses a rep (and after zero is
   /// undone), or, as many as you can, gains one; the set being lifted is
   /// done with every rep (a timed one, with the seconds got); anything else
@@ -137,6 +198,9 @@ class LiveSetCircle extends StatelessWidget {
     if (w.liftingSetId == set.id) {
       if (tappedTooSoon(set, startedAtMs: w.liftingStartedAtMs, atMs: at)) {
         return Future.value();
+      }
+      if (takesStartBack(set, startedAtMs: w.liftingStartedAtMs, atMs: at)) {
+        return wp.takeStartBack(set.id, startedAtMs: w.liftingStartedAtMs);
       }
       return wp.completeSet(
         set.id,

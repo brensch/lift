@@ -17,6 +17,9 @@ class SectionWorkout {
   /// The set being lifted, or empty.
   final String liftingSetId;
 
+  /// Its sets, in order.
+  final List<ProposedSet> sets;
+
   /// When that set was started (unix ms), or 0.
   final int liftingStartedAtMs;
 
@@ -42,6 +45,7 @@ class SectionWorkout {
   final WorkoutProvider? actions;
 
   const SectionWorkout({
+    required this.sets,
     required this.completedSets,
     required this.liftingSetId,
     required this.liftingStartedAtMs,
@@ -66,6 +70,7 @@ class SectionWorkout {
         ? wp.questionSetId.isNotEmpty
         : wp.askingSetId.isNotEmpty;
     return SectionWorkout(
+      sets: wp.proposedSets,
       completedSets: wp.completedSets,
       liftingSetId: wp.workout?.liftingSetId ?? '',
       liftingStartedAtMs: wp.workout?.liftingStartedAtMs.toInt() ?? 0,
@@ -86,6 +91,7 @@ class SectionWorkout {
     final snapshot = p.hasStateSnapshot() ? p.stateSnapshot : null;
     final nowMs = Clock.nowMs();
     return SectionWorkout(
+      sets: p.proposedSets,
       completedSets: p.completedSets,
       liftingSetId: p.hasActiveWorkout() ? p.activeWorkout.liftingSetId : '',
       liftingStartedAtMs: p.hasActiveWorkout()

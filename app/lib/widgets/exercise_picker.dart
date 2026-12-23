@@ -30,11 +30,35 @@ Future<void> showExercisePicker({
   ),
 );
 
+/// Pick one lift, on the same page: a tap picks it and closes. [first] are
+/// shown over the rest, each with what it is ("Easier"). Null when put away.
+Future<String?> pickExercise({
+  required BuildContext context,
+  required String title,
+  required Set<String> already,
+  Map<String, String> first = const {},
+}) => Navigator.of(context, rootNavigator: true).push<String>(
+  MaterialPageRoute<String>(
+    settings: const RouteSettings(name: 'page/swap-exercise'),
+    builder: (_) =>
+        _AddExercisesPage(already: already, title: title, first: first),
+  ),
+);
+
 class _AddExercisesPage extends StatefulWidget {
   final Set<String> already;
-  final void Function(List<String> picked) onAdd;
 
-  const _AddExercisesPage({required this.already, required this.onAdd});
+  /// Given the picks; null when a tap picks one and closes the page.
+  final void Function(List<String> picked)? onAdd;
+  final String? title;
+  final Map<String, String> first;
+
+  const _AddExercisesPage({
+    required this.already,
+    this.onAdd,
+    this.title,
+    this.first = const {},
+  });
 
   @override
   State<_AddExercisesPage> createState() => _AddExercisesPageState();
@@ -56,24 +80,36 @@ class _AddExercisesPageState extends State<_AddExercisesPage> {
   /// What the search and the body part leave, A to Z.
   List<CatalogExercise> get _filtered {
     final q = _search.text.trim().toLowerCase();
-    return exerciseCatalog
-        .where(
-          (info) =>
-              !widget.already.contains(info.key) &&
-              (_filter == null || info.bodyParts.contains(_filter)) &&
-              (q.isEmpty || info.name.toLowerCase().contains(q)),
-        )
-        .toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final found =
+        exerciseCatalog
+            .where(
+              (info) =>
+                  !widget.already.contains(info.key) &&
+                  (_filter == null || info.bodyParts.contains(_filter)) &&
+                  (q.isEmpty || info.name.toLowerCase().contains(q)),
+            )
+            .toList()
+          ..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
+    return [
+      for (final key in widget.first.keys)
+        ...found.where((info) => info.key == key),
+      ...found.where((info) => !widget.first.containsKey(info.key)),
+    ];
   }
 
-  void _toggle(String exercise) => setState(() {
-    if (!_picked.remove(exercise)) _picked.add(exercise);
-  });
+  void _toggle(String exercise) {
+    if (widget.onAdd == null) return Navigator.pop(context, exercise);
+    setState(() {
+      if (!_picked.remove(exercise)) _picked.add(exercise);
+    });
+  }
 
   void _add() {
-    widget.onAdd(List.of(_picked));
+    final picked = List.of(_picked);
     Navigator.pop(context);
+    widget.onAdd?.call(picked);
   }
 
   /// Back with lifts picked: asks first.
@@ -93,6 +129,7 @@ class _AddExercisesPageState extends State<_AddExercisesPage> {
   Future<void> _newExercise() async {
     final key = await editExercise(context);
     if (key == null || !mounted) return;
+    if (widget.onAdd == null) return Navigator.pop(context, key);
     setState(() => _picked.add(key));
   }
 
@@ -107,7 +144,7 @@ class _AddExercisesPageState extends State<_AddExercisesPage> {
         if (!didPop) unawaited(_askToLeave());
       },
       child: Scaffold(
-        appBar: AppBar(title: PageTitle(c.title)),
+        appBar: AppBar(title: PageTitle(widget.title ?? c.title)),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -177,32 +214,35 @@ class _AddExercisesPageState extends State<_AddExercisesPage> {
                   final info = filtered[i - 1];
                   return _ExerciseRow(
                     info: info,
+                    tag: widget.first[info.key],
+                    one: widget.onAdd == null,
                     selected: _picked.contains(info.key),
                     onTap: () => _toggle(info.key),
                   );
                 },
               ),
             ),
-            SafeArea(
-              top: false,
-              minimum: const EdgeInsets.only(bottom: 16),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  FlatSection.margin,
-                  8,
-                  FlatSection.margin,
-                  0,
-                ),
-                child: FilledButton(
-                  onPressed: _picked.isEmpty ? null : _add,
-                  child: Text(switch (_picked.length) {
-                    0 => c.title,
-                    1 => c.addOne,
-                    final n => c.addMany.replaceAll('{n}', '$n'),
-                  }),
+            if (widget.onAdd != null)
+              SafeArea(
+                top: false,
+                minimum: const EdgeInsets.only(bottom: 16),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    FlatSection.margin,
+                    8,
+                    FlatSection.margin,
+                    0,
+                  ),
+                  child: FilledButton(
+                    onPressed: _picked.isEmpty ? null : _add,
+                    child: Text(switch (_picked.length) {
+                      0 => c.title,
+                      1 => c.addOne,
+                      final n => c.addMany.replaceAll('{n}', '$n'),
+                    }),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -215,7 +255,15 @@ class _ExerciseRow extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// Why it is offered first ("Easier").
+  final String? tag;
+
+  /// A tap picks it and closes the page: no plus.
+  final bool one;
+
   const _ExerciseRow({
+    this.tag,
+    this.one = false,
     required this.info,
     required this.selected,
     required this.onTap,
@@ -255,7 +303,9 @@ class _ExerciseRow extends StatelessWidget {
                       spacing: 5,
                       runSpacing: 5,
                       children: [
-                        for (final part in info.bodyParts) _Tag(part: part),
+                        if (tag case final tag?) _Tag(tag),
+                        for (final part in info.bodyParts)
+                          _Tag(bodyPartLabels[part]!),
                       ],
                     ),
                   ],
@@ -269,7 +319,11 @@ class _ExerciseRow extends StatelessWidget {
               ],
               const SizedBox(width: 12),
               Icon(
-                selected ? AppIcons.check : AppIcons.add,
+                one
+                    ? AppIcons.forward
+                    : selected
+                    ? AppIcons.check
+                    : AppIcons.add,
                 size: t.size.title,
                 color: selected ? t.primary : t.muted,
               ),
@@ -281,11 +335,11 @@ class _ExerciseRow extends StatelessWidget {
   }
 }
 
-/// A body part it trains: a plain pill, one colour for all.
+/// A body part it trains, or why it is offered first: a plain pill, one colour for all.
 class _Tag extends StatelessWidget {
-  final BodyPart part;
+  final String text;
 
-  const _Tag({required this.part});
+  const _Tag(this.text);
 
   @override
   Widget build(BuildContext context) {
@@ -297,7 +351,7 @@ class _Tag extends StatelessWidget {
         border: Border.all(color: t.hairline),
       ),
       child: Text(
-        bodyPartLabels[part]!,
+        text,
         style: TextStyle(
           fontSize: t.size.caption,
           fontWeight: t.weight.bold,

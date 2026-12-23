@@ -424,7 +424,6 @@ void main() {
                     context,
                     block: h.provider.exerciseBlocks.single,
                     provider: h.provider,
-                    onDelete: () {},
                   ),
                   child: const Text('OPEN'),
                 ),
@@ -445,7 +444,13 @@ void main() {
     // sets, reps as planned.
     await tester.tap(find.text('+5'));
     await tester.tap(find.text('+5'));
-    await tester.pump();
+    // The core is asked what it comes to before it can be saved.
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
     expect(find.text('Save'), findsOneWidget);
     // The lift's guide makes the sheet taller than this screen: it
     // scrolls to Save.

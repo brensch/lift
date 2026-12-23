@@ -869,6 +869,17 @@ message UndoKeptRequest {
 
 message UndoKeptResponse {}
 
+// What the server says every app reads (GetUserResponse.set_options), kept in
+// this phone's own file so it holds offline too. Answered by the phone's
+// store, not the core: left out, it is only read.
+message PhoneOptionsRequest {
+  optional bool set_options = 1;
+}
+
+message PhoneOptionsResponse {
+  bool set_options = 1;
+}
+
 // Move an exercise's remaining working sets to a new weight, in place,
 // and regenerate its pending warmups for it. Completed sets untouched.
 message AdjustExerciseWeightRequest {
@@ -1959,6 +1970,10 @@ message ExerciseInfo {
   // How to do it well, in a few short cues: its own, or the app's for a
   // built-in lift.
   string form = 16;
+  // The same movement made easier, and harder: the keys of the lifts to
+  // offer first in its place. "" for none.
+  string easier = 17;
+  string harder = 18;
 }
 
 message MuscleWeight {

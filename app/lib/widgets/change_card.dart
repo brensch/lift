@@ -92,10 +92,28 @@ class _ChangeCardState extends State<ChangeCard> {
     );
     final muted = text.copyWith(color: t.muted);
     final rule = Divider(height: 1, thickness: 1, color: t.hairline);
+    final all = changeRows(change, unit);
     final rows = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final row in changeRows(change, unit)) ...[
+        for (final (i, row) in all.indexed) ...[
+          if (row.heading.isNotEmpty &&
+              (i == 0 || all[i - 1].heading != row.heading)) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  row.heading,
+                  style: text.copyWith(
+                    fontWeight: t.weight.bold,
+                    color: stale ? t.muted : t.primary,
+                  ),
+                ),
+              ),
+            ),
+            rule,
+          ],
           _ChangeRow(row, text),
           rule,
         ],

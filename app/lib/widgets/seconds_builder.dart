@@ -9,6 +9,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../logic/pace.dart';
 import '../logic/session_state.dart';
 import '../logic/clock.dart';
 
@@ -44,6 +45,20 @@ class MomentsBuilder extends _TimedBuilder {
       if (m > nowMs && (wait == null || m - nowMs < wait)) wait = m - nowMs;
     }
     return wait;
+  }
+}
+
+/// What a paced set shows: rebuilt at each second of its count-in and each
+/// rep.
+class PaceBuilder extends _TimedBuilder {
+  final Pace pace;
+
+  const PaceBuilder({super.key, required this.pace, required super.builder});
+
+  @override
+  int? waitFrom(int nowMs) {
+    final next = pace.nextMs(nowMs);
+    return next == null ? null : next - nowMs;
   }
 }
 
