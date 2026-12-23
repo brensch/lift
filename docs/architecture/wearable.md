@@ -141,13 +141,14 @@ the rest's minutes so the count turns over on time.
 Wear OS keeps to Google's quality rules for watch apps, which Play reviews
 ([wear-app-quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality)),
 so its face differs from the Apple Watch's, which shares its colours (black
-behind, `WearPalette` and `WatchPalette` alike) but not its sizes: every
-target is at least 48dp, so three set circles show at once and the rest
-scroll; text is at least 12sp (10sp for the bottom line) and grows with the
+behind, `WearPalette` and `WatchPalette` alike) but not its sizes: a target is
+at least 48dp, and text is at least 12sp (10sp for the bottom line) and grows with the
 watch's text size, the clock or the drawn bar giving way when there is no
-room. The question's answers are the exception: they sit in the weight row, as
-they always have, so on the smallest round face each is 48dp tall but
-narrower than 48dp. Permissions are asked for once each time the app is opened, never on a
+room. Two things are narrower than 48dp on purpose: the set circles, four of
+which show at once, close together, and the rest scroll; and the question's
+answers, which sit in the weight row. The rows are worked out from the face
+(`FaceRows`): the circles as high and the bottom line as low as they clear
+the rim, the weight row with all that is left. Permissions are asked for once each time the app is opened, never on a
 resume: a refusal for good comes straight back, and asking again would loop.
 Check a change to it on a 192dp and a 227dp round emulator, at text size 1.0
 and 1.24.
@@ -300,9 +301,25 @@ its sensor on. So the phone says what its account has, from both sides:
   ended (and gets the end command); with another under way it is sent
   that one's snapshot. Once per workout id.
 - While tracking, the Wear OS watch's foreground service asks for a
-  snapshot every 15 s; the Apple Watch's heart-rate watchdog already asks
+  snapshot every 15 s while the face is lit, every 5 minutes while it is
+  dimmed, and as it lights; the Apple Watch's heart-rate watchdog already asks
   every 10 s. The answer, ended or another workout, stops the session and
   the sensor.
+
+## Battery (Wear OS)
+
+A lit screen, the heart rate sensor and the radio are what a workout costs.
+
+- **Screen.** The face is kept lit only while there is something to look at or
+  tap (`KeepLit`): a while after each step, a question, a timed set, the last
+  seconds of a rest. Otherwise the watch dims it to the always-on face.
+- **Rest's end** is an exact alarm, not a wait in the app, which stops while
+  the watch sleeps.
+- **Heart rate** is read from the wake-up sensor, so none is lost while the
+  watch sleeps, and sent every 10 s lit, about every 30 s dimmed. Each send
+  wakes both radios and the phone, and is acked.
+- **Drawing.** Everything that ticks turns over in the same frame, one a second,
+  and nothing ticks dimmed.
 
 ## Building and running
 

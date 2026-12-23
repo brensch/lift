@@ -4,6 +4,11 @@
     <uses-feature android:name="android.hardware.sensor.heart_rate" android:required="false" />
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The end of a rest, on the second. From Android 14 the kind of alarm
+         used (a listener in the running app) needs no permission. -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="33" />
     <!-- The heart rate permission up to Wear OS 5; from 6 it is READ_HEART_RATE. -->
     <uses-permission
         android:name="android.permission.BODY_SENSORS"

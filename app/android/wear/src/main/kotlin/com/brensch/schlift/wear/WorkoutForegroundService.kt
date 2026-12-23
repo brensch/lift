@@ -22,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -30,6 +31,9 @@ class WorkoutForegroundService : Service() {
     private lateinit var exerciseSessionManager: WearExerciseSessionManager
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var liveCheck: Job? = null
+
+    /** What the notification says: the workout and its state. */
+    private var shown: Pair<String, String>? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -46,6 +50,7 @@ class WorkoutForegroundService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 stopWorkoutTracking()
+                shown = null
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
@@ -56,7 +61,13 @@ class WorkoutForegroundService : Service() {
                 val stateLabel = intent?.getStringExtra(EXTRA_STATE_LABEL).orEmpty()
                 val workoutId = intent?.getStringExtra(EXTRA_WORKOUT_ID).orEmpty()
                 val activeWorkout = intent?.getBooleanExtra(EXTRA_ACTIVE_WORKOUT, false) == true
-                startWorkoutForeground(buildNotification(workoutLabel, stateLabel))
+                // Each start must be answered with the notification; an update
+                // that says the same is only a check, and redraws nothing.
+                val shows = workoutLabel to stateLabel
+                if (intent?.action != ACTION_UPDATE || shows != shown) {
+                    startWorkoutForeground(buildNotification(workoutLabel, stateLabel))
+                    shown = shows
+                }
                 syncWorkoutTracking(workoutId, activeWorkout)
                 return START_STICKY
             }
@@ -72,6 +83,7 @@ class WorkoutForegroundService : Service() {
     override fun onDestroy() {
         running = false
         stopWorkoutTracking()
+        heartRateStreamer.close()
         scope.cancel()
         super.onDestroy()
     }
@@ -160,7 +172,8 @@ class WorkoutForegroundService : Service() {
         private const val CHANNEL_ID = "workout_tracking"
 
         // How often a tracked workout is checked with the phone.
-        private const val LIVE_CHECK_MS = 15_000L
+        private const val LIVE_CHECK_LIT_MS = 15_000L
+        private const val LIVE_CHECK_DIMMED_MS = 5 * 60_000L
         private const val NOTIFICATION_ID = 1001
         private const val EXTRA_WORKOUT_LABEL = "extra_workout_label"
         private const val EXTRA_STATE_LABEL = "extra_state_label"
@@ -239,17 +252,23 @@ class WorkoutForegroundService : Service() {
      * phone may have ended the workout (or started another) without the
      * watch hearing: killed between recording the end and saying so. Its
      * answer, no workout, an ended one or another, stops this one in
-     * PhoneMessages.takeSnapshot, the sensor and the exercise with it.
+     * PhoneMessages.takeSnapshot, the sensor and the exercise with it. Seldom
+     * while nobody is looking: each asks wakes both radios. Heart rate for a
+     * workout that is over is answered with its end too, and the activity
+     * asks as soon as the face is lit.
      */
     private fun startLiveCheck() {
         if (liveCheck?.isActive == true) return
         liveCheck =
             scope.launch {
-                while (isActive) {
-                    delay(LIVE_CHECK_MS)
-                    runCatching {
-                        WearTransport.requestSnapshot(applicationContext)
-                    }.onFailure { Log.d("SchliftWear", "Live check not delivered", it) }
+                WearDataRepository.lit.collectLatest { lit ->
+                    heartRateStreamer.setLit(lit)
+                    while (isActive) {
+                        delay(if (lit) LIVE_CHECK_LIT_MS else LIVE_CHECK_DIMMED_MS)
+                        runCatching {
+                            WearTransport.requestSnapshot(applicationContext)
+                        }.onFailure { Log.d("SchliftWear", "Live check not delivered", it) }
+                    }
                 }
             }
     }

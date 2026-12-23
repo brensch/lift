@@ -1,19 +1,18 @@
 package com.brensch.schlift.wear
 
+import android.app.AlarmManager
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import workout.v1.Wearable
 
 object WearDataRepository {
@@ -23,14 +22,18 @@ object WearDataRepository {
     val snapshot: StateFlow<Wearable.WearWorkoutSnapshot?> = _snapshot.asStateFlow()
     private val _latestBpm = MutableStateFlow<Float?>(null)
     val latestBpm: StateFlow<Float?> = _latestBpm.asStateFlow()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val _lit = MutableStateFlow(false)
+
+    /** Whether the face is on screen and lit: someone may be looking. */
+    val lit: StateFlow<Boolean> = _lit.asStateFlow()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
     private var scheduledRestCompletionForRestUntilMs: Long = 0L
 
     @Volatile
     private var lastHapticForRestUntilMs: Long = 0L
-    private var restCompletionJob: kotlinx.coroutines.Job? = null
+    private var cancelRestAlarm: (() -> Unit)? = null
 
     fun updateSnapshot(
         context: Context,
@@ -114,20 +117,19 @@ object WearDataRepository {
             return
         }
 
-        if (restUntilMs == scheduledRestCompletionForRestUntilMs && restCompletionJob?.isActive == true) {
+        if (restUntilMs == scheduledRestCompletionForRestUntilMs && cancelRestAlarm != null) {
             return
         }
 
-        restCompletionJob?.cancel()
+        cancelRestCompletionAlert()
         scheduledRestCompletionForRestUntilMs = restUntilMs
-        restCompletionJob =
-            scope.launch {
-                val delayMs = (restUntilMs - PhoneClock.nowMs()).coerceAtLeast(0L)
-                if (delayMs > 0L) {
-                    delay(delayMs)
-                }
-                fireRestCompletionAlert(context, restUntilMs)
-            }
+        // An alarm, not a wait in the app: with the face dimmed the watch
+        // sleeps, and a wait stops with it.
+        val alarm = AlarmManager.OnAlarmListener { fireRestCompletionAlert(context, restUntilMs) }
+        val atMs = SystemClock.elapsedRealtime() + (restUntilMs - nowMs)
+        val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, atMs, "schlift:rest", alarm, mainHandler)
+        cancelRestAlarm = { alarms.cancel(alarm) }
     }
 
     private fun maybeCatchUpRestCompletionAlert(
@@ -146,16 +148,14 @@ object WearDataRepository {
         restUntilMs: Long,
     ) {
         if (restUntilMs <= 0L || restUntilMs == lastHapticForRestUntilMs) return
-        restCompletionJob?.cancel()
-        restCompletionJob = null
-        scheduledRestCompletionForRestUntilMs = 0L
+        cancelRestCompletionAlert()
         lastHapticForRestUntilMs = restUntilMs
         playRestFinishedHaptic(context)
     }
 
     private fun cancelRestCompletionAlert() {
-        restCompletionJob?.cancel()
-        restCompletionJob = null
+        cancelRestAlarm?.invoke()
+        cancelRestAlarm = null
         scheduledRestCompletionForRestUntilMs = 0L
     }
 
@@ -173,6 +173,10 @@ object WearDataRepository {
         val pattern = longArrayOf(0L, 120L, 180L, 120L, 180L, 120L, 180L, 120L, 180L, 120L)
         val effect = VibrationEffect.createWaveform(pattern, -1)
         vibrator.vibrate(effect)
+    }
+
+    fun setLit(lit: Boolean) {
+        _lit.value = lit
     }
 
     fun updateLatestBpm(bpm: Float?) {

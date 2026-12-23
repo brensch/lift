@@ -49,6 +49,13 @@ object PhoneClock {
     /** Now, on the phone's clock (unix ms). */
     fun nowMs(): Long = System.currentTimeMillis() + offsetMs
 
+    /**
+     * The turn of a readout counted from [originMs] nearest to now: a second
+     * readout shown from it, whatever it is counted from, goes up by one
+     * each time, however late the redraw is.
+     */
+    fun turnMs(originMs: Long): Long = originMs + Math.floorDiv(nowMs() - originMs + 500L, 1000L) * 1000L
+
     /** A moment on the phone's clock, on this watch's. */
     fun toWatch(phoneMs: Long): Long = phoneMs - offsetMs
 

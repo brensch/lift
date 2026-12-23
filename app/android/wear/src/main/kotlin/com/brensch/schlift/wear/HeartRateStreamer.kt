@@ -4,73 +4,157 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
+import android.hardware.SensorEventListener2
 import android.hardware.SensorManager
-import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import workout.v1.Wearable
 import workout.v1.WorkoutOuterClass
 import java.util.UUID
 
+/**
+ * Heart rate through a workout, to the phone. The sensor hub keeps the
+ * readings itself (thousands of them) and hands them over in one go, so
+ * neither the watch's processor nor its radio wakes for each: often while
+ * the face is lit, seldom while it is dimmed ([setLit]). The sensor is the
+ * wake-up one, so a batch comes however deep the watch sleeps and none is
+ * lost. Everything here runs on one thread of its own.
+ */
 class HeartRateStreamer(
     private val context: Context,
-) : SensorEventListener {
+) {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    private val heartRateSensor = sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val pendingSamples = mutableListOf<WorkoutOuterClass.WorkoutHeartRatePoint>()
-    private val pendingLock = Any()
-    private var flushJob: Job? = null
+    private val sensor: Sensor? =
+        sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE, true)
+            ?: sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE)
+    private val thread = HandlerThread("heart-rate").apply { start() }
+    private val handler = Handler(thread.looper)
 
-    @Volatile
+    // Held from a batch's arrival until it is handed to the Data Layer: the
+    // sensor's own hold on the processor ends when the readings are taken.
+    private val sending =
+        (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "schlift:heart-rate")
+            .apply { setReferenceCounted(false) }
+
+    private val pending = mutableListOf<WorkoutOuterClass.WorkoutHeartRatePoint>()
     private var workoutId: String? = null
+    private var listener: Listener? = null
+    private var lit = false
+    private var stopping = false
+    private var sentAt = 0L
+    private var lastEventNs = 0L
+    private val send = Runnable { sendPending() }
 
-    fun start(workoutId: String) {
-        if (this.workoutId == workoutId && flushJob?.isActive == true) return
+    fun start(workoutId: String) =
+        run {
+            stopping = false
+            if (this.workoutId == workoutId && listener != null) return@run
+            // What was read in the workout before is that one's.
+            sendPending()
+            this.workoutId = workoutId
+            if (listener == null) listen()
+        }
+
+    /** Whether the face is lit: how often the readings are wanted. */
+    fun setLit(lit: Boolean) =
+        run {
+            if (this.lit == lit) return@run
+            this.lit = lit
+            // What the hub is holding first, then the new pace.
+            flushed {
+                sendPending()
+                listen()
+            }
+        }
+
+    /** The workout is over: what the hub still holds is sent, then the sensor let go. */
+    fun stop() =
+        run {
+            stopping = true
+            flushed { if (stopping) finish() }
+        }
+
+    /** Let the thread go, once the last of the heart rate is sent. */
+    fun close() {
         stop()
-        this.workoutId = workoutId
+        handler.postDelayed({ thread.quitSafely() }, 2 * FLUSH_WAIT_MS)
+    }
+
+    /** [then], once the hub has handed over what it holds, or not answered. */
+    private fun flushed(then: () -> Unit) {
+        val from = listener ?: return
+        var done = false
+        val once = {
+            if (!done && listener === from) {
+                done = true
+                then()
+            }
+        }
+        from.onFlushed = once
+        if (!sensorManager.flush(from)) once() else handler.postDelayed(once, FLUSH_WAIT_MS)
+    }
+
+    private fun run(block: () -> Unit) {
+        handler.post(block)
+    }
+
+    private fun finish() {
+        listener?.let(sensorManager::unregisterListener)
+        listener = null
+        sendPending()
+        workoutId = null
+        WearDataRepository.updateLatestBpm(null)
+    }
+
+    private fun listen() {
         if (!hasRequiredPermissions()) {
             Log.w("SchliftWear", "Heart rate permissions missing, skipping sensor start")
             return
         }
-        val sensor = heartRateSensor
+        val sensor = sensor
         if (sensor == null) {
             Log.w("SchliftWear", "No heart rate sensor available on this watch")
             return
         }
-        // The sensor hub holds readings for up to REPORT_LATENCY_US before waking
-        // the app, half the flush interval, so every batch carries fresh samples.
-        sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL, REPORT_LATENCY_US)
-        flushJob =
-            scope.launch {
-                while (isActive) {
-                    delay(FLUSH_INTERVAL_MS)
-                    flushPending()
-                }
-            }
+        // The new listener before the old one goes: the sensor stays on.
+        val next = Listener()
+        val latencyUs = if (lit) LIT_REPORT_US else DIMMED_REPORT_US
+        if (!sensorManager.registerListener(next, sensor, SAMPLE_PERIOD_US, latencyUs, handler)) {
+            Log.w("SchliftWear", "Heart rate sensor not started")
+            return
+        }
+        val last = listener
+        listener = next
+        last?.let(sensorManager::unregisterListener)
     }
 
-    fun stop() {
-        flushPending()
-        workoutId = null
-        flushJob?.cancel()
-        flushJob = null
-        WearDataRepository.updateLatestBpm(null)
-        sensorManager.unregisterListener(this)
+    private inner class Listener : SensorEventListener2 {
+        var onFlushed: (() -> Unit)? = null
+
+        override fun onSensorChanged(event: SensorEvent) {
+            if (listener === this) take(event)
+        }
+
+        override fun onFlushCompleted(sensor: Sensor?) {
+            onFlushed?.invoke()
+        }
+
+        override fun onAccuracyChanged(
+            sensor: Sensor?,
+            accuracy: Int,
+        ) = Unit
     }
 
-    override fun onSensorChanged(event: SensorEvent?) {
-        workoutId ?: return
-        val bpm = event?.values?.firstOrNull() ?: return
+    private fun take(event: SensorEvent) {
+        val bpm = event.values.firstOrNull() ?: return
+        // A new listener is first given the last reading again.
+        if (event.timestamp <= lastEventNs) return
+        lastEventNs = event.timestamp
         // The sensor gives 0 until it has a reading (the first of each
         // session, often) and nonsense off the wrist: never sent or shown.
         if (!isPlausibleBpm(bpm)) return
@@ -78,58 +162,45 @@ class HeartRateStreamer(
         // timestamp (elapsed-realtime nanoseconds), not the delivery time,
         // on the phone's clock like everything the watch sends.
         val ageMs = (SystemClock.elapsedRealtimeNanos() - event.timestamp) / 1_000_000
-        val sample =
+        pending +=
             WorkoutOuterClass.WorkoutHeartRatePoint
                 .newBuilder()
                 .setSampledAtMs(PhoneClock.nowMs() - ageMs.coerceIn(0L, MAX_SAMPLE_AGE_MS))
                 .setBpm(bpm)
                 .build()
-        synchronized(pendingLock) {
-            pendingSamples.add(sample)
-        }
         WearDataRepository.updateLatestBpm(bpm)
+        // Sent once the burst is in, and no sooner than the pace allows: each
+        // send wakes both radios and the phone. A reading before that waits
+        // for the next to come, not on a timer, which stops with the watch
+        // asleep.
+        if (handler.hasCallbacks(send)) return
+        val every = if (lit) LIT_SEND_MS else DIMMED_SEND_MS
+        if (SystemClock.elapsedRealtime() - sentAt < every) return
+        sending.acquire(SEND_HOLD_MS)
+        handler.postDelayed(send, BURST_MS)
     }
 
-    override fun onAccuracyChanged(
-        sensor: Sensor?,
-        accuracy: Int,
-    ) = Unit
-
-    private fun hasRequiredPermissions(): Boolean {
-        val bodySensorsGranted =
-            ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.BODY_SENSORS,
-            ) == PackageManager.PERMISSION_GRANTED
-        val readHeartRateGranted =
-            ContextCompat.checkSelfPermission(
-                context,
-                "android.permission.health.READ_HEART_RATE",
-            ) == PackageManager.PERMISSION_GRANTED
-        return bodySensorsGranted || readHeartRateGranted
-    }
-
-    private fun flushPending() {
-        val activeWorkoutId = workoutId ?: return
-        val samples =
-            synchronized(pendingLock) {
-                if (pendingSamples.isEmpty()) {
-                    return
-                }
-                pendingSamples.toList().also { pendingSamples.clear() }
-            }
-
+    private fun sendPending() {
+        handler.removeCallbacks(send)
+        val workoutId = workoutId
+        if (workoutId == null || pending.isEmpty()) return
+        sentAt = SystemClock.elapsedRealtime()
         val batch =
             Wearable.WearSensorBatch
                 .newBuilder()
                 .setBatchId(UUID.randomUUID().toString())
-                .setWorkoutId(activeWorkoutId)
-                .addAllHeartRate(samples)
+                .setWorkoutId(workoutId)
+                .addAllHeartRate(pending)
                 .build()
-
+        pending.clear()
+        sending.acquire(SEND_HOLD_MS)
         WearSensorBatchOutbox.enqueue(context, batch)
-        WearSensorBatchOutbox.flush(context)
+        WearSensorBatchOutbox.flush(context) { if (sending.isHeld) sending.release() }
     }
+
+    private fun hasRequiredPermissions(): Boolean =
+        listOf(android.Manifest.permission.BODY_SENSORS, "android.permission.health.READ_HEART_RATE")
+            .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
 
     private companion object {
         /** The lowest and highest bpm a heart gives: the phone's own bounds. */
@@ -138,12 +209,24 @@ class HeartRateStreamer(
 
         fun isPlausibleBpm(bpm: Float): Boolean = bpm in MIN_PLAUSIBLE_BPM..MAX_PLAUSIBLE_BPM
 
-        const val FLUSH_INTERVAL_MS = 5_000L
-        const val REPORT_LATENCY_US = 2_500_000
+        // A reading a second, the sensor's own pace.
+        const val SAMPLE_PERIOD_US = 1_000_000
+
+        // How long the sensor hub may hold readings: a live figure on a lit
+        // face, and on a dimmed one, which shows it once a minute, no more
+        // than the phone's figure can wait.
+        const val LIT_REPORT_US = 2_500_000
+        const val DIMMED_REPORT_US = 30_000_000
+
+        const val LIT_SEND_MS = 10_000L
+        const val DIMMED_SEND_MS = 28_000L
+        const val BURST_MS = 150L
+        const val SEND_HOLD_MS = 5_000L
+        const val FLUSH_WAIT_MS = 2_000L
 
         // A reading is never held longer than the report latency; an age past
         // a few of those means the sensor clock isn't elapsedRealtime, so it
         // is ignored rather than trusted.
-        const val MAX_SAMPLE_AGE_MS = 4 * REPORT_LATENCY_US / 1_000L
+        const val MAX_SAMPLE_AGE_MS = 4 * DIMMED_REPORT_US / 1_000L
     }
 }
