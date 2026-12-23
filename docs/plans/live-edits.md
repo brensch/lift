@@ -123,8 +123,9 @@ the outcome of this session is filed under the kept range and scheme, so the
 progression carries on rather than starting over.
 
 If a phase under way sets that field for the lift, the phase's own
-(`phases[p].lifts.<lift>`) is written instead and the card says "in Volume,
-every workout". Never kept: logging, notes, skipping, the rest running, the
+(`phases[p].lifts.<lift>`) is written **as well as** the workout's, so it holds
+now and outlasts the phase. Card and page: "You're in Volume, so this changes
+squats in every workout until it ends, then stays in Legs." Never kept: logging, notes, skipping, the rest running, the
 end; and anything in a workout with no template. If the workout ends before
 Accept, the whole change lapses, and the card and answer say so.
 
@@ -136,7 +137,8 @@ Accept, the whole change lapses, and the card and answer say so.
 - Reps logged: `clamp(floor((tap - start - lead + pace/2) / pace), 0, target)`,
   AMRAP not capped, whole ms; the phone's number wins; the same test vectors in
   Dart, Kotlin and Swift. At the target it holds the number until tapped.
-- **A tap in the count-in takes the start back**: a `SetUndone` of the start
+- **A tap that would log no reps takes the start back**, in the count-in or
+  just after it, on the phone and the watches: a `SetUndone` of the start
   if the core has one, else an additive cancel on the start fact (decided in
   build; stored compatibly either way).
 - The phone keeps its screen on from Start to the target. The app says ticks
@@ -155,22 +157,42 @@ Accept, the whole change lapses, and the card and answer say so.
 
 ## 6. On the phone
 
-A lift's page, top to bottom: weight; *Sets* | *Reps ▾* (or Seconds); *Rest ▾*
-(or Start every); *As many as you can*: Off, Last set, Every set; *Pace*: Off,
-or 4 s a rep in half steps; *Change one set* (its circles, tap one); *Superset
-with…*; *Swap for…* (Easier and Harder first, then the picker); *Remove*. A
-set's page is the same without sets, one set, superset and swap.
+A lift's page, top to bottom: weight; *Sets* | *Reps*; *Rest* | *Pace*; *As many
+as you can*: Off, Last set, Every set; *Change one set* (its circles, tap one);
+*Swap for…* (Easier and Harder first, then the picker); *Superset with…*;
+*Remove*. A tap on the word *Reps* makes it *Seconds* (from 30, by 5), on *Rest*
+makes it *Start every*. *Pace* is Off, and + starts it at 4 s, by halves; on, it
+says "Ticks need this screen on, or a watch." A set's page is the same without
+sets, one set, superset and swap.
 
 - **The two save buttons are the choice**, pinned at the bottom: **Just today**
-  and **From now on**. Unchanged: **Done**. No template, following a partner,
-  or a done set: **Save**. No switch at the end of the workout.
-- A weight alone, where the plan goes from what is lifted anyway: **Save**.
+  and **From now on**. Unchanged: **Done**. No template, following a partner, a
+  done set, or the flag (§8) off: **Save**. No switch at the end of the workout.
+- Nothing on the page can be kept: only **Just today**. A refused button is
+  never offered.
+- One line above the buttons, worked out before the tap, only when needed:
+
+| Case | Line |
+|---|---|
+| Weight only, or with other things, where the plan goes from what is lifted | "Next time's weight goes from what you lift today, either way." |
+| `percent_of_max`, `cycle`, a formula | "Next time's weight comes from your programme." With something else changed: "From now on keeps the pace. The weight is just for today." |
+| A deload | "This is a lighter week, so the weight is just for today." |
+| Reps inside the range | "Reps keep climbing from 10, up to 12." |
+| Reps outside it | "From now on: 5 to 9 reps." |
+| A phase sets it | as §4 |
+
 - Removing asks "Remove Squat?" with the same two. A drag says "New order for
   today." with **From now on**. Adding one lift shows "3 sets x 10", which
-  opens to its options.
-- After From now on: "Squat changed from now on." for 8 s (until dismissed with
-  a screen reader) with **Just today**, which takes back those programme edits
-  and leaves today alone. The lift's page offers it until the workout ends.
+  opens to its options; that page's own two buttons add it.
+- After From now on, for 8 s (until dismissed with a screen reader), clear of the
+  bar's circle: "Squat changed from now on.", "Squat removed from now on.",
+  "Cable Row replaces Barbell Row from now on.", "Push-Up added from now on.",
+  "New order from now on.", with **Just today**. It takes back everything kept:
+  the programme edits **and** `kept`, in one change, leaving today alone. After
+  that, one row above End workout, only when something was kept: "Changed from
+  now on", listing each with **Just today** beside it.
+- Paced sets say "Go" and the last rep to a screen reader, each rep only at 2 s
+  or slower. "Tap feel: none" doesn't silence pace buzzes.
 - Following a partner, the question about leaving comes before anything is
   written, and only for lifts, order, supersets and number of sets.
 - A circle reads "Set 2 of 5, 225 lb x 5, up next" to a screen reader, steppers
