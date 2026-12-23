@@ -169,7 +169,7 @@ pub(super) fn tools(set_options: bool) -> Vec<Value> {
         json!({
             "name": "set_program",
             "title": "Set the program",
-            "description": "Make a draft their program: one source (the `draft` id simulate_program gave, a whole `program`, a library `plan`, or `from_user`'s current programme; none: the current program) with `edits` on top. It waits for them to say yes on their phone, then plans every workout from the next one on (none already done changes). With no source and a programme change of yours still waiting, the edits go on top of that one and the two become one change to answer (the answer's `builds_on`), so nothing you sent is lost; from_user \"me\" starts again from what they have. Refused, with its problems, if it has an error. Earlier programs stay in their history.",
+            "description": "Make a draft their program: one source (the `draft` id simulate_program gave, a whole `program`, a library `plan`, or `from_user`'s current programme; none: the current program) with `edits` on top. It waits for them to say yes on their phone, then plans every workout from the next one on (none already done changes). With no source and a change of yours still waiting, the edits go on top of that one and the two become one change to answer (the answer's `builds_on`), so nothing you sent is lost; from_user \"me\" starts again from what they have. Refused, with its problems, if it has an error. Earlier programs stay in their history.",
             "inputSchema": schema(json!({
                 "edits": edits_property(),
                 "draft": draft_property(),

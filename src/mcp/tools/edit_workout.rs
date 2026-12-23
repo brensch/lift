@@ -116,7 +116,8 @@ pub(super) async fn edit_workout(
     if let (Some(out), Value::Object(said)) = (out.as_object_mut(), made.said) {
         // A friend's own names are in what is said of their workout.
         let marked = said.into_iter().map(|(name, value)| match value {
-            Value::Array(lines) if !user.me => {
+            // Notes are this server's own words, about the call.
+            Value::Array(lines) if !user.me && name != "notes" => {
                 let lines = lines.into_iter().map(|line| match line {
                     Value::String(line) => theirs(&line, true),
                     other => other,

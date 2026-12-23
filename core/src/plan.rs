@@ -295,7 +295,11 @@ impl<'a> Planner<'a> {
         if d.calibration {
             // The ramp settles on the reps asked for.
             (d.rep_low, d.rep_high) = (reps, reps);
-        } else if reps != d.reps && d.max > 0.0 && !self.program.is_bodyweight(&d.exercise) {
+        } else if reps != d.reps
+            && d.max > 0.0
+            && self.program.counts_reps(&d.exercise)
+            && !self.program.is_bodyweight(&d.exercise)
+        {
             let unit = self.account.unit();
             let whole = lift::from_max(self.program, &d.exercise, d.max, reps, d.sets, unit);
             d.weight = if d.scale > 0.0 && d.scale < 1.0 {

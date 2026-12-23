@@ -215,9 +215,12 @@ class _KeepButtonsState extends State<KeepButtons> {
               for (final line in lines)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    line,
-                    style: TextStyle(fontSize: t.size.small, color: t.muted),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      line,
+                      style: TextStyle(fontSize: t.size.small, color: t.muted),
+                    ),
                   ),
                 ),
             if (stacked)

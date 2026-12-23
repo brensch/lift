@@ -117,6 +117,9 @@ pub(super) struct Drafted {
     /// The sender's programme change that waits, which this one takes the
     /// place of; empty: none.
     pub(super) replacing: String,
+    /// The waiting change it goes on from, a lapsed one aside: part of what a
+    /// draft was made on.
+    pub(super) standing_on: String,
     /// It starts again, leaving out what that one does.
     pub(super) anew: bool,
 }
@@ -172,6 +175,11 @@ pub(super) async fn source(
     let waiting = before.program.clone();
     let mut out = Drafted {
         replacing: before.id.clone(),
+        standing_on: if before.lapsed.is_none() {
+            before.id.clone()
+        } else {
+            String::new()
+        },
         ..Default::default()
     };
     // What they have, with the sender's waiting change made to it.
@@ -199,7 +207,7 @@ pub(super) async fn source(
                 )));
             };
             if saved.account == user.id {
-                if saved.base != base_of(&account.program, &out.replacing) {
+                if saved.base != base_of(&account.program, &out.standing_on) {
                     return Err(Failure::Tool(format!(
                         "the program changed since draft {id:?} was made (in the app, or by another assistant), or a change of yours to it was sent or answered. get_profile's changes and get_program, then send the edits again"
                     )));

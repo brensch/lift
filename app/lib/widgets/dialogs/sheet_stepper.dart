@@ -96,13 +96,17 @@ class SheetStepper extends StatelessWidget {
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      value,
-                      style: t.mono(
-                        TextStyle(
-                          fontSize: t.size.titleLg,
-                          fontWeight: t.weight.bold,
-                          color: t.text,
+                    // Said as it changes, by whichever button.
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        value,
+                        style: t.mono(
+                          TextStyle(
+                            fontSize: t.size.titleLg,
+                            fontWeight: t.weight.bold,
+                            color: t.text,
+                          ),
                         ),
                       ),
                     ),
@@ -156,22 +160,26 @@ class StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Material(
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: t.outline),
-        borderRadius: t.brMd,
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(
-            icon,
-            size: t.size.title,
-            color: onTap == null ? t.muted : t.text,
-            semanticLabel: label,
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: t.outline),
+          borderRadius: t.brMd,
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(
+              icon,
+              size: t.size.title,
+              color: onTap == null ? t.muted : t.text,
+              semanticLabel: label,
+            ),
           ),
         ),
       ),

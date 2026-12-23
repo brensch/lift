@@ -166,7 +166,11 @@ class _LiftPageState extends State<_LiftPage> {
     bool isDone(ProposedSet s) => !widget.adding && wp.isSetDone(s.id);
     _doneSets = _working.where(isDone).length;
     if (_working.isNotEmpty) {
-      _from = SetForm.lift(_working, isDone);
+      _from = SetForm.lift(
+        _working,
+        isDone,
+        planned: widget.planned?.weight ?? wp.plannedWeightOf(_exercise),
+      );
     } else {
       // Mid-ramp, before any working set exists: the rung's weight.
       final rungs = widget.sets.where((s) => s.calibration).toList();
@@ -230,14 +234,23 @@ class _LiftPageState extends State<_LiftPage> {
 
   Future<void> _save(bool keep) async {
     final wp = context.read<WorkoutProvider>();
-    final said = widget.adding ? copy.keep.added : copy.keep.changed;
     final saved = await wp.saveLive(
       _edits,
       keep: keep,
-      words: said.replaceAll('{exercise}', exerciseName(_exercise)),
+      words: widget.adding
+          ? copy.keep.added.replaceAll('{exercise}', exerciseName(_exercise))
+          : _changed(),
     );
     if (saved && mounted) Navigator.pop(context);
   }
+
+  /// What is said of the changes on the page, and [also] this one.
+  String _changed([String? also]) => copy.keep.changed
+      .replaceAll('{exercise}', exerciseName(_exercise))
+      .replaceAll(
+        '{what}',
+        SetForm.listed([?_dirty ? _form.changedFrom(_from) : null, ?also]),
+      );
 
   /// Something else to do with the lift: [ask]ed, then made together with
   /// whatever was changed on the page, which closes.
@@ -277,7 +290,7 @@ class _LiftPageState extends State<_LiftPage> {
         LiveEdit(ungroup: LiftNames(exercises: [_exercise])),
         title: c.supersetLeaveTitle.replaceAll('{exercise}', name),
         confirm: c.supersetLeaveConfirm,
-        words: copy.keep.changed.replaceAll('{exercise}', name),
+        words: _changed(copy.keep.whatSuperset),
         askAlways: false,
       );
     }
@@ -290,7 +303,7 @@ class _LiftPageState extends State<_LiftPage> {
         [_exercise, ...picked].map(exerciseName).join(' + '),
       ),
       confirm: c.supersetPickConfirm,
-      words: copy.keep.changed.replaceAll('{exercise}', name),
+      words: _changed(copy.keep.whatSuperset),
       askAlways: false,
     );
   }
@@ -459,21 +472,24 @@ class _LiftPageState extends State<_LiftPage> {
             // Straight under the selector, whose last line is the one over
             // these: no second line, no gap. No sets or reps while ramping:
             // the core keeps a rung's reps, and the ramp decides the rest.
-            SetFormFields(
-              form: _form,
-              from: _from,
-              change: setState,
-              counted: _counted,
-              options: options && !_finding,
-              restLabel: c.rest,
-              sets: SheetStepper(
-                label: c.sets,
-                value: '${_form.sets}',
-                onDown: () =>
-                    setState(() => _form.stepSets(-1, least: _doneSets)),
-                onUp: () => setState(() => _form.stepSets(1, least: _doneSets)),
+            // Nor the rest, once it is under way: the ramp has its own.
+            if (widget.adding || !_finding)
+              SetFormFields(
+                form: _form,
+                from: _from,
+                change: setState,
+                counted: _counted,
+                options: options && !_finding,
+                restLabel: c.rest,
+                sets: SheetStepper(
+                  label: c.sets,
+                  value: '${_form.sets}',
+                  onDown: () =>
+                      setState(() => _form.stepSets(-1, least: _doneSets)),
+                  onUp: () =>
+                      setState(() => _form.stepSets(1, least: _doneSets)),
+                ),
               ),
-            ),
             if (!_finding) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),

@@ -26,6 +26,8 @@ class _KeptRowState extends State<KeptRow> {
   Widget build(BuildContext context) {
     final wp = context.watch<WorkoutProvider>();
     final c = copy.keep;
+    // Under the words where big text leaves none for them beside it.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -37,23 +39,32 @@ class _KeptRowState extends State<KeptRow> {
           onTap: () => setState(() => _open = !_open),
         ),
         if (_open)
-          for (final change in wp.kept)
+          for (final change in wp.kept) ...[
             FlatRow(
               label: change.words,
               chevron: false,
-              // Which change is said with it: the rows' buttons are alike.
-              trailing: Semantics(
-                button: true,
-                label: '${c.today}: ${change.words}',
-                excludeSemantics: true,
-                onTap: () => unawaited(wp.undoKept(change)),
-                child: OutlinedButton(
-                  onPressed: () => unawaited(wp.undoKept(change)),
-                  child: Text(c.today),
-                ),
-              ),
+              trailing: stacked ? null : _back(wp, change),
             ),
+            if (stacked)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: _back(wp, change),
+              ),
+          ],
       ],
     );
   }
+
+  /// Makes [change] just today's. Which one is said with it: the rows'
+  /// buttons are alike.
+  Widget _back(WorkoutProvider wp, KeptChange change) => Semantics(
+    button: true,
+    label: '${copy.keep.today}: ${change.words}',
+    excludeSemantics: true,
+    onTap: () => unawaited(wp.undoKept(change)),
+    child: OutlinedButton(
+      onPressed: () => unawaited(wp.undoKept(change)),
+      child: Text(copy.keep.today),
+    ),
+  );
 }

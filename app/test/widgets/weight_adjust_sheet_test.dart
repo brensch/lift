@@ -77,6 +77,8 @@ void main() {
     // reps come from where the ramp settles.
     expect(find.text(copy.setForm.reps), findsNothing);
     expect(find.text(copy.adjustWeight.sets), findsNothing);
+    // Nor a rest: the ramp has its own between rungs.
+    expect(find.text(copy.adjustWeight.rest), findsNothing);
   });
 
   testWidgets('back with a weight not saved asks first', (tester) async {

@@ -8,11 +8,14 @@ ProposedSet _set(
   int count, {
   Measure measure = Measure.MEASURE_UNSPECIFIED,
   SetRole role = SetRole.SET_ROLE_UNSPECIFIED,
+  double weight = 200,
+  double share = 0,
 }) => ProposedSet(
   id: id,
   exercise: 'squat',
   targetReps: count,
-  targetWeight: 200,
+  targetWeight: weight,
+  fraction: share,
   restSeconds: 120,
   measure: measure,
   role: role,
@@ -50,6 +53,38 @@ void main() {
     ], (_) => false);
     expect(from.count, 8);
     expect(from.amrap, AmrapSets.last);
+  });
+
+  test('its weight is the whole of it, not a back-off or a drop', () {
+    double at(List<ProposedSet> sets, {Set<String> done = const {}}) =>
+        SetForm.lift(sets, (s) => done.contains(s.id), planned: 100).weight;
+    final top = _set('1', 5, weight: 100);
+    final backOff = _set('2', 8, weight: 80, share: 0.8);
+    expect(at([top, backOff]), 100);
+    expect(at([top, backOff], done: {'1'}), 100);
+    final drop = _set(
+      '3',
+      12,
+      weight: 60,
+      share: 0.6,
+      role: SetRole.SET_ROLE_DROP,
+    );
+    expect(at([top, drop]), 100);
+    // None at all of it: what the workout has it planned at.
+    expect(at([backOff]), 100);
+    // One set changed by itself: the next to do speaks.
+    expect(at([top, _set('4', 5, weight: 90)], done: {'1'}), 90);
+  });
+
+  test('what changed is said', () {
+    final from = SetForm.lift([_set('1', 5), _set('2', 5)], (_) => false);
+    final form = from.copy()
+      ..stepCount(1)
+      ..stepRest(1);
+    expect(form.changedFrom(from), 'reps and rest');
+    form.stepSets(1, least: 0);
+    expect(form.changedFrom(from), 'sets, reps and rest');
+    expect((from.copy()..repMs = 4000).changedFrom(from), 'pace');
   });
 
   test('numbers stop where the core does', () {

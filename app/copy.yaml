@@ -1712,7 +1712,19 @@ keep:
   # before the next set; or anything else the app won't do.
   refused_pace: Those reps don't fit in the time before the next set starts.
   refused: That can't be changed that way now.
-  changed: "{exercise} changed from now on."
+  # {what}: some of the words under it, as "sets, reps and rest".
+  changed: "{exercise}: {what}, from now on."
+  what_weight: weight
+  what_reps: reps
+  what_seconds: seconds
+  what_metres: metres
+  what_sets: sets
+  what_rest: rest
+  what_every: a set every so often
+  what_pace: pace
+  what_amrap: as many as you can
+  what_superset: superset
+  what_and: "{some} and {last}"
   added: "{exercise} added from now on."
   removed: "{exercise} removed from now on."
   swapped: "{to} replaces {from} from now on."

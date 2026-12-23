@@ -343,19 +343,17 @@ impl<'a> LiveEdits<'a> {
         self.plan(plans)
     }
 
-    /// A lift still finding its weight: the weight it tries next, and the
-    /// rest between its sets.
+    /// A lift still finding its weight: the weight it tries next.
     fn finding(&mut self, ask: &LiftAsk, all: &SetAsk, keep: bool) -> Result<(), CoreError> {
         let exercise = ask.exercise.as_str();
         let only = SetAsk {
             weight: all.weight,
-            rest_seconds: all.rest_seconds,
             ..Default::default()
         };
         if ask.sets.is_some() || !ask.each.is_empty() || *all != only {
             return Err(refused(format!(
-                "{exercise} is finding its weight first: give `weight_lb` or `rest_seconds` alone, \
-                 or change its sets once it has found it"
+                "{exercise} is finding its weight first: give `weight_lb` alone, or change its \
+                 sets and rest once it has found it"
             )));
         }
         if keep {
@@ -363,10 +361,6 @@ impl<'a> LiveEdits<'a> {
         }
         if let Some(weight) = all.weight {
             self.weigh(exercise, weight, 0)?;
-        }
-        if let Some(to) = all.rest_seconds {
-            let plans = self.rests(exercise, to, |s| s.calibration);
-            self.plan(plans)?;
         }
         Ok(())
     }

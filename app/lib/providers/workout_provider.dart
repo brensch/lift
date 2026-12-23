@@ -761,16 +761,18 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// The change to the workout under way to offer in the bar: waiting,
-  /// still applying, a change to this workout, and to the programme with it
-  /// where it is from now on; the newest when there are several. Null when
-  /// there's none.
+  /// The change to offer in the bar during a workout: waiting, still
+  /// applying, to this workout, and to the programme with it where it is from
+  /// now on; the newest when there are several. One of the person's own
+  /// assistant's to the programme alone is too ("make that from now on", with
+  /// today so already): they have just asked for it. Null when there's none.
   Change? get workoutChange {
     final id = _workout?.id;
     if (id == null || isWorkoutEnded) return null;
     for (final c in pendingChanges.reversed) {
       if (c.problem.isEmpty &&
-          c.steps.any((s) => s.kind == 'workout') &&
+          c.steps.isNotEmpty &&
+          (isMine(c) || c.steps.any((s) => s.kind == 'workout')) &&
           c.steps.every((s) => s.kind != 'workout' || s.workoutId == id)) {
         return c;
       }
@@ -1059,6 +1061,18 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     return 0;
+  }
+
+  /// What [exercise] is planned at in this workout: what it was last set to,
+  /// a set logged wrong and put right aside.
+  double plannedWeightOf(String exercise) {
+    final log = logFor(exercise);
+    final set = log?.changes
+        .where(
+          (c) => c.cause != WeightChangeCause.WEIGHT_CHANGE_CAUSE_CORRECTION,
+        )
+        .lastOrNull;
+    return set?.after ?? log?.decision.weight ?? 0;
   }
 
   ExerciseLog? logFor(String exercise) {

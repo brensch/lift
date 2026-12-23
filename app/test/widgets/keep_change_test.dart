@@ -126,7 +126,11 @@ void main() {
     expect(squats(h).every((s) => s.repMs == 4000), isTrue);
     expect((await kept(tester, h))['lifts']['squat']['rep_seconds'], 4);
     expect(
-      find.text(copy.keep.changed.replaceAll('{exercise}', 'Squat')),
+      find.text(
+        copy.keep.changed
+            .replaceAll('{exercise}', 'Squat')
+            .replaceAll('{what}', copy.keep.whatPace),
+      ),
       findsWidgets,
     );
     // Just today after all: the programme as it was, today left alone.

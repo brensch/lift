@@ -780,8 +780,6 @@ fn next_working_set(record: &WorkoutRecord, exercise: &str) -> Option<(usize, f3
         .map(|(n, s)| (n, s.target_weight))
 }
 
-/// Each phase a programme change adds, changes or takes away: "Strength
-/// phase: 3 weeks, its own settings", "Deload phase: 1 week, weights at 60%".
 /// Whether more of a phase changes than its lifts, which are said one by one
 /// (`kept_lines`).
 fn changes_itself(was: &program::Phase, now: &program::Phase) -> bool {
@@ -813,6 +811,8 @@ fn done_count(
     }
 }
 
+/// Each phase a programme change adds, changes or takes away: "Strength
+/// phase: 3 weeks, its own settings", "Deload phase: 1 week, weights at 60%".
 fn phase_lines(before: &Program, after: &Program) -> Vec<String> {
     let mut lines: Vec<String> = after
         .phases

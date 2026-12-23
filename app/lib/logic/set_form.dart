@@ -3,6 +3,7 @@
 /// as the core takes it.
 library;
 
+import '../gen/copy.dart' as gen show copy;
 import '../gen/workout/v1/workout.pb.dart';
 import 'exercise_blocks.dart' show isWorkingSet;
 import 'set_labels.dart' show isAmrap, isPartial;
@@ -59,19 +60,27 @@ class SetForm {
 
   /// A lift as its [working] sets are planned, [isDone] saying which are
   /// done: the next one to do speaks for the lift, drops and the like
-  /// aside, which follow the set before them.
+  /// aside, which follow the set before them. Its weight is the lift's, of
+  /// which a back-off or a pyramid's step is a share: that of a set done at
+  /// all of it, or, with none, what the workout has it [planned] at.
   factory SetForm.lift(
     List<ProposedSet> working,
-    bool Function(ProposedSet) isDone,
-  ) {
+    bool Function(ProposedSet) isDone, {
+    double planned = 0,
+  }) {
     if (working.isEmpty) return SetForm(weight: 0, count: 0, rest: 0, sets: 0);
     final mains = working.where((s) => !isPartial(s)).toList();
     if (mains.isEmpty) mains.addAll(working);
     final next = mains.where((s) => !isDone(s)).firstOrNull ?? mains.last;
     final mixed = mains.any((s) => s.measure != next.measure);
-    // The heaviest number the card shows is its last set's.
+    bool whole(ProposedSet s) => s.fraction <= 0 || s.fraction == 1;
+    final at =
+        mains.where((s) => whole(s) && !isDone(s)).firstOrNull ??
+        mains.where(whole).lastOrNull;
     return SetForm.of(next, mixed: mixed)
-      ..weight = working.last.targetWeight
+      ..weight =
+          at?.targetWeight ??
+          (planned > 0 ? planned : next.targetWeight / next.fraction)
       ..sets = working.length
       ..amrap = mains.every(isAmrap)
           ? AmrapSets.every
@@ -79,6 +88,34 @@ class SetForm {
           ? AmrapSets.last
           : AmrapSets.none;
   }
+
+  /// What is changed since [from], in words: "reps and rest".
+  String changedFrom(SetForm from) {
+    final c = gen.copy.keep;
+    return listed([
+      if ((weight - from.weight).abs() > 0.01) c.whatWeight,
+      if (sets != from.sets) c.whatSets,
+      if (count != from.count || measure != from.measure)
+        switch (measure) {
+          Measure.MEASURE_SECONDS => c.whatSeconds,
+          Measure.MEASURE_METRES => c.whatMetres,
+          _ => c.whatReps,
+        },
+      if (every != from.every)
+        every > 0 ? c.whatEvery : c.whatRest
+      else if (every == 0 && rest != from.rest)
+        c.whatRest,
+      if (repMs != from.repMs) c.whatPace,
+      if (amrap != from.amrap) c.whatAmrap,
+    ]);
+  }
+
+  /// "sets, reps and rest".
+  static String listed(List<String> what) => what.length < 2
+      ? what.join()
+      : gen.copy.keep.whatAnd
+            .replaceAll('{some}', what.sublist(0, what.length - 1).join(', '))
+            .replaceAll('{last}', what.last);
 
   /// Its reps at that pace, with the count-in, take longer than there is
   /// before the next set starts: the core refuses it.

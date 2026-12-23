@@ -1097,7 +1097,7 @@ fn reps_of_a_cycle_leave_its_scheme_alone() {
 }
 
 #[test]
-fn the_rest_changes_while_a_lift_finds_its_weight() {
+fn a_lift_finding_its_weight_takes_a_weight_alone() {
     let mut app = App::new();
     let mut p = (*Program::builtin()).clone();
     p.workouts = vec![serde_json::from_value(json!({
@@ -1113,14 +1113,21 @@ fn the_rest_changes_while_a_lift_finds_its_weight() {
         let sets = record.proposed_sets.iter().filter(|s| s.calibration);
         sets.map(|s| s.rest_seconds).collect()
     };
-    assert_eq!(rests(&app).len(), 1);
+    let before = rests(&app);
+    assert_eq!(before.len(), 1);
+    // Its next rung, and its sets after, would rest as they did.
     let rest = SetAsk {
         rest_seconds: Some(210),
         ..Default::default()
     };
-    edit(&mut app, false, adjust("squat", rest)).unwrap();
-    assert_eq!(rests(&app), [210]);
+    assert!(edit(&mut app, false, adjust("squat", rest)).is_err());
     assert!(edit(&mut app, false, adjust("squat", reps(3))).is_err());
+    assert_eq!(rests(&app), before);
+    let heavier = SetAsk {
+        weight: Some(95.0),
+        ..Default::default()
+    };
+    edit(&mut app, false, adjust("squat", heavier)).unwrap();
 }
 
 #[test]
@@ -1186,18 +1193,26 @@ fn a_by_hand_number_of_sets_comes_back_with_its_date() {
     assert_eq!(plan(&app, "squat").weight, before);
 }
 
-/// Schemes made by changes nothing names, and no session was done with, go.
+/// A second way of laying its sets out taken back is the first again, made
+/// though no session was done with it.
 #[test]
-fn a_scheme_made_and_never_done_goes() {
+fn a_layout_replaced_comes_back() {
     let mut app = app_with(&[("squat", 200.0)], |_| {});
     begin(&mut app);
-    for at in 0..3 {
-        let set = nth(&app, "squat", at, amrap());
-        edit(&mut app, true, set).unwrap();
+    let set = nth(&app, "squat", 2, amrap());
+    edit(&mut app, true, set).unwrap();
+    let first = current(&app);
+    let set = nth(&app, "squat", 1, amrap());
+    let second = edit(&mut app, true, set).unwrap();
+    app.call()
+        .undo_kept(UndoKeptRequest { kept: second.kept })
+        .unwrap();
+    let now = current(&app);
+    assert_eq!(now.workouts, first.workouts);
+    let made = first.schemes.iter().filter(|(_, s)| !s.like.is_empty());
+    for (name, scheme) in made {
+        assert_eq!(now.schemes.get(name), Some(scheme));
     }
-    let program = current(&app);
-    let made = program.schemes.values().filter(|s| !s.like.is_empty());
-    assert!(made.count() <= 1, "{:?}", program.schemes.keys());
 }
 
 #[test]

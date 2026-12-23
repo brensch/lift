@@ -585,7 +585,7 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
     // What else the change waiting does goes on with it.
     let before = Before::of(ctx, &account);
     let program = ProgramRef::new(program);
-    let (workout, mut dropped) = carried(ctx, &account, &before, &program);
+    let (workout, dropped) = carried(ctx, &account, &before, &program);
     let mut ops = vec![ChangeOp::SetProgram {
         program,
         edits: drafted.edits.unwrap_or_default(),
@@ -605,14 +605,13 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
         replacing: drafted.replacing.clone(),
         ..Default::default()
     };
-    let carries = sent
-        .ops
-        .iter()
-        .any(|op| !matches!(op, ChangeOp::SetProgram { .. }));
+    let carries = before.workout.is_some() || !before.weights.is_empty();
     let mut out = people::propose(ctx.mcp, ctx.caller, ctx.client, user, sent).await?;
-    dropped.splice(0..0, before.lapsed.clone());
-    if !dropped.is_empty() {
-        let dropped: Vec<Value> = dropped.iter().map(|d| theirs(d, !user.me)).collect();
+    if before.lapsed.is_some() || !dropped.is_empty() {
+        let lapsed = before.lapsed.iter().map(|why| json!(why));
+        let dropped: Vec<Value> = lapsed
+            .chain(dropped.iter().map(|d| theirs(d, !user.me)))
+            .collect();
         out["dropped"] = json!(dropped);
     }
     if let Some(source) = drafted.note {
@@ -632,7 +631,7 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
         ));
     } else if !drafted.replacing.is_empty() {
         out["builds_on"] = json!(format!(
-            "your programme change {} was still waiting: this one does what it did and what you sent now, and takes its place, so they answer one change",
+            "your change {} was still waiting: this one does what it did and what you sent now, and takes its place, so they answer one change",
             drafted.replacing
         ));
     }

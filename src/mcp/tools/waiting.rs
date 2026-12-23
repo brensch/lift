@@ -41,9 +41,18 @@ impl Before {
             view.waiting_program(&from, ctx.client)
         };
         let before = waiting.map(|c| Self::read(c, account)).unwrap_or_default();
-        let over = |id: &String| *id != account.active_workout_id;
+        // Corrections to done sets alone still go to a finished workout.
+        let over = |id: &String, mutations: &[WorkoutMutation]| {
+            let corrects = |m: &WorkoutMutation| {
+                matches!(
+                    m.mutation,
+                    Some(schlift_core::pb::workout_mutation::Mutation::EditCompletedSet(_))
+                )
+            };
+            *id != account.active_workout_id && !mutations.iter().all(corrects)
+        };
         match &before.workout {
-            Some((id, _)) if over(id) => Self {
+            Some((id, mutations)) if over(id, mutations) => Self {
                 lapsed: Some(format!(
                     "your change {} was for a workout that is over, so none of it was made, its \
                      programme part too: send again what should still be",
@@ -128,19 +137,22 @@ pub(super) fn still_waiting(ctx: &Ctx<'_>, account: &Account, id: &str) -> Resul
 /// `account` with `weights` set, or a lift's by-hand number of sets cleared,
 /// where they can be: what a lift added after them is planned from.
 pub(super) fn weigh(ctx: &Ctx<'_>, account: &mut Account, weights: &[OverrideSet]) {
-    for set in weights.iter().filter(|s| s.clear_sets) {
-        if let Some(over) = account.overrides.get_mut(&set.exercise) {
-            over.sets = set.sets;
+    // In the order they are made.
+    for set in weights {
+        if set.clear_sets {
+            if let Some(over) = account.overrides.get_mut(&set.exercise) {
+                over.sets = set.sets;
+            }
+            continue;
         }
-    }
-    let mut call = Call::new(account, ctx.now, uuid::Uuid::new_v4().to_string());
-    for set in weights.iter().filter(|s| !s.clear_sets) {
         // One that can't be is refused when the change is sent.
-        let _ = call.set_override(schlift_core::pb::SetOverrideRequest {
-            exercise: set.exercise.clone(),
-            weight: set.weight,
-            reps: set.reps,
-            sets: set.sets,
-        });
+        let _ = Call::new(account, ctx.now, uuid::Uuid::new_v4().to_string()).set_override(
+            schlift_core::pb::SetOverrideRequest {
+                exercise: set.exercise.clone(),
+                weight: set.weight,
+                reps: set.reps,
+                sets: set.sets,
+            },
+        );
     }
 }

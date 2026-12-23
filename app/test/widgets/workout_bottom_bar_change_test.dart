@@ -250,6 +250,23 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  testWidgets('one to the programme alone is, from their own assistant', (
+    tester,
+  ) async {
+    await pump(tester);
+    Change programme(String from) => Change(
+      id: from,
+      from: from,
+      via: 'Claude',
+      steps: [ChangeStep(kind: 'set_program')],
+    );
+    await offer(tester, [programme('person:u2')]);
+    expect(card, findsNothing);
+    await run(tester, () => h.provider.loadActiveWorkout('me'));
+    await offer(tester, [programme('person:me')]);
+    expect(card, findsOneWidget);
+  });
+
   testWidgets('one for today and from now on is offered too', (tester) async {
     await pump(tester);
     await offer(tester, [
