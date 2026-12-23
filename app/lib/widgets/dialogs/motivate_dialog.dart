@@ -8,7 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
+import '../../gen/workout/v1/group.pbenum.dart' show AppMoment;
 import '../../providers/multiplayer_provider.dart';
+import '../../services/achievements_won.dart';
 import '../../services/toast.dart';
 import '../../theme/theme_spec.dart';
 
@@ -63,10 +65,12 @@ class _MotivateDialogState extends State<MotivateDialog> {
 
   Future<void> _send() async {
     setState(() => _sending = true);
+    final won = context.read<AchievementsWon?>();
     final error = await context.read<MultiplayerProvider>().motivate(
       widget.userId,
       _text.text,
     );
+    if (error == null) won?.did(AppMoment.APP_MOMENT_SENT_MOTIVATION);
     if (!mounted) return;
     if (error == null) {
       Navigator.pop(context);

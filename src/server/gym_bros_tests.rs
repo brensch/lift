@@ -289,6 +289,12 @@ async fn what_is_done_outside_a_workout_wins_achievements() {
         ["vibe_peruser"]
     );
     assert_eq!(won(&svc, &tok, "26.52.4", "", notes).await, none, "once");
+    let sent = AppMoment::SentMotivation;
+    assert_eq!(
+        won(&svc, &tok, "26.52.4", "", sent).await,
+        ["motivational_tweaker"]
+    );
+    assert_eq!(won(&svc, &tok, "26.52.4", "", sent).await, none, "once");
     for release in 1..=9 {
         let release = format!("26.52.{release}");
         assert_eq!(won(&svc, &tok, &release, "", AppMoment::Opened).await, none);
@@ -372,7 +378,7 @@ async fn a_page_asked_for_by_id_has_more_than_the_leaderboard() {
     let (stats, together) = (page.stats.unwrap(), page.together.unwrap());
     assert!(stats.food.is_some());
     let named = stats.achievements.iter().filter(|a| !a.key.is_empty());
-    assert_eq!(named.count(), 24, "all but the secret ones");
+    assert_eq!(named.count(), 26, "all but the secret ones");
     assert!(together.mine.is_some() && together.theirs.is_some());
     // Asking for herself is her own page, and nobody else's.
     let own = ask(vec![alice_id.clone()]).await.unwrap().into_inner();

@@ -219,7 +219,7 @@ count for them: an imported one's id says that it is one
 What isn't training comes from the server (`gym_stats::Known`): who was in
 the same session, and the `moments` table (`src/db/moments.rs`), one row
 for each release someone used, for the release notes opened, for each
-change of emoji, and for the first workout anyone finished on a release
+change of emoji, for the first motivation sent, and for the first workout anyone finished on a release
 (admins aside). An app says what was just done with `GetAchievementsWon`;
 the server keeps it, and answers with what that won, which the app says
 over whatever page is open (`app/lib/services/achievements_won.dart`).

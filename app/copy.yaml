@@ -1210,6 +1210,14 @@ achievements:
     name: "This is a good achievement"
     body: "Bench press the bar"
     said: "I'm proud of you. Keep going."
+  quiche:
+    name: "Quiche"
+    body: "Finish a workout in under 15 minutes"
+    said: "it's pronouncecd Quickie"
+  motivational_tweaker:
+    name: "Motivational Tweaker"
+    body: "Send a motivation"
+    said: "Friends, countrymen, lend me your earwax"
   many_releases:
     name: "Yes there are a lot of releases"
     body: "Use 10 releases of the app"

@@ -493,7 +493,7 @@ fn only_the_owners_achievements_are_on_a_page() {
     let all = Training::new(&years, MONDAY, 0)
         .page(&Known::default())
         .achievements;
-    assert_eq!(all.len(), 28);
+    assert_eq!(all.len(), 30);
     let secret = all.iter().filter(|a| a.key.is_empty()).count();
     assert_eq!(
         secret, 4,
@@ -624,6 +624,17 @@ fn the_bar_alone_is_a_good_achievement() {
 }
 
 #[test]
+fn a_workout_under_fifteen_minutes_is_quick() {
+    let of = |minutes: i64| {
+        let mut done = bench(MONDAY - DAY_MS, 100.0);
+        done.workout.ended_at_ms = done.workout.started_at_ms + minutes * 60_000;
+        earned(&page(&account(vec![done]), MONDAY, &[]), "quiche") > 0
+    };
+    assert!(of(14));
+    assert!(!of(15));
+}
+
+#[test]
 fn a_workout_all_for_one_thing() {
     let of = |lifts: &[&str], key: &str| {
         let sets: Vec<_> = lifts.iter().map(|l| (*l, 50.0, 8)).collect();
@@ -673,6 +684,7 @@ fn what_was_just_won_is_told_by_what_won_it() {
     let known = Known {
         emoji_changes: vec![1, 2, 3, 4],
         release_notes: vec![2],
+        motivations: vec![5],
         firsts: vec![format!("w{last}")],
         ..Default::default()
     };
@@ -687,6 +699,7 @@ fn what_was_just_won_is_told_by_what_won_it() {
     );
     assert_eq!(keys(training.won_at(3, &known)), ["picky"]);
     assert_eq!(keys(training.won_at(2, &known)), ["vibe_peruser"]);
+    assert_eq!(keys(training.won_at(5, &known)), ["motivational_tweaker"]);
     assert!(training.won_at(4, &known).is_empty());
 }
 

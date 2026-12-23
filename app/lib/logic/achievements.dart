@@ -90,6 +90,12 @@ import '../gen/workout/v1/group.pb.dart';
       a.goodAchievement.body,
       a.goodAchievement.said,
     ),
+    'quiche' => of(a.quiche.name, a.quiche.body, a.quiche.said),
+    'motivational_tweaker' => of(
+      a.motivationalTweaker.name,
+      a.motivationalTweaker.body,
+      a.motivationalTweaker.said,
+    ),
     'many_releases' => of(
       a.manyReleases.name,
       a.manyReleases.body,

@@ -49,11 +49,15 @@ pub struct Known {
     pub emoji_changes: Vec<i64>,
     /// When they first opened the release notes.
     pub release_notes: Vec<i64>,
+    /// When they first sent someone a motivation.
+    pub motivations: Vec<i64>,
     /// Their workouts that were the first anyone finished on a release.
     pub firsts: Vec<String>,
 }
 
 const HOUR_MS: i64 = 3_600_000;
+/// A workout over sooner than this is a quick one.
+const QUICK_MS: i64 = 15 * 60_000;
 /// The rests a workout has at least, for its yapping to count.
 const YAPPED_RESTS: i64 = 5;
 /// Away this long, and back, is a comeback.
@@ -276,6 +280,11 @@ impl Training<'_> {
                         .is_some_and(|lb| lb >= BAR_LB)
                 }),
             ),
+            Progress::once(
+                "quiche",
+                first(&|r| r.workout.ended_at_ms - r.workout.started_at_ms < QUICK_MS),
+            ),
+            Progress::once("motivational_tweaker", known.motivations.first().copied()),
             Progress::count("many_releases", &known.releases, 10),
             Progress::once("vibe_peruser", known.release_notes.first().copied()).secret(),
             Progress::count("picky", &known.emoji_changes, 3).secret(),

@@ -756,4 +756,99 @@ const achievementPictures = <String, String>{
 <path d="M38 65L45 67.5M62 65L55 67.5" stroke="#111111" stroke-width="2"/>
 <path d="M74 100L73 84L62 86" stroke="#FFC83D" stroke-width="6"/>
 ''',
+  'motivational_tweaker': '''
+<circle cx="50" cy="50" r="47" fill="#9ED3F0"/>
+<path d="M14 100Q14 70 42 68Q70 70 72 100Z" fill="#ffffff" stroke="#111111" stroke-width="2.2"/>
+<path d="M30 72Q48 82 52 100M24 78Q38 86 42 100" stroke="#BDBDBD" stroke-width="2"/>
+<g transform="translate(42 42) scale(1)">
+<circle cx="0" cy="0" r="21" fill="#FFC83D" stroke="#111111" stroke-width="2"/>
+<circle cx="-8" cy="-3" r="6.5" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<circle cx="-7" cy="-2" r="1.95" fill="#111111"/>
+<circle cx="8" cy="-3" r="7.5" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+<circle cx="6" cy="-5" r="2.25" fill="#111111"/>
+<ellipse cx="2" cy="12" rx="6" ry="5" fill="#111111"/>
+<ellipse cx="2" cy="14.5" rx="3.5" ry="2" fill="#C8281E"/>
+<path d="M-15 -13L-5 -12M4 -14L15 -10" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="translate(24 31) rotate(-70)">
+<ellipse cx="0" cy="0" rx="6" ry="2.8" fill="#3D8B4A" stroke="#1F5A2B" stroke-width="1"/>
+</g>
+<g transform="translate(27 24) rotate(-50)">
+<ellipse cx="0" cy="0" rx="6" ry="2.8" fill="#3D8B4A" stroke="#1F5A2B" stroke-width="1"/>
+</g>
+<g transform="translate(34 20) rotate(-25)">
+<ellipse cx="0" cy="0" rx="6" ry="2.8" fill="#3D8B4A" stroke="#1F5A2B" stroke-width="1"/>
+</g>
+<g transform="translate(60 31) rotate(70)">
+<ellipse cx="0" cy="0" rx="6" ry="2.8" fill="#3D8B4A" stroke="#1F5A2B" stroke-width="1"/>
+</g>
+<g transform="translate(57 24) rotate(50)">
+<ellipse cx="0" cy="0" rx="6" ry="2.8" fill="#3D8B4A" stroke="#1F5A2B" stroke-width="1"/>
+</g>
+<g transform="translate(50 20) rotate(25)">
+<ellipse cx="0" cy="0" rx="6" ry="2.8" fill="#3D8B4A" stroke="#1F5A2B" stroke-width="1"/>
+</g>
+<g transform="translate(64 57) rotate(-14) scale(0.95)">
+<path d="M0 -4L24 -14V14L0 4Z" fill="#C8281E" stroke="#111111" stroke-width="2"/>
+<rect x="-7" y="-5" width="8" height="10" rx="2" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+<ellipse cx="24" cy="0" rx="4" ry="14" fill="#8E1912" stroke="#111111" stroke-width="2"/>
+<path d="M4 5L6 14H11L10 7" stroke="#111111" stroke-width="2.4"/>
+</g>
+<path d="M60 86L70 68" stroke="#FFC83D" stroke-width="7"/>
+<path d="M91 34L96 29M94 47H99" stroke="#111111" stroke-width="2.5"/>
+''',
+  'quiche': '''
+<circle cx="50" cy="50" r="47" fill="#24407F"/>
+<g transform="rotate(0 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(30 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(60 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(90 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(120 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(150 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(180 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(210 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(240 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(270 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(300 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<g transform="rotate(330 50 54)">
+<circle cx="50" cy="18" r="8" fill="#D98E3A" stroke="#111111" stroke-width="2"/>
+</g>
+<circle cx="50" cy="54" r="36" fill="#D98E3A"/>
+<circle cx="50" cy="54" r="30" fill="#FFE08A" stroke="#111111" stroke-width="2"/>
+<path d="M50 54V24A30 30 0 0 1 80 54Z" fill="#F4B942" stroke="#111111" stroke-width="2"/>
+<rect x="46" y="3" width="8" height="8" rx="2" fill="#BDBDBD" stroke="#111111" stroke-width="2"/>
+<circle cx="34" cy="40" r="2.8" fill="#3D8B4A"/>
+<circle cx="32" cy="66" r="2.8" fill="#C8281E"/>
+<circle cx="62" cy="74" r="2.8" fill="#3D8B4A"/>
+<circle cx="48" cy="78" r="2.8" fill="#C8281E"/>
+<g transform="translate(42 62) scale(1.5)">
+<circle cx="-2.6" cy="0" r="1.1" fill="#111111"/>
+<circle cx="2.6" cy="0" r="1.1" fill="#111111"/>
+<path d="M-3 3Q0 6.5 3 3" stroke="#111111" stroke-width="1.3"/>
+</g>
+<path d="M50 54V28M50 54H76" stroke="#111111" stroke-width="3"/>
+<circle cx="50" cy="54" r="3" fill="#C8281E"/>
+''',
 };

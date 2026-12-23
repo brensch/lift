@@ -186,6 +186,7 @@ pub(super) async fn achievements_won(
             AppMoment::Opened if is_release(release) => (moments::RELEASE, release.to_string()),
             AppMoment::ReadReleaseNotes => (moments::RELEASE_NOTES, String::new()),
             AppMoment::ChangedEmoji => (moments::EMOJI, now.to_string()),
+            AppMoment::SentMotivation => (moments::MOTIVATION, String::new()),
             // A build that is no release, or a moment this server doesn't
             // know.
             _ => return Ok(GetAchievementsWonResponse::default()),
