@@ -38,6 +38,25 @@ except PermissionError:
 echo "a script is sent, and reads a secret"
 ssh "$host" 'sudo bash -s' <<<'head -c 0 /opt/schlift/shared/secrets.env; cat /opt/schlift/shared/secrets.env >/dev/null; /usr/bin/id -u >/dev/null'
 
+echo "a person runs something as a backend's user, and lists the secrets"
+ssh -n "$host" 'sudo -u schlift-dev /usr/bin/printf drill-as-backend >/dev/null; sudo ls -la /opt/schlift-backup >/dev/null'
+
+echo "a backend that was got into says it is a person"
+# shellcheck disable=SC2016 # expanded there
+ssh "$host" 'python=$(readlink -f /usr/bin/python3); sudo systemd-run --quiet --wait --pipe --uid=schlift-dev \
+	-p NoNewPrivileges=yes -p NoExecPaths=/ -p "ExecPaths=/usr/lib/aarch64-linux-gnu $python" \
+	"$python" -c "
+import os
+try:
+    open(\"/proc/self/loginuid\", \"w\").write(\"1001\")
+    print(\"  the kernel let it\")
+except OSError as error:
+    print(\"  the kernel did not let it:\", error)
+try:
+    os.execv(\"/usr/bin/id\", [\"id\"])
+except PermissionError:
+    print(\"  refused by the kernel\")"'
+
 echo "an update sets a file's owner again, and changes nothing"
 ssh -n "$host" sudo systemd-run --quiet --wait chown root:root /etc/sudoers
 
@@ -54,6 +73,7 @@ heard() { # what, pattern
 heard "the stranger's login" '🔴 .*Login to production by ubuntu .* not known'
 heard "the key they came in by" '🟠 Changed by ubuntu: .*authorized_keys'
 heard "the backend's try for a shell" '🔴 .*schlift-dev.* was stopped from starting a program: .*bash'
+heard "the same, saying it is a person" '🔴 .*schlift-dev.* was stopped from starting a program: .*/usr/bin/id'
 heard "the owner's login" '🔑 ubuntu \(the owner'
 heard "the secret being read" '🟠 Secrets read by ubuntu: .*secrets.env'
 heard "what the script ran" '↳ .*id -u'
@@ -62,4 +82,5 @@ heard "what was run at the terminal" '^uptime'
 heard "and as root" 'ls /root'
 if grep -q drill-secret <<<"$said"; then echo "  ✗ a secret was said" && missed=1; else echo "  ✓ no secret"; fi
 if grep -q 'Changed by.*/etc/sudoers`' <<<"$said"; then echo "  ✗ a change that wasn't one" && missed=1; else echo "  ✓ no false alarm"; fi
+if grep -qE '🔴.*drill-as-backend|🟠 Secrets read.*discord-webhook' <<<"$said"; then echo "  ✗ a person's own work said as a break-in" && missed=1; else echo "  ✓ nor for a person's own work"; fi
 exit "$missed"

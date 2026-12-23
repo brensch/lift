@@ -1,6 +1,5 @@
 /// The edit page for an exercise mid-workout: its weight, reps, how many
-/// sets and the rest between them for the rest of this workout (the rest
-/// for every lift, with its switch), a superset with other lifts or out of
+/// sets and the rest between them for the rest of this workout, a superset with other lifts or out of
 /// one, or remove it. Warmups regenerate for the new
 /// weight automatically. The change is recorded in the workout's weight
 /// log; the next plan reads what was lifted.
@@ -88,10 +87,9 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
   late int _sets;
   late final int _startSets;
 
-  /// The rest after its sets still to do, and whether every lift takes it.
+  /// The rest after its sets still to do.
   late int _rest;
   late final int _startRest;
-  bool _everyLift = false;
   late final int _doneSets;
   bool _isSaving = false;
 
@@ -176,7 +174,7 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
       _startReps != _reps ||
       _startSets != _sets;
 
-  bool get _restDirty => _startRest != _rest || _everyLift;
+  bool get _restDirty => _startRest != _rest;
 
   bool get _dirty => _weightDirty || _restDirty;
 
@@ -213,7 +211,7 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
       }
       // After the weight: sets it adds take the rest too.
       if (_restDirty) {
-        await wp.setRest(_rest, exercise: _everyLift ? null : exercise);
+        await wp.setRest(_rest, exercise: exercise);
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -351,8 +349,7 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
                   ),
                 ],
               ),
-            // The rest after its sets, and the switch giving it to every
-            // lift in the workout.
+            // The rest after its sets.
             SheetStepperRow(
               children: [
                 SheetStepper(
@@ -364,18 +361,7 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
                   onUp: () => setState(
                     () => _rest = (_rest + restStepSeconds).clamp(0, 3600),
                   ),
-                ),
-                Expanded(
-                  // Its own Material: the page's colour would hide the
-                  // tile's ink.
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: SwitchListTile(
-                      title: Text(copy.adjustWeight.restEveryLift),
-                      value: _everyLift,
-                      onChanged: (v) => setState(() => _everyLift = v),
-                    ),
-                  ),
+                  last: true,
                 ),
               ],
             ),

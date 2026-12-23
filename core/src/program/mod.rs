@@ -29,6 +29,7 @@ use crate::pb::EquipmentKind;
 use crate::weight_units::AppWeightUnit;
 
 mod adopt;
+mod corrections;
 pub mod edit;
 mod exercises;
 pub mod formula;
