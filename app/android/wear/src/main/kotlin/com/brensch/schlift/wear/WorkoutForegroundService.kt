@@ -204,7 +204,7 @@ class WorkoutForegroundService : Service() {
         private const val CHANNEL_ID = "workout_tracking"
 
         // How often a tracked workout is checked with the phone.
-        private const val LIVE_CHECK_LIT_MS = 15_000L
+        private const val LIVE_CHECK_LIT_MS = 60_000L
         private const val LIVE_CHECK_DIMMED_MS = 5 * 60_000L
         private const val NOTIFICATION_ID = 1001
         private const val EXTRA_WORKOUT_LABEL = "extra_workout_label"
