@@ -109,12 +109,17 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
 
     /// The session still running from before a crash, taken back up. None there, or one
     /// started since: nothing changes, and the next snapshot starts one if it's wanted.
-    func recoverSession() {
-        guard session == nil, builder == nil, !starting else { return }
+    /// `done` runs either way, on the main thread.
+    func recoverSession(then done: @escaping () -> Void) {
+        guard session == nil, builder == nil, !starting else {
+            done()
+            return
+        }
         starting = true
         healthStore.recoverActiveWorkoutSession { [weak self] recovered, error in
             DispatchQueue.main.async {
                 guard let self = self else { return }
+                defer { done() }
                 self.starting = false
                 if let error = error {
                     print("SchliftWatch: Workout session not recovered: \(error)")
@@ -187,11 +192,12 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
         from fromState: HKWorkoutSessionState,
         date _: Date
     ) {
-        currentSessionState = toState
         print("SchliftWatch: Workout session state \(fromState.rawValue) → \(toState.rawValue)")
         // Only drive teardown for the session we currently own. The force path
         // (tearDownCurrentSession) nils `session` first, so its transitions fall through here.
+        // An old session ending late says nothing about the one that replaced it.
         guard workoutSession === session else { return }
+        currentSessionState = toState
         switch toState {
         case .stopped:
             // Reached .stopped (from stopActivity) — finalize the builder and end the session.

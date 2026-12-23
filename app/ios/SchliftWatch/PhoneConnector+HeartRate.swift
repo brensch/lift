@@ -3,23 +3,21 @@ import WatchConnectivity
 import WatchKit
 
 extension PhoneConnector {
-    /// How often heart rate goes to the phone, and how often the phone is asked where the
-    /// workout is up to, in the background: each wakes the radio and the phone's app.
-    private static let litSendSeconds: TimeInterval = 10
-    private static let dimmedSendSeconds: TimeInterval = 30
+    /// How often heart rate goes to the phone, and how often a dimmed watch asks it where
+    /// the workout is up to: each wakes the radio and the phone's app.
+    private static let sendSeconds: TimeInterval = 10
     private static let dimmedAskSeconds: TimeInterval = 30
 
     /// Heart rate from now on is `workoutID`'s ("" for no workout's). What is held is the
     /// workout before's, and goes to the phone first.
     func followHeartRate(of workoutID: String) {
         hrLock.lock()
-        let changed = pendingHRWorkoutID != workoutID
-        hrLock.unlock()
-        guard changed else { return }
-        sendHeartRate()
-        hrLock.lock()
+        let batch = pendingHRWorkoutID == workoutID ? nil : takeBatchLocked()
         pendingHRWorkoutID = workoutID
         hrLock.unlock()
+        if let batch = batch {
+            enqueueSensorBatch(batch)
+        }
     }
 
     /// A reading, held until the next batch is due. One from before the phone has said
@@ -35,29 +33,25 @@ extension PhoneConnector {
 
     private func sendHeartRateIfDue() {
         hrLock.lock()
-        let pace = isFaceLit ? Self.litSendSeconds : Self.dimmedSendSeconds
         let waited = Date().timeIntervalSince(hrSentAt)
-        hrLock.unlock()
         // Below 0 the watch's clock has been put back: don't wait for it to catch up.
-        if waited < 0 || waited >= pace {
-            sendHeartRate()
+        let batch = waited < 0 || waited >= Self.sendSeconds ? takeBatchLocked() : nil
+        hrLock.unlock()
+        if let batch = batch {
+            enqueueSensorBatch(batch)
         }
     }
 
-    private func sendHeartRate() {
-        hrLock.lock()
+    /// What is held, to send; nil if nothing. With `hrLock` held.
+    private func takeBatchLocked() -> Workout_V1_WearSensorBatch? {
+        guard !pendingHRWorkoutID.isEmpty, !pendingHRSamples.isEmpty else { return nil }
         var batch = Workout_V1_WearSensorBatch()
         batch.batchID = UUID().uuidString
         batch.workoutID = pendingHRWorkoutID
         batch.heartRate = pendingHRSamples
         pendingHRSamples.removeAll()
-        if !batch.heartRate.isEmpty {
-            hrSentAt = Date()
-        }
-        hrLock.unlock()
-
-        guard !batch.workoutID.isEmpty, !batch.heartRate.isEmpty else { return }
-        enqueueSensorBatch(batch)
+        hrSentAt = Date()
+        return batch
     }
 
     /// Periodic safety net: while a workout is active, re-assert that the HK session is
@@ -97,12 +91,9 @@ extension PhoneConnector {
         // handleSnapshot -> manageCompanionSession tears the session down: within ~10s lit,
         // ~30s dimmed. Dimmed it is asked less, as each ask wakes the phone; the pushed end
         // and the mirrored session usually get there first.
-        hrLock.lock()
-        let lit = isFaceLit
-        hrLock.unlock()
         // A tick may come a moment early: half a tick's grace.
         let waited = Date().timeIntervalSince(askedPhoneAt)
-        if lit || waited < 0 || waited >= Self.dimmedAskSeconds - 5 {
+        if isFaceLit || snapshot == nil || waited < 0 || waited >= Self.dimmedAskSeconds - 5 {
             requestSnapshotFromPhone()
         }
     }

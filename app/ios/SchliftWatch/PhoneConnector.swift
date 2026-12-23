@@ -44,11 +44,12 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     var pendingHRSamples: [Workout_V1_WorkoutHeartRatePoint] = []
     let hrLock = NSLock()
     var pendingHRWorkoutID: String = ""
-    /// When heart rate last went to the phone, and whether the face is lit: how soon it
-    /// goes again. Both under `hrLock`: readings come on HealthKit's own thread.
+    /// When heart rate last went to the phone. Under `hrLock`: readings come on
+    /// HealthKit's own thread.
     var hrSentAt = Date.distantPast
-    var isFaceLit = false
     var hrWatchdogTimer: Timer?
+    /// How often the phone is asked where the workout is up to: less with the face dimmed.
+    private(set) var isFaceLit = false
     var askedPhoneAt = Date.distantPast
 
     override init() {
@@ -93,10 +94,16 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     /// watchOS started us again after a crash mid-workout: the session is still running
-    /// and is taken back up. If the workout ended meanwhile, the phone's snapshot ends it.
+    /// and is taken back up.
     func recoverCompanionSession() {
-        workoutSessionManager.recoverSession()
         startHRWatchdog()
+        workoutSessionManager.recoverSession { [weak self] in
+            // The phone may have said the workout is over before the session was back: its
+            // later snapshots are passed over, so nothing else would end it.
+            guard let self = self, !self.endedWorkoutID.isEmpty else { return }
+            self.stopHRWatchdog()
+            self.workoutSessionManager.endSessionIfActive()
+        }
     }
 
     // MARK: - Send intent to phone
@@ -133,7 +140,9 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         }
         if activationState == .activated {
             flushPendingSensorBatches()
-            requestSnapshotFromPhone()
+            DispatchQueue.main.async {
+                self.requestSnapshotFromPhone()
+            }
         }
     }
 
@@ -170,9 +179,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     // MARK: - Private
 
     func setUIVisible(_ visible: Bool) {
-        hrLock.lock()
         isFaceLit = visible
-        hrLock.unlock()
         if visible {
             startHeartbeat()
             reconcileRestCompletionAlert()

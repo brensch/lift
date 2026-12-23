@@ -338,8 +338,7 @@ wakes it too (`bcmsdh_sdmmc`), so the current drawn while connected says little.
 ## Battery (Apple Watch)
 
 The `HKWorkoutSession` keeps the app running and the sensor on, so what is left
-to save is the radio. Heart rate goes in batches, every 10 s lit and 30 s
-dimmed, with the rest sent as the workout ends. The phone is asked for the
+to save is the radio. Heart rate goes in batches, one every 10 s. The phone is asked for the
 workout every 10 s lit and 30 s dimmed. A session left running by a crash is
 taken back up (`handleActiveWorkoutRecovery`).
 
