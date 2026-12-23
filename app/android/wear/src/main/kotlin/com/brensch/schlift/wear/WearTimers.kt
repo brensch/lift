@@ -79,35 +79,18 @@ private fun formatElapsedDuration(totalSeconds: Int): String {
 }
 
 /**
- * Rest on the dimmed face, in whole minutes: it is redrawn about once a
- * minute, so seconds would be wrong most of the time.
- */
-internal fun ambientRest(snapshot: Wearable.WearWorkoutSnapshot): String? {
-    val restUntilMs = snapshot.restUntilMs
-    if (restUntilMs <= 0L) return null
-    val words = snapshot.ambientCopy
-    val nowMs = PhoneClock.nowMs()
-    val leftMs = restUntilMs - nowMs
-    return when {
-        leftMs > MINUTE_MS -> words.minLeft.replace("{n}", "${(leftMs + MINUTE_MS - 1) / MINUTE_MS}")
-        leftMs > 0L -> words.underAMin
-        else -> words.minOver.replace("{n}", "${maxOf(1L, (-leftMs + MINUTE_MS - 1) / MINUTE_MS)}")
-    }
-}
-
-/**
  * How long the dimmed face waits before redrawing: to the next whole minute
- * of rest (so the count turns over on time) or of the clock, whichever is
- * first.
+ * of the set or the rest (so its timer turns over on time) or of the clock,
+ * whichever is first.
  */
 internal fun ambientDelayMs(snapshot: Wearable.WearWorkoutSnapshot?): Long {
-    val restUntilMs = snapshot?.restUntilMs ?: 0L
+    val timedMs = snapshot?.liftingStartedAtMs?.takeIf { it > 0L } ?: snapshot?.restUntilMs ?: 0L
     val nowMs = PhoneClock.nowMs()
     // The clock on the face turns over on the minute too: whichever is first.
     val clock = MINUTE_MS - Math.floorMod(System.currentTimeMillis(), MINUTE_MS)
     val phase =
-        if (restUntilMs > 0L) {
-            minOf(Math.floorMod(restUntilMs - nowMs, MINUTE_MS), clock)
+        if (timedMs > 0L) {
+            minOf(Math.floorMod(timedMs - nowMs, MINUTE_MS), clock)
         } else {
             clock
         }

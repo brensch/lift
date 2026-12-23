@@ -297,9 +297,9 @@ private fun WorkoutScreens(
         data.circlesList.firstOrNull { it.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING }
             ?: data.circlesList.firstOrNull { it.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT }
     // Dimmed (always-on), the same face in grey on black. It is redrawn about
-    // once a minute, so rest is counted in minutes and nothing ticks seconds.
+    // once a minute, so its timers show their minutes and no seconds (27:--).
     val dim = isAmbientMode
-    val rest = if (dim && resting) ambientRest(data) else null
+    val shown = { timer: String -> if (dim) timer.replaceAfterLast(':', "--") else timer }
     val face =
         WearFace(
             circles = data.circlesList,
@@ -313,9 +313,8 @@ private fun WorkoutScreens(
                 },
             timer =
                 when {
-                    dim -> rest ?: ""
-                    lifting -> deriveLiftingTimer(data, now)
-                    resting -> restTimer.text
+                    lifting -> shown(deriveLiftingTimer(data, now))
+                    resting -> shown(restTimer.text)
                     else -> ""
                 },
             stageColor = if (dim) WearPalette.Ground else stageColor,
@@ -354,8 +353,7 @@ private fun WorkoutScreens(
                     ?: Wearable.WearCircleState.WEAR_CIRCLE_STATE_PENDING,
             bpm = latestBpm,
             // Dimmed, when rest ends in place of a ticking length.
-            // Dimmed, redrawn once a minute: the seconds would be wrong.
-            elapsed = if (dim) elapsedText.replaceAfterLast(':', "--") else elapsedText,
+            elapsed = shown(elapsedText),
             clock = java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()).format(java.util.Date(nowTick)),
             hasPlates = card.platesText.isNotEmpty(),
             plates = card.platesList,

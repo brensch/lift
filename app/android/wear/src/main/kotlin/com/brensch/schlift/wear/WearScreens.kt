@@ -109,9 +109,10 @@ internal data class WearFace(
 
 // The face's rows, top to bottom, as fractions of the face. The sets sit as
 // high, and the bottom line as low, as what is in them fits on the face; the
-// weight and the rep circle have all that is left between.
+// rows between share what is left.
 private const val BAND_ROW = 0.165f
 private const val LINE_ROW = 0.10f
+private const val WEIGHT_ROW = 0.3f
 
 /** Kept between what is drawn and a round face's rim. */
 private val RIM = 3.dp
@@ -131,9 +132,9 @@ private class FaceRows(
 ) {
     val circlesHeight: Dp
     val bandTop: Dp
-    val bandHeight = d * BAND_ROW
+    val bandHeight: Dp
     val lineTop: Dp
-    val lineHeight = maxOf(d * LINE_ROW, line)
+    val lineHeight: Dp
     val weightTop: Dp
     val weightHeight: Dp
     val statsTop: Dp
@@ -147,12 +148,21 @@ private class FaceRows(
         val middle = if (round) r - chord(r - circle - RIM, aside) else circle + RIM
         circlesHeight = middle + circle + RIM
         bandTop = circlesHeight + RULE
-        lineTop = bandTop + bandHeight + RULE
-        weightTop = lineTop + lineHeight + RULE
         // The bottom line's words just clear it: they are most of its height.
         val lowest = if (round) r + chord(r - RIM, statsWidth / 2) else d - RIM
-        statsTop = maxOf(lowest - statsLine * 0.9f, weightTop + TouchTarget + RULE)
-        weightHeight = statsTop - RULE - weightTop
+        val leastBand = d * BAND_ROW
+        val leastLine = maxOf(d * LINE_ROW, line)
+        val above = bandTop + leastBand + leastLine + RULE * 2
+        statsTop = maxOf(lowest - statsLine * 0.9f, above + TouchTarget + RULE)
+        // The weight row is as tall as the rep circle wants; past that the
+        // band and the exercise's line share the rest.
+        val between = statsTop - RULE - above
+        weightHeight = minOf(between, maxOf(d * WEIGHT_ROW, TouchTarget))
+        val spare = between - weightHeight
+        bandHeight = leastBand + spare * 0.6f
+        lineHeight = leastLine + spare * 0.4f
+        lineTop = bandTop + bandHeight + RULE
+        weightTop = lineTop + lineHeight + RULE
     }
 }
 
@@ -481,7 +491,7 @@ private fun Band(
         Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             FitText(
                 text = face.label,
-                size = (d * 0.064f).asText(),
+                size = (height * 0.46f).asText(),
                 color = face.bandInk,
                 family = WearBodyFontFamily,
                 align = TextAlign.Start,
@@ -491,7 +501,7 @@ private fun Band(
                 FitText(
                     text = face.timer,
                     // The question's words come first.
-                    size = (d * if (face.answers.isEmpty()) 0.107f else 0.08f).asText(),
+                    size = (height * if (face.answers.isEmpty()) 0.72f else 0.5f).asText(),
                     color = face.bandInk,
                     modifier = Modifier.padding(start = 4.dp, end = inset),
                 )
@@ -800,12 +810,13 @@ private fun RepCircle(
     }
 }
 
-private const val HEART = 0.042f
+private const val HEART = 0.05f
+private const val STATS_TEXT = 0.06f
 private const val BPM_CHARS = 3
 private const val ELAPSED_CHARS = 5
 
-/** The bottom line's text: asides, so under the size the rest keeps to on a small face. */
-private fun statsSize(d: Dp): TextUnit = (d.value * 0.05f).coerceIn(MIN_ASIDE_SP, MIN_SP).sp
+/** The bottom line's text: asides, so it may be under the size the rest keeps to on a small face. */
+private fun statsSize(d: Dp): TextUnit = (d.value * STATS_TEXT).coerceAtLeast(MIN_ASIDE_SP).sp
 
 /** How wide the bottom line is with [chars] characters in its three parts. */
 @Composable

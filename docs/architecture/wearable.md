@@ -134,9 +134,9 @@ Done (on `ALL_DONE`, with `END_WORKOUT`) and Idle (no snapshot, or on Wear OS
 an ended one: "Start a workout on your phone") are their own screens. Hardware keys (the crown) never act on the face.
 
 Always-on draws the same face dimmed: grey lines and text on black, nothing
-filled. It is redrawn about once a minute, so rest is shown in whole minutes
-(the words are `ambient_copy`) and the workout's length as `27:--`, with the
-redraws lined up to the rest's minutes so the count turns over on time.
+filled. It is redrawn about once a minute, so its timers show their minutes and
+no seconds (`27:--`), with the redraws lined up to the set's or the rest's
+minutes so its timer turns over on time.
 
 Wear OS keeps to Google's quality rules for watch apps, which Play reviews
 ([wear-app-quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality)),
@@ -148,7 +148,7 @@ room. Two things are narrower than 48dp on purpose: the set circles, four of
 which show at once, close together, and the rest scroll; and the question's
 answers, which sit in the weight row. The rows are worked out from the face
 (`FaceRows`): the circles as high and the bottom line as low as they clear
-the rim, the weight row with all that is left. Permissions are asked for once each time the app is opened, never on a
+the rim, the rows between sharing what is left. Permissions are asked for once each time the app is opened, never on a
 resume: a refusal for good comes straight back, and asking again would loop.
 Check a change to it on a 192dp and a 227dp round emulator, at text size 1.0
 and 1.24.
