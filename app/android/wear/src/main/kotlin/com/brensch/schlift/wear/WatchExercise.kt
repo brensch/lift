@@ -8,6 +8,7 @@ import androidx.health.services.client.clearUpdateCallback
 import androidx.health.services.client.data.Availability
 import androidx.health.services.client.data.DataType
 import androidx.health.services.client.data.ExerciseConfig
+import androidx.health.services.client.data.ExerciseEndReason
 import androidx.health.services.client.data.ExerciseLapSummary
 import androidx.health.services.client.data.ExerciseTrackedStatus
 import androidx.health.services.client.data.ExerciseType
@@ -31,7 +32,7 @@ class WatchExercise(
     context: Context,
     private val executor: Executor,
     private val onReading: (bpm: Float, bootMs: Long) -> Unit,
-    private val onLost: () -> Unit,
+    private val onLost: (toAnotherApp: Boolean) -> Unit,
 ) {
     private val client = HealthServices.getClient(context).exerciseClient
     private val callback =
@@ -40,7 +41,7 @@ class WatchExercise(
 
             override fun onRegistrationFailed(throwable: Throwable) {
                 Log.w("SchliftWear", "Exercise not listened to", throwable)
-                onLost()
+                onLost(false)
             }
 
             override fun onExerciseUpdateReceived(update: ExerciseUpdate) {
@@ -50,7 +51,7 @@ class WatchExercise(
                 val state = update.exerciseStateInfo
                 if (state.state.isEnded) {
                     Log.i("SchliftWear", "Exercise ended: ${state.endReason}")
-                    onLost()
+                    onLost(state.endReason == ExerciseEndReason.AUTO_END_SUPERSEDED)
                 }
             }
 
@@ -64,9 +65,9 @@ class WatchExercise(
 
     /**
      * Starts it, or takes up the one this app left running (it was killed, or
-     * updated). False if the watch can't track strength training's heart
-     * rate, or another app's exercise is under way, which starting one would
-     * end.
+     * updated). Another app's exercise under way ends as this one starts: the
+     * person has started a workout here. False if the watch can't track
+     * strength training's heart rate.
      */
     suspend fun start(): Boolean {
         val types = client.getCapabilities()
@@ -74,7 +75,6 @@ class WatchExercise(
         val supported = types.getExerciseTypeCapabilities(ExerciseType.STRENGTH_TRAINING).supportedDataTypes
         if (DataType.HEART_RATE_BPM !in supported) return false
         val running = client.getCurrentExerciseInfo().exerciseTrackedStatus
-        if (running == ExerciseTrackedStatus.OTHER_APP_IN_PROGRESS) return false
         client.setUpdateCallback(executor, callback)
         if (running != ExerciseTrackedStatus.OWNED_EXERCISE_IN_PROGRESS) {
             client.startExercise(

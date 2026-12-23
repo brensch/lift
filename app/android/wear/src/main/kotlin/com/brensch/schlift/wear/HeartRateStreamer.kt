@@ -21,11 +21,10 @@ import java.util.UUID
 
 /**
  * Heart rate through a workout, to the phone. It comes from the watch's own
- * exercise ([WatchExercise]); where there can't be one, or it ends before
- * the workout does (another app started its own), from the sensor. Either
- * way the sensor hub keeps the readings while the watch sleeps and hands
- * them over when it is next awake, so nothing here wakes it. Everything
- * runs on one thread of its own.
+ * exercise ([WatchExercise]) and from nowhere else: with no exercise there is
+ * no heart rate. The sensor hub keeps the readings while the watch sleeps and
+ * hands them over, so nothing here wakes it. Everything runs on one thread of
+ * its own.
  */
 class HeartRateStreamer(
     private val context: Context,
@@ -34,7 +33,6 @@ class HeartRateStreamer(
     private val handler = Handler(thread.looper)
     private val scope = CoroutineScope(SupervisorJob() + handler.asCoroutineDispatcher())
     private val exercise = WatchExercise(context, handler::post, ::take, ::onExerciseLost)
-    private val sensor = HeartRateSensor(context, handler, ::take)
 
     // Held from a batch's arrival until it is handed to the Data Layer:
     // nothing else keeps the watch awake that long.
@@ -52,9 +50,10 @@ class HeartRateStreamer(
     // Starting and stopping one after the other: each waits for the last.
     private var work: Job? = null
 
-    private enum class Source { NONE, EXERCISE, SENSOR }
+    private var tracking = false
 
-    private var source = Source.NONE
+    // Another app's exercise ended ours, this workout.
+    private var takenOver = false
 
     /** Follows [workoutId]'s heart rate; asked again for the same one, nothing changes unless it isn't being read. */
     fun start(workoutId: String) =
@@ -63,47 +62,36 @@ class HeartRateStreamer(
                 // What was read in the workout before is that one's.
                 sendPending()
                 this.workoutId = workoutId
+                takenOver = false
             }
-            if (source != Source.NONE || !hasPermission()) return@then
-            val exercising =
+            if (tracking || takenOver || !hasPermission()) return@then
+            tracking =
                 try {
                     exercise.start()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w("SchliftWear", "No exercise, reading the sensor", e)
+                    // Tried again at the phone's next snapshot.
+                    Log.w("SchliftWear", "Exercise not started", e)
                     false
-                }
-            source =
-                when {
-                    exercising -> Source.EXERCISE
-                    sensor.start(lit) -> Source.SENSOR
-                    else -> Source.NONE
                 }
         }
 
-    /** Whether the face is lit: how often the readings are wanted. */
+    /** Whether the face is lit: how often readings are sent. */
     fun setLit(lit: Boolean) =
         then {
-            if (this.lit == lit) return@then
             this.lit = lit
-            if (source == Source.SENSOR) sensor.start(lit)
         }
 
     /** The workout is over: what the hub still holds is sent, then the exercise ended. */
     fun stop() =
         then {
             if (workoutId == null) return@then
-            withTimeoutOrNull(FLUSH_WAIT_MS) {
-                when (source) {
-                    Source.EXERCISE -> exercise.flushReadings()
-                    Source.SENSOR -> sensor.flush()
-                    Source.NONE -> Unit
-                }
+            if (tracking) {
+                withTimeoutOrNull(FLUSH_WAIT_MS) { exercise.flushReadings() }
+                exercise.end()
+                tracking = false
             }
-            if (source == Source.EXERCISE) exercise.end()
-            sensor.stop()
-            source = Source.NONE
             sendPending()
             workoutId = null
             WearDataRepository.updateLatestBpm(null)
@@ -126,11 +114,17 @@ class HeartRateStreamer(
         }
     }
 
-    /** The exercise ended by itself, the workout not over: another app's took its place, most likely. */
-    private fun onExerciseLost() =
+    /**
+     * The exercise ended, the workout not over. Another app's in its place is
+     * left alone until the next workout: taking the watch back would have the
+     * two end each other's in turn. Otherwise it is started again.
+     */
+    private fun onExerciseLost(toAnotherApp: Boolean) =
         then {
-            if (source != Source.EXERCISE) return@then
-            source = if (workoutId != null && sensor.start(lit)) Source.SENSOR else Source.NONE
+            if (!tracking) return@then
+            tracking = false
+            takenOver = toAnotherApp
+            WearDataRepository.updateLatestBpm(null)
         }
 
     private fun take(

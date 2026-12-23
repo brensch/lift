@@ -321,11 +321,10 @@ A lit screen, the heart rate sensor and the radio are what a workout costs.
   `ExerciseClient`, strength training; `WatchExercise`): the sensor hub tracks
   it and hands the readings over in batches. The watch ends an exercise nobody
   has listened to for 5 minutes, so the callback is set before it starts and
-  kept until the workout ends. One exercise runs on a watch at a time: another
-  app's is never ended to start ours. Then, or if ours is ended early, heart
-  rate comes from the sensor itself (`HeartRateSensor`), the one that does not
-  wake the watch: the wake-up sensor woke a Pixel Watch 4 every 1.92 s whatever
-  delay it was given.
+  kept until the workout ends. One exercise runs on a watch at a time:
+  starting a workout ends another app's. If another app's then ends ours, it is
+  left alone until the next workout, or the two would end each other's in turn.
+  There is no second way: with no exercise there is no heart rate.
 - **Drawing.** Everything that ticks turns over in the same frame, one a second.
   Dimmed, the face is drawn on the watch's own minute and at most twice more, as
   its two timers' minutes change.
