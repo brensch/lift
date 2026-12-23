@@ -48,9 +48,9 @@ def feature_text(item: dict) -> str:
 
 
 def compose_description(listing: dict, store: str) -> str:
-    """The description for `store` ("play" or "app_store"), built from the typed pieces in a fixed order:
-    about, the testimonials under their heading, then other_features (the
-    pictured ones, then `more`)."""
+    """The description for `store` ("play" or "app_store"), built from the
+    typed pieces in a fixed order: about, the testimonials under their
+    heading, then other_features (the pictured ones, then `more`)."""
     parts = [str(listing.get("about", "")).strip()]
     testimonials = listing.get("testimonials") or []
     if testimonials:
