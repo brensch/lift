@@ -333,8 +333,8 @@ private fun circleInset(
 }
 
 /**
- * The face's colours: the app's, or dimmed for always-on, where the same face
- * is drawn as grey lines and text on black.
+ * The face's colours: the app's, or dimmed for always-on, where lines and text
+ * are grey on black. The band and the sets' circles keep theirs.
  */
 internal data class FaceColors(
     val ground: Color,
@@ -379,25 +379,14 @@ private fun circleLook(
     stage: Color,
     c: FaceColors,
 ): CircleLook =
-    if (c.dim) {
-        // Dimmed, a set done stays filled; the rest are outlines.
-        when (state) {
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_FULL,
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_SHORT,
-            -> CircleLook(c.text, c.text, c.ground)
-
-            else -> CircleLook(Color.Transparent, c.rule, c.text)
-        }
-    } else {
-        when (state) {
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT -> stageInk(stage).let { CircleLook(Color.Transparent, it, it) }
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING -> CircleLook(WearPalette.Lifting, WearPalette.Lifting, WearPalette.Ink)
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_FULL -> CircleLook(c.text, c.text, c.ground)
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_SHORT -> CircleLook(WearPalette.Effort, WearPalette.Effort, WearPalette.Ink)
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_ZERO -> CircleLook(Color.Transparent, WearPalette.Effort, WearPalette.Effort)
-            Wearable.WearCircleState.WEAR_CIRCLE_STATE_SKIPPED -> CircleLook(Color.Transparent, c.hairline, c.muted)
-            else -> CircleLook(Color.Transparent, c.rule, c.muted)
-        }
+    when (state) {
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT -> stageInk(stage).let { CircleLook(Color.Transparent, it, it) }
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING -> CircleLook(WearPalette.Lifting, WearPalette.Lifting, WearPalette.Ink)
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_FULL -> CircleLook(WearPalette.Text, WearPalette.Text, c.ground)
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_SHORT -> CircleLook(WearPalette.Effort, WearPalette.Effort, WearPalette.Ink)
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_ZERO -> CircleLook(Color.Transparent, WearPalette.Effort, WearPalette.Effort)
+        Wearable.WearCircleState.WEAR_CIRCLE_STATE_SKIPPED -> CircleLook(Color.Transparent, c.hairline, c.muted)
+        else -> CircleLook(Color.Transparent, c.rule, c.muted)
     }
 
 /** A set circle's state, which the face shows by its colour, in words. */

@@ -281,7 +281,8 @@ private fun WorkoutScreens(
     val inHand =
         data.circlesList.firstOrNull { it.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING }
             ?: data.circlesList.firstOrNull { it.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT }
-    // Dimmed (always-on), the same face in grey on black. It is redrawn about
+    // Dimmed (always-on), the same face, all but the band and the circles in
+    // grey on black. It is redrawn about
     // once a minute, so its timers show their minutes and no seconds (27:--).
     val dim = isAmbientMode
     val shown = { timer: String -> if (dim) timer.replaceAfterLast(':', "--") else timer }
@@ -302,20 +303,11 @@ private fun WorkoutScreens(
                     resting -> shown(restTimer.text)
                     else -> ""
                 },
-            stageColor = if (dim) WearPalette.Ground else stageColor,
+            stageColor = stageColor,
             // A rest or a timed set drains to the stage colour, darkened.
-            trackColor =
-                when {
-                    dim -> WearPalette.Ground
-                    draining -> lerp(stageColor, WearPalette.Ground, 0.6f)
-                    else -> stageColor
-                },
-            bandInk =
-                when {
-                    dim -> WearPalette.AmbientText
-                    lifting -> WearPalette.OnDark
-                    else -> WearPalette.OnDark
-                },
+            // Dimmed, redrawn once a minute, the band is simply full.
+            trackColor = if (draining && !dim) lerp(stageColor, WearPalette.Ground, 0.6f) else stageColor,
+            bandInk = WearPalette.OnDark,
             bandFill = if (draining && !dim) ({ left }) else FULL_BAND,
             exercise = told?.title ?: card.exerciseName,
             position = if (told != null) "" else card.setLine,

@@ -55,7 +55,6 @@ class MainActivity : ComponentActivity() {
                 logLifecycleEvent("ambient onEnter", "details=$ambientDetails")
                 isAmbientMode = true
                 WearDataRepository.setLit(false)
-                stopSnapshotRequests()
             }
 
             override fun onExitAmbient() {
