@@ -171,6 +171,7 @@ pub(super) fn moment_passed(
             gone(&r.exercise).or_else(|| finished(&r.exercise))
         }
         M::SkipWarmups(r) => to_do(&r.proposed_set_id),
+        M::PlanSets(r) if r.sets.is_empty() => None,
         M::PlanSets(r) => {
             let last = last_done(record).map(|c| c.proposed_set_id.as_str());
             let over = r.sets.iter().all(|p| {

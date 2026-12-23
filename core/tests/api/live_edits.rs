@@ -1486,3 +1486,191 @@ fn every_set_moved_moves_the_lift_once() {
         }
     }
 }
+
+/// Sets changed for today and sets kept, in any order: only the kept ones
+/// are there next time, and only once.
+#[test]
+fn todays_sets_and_kept_ones_in_one_workout_dont_mix() {
+    // (the sets as changed, whether each is kept, the next session)
+    let cases = [
+        (
+            [230.0, 230.0, 230.0],
+            [false, false, true],
+            [215.0, 215.0, 235.0],
+        ),
+        (
+            [230.0, 230.0, 230.0],
+            [true, false, false],
+            [235.0, 215.0, 215.0],
+        ),
+        (
+            [170.0, 170.0, 190.0],
+            [false, false, true],
+            [215.0, 215.0, 195.0],
+        ),
+        (
+            [230.0, 230.0, 230.0],
+            [false, false, false],
+            [235.0, 235.0, 235.0],
+        ),
+    ];
+    for (to, keep, next) in cases {
+        for order in [[0, 1, 2], [2, 1, 0], [1, 2, 0]] {
+            let mut app = app_with(&[("squat", 205.0)], |p| progression(p, "squat", linear()));
+            begin(&mut app);
+            assert_eq!(laid(&app, "squat"), [(210.0, 5); 3]);
+            for i in order {
+                let one = nth(&app, "squat", i, weighing(to[i]));
+                edit(&mut app, keep[i], one).unwrap();
+            }
+            let sets = &sessions(&mut app, "squat", 1)[0];
+            for (set, want) in sets.iter().zip(next) {
+                let off = (set.0 - want).abs();
+                assert!(off <= 5.0, "{to:?} {keep:?} {order:?}: {sets:?}");
+            }
+        }
+    }
+}
+
+fn schemed(scheme: &str, by: Progression) -> App {
+    app_with(&[("squat", 205.0)], |p| {
+        progression(p, "squat", by);
+        range(p, "squat", 5, 8);
+        p.exercises
+            .update("squat", |e| e.settings.scheme = Some(scheme.into()));
+    })
+}
+
+/// The whole lift moved, then its top set put back, kept: the lift stays
+/// where it was moved to.
+#[test]
+fn the_top_set_put_back_leaves_the_lift_where_it_was_moved() {
+    let mut app = schemed("top_backoff", linear());
+    begin(&mut app);
+    let was = laid(&app, "squat");
+    edit(&mut app, false, adjust("squat", weighing(was[0].0 + 20.0))).unwrap();
+    let back = nth(&app, "squat", 0, weighing(was[0].0));
+    edit(&mut app, true, back).unwrap();
+    let moved = laid(&app, "squat");
+    let next = &sessions(&mut app, "squat", 1)[0];
+    for (now, then) in next.iter().zip(&moved) {
+        assert!(
+            (now.0 - then.0 - 5.0).abs() <= 5.0,
+            "{moved:?} then {next:?}"
+        );
+    }
+}
+
+/// One more set goes on the back-offs, not the top set.
+#[test]
+fn a_set_added_after_a_back_off_was_changed_is_a_back_off() {
+    let mut app = schemed("top_backoff", linear());
+    begin(&mut app);
+    let was = laid(&app, "squat");
+    let third = nth(&app, "squat", 2, weighing(was[2].0 + 20.0));
+    edit(&mut app, true, third).unwrap();
+    edit(&mut app, true, counted("squat", 4)).unwrap();
+    let next = &sessions(&mut app, "squat", 1)[0];
+    assert_eq!(next.len(), 4);
+    assert!(next[1..].iter().all(|s| s.0 < next[0].0 - 5.0), "{next:?}");
+}
+
+/// A lighter top set kept leaves every set a share of the lift's weight:
+/// the default progression still goes up.
+#[test]
+fn a_lighter_top_set_still_climbs() {
+    for scheme in ["top_backoff", "pyramid", "plus_set"] {
+        let mut app = schemed(scheme, Progression::EstimatedMax);
+        begin(&mut app);
+        let now = laid(&app, "squat");
+        let top = (0..now.len())
+            .max_by(|a, b| now[*a].0.total_cmp(&now[*b].0))
+            .unwrap();
+        let lighter = nth(&app, "squat", top, weighing(now[top].0 - 20.0));
+        edit(&mut app, true, lighter).unwrap();
+        let after = sessions(&mut app, "squat", 8);
+        let work = |sets: &Vec<(f32, i32)>| sets[top].0 * (1.0 + sets[top].1 as f32 / 30.0);
+        assert!(
+            work(&after[7]) > work(&after[0]) * 1.03,
+            "{scheme}: {after:?}"
+        );
+        assert!(
+            work(&after[7]) < work(&after[0]) * 1.3,
+            "{scheme}: {after:?}"
+        );
+    }
+}
+
+/// A heavier set and the others, all nudged up: the lift goes on from there.
+#[test]
+fn every_set_nudged_up_again_goes_on_up() {
+    for by in [linear(), double(), Progression::EstimatedMax] {
+        let mut app = app_with(&[("squat", 205.0)], |p| {
+            progression(p, "squat", by.clone());
+            range(p, "squat", 5, 8);
+        });
+        begin(&mut app);
+        let heavier = nth(&app, "squat", 2, weighing(250.0));
+        edit(&mut app, true, heavier).unwrap();
+        finish_and_plan(&mut app);
+        let up: Vec<SetAsk> = laid(&app, "squat")
+            .iter()
+            .map(|s| weighing(s.0 + 10.0))
+            .collect();
+        edit(&mut app, true, each("squat", up)).unwrap();
+        let now = laid(&app, "squat");
+        let next = &sessions(&mut app, "squat", 1)[0];
+        for (then, was) in next.iter().zip(&now) {
+            assert!(then.0 >= was.0 - 2.6, "{by:?}: {now:?} then {next:?}");
+            assert!(then.0 <= was.0 + 20.0, "{by:?}: {now:?} then {next:?}");
+        }
+    }
+}
+
+/// On light dumbbells a set one step up is still one set's own weight.
+#[test]
+fn a_light_dumbbell_set_for_today_is_only_for_today() {
+    let mut app = app_with(&[("lateral_raise", 15.0)], |p| {
+        progression(p, "lateral_raise", linear())
+    });
+    begin(&mut app);
+    let now = laid(&app, "lateral_raise")[0].0;
+    let mut plain = app_with(&[("lateral_raise", 15.0)], |p| {
+        progression(p, "lateral_raise", linear())
+    });
+    begin(&mut plain);
+    let one = nth(&app, "lateral_raise", 0, weighing(now + 2.5));
+    edit(&mut app, false, one).unwrap();
+    assert_eq!(
+        sessions(&mut app, "lateral_raise", 2),
+        sessions(&mut plain, "lateral_raise", 2)
+    );
+}
+
+/// A lift with a heavier set kept can be taken out and put back some other
+/// way than its own.
+#[test]
+fn a_lift_with_a_heavier_set_goes_back_in() {
+    let mut app = app_with(&[("squat", 200.0), ("bench_press", 150.0)], |p| {
+        progression(p, "squat", linear())
+    });
+    begin(&mut app);
+    let heavier = nth(&app, "squat", 0, weighing(235.0));
+    edit(&mut app, true, heavier).unwrap();
+    finish_and_plan(&mut app);
+    edit(&mut app, false, Kind::Remove("squat".into())).unwrap();
+    let every = SetAsk {
+        every_seconds: Some(60),
+        ..Default::default()
+    };
+    let add = LiveAdd {
+        lift: Some(LiftAsk {
+            exercise: "squat".into(),
+            all: Some(every),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    edit(&mut app, false, Kind::Add(add)).unwrap();
+    assert!(laid(&app, "squat")[0].0 > laid(&app, "squat")[1].0);
+}

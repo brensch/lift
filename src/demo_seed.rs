@@ -351,6 +351,7 @@ fn session(
             clock += 35_000 + (rest as f32 * (1.0 + company.yap) * 1000.0) as i64;
         }
         logs.push(ExerciseLog {
+            lift_weight: None,
             answer: 0,
             decision: Some(ExerciseDecision {
                 exercise: ex.to_string(),

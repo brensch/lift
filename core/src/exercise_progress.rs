@@ -26,9 +26,12 @@ pub struct SetDone {
     /// The lift's weight it was planned from, over or under it: what the lift
     /// goes on from. Its own weight when it wasn't planned as a share.
     pub planned_from: f32,
-    /// Its weight was set for it alone, not the lift's nor a share of it: it
-    /// says what was lifted, never what the lift goes on from.
+    /// How much of the lift's weight it was planned at.
+    pub share: f32,
+    /// Its weight was set for it alone (`ProposedSet::own_weight`).
     pub own_weight: bool,
+    /// Lifted at the weight it was planned at.
+    pub as_planned: bool,
     pub reps: i32,
     /// The reps it was planned for.
     pub target: i32,
@@ -137,6 +140,8 @@ pub struct SessionOutcome {
     /// Every set was lifted at its share of one weight of the lift's: none
     /// was made lighter or heavier part-way.
     pub as_laid: bool,
+    /// The weight a kept change said the lift goes on from.
+    pub said_weight: Option<f32>,
     /// The most rungs its ramp could have (`calibration.max_rungs`), by the
     /// rules it was done under.
     pub max_rungs: usize,
@@ -171,6 +176,28 @@ impl SessionOutcome {
     pub fn lift_sets(&self) -> impl Iterator<Item = &SetDone> + Clone {
         let all_own = self.sets.iter().all(|s| s.own_weight);
         self.sets.iter().filter(move |s| all_own || !s.own_weight)
+    }
+
+    /// The weight the lift goes on from: the one a kept change said, or what
+    /// its own sets say, those at all of its weight before any that are a
+    /// share of it. A set lifted at another weight than planned speaks for
+    /// itself.
+    pub fn goes_on_from(&self) -> Option<f32> {
+        let whole = |s: &&SetDone| s.share == 1.0;
+        let heaviest = |sets: &mut dyn Iterator<Item = f32>| sets.reduce(f32::max);
+        if let Some(said) = self.said_weight {
+            let mut lifted = self
+                .sets
+                .iter()
+                .filter(whole)
+                .filter(|s| !s.own_weight && !s.as_planned)
+                .map(|s| s.weight);
+            return heaviest(&mut lifted).or(Some(said));
+        }
+        let sets = || self.lift_sets();
+        heaviest(&mut sets().filter(whole).map(|s| s.weight))
+            .or_else(|| heaviest(&mut sets().filter(|s| s.share > 1.0).map(|s| s.whole)))
+            .or_else(|| heaviest(&mut sets().map(|s| s.planned_from)))
     }
 
     /// The reps the person asked for in place of the plan's, when no set
@@ -249,8 +276,9 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
             weight: completed.actual_weight,
             whole: whole_weight(record, proposed, completed.actual_weight),
             planned_from: planned_from(record, proposed, completed.actual_weight),
-            own_weight: !weights_held(record, &proposed.exercise)
-                .is_none_or(|mut held| held.any(|w| is_share(proposed, w))),
+            share: share_of(proposed),
+            own_weight: proposed.own_weight,
+            as_planned: (completed.actual_weight - proposed.target_weight).abs() < 0.05,
             reps: completed.actual_reps,
             target: proposed.target_reps,
             hit: proposed.target_reps > 0 && completed.actual_reps >= proposed.target_reps,
@@ -282,6 +310,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
                 planned_reps: 0,
                 own_reps: Vec::new(),
                 as_laid: false,
+                said_weight: record.lift_weight(&proposed.exercise),
                 max_rungs: record.program.calibration.max_rungs,
             });
         if off {
@@ -349,9 +378,11 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
         };
         outcome.as_laid = held.any(|w| {
             outcome.sets.iter().all(|s| {
-                proposed_by_id
-                    .get(s.set_id.as_str())
-                    .is_some_and(|p| is_share(p, w) && (s.weight - p.target_weight).abs() < 0.05)
+                s.as_planned
+                    && !s.own_weight
+                    && proposed_by_id
+                        .get(s.set_id.as_str())
+                        .is_some_and(|p| is_share(p, w))
             })
         });
     }
@@ -382,30 +413,34 @@ fn weights_held<'r>(
             .is_some_and(|d| d.exercise == exercise)
     })?;
     let planned = log.decision.iter().map(|d| d.weight);
-    Some(planned.chain(log.changes.iter().map(|c| c.after)))
+    let moved = log.changes.iter().map(|c| c.after);
+    Some(planned.chain(moved).chain(log.lift_weight))
+}
+
+/// How much of the lift's weight `set` is planned at; none given: all.
+fn share_of(set: &ProposedSet) -> f32 {
+    if set.fraction > 0.0 {
+        set.fraction
+    } else {
+        1.0
+    }
 }
 
 /// Whether `set` is planned at its share of `weight`, as near as the plates
 /// make it.
 fn is_share(set: &ProposedSet, weight: f32) -> bool {
-    near_share(set.target_weight, set.fraction, weight)
-}
-
-/// Whether `weight` is `share` (0: all) of `whole`, as near as the plates
-/// make it.
-pub(crate) fn near_share(weight: f32, share: f32, whole: f32) -> bool {
-    let (share, off) = match share {
-        f if f > 0.0 && f != 1.0 => (f, 5.1),
-        _ => (1.0, 2.6),
+    let (share, off) = match share_of(set) {
+        1.0 => (1.0, 2.6),
+        share => (share, 5.1),
     };
-    (weight - whole * share).abs() < off
+    (set.target_weight - weight * share).abs() < off
 }
 
 /// The working weight a set done at `weight` stands for. One planned over
 /// the lift's own weight is read back as its share of it, so the share isn't
 /// taken again of itself next time.
 fn whole_weight(record: &WorkoutRecord, set: &ProposedSet, weight: f32) -> f32 {
-    if set.fraction <= 1.0 {
+    if set.fraction <= 1.0 || set.own_weight {
         return weight;
     }
     let planned = record.planned_weight(&set.exercise);
@@ -420,8 +455,8 @@ fn whole_weight(record: &WorkoutRecord, set: &ProposedSet, weight: f32) -> f32 {
 /// had through the workout, the one the set is nearest its share of. Lifted
 /// at another weight than planned, the one that would be its share.
 fn planned_from(record: &WorkoutRecord, set: &ProposedSet, weight: f32) -> f32 {
-    let share = set.fraction;
-    if share <= 0.0 || share == 1.0 {
+    let share = share_of(set);
+    if share == 1.0 || set.own_weight {
         return weight;
     }
     let off = |w: &f32| (set.target_weight - w * share).abs();

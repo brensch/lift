@@ -166,8 +166,15 @@ impl Walker<'_> {
     fn called_for<'s>(&self, session: &'s SessionOutcome, extra: i32) -> Option<(f32, &'s str)> {
         let covered = session.all_hit() && session.as_laid;
         let n = session.sets.len();
+        // With no set at all of the lift's weight, that weight is still what
+        // the next plan asks the max to cover.
+        let under = session
+            .sets
+            .iter()
+            .all(|s| !s.own_weight && s.weight < s.planned_from - 0.05);
         self.most(&session.sets, extra, |set, i| {
-            (set.whole, if covered { n } else { i + 1 })
+            let weight = if under { set.planned_from } else { set.whole };
+            (weight, if covered { n } else { i + 1 })
         })
     }
 
@@ -365,7 +372,7 @@ impl Walker<'_> {
             ..Default::default()
         });
         walk.max = Some(after);
-        walk.last_weight = session.lift_sets().map(|s| s.planned_from).reduce(f32::max);
+        walk.last_weight = session.goes_on_from();
         walk.last_at_ms = session.at_ms;
         walk.from_override = false;
         walk.points.push((session.workout_id.clone(), after));
@@ -382,7 +389,7 @@ pub(super) fn last_session(session: &SessionOutcome) -> Option<LastSession> {
         .lift_sets()
         .reduce(|best, s| if s.weight > best.weight { s } else { best })?;
     Some(LastSession {
-        weight: heaviest.planned_from,
+        weight: session.goes_on_from().unwrap_or(heaviest.weight),
         reps: session.rule_reps(heaviest),
         sets: session.planned_sets.max(session.sets.len() as i32),
         best_reps: session

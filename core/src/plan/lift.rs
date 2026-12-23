@@ -474,8 +474,14 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
 
     // A track coming back after the lift was done another way starts no
     // lower than the max gives at its reps.
+    // A lift not counted in reps has no max a weight can be read from: done
+    // another way, it goes on from its last weight.
+    let counts_reps = p
+        .exercise(ex)
+        .is_none_or(|e| e.measure == crate::program::Measure::Reps);
+    let last_weight = walk.last_weight.filter(|w| *w > 0.0 && !counts_reps);
     let resume_floor = |weight: f32, reps: i32| -> f32 {
-        if track.resumed && !bodyweight {
+        if track.resumed && !bodyweight && counts_reps {
             weight.max(from_max(p, ex, max, reps, sets, unit))
         } else {
             weight
@@ -547,7 +553,10 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
                     d.reasons.insert(0, comparison);
                 }
                 (None, _) => {
-                    d.weight = from_max(p, ex, max, d.reps, sets, unit);
+                    d.weight = match last_weight {
+                        Some(last) => p.snap_lb(ex, last, unit),
+                        None => from_max(p, ex, max, d.reps, sets, unit),
+                    };
                     d.reasons.extend(walk.reason.clone());
                 }
             }
@@ -596,7 +605,10 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
                     d.reasons.insert(0, comparison);
                 }
                 (None, _) => {
-                    (d.weight, d.reps) = p.choose(ex, max, None, Shape::of(&d), unit);
+                    (d.weight, d.reps) = match last_weight {
+                        Some(last) => (p.snap_lb(ex, last, unit), rep_low),
+                        None => p.choose(ex, max, None, Shape::of(&d), unit),
+                    };
                     d.reasons.extend(walk.reason.clone());
                 }
             }

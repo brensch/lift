@@ -714,6 +714,7 @@ class ProposedSet extends $pb.GeneratedMessage {
     $core.int? repMs,
     SetStyle? style,
     $core.bool? offMeasure,
+    $core.bool? ownWeight,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -741,6 +742,7 @@ class ProposedSet extends $pb.GeneratedMessage {
     if (repMs != null) result.repMs = repMs;
     if (style != null) result.style = style;
     if (offMeasure != null) result.offMeasure = offMeasure;
+    if (ownWeight != null) result.ownWeight = ownWeight;
     return result;
   }
 
@@ -787,6 +789,7 @@ class ProposedSet extends $pb.GeneratedMessage {
     ..aE<SetStyle>(32, _omitFieldNames ? '' : 'style',
         enumValues: SetStyle.values)
     ..aOB(33, _omitFieldNames ? '' : 'offMeasure')
+    ..aOB(34, _omitFieldNames ? '' : 'ownWeight')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1063,6 +1066,17 @@ class ProposedSet extends $pb.GeneratedMessage {
   $core.bool hasOffMeasure() => $_has(24);
   @$pb.TagNumber(33)
   void clearOffMeasure() => $_clearField(33);
+
+  /// Its weight was set for it alone, not the lift's nor its share of it: it
+  /// says what was lifted, never what the lift goes on from.
+  @$pb.TagNumber(34)
+  $core.bool get ownWeight => $_getBF(25);
+  @$pb.TagNumber(34)
+  set ownWeight($core.bool value) => $_setBool(25, value);
+  @$pb.TagNumber(34)
+  $core.bool hasOwnWeight() => $_has(25);
+  @$pb.TagNumber(34)
+  void clearOwnWeight() => $_clearField(34);
 }
 
 class CompletedSet extends $pb.GeneratedMessage {
@@ -2285,11 +2299,13 @@ class ExerciseLog extends $pb.GeneratedMessage {
     ExerciseDecision? decision,
     $core.Iterable<WeightChange>? changes,
     LiftAnswer? answer,
+    $core.double? liftWeight,
   }) {
     final result = create();
     if (decision != null) result.decision = decision;
     if (changes != null) result.changes.addAll(changes);
     if (answer != null) result.answer = answer;
+    if (liftWeight != null) result.liftWeight = liftWeight;
     return result;
   }
 
@@ -2312,6 +2328,7 @@ class ExerciseLog extends $pb.GeneratedMessage {
         subBuilder: WeightChange.create)
     ..aE<LiftAnswer>(3, _omitFieldNames ? '' : 'answer',
         enumValues: LiftAnswer.values)
+    ..aD(4, _omitFieldNames ? '' : 'liftWeight', fieldType: $pb.PbFieldType.OF)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2356,6 +2373,17 @@ class ExerciseLog extends $pb.GeneratedMessage {
   $core.bool hasAnswer() => $_has(2);
   @$pb.TagNumber(3)
   void clearAnswer() => $_clearField(3);
+
+  /// The weight (lb) the lift goes on from, said by a change of its sets'
+  /// weights kept in the programme (LiftWeight). Unset: what was lifted says.
+  @$pb.TagNumber(4)
+  $core.double get liftWeight => $_getN(3);
+  @$pb.TagNumber(4)
+  set liftWeight($core.double value) => $_setFloat(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasLiftWeight() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearLiftWeight() => $_clearField(4);
 }
 
 /// What a lift whose sets are all done would be given next time, in the same
@@ -6007,10 +6035,12 @@ class PlanSetsRequest extends $pb.GeneratedMessage {
   factory PlanSetsRequest({
     $core.String? workoutId,
     $core.Iterable<SetPlan>? sets,
+    $core.Iterable<LiftWeight>? lifts,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (sets != null) result.sets.addAll(sets);
+    if (lifts != null) result.lifts.addAll(lifts);
     return result;
   }
 
@@ -6029,6 +6059,8 @@ class PlanSetsRequest extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..pPM<SetPlan>(2, _omitFieldNames ? '' : 'sets', subBuilder: SetPlan.create)
+    ..pPM<LiftWeight>(3, _omitFieldNames ? '' : 'lifts',
+        subBuilder: LiftWeight.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6061,6 +6093,76 @@ class PlanSetsRequest extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(2)
   $pb.PbList<SetPlan> get sets => $_getList(1);
+
+  /// With sets' weights kept from now on: what each lift's sets are now
+  /// shares of.
+  @$pb.TagNumber(3)
+  $pb.PbList<LiftWeight> get lifts => $_getList(2);
+}
+
+class LiftWeight extends $pb.GeneratedMessage {
+  factory LiftWeight({
+    $core.String? exercise,
+    $core.double? weight,
+  }) {
+    final result = create();
+    if (exercise != null) result.exercise = exercise;
+    if (weight != null) result.weight = weight;
+    return result;
+  }
+
+  LiftWeight._();
+
+  factory LiftWeight.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory LiftWeight.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'LiftWeight',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'exercise')
+    ..aD(2, _omitFieldNames ? '' : 'weight', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LiftWeight clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LiftWeight copyWith(void Function(LiftWeight) updates) =>
+      super.copyWith((message) => updates(message as LiftWeight)) as LiftWeight;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static LiftWeight create() => LiftWeight._();
+  @$core.override
+  LiftWeight createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static LiftWeight getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<LiftWeight>(create);
+  static LiftWeight? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get exercise => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set exercise($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasExercise() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearExercise() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get weight => $_getN(1);
+  @$pb.TagNumber(2)
+  set weight($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasWeight() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearWeight() => $_clearField(2);
 }
 
 class SetPlan extends $pb.GeneratedMessage {

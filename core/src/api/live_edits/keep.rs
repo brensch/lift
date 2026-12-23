@@ -6,14 +6,15 @@ use serde_json::{json, Value};
 
 use super::super::change_lines::weight_text;
 use super::*;
-use crate::exercise_progress::near_share;
 use crate::pb::{KeptEdit, KeptState};
-use crate::pb::{PlanReasonKind, PlannedSet};
+use crate::pb::{LiftWeight, PlanReasonKind, PlannedSet};
 use crate::phase;
 use crate::program::{
     edit, Context, Progression, Reps, Resolved, Role, Scheme, Settings, Step, StepCount, Style,
     STRAIGHT,
 };
+use crate::weight_units::AppWeightUnit;
+use crate::workout::scaled;
 
 /// What is kept of a run of changes.
 #[derive(Clone, Debug, Default)]
@@ -83,6 +84,8 @@ pub(super) struct Keeper {
     known_schemes: BTreeSet<String>,
     fields: Vec<KeptField>,
     lines: Vec<(u8, String)>,
+    /// What each lift's kept sets are shares of, for the workout to say.
+    pub(super) lift_weights: Vec<LiftWeight>,
     /// The change in hand was itself asked to be kept, and its first field.
     strict: bool,
     from: usize,
@@ -118,6 +121,7 @@ impl Keeper {
             known_schemes,
             fields: Vec::new(),
             lines: Vec::new(),
+            lift_weights: Vec::new(),
             strict: false,
             from: 0,
         }
@@ -489,7 +493,6 @@ impl Keeper {
         all: &SetAsk,
         decision: &ExerciseDecision,
         weight: f32,
-        today: &[f32],
     ) -> Result<(), CoreError> {
         let ex = ask.exercise.as_str();
         let asked = asked_fields(ask, all);
@@ -555,7 +558,7 @@ impl Keeper {
             planned_reps: all.reps.unwrap_or(decision.reps),
             weight: all.weight.unwrap_or(weight),
             planned: &decision.scheme_sets,
-            today: if all.weight.is_some() { &[] } else { today },
+            unit: account.unit(),
             by_hand: self.by_hand(account, ex),
             sets_too: !by.gives_sets,
             reps_too: !by.gives_reps,
@@ -607,6 +610,12 @@ impl Keeper {
             kind = Rule::of(&self.settings(ex).progression).kind;
         }
         let to = layout.weight.or(all.weight);
+        if let (Some(weight), false) = (layout.shares_of, lighter) {
+            self.lift_weights.push(LiftWeight {
+                exercise: ex.to_string(),
+                weight,
+            });
+        }
         if becomes_fixed {
             let at = match to {
                 Some(w) if !lighter => w,
@@ -994,8 +1003,7 @@ struct Layout<'a> {
     whole_moves: bool,
     /// Its sets as the workout planned them; none: straight.
     planned: &'a [PlannedSet],
-    /// What each of its sets is to weigh today, as they stand.
-    today: &'a [f32],
+    unit: AppWeightUnit,
 }
 
 /// What that comes to.
@@ -1007,6 +1015,8 @@ struct LaidOut {
     weight: Option<f32>,
     /// Every main set is counted another way than the lift, or is pulses.
     says_nothing: bool,
+    /// What the sets given weights of their own are shares of.
+    shares_of: Option<f32>,
 }
 
 impl Layout<'_> {
@@ -1025,7 +1035,7 @@ impl Layout<'_> {
         let differ = each.iter().any(|one| *one != SetAsk::default());
         let rest = steps.iter().any(|s| s.count.is_rest());
         let extras = steps.iter().any(|s| !s.role.is_main());
-        let (mut sets, mut weight) = (None, None);
+        let (mut sets, mut weight, mut shares_of) = (None, None, None);
         if differ || (count.is_some() && (!rest || extras)) {
             let mut one_by_one = self.expand(&steps);
             if let Some(n) = count {
@@ -1046,7 +1056,8 @@ impl Layout<'_> {
                     far + 1
                 )));
             }
-            weight = self.for_each(&mut one_by_one, each)?;
+            shares_of = self.for_each(&mut one_by_one, each)?;
+            weight = shares_of.filter(|w| (w - self.weight).abs() > 0.05);
             let main = one_by_one.iter().filter(|s| s.role.is_main()).count() as i32;
             sets = Some(main);
             steps = compress(&one_by_one);
@@ -1062,6 +1073,7 @@ impl Layout<'_> {
             sets: sets.filter(|_| !same_sets),
             scheme: (steps != was).then_some(steps),
             weight,
+            shares_of,
             says_nothing,
         })
     }
@@ -1148,8 +1160,13 @@ impl Layout<'_> {
                     StepCount::Sets(n) => n,
                     StepCount::Word(_) => rule - numbered,
                 };
+                // Which run of them the lift's number of sets fills is told
+                // from the step they came from (`compress`).
                 let one = Step {
-                    count: StepCount::Sets(1),
+                    count: match step.count {
+                        StepCount::Sets(_) => StepCount::Sets(1),
+                        StepCount::Word(_) => step.count.clone(),
+                    },
                     ..step.clone()
                 };
                 std::iter::repeat_n(one, count.max(0) as usize)
@@ -1161,26 +1178,6 @@ impl Layout<'_> {
     /// make that another than the lift's.
     fn for_each(&self, steps: &mut [Step], each: &[SetAsk]) -> Result<Option<f32>, CoreError> {
         let given = |i: usize| each.get(i).is_some_and(|one| one.weight.is_some());
-        let asked = (0..steps.len()).any(given);
-        // What the sets are shares of now: the lift's weight, unless none of
-        // today's is at its share of it. Then they were all moved before.
-        let mains: Vec<usize> = (0..steps.len())
-            .filter(|i| steps[*i].role.is_main())
-            .collect();
-        let shares = |i: &usize| {
-            let today = self.today.get(*i).copied()?;
-            Some((today, steps[*i].fraction)).filter(|(_, share)| *share > 0.0)
-        };
-        let stands = mains
-            .iter()
-            .filter_map(shares)
-            .any(|(today, share)| near_share(today, share, self.weight));
-        let base = mains
-            .iter()
-            .filter_map(shares)
-            .max_by(|a, b| a.0.total_cmp(&b.0))
-            .filter(|_| self.whole_moves && !stands)
-            .map_or(self.weight, |(today, share)| today / share);
         // What each set weighs; a drop's share is multiplied through the
         // sets before it.
         let mut weighs: Vec<f32> = Vec::new();
@@ -1188,26 +1185,49 @@ impl Layout<'_> {
             let ask = each.get(i).copied().unwrap_or_default();
             self.own(step, &ask, true);
             let of = match step.role {
-                Role::Drop => weighs.last().copied().unwrap_or(base),
-                _ => base,
+                Role::Drop => weighs.last().copied().unwrap_or(self.weight),
+                _ => self.weight,
             };
             weighs.push(ask.weight.unwrap_or(of * step.fraction));
         }
-        if !asked {
+        if !(0..steps.len()).any(given) {
             return Ok(None);
         }
+        // Each main set, and the share the workout planned it at.
+        let mains: Vec<(usize, f32)> = (0..steps.len())
+            .filter(|i| steps[*i].role.is_main())
+            .map(|i| (i, self.planned.get(i).map_or(1.0, |set| set.fraction)))
+            .filter(|(_, share)| *share > 0.0)
+            .collect();
+        // Given the weight it has anyway, it is where it was planned.
+        for (i, share) in &mains {
+            let has = scaled(
+                self.program,
+                &self.ask.exercise,
+                self.weight,
+                *share,
+                self.unit,
+            );
+            if given(*i) && (weighs[*i] - has).abs() <= 0.05 {
+                weighs[*i] = self.weight * share;
+            }
+        }
+        let stands = |(i, share): &(usize, f32)| (weighs[*i] - self.weight * share).abs() <= 0.05;
         // With no main set left where it was planned, it is the lift that has
-        // moved, and the next plan goes on from the heaviest: as
-        // `SetDone::own_weight` reads the session. Otherwise it stays, and
+        // moved, to what those nearest all of it say. Otherwise it stays, and
         // those changed are more or less of it.
-        let all_moved = mains.iter().all(|i| {
-            let planned = self.planned.get(*i).map_or(1.0, |set| set.fraction);
-            !near_share(weighs[*i], planned, self.weight)
-        });
-        let heaviest = mains.iter().map(|i| weighs[*i]).fold(0.0, f32::max);
-        let moved = self.whole_moves && all_moved;
-        let whole = if moved { heaviest } else { self.weight };
-        let stays = (whole - base).abs() <= 0.05;
+        let whole = if self.whole_moves && !mains.iter().any(stands) {
+            let far = |share: f32| (share - 1.0).abs();
+            let nearest = mains.iter().map(|m| far(m.1)).fold(f32::INFINITY, f32::min);
+            mains
+                .iter()
+                .filter(|(_, share)| far(*share) <= nearest + 1e-3)
+                .map(|(i, share)| weighs[*i] / share)
+                .fold(0.0, f32::max)
+        } else {
+            self.weight
+        };
+        let stays = (whole - self.weight).abs() <= 0.05;
         for i in 0..steps.len() {
             let drop = steps[i].role == Role::Drop;
             // A set told nothing keeps its share while the whole stays; a
@@ -1230,24 +1250,36 @@ impl Layout<'_> {
             }
             steps[i].fraction = (share * 1000.0).round() / 1000.0;
         }
-        Ok((!stays).then_some(whole))
+        Ok(Some(whole))
     }
 }
 
-/// Sets as steps: each run of the same one, the longest of main sets the
-/// ones the lift's number of sets fills.
+/// Sets as steps: each run of the same one. The lift's number of sets fills
+/// the longest run of main sets that it did before, or the longest of any.
 fn compress(sets: &[Step]) -> Vec<Step> {
     let mut runs: Vec<(Step, i32)> = Vec::new();
+    // Whether each run has a set the number of sets filled.
+    let mut filled: Vec<bool> = Vec::new();
     for set in sets {
-        match runs.last_mut() {
-            Some((step, n)) if step == set => *n += 1,
-            _ => runs.push((set.clone(), 1)),
+        let one = Step {
+            count: StepCount::Sets(1),
+            ..set.clone()
+        };
+        if let Some((_, n)) = runs.last_mut().filter(|(step, _)| *step == one) {
+            *n += 1;
+        } else {
+            runs.push((one, 1));
+            filled.push(false);
+        }
+        if let Some(run) = filled.last_mut() {
+            *run |= set.count.is_rest();
         }
     }
-    let mut longest: Option<(usize, i32)> = None;
+    let mut longest: Option<(usize, (bool, i32))> = None;
     for (i, (step, n)) in runs.iter().enumerate() {
-        if step.role.is_main() && longest.is_none_or(|(_, most)| *n > most) {
-            longest = Some((i, *n));
+        let run = (filled[i], *n);
+        if step.role.is_main() && longest.is_none_or(|(_, most)| run > most) {
+            longest = Some((i, run));
         }
     }
     runs.into_iter()

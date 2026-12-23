@@ -107,7 +107,7 @@ fn fact_is_sane(fact: &Fact) -> bool {
         Fact::ExercisesAdded(added) => sane(&added.decisions),
         // Each set asked for past those there is made one at a time.
         Fact::ExerciseAdjusted(adjusted) => adjusted.sets <= 100,
-        Fact::SetsPlanned(planned) => planned.sets.len() <= 1000,
+        Fact::SetsPlanned(planned) => planned.sets.len() <= 1000 && planned.lifts.len() <= 100,
         Fact::ExercisesGrouped(grouped) => grouped.exercises.len() <= 100,
         Fact::ExercisesUngrouped(ungrouped) => ungrouped.exercises.len() <= 100,
         // A program is folded on every device: it must be one the core

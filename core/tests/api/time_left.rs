@@ -284,6 +284,7 @@ fn a_rest_changed_mid_workout_counts() {
     batch(
         &mut app,
         vec![mutation(Mutation::PlanSets(PlanSetsRequest {
+            lifts: Vec::new(),
             workout_id: started.id.clone(),
             sets: longer,
         }))],

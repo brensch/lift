@@ -1067,6 +1067,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// a set logged wrong and put right aside.
   double plannedWeightOf(String exercise) {
     final log = logFor(exercise);
+    if (log != null && log.hasLiftWeight()) return log.liftWeight;
     final set = log?.changes
         .where(
           (c) => c.cause != WeightChangeCause.WEIGHT_CHANGE_CAUSE_CORRECTION,

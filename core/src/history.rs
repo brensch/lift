@@ -90,6 +90,9 @@ impl WorkoutRecord {
         let Some(log) = self.log(exercise) else {
             return 0.0;
         };
+        if let Some(weight) = log.lift_weight {
+            return weight;
+        }
         log.changes
             .iter()
             .rev()
@@ -126,6 +129,24 @@ impl WorkoutRecord {
                 .as_ref()
                 .is_some_and(|d| d.exercise == exercise)
         })
+    }
+
+    /// What a kept change said the lift goes on from.
+    pub fn lift_weight(&self, exercise: &str) -> Option<f32> {
+        self.log(exercise)?.lift_weight
+    }
+
+    pub(crate) fn set_lift_weight(&mut self, exercise: &str, weight: f32) {
+        if let Some(log) = self.log_mut(exercise) {
+            log.lift_weight = Some(weight);
+        }
+    }
+
+    /// The whole lift moved: what a kept change said moves with it.
+    pub(crate) fn move_lift_weight(&mut self, exercise: &str, weight: f32) {
+        if let Some(said) = self.log_mut(exercise).and_then(|l| l.lift_weight.as_mut()) {
+            *said = weight;
+        }
     }
 
     /// Record a change to a lift's weight on its log. A change that leaves

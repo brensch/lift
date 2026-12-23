@@ -90,7 +90,9 @@ fn set(weight: f32, reps: i32, hit: bool) -> SetDone {
         set_id: format!("{weight}x{reps}"),
         weight,
         planned_from: weight,
+        share: 1.0,
         own_weight: false,
+        as_planned: true,
         whole: weight,
         reps,
         target: if hit { reps } else { reps + 1 },
@@ -105,6 +107,7 @@ fn set(weight: f32, reps: i32, hit: bool) -> SetDone {
 fn session(id: &str, day: i64, sets: Vec<SetDone>) -> SessionOutcome {
     SessionOutcome {
         as_laid: false,
+        said_weight: None,
         workout_id: id.to_string(),
         started_at_ms: day * DAY_MS - 3_600_000,
         at_ms: day * DAY_MS,

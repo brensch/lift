@@ -130,12 +130,14 @@ pub fn apply_adjust_exercise_weight(
                 share(set.fraction),
                 unit,
             );
+            set.own_weight = false;
             if from_set_id.is_empty() {
                 from_set_id = set.id.clone();
             }
         }
     }
     let rest = rest.unwrap_or(0);
+    workout_ref.move_lift_weight(exercise, req.working_weight);
     workout_ref.log_change(
         exercise,
         WeightChange {
@@ -351,10 +353,24 @@ pub fn in_range(
 pub fn apply_plan_sets(
     workout_ref: &mut WorkoutRecord,
     req: &SetsPlanned,
+    unit: AppWeightUnit,
 ) -> Result<(), WorkoutError> {
     require_open_workout(workout_ref)?;
+    if req
+        .lifts
+        .iter()
+        .any(|l| !(0.0..=2000.0).contains(&l.weight))
+    {
+        return Err(WorkoutError::FailedPrecondition("Out of range"));
+    }
     let done = done_set_ids(&workout_ref.completed_sets);
+    let program = workout_ref.program.clone();
     for change in &req.sets {
+        let lift_weight = workout_ref
+            .proposed_sets
+            .iter()
+            .find(|s| s.id == change.proposed_set_id)
+            .map_or(0.0, |s| workout_ref.planned_weight(&s.exercise));
         let lifts_measure = workout_ref
             .proposed_sets
             .iter()
@@ -412,6 +428,14 @@ pub fn apply_plan_sets(
         }
         if let Some(weight) = change.target_weight {
             set.target_weight = weight;
+            let lifts = scaled(
+                &program,
+                &set.exercise,
+                lift_weight,
+                share(set.fraction),
+                unit,
+            );
+            set.own_weight = (weight - lifts).abs() > 0.05;
             set.miss_from.clear();
             set.weight_before_miss = 0.0;
         }
@@ -457,6 +481,10 @@ pub fn apply_plan_sets(
                 workout_ref.workout.lifting_started_at_ms = 0;
             }
         }
+    }
+    // Last: a set's own weight is told from the lift's as it was.
+    for lift in &req.lifts {
+        workout_ref.set_lift_weight(&lift.exercise, lift.weight);
     }
     Ok(())
 }

@@ -151,6 +151,9 @@ message ProposedSet {
   // reps, or pulses): it counts as a set, but its number and weight say
   // nothing of the lift's strength, volume or records.
   bool off_measure = 33;
+  // Its weight was set for it alone, not the lift's nor its share of it: it
+  // says what was lifted, never what the lift goes on from.
+  bool own_weight = 34;
 }
 
 message CompletedSet {
@@ -468,6 +471,9 @@ message ExerciseLog {
   repeated WeightChange changes = 2;
   // How the person said it went (AnswerLiftRequest).
   LiftAnswer answer = 3;
+  // The weight (lb) the lift goes on from, said by a change of its sets'
+  // weights kept in the programme (LiftWeight). Unset: what was lifted says.
+  optional float lift_weight = 4;
 }
 
 // What a lift whose sets are all done would be given next time, in the same
@@ -913,6 +919,14 @@ message ReorderExercisesRequest {
 message PlanSetsRequest {
   string workout_id = 1;
   repeated SetPlan sets = 2;
+  // With sets' weights kept from now on: what each lift's sets are now
+  // shares of.
+  repeated LiftWeight lifts = 3;
+}
+
+message LiftWeight {
+  string exercise = 1;
+  float weight = 2; // lb
 }
 
 message SetPlan {

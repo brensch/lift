@@ -73,9 +73,9 @@ fn set_options() -> Vec<Event> {
         ChangeAnswered, ChangeOp, ChangeProposed, ExercisesAdded, HistoryImported, SetsPlanned,
     };
     use schlift_core::pb::{
-        workout_mutation::Mutation, AddExercisesRequest, ExerciseDecision, ImportedWorkout,
-        LiftPlan, Measure, OverrideSet, PlanSetsRequest, PlannedSet, ProposedSet, SetPlan,
-        SetPlanned, SetRole, SetStyle, Workout, WorkoutMutation,
+        workout_mutation::Mutation, AddExercisesRequest, ExerciseDecision, ExerciseLog,
+        ImportedWorkout, LiftPlan, LiftWeight, Measure, OverrideSet, PlanSetsRequest, PlannedSet,
+        ProposedSet, SetPlan, SetPlanned, SetRole, SetStyle, Workout, WorkoutMutation,
     };
     let seconds = Measure::Seconds as i32;
     let quarter = SetStyle::OneAndQuarter as i32;
@@ -98,6 +98,10 @@ fn set_options() -> Vec<Event> {
         started_at_ms: 1_800_000_610_000,
         ended_at_ms: 1_800_000_620_000,
         ..Default::default()
+    };
+    let lift = LiftWeight {
+        exercise: "squat".into(),
+        weight: 185.0,
     };
     let facts = vec![
         Fact::HistoryImported(HistoryImported {
@@ -132,6 +136,7 @@ fn set_options() -> Vec<Event> {
             definitions: Vec::new(),
         }),
         Fact::SetsPlanned(SetsPlanned {
+            lifts: Vec::new(),
             workout_id: of.clone(),
             sets: vec![SetPlanned {
                 proposed_set_id: "new-ways-1".into(),
@@ -169,7 +174,8 @@ fn set_options() -> Vec<Event> {
                     },
                     WorkoutMutation {
                         mutation: Some(Mutation::PlanSets(PlanSetsRequest {
-                            workout_id: of,
+                            lifts: Vec::new(),
+                            workout_id: of.clone(),
                             sets: vec![SetPlan {
                                 proposed_set_id: "new.0.w1".into(),
                                 measure: Some(seconds),
@@ -190,6 +196,57 @@ fn set_options() -> Vec<Event> {
             change_id: "every-field-new-5".into(),
             withdrawn: true,
             replaced_by: "another".into(),
+            ..Default::default()
+        }),
+        // A set's own weight, and what a kept one leaves the lift at.
+        Fact::HistoryImported(HistoryImported {
+            workouts: vec![ImportedWorkout {
+                workout: Some(Workout {
+                    id: "own-weights".into(),
+                    started_at_ms: 1_800_000_500_000,
+                    ended_at_ms: 1_800_000_560_000,
+                    ..Default::default()
+                }),
+                proposed_sets: vec![ProposedSet {
+                    id: "own-weights-1".into(),
+                    workout_id: "own-weights".into(),
+                    exercise: "squat".into(),
+                    target_reps: 5,
+                    target_weight: 205.0,
+                    own_weight: true,
+                    ..Default::default()
+                }],
+                exercise_logs: vec![ExerciseLog {
+                    decision: Some(ExerciseDecision {
+                        exercise: "squat".into(),
+                        weight: 185.0,
+                        ..Default::default()
+                    }),
+                    lift_weight: Some(185.0),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }),
+        Fact::SetsPlanned(SetsPlanned {
+            workout_id: of.clone(),
+            sets: Vec::new(),
+            lifts: vec![lift.clone()],
+        }),
+        Fact::ChangeProposed(ChangeProposed {
+            ops: vec![ChangeOp::Workout {
+                workout_id: of.clone(),
+                mutations: vec![WorkoutMutation {
+                    mutation: Some(Mutation::PlanSets(PlanSetsRequest {
+                        workout_id: of,
+                        sets: Vec::new(),
+                        lifts: vec![lift],
+                    })),
+                }],
+            }],
+            title: "Its own weight".into(),
+            from: "person:someone".into(),
             ..Default::default()
         }),
     ];

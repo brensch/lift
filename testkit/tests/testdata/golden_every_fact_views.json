@@ -23534,6 +23534,7 @@
             "exercise": "bench_press",
             "group": "g1",
             "id": "afea07e0-e5f8-596c-b911-0fb25e00f6df",
+            "own_weight": true,
             "rest_fixed": true,
             "rest_seconds": 120,
             "role": 5,

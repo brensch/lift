@@ -306,7 +306,7 @@ fn as_asked(planner: &Planner, d: &mut ExerciseDecision, plan: &LiftPlan) -> Res
             !in_reach(s.reps)
                 || !rests(s.rest_seconds)
                 || !(0.0..=2000.0).contains(&s.weight)
-                || !(0.0..=1.0).contains(&s.fraction)
+                || !(0.0..=1.5).contains(&s.fraction)
                 || !in_range(s.measure, Some(s.every_seconds), s.rep_ms, Some(s.style))
         })
     {
@@ -443,6 +443,7 @@ pub(super) fn workout_fact(mutation: workout_mutation::Mutation, now_ms: i64) ->
         }),
         M::PlanSets(r) => Fact::SetsPlanned(SetsPlanned {
             workout_id: r.workout_id,
+            lifts: r.lifts,
             sets: r
                 .sets
                 .into_iter()

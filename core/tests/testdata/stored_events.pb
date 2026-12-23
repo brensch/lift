@@ -237,3 +237,17 @@ z:x
 new.0.w1PX<`ÐhNew ways"person:someone
 ?Bevery-field-new-6°ž–Ã±4"!’
 every-field-new-5*another
+…Cevery-field-new-7˜¦–Ã±4"g¢d
+b
+
+own-weights âÃ±4 €·“Ã±4.
+own-weights-1own-weights(5  MCŠsquat*
+%  9Crsquat%  9C
+8Devery-field-new-8€®–Ã±4"B
+new-ways
+squat  9C
+lEevery-field-new-9èµ–Ã±4"NŠK
+):'
+new-waysò
+new-ways
+squat  9CIts own weight"person:someone

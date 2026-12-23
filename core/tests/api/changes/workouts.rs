@@ -224,6 +224,7 @@ fn a_change_too_late_says_so() {
         };
         f(&mut plan);
         Mutation::PlanSets(PlanSetsRequest {
+            lifts: Vec::new(),
             workout_id: id.clone(),
             sets: vec![plan],
         })

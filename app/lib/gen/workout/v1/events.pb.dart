@@ -2611,10 +2611,12 @@ class SetsPlanned extends $pb.GeneratedMessage {
   factory SetsPlanned({
     $core.String? workoutId,
     $core.Iterable<SetPlanned>? sets,
+    $core.Iterable<$0.LiftWeight>? lifts,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (sets != null) result.sets.addAll(sets);
+    if (lifts != null) result.lifts.addAll(lifts);
     return result;
   }
 
@@ -2634,6 +2636,8 @@ class SetsPlanned extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..pPM<SetPlanned>(2, _omitFieldNames ? '' : 'sets',
         subBuilder: SetPlanned.create)
+    ..pPM<$0.LiftWeight>(3, _omitFieldNames ? '' : 'lifts',
+        subBuilder: $0.LiftWeight.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2666,6 +2670,10 @@ class SetsPlanned extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(2)
   $pb.PbList<SetPlanned> get sets => $_getList(1);
+
+  /// PlanSetsRequest.lifts.
+  @$pb.TagNumber(3)
+  $pb.PbList<$0.LiftWeight> get lifts => $_getList(2);
 }
 
 /// One set's changes, by the proposed set's id.

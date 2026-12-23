@@ -314,6 +314,7 @@ fn a_change_to_one_set_names_it_and_all_that_changes() {
     ];
     let plan = |set: SetPlan| {
         Mutation::PlanSets(PlanSetsRequest {
+            lifts: Vec::new(),
             workout_id: id.clone(),
             sets: vec![set],
         })

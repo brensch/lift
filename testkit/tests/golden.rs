@@ -327,6 +327,7 @@ fn record_regrouped(account: &mut Account, at_ms: i64) -> Vec<Event> {
     change(
         &mut call,
         Mutation::PlanSets(PlanSetsRequest {
+            lifts: Vec::new(),
             workout_id: id.clone(),
             sets: vec![
                 SetPlan {

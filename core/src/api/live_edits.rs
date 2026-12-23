@@ -400,12 +400,14 @@ impl<'a> LiveEdits<'a> {
     }
 
     fn plan(&mut self, sets: Vec<SetPlan>) -> Result<(), CoreError> {
-        if sets.is_empty() {
+        let lifts = std::mem::take(&mut self.keeper.lift_weights);
+        if sets.is_empty() && lifts.is_empty() {
             return Ok(());
         }
         self.mutation(workout_mutation::Mutation::PlanSets(PlanSetsRequest {
             workout_id: self.workout_id.clone(),
             sets,
+            lifts,
         }))
     }
 
@@ -460,10 +462,8 @@ impl<'a> LiveEdits<'a> {
             .expect("the workout is there");
         let decision = record.decision(&ask.exercise).cloned().unwrap_or_default();
         let weight = record.planned_weight(&ask.exercise);
-        let sets = self.working(&ask.exercise);
-        let today: Vec<f32> = sets.iter().map(|w| w.set.target_weight).collect();
         self.keeper
-            .lift(self.call.account, ask, all, &decision, weight, &today)
+            .lift(self.call.account, ask, all, &decision, weight)
     }
 
     fn add(&mut self, add: &LiveAdd, keep: bool) -> Result<(), CoreError> {
@@ -499,7 +499,8 @@ impl<'a> LiveEdits<'a> {
             sets: count_asked(ask)?.map(|n| n as i32),
             ..ask.clone()
         };
-        self.keep_lift(&ask, all)
+        self.keep_lift(&ask, all)?;
+        self.plan(Vec::new())
     }
 
     /// The lift added last, its sets as asked. With sets that differ, or

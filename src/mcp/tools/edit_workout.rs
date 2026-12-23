@@ -638,6 +638,7 @@ fn plan_sets(
         .mutation(M::PlanSets(PlanSetsRequest {
             workout_id: workout_id.to_string(),
             sets,
+            lifts: Vec::new(),
         }))
         .map_err(said)
 }
@@ -801,6 +802,7 @@ fn as_done(account: &Account, id: &str, asked: &Asked<'_>) -> Result<M, String> 
                     rest_seconds: Some(rest),
                     ..Default::default()
                 }],
+                lifts: Vec::new(),
             })
         }
         "log_set" => {
