@@ -17,23 +17,16 @@ import { StatTile } from "@/components/charts/stat-tile";
 import { Select } from "@/components/ui/select";
 import { CONTEXT, SERIES_1, SERIES_3 } from "@/components/charts/chart-utils";
 import { formatNumber, formatWhen } from "@/lib/format";
+import { formatMs } from "@/components/admin/days";
 import { Card, DataTable } from "@/components/admin/parts";
 import { Recoveries } from "@/components/admin/recoveries";
 import { Quotes } from "@/components/admin/quotes";
 import { Tickets } from "@/components/admin/tickets";
 import { AssistantFeedback } from "@/components/admin/assistant-feedback";
+import { AssistantUse } from "@/components/admin/assistant-use";
 import { Training } from "@/components/admin/training";
 
 const WINDOWS = [7, 30, 90, 365];
-
-function formatMs(ms: number): string {
-  if (ms < 1000) return `${Math.round(ms)}ms`;
-  const s = ms / 1000;
-  if (s < 60) return `${s.toFixed(s < 10 ? 1 : 0)}s`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ${Math.round(s % 60)}s`;
-  return `${Math.floor(m / 60)}h ${m % 60}m`;
-}
 
 /** "2026-09-05" → "Sep 5". Short enough for the chart's label stride. */
 function shortDay(day: string): string {
@@ -404,6 +397,7 @@ export function AdminPage() {
       <Recoveries token={user.sessionToken} />
       <Tickets token={user.sessionToken} />
       <Quotes token={user.sessionToken} />
+      <AssistantUse token={user.sessionToken} days={days} />
       <AssistantFeedback token={user.sessionToken} />
 
       {error && <p className="text-sm text-danger m-0">{error}</p>}

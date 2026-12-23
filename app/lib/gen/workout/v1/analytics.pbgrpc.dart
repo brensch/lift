@@ -148,6 +148,14 @@ class AdminServiceClient extends $grpc.Client {
     return $createUnaryCall(_$listAssistantFeedback, request, options: options);
   }
 
+  /// Admin only. Who uses the MCP tools, which, and how it went.
+  $grpc.ResponseFuture<$0.GetAssistantStatsResponse> getAssistantStats(
+    $0.GetAssistantStatsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getAssistantStats, request, options: options);
+  }
+
   /// Admin only. The motivational quotes people suggested, and whether each
   /// is given to everyone. Either can be decided again. Whoever suggested it
   /// is sent a notification.
@@ -226,6 +234,11 @@ class AdminServiceClient extends $grpc.Client {
       '/workout.v1.AdminService/ListAssistantFeedback',
       ($0.ListAssistantFeedbackRequest value) => value.writeToBuffer(),
       $0.ListAssistantFeedbackResponse.fromBuffer);
+  static final _$getAssistantStats = $grpc.ClientMethod<
+          $0.GetAssistantStatsRequest, $0.GetAssistantStatsResponse>(
+      '/workout.v1.AdminService/GetAssistantStats',
+      ($0.GetAssistantStatsRequest value) => value.writeToBuffer(),
+      $0.GetAssistantStatsResponse.fromBuffer);
   static final _$listSuggestedQuotes = $grpc.ClientMethod<
           $0.ListSuggestedQuotesRequest, $0.ListSuggestedQuotesResponse>(
       '/workout.v1.AdminService/ListSuggestedQuotes',
@@ -319,6 +332,15 @@ abstract class AdminServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.ListAssistantFeedbackRequest.fromBuffer(value),
         ($0.ListAssistantFeedbackResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.GetAssistantStatsRequest,
+            $0.GetAssistantStatsResponse>(
+        'GetAssistantStats',
+        getAssistantStats_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.GetAssistantStatsRequest.fromBuffer(value),
+        ($0.GetAssistantStatsResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.ListSuggestedQuotesRequest,
             $0.ListSuggestedQuotesResponse>(
         'ListSuggestedQuotes',
@@ -426,6 +448,15 @@ abstract class AdminServiceBase extends $grpc.Service {
 
   $async.Future<$0.ListAssistantFeedbackResponse> listAssistantFeedback(
       $grpc.ServiceCall call, $0.ListAssistantFeedbackRequest request);
+
+  $async.Future<$0.GetAssistantStatsResponse> getAssistantStats_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetAssistantStatsRequest> $request) async {
+    return getAssistantStats($call, await $request);
+  }
+
+  $async.Future<$0.GetAssistantStatsResponse> getAssistantStats(
+      $grpc.ServiceCall call, $0.GetAssistantStatsRequest request);
 
   $async.Future<$0.ListSuggestedQuotesResponse> listSuggestedQuotes_Pre(
       $grpc.ServiceCall $call,

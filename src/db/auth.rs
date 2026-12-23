@@ -830,6 +830,18 @@ mod tests {
         db.record_assistant_feedback(u, "Claude", "", "Edits were easy.")
             .await
             .unwrap();
+        db.record_tool_call(&crate::db::ToolCall {
+            user_id: u,
+            client_name: "Claude",
+            tool: "get_program",
+            outcome: crate::db::Outcome::Answered,
+            for_friend: false,
+            duration_ms: 5,
+            answer_bytes: 100,
+            called_at_ms: 1,
+        })
+        .await
+        .unwrap();
         db.save_push_token(u, "fcm", &format!("{u}-phone"))
             .await
             .unwrap();

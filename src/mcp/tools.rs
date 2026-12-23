@@ -122,6 +122,11 @@ struct Ctx<'a> {
     pub now: i64,
 }
 
+/// Whether there is a tool of this name.
+pub fn named(name: &str) -> bool {
+    tools().iter().any(|t| t["name"] == name)
+}
+
 pub async fn call(
     mcp: &Mcp,
     caller: &str,
@@ -159,7 +164,7 @@ pub async fn call(
         }
         return about_the_tools(&ctx, name, arguments).await;
     }
-    if !tools().iter().any(|t| t["name"] == name) {
+    if !named(name) {
         return Err(Failure::Unknown);
     }
     // Whose account: checked on every call, so a friend who removes

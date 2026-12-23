@@ -152,8 +152,8 @@ async fn helpers_find_exercises_and_the_library() {
     assert!(!library["workouts"].as_array().unwrap().is_empty());
 }
 
-/// Feedback is one short line, kept for the admin page with the assistant
-/// and tool but no user; past the day's cap it is thanked for and dropped.
+/// Feedback is one short line, kept for the admin page with whose assistant
+/// sent it and the tool; past the day's cap it is thanked for and dropped.
 #[tokio::test]
 async fn feedback_is_kept_short_and_capped() {
     let mcp = mcp().await;
@@ -176,11 +176,12 @@ async fn feedback_is_kept_short_and_capped() {
     assert_eq!(kept.len(), 1);
     assert_eq!(
         (
+            kept[0].username.as_str(),
             kept[0].client_name.as_str(),
             kept[0].tool.as_str(),
             kept[0].text.as_str()
         ),
-        ("Claude", "set_program", "Edits were easy.")
+        ("Lyss", "Claude", "set_program", "Edits were easy.")
     );
     for _ in 0..30 {
         tool(&mcp, "send_feedback", json!({ "text": "again" }))

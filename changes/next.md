@@ -10,3 +10,4 @@
 - Lifts done one side at a time, like lunges and one-arm rows, say "each side".
 - Changing a lift's rest in a workout no longer has an "Every lift" switch: it changes that lift.
 - In a workout together, "UP NEXT!" changes colour once a second, which uses less battery.
+- The admin page shows who uses AI assistants and which tools they call, and whose assistant sent each piece of feedback.
