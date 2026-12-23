@@ -304,8 +304,8 @@ its sensor on. So the phone says what its account has, from both sides:
   that one's snapshot. Once per workout id.
 - While tracking, the Wear OS watch's foreground service asks for a
   snapshot every 15 s while the face is lit, every 5 minutes while it is
-  dimmed, and as it lights; the Apple Watch's heart-rate watchdog already asks
-  every 10 s. The answer, ended or another workout, stops the session and
+  dimmed, and as it lights; the Apple Watch's heart-rate watchdog asks
+  every 10 s lit and 30 s dimmed. The answer, ended or another workout, stops the session and
   the sensor.
 
 ## Battery (Wear OS)
@@ -317,21 +317,32 @@ A lit screen, the heart rate sensor and the radio are what a workout costs.
   seconds of a rest. Otherwise the watch dims it to the always-on face.
 - **Rest's end** is an exact alarm, not a wait in the app, which stops while
   the watch sleeps.
-- **Heart rate** comes from the sensor that does not wake the watch: its hub
-  keeps the readings until the watch is next awake (for the dimmed face's
-  minute, if nothing sooner). The wake-up sensor woke a Pixel Watch 4 every
-  1.92 s whatever delay it was given. Sent at most every 10 s lit and 30 s
-  dimmed: each send wakes both radios and the phone, and is acked.
-- **No Health Services exercise.** One ran beside the sensor and nothing read
-  it; with no listener Health Services ends it after 5 minutes, and starting
-  one ends another app's.
+- **Heart rate** comes from the watch's own exercise (Health Services
+  `ExerciseClient`, strength training; `WatchExercise`): the sensor hub tracks
+  it and hands the readings over in batches. The watch ends an exercise nobody
+  has listened to for 5 minutes, so the callback is set before it starts and
+  kept until the workout ends. One exercise runs on a watch at a time: another
+  app's is never ended to start ours. Then, or if ours is ended early, heart
+  rate comes from the sensor itself (`HeartRateSensor`), the one that does not
+  wake the watch: the wake-up sensor woke a Pixel Watch 4 every 1.92 s whatever
+  delay it was given.
+- **Drawing.** Everything that ticks turns over in the same frame, one a second.
+  Dimmed, the face is drawn on the watch's own minute and at most twice more, as
+  its two timers' minutes change.
+- **Sending** it is at most every 10 s lit and about 30 s dimmed: each send
+  wakes both radios and the phone, and is acked.
 
 To see what wakes the watch: `adb shell dumpsys batterystats --history`, its
 wakeup attribution by subsystem and uid at the end and `wake_reason`. Wi-Fi adb
 wakes it too (`bcmsdh_sdmmc`), so the current drawn while connected says little.
-- **Drawing.** Everything that ticks turns over in the same frame, one a second.
-  Dimmed, the face is drawn on the watch's own minute and at most twice more, as
-  its two timers' minutes change.
+
+## Battery (Apple Watch)
+
+The `HKWorkoutSession` keeps the app running and the sensor on, so what is left
+to save is the radio. Heart rate goes in batches, every 10 s lit and 30 s
+dimmed, with the rest sent as the workout ends. The phone is asked for the
+workout every 10 s lit and 30 s dimmed. A session left running by a crash is
+taken back up (`handleActiveWorkoutRecovery`).
 
 ## Building and running
 

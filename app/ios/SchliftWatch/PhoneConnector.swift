@@ -44,7 +44,12 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     var pendingHRSamples: [Workout_V1_WorkoutHeartRatePoint] = []
     let hrLock = NSLock()
     var pendingHRWorkoutID: String = ""
+    /// When heart rate last went to the phone, and whether the face is lit: how soon it
+    /// goes again. Both under `hrLock`: readings come on HealthKit's own thread.
+    var hrSentAt = Date.distantPast
+    var isFaceLit = false
     var hrWatchdogTimer: Timer?
+    var askedPhoneAt = Date.distantPast
 
     override init() {
         super.init()
@@ -56,7 +61,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
             var point = Workout_V1_WorkoutHeartRatePoint()
             point.sampledAtMs = self.clock.phoneMs(of: sampledAt)
             point.bpm = Float(bpm)
-            self.bufferAndFlushHRSample(point)
+            self.takeHeartRate(point)
         }
         if WCSession.isSupported() {
             let session = WCSession.default
@@ -87,6 +92,13 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         startHRWatchdog()
     }
 
+    /// watchOS started us again after a crash mid-workout: the session is still running
+    /// and is taken back up. If the workout ended meanwhile, the phone's snapshot ends it.
+    func recoverCompanionSession() {
+        workoutSessionManager.recoverSession()
+        startHRWatchdog()
+    }
+
     // MARK: - Send intent to phone
 
     /// Force-ends the watch's HK workout session right now and blocks a stale "all sets
@@ -102,10 +114,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
             endedWorkoutID = id
         }
         stopHRWatchdog()
-        hrLock.lock()
-        pendingHRWorkoutID = ""
-        pendingHRSamples.removeAll()
-        hrLock.unlock()
+        followHeartRate(of: "")
         workoutSessionManager.endSessionIfActive()
     }
 
@@ -161,6 +170,9 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     // MARK: - Private
 
     func setUIVisible(_ visible: Bool) {
+        hrLock.lock()
+        isFaceLit = visible
+        hrLock.unlock()
         if visible {
             startHeartbeat()
             reconcileRestCompletionAlert()
@@ -247,9 +259,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         let activeWorkout = !locallyEnded && !snapshot.workoutID.isEmpty &&
             (snapshot.state != .allDone || hasEndWorkoutAction)
         if activeWorkout {
-            hrLock.lock()
-            pendingHRWorkoutID = snapshot.workoutID
-            hrLock.unlock()
+            followHeartRate(of: snapshot.workoutID)
             workoutSessionManager.ensureSessionActive()
             startHRWatchdog()
             flushPendingSensorBatches()
@@ -265,10 +275,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
             {
                 endedWorkoutID = snapshot.workoutID
             }
-            hrLock.lock()
-            pendingHRWorkoutID = ""
-            pendingHRSamples.removeAll()
-            hrLock.unlock()
+            followHeartRate(of: "")
             stopHRWatchdog()
             workoutSessionManager.endSessionIfActive()
         }
@@ -321,6 +328,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         isActionPending = false
     }
 
+    /// With nothing to show, the phone is asked again every few seconds.
     private func startHeartbeat() {
         guard heartbeatTimer == nil else { return }
         heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
@@ -342,7 +350,6 @@ enum WatchPaths {
     static let phoneToWearSensorBatchAck = "/schlift/phone/sensor_batch_ack"
     static let wearToPhoneIntent = "/schlift/wear/intent"
     static let wearToPhoneSensorBatch = "/schlift/wear/sensor_batch"
-    static let wearToPhoneHeartbeat = "/schlift/wear/ui_heartbeat"
     static let wearToPhoneClockSync = "/schlift/wear/clock_sync"
     static let wearToPhoneSnapshotRequest = "/schlift/wear/snapshot_request"
 }

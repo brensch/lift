@@ -864,7 +864,14 @@ private fun Times(
     ) {
         FitText(text = face.elapsed, size = size, color = c.muted, min = size.value)
         if (face.elapsed.isNotEmpty()) {
-            Box(modifier = Modifier.padding(horizontal = TIMES_GAP / 2).width(1.dp).fillMaxHeight().background(c.hairline))
+            Box(
+                modifier =
+                    Modifier
+                        .padding(horizontal = TIMES_GAP / 2)
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .background(c.hairline),
+            )
         }
         FitText(text = face.clock, size = size, color = c.muted, min = size.value)
     }

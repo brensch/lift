@@ -28,4 +28,10 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
         print("SchliftWatch: launched by phone to handle workout configuration")
         PhoneConnector.shared.startCompanionSessionFromLaunch()
     }
+
+    /// watchOS launches the app again if it crashed during a workout session.
+    func handleActiveWorkoutRecovery() {
+        print("SchliftWatch: launched again to recover the workout session")
+        PhoneConnector.shared.recoverCompanionSession()
+    }
 }
