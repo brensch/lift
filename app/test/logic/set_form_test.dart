@@ -84,7 +84,11 @@ void main() {
     expect(form.changedFrom(from), 'reps and rest');
     form.stepSets(1, least: 0);
     expect(form.changedFrom(from), 'sets, reps and rest');
-    expect((from.copy()..repMs = 4000).changedFrom(from), 'pace');
+    expect((from.copy()..repMs = 4000).changedFrom(from), 'a set pace');
+    // What was only for today isn't said, and off is said as off.
+    expect(form.changedFrom(from, today: {'reps', 'sets'}), 'rest');
+    final asMany = from.copy()..amrap = AmrapSets.last;
+    expect(from.changedFrom(asMany), 'a fixed number of reps');
   });
 
   test('numbers stop where the core does', () {

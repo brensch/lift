@@ -1700,11 +1700,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   };
 
   /// Make [edits], for today or, with [keep], from now on; [words] says what
-  /// was kept, for taking it back. Whether they were made.
+  /// was kept, for taking it back, told the fields that were only for today. Whether they were made.
   Future<bool> saveLive(
     List<LiveEdit> edits, {
     required bool keep,
-    String words = '',
+    String Function(Set<String> today)? words,
   }) async {
     if (_workout == null || edits.isEmpty) return false;
     if (edits.any(_changesShape) && !await mayEditShape()) return false;
@@ -1714,7 +1714,15 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (made.hasWorkoutState()) _applyWorkoutResponse(made.workoutState);
       var kept = made.kept.isEmpty
           ? null
-          : KeptChange(words: words, kept: made.kept);
+          : KeptChange(
+              words:
+                  words?.call({
+                    for (final f in made.fields)
+                      if (f.state == KeptState.KEPT_STATE_JUST_TODAY) f.field_2,
+                  }) ??
+                  '',
+              kept: made.kept,
+            );
       if (kept != null) {
         // Changes to the same thing are taken back together: apart, the
         // first would put back nothing and the second only the first.

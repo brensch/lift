@@ -572,8 +572,8 @@ impl Keeper {
                 self.put(ex, "scheme", json!(name))?;
             }
         }
-        if let Some(why) = lost {
-            self.field(ex, "sets", KeptState::JustToday, &why);
+        if let Some(why) = &lost {
+            self.field(ex, "sets", KeptState::JustToday, why);
         } else if sets_change && !by.gives_sets {
             self.kept(ex, "sets");
             self.clear_by_hand(account, ex);
@@ -584,8 +584,10 @@ impl Keeper {
             ("style", all.style.is_some()),
             ("measure", all.measure.is_some()),
         ] {
-            if given {
-                self.kept(ex, field);
+            match &lost {
+                _ if !given => {}
+                Some(why) => self.field(ex, field, KeptState::JustToday, why),
+                None => self.kept(ex, field),
             }
         }
 

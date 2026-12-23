@@ -1721,9 +1721,12 @@ keep:
   what_sets: sets
   what_rest: rest
   what_every: a set every so often
-  what_pace: pace
+  what_pace: a set pace
+  what_no_pace: no set pace
   what_amrap: as many as you can
+  what_no_amrap: a fixed number of reps
   what_superset: superset
+  what_no_superset: out of its superset
   what_and: "{some} and {last}"
   added: "{exercise} added from now on."
   removed: "{exercise} removed from now on."

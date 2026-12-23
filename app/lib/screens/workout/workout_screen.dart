@@ -373,7 +373,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         wp.saveLive(
           [LiveEdit(order: LiftNames(exercises: order))],
           keep: true,
-          words: copy.keep.order,
+          words: (_) => copy.keep.order,
         ),
       ),
     );

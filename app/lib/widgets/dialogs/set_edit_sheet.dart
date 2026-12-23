@@ -101,9 +101,9 @@ class _SetEditSheetState extends State<_SetEditSheet> {
     final saved = await wp.saveLive(
       _edits,
       keep: keep,
-      words: copy.keep.changed
+      words: (today) => copy.keep.changed
           .replaceAll('{exercise}', exerciseName(set.exercise))
-          .replaceAll('{what}', _form.changedFrom(_from)),
+          .replaceAll('{what}', _form.changedFrom(_from, today: today)),
     );
     if (saved && mounted) Navigator.pop(context);
   }

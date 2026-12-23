@@ -108,7 +108,7 @@ Future<void> addLifts(
   await wp.saveLive(
     edits,
     keep: keep,
-    words: copy.keep.added.replaceAll('{exercise}', names),
+    words: (_) => copy.keep.added.replaceAll('{exercise}', names),
   );
 }
 
@@ -238,19 +238,25 @@ class _LiftPageState extends State<_LiftPage> {
       _edits,
       keep: keep,
       words: widget.adding
-          ? copy.keep.added.replaceAll('{exercise}', exerciseName(_exercise))
+          ? (_) => copy.keep.added.replaceAll(
+              '{exercise}',
+              exerciseName(_exercise),
+            )
           : _changed(),
     );
     if (saved && mounted) Navigator.pop(context);
   }
 
   /// What is said of the changes on the page, and [also] this one.
-  String _changed([String? also]) => copy.keep.changed
-      .replaceAll('{exercise}', exerciseName(_exercise))
-      .replaceAll(
-        '{what}',
-        SetForm.listed([?_dirty ? _form.changedFrom(_from) : null, ?also]),
-      );
+  String Function(Set<String> today) _changed([String? also]) => (today) {
+    final page = _dirty ? _form.changedFrom(_from, today: today) : '';
+    return copy.keep.changed
+        .replaceAll('{exercise}', exerciseName(_exercise))
+        .replaceAll(
+          '{what}',
+          SetForm.listed([if (page.isNotEmpty) page, ?also]),
+        );
+  };
 
   /// Something else to do with the lift: [ask]ed, then made together with
   /// whatever was changed on the page, which closes.
@@ -259,7 +265,7 @@ class _LiftPageState extends State<_LiftPage> {
     required String title,
     String body = '',
     required String confirm,
-    required String words,
+    required String Function(Set<String> today) words,
     bool withPage = true,
     bool askAlways = true,
   }) async {
@@ -290,7 +296,7 @@ class _LiftPageState extends State<_LiftPage> {
         LiveEdit(ungroup: LiftNames(exercises: [_exercise])),
         title: c.supersetLeaveTitle.replaceAll('{exercise}', name),
         confirm: c.supersetLeaveConfirm,
-        words: _changed(copy.keep.whatSuperset),
+        words: _changed(copy.keep.whatNoSuperset),
         askAlways: false,
       );
     }
@@ -334,7 +340,7 @@ class _LiftPageState extends State<_LiftPage> {
       title: c.swapAsk.replaceAll('{to}', other).replaceAll('{from}', name),
       body: _doneSets > 0 ? c.swapDone.replaceAll('{exercise}', name) : '',
       confirm: c.swapConfirm,
-      words: copy.keep.swapped
+      words: (_) => copy.keep.swapped
           .replaceAll('{to}', other)
           .replaceAll('{from}', name),
       // Its own numbers are the new lift's to start from: what was changed
@@ -351,7 +357,7 @@ class _LiftPageState extends State<_LiftPage> {
       title: c.removeTitle.replaceAll('{exercise}', name),
       body: _doneSets > 0 ? c.removeBody : '',
       confirm: c.removeConfirm,
-      words: copy.keep.removed.replaceAll('{exercise}', name),
+      words: (_) => copy.keep.removed.replaceAll('{exercise}', name),
       withPage: false,
     );
   }

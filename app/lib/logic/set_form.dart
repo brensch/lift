@@ -89,24 +89,28 @@ class SetForm {
           : AmrapSets.none;
   }
 
-  /// What is changed since [from], in words: "reps and rest".
-  String changedFrom(SetForm from) {
+  /// What is changed since [from], in words: "reps and rest". What the core
+  /// kept [today] only (its fields' names) is left out.
+  String changedFrom(SetForm from, {Set<String> today = const {}}) {
     final c = gen.copy.keep;
+    bool of(String field) => !today.contains(field);
     return listed([
-      if ((weight - from.weight).abs() > 0.01) c.whatWeight,
-      if (sets != from.sets) c.whatSets,
-      if (count != from.count || measure != from.measure)
+      if ((weight - from.weight).abs() > 0.01 && of('weight_lb')) c.whatWeight,
+      if (sets != from.sets && of('sets')) c.whatSets,
+      if ((count != from.count || measure != from.measure) && of('reps'))
         switch (measure) {
           Measure.MEASURE_SECONDS => c.whatSeconds,
           Measure.MEASURE_METRES => c.whatMetres,
           _ => c.whatReps,
         },
-      if (every != from.every)
+      if (every != from.every && of('every_seconds'))
         every > 0 ? c.whatEvery : c.whatRest
-      else if (every == 0 && rest != from.rest)
+      else if (every == 0 && rest != from.rest && of('rest_seconds'))
         c.whatRest,
-      if (repMs != from.repMs) c.whatPace,
-      if (amrap != from.amrap) c.whatAmrap,
+      if (repMs != from.repMs && of('rep_seconds'))
+        repMs > 0 ? c.whatPace : c.whatNoPace,
+      if (amrap != from.amrap && of('amrap'))
+        amrap == AmrapSets.none ? c.whatNoAmrap : c.whatAmrap,
     ]);
   }
 
