@@ -495,7 +495,10 @@ fn only_the_owners_achievements_are_on_a_page() {
         .achievements;
     assert_eq!(all.len(), 28);
     let secret = all.iter().filter(|a| a.key.is_empty()).count();
-    assert_eq!(secret, 2, "the release notes and the emoji");
+    assert_eq!(
+        secret, 4,
+        "all glutes, all arms, the release notes, the emoji"
+    );
     assert!(all.iter().all(|a| a.key != "workouts_10"));
 }
 
