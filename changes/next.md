@@ -9,3 +9,4 @@
 - Planks and mountain climbers are timed: the seconds count down, in place of a number of reps.
 - Lifts done one side at a time, like lunges and one-arm rows, say "each side".
 - Changing a lift's rest in a workout no longer has an "Every lift" switch: it changes that lift.
+- In a workout together, "UP NEXT!" changes colour once a second, which uses less battery.

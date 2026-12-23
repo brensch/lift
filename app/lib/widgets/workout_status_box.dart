@@ -547,71 +547,39 @@ class _LoadButton extends StatelessWidget {
 
 /// UP NEXT! on two lines, on a light block in the band, its letters
 /// cycling through the theme's palette: the rack is theirs.
-class _UpNext extends StatefulWidget {
+class _UpNext extends StatelessWidget {
   /// In a partner's shorter band: smaller.
   final bool compact;
 
   const _UpNext({this.compact = false});
 
   @override
-  State<_UpNext> createState() => _UpNextState();
-}
-
-class _UpNextState extends State<_UpNext> with SingleTickerProviderStateMixin {
-  late final AnimationController _cycle = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 3),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Still when the phone asks for no animation.
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _cycle.stop();
-    } else if (!_cycle.isAnimating) {
-      _cycle.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _cycle.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final colors = t.series;
-    // It glides every frame for as long as someone is up next: it repaints
-    // alone, not the whole bar it sits in.
+    // Still when the phone asks for no animation.
+    final still = MediaQuery.disableAnimationsOf(context);
+    // One colour a second, so the screen is redrawn once a second and not
+    // every frame. It repaints alone, not the whole bar it sits in.
     return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _cycle,
-        builder: (context, _) {
-          // Glide from each palette colour to the next.
-          final at = _cycle.value * colors.length;
-          final from = colors[at.floor() % colors.length];
-          final to = colors[(at.floor() + 1) % colors.length];
-          final color = Color.lerp(from, to, at - at.floor())!;
-          return Container(
-            padding: widget.compact
-                ? const EdgeInsets.symmetric(horizontal: 5, vertical: 2)
-                : const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            decoration: BoxDecoration(color: t.panel, borderRadius: t.brSm),
-            child: Text(
-              copy.workout.upNext,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: widget.compact ? t.size.caption : t.size.small,
-                fontWeight: t.weight.bold,
-                color: color,
-                height: widget.compact ? 1.0 : 1.1,
-              ),
+      child: SecondsBuilder(
+        origins: still ? const [] : const [0],
+        builder: (context, nowMs) => Container(
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 5, vertical: 2)
+              : const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          decoration: BoxDecoration(color: t.panel, borderRadius: t.brSm),
+          child: Text(
+            copy.workout.upNext,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: compact ? t.size.caption : t.size.small,
+              fontWeight: t.weight.bold,
+              color: colors[still ? 0 : (nowMs ~/ 1000) % colors.length],
+              height: compact ? 1.0 : 1.1,
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
