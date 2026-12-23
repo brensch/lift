@@ -93,9 +93,6 @@ internal data class WearFace(
     val repState: Wearable.WearCircleState,
     val bpm: Float?,
     val elapsed: String,
-    // How many characters the workout's length takes, dimmed too, when
-    // [elapsed] is when rest ends: the rows stay where they are.
-    val elapsedChars: Int,
     val clock: String,
     val hasPlates: Boolean,
     // The plates for one side, heaviest first: drawn beside the weight.
@@ -217,7 +214,7 @@ private fun Face(
                 sets = face.circles.size,
                 line = MIN_SP.sp.lineHeight(),
                 statsLine = stats.lineHeight(),
-                statsWidth = statsWidth(d, BPM_CHARS + face.elapsedChars + face.clock.length, stats),
+                statsWidth = statsWidth(d, BPM_CHARS + maxOf(face.elapsed.length, ELAPSED_CHARS) + face.clock.length, stats),
             )
         // Inside the circle, a line of [size] text in the middle of a row.
         val textInset: @Composable (Dp, Dp, TextUnit) -> Dp = { top, height, size ->
@@ -274,6 +271,7 @@ private fun Face(
             }
             Rule(c.hairline)
             Stats(face = face, d = d, height = rows.statsHeight, inset = textInset(rows.statsTop, rows.statsHeight, stats))
+            Rule(c.hairline)
         }
     }
 }
@@ -702,7 +700,7 @@ private fun WeightRow(
             Row(modifier = Modifier.weight(1f, fill = false)) {
                 FitText(
                     text = face.weight,
-                    size = (height * 0.56f).asText(),
+                    size = (height * 0.7f).asText(),
                     color = c.text,
                     align = TextAlign.Start,
                     modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
@@ -739,7 +737,7 @@ private const val WEIGHT_MIN_SP = 16f
 private fun repCircle(
     d: Dp,
     height: Dp,
-): Dp = minOf(height - 4.dp, d * 0.3f)
+): Dp = minOf(height - 4.dp, d * 0.26f)
 
 /**
  * The reps in the circle of the set in hand. Held, the set just done, as the
@@ -796,7 +794,7 @@ private fun RepCircle(
                         .background(if (look.fill == Color.Transparent) c.ground else look.fill),
                 contentAlignment = Alignment.Center,
             ) {
-                FitText(text = face.reps, size = (across * 0.45f).asText(), color = look.ink, align = TextAlign.Center)
+                FitText(text = face.reps, size = (across * 0.6f).asText(), color = look.ink, align = TextAlign.Center)
             }
         }
     }
@@ -804,6 +802,7 @@ private fun RepCircle(
 
 private const val HEART = 0.042f
 private const val BPM_CHARS = 3
+private const val ELAPSED_CHARS = 5
 
 /** The bottom line's text: asides, so under the size the rest keeps to on a small face. */
 private fun statsSize(d: Dp): TextUnit = (d.value * 0.05f).coerceIn(MIN_ASIDE_SP, MIN_SP).sp

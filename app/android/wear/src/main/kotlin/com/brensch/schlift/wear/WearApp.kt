@@ -313,7 +313,7 @@ private fun WorkoutScreens(
                 },
             timer =
                 when {
-                    dim -> rest?.minutes ?: ""
+                    dim -> rest ?: ""
                     lifting -> deriveLiftingTimer(data, now)
                     resting -> restTimer.text
                     else -> ""
@@ -354,8 +354,8 @@ private fun WorkoutScreens(
                     ?: Wearable.WearCircleState.WEAR_CIRCLE_STATE_PENDING,
             bpm = latestBpm,
             // Dimmed, when rest ends in place of a ticking length.
-            elapsed = if (dim) rest?.until ?: "" else elapsedText,
-            elapsedChars = elapsedText.length.coerceAtLeast(5),
+            // Dimmed, redrawn once a minute: the seconds would be wrong.
+            elapsed = if (dim) elapsedText.replaceAfterLast(':', "--") else elapsedText,
             clock = java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()).format(java.util.Date(nowTick)),
             hasPlates = card.platesText.isNotEmpty(),
             plates = card.platesList,

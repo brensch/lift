@@ -135,8 +135,8 @@ an ended one: "Start a workout on your phone") are their own screens. Hardware k
 
 Always-on draws the same face dimmed: grey lines and text on black, nothing
 filled. It is redrawn about once a minute, so rest is shown in whole minutes
-(the words are `ambient_copy`) and when it ends, with the redraws lined up to
-the rest's minutes so the count turns over on time.
+(the words are `ambient_copy`) and the workout's length as `27:--`, with the
+redraws lined up to the rest's minutes so the count turns over on time.
 
 Wear OS keeps to Google's quality rules for watch apps, which Play reviews
 ([wear-app-quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality)),

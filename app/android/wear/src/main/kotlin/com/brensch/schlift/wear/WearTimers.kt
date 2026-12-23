@@ -80,35 +80,19 @@ private fun formatElapsedDuration(totalSeconds: Int): String {
 
 /**
  * Rest on the dimmed face, in whole minutes: it is redrawn about once a
- * minute, so seconds would be wrong most of the time. [until] is when rest
- * ends, which stays right however late the redraw comes.
+ * minute, so seconds would be wrong most of the time.
  */
-internal data class AmbientRest(
-    val minutes: String,
-    val until: String,
-)
-
-internal fun ambientRest(snapshot: Wearable.WearWorkoutSnapshot): AmbientRest? {
+internal fun ambientRest(snapshot: Wearable.WearWorkoutSnapshot): String? {
     val restUntilMs = snapshot.restUntilMs
     if (restUntilMs <= 0L) return null
     val words = snapshot.ambientCopy
     val nowMs = PhoneClock.nowMs()
     val leftMs = restUntilMs - nowMs
-    val minutes =
-        when {
-            leftMs > MINUTE_MS -> words.minLeft.replace("{n}", "${(leftMs + MINUTE_MS - 1) / MINUTE_MS}")
-            leftMs > 0L -> words.underAMin
-            else -> words.minOver.replace("{n}", "${maxOf(1L, (-leftMs + MINUTE_MS - 1) / MINUTE_MS)}")
-        }
-    // restUntilMs is the phone's clock; the end as this watch's clock reads it.
-    val endsAt = PhoneClock.toWatch(restUntilMs)
-    val time =
-        java.text
-            .SimpleDateFormat("H:mm", java.util.Locale.getDefault())
-            .format(java.util.Date(endsAt))
-    // Once rest is over its end is past: no "till".
-    val until = if (leftMs > 0L) words.restUntil.replace("{time}", time) else ""
-    return AmbientRest(minutes = minutes, until = until)
+    return when {
+        leftMs > MINUTE_MS -> words.minLeft.replace("{n}", "${(leftMs + MINUTE_MS - 1) / MINUTE_MS}")
+        leftMs > 0L -> words.underAMin
+        else -> words.minOver.replace("{n}", "${maxOf(1L, (-leftMs + MINUTE_MS - 1) / MINUTE_MS)}")
+    }
 }
 
 /**
