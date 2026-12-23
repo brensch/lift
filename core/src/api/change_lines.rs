@@ -1,6 +1,8 @@
 //! What a change would do, in the words its card shows, a line each.
 
+use super::set_words::{count_words, every_words, pace_words, sets_words, style_words};
 use super::*;
+use crate::pb::{LiftPlan, PlannedSet, ProposedSet, SetRole};
 
 impl<'a> View<'a> {
     /// Every change sent to the account: waiting first, oldest first, then
@@ -80,6 +82,19 @@ impl<'a> View<'a> {
         }
     }
 
+    /// What one change to a workout does, in words.
+    pub(super) fn mutation_words(
+        &self,
+        workout_id: &str,
+        m: &workout_mutation::Mutation,
+    ) -> Vec<String> {
+        let unit = self.account.unit();
+        let lift = |key: &str| self.program().exercise_or_unknown(key).name.clone();
+        mutation_lines(m, self.account.workout(workout_id), &lift, &|lb| {
+            weight_text(lb, unit)
+        })
+    }
+
     /// One op as the app shows it: its facts, and a few lines in words.
     fn change_step(&self, op: &ChangeOp) -> ChangeStep {
         let unit = self.account.unit();
@@ -111,6 +126,7 @@ impl<'a> View<'a> {
                     && diff.workouts.is_empty()
                     && diff.lifts.is_empty()
                     && diff.numbers.is_empty()
+                    && super::kept_lines::in_workouts(self.program(), after, unit).is_empty()
                 {
                     lines.push("Programme: Other details changed".into());
                 }
@@ -118,12 +134,18 @@ impl<'a> View<'a> {
                     kind: "set_program".into(),
                     lines,
                     diff: Some(diff),
+                    in_workouts: super::kept_lines::in_workouts(self.program(), after, unit),
                     note: note.clone(),
                     ..Default::default()
                 }
             }
             ChangeOp::SetWeight(set) => {
-                let line = if set.reps <= 0 {
+                let line = if set.clear_sets {
+                    format!(
+                        "{}: Its number of sets, in every workout",
+                        lift(&set.exercise)
+                    )
+                } else if set.reps <= 0 {
                     format!("{}: Back to the programme's weights", lift(&set.exercise))
                 } else {
                     let sets = set.sets.map(|s| format!(", {s} sets")).unwrap_or_default();
@@ -250,13 +272,10 @@ pub(super) fn set_name(record: &WorkoutRecord, id: &str, lift: &dyn Fn(&str) -> 
     if set.calibration {
         return format!("{name} ramp set");
     }
-    let n = record
-        .proposed_sets
-        .iter()
-        .filter(|s| s.exercise == set.exercise && !s.warmup && !s.calibration)
-        .position(|s| s.id == id)
-        .unwrap_or_default();
-    format!("{name} set {}", n + 1)
+    match super::set_names::place(record, id) {
+        Some(n) => format!("{name} set {n}"),
+        None => format!("{name} set taken out"),
+    }
 }
 
 /// A weight in pounds as the person reads it, in their unit.
@@ -318,11 +337,20 @@ fn mutation_lines(
             return r
                 .exercises
                 .iter()
-                .map(|k| format!("{}: Added", lift(k)))
+                .map(|k| {
+                    let how = r
+                        .lifts
+                        .iter()
+                        .find(|l| l.exercise == *k)
+                        .map(|l| added_words(l, lift_measure(record, k), weight))
+                        .unwrap_or_default();
+                    format!("{}: Added{how}", lift(k))
+                })
                 .collect()
         }
         M::RemoveExercise(r) => format!("{}: Removed", lift(&r.exercise)),
         M::AdjustExerciseWeight(r) => {
+            let measure = lift_measure(record, &r.exercise);
             // From the lift's next working set still to do, against its
             // weight now: "Squat: 205 → 225 lb, 3 × 5 from set 3".
             let next = record.and_then(|w| next_working_set(w, &r.exercise));
@@ -336,9 +364,9 @@ fn mutation_lines(
             }];
             match (r.sets, r.target_reps) {
                 (0, 0) => {}
-                (0, reps) => parts.push(format!("{reps} reps")),
+                (0, reps) => parts.push(count_words(reps, measure, false)),
                 (sets, 0) => parts.push(format!("{sets} sets")),
-                (sets, reps) => parts.push(format!("{sets} × {reps}")),
+                (sets, reps) => parts.push(sets_words(sets, &reps.to_string(), measure)),
             }
             // Some of its working sets are done already: those stay.
             let from = match next {
@@ -376,41 +404,7 @@ fn mutation_lines(
                 .map(|name| format!("{name}: Rest {rest} s"))
                 .collect();
         }
-        M::PlanSets(r) => {
-            return r
-                .sets
-                .iter()
-                .map(|p| {
-                    let mut parts = Vec::new();
-                    match (p.target_weight, p.target_reps) {
-                        (Some(w), Some(reps)) => parts.push(format!("{} × {reps}", weight(w))),
-                        (Some(w), None) => parts.push(weight(w)),
-                        (None, Some(reps)) => parts.push(format!("{reps} reps")),
-                        (None, None) => {}
-                    }
-                    if let Some(rest) = p.rest_seconds {
-                        parts.push(format!("rest {rest} s"));
-                    }
-                    match p.amrap {
-                        Some(true) => parts.push("as many as you can".into()),
-                        Some(false) => parts.push("a plain set".into()),
-                        None => {}
-                    }
-                    if let Some(tempo) = &p.tempo {
-                        parts.push(format!("tempo {tempo}"));
-                    }
-                    match p.skipped {
-                        Some(true) => parts.push("skipped".into()),
-                        Some(false) => parts.push("put back".into()),
-                        None => {}
-                    }
-                    if p.cancelled == Some(true) {
-                        parts.push("taken out".into());
-                    }
-                    format!("{}: {}", set_name(&p.proposed_set_id), parts.join(", "))
-                })
-                .collect()
-        }
+        M::PlanSets(r) => return plan_lines(&r.sets, record, lift, weight),
         M::GroupExercises(r) => format!(
             "{}: {}",
             if r.exercises.len() > 2 {
@@ -470,6 +464,202 @@ fn mutation_lines(
         M::SetSession(_) => return Vec::new(),
     };
     vec![line]
+}
+
+/// What a lift counts in this workout.
+fn lift_measure(record: Option<&WorkoutRecord>, exercise: &str) -> i32 {
+    record.map_or(0, |r| {
+        r.program.exercise_or_unknown(exercise).measure.to_proto() as i32
+    })
+}
+
+/// What an added lift was told, after "Added": ", 1 × 10+, 4 s a rep".
+fn added_words(plan: &LiftPlan, measure: i32, weight: &dyn Fn(f32) -> String) -> String {
+    let mut parts = Vec::new();
+    // Sets alike beside each other are said once.
+    let mut runs: Vec<(i32, &PlannedSet)> = Vec::new();
+    for set in &plan.each {
+        match runs.last_mut() {
+            Some((n, last)) if *last == set => *n += 1,
+            _ => runs.push((1, set)),
+        }
+    }
+    for (count, set) in runs {
+        let counts = set.measure.unwrap_or(measure);
+        let plus = if set.role() == SetRole::Amrap {
+            "+"
+        } else {
+            ""
+        };
+        let mut said = sets_words(count, &format!("{}{plus}", set.reps), counts);
+        if set.weight > 0.0 {
+            said.push_str(&format!(" at {}", weight(set.weight)));
+        }
+        if set.style != 0 {
+            said.push_str(&format!(", {}", style_words(set.style)));
+        }
+        if set.every_seconds > 0 {
+            said.push_str(&format!(", {}", every_words(set.every_seconds)));
+        }
+        parts.push(said);
+    }
+    match (plan.sets, plan.reps) {
+        (Some(sets), Some(reps)) => parts.push(sets_words(sets, &reps.to_string(), measure)),
+        (Some(1), None) => parts.push("1 set".into()),
+        (Some(sets), None) => parts.push(format!("{sets} sets")),
+        (None, Some(reps)) => parts.push(count_words(reps, measure, false)),
+        (None, None) => {}
+    }
+    if let Some(w) = plan.weight.filter(|w| *w > 0.0) {
+        parts.push(weight(w));
+    }
+    if let Some(ms) = plan.rep_ms.filter(|ms| *ms > 0) {
+        parts.push(pace_words(ms));
+    }
+    if let Some(rest) = plan.rest_seconds {
+        parts.push(format!("rest {rest} s"));
+    }
+    if plan.warmups == Some(false) {
+        parts.push("no warm-ups".into());
+    }
+    parts.iter().map(|p| format!(", {p}")).collect()
+}
+
+/// Sets changed one by one, those of a lift changed alike said together:
+/// "Squat: 4 s a rep", "Squat sets 2–3: 90 s".
+fn plan_lines(
+    sets: &[SetPlan],
+    record: Option<&WorkoutRecord>,
+    lift: &dyn Fn(&str) -> String,
+    weight: &dyn Fn(f32) -> String,
+) -> Vec<String> {
+    let said = |p: &SetPlan| {
+        let set = record.and_then(|r| r.proposed_sets.iter().find(|s| s.id == p.proposed_set_id));
+        set_plan_words(p, set, weight)
+    };
+    let Some(record) = record else {
+        return sets.iter().map(|p| format!("a set: {}", said(p))).collect();
+    };
+    let done = crate::history::done_set_ids(&record.completed_sets);
+    // Each lift's changes of one kind, by their sets' places.
+    let mut groups: Vec<(String, String, Vec<usize>)> = Vec::new();
+    let mut lines: Vec<(usize, String)> = Vec::new();
+    for p in sets {
+        let what = said(p);
+        let set = record
+            .proposed_sets
+            .iter()
+            .find(|s| s.id == p.proposed_set_id);
+        let place = super::set_names::place(record, &p.proposed_set_id);
+        let (Some(set), Some(place)) = (set, place) else {
+            let name = set_name(record, &p.proposed_set_id, lift);
+            lines.push((groups.len(), format!("{name}: {what}")));
+            continue;
+        };
+        match groups
+            .iter_mut()
+            .find(|(e, w, _)| *e == set.exercise && *w == what)
+        {
+            Some((_, _, places)) => places.push(place),
+            None => groups.push((set.exercise.clone(), what, vec![place])),
+        }
+    }
+    let mut out = Vec::new();
+    for (i, (exercise, what, places)) in groups.iter().enumerate() {
+        out.extend(
+            lines
+                .iter()
+                .filter(|(at, _)| *at == i)
+                .map(|(_, l)| l.clone()),
+        );
+        let to_do = record
+            .proposed_sets
+            .iter()
+            .filter(|s| {
+                s.exercise == *exercise && s.is_working() && !s.cancelled && !done.contains(&s.id)
+            })
+            .count();
+        let name = lift(exercise);
+        let which = match places.as_slice() {
+            [n] => format!("{name} set {n}"),
+            all if all.len() == to_do => name,
+            all if all.windows(2).all(|w| w[1] == w[0] + 1) => {
+                format!("{name} sets {}–{}", all[0], all[all.len() - 1])
+            }
+            all => format!(
+                "{name} sets {}",
+                all.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(" and ")
+            ),
+        };
+        out.push(format!("{which}: {what}"));
+    }
+    out.extend(
+        lines
+            .iter()
+            .filter(|(at, _)| *at >= groups.len())
+            .map(|(_, l)| l.clone()),
+    );
+    out
+}
+
+/// What changes of one set.
+fn set_plan_words(
+    p: &SetPlan,
+    set: Option<&ProposedSet>,
+    weight: &dyn Fn(f32) -> String,
+) -> String {
+    let counts = p.measure.or(set.map(|s| s.measure)).unwrap_or_default();
+    let reps = |n: i32| count_words(n, counts, false);
+    let bare = |n: i32| {
+        let words = reps(n);
+        words
+            .strip_suffix(" reps")
+            .or_else(|| words.strip_suffix(" rep"))
+            .map_or_else(|| words.clone(), str::to_string)
+    };
+    let mut parts = Vec::new();
+    match (p.target_weight, p.target_reps) {
+        (Some(w), Some(n)) => parts.push(format!("{} × {}", weight(w), bare(n))),
+        (Some(w), None) => parts.push(weight(w)),
+        (None, Some(n)) => parts.push(reps(n)),
+        (None, None) => {}
+    }
+    if let Some(ms) = p.rep_ms {
+        parts.push(pace_words(ms));
+    }
+    match p.every_seconds {
+        Some(every) if every > 0 => parts.push(every_words(every)),
+        Some(_) if p.rest_seconds.is_none() => parts.push(every_words(0)),
+        _ => {}
+    }
+    if let Some(rest) = p.rest_seconds {
+        parts.push(format!("rest {rest} s"));
+    }
+    match p.amrap {
+        Some(true) => parts.push("as many as you can".into()),
+        Some(false) => parts.push("a plain set".into()),
+        None => {}
+    }
+    if let Some(style) = p.style {
+        parts.push(style_words(style).into());
+    }
+    if let Some(tempo) = &p.tempo {
+        parts.push(format!("tempo {tempo}"));
+    }
+    match p.skipped {
+        Some(true) => parts.push("skipped".into()),
+        Some(false) => parts.push("put back".into()),
+        None => {}
+    }
+    if p.cancelled == Some(true) {
+        parts.push("taken out".into());
+    } else if p.cancelled == Some(false) {
+        parts.push("put back".into());
+    }
+    parts.join(", ")
 }
 
 /// [exercise]'s next working set still to do in [record]: its place among

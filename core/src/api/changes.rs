@@ -1,6 +1,7 @@
 //! Changes sent to the account (`ChangeProposed`): proposed, answered and withdrawn.
 
 use super::*;
+use crate::account::ChangeAnswer;
 
 /// How many changes one person (with their assistants) may have waiting
 /// on an account, so nobody can grow its durable log without bound: room
@@ -83,6 +84,11 @@ impl<'a> Call<'a> {
     /// as the sender knew of it (empty: none). Refused when another waits:
     /// it was made without it, and would silently undo it. Theirs to a
     /// workout that's over are withdrawn as well.
+    ///
+    /// With `set_options`, that is so of a change to the workout under way
+    /// too: the one waiting is what [`View::waiting_change`] says, and its
+    /// withdrawal names this one, so an accept of it made before the phone
+    /// heard still counts.
     pub fn propose_change(
         &mut self,
         proposed: ChangeProposed,
@@ -131,6 +137,7 @@ impl<'a> Call<'a> {
         {
             let mut copy = self.account.clone();
             let mut dry = Call::new(&mut copy, self.now_ms, self.event_id.clone());
+            dry.set_options = self.set_options;
             dry.utc_offset_seconds = self.utc_offset_seconds;
             let change = crate::account::Change {
                 id: String::new(),
@@ -144,26 +151,33 @@ impl<'a> Call<'a> {
             dry.run_ops(&change, true)?;
         }
         self.all_or_none(|call| {
-            if sets_program(&proposed) {
-                let waiting = call
-                    .view()
-                    .waiting_program(&proposed.from, &proposed.via)
-                    .map(|c| c.id.clone());
+            let one_waits = call.set_options && goes_on(&proposed);
+            let mut replaced = None;
+            if one_waits || sets_program(&proposed) {
+                let view = call.view();
+                let waiting = if one_waits {
+                    view.waiting_change(&proposed.from, &proposed.via)
+                } else {
+                    view.waiting_program(&proposed.from, &proposed.via)
+                }
+                .map(|c| c.id.clone());
                 if waiting.as_deref().unwrap_or_default() != replacing {
                     return Err(CoreError::FailedPrecondition(match waiting {
                         Some(id) => format!(
-                            "another programme change of theirs, {id}, is waiting, and this one \
-                             was made without it"
+                            "another change of theirs, {id}, is waiting, and this one was made \
+                             without it"
                         ),
                         None => "the change it goes on from was answered since".into(),
                     }));
                 }
-                if let Some(change_id) = waiting {
+                if let Some(change_id) = waiting.filter(|_| !one_waits) {
                     call.record(Fact::ChangeAnswered(ChangeAnswered {
                         change_id,
                         withdrawn: true,
                         ..Default::default()
                     }))?;
+                } else if one_waits && !replacing.is_empty() {
+                    replaced = Some(replacing.to_string());
                 }
             }
             // What they sent for a workout that's over goes: it can't be
@@ -173,7 +187,7 @@ impl<'a> Call<'a> {
                 .changes
                 .iter()
                 .filter(|c| c.answer.is_none() && c.proposed.from == proposed.from)
-                .filter(|c| workout_over(call.account, c))
+                .filter(|c| workout_over(call.account, c) && replaced.as_ref() != Some(&c.id))
                 .map(|c| c.id.clone())
                 .collect();
             for change_id in over {
@@ -188,13 +202,23 @@ impl<'a> Call<'a> {
                 .changes
                 .iter()
                 .filter(|c| c.answer.is_none() && c.proposed.from == proposed.from)
+                .filter(|c| replaced.as_ref() != Some(&c.id))
                 .count();
             if theirs >= MAX_WAITING_PER_SENDER {
                 return Err(CoreError::FailedPrecondition(format!(
                     "{MAX_WAITING_PER_SENDER} changes from them are already waiting to be answered"
                 )));
             }
-            call.record(Fact::ChangeProposed(proposed))
+            let id = call.record(Fact::ChangeProposed(proposed))?;
+            if let Some(change_id) = replaced {
+                call.record(Fact::ChangeAnswered(ChangeAnswered {
+                    change_id,
+                    withdrawn: true,
+                    replaced_by: id.clone(),
+                    ..Default::default()
+                }))?;
+            }
+            Ok(id)
         })
     }
 
@@ -454,6 +478,33 @@ impl<'a> Call<'a> {
         self.run_ops(change, true)
     }
 
+    /// One change of `from`'s taken back. An answered one is an error that
+    /// says how it was answered.
+    pub fn withdraw_change(&mut self, from: &str, id: &str) -> Result<(), CoreError> {
+        let change = self
+            .account
+            .changes
+            .iter()
+            .find(|c| c.id == id && c.proposed.from == from)
+            .ok_or_else(|| CoreError::NotFound(format!("no change {id:?} of yours")))?;
+        if let Some((answer, _)) = change.answer {
+            return Err(CoreError::FailedPrecondition(format!(
+                "change {id} was answered already: {}",
+                match answer {
+                    ChangeAnswer::Accepted => "accepted",
+                    ChangeAnswer::Declined => "declined",
+                    ChangeAnswer::Withdrawn => "withdrawn",
+                }
+            )));
+        }
+        self.record(Fact::ChangeAnswered(ChangeAnswered {
+            change_id: id.to_string(),
+            withdrawn: true,
+            ..Default::default()
+        }))?;
+        Ok(())
+    }
+
     /// Every change from `from` still waiting, withdrawn: their access to
     /// the account is gone. Returns how many.
     pub fn withdraw_changes(&mut self, from: &str) -> Result<usize, CoreError> {
@@ -473,6 +524,16 @@ impl<'a> Call<'a> {
         }
         Ok(waiting.len())
     }
+}
+
+/// Whether the sender's next change goes on from this one: it is to the
+/// programme or the workout under way, and not one thing on its own (a
+/// weight, a body weight, a lift sorted).
+pub(super) fn goes_on(change: &ChangeProposed) -> bool {
+    change
+        .ops
+        .iter()
+        .any(|op| matches!(op, ChangeOp::SetProgram { .. } | ChangeOp::Workout { .. }))
 }
 
 /// Whether a change sets the programme.

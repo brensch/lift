@@ -73,18 +73,21 @@ mod change_lines;
 mod changes;
 mod home;
 mod imports;
+mod kept_lines;
 mod lapsed;
 mod live_edits;
 mod new_sets;
 mod program_diff;
 mod program_views;
 mod programs;
+mod set_names;
+mod set_words;
 mod workout_views;
 mod workouts;
 
 use change_lines::set_name;
 pub use changes::MAX_WAITING_PER_SENDER;
-use changes::{program_edited, program_sent, sets_program, why_not};
+use changes::{goes_on, program_edited, program_sent, sets_program, why_not};
 use lapsed::{
     discard_lapsed, lapsed, moment_passed, mutation_workout, not_before_the_last_set, workout_over,
 };
@@ -95,6 +98,7 @@ use program_views::{current_plan, has_library_entry, library_entries, problem_te
 pub use program_views::{exercise_info, muscle_infos, problem_proto, template_of};
 pub(crate) use programs::as_set;
 use programs::{check_decisions, known_exercises, library_copy, MAX_NOTE_CHARS};
+pub use set_names::{name_of_set, set_named};
 use workouts::workout_fact;
 pub use workouts::{trimmed_end, END_AFTER_LAST_SET_MS};
 

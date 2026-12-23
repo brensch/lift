@@ -13,10 +13,19 @@ impl<'a> Call<'a> {
     /// error among them.
     pub fn record_program(
         &mut self,
-        program: Program,
+        mut program: Program,
         author: &str,
         note: &str,
     ) -> Result<Vec<Problem>, CoreError> {
+        if !self.set_options {
+            let had = new_words(&self.account.program);
+            if let Some(word) = new_words(&program).difference(&had).next() {
+                return Err(CoreError::InvalidArgument(format!(
+                    "{word} isn't available yet"
+                )));
+            }
+        }
+        self.keep_schemes(&mut program)?;
         let mut problems = program::check(&program);
         problems.extend(as_set(self.account, &program, self.now_ms));
         if problems.iter().any(|p| p.error) {
@@ -51,6 +60,39 @@ impl<'a> Call<'a> {
             self.record(Fact::PhaseStarted(started))?;
         }
         Ok(problems)
+    }
+
+    /// The schemes a workout's kept changes made stay in the programme
+    /// while a session was done with them: they say which way of doing the
+    /// lift that was. Their names mean nothing else.
+    fn keep_schemes(&self, program: &mut Program) -> Result<(), CoreError> {
+        let done: BTreeSet<&str> = self
+            .account
+            .workouts
+            .iter()
+            .flat_map(|w| &w.exercise_logs)
+            .filter_map(|log| log.decision.as_ref())
+            .map(|d| d.scheme.as_str())
+            .collect();
+        for (name, scheme) in &self.account.program.schemes {
+            if scheme.like.is_empty() || !done.contains(name.as_str()) {
+                continue;
+            }
+            match program.schemes.get(name) {
+                None => {
+                    program.schemes.insert(name.clone(), scheme.clone());
+                }
+                Some(now) if now.like != scheme.like => {
+                    return Err(CoreError::InvalidArgument(format!(
+                        "schemes.{name}: workouts were done with it, as a version of {:?}: keep \
+                         its `like`, or call yours something else",
+                        scheme.like
+                    )));
+                }
+                Some(_) => {}
+            }
+        }
+        Ok(())
     }
 
     /// Run the phases from one now, or a deload now ("deload now": back to
@@ -468,4 +510,58 @@ pub(crate) fn as_set(account: &Account, program: &Program, now_ms: i64) -> Vec<P
     problems.extend(program::names_doubled(&account.program, program));
     problems.extend(crate::phase::restart_problem(account, program, now_ms));
     problems
+}
+
+/// What a programme uses that only an app from 26.52.4 on reads.
+fn new_words(program: &Program) -> BTreeSet<&'static str> {
+    use crate::program::EquipmentStyle;
+    let mut words = BTreeSet::new();
+    let mut settings = |s: &program::Settings| {
+        if s.rep_seconds.is_some() {
+            words.insert("`rep_seconds`");
+        }
+    };
+    program.exercises.iter().for_each(|e| settings(&e.settings));
+    for w in &program.workouts {
+        w.lifts.values().for_each(&mut settings);
+        settings(&w.settings);
+    }
+    for p in &program.phases {
+        p.lifts.values().for_each(&mut settings);
+        settings(&p.settings);
+    }
+    if program.defaults.rep_seconds > 0.0 {
+        words.insert("`rep_seconds`");
+    }
+    if program.workouts.iter().any(|w| !w.settings.is_empty()) {
+        words.insert("a workout's `settings`");
+    }
+    for e in &program.exercises {
+        if e.equipment == EquipmentStyle::Band {
+            words.insert("equipment \"band\"");
+        }
+        if !e.easier.is_empty() || !e.harder.is_empty() {
+            words.insert("`easier` and `harder`");
+        }
+    }
+    for scheme in program.schemes.values() {
+        if !scheme.like.is_empty() {
+            words.insert("a scheme's `like`");
+        }
+        for step in &scheme.steps {
+            if step.measure.is_some() {
+                words.insert("a step's `measure`");
+            }
+            if step.rep_seconds.is_some() {
+                words.insert("a step's `rep_seconds`");
+            }
+            if step.style.is_some() {
+                words.insert("a step's `style`");
+            }
+        }
+    }
+    if program.calibration.five_plus_factor != 1.0 {
+        words.insert("`five_plus_factor`");
+    }
+    words
 }

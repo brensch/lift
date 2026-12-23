@@ -99,6 +99,30 @@ impl<'a> LiveEdits<'a> {
         Ok(())
     }
 
+    /// The changes of one still waiting, made first as if it were accepted
+    /// now. One that no longer applies is left out; the answer is why, a
+    /// line each.
+    pub fn carry(&mut self, waiting: &[WorkoutMutation]) -> Vec<String> {
+        let mut dropped = Vec::new();
+        let mut theirs = NewSets::of(self.call.account, &self.workout_id);
+        for mutation in waiting {
+            let Some(mut m) = mutation.mutation.clone() else {
+                continue;
+            };
+            theirs.to_ids(&mut m);
+            let made = match super::lapsed::moment_passed(self.record(), &m) {
+                Some(why) => Err(why),
+                None => self.mutation(m.clone()).map_err(|e| e.to_string()),
+            };
+            if let Err(why) = made {
+                let what = self.call.view().mutation_words(&self.workout_id, &m);
+                dropped.push(format!("{} ({why})", what.join("; ")));
+            }
+            theirs.applied(self.call.account, &self.workout_id);
+        }
+        dropped
+    }
+
     /// One change as it was asked for. `keep` is the whole call's; asked for
     /// on the change itself, one that can't be kept whole is refused.
     pub fn edit(&mut self, edit: &LiveEdit, keep: bool) -> Result<(), CoreError> {
@@ -472,6 +496,11 @@ impl<'a> LiveEdits<'a> {
             exercise: exercise.to_string(),
             ..Default::default()
         };
+        if plan != nothing && !self.call.set_options {
+            return Err(refused(
+                "`add` with its own sets isn't available yet: add it, then `adjust` it",
+            ));
+        }
         self.mutation(workout_mutation::Mutation::AddExercises(
             AddExercisesRequest {
                 workout_id: self.workout_id.clone(),

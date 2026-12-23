@@ -1765,6 +1765,14 @@ message ChangeStep {
   bool deload = 15;
   reserved 16;
   reserved "exercises";
+  // A set_program: what changes in each workout from now on.
+  repeated WorkoutLines in_workouts = 17;
+}
+
+// What becomes of one of the programme's workouts, in short lines.
+message WorkoutLines {
+  string name = 1;
+  repeated string lines = 2; // "Squat: 5 × 5, 4 s a rep"
 }
 
 message Change {
