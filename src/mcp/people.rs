@@ -17,6 +17,9 @@ use crate::db::ServerDb;
 use schlift_core::api::{Call, View};
 use schlift_core::events::{ChangeOp, ChangeProposed};
 
+/// The `status` a write answers with: sent, and waiting for a yes.
+pub const WAITING: &str = "waiting";
+
 /// The account a call is for.
 #[derive(Clone, Debug, PartialEq)]
 pub struct User {
@@ -221,7 +224,7 @@ pub async fn propose(
     crate::push::changes_sent(&mcp.db, &user.id, &placed);
     tracing::info!(%caller, owner = %user.id, client, "an assistant sent a change");
     let mut out = json!({
-        "status": "waiting",
+        "status": WAITING,
         "change_id": change_id,
         "tell_your_person": if user.me {
             "It's waiting on your phone: tap Accept or Deny. Nothing changes until you do.".to_string()

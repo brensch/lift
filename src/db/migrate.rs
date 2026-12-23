@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 31;
+const LATEST: i64 = 32;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -130,6 +130,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
         sqlx::raw_sql(V31).execute(&mut *tx).await?;
         sqlx::raw_sql(V31_SO_FAR).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 31")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 32 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V32).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 32")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -310,6 +318,23 @@ INSERT INTO moments (user_id, kind, detail, at_ms)
 SELECT user_id, 'release_notes', '', MIN(entered_at_ms) FROM page_views
 WHERE page = '/changelog' AND user_id IN (SELECT id FROM users)
 GROUP BY user_id;
+"#;
+
+/// Each call an assistant made to a tool (`tool_calls`).
+const V32: &str = r#"
+CREATE TABLE tool_calls (
+    id INTEGER PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    client_name TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    for_friend INTEGER NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    answer_bytes INTEGER NOT NULL,
+    called_at_ms INTEGER NOT NULL
+);
+CREATE INDEX tool_calls_user ON tool_calls(user_id);
+CREATE INDEX tool_calls_called ON tool_calls(called_at_ms);
 "#;
 
 /// The motivational quotes people suggest, and what became of each
@@ -521,6 +546,22 @@ CREATE TABLE assistant_feedback (
 );
 CREATE INDEX assistant_feedback_user ON assistant_feedback(user_id, created_at);
 
+-- One row per call to a tool: whose assistant, which tool, what came of it
+-- (tool_calls::Outcome) and what it cost. Never what was asked or answered.
+CREATE TABLE tool_calls (
+    id INTEGER PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    client_name TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    for_friend INTEGER NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    answer_bytes INTEGER NOT NULL,
+    called_at_ms INTEGER NOT NULL
+);
+CREATE INDEX tool_calls_user ON tool_calls(user_id);
+CREATE INDEX tool_calls_called ON tool_calls(called_at_ms);
+
 -- The ledger's index (`ledger`): what of each account each events file
 -- holds, and which file holds each workout's heart rate.
 CREATE TABLE event_files (
@@ -704,8 +745,8 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
 ";
 
     /// The schema at 21 (and 20; 21 only marked a rewrite): the baseline
-    /// without the column 22 adds, the indexes 23 does and the tables 29
-    /// and 31 do, and with the tables 29 drops.
+    /// without the column 22 adds, the indexes 23 does and the tables 29,
+    /// 31 and 32 do, and with the tables 29 drops.
     fn v21_schema() -> String {
         let column = "created_ip TEXT,\n    -- 1: made before passkeys were asked to be discoverable, and not\n    -- synced, so a sign-in that names no passkey may never find it (V22).\n    undiscoverable INTEGER NOT NULL DEFAULT 0\n";
         assert!(super::BASELINE.contains(column));
@@ -714,7 +755,7 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
             assert!(schema.contains(index), "{index}");
             schema = schema.replace(index, "");
         }
-        for step in [super::V25, super::V26, super::V27, super::V31] {
+        for step in [super::V25, super::V26, super::V27, super::V31, super::V32] {
             assert!(schema.contains(step.trim()));
             schema = schema.replace(step.trim(), "");
         }

@@ -39,6 +39,7 @@ pub mod cimd;
 pub mod live;
 pub mod people;
 mod tools;
+mod usage;
 
 /// The only scope: read the person's training, set their program.
 pub const SCOPE: &str = "program";
@@ -684,7 +685,10 @@ async fn endpoint(State(mcp): State<Mcp>, headers: HeaderMap, body: Bytes) -> Re
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let arguments = params.get("arguments").cloned().unwrap_or(json!({}));
-            match tools::call(&mcp, &user_id, &client_name, name, &arguments).await {
+            let started = std::time::Instant::now();
+            let called = tools::call(&mcp, &user_id, &client_name, name, &arguments).await;
+            usage::record(&mcp, &user_id, &client_name, name, &called, started).await;
+            match called {
                 Ok(result) => rpc_result(&id, result),
                 Err(tools::Failure::Unknown) => rpc_error(&id, -32602, "no such tool"),
                 Err(tools::Failure::Tool(message)) => rpc_result(

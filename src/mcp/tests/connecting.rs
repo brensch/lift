@@ -674,3 +674,69 @@ async fn an_assistant_connects_by_its_metadata_document() {
     .await;
     assert_eq!(status, StatusCode::OK, "{refreshed}");
 }
+
+/// Each call is counted for the admin page: whose assistant, the tool and
+/// what came of it, and nothing of what was said.
+#[tokio::test]
+async fn each_tool_call_is_counted() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    let client = mcp
+        .db
+        .register_assistant("Claude", &[REDIRECT.into()])
+        .await
+        .unwrap();
+    let tokens = mcp
+        .db
+        .grant_assistant(&crate::db::Consent {
+            user_id: "u1".into(),
+            client_id: client.client_id,
+            redirect_uri: REDIRECT.into(),
+            code_challenge: "c".into(),
+            scope: SCOPE.into(),
+        })
+        .await
+        .unwrap();
+    for (name, arguments) in [
+        ("get_profile", json!({})),
+        ("get_history", json!({ "user": "Sam" })),
+        (
+            "record_body_weight",
+            json!({ "user": "me", "weight_lb": 181 }),
+        ),
+        ("record_body_weight", json!({ "weight_lb": 181 })),
+        ("use_plan", json!({})),
+        ("my secret plan", json!({})),
+    ] {
+        let call = rpc(
+            "tools/call",
+            json!({ "name": name, "arguments": arguments }),
+        );
+        send(
+            &mcp,
+            post_json("/api/mcp", Some(&tokens.access_token), call),
+        )
+        .await;
+    }
+    let calls = mcp.db.tool_calls_since(0).await.unwrap();
+    let seen: Vec<_> = calls
+        .iter()
+        .map(|c| (c.tool.as_str(), c.outcome, c.for_friend))
+        .collect();
+    use crate::db::Outcome::{Answered, Refused, Sent};
+    assert_eq!(
+        seen,
+        [
+            ("get_profile", Answered, false),
+            ("get_history", Answered, true),
+            ("record_body_weight", Sent, false),
+            ("record_body_weight", Refused, false),
+            ("use_plan", Refused, false),
+            ("unknown", Refused, false),
+        ]
+    );
+    assert!(calls
+        .iter()
+        .all(|c| c.username == "Lyss" && c.client_name == "Claude"));
+    assert!(calls[0].answer_bytes > 100);
+}

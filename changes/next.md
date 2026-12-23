@@ -16,3 +16,4 @@
 - An achievement you win in a workout shows on its summary. Tap it to share it: all of it, just its plate, just its words, or a video of the plate spinning.
 - Some achievements are won outside a workout, and the app tells you when you get one.
 - The achievements list says what each one takes, and tapping one you've earned opens it as a weight plate with your name on the back, slowly turning, that you can spin with your finger. Share it from the button at the bottom, as a sticker or as a video of it spinning.
+- The admin page shows who uses AI assistants and which tools they call, and whose assistant sent each piece of feedback.

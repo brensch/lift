@@ -2083,7 +2083,7 @@ class ListAssistantFeedbackResponse extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<ListAssistantFeedbackResponse>(create);
   static ListAssistantFeedbackResponse? _defaultInstance;
 
-  /// Newest first, at most 200. No user: it is about the tools.
+  /// Newest first, at most 200.
   @$pb.TagNumber(1)
   $pb.PbList<AssistantFeedback> get feedback => $_getList(0);
 }
@@ -2094,12 +2094,14 @@ class AssistantFeedback extends $pb.GeneratedMessage {
     $core.String? tool,
     $core.String? text,
     $fixnum.Int64? createdAt,
+    $core.String? username,
   }) {
     final result = create();
     if (clientName != null) result.clientName = clientName;
     if (tool != null) result.tool = tool;
     if (text != null) result.text = text;
     if (createdAt != null) result.createdAt = createdAt;
+    if (username != null) result.username = username;
     return result;
   }
 
@@ -2120,6 +2122,7 @@ class AssistantFeedback extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'tool')
     ..aOS(3, _omitFieldNames ? '' : 'text')
     ..aInt64(4, _omitFieldNames ? '' : 'createdAt')
+    ..aOS(5, _omitFieldNames ? '' : 'username')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2176,6 +2179,690 @@ class AssistantFeedback extends $pb.GeneratedMessage {
   $core.bool hasCreatedAt() => $_has(3);
   @$pb.TagNumber(4)
   void clearCreatedAt() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get username => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set username($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasUsername() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearUsername() => $_clearField(5);
+}
+
+class GetAssistantStatsRequest extends $pb.GeneratedMessage {
+  factory GetAssistantStatsRequest({
+    $core.int? days,
+  }) {
+    final result = create();
+    if (days != null) result.days = days;
+    return result;
+  }
+
+  GetAssistantStatsRequest._();
+
+  factory GetAssistantStatsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetAssistantStatsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetAssistantStatsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'days')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAssistantStatsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAssistantStatsRequest copyWith(
+          void Function(GetAssistantStatsRequest) updates) =>
+      super.copyWith((message) => updates(message as GetAssistantStatsRequest))
+          as GetAssistantStatsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetAssistantStatsRequest create() => GetAssistantStatsRequest._();
+  @$core.override
+  GetAssistantStatsRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetAssistantStatsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetAssistantStatsRequest>(create);
+  static GetAssistantStatsRequest? _defaultInstance;
+
+  /// Look-back window in days. 0 = 30. Capped at a year.
+  @$pb.TagNumber(1)
+  $core.int get days => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set days($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasDays() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearDays() => $_clearField(1);
+}
+
+/// Calls to the MCP tools, added up.
+class ToolUse extends $pb.GeneratedMessage {
+  factory ToolUse({
+    $core.String? tool,
+    $fixnum.Int64? calls,
+    $fixnum.Int64? people,
+    $fixnum.Int64? refused,
+    $fixnum.Int64? failed,
+    $fixnum.Int64? changesSent,
+    $fixnum.Int64? forFriends,
+    $fixnum.Int64? medianDurationMs,
+    $fixnum.Int64? slowestDurationMs,
+    $fixnum.Int64? medianAnswerBytes,
+    $fixnum.Int64? lastCalledAtMs,
+  }) {
+    final result = create();
+    if (tool != null) result.tool = tool;
+    if (calls != null) result.calls = calls;
+    if (people != null) result.people = people;
+    if (refused != null) result.refused = refused;
+    if (failed != null) result.failed = failed;
+    if (changesSent != null) result.changesSent = changesSent;
+    if (forFriends != null) result.forFriends = forFriends;
+    if (medianDurationMs != null) result.medianDurationMs = medianDurationMs;
+    if (slowestDurationMs != null) result.slowestDurationMs = slowestDurationMs;
+    if (medianAnswerBytes != null) result.medianAnswerBytes = medianAnswerBytes;
+    if (lastCalledAtMs != null) result.lastCalledAtMs = lastCalledAtMs;
+    return result;
+  }
+
+  ToolUse._();
+
+  factory ToolUse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ToolUse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ToolUse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'tool')
+    ..aInt64(2, _omitFieldNames ? '' : 'calls')
+    ..aInt64(3, _omitFieldNames ? '' : 'people')
+    ..aInt64(4, _omitFieldNames ? '' : 'refused')
+    ..aInt64(5, _omitFieldNames ? '' : 'failed')
+    ..aInt64(6, _omitFieldNames ? '' : 'changesSent')
+    ..aInt64(7, _omitFieldNames ? '' : 'forFriends')
+    ..aInt64(8, _omitFieldNames ? '' : 'medianDurationMs')
+    ..aInt64(9, _omitFieldNames ? '' : 'slowestDurationMs')
+    ..aInt64(10, _omitFieldNames ? '' : 'medianAnswerBytes')
+    ..aInt64(11, _omitFieldNames ? '' : 'lastCalledAtMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ToolUse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ToolUse copyWith(void Function(ToolUse) updates) =>
+      super.copyWith((message) => updates(message as ToolUse)) as ToolUse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ToolUse create() => ToolUse._();
+  @$core.override
+  ToolUse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ToolUse getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ToolUse>(create);
+  static ToolUse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get tool => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set tool($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTool() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTool() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get calls => $_getI64(1);
+  @$pb.TagNumber(2)
+  set calls($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCalls() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCalls() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get people => $_getI64(2);
+  @$pb.TagNumber(3)
+  set people($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPeople() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPeople() => $_clearField(3);
+
+  /// Of `calls`, the ones that didn't get an answer: refused with a reason
+  /// the assistant can act on (a bad edit, too many calls), or failed here.
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get refused => $_getI64(3);
+  @$pb.TagNumber(4)
+  set refused($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasRefused() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearRefused() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get failed => $_getI64(4);
+  @$pb.TagNumber(5)
+  set failed($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasFailed() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearFailed() => $_clearField(5);
+
+  /// Of `calls`, the ones that put a change to someone for their yes.
+  @$pb.TagNumber(6)
+  $fixnum.Int64 get changesSent => $_getI64(5);
+  @$pb.TagNumber(6)
+  set changesSent($fixnum.Int64 value) => $_setInt64(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasChangesSent() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearChangesSent() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get forFriends => $_getI64(6);
+  @$pb.TagNumber(7)
+  set forFriends($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasForFriends() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearForFriends() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $fixnum.Int64 get medianDurationMs => $_getI64(7);
+  @$pb.TagNumber(8)
+  set medianDurationMs($fixnum.Int64 value) => $_setInt64(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasMedianDurationMs() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearMedianDurationMs() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get slowestDurationMs => $_getI64(8);
+  @$pb.TagNumber(9)
+  set slowestDurationMs($fixnum.Int64 value) => $_setInt64(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasSlowestDurationMs() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearSlowestDurationMs() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $fixnum.Int64 get medianAnswerBytes => $_getI64(9);
+  @$pb.TagNumber(10)
+  set medianAnswerBytes($fixnum.Int64 value) => $_setInt64(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasMedianAnswerBytes() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearMedianAnswerBytes() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $fixnum.Int64 get lastCalledAtMs => $_getI64(10);
+  @$pb.TagNumber(11)
+  set lastCalledAtMs($fixnum.Int64 value) => $_setInt64(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasLastCalledAtMs() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearLastCalledAtMs() => $_clearField(11);
+}
+
+class ConnectedAssistant extends $pb.GeneratedMessage {
+  factory ConnectedAssistant({
+    $core.String? clientName,
+    $fixnum.Int64? connectedAt,
+    $fixnum.Int64? lastUsedAt,
+  }) {
+    final result = create();
+    if (clientName != null) result.clientName = clientName;
+    if (connectedAt != null) result.connectedAt = connectedAt;
+    if (lastUsedAt != null) result.lastUsedAt = lastUsedAt;
+    return result;
+  }
+
+  ConnectedAssistant._();
+
+  factory ConnectedAssistant.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ConnectedAssistant.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ConnectedAssistant',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'clientName')
+    ..aInt64(2, _omitFieldNames ? '' : 'connectedAt')
+    ..aInt64(3, _omitFieldNames ? '' : 'lastUsedAt')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ConnectedAssistant clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ConnectedAssistant copyWith(void Function(ConnectedAssistant) updates) =>
+      super.copyWith((message) => updates(message as ConnectedAssistant))
+          as ConnectedAssistant;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ConnectedAssistant create() => ConnectedAssistant._();
+  @$core.override
+  ConnectedAssistant createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ConnectedAssistant getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ConnectedAssistant>(create);
+  static ConnectedAssistant? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get clientName => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set clientName($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasClientName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearClientName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get connectedAt => $_getI64(1);
+  @$pb.TagNumber(2)
+  set connectedAt($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasConnectedAt() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearConnectedAt() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get lastUsedAt => $_getI64(2);
+  @$pb.TagNumber(3)
+  set lastUsedAt($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasLastUsedAt() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearLastUsedAt() => $_clearField(3);
+}
+
+/// One person's assistants.
+class AssistantUser extends $pb.GeneratedMessage {
+  factory AssistantUser({
+    $core.String? username,
+    $core.Iterable<ConnectedAssistant>? connected,
+    ToolUse? total,
+    $core.Iterable<ToolUse>? tools,
+    $core.int? daysUsed,
+  }) {
+    final result = create();
+    if (username != null) result.username = username;
+    if (connected != null) result.connected.addAll(connected);
+    if (total != null) result.total = total;
+    if (tools != null) result.tools.addAll(tools);
+    if (daysUsed != null) result.daysUsed = daysUsed;
+    return result;
+  }
+
+  AssistantUser._();
+
+  factory AssistantUser.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AssistantUser.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AssistantUser',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'username')
+    ..pPM<ConnectedAssistant>(2, _omitFieldNames ? '' : 'connected',
+        subBuilder: ConnectedAssistant.create)
+    ..aOM<ToolUse>(3, _omitFieldNames ? '' : 'total',
+        subBuilder: ToolUse.create)
+    ..pPM<ToolUse>(4, _omitFieldNames ? '' : 'tools',
+        subBuilder: ToolUse.create)
+    ..aI(5, _omitFieldNames ? '' : 'daysUsed')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AssistantUser clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AssistantUser copyWith(void Function(AssistantUser) updates) =>
+      super.copyWith((message) => updates(message as AssistantUser))
+          as AssistantUser;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AssistantUser create() => AssistantUser._();
+  @$core.override
+  AssistantUser createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AssistantUser getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AssistantUser>(create);
+  static AssistantUser? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get username => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set username($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUsername() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUsername() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<ConnectedAssistant> get connected => $_getList(1);
+
+  @$pb.TagNumber(3)
+  ToolUse get total => $_getN(2);
+  @$pb.TagNumber(3)
+  set total(ToolUse value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTotal() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTotal() => $_clearField(3);
+  @$pb.TagNumber(3)
+  ToolUse ensureTotal() => $_ensure(2);
+
+  @$pb.TagNumber(4)
+  $pb.PbList<ToolUse> get tools => $_getList(3);
+
+  @$pb.TagNumber(5)
+  $core.int get daysUsed => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set daysUsed($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasDaysUsed() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearDaysUsed() => $_clearField(5);
+}
+
+class AssistantDay extends $pb.GeneratedMessage {
+  factory AssistantDay({
+    $fixnum.Int64? epochDay,
+    $fixnum.Int64? calls,
+    $fixnum.Int64? people,
+  }) {
+    final result = create();
+    if (epochDay != null) result.epochDay = epochDay;
+    if (calls != null) result.calls = calls;
+    if (people != null) result.people = people;
+    return result;
+  }
+
+  AssistantDay._();
+
+  factory AssistantDay.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AssistantDay.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AssistantDay',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'epochDay')
+    ..aInt64(2, _omitFieldNames ? '' : 'calls')
+    ..aInt64(3, _omitFieldNames ? '' : 'people')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AssistantDay clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AssistantDay copyWith(void Function(AssistantDay) updates) =>
+      super.copyWith((message) => updates(message as AssistantDay))
+          as AssistantDay;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AssistantDay create() => AssistantDay._();
+  @$core.override
+  AssistantDay createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AssistantDay getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AssistantDay>(create);
+  static AssistantDay? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get epochDay => $_getI64(0);
+  @$pb.TagNumber(1)
+  set epochDay($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasEpochDay() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearEpochDay() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get calls => $_getI64(1);
+  @$pb.TagNumber(2)
+  set calls($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCalls() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCalls() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get people => $_getI64(2);
+  @$pb.TagNumber(3)
+  set people($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPeople() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPeople() => $_clearField(3);
+}
+
+class AssistantUse extends $pb.GeneratedMessage {
+  factory AssistantUse({
+    $core.String? clientName,
+    $fixnum.Int64? connected,
+    $fixnum.Int64? people,
+    $fixnum.Int64? calls,
+  }) {
+    final result = create();
+    if (clientName != null) result.clientName = clientName;
+    if (connected != null) result.connected = connected;
+    if (people != null) result.people = people;
+    if (calls != null) result.calls = calls;
+    return result;
+  }
+
+  AssistantUse._();
+
+  factory AssistantUse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AssistantUse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AssistantUse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'clientName')
+    ..aInt64(2, _omitFieldNames ? '' : 'connected')
+    ..aInt64(3, _omitFieldNames ? '' : 'people')
+    ..aInt64(4, _omitFieldNames ? '' : 'calls')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AssistantUse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AssistantUse copyWith(void Function(AssistantUse) updates) =>
+      super.copyWith((message) => updates(message as AssistantUse))
+          as AssistantUse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AssistantUse create() => AssistantUse._();
+  @$core.override
+  AssistantUse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AssistantUse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AssistantUse>(create);
+  static AssistantUse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get clientName => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set clientName($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasClientName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearClientName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get connected => $_getI64(1);
+  @$pb.TagNumber(2)
+  set connected($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasConnected() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearConnected() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get people => $_getI64(2);
+  @$pb.TagNumber(3)
+  set people($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPeople() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPeople() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get calls => $_getI64(3);
+  @$pb.TagNumber(4)
+  set calls($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasCalls() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearCalls() => $_clearField(4);
+}
+
+class GetAssistantStatsResponse extends $pb.GeneratedMessage {
+  factory GetAssistantStatsResponse({
+    $core.int? days,
+    ToolUse? total,
+    $core.Iterable<ToolUse>? tools,
+    $core.Iterable<AssistantUser>? users,
+    $core.Iterable<AssistantDay>? daily,
+    $core.Iterable<AssistantUse>? assistants,
+  }) {
+    final result = create();
+    if (days != null) result.days = days;
+    if (total != null) result.total = total;
+    if (tools != null) result.tools.addAll(tools);
+    if (users != null) result.users.addAll(users);
+    if (daily != null) result.daily.addAll(daily);
+    if (assistants != null) result.assistants.addAll(assistants);
+    return result;
+  }
+
+  GetAssistantStatsResponse._();
+
+  factory GetAssistantStatsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetAssistantStatsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetAssistantStatsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'days')
+    ..aOM<ToolUse>(2, _omitFieldNames ? '' : 'total',
+        subBuilder: ToolUse.create)
+    ..pPM<ToolUse>(3, _omitFieldNames ? '' : 'tools',
+        subBuilder: ToolUse.create)
+    ..pPM<AssistantUser>(4, _omitFieldNames ? '' : 'users',
+        subBuilder: AssistantUser.create)
+    ..pPM<AssistantDay>(5, _omitFieldNames ? '' : 'daily',
+        subBuilder: AssistantDay.create)
+    ..pPM<AssistantUse>(6, _omitFieldNames ? '' : 'assistants',
+        subBuilder: AssistantUse.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAssistantStatsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAssistantStatsResponse copyWith(
+          void Function(GetAssistantStatsResponse) updates) =>
+      super.copyWith((message) => updates(message as GetAssistantStatsResponse))
+          as GetAssistantStatsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetAssistantStatsResponse create() => GetAssistantStatsResponse._();
+  @$core.override
+  GetAssistantStatsResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetAssistantStatsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetAssistantStatsResponse>(create);
+  static GetAssistantStatsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get days => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set days($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasDays() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearDays() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  ToolUse get total => $_getN(1);
+  @$pb.TagNumber(2)
+  set total(ToolUse value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTotal() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTotal() => $_clearField(2);
+  @$pb.TagNumber(2)
+  ToolUse ensureTotal() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<ToolUse> get tools => $_getList(2);
+
+  /// Everyone with an assistant connected or a call in the window, most
+  /// calls first.
+  @$pb.TagNumber(4)
+  $pb.PbList<AssistantUser> get users => $_getList(3);
+
+  @$pb.TagNumber(5)
+  $pb.PbList<AssistantDay> get daily => $_getList(4);
+
+  @$pb.TagNumber(6)
+  $pb.PbList<AssistantUse> get assistants => $_getList(5);
 }
 
 class ListSuggestedQuotesRequest extends $pb.GeneratedMessage {

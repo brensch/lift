@@ -12,17 +12,8 @@ import { SERIES_2 } from "@/components/charts/chart-utils";
 import { exerciseName } from "@/lib/exercises";
 import { formatCompact, formatDuration, formatNumber } from "@/lib/format";
 import { formatWhen } from "@/lib/format";
+import { ago, DAY_MS, shortDay } from "./days";
 import { Card, DataTable } from "./parts";
-
-const DAY_MS = 86_400_000;
-
-function shortDay(epochDay: number): string {
-  return new Date(epochDay * DAY_MS).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 /** Every UTC day in the window, oldest first: a day nobody trained is a gap. */
 function fillDays(
@@ -37,20 +28,6 @@ function fillDays(
     out.push({ epochDay, workouts: Number(d?.workouts ?? 0), lifters: Number(d?.lifters ?? 0) });
   }
   return out;
-}
-
-/** "3d ago" for anything recent, a date past a month. */
-function ago(ms: number): string {
-  if (ms <= 0) return "never";
-  const days = Math.floor((Date.now() - ms) / DAY_MS);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 30) return `${days}d ago`;
-  return new Date(ms).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }
 
 function date(unixSeconds: number): string {

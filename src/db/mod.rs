@@ -23,6 +23,7 @@ mod quotes;
 mod reader;
 mod recovery;
 mod tickets;
+mod tool_calls;
 mod training;
 pub use changes::{Change, Topic};
 mod push;
@@ -36,6 +37,7 @@ pub use analytics::MAX_STATS_WINDOW_DAYS;
 use assistants::EVICT_CLIENTS;
 pub use assistants::{Client, Consent, MAX_FEEDBACK_CHARS};
 pub use recovery::{shown_code, Approval, Held, Recovery, RECOVERY_TTL_SECONDS};
+pub use tool_calls::{Connected, Outcome, ToolCall, UsedTool};
 pub use training::AccountRow;
 
 pub type DbResult<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
