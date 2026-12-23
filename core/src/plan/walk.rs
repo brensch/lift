@@ -112,7 +112,10 @@ fn recent(sessions: &[SessionOutcome]) -> Option<(f32, i32)> {
             .iter()
             .filter(|s| !s.says_nothing() && !s.sets.is_empty())
     };
-    let since = told().last()?.at_ms.saturating_sub(RECENT_DAYS * DAY_MS);
+    let since = told()
+        .next_back()?
+        .at_ms
+        .saturating_sub(RECENT_DAYS * DAY_MS);
     told()
         .filter(|s| s.at_ms >= since)
         .flat_map(|s| &s.sets)

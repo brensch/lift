@@ -27,8 +27,8 @@ use schlift_core::pb::{
     AppendWorkoutHeartRateRequest, AppendWorkoutHeartRateResponse, GetSessionRostersRequest,
     GetSessionRostersResponse, GetWorkoutFileRequest, GetWorkoutHeartRateRequest,
     GetWorkoutHeartRateResponse, KeepHeartRatesRequest, KeepHeartRatesResponse,
-    KeepSessionRostersRequest, KeepSessionRostersResponse, ListHeartRatesResponse, PhoneOptionsRequest, PhoneOptionsResponse, SessionRoster,
-    WorkoutHeartRatePoint,
+    KeepSessionRostersRequest, KeepSessionRostersResponse, ListHeartRatesResponse,
+    PhoneOptionsRequest, PhoneOptionsResponse, SessionRoster, WorkoutHeartRatePoint,
 };
 
 mod export;

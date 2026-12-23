@@ -45,7 +45,7 @@ impl Call<'_> {
         }
         if let Some(workout) = &kept.workout {
             self.edit(WorkoutsEdit::Save {
-                workout: workout.clone(),
+                workout: Box::new(workout.clone()),
             })?;
         } else if let Some(program) = &kept.program {
             let problems =

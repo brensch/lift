@@ -18,3 +18,11 @@
 - The achievements list says what each one takes, and tapping one you've earned opens it as a weight plate with your name on the back, slowly turning, that you can spin with your finger. Share it from the button at the bottom, as a sticker or as a video of it spinning.
 - The admin page shows who uses AI assistants and which tools they call, and whose assistant sent each piece of feedback.
 - The time on the Wear OS app is 12 or 24 hour, as your watch is set.
+- A lift's page in a workout does more: seconds or metres in place of reps, as many as you can on the last set or all of them, a set started every so often, one set on its own, and another lift in its place, easier or harder ones first.
+- Changing a lift mid-workout asks what it's for: Just today, or From now on, which changes your programme too. So does adding, removing, swapping, reordering or making a superset, and you can take it back until the workout ends.
+- Sets can be done at a pace: a 3 second count-in, then a tick for each rep, as a sound and a buzz on your phone or a buzz on your watch. It replaces the old tempo note.
+- A paced set for as many as you can asks how many you did once it's done, with a minus and a plus.
+- A timed set's end buzzes on your watch, and the lock screen counts timed sets down.
+- An AI assistant can change the workout you're doing and your programme in one go, for one Accept, and the card says what's only for today and what stays.
+- An assistant's next change joins the one still waiting for you, so there's one card to answer.
+- A plank's seconds no longer count as reps when you share a workout.

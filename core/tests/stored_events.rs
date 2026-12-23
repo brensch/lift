@@ -126,7 +126,7 @@ fn set_options() -> Vec<Event> {
                 sets: 1,
                 reps: 12,
                 rep_ms: 4_000,
-                scheme_sets: vec![planned.clone()],
+                scheme_sets: vec![planned],
                 ..Default::default()
             }],
             definitions: Vec::new(),

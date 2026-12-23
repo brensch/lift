@@ -199,6 +199,15 @@ Intents arriving while the phone app isn't ready are queued and replayed rather
 than dropped. They are done one at a time, in the order they came, since what a
 tap on a circle does depends on the one before it.
 
+### A set done at a pace
+
+While one is lifted the snapshot carries `lifting_rep_ms` with its count-in,
+target and whether it is open-ended (as does `after_tap`). The watch counts and
+buzzes it by itself (`PaceCues` on each) and sends `CueingIntent` once as it
+begins, so the phone ticks but doesn't buzz. The end of a timed or a paced set
+uses the rest-end buzz and its timer. Wear OS holds one wakelock from tick to
+tick; Apple Watch uses a strict dispatch timer inside the workout session.
+
 ## Heart rate
 
 ```mermaid

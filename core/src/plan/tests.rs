@@ -802,7 +802,7 @@ fn plan_by(
     let sessions = done_this_way(p, ex, sessions);
     let settings = p.resolve(ex, Default::default());
     let w = super::walk(p, ex, &sessions, None);
-    let track = TrackView::of(&p, &sessions, &settings.track());
+    let track = TrackView::of(p, &sessions, &settings.track());
     super::plan_lift(
         &LiftInputs {
             program: p,
@@ -823,7 +823,7 @@ fn sets_by(p: &Program, ex: &str, sessions: &[SessionOutcome]) -> i32 {
     let sessions = done_this_way(p, ex, sessions);
     let settings = p.resolve(ex, Default::default());
     let w = super::walk(p, ex, &sessions, None);
-    let track = TrackView::of(&p, &sessions, &settings.track());
+    let track = TrackView::of(p, &sessions, &settings.track());
     rule_sets(&LiftInputs {
         program: p,
         exercise: ex,

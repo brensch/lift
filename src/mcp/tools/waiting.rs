@@ -5,6 +5,10 @@
 use super::*;
 use schlift_core::account::{Change, ChangeAnswer};
 
+/// The programme a change makes, or why it no longer can; and the edits that
+/// alone make it.
+type ProgramAsked = (Result<Program, String>, Option<Vec<Value>>);
+
 /// What waits, taken apart.
 #[derive(Clone, Default)]
 pub(super) struct Before {
@@ -14,7 +18,7 @@ pub(super) struct Before {
     pub title: String,
     /// The programme it makes, or why it no longer can; and the edits that
     /// alone make it.
-    pub program: Option<(Result<Program, String>, Option<Vec<Value>>)>,
+    pub program: Option<ProgramAsked>,
     /// The weights it sets.
     pub weights: Vec<OverrideSet>,
     /// Its changes to a workout.

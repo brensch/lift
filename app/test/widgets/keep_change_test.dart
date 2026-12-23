@@ -130,7 +130,11 @@ void main() {
       findsWidgets,
     );
     // Just today after all: the programme as it was, today left alone.
-    for (var i = 0; i < 20 && find.byType(SnackBarAction).hitTestable().evaluate().isEmpty; i++) {
+    for (
+      var i = 0;
+      i < 20 && find.byType(SnackBarAction).hitTestable().evaluate().isEmpty;
+      i++
+    ) {
       await settle(tester);
     }
     await tap(tester, find.byType(SnackBarAction));

@@ -239,8 +239,8 @@ pub(super) fn tools(set_options: bool) -> Vec<Value> {
                 "equipment": {
                     "description": "Uses this equipment, or any of these (a home gym without cables or machines: [\"barbell\", \"dumbbell\", \"bodyweight\"])",
                     "anyOf": [
-                        { "type": "string", "enum": ["barbell", "dumbbell", "machine", "cable", "bodyweight"] },
-                        { "type": "array", "items": { "type": "string", "enum": ["barbell", "dumbbell", "machine", "cable", "bodyweight"] } }
+                        { "type": "string", "enum": equipment(set_options) },
+                        { "type": "array", "items": { "type": "string", "enum": equipment(set_options) } }
                     ]
                 },
                 "query": { "type": "string", "description": "Name contains this (any case)" },
@@ -271,7 +271,7 @@ pub(super) fn tools(set_options: bool) -> Vec<Value> {
                 "exercise": { "type": "string", "description": "The waiting lift's key" },
                 "into": { "type": "string", "description": "The lift it is, by key" },
                 "weights": { "type": "object", "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }, "description": "Without `into`: the muscles it trains, e.g. {\"shoulders\": 1, \"rear_delts\": 0.5}" },
-                "equipment": { "type": "string", "enum": ["barbell", "dumbbell", "machine", "cable", "bodyweight"], "description": "Without `into`: how it loads" }
+                "equipment": { "type": "string", "enum": equipment(set_options), "description": "Without `into`: how it loads" }
             }), &["exercise"]),
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true },
         }),
@@ -294,6 +294,23 @@ const CHANGES_BEFORE: &str = r#"In order. Each is one of: {"add": ["exercise_key
 
 const EDIT_WORKOUT: &str = r#"Change the workout they are doing right now, anything they could do on their phone: add lifts, take one out, swap one for another, reorder them, change a lift's weight, reps, number of sets, rest, interval or pace, change any one set, make supersets and circuits, skip warmups, start, log, correct or undo a set, answer how one went, write a note, end the workout or throw it away. `keep`: true makes the same change to their programme from now on, in the same Accept: use it when they say "from now on", "for good" or "every time"; leave it out for today only. `edits` are programme edits to go with it. Send what belongs together in one call: they answer it once. It comes up on their phone (and their watch) in a second or two while the app is open, mid-set or not, else when it next opens, and is made when they tap Accept, all of it or none. A change of yours still waiting is gone on from: the new one does both and takes its place (`builds_on`). The answer's `does` is what their card says; `kept`, `just_today` and `carries_on` say what of it lasts. One whose moment has passed (its set done, the workout over) can't be accepted any more. get_history has only what their phone has sent: with no signal it may hold sets logged since (`last_set_minutes_ago` says how long since the last one here), and an end sent meanwhile drops them, so ask before ending a workout whose last set here is long ago. Only while a workout is under way (get_history's first workout, under_way); with `workout_id`, fix_set corrects a finished one's done sets. A note for a friend isn't sent: their notes are their own words."#;
 const CHANGES: &str = r#"In order, each made to the workout as the ones before it left it. Each is one of the kinds below. SET stands for any of: "weight_lb": 135; one of "reps": 8, "seconds": 30 or "metres": 40; "amrap": true (as many as they can, the number the least); "rest_seconds": 90, or "every_seconds": 60 (the next set starts that long after this one started, in place of a rest); "rep_seconds": 4 (a pace: the phone and watch count a rep every 4 seconds); "style": "pulse" or "one_and_quarter". null turns every_seconds, rep_seconds or style off. SETS is how many working sets in all, done ones included: 5, or a list with an object for each set from the first ([{"reps": 5}, {}, {"seconds": 30}]; {} leaves one as it is). A lift is its exercise key; a set is "squat:3", "squat:last" or get_history's id. {"adjust": "squat", "sets": SETS, SET} (what isn't given stays; reps may be a range, [8, 12]); {"set": "bench_press:last", SET} (one set not yet done; "skipped": true, "cancel": true takes it out, false puts it back); {"add": "push_up", "sets": SETS, SET, "before": "curl"} (what isn't given is as the app plans it; at the end without before; or a list of keys); {"swap": "barbell_row", "with": "seated_cable_row", "sets": SETS, SET} (in its place and superset, with its sets, reps and rest; its own weight); {"remove": "curl"} (done sets stay); {"order": ["squat", "curl"]} (lifts not named keep their order after these); {"group": ["bench_press", "barbell_row"], "rest_seconds": 90} (two lifts a superset, more a circuit: their sets alternate, the rest after each round); {"ungroup": ["bench_press"]}; {"skip_warmups": "squat"}; {"rest": "squat" or "all", "rest_seconds": 120} (after every set still to do). All of those take "keep": true or false, over the call's. What happens, never kept: {"rest_now": 60} (the rest running now, counted from when the set was done); {"start_set": set} (the clock runs from when they say yes); {"log_set": set, "weight_lb": 135, "reps": 8} (done now, as if they tapped Done; seconds or metres for a lift counted so; left out, the target's); {"fix_set": set or done_id, "weight_lb": 135, "reps": 8} (a done set's record); {"undo_set": set or done_id}; {"note": "text", "note_set": set} (as they'd write one; with "note_id" it rewrites that note, and an empty note takes it out); {"answer": set, "reps_left": "0-1" | "2-4" | "5+" | "perfect", "jump_lb": 20} (how a ramp rung went); {"answer": "squat", "went": "easy" | "perfect" | "hard"} (how a whole lift went, once its sets are done with every rep hit); {"end": true, "rating": 3} (over and saved, as of when you send it; 0 cooked to 4 nice, left out when they didn't say); {"discard": true} alone (thrown away, as if it never happened: only when they ask)."#;
+
+/// How a lift can load, as the tools name it: a band once every app knows one.
+fn equipment(set_options: bool) -> &'static [&'static str] {
+    const ALL: [&str; 6] = [
+        "barbell",
+        "dumbbell",
+        "machine",
+        "cable",
+        "bodyweight",
+        "band",
+    ];
+    if set_options {
+        &ALL
+    } else {
+        &ALL[..5]
+    }
+}
 
 fn edit_workout_schema(set_options: bool) -> Value {
     let mut properties = json!({

@@ -165,9 +165,8 @@ impl<'a> Call<'a> {
                     workout_id.get_or_insert_with(|| add.workout_id.clone());
                     // One the core refuses for how it is asked for says so;
                     // one already in the workout is skipped.
-                    match self.add_exercises(add) {
-                        Err(e @ CoreError::InvalidArgument(_)) => return Err(e),
-                        _ => {}
+                    if let Err(e @ CoreError::InvalidArgument(_)) = self.add_exercises(add) {
+                        return Err(e);
                     }
                 }
                 workout_mutation::Mutation::WriteNote(note) => {
@@ -291,10 +290,11 @@ fn as_asked(d: &mut ExerciseDecision, plan: &LiftPlan) -> Result<(), CoreError> 
         return invalid("It finds its weight first: give a weight for sets of its own");
     }
     let sets = plan.sets.unwrap_or(plan.each.len() as i32);
-    if plan.sets.is_some() || !plan.each.is_empty() {
-        if !(1..=MAX_WORKING_SETS).contains(&sets) || plan.each.len() as i32 > MAX_WORKING_SETS {
-            return invalid("Sets out of range");
-        }
+    let counted = plan.sets.is_some() || !plan.each.is_empty();
+    if counted
+        && (!(1..=MAX_WORKING_SETS).contains(&sets) || plan.each.len() as i32 > MAX_WORKING_SETS)
+    {
+        return invalid("Sets out of range");
     }
     let in_reach = |reps: i32| (0..=1000).contains(&reps);
     let rests = |rest: i32| (0..=3600).contains(&rest);

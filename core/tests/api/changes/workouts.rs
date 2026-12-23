@@ -358,7 +358,7 @@ fn the_next_change_takes_the_place_of_the_one_waiting() {
         let waiting = changes.filter(|c| c.answer.is_none());
         waiting.map(|c| c.id.clone()).collect()
     };
-    assert_eq!(waiting(&app), [second.clone()]);
+    assert_eq!(waiting(&app), std::slice::from_ref(&second));
     let replaced = app.account.changes.iter().find(|c| c.id == first).unwrap();
     assert_eq!(replaced.replaced_by, second);
     // Someone else's waits beside it, and so does a weight.

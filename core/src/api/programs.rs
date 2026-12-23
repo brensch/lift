@@ -281,7 +281,9 @@ impl<'a> Call<'a> {
         };
         let id = workout.id.clone();
         if existing != Some(&workout) {
-            self.edit(WorkoutsEdit::Save { workout })?;
+            self.edit(WorkoutsEdit::Save {
+                workout: Box::new(workout),
+            })?;
         }
         Ok(SaveTemplateResponse {
             template: self.account.program.workout(&id).map(template_of),

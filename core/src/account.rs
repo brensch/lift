@@ -898,8 +898,8 @@ pub(crate) fn edited_program(program: &Program, edit: &WorkoutsEdit) -> Result<P
     let mut workouts = program.workouts.clone();
     match edit {
         WorkoutsEdit::Save { workout } => match workouts.iter_mut().find(|w| w.id == workout.id) {
-            Some(existing) => *existing = workout.clone(),
-            None => workouts.push(workout.clone()),
+            Some(existing) => existing.clone_from(workout),
+            None => workouts.push((**workout).clone()),
         },
         WorkoutsEdit::Delete { workout_id } => workouts.retain(|w| &w.id != workout_id),
         WorkoutsEdit::Reorder {
