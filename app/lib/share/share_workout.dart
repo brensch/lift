@@ -150,6 +150,9 @@ class ShareWorkout {
   /// when no lift history was to hand to tell.
   final List<WorkoutRecord> records;
 
+  /// The achievements it won, by key.
+  final List<String> achievements;
+
   /// Working sets each muscle got (a set's share by its lift's weights),
   /// most first.
   final List<(String name, double sets)> muscles;
@@ -189,6 +192,7 @@ class ShareWorkout {
     required this.lifts,
     required this.highlight,
     this.records = const [],
+    this.achievements = const [],
     required this.muscles,
     required this.bpm,
     this.bpmAtMs = const [],
@@ -203,6 +207,7 @@ class ShareWorkout {
   ShareWorkout _with({
     ShareHighlight? highlight,
     List<WorkoutRecord>? records,
+    List<String>? achievements,
     List<int>? bpm,
     List<int>? bpmAtMs,
   }) => ShareWorkout(
@@ -218,6 +223,7 @@ class ShareWorkout {
     lifts: lifts,
     highlight: highlight ?? this.highlight,
     records: records ?? this.records,
+    achievements: achievements ?? this.achievements,
     muscles: muscles,
     bpm: bpm ?? this.bpm,
     bpmAtMs: bpmAtMs ?? this.bpmAtMs,
@@ -229,10 +235,15 @@ class ShareWorkout {
     motivation: motivation,
   );
 
-  /// The same workout without the records [hidden] names ([WorkoutRecord.key]).
-  ShareWorkout withoutRecords(Set<String> hidden) => hidden.isEmpty
+  /// The same workout without the records ([WorkoutRecord.key]) and
+  /// achievements [hidden] names.
+  ShareWorkout without(Set<String> hidden) => hidden.isEmpty
       ? this
       : _with(
+          achievements: [
+            for (final a in achievements)
+              if (!hidden.contains(a)) a,
+          ],
           records: [
             for (final r in records)
               if (!hidden.contains(r.key)) r,
@@ -268,6 +279,7 @@ class ShareWorkout {
     required WeightUnit unit,
     List<WorkoutHeartRatePoint> heartRate = const [],
     List<String> friends = const [],
+    List<String> achievements = const [],
   }) {
     final workout = response.workout;
     final working = <String, ProposedSet>{
@@ -383,6 +395,7 @@ class ShareWorkout {
           return bySets != 0 ? bySets : a.$1.compareTo(b.$1);
         });
     return ShareWorkout(
+      achievements: achievements,
       id: workout.id,
       name: workout.name,
       startedAt: DateTime.fromMillisecondsSinceEpoch(

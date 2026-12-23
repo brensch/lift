@@ -16,6 +16,7 @@ class StoryCanvas {
 /// The kinds of sticker, in the order the tray offers them.
 enum StickerKind {
   wordmark,
+  achievements,
   records,
   badge,
   sets,
@@ -45,6 +46,7 @@ enum StickerKind {
 extension StickerKindName on StickerKind {
   String get label => switch (this) {
     StickerKind.wordmark => copy.share.wordmark,
+    StickerKind.achievements => copy.share.achievements,
     StickerKind.records => copy.share.records,
     StickerKind.sets => copy.share.fullWorkout,
     StickerKind.badge => copy.share.badge,
@@ -113,15 +115,17 @@ extension StickerKindName on StickerKind {
       this != StickerKind.facts;
 }
 
-/// The stickers [w] has something for, as the page offers them: its
-/// records first when it set any, then the receipt. Not the mark, which
+/// The stickers [w] has something for, as the page offers them: what it won
+/// and its records first, when it has any; the receipt last. Not the mark, which
 /// every sticker carries already.
 List<StickerKind> stickersFor(ShareWorkout w) => [
+  if (w.achievements.isNotEmpty) StickerKind.achievements,
   if (w.records.isNotEmpty) StickerKind.records,
   for (final k in StickerKind.values)
     if (switch (k) {
       StickerKind.wordmark ||
       StickerKind.receipt ||
+      StickerKind.achievements ||
       StickerKind.records => false,
       StickerKind.sets => w.lifts.any((l) => l.done.isNotEmpty),
       StickerKind.badge => w.records.isNotEmpty,
@@ -163,7 +167,7 @@ class CardStyle {
   /// The heart rate's line shaded by the lift being done.
   final bool regions;
 
-  /// The records left off ([WorkoutRecord.key]).
+  /// The records ([WorkoutRecord.key]) or achievements left off.
   final Set<String> hidden;
 
   /// The warmups shown, where the sticker has them.
@@ -221,6 +225,7 @@ extension StickerChoices on StickerKind {
   /// Whether its card's mark goes centred under it (it stands in the
   /// middle) rather than over it as a heading (it reads from the left).
   bool get markBelow => switch (this) {
+    StickerKind.achievements ||
     StickerKind.badge ||
     StickerKind.barbell ||
     StickerKind.cars ||

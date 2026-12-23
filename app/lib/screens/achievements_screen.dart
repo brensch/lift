@@ -1,4 +1,4 @@
-/// Everything a gym bro has earned, each a weight plate of its own: those
+/// Everything a gym bro has earned, each a picture of its own: those
 /// they have, those they are part way to, and those they haven't started.
 library;
 
@@ -46,8 +46,7 @@ class AchievementsScreen extends StatelessWidget {
             for (final a in groups.earned)
               _Row(a, end: _earned(a.earnedAtMs.toInt())),
             if (groups.nearly.isNotEmpty) FlatHeading(c.nearly),
-            for (final a in groups.nearly)
-              _Row(a, end: '${a.have} / ${a.need}'),
+            for (final a in groups.nearly) _Row(a, end: achievementProgress(a)),
             if (groups.notYet.isNotEmpty)
               FlatHeading(groups.comingSoon ? c.comingSoon : c.notYet),
             for (final a in groups.notYet) _Row(a),
@@ -72,7 +71,10 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final (name, body) = achievementCopy(achievement.key)!;
+    final (name, body) = achievementCopy(
+      achievement.key,
+      earned: achievement.earnedAtMs > 0,
+    )!;
     final quiet = TextStyle(fontSize: t.size.small, color: t.muted);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),

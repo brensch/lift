@@ -7,9 +7,12 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../gen/workout/v1/group.pbenum.dart' show AppMoment;
 import '../logic/utils.dart';
+import '../services/achievements_won.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
@@ -79,6 +82,9 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
   @override
   void initState() {
     super.initState();
+    context.read<AchievementsWon?>()?.did(
+      AppMoment.APP_MOMENT_READ_RELEASE_NOTES,
+    );
     final loaded = widget.loaded;
     if (loaded != null) {
       _take(loaded);

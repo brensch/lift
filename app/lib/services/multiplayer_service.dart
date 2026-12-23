@@ -108,6 +108,21 @@ class MultiplayerServiceWrapper {
         ),
       );
 
+  /// What you just earned: by the workout [workoutId], or by [moment], which
+  /// the server keeps and counts.
+  Future<List<Achievement>> getAchievementsWon(
+    int utcOffsetSeconds, {
+    String workoutId = '',
+    AppMoment moment = AppMoment.APP_MOMENT_UNSPECIFIED,
+  }) async => (await _client.multiplayerService.getAchievementsWon(
+    GetAchievementsWonRequest(
+      workoutId: workoutId,
+      moment: moment,
+      utcOffsetSeconds: utcOffsetSeconds,
+    ),
+    options: _defaultCallOptions,
+  )).achievements;
+
   /// Your gym bros' stats ([userIds] only, or all of them) and your own,
   /// weeks and months on this phone's clock.
   Future<GetGymBroStatsResponse> getGymBroStats(

@@ -177,6 +177,18 @@ class WorkoutServiceWrapper {
     GetWorkoutHeartRateResponse.fromBuffer,
   )).samples;
 
+  /// What a finished workout earned, as this phone can tell: not what takes
+  /// others, or being first, which the server says.
+  Future<List<Achievement>> getAchievementsWon(String workoutId) async =>
+      (await _call(
+        'GetAchievementsWon',
+        GetAchievementsWonRequest(
+          workoutId: workoutId,
+          utcOffsetSeconds: Clock.now().timeZoneOffset.inSeconds,
+        ),
+        GetAchievementsWonResponse.fromBuffer,
+      )).achievements;
+
   /// A finished workout as a TCX file other training apps import.
   Future<GetWorkoutFileResponse> getWorkoutFile(String workoutId) => _call(
     'GetWorkoutFile',

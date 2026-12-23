@@ -323,6 +323,7 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
     }
 
     return [
+      _Note(c.noAchievements),
       _Note(
         p.workouts == 0
             ? c.nothingNew

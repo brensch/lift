@@ -1,5 +1,5 @@
-/// An achievement as a weight plate: each its own colour and design, or a
-/// dashed outline until it is earned.
+/// An achievement as a round plate: each its own picture, faint until it is
+/// earned; a secret one a dashed outline.
 library;
 
 import 'dart:math' as math;
@@ -7,6 +7,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme_spec.dart';
+import 'achievement_pictures.dart';
+import 'drawing.dart';
 
 class AchievementPlate extends StatelessWidget {
   /// The achievement's key, as the core has it.
@@ -26,7 +28,8 @@ class AchievementPlate extends StatelessWidget {
   });
 
   /// The achievements with a design of their own.
-  static Iterable<String> get keys => _faces.keys;
+  static Iterable<String> get keys =>
+      achievementPictures.keys.followedBy(_faces.keys);
 
   @override
   Widget build(BuildContext context) {
@@ -34,12 +37,19 @@ class AchievementPlate extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: _PlatePainter(
-          face: _faces[achievement] ?? _secret,
-          earned: earned,
-          outline: outline ?? t.muted,
-          label: t.mono(const TextStyle(fontWeight: FontWeight.w500)),
-        ),
+        painter: achievementPictures.containsKey(achievement)
+            ? _PicturePainter(
+                picture: achievementPictures[achievement]!,
+                earned: earned,
+                outline: outline ?? t.muted,
+                words: t.mono(const TextStyle(fontWeight: FontWeight.w500)),
+              )
+            : _PlatePainter(
+                face: _faces[achievement] ?? _secret,
+                earned: earned,
+                outline: outline ?? t.muted,
+                label: t.mono(const TextStyle(fontWeight: FontWeight.w500)),
+              ),
       ),
     );
   }
@@ -512,6 +522,52 @@ final Map<String, _Face> _faces = {
     c.drawCircle(const Offset(50, 86), 4, _fill(a));
   }),
 };
+
+/// A picture in a round frame; not earned, a faint grey one, dashed round.
+class _PicturePainter extends CustomPainter {
+  final String picture;
+  final bool earned;
+  final Color outline;
+  final TextStyle words;
+  _PicturePainter({
+    required this.picture,
+    required this.earned,
+    required this.outline,
+    required this.words,
+  });
+
+  /// Greys, by how bright each colour looks, and faint.
+  static const _faint = ColorFilter.matrix([
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0, 0, 0, 0.4, 0,
+  ]);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 100, size.height / 100);
+    if (earned) {
+      canvas.drawCircle(
+        _centre + const Offset(0, 3),
+        47,
+        _fill(const Color(0x47000000)),
+      );
+    }
+    final round = Rect.fromCircle(center: _centre, radius: 47);
+    canvas.save();
+    canvas.clipPath(Path()..addOval(round));
+    if (!earned) canvas.saveLayer(round, Paint()..colorFilter = _faint);
+    Drawing(picture).paint(canvas, words);
+    if (!earned) canvas.restore();
+    canvas.restore();
+    if (!earned) _dashes(canvas, 47.5, outline, 2.5, n: 26, share: 0.55);
+  }
+
+  @override
+  bool shouldRepaint(_PicturePainter old) =>
+      old.picture != picture || old.earned != earned || old.outline != outline;
+}
 
 class _PlatePainter extends CustomPainter {
   final _Face face;

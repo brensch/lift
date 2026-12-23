@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 30;
+const LATEST: i64 = 31;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -121,6 +121,15 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
         let mut tx = pool.begin().await?;
         sqlx::raw_sql(V30).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 30")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 31 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V31).execute(&mut *tx).await?;
+        sqlx::raw_sql(V31_SO_FAR).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 31")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -271,6 +280,37 @@ const V30: &str = r#"
 INSERT INTO ledger_rewrites (name) VALUES ('proto-events');
 "#;
 
+/// What achievements count outside a workout.
+const V31: &str = r#"
+-- What people did in the app outside a workout that achievements count
+-- (db/moments.rs): each release they used, the release notes opened, each
+-- change of emoji. detail tells one from another of its kind, so one told
+-- of twice is kept once. A 'first' is a workout_id that was the first
+-- anyone finished on the release in detail: one person's, for good.
+CREATE TABLE moments (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    at_ms INTEGER NOT NULL,
+    workout_id TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (user_id, kind, detail)
+) WITHOUT ROWID;
+CREATE UNIQUE INDEX moments_first ON moments(detail) WHERE kind = 'first';
+"#;
+
+/// The releases people used and the release notes they read before moments
+/// were kept, from the page views still held.
+const V31_SO_FAR: &str = r#"
+INSERT INTO moments (user_id, kind, detail, at_ms)
+SELECT user_id, 'release', app_version, MIN(entered_at_ms) FROM page_views
+WHERE app_version GLOB '[1-9]*.*.*' OR app_version GLOB '0.[1-9]*.*'
+GROUP BY user_id, app_version;
+INSERT INTO moments (user_id, kind, detail, at_ms)
+SELECT user_id, 'release_notes', '', MIN(entered_at_ms) FROM page_views
+WHERE page = '/changelog'
+GROUP BY user_id;
+"#;
+
 /// The motivational quotes people suggest, and what became of each
 /// (`QuoteStatus`).
 const V27: &str = r#"
@@ -377,6 +417,21 @@ CREATE TABLE page_views (
     PRIMARY KEY (user_id, app_session_id, seq)
 );
 CREATE INDEX page_views_entered ON page_views(entered_at_ms);
+
+-- What people did in the app outside a workout that achievements count
+-- (db/moments.rs): each release they used, the release notes opened, each
+-- change of emoji. detail tells one from another of its kind, so one told
+-- of twice is kept once. A 'first' is a workout_id that was the first
+-- anyone finished on the release in detail: one person's, for good.
+CREATE TABLE moments (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    at_ms INTEGER NOT NULL,
+    workout_id TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (user_id, kind, detail)
+) WITHOUT ROWID;
+CREATE UNIQUE INDEX moments_first ON moments(detail) WHERE kind = 'first';
 
 -- One row per passkey ceremony the server started. attempt_id is the
 -- pre-allocated user id for a registration and the challenge id for a login.
@@ -648,8 +703,8 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
 ";
 
     /// The schema at 21 (and 20; 21 only marked a rewrite): the baseline
-    /// without the column 22 adds, the indexes 23 does and the table 29
-    /// does, and with the tables 29 drops.
+    /// without the column 22 adds, the indexes 23 does and the tables 29
+    /// and 31 do, and with the tables 29 drops.
     fn v21_schema() -> String {
         let column = "created_ip TEXT,\n    -- 1: made before passkeys were asked to be discoverable, and not\n    -- synced, so a sign-in that names no passkey may never find it (V22).\n    undiscoverable INTEGER NOT NULL DEFAULT 0\n";
         assert!(super::BASELINE.contains(column));
@@ -658,7 +713,7 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
             assert!(schema.contains(index), "{index}");
             schema = schema.replace(index, "");
         }
-        for step in [super::V25, super::V26, super::V27] {
+        for step in [super::V25, super::V26, super::V27, super::V31] {
             assert!(schema.contains(step.trim()));
             schema = schema.replace(step.trim(), "");
         }
@@ -932,6 +987,40 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
         ] {
             assert_eq!(db.needs_new_passkey(user).await.unwrap(), asked, "{user}");
         }
+    }
+
+    /// Releases used and release notes read before moments were kept count
+    /// from the page views of them.
+    #[tokio::test]
+    async fn moments_begin_with_the_page_views_held() {
+        let db = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::raw_sql(
+            "CREATE TABLE users (id TEXT PRIMARY KEY);
+             CREATE TABLE page_views (user_id TEXT, page TEXT, entered_at_ms INTEGER, app_version TEXT);
+             INSERT INTO users VALUES ('a');
+             INSERT INTO page_views VALUES
+                ('a', '/', 5, '26.52.3'), ('a', '/', 3, '26.52.3'), ('a', '/', 1, '0.0.0'),
+                ('a', '/changelog', 4, '0.26.0'), ('a', '/', 2, '');",
+        )
+        .execute(&db)
+        .await
+        .unwrap();
+        sqlx::raw_sql(super::V31).execute(&db).await.unwrap();
+        sqlx::raw_sql(super::V31_SO_FAR).execute(&db).await.unwrap();
+        let kept: Vec<(String, String, i64)> =
+            sqlx::query_as("SELECT kind, detail, at_ms FROM moments ORDER BY at_ms, kind")
+                .fetch_all(&db)
+                .await
+                .unwrap();
+        let row = |kind: &str, detail: &str, at_ms| (kind.to_string(), detail.to_string(), at_ms);
+        assert_eq!(
+            kept,
+            [
+                row("release", "26.52.3", 3),
+                row("release", "0.26.0", 4),
+                row("release_notes", "", 4)
+            ]
+        );
     }
 
     #[tokio::test]

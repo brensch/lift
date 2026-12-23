@@ -7,7 +7,9 @@ import '../gen/copy.dart';
 import '../logic/whimsical_emojis.dart';
 import '../providers/auth_provider.dart';
 import '../services/grpc_client.dart';
+import '../services/achievements_won.dart';
 import '../services/user_service.dart';
+import '../gen/workout/v1/group.pbenum.dart' show AppMoment;
 import '../theme/theme_spec.dart';
 import 'onboarding/widgets/profile_marker_widgets.dart';
 import '../theme/app_icons.dart';
@@ -62,6 +64,11 @@ class _ProfileMarkerScreenState extends State<ProfileMarkerScreen> {
         profileEmoji: user.profileEmoji,
         profileColorHex: user.profileColorHex,
       );
+      if (user.profileEmoji != _savedEmoji) {
+        context.read<AchievementsWon?>()?.did(
+          AppMoment.APP_MOMENT_CHANGED_EMOJI,
+        );
+      }
       setState(() {
         _savedEmoji = user.profileEmoji;
         _savedColorHex = user.profileColorHex;

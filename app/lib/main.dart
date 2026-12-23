@@ -22,6 +22,7 @@ import 'services/page_tracker.dart';
 import 'services/grpc_client.dart';
 import 'services/auth_service.dart';
 import 'services/account_sync.dart';
+import 'services/achievements_won.dart';
 import 'services/workout_service.dart';
 import 'services/multiplayer_service.dart';
 import 'services/error_modal_service.dart';
@@ -133,6 +134,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   late final BodyProvider _bodyProvider;
   late final WorkoutProvider _workoutProvider;
   late final MultiplayerProvider _multiplayerProvider;
+  late final AchievementsWon _achievementsWon;
   late final FollowProvider _followProvider;
   late final SettingsProvider _settingsProvider;
   late final SoundProvider _soundProvider;
@@ -283,6 +285,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     _multiplayerProvider = MultiplayerProvider(
       MultiplayerServiceWrapper(_grpcClient),
       feed: _accountSync,
+    );
+    _achievementsWon = AchievementsWon(
+      MultiplayerServiceWrapper(_grpcClient),
+      _accountSync,
     );
     // A workout remembers the session it's trained in, joined mid-way or
     // not: when the session changes, and when a workout starts in one (the
@@ -580,6 +586,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         ChangeNotifierProvider<MultiplayerProvider>.value(
           value: _multiplayerProvider,
         ),
+        Provider<AchievementsWon?>.value(value: _achievementsWon),
         ChangeNotifierProvider<FollowProvider>.value(value: _followProvider),
         ChangeNotifierProvider<SettingsProvider>.value(
           value: _settingsProvider,

@@ -148,18 +148,23 @@ pub fn workout_kcal(ended_at_ms: i64, duration_ms: i64, body_weights: &[BodyWeig
         return 0.0;
     }
     let minutes = duration_ms as f64 / 60_000.0;
-    let kg = body_weights
-        .iter()
-        .rev()
-        .find(|r| ended_at_ms <= 0 || r.measured_at_ms <= ended_at_ms)
-        .or_else(|| body_weights.first())
-        .map(|r| f64::from(r.weight_kg))
-        .filter(|kg| *kg > 0.0);
-    let kcal = match kg {
+    let kcal = match body_weight_kg(ended_at_ms, body_weights) {
         Some(kg) => STRENGTH_TRAINING_MET * 3.5 * kg * minutes / 200.0,
         None => FALLBACK_KCAL_PER_MINUTE * minutes,
     };
     kcal.round() as f32
+}
+
+/// What the person weighed at `at_ms` (0 for now): the latest reading by
+/// then, or before any, the first one. `body_weights` oldest first.
+pub fn body_weight_kg(at_ms: i64, body_weights: &[BodyWeightReading]) -> Option<f64> {
+    body_weights
+        .iter()
+        .rev()
+        .find(|r| at_ms <= 0 || r.measured_at_ms <= at_ms)
+        .or_else(|| body_weights.first())
+        .map(|r| f64::from(r.weight_kg))
+        .filter(|kg| *kg > 0.0)
 }
 
 /// The summary's lifts named as `program` calls them (a lift it doesn't

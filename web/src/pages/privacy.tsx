@@ -77,10 +77,13 @@ export function PrivacyPage() {
         or measurements you record, and can send you changes that you accept or decline. Your page
         in their app shows how your training is going: your estimated one-rep maxes, the calories
         you have burned, how long you have lifted, rested and yapped, your streaks and achievements,
-        and how the two of you rest and train together. They see when you are training and which
-        workout, and can send you a few words while you do, which are not kept. Your streaks and
-        progress rank beside theirs on their leaderboard. Remove a gym bro in the app and they can
-        no longer see any of it.
+        and how the two of you rest and train together. Some achievements show how many people you
+        have trained with at once, that you were first on a new version of the app, or how you use
+        the app, like opening its release notes; for those we keep which versions you have used,
+        when you first opened the notes and when you changed your emoji. They see when you are
+        training and which workout, and can send you a few words while you do, which are not kept.
+        Your streaks and progress rank beside theirs on their leaderboard. Remove a gym bro in the
+        app and they can no longer see any of it.
       </p>
 
       <Heading>Data retention</Heading>

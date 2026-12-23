@@ -4,14 +4,15 @@
 //! (`schlift_core::gym_stats`), and words of motivation go straight to the
 //! friend's phones.
 
-use std::collections::HashMap;
 use std::sync::LazyLock;
 use std::time::Duration;
 
-use schlift_core::gym_stats::{training_now, Shared, Training};
+use schlift_core::gym_stats::{training_now, Known, Shared, Training};
 
 use super::*;
+use crate::db::moments;
 use crate::rate::Limiter;
+use crate::server::support::version_below;
 
 /// The most a motivation says, in characters.
 pub(super) const MOTIVATION_MOST_CHARS: usize = 140;
@@ -64,7 +65,12 @@ pub(super) async fn gym_bro_stats(
     let company = if page {
         db.trained_with(caller_id).await.map_err(internal_error)?
     } else {
-        HashMap::new()
+        Default::default()
+    };
+    let known = if own_page {
+        db.known(caller_id).await.map_err(internal_error)?
+    } else {
+        Known::default()
     };
     let shared: Vec<Shared> = bros
         .iter()
@@ -76,7 +82,7 @@ pub(super) async fn gym_bro_stats(
             let training = Training::new(account, now, offset);
             let sides: Vec<_> = shared.iter().map(|with| training.with(with)).collect();
             let mine = if own_page {
-                training.page(&company.values().collect::<Vec<_>>())
+                training.page(&known)
             } else {
                 training.stats()
             };
@@ -92,10 +98,14 @@ pub(super) async fn gym_bro_stats(
         let Some(user) = db.get_user(&friend).await.map_err(internal_error)? else {
             continue;
         };
-        let company = if page {
-            db.trained_with(&friend).await.map_err(internal_error)?
+        let (known, with_caller) = if page {
+            let theirs = db.trained_with(&friend).await.map_err(internal_error)?;
+            (
+                db.known(&friend).await.map_err(internal_error)?,
+                theirs.get(caller_id).cloned().unwrap_or_default(),
+            )
         } else {
-            HashMap::new()
+            Default::default()
         };
         let caller = caller_id.to_string();
         // Up to the next whole second, so it is never said too soon.
@@ -105,11 +115,10 @@ pub(super) async fn gym_bro_stats(
             .read_account(&friend, move |account| {
                 let training = Training::new(account, now, offset);
                 let under_way = training_now(account, now);
-                let with_caller = company.get(&caller).cloned().unwrap_or_default();
                 GymBroStats {
                     user: Some(as_seen_by_others(user)),
                     stats: Some(if page {
-                        training.page(&company.values().collect::<Vec<_>>())
+                        training.page(&known)
                     } else {
                         training.stats()
                     }),
@@ -131,6 +140,89 @@ pub(super) async fn gym_bro_stats(
         mine: Some(mine),
         bros: stats,
     })
+}
+
+/// How long after a workout ended it can be the first on its release: one
+/// looked at again later was finished on an older one.
+const JUST_ENDED_MS: i64 = 60 * 60 * 1000;
+
+/// Achievements for being first count from this release, the one they came
+/// with: on one before it, someone was first already.
+const FIRSTS_FROM: &str = "26.52.4";
+
+/// What `caller_id` just earned: by a workout that has ended, or by what
+/// they did in the app, kept from here on ([`crate::db::moments`]).
+/// `release` is the app they have.
+pub(super) async fn achievements_won(
+    db: &ServerDb,
+    caller_id: &str,
+    release: &str,
+    req: GetAchievementsWonRequest,
+) -> ServerResult<GetAchievementsWonResponse> {
+    let now = now_ms();
+    let offset = req
+        .utc_offset_seconds
+        .clamp(-MOST_OFFSET_SECONDS, MOST_OFFSET_SECONDS);
+    let of_workout = !req.workout_id.is_empty();
+    if of_workout {
+        let id = req.workout_id.clone();
+        let just_ended = db
+            .read_account(caller_id, move |account| {
+                account.workouts.iter().any(|r| {
+                    r.workout.id == id
+                        && (now - JUST_ENDED_MS..=now).contains(&r.workout.ended_at_ms)
+                        && !schlift_core::import::is_imported(&r.workout)
+                })
+            })
+            .await
+            .map_err(internal_error)?;
+        if just_ended && is_release(release) && !version_below(release, FIRSTS_FROM) {
+            db.claim_first(caller_id, release, &req.workout_id, now)
+                .await
+                .map_err(internal_error)?;
+        }
+    } else {
+        let (kind, detail) = match req.moment() {
+            AppMoment::Opened if is_release(release) => (moments::RELEASE, release.to_string()),
+            AppMoment::ReadReleaseNotes => (moments::RELEASE_NOTES, String::new()),
+            AppMoment::ChangedEmoji => (moments::EMOJI, now.to_string()),
+            // A build that is no release, or a moment this server doesn't
+            // know.
+            _ => return Ok(GetAchievementsWonResponse::default()),
+        };
+        if !db
+            .record_moment(caller_id, kind, &detail, now)
+            .await
+            .map_err(internal_error)?
+        {
+            return Ok(GetAchievementsWonResponse::default());
+        }
+    }
+    let known = db.known(caller_id).await.map_err(internal_error)?;
+    let achievements = db
+        .read_account(caller_id, move |account| {
+            let training = Training::new(account, now, offset);
+            if of_workout {
+                training.won_in(&req.workout_id, &known)
+            } else {
+                training.won_at(now, &known)
+            }
+        })
+        .await
+        .map_err(internal_error)?;
+    Ok(GetAchievementsWonResponse { achievements })
+}
+
+/// Whether `version` is one a store has: numbers and dots, and not the
+/// 0.0.0 a build from here says.
+fn is_release(version: &str) -> bool {
+    let parts: Vec<&str> = version.split('.').collect();
+    parts.len() == 3
+        && version.len() <= 20
+        && version != "0.0.0"
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// `caller_id`'s words to a gym bro who is training now, over their open

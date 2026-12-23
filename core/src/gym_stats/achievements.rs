@@ -1,23 +1,57 @@
-//! What a person earned by training, each a weight plate on their page.
-//! Nothing is stored: each is worked out of the training itself, so
+//! What a person earned, each a picture of its own on their page. Nothing
+//! won by training is stored: each is worked out of the training itself, so
 //! everyone has the ones they earned before there were any, and a workout
-//! thrown away takes what it earned with it. Weeks and hours are on the
-//! clock of whoever asks, as every stat's are.
+//! thrown away takes what it earned with it. Only workouts done in the app
+//! count, not those brought in from another app's file. What isn't training
+//! (who they trained with, the releases they used) comes from the server
+//! ([`Known`]). Weeks are on the clock of whoever asks, as every stat's are.
 
 use std::collections::BTreeMap;
 
-use super::{day_of, middle_max, month_and_day, working_sets, Rests, Shared, Training};
+use super::{day_of, middle_max, month_and_day, working_sets, LiftMaxes, Rests, Shared, Training};
 use super::{GAIN_LEAST_MS, GAIN_SESSIONS};
 use crate::collections::FastMap;
-use crate::history::done_set_ids;
+use crate::history::{done_set_ids, WorkoutRecord};
+use crate::import::is_imported;
 use crate::pb::Achievement;
 use crate::plan::DAY_MS;
+use crate::program::EquipmentStyle;
+use crate::progress::{body_weight_kg, compute_workout_summary};
+use crate::weight_units::kg_to_pounds;
 
-/// Whether they can be earned yet. Until the owner has settled their names
-/// and rules, every one is a secret that nothing earns, and the page says
-/// they are coming. Opening them, say in the privacy policy that some tell
-/// how often someone trains with others.
-const OPEN: bool = false;
+/// Whether the ones drafted before the owner wrote theirs ([`Training::drafts`])
+/// can be earned: they are kept to pick from, and nobody sees them.
+const DRAFTS: bool = false;
+
+/// How much a lift goes up, in percent, to be a gain.
+const GAIN_PERCENT: i32 = 10;
+/// What a fish finger as big as a garage weighs, in pounds: one of 28 g and
+/// 9 cm grown to 6 m long.
+const GARAGE_FISH_FINGER_LB: f64 = 18_300.0;
+/// The lightest an empty bar is, in pounds: 20 kg, a little under 45 lb.
+const BAR_LB: f64 = 44.0;
+/// A set this many pounds under a bodyweight is at it: the two are typed in
+/// different units and rounded.
+const ROUNDING_LB: f64 = 0.1;
+/// The muscles curls are for.
+const ARMS: [&str; 3] = ["biceps", "triceps", "forearms"];
+
+/// What only the server knows of someone: what they did with others, and
+/// what they did in the app outside a workout. Times are unix ms, oldest
+/// first.
+#[derive(Clone, Debug, Default)]
+pub struct Known {
+    /// What they shared with each person they have trained with.
+    pub company: Vec<Shared>,
+    /// When they first used each release of the app.
+    pub releases: Vec<i64>,
+    /// When they changed their emoji.
+    pub emoji_changes: Vec<i64>,
+    /// When they first opened the release notes.
+    pub release_notes: Vec<i64>,
+    /// Their workouts that were the first anyone finished on a release.
+    pub firsts: Vec<String>,
+}
 
 const HOUR_MS: i64 = 3_600_000;
 /// The rests a workout has at least, for its yapping to count.
@@ -29,7 +63,7 @@ const AWAY_MS: i64 = 21 * DAY_MS;
 const MOVED_IN_MS: std::ops::Range<i64> = 3 * HOUR_MS..12 * HOUR_MS;
 
 /// One being worked out: earned when, or how far along.
-struct Progress {
+pub(super) struct Progress {
     key: &'static str,
     earned_at_ms: Option<i64>,
     have: i32,
@@ -84,6 +118,25 @@ impl Progress {
         }
     }
 
+    /// Reached by the first of `shares` (when, and how much of it was done)
+    /// that is whole; so far, the most, in percent.
+    fn share(key: &'static str, shares: impl Iterator<Item = (i64, f64)>) -> Self {
+        let (mut earned, mut most): (Option<i64>, f64) = (None, 0.0);
+        for (at_ms, share) in shares {
+            most = most.max(share);
+            if share >= 1.0 && earned.is_none() {
+                earned = Some(at_ms);
+            }
+        }
+        Self {
+            key,
+            earned_at_ms: earned,
+            have: ((most * 100.0) as i32).clamp(0, 100),
+            need: 100,
+            secret: false,
+        }
+    }
+
     fn secret(mut self) -> Self {
         self.secret = true;
         self
@@ -93,19 +146,31 @@ impl Progress {
 impl Training<'_> {
     /// Every achievement, those earned first, latest first; then the ones
     /// being worked towards, nearest first; then the rest. A secret one not
-    /// earned has no key. `company` is the sessions shared with each person
-    /// they have trained with.
-    pub(super) fn achievements(&self, company: &[&Shared]) -> Vec<Achievement> {
-        let mut all = self.earned(company);
-        if !OPEN {
-            all.fill(Achievement::default());
+    /// earned has no key.
+    pub(super) fn achievements(&self, known: &Known) -> Vec<Achievement> {
+        let mut all = self.owned(known);
+        if DRAFTS {
+            all.extend(self.drafts(&known.company));
         }
+        self.told(all)
+    }
+
+    /// What the workout `workout_id` earned.
+    pub fn won_in(&self, workout_id: &str, known: &Known) -> Vec<Achievement> {
+        let mut all = self.achievements(known);
+        all.retain(|a| a.workout_id == workout_id && a.earned_at_ms > 0);
         all
     }
 
-    /// [`Self::achievements`], open or not.
-    pub(super) fn earned(&self, company: &[&Shared]) -> Vec<Achievement> {
-        let mut all = self.progress(company);
+    /// What was earned outside a workout at `at_ms`, a time in `known`.
+    pub fn won_at(&self, at_ms: i64, known: &Known) -> Vec<Achievement> {
+        let mut all = self.achievements(known);
+        all.retain(|a| a.workout_id.is_empty() && a.earned_at_ms == at_ms);
+        all
+    }
+
+    /// `all` in the order and with the words of [`Self::achievements`].
+    pub(super) fn told(&self, mut all: Vec<Progress>) -> Vec<Achievement> {
         all.sort_by(|a, b| {
             let near = |p: &Progress| f64::from(p.have) / f64::from(p.need.max(1));
             b.earned_at_ms
@@ -120,24 +185,168 @@ impl Training<'_> {
                     earned_at_ms: at_ms,
                     have: p.need,
                     need: p.need,
+                    workout_id: self
+                        .trained
+                        .iter()
+                        .find(|r| r.workout.started_at_ms == at_ms)
+                        .map(|r| r.workout.id.clone())
+                        .unwrap_or_default(),
                 },
                 None if p.secret => Achievement::default(),
                 None => Achievement {
                     key: p.key.into(),
-                    earned_at_ms: 0,
                     have: p.have,
                     need: p.need,
+                    ..Default::default()
                 },
             })
             .collect()
     }
 
-    #[cfg(test)]
-    pub(super) fn achievement_keys(&self) -> Vec<&'static str> {
-        self.progress(&[]).iter().map(|p| p.key).collect()
+    /// The owner's, in the order they wrote them.
+    pub(super) fn owned(&self, known: &Known) -> Vec<Progress> {
+        let done: Vec<&WorkoutRecord> = self
+            .trained
+            .iter()
+            .copied()
+            .filter(|r| r.workout.ended_at_ms > 0 && !is_imported(&r.workout))
+            .collect();
+        let at = |r: &&WorkoutRecord| r.workout.started_at_ms;
+        let started: Vec<i64> = done.iter().map(at).collect();
+        let first = |hit: &dyn Fn(&WorkoutRecord) -> bool| done.iter().find(|r| hit(r)).map(at);
+        let mut weeks = BTreeMap::new();
+        for &at_ms in &started {
+            weeks.entry(self.week(at_ms)).or_insert(at_ms);
+        }
+        let now_week = self.week(self.now_ms);
+        let lifts = self.done_here(&done);
+        let gained = gained_at(&lifts, GAIN_PERCENT);
+        let with = |others: usize| {
+            first(&|r| {
+                let company = known.company.iter();
+                company.filter(|s| s.includes(&r.workout)).count() >= others
+            })
+        };
+        let volumes = done.iter().map(|r| {
+            let summary = compute_workout_summary(&r.workout, &r.proposed_sets, &r.completed_sets);
+            (
+                at(r),
+                f64::from(summary.total_volume) / GARAGE_FISH_FINGER_LB,
+            )
+        });
+        let of_you = |key, lift: &str, times: f64| {
+            let sets = done.iter().filter_map(|r| {
+                let kg = body_weight_kg(r.workout.ended_at_ms, &self.account.body_weights)?;
+                let need = f64::from(kg_to_pounds(kg as f32)) * times;
+                let lifted = self.heaviest(r, lift)? + ROUNDING_LB;
+                Some((at(r), lifted / need))
+            });
+            Progress::share(key, sets)
+        };
+
+        vec![
+            Progress::once("n00b", started.first().copied()),
+            lift_gained("gainz", &lifts, GAIN_PERCENT),
+            Progress::count("diverse_gainz", &gained, 5),
+            Progress::count("bucket_gainz", &gained, 10),
+            Progress::weeks("streaker", &weeks, now_week, 4),
+            Progress::weeks("kilostreaker", &weeks, now_week, 8),
+            Progress::weeks("megastreaker", &weeks, now_week, 26),
+            Progress::weeks("gigastreaker", &weeks, now_week, 52),
+            Progress::share("moon", volumes),
+            Progress::count("deciwerkout", &started, 10),
+            Progress::count("toe_workout", &started, 20),
+            Progress::count("body_temperature", &started, 100),
+            Progress::count("nice", &started, 69),
+            Progress::count("lifer", &started, 1000),
+            Progress::once("ready_player_2", with(1)),
+            Progress::once("squad_goals", with(4)),
+            Progress::once("influencer", with(10)),
+            Progress::once("dat_ass", first(&|r| self.all_for(r, &["glutes"]))),
+            Progress::once("curls_for_da_boys", first(&|r| self.all_for(r, &ARMS))),
+            Progress::once("first", first(&|r| known.firsts.contains(&r.workout.id))),
+            of_you("bench_1_you", "bench_press", 1.0),
+            of_you("squat_2_you", "squat", 2.0),
+            of_you("squat_1_you", "squat", 1.0),
+            of_you("deadlift_3_you", "deadlift", 3.0),
+            Progress::once(
+                "good_achievement",
+                first(&|r| {
+                    self.heaviest(r, "bench_press")
+                        .is_some_and(|lb| lb >= BAR_LB)
+                }),
+            ),
+            Progress::count("many_releases", &known.releases, 10),
+            Progress::once("vibe_peruser", known.release_notes.first().copied()).secret(),
+            Progress::count("picky", &known.emoji_changes, 3).secret(),
+        ]
     }
 
-    fn progress(&self, company: &[&Shared]) -> Vec<Progress> {
+    /// Each lift's maxes from the workouts `done`, alone.
+    fn done_here(&self, done: &[&WorkoutRecord]) -> Vec<LiftMaxes> {
+        let here: std::collections::HashSet<&str> =
+            done.iter().map(|r| r.workout.id.as_str()).collect();
+        let counts = |workout: usize| here.contains(self.trained[workout].workout.id.as_str());
+        self.lifts
+            .iter()
+            .map(|lift| LiftMaxes {
+                exercise: lift.exercise.clone(),
+                weighed: lift.weighed,
+                points: lift
+                    .points
+                    .iter()
+                    .filter(|p| counts(p.workout))
+                    .cloned()
+                    .collect(),
+            })
+            .collect()
+    }
+
+    /// Whether every lift done in `record` is mainly for one of `muscles`.
+    fn all_for(&self, record: &WorkoutRecord, muscles: &[&str]) -> bool {
+        let done = done_set_ids(&record.completed_sets);
+        let mut lifts = record
+            .proposed_sets
+            .iter()
+            .filter(|s| s.is_working() && done.contains(&s.id))
+            .peekable();
+        lifts.peek().is_some()
+            && lifts.all(|set| {
+                let weights = self.account.program.weights(&set.exercise);
+                weights
+                    .iter()
+                    .any(|(m, credit)| *credit >= 1.0 && muscles.contains(&m.as_str()))
+            })
+    }
+
+    /// The heaviest set done in `record`, in pounds, of a barbell `lift` or
+    /// a way of doing it (`pause_squat` is a squat).
+    fn heaviest(&self, record: &WorkoutRecord, lift: &str) -> Option<f64> {
+        let program = &self.account.program;
+        record
+            .completed_sets
+            .iter()
+            .filter(|c| c.ended_at_ms > 0 && c.actual_reps > 0)
+            .filter(|c| {
+                record.proposed_sets.iter().any(|s| {
+                    s.id == c.proposed_set_id
+                        && s.exercise.ends_with(lift)
+                        && s.exercise != "landmine_squat"
+                        && program.equipment_of(&s.exercise) == EquipmentStyle::Barbell
+                })
+            })
+            .map(|c| f64::from(c.actual_weight))
+            .max_by(f64::total_cmp)
+    }
+
+    #[cfg(test)]
+    pub(super) fn achievement_keys(&self) -> Vec<&'static str> {
+        let (owned, drafts) = (self.owned(&Known::default()), self.drafts(&[]));
+        owned.iter().chain(&drafts).map(|p| p.key).collect()
+    }
+
+    /// Those drafted before the owner wrote theirs.
+    pub(super) fn drafts(&self, company: &[Shared]) -> Vec<Progress> {
         let started: Vec<i64> = self
             .trained
             .iter()
@@ -175,9 +384,9 @@ impl Training<'_> {
             Progress::weeks("legs_8", &legs, now_week, 8),
             Progress::count("sets_1000", &sets, 1000),
             Progress::count("sets_5000", &sets, 5000),
-            self.lift_gained("lift_25", 25),
-            self.lift_gained("lift_50", 50),
-            self.lift_gained("lift_100", 100),
+            lift_gained("lift_25", &self.lifts, 25),
+            lift_gained("lift_50", &self.lifts, 50),
+            lift_gained("lift_100", &self.lifts, 100),
             Progress::once("records_3", first(&|i| records[i] >= 3)),
             Progress::once("dawn", first(&|i| (3..6).contains(&hour(started[i])))),
             Progress::once("night", first(&|i| hour(started[i]) >= 22)),
@@ -237,40 +446,8 @@ impl Training<'_> {
         weeks
     }
 
-    /// One lift's estimated max up `need` percent on where it began, each
-    /// the middle of a few sessions ([`Training::gains`]).
-    fn lift_gained(&self, key: &'static str, need: i32) -> Progress {
-        let (mut earned, mut most): (Option<i64>, f64) = (None, 0.0);
-        for lift in self.lifts.iter().filter(|l| l.weighed) {
-            if lift.points.len() < 2 * GAIN_SESSIONS {
-                continue;
-            }
-            let began = &lift.points[..GAIN_SESSIONS];
-            let from = middle_max(began);
-            for latest in lift.points[GAIN_SESSIONS..].windows(GAIN_SESSIONS) {
-                if latest[0].at_ms - began[0].at_ms < GAIN_LEAST_MS {
-                    continue;
-                }
-                let gained = (middle_max(latest) / from - 1.0) * 100.0;
-                most = most.max(gained);
-                if gained >= f64::from(need) {
-                    let at_ms = latest[GAIN_SESSIONS - 1].at_ms;
-                    earned = Some(earned.map_or(at_ms, |e| e.min(at_ms)));
-                    break;
-                }
-            }
-        }
-        Progress {
-            key,
-            earned_at_ms: earned,
-            have: (most as i32).clamp(0, need),
-            need,
-            secret: false,
-        }
-    }
-
     /// 25 workouts with the same person.
-    fn with_one_bro(&self, company: &[&Shared]) -> Progress {
+    fn with_one_bro(&self, company: &[Shared]) -> Progress {
         const NEED: usize = 25;
         company
             .iter()
@@ -289,11 +466,52 @@ impl Training<'_> {
     }
 
     /// A workout with three others.
-    fn with_three_bros(&self, company: &[&Shared]) -> Progress {
+    fn with_three_bros(&self, company: &[Shared]) -> Progress {
         let rack = self
             .trained
             .iter()
             .find(|r| company.iter().filter(|s| s.includes(&r.workout)).count() >= 3);
         Progress::once("rack_4", rack.map(|r| r.workout.started_at_ms))
     }
+}
+
+/// One of `lifts`' estimated max up `need` percent on where it settled, each
+/// the middle of a few sessions ([`Training::gains`]).
+fn lift_gained(key: &'static str, lifts: &[LiftMaxes], need: i32) -> Progress {
+    let most = lifts
+        .iter()
+        .flat_map(gains_of)
+        .map(|(_, percent)| percent)
+        .fold(0.0, f64::max);
+    Progress {
+        key,
+        earned_at_ms: gained_at(lifts, need).first().copied(),
+        have: (most as i32).clamp(0, need),
+        need,
+        secret: false,
+    }
+}
+
+/// When each of `lifts` that went up `need` percent did, oldest first.
+fn gained_at(lifts: &[LiftMaxes], need: i32) -> Vec<i64> {
+    let mut times: Vec<i64> = lifts
+        .iter()
+        .filter_map(|lift| gains_of(lift).find(|(_, percent)| *percent >= f64::from(need)))
+        .map(|(at_ms, _)| at_ms)
+        .collect();
+    times.sort_unstable();
+    times
+}
+
+/// How much `lift` was up on its first few sessions, in percent, at each
+/// session since that says; nothing for a lift without a weight.
+fn gains_of(lift: &LiftMaxes) -> impl Iterator<Item = (i64, f64)> + '_ {
+    let (began, since) = lift.points.split_at(GAIN_SESSIONS.min(lift.points.len()));
+    since
+        .windows(GAIN_SESSIONS)
+        .filter(|latest| lift.weighed && latest[0].at_ms - began[0].at_ms >= GAIN_LEAST_MS)
+        .map(|latest| {
+            let percent = (middle_max(latest) / middle_max(began) - 1.0) * 100.0;
+            (latest[GAIN_SESSIONS - 1].at_ms, percent)
+        })
 }

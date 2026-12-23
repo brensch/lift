@@ -6,11 +6,101 @@ library;
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
 
-/// The name of the achievement [key] and what it takes; null for one this
-/// version of the app doesn't know.
-(String, String)? achievementCopy(String key) {
+/// The name of the achievement [key], and what it takes or, once [earned],
+/// what is said of it; null for one this version of the app doesn't know.
+(String, String)? achievementCopy(String key, {bool earned = false}) {
   final a = copy.achievements;
+  (String, String) of(String name, String body, String said) =>
+      (name, earned ? said : body);
   return switch (key) {
+    'n00b' => of(a.n00b.name, a.n00b.body, a.n00b.said),
+    'gainz' => of(a.gainz.name, a.gainz.body, a.gainz.said),
+    'diverse_gainz' => of(
+      a.diverseGainz.name,
+      a.diverseGainz.body,
+      a.diverseGainz.said,
+    ),
+    'bucket_gainz' => of(
+      a.bucketGainz.name,
+      a.bucketGainz.body,
+      a.bucketGainz.said,
+    ),
+    'streaker' => of(a.streaker.name, a.streaker.body, a.streaker.said),
+    'kilostreaker' => of(
+      a.kilostreaker.name,
+      a.kilostreaker.body,
+      a.kilostreaker.said,
+    ),
+    'megastreaker' => of(
+      a.megastreaker.name,
+      a.megastreaker.body,
+      a.megastreaker.said,
+    ),
+    'gigastreaker' => of(
+      a.gigastreaker.name,
+      a.gigastreaker.body,
+      a.gigastreaker.said,
+    ),
+    'moon' => of(a.moon.name, a.moon.body, a.moon.said),
+    'deciwerkout' => of(
+      a.deciwerkout.name,
+      a.deciwerkout.body,
+      a.deciwerkout.said,
+    ),
+    'toe_workout' => of(
+      a.toeWorkout.name,
+      a.toeWorkout.body,
+      a.toeWorkout.said,
+    ),
+    'body_temperature' => of(
+      a.bodyTemperature.name,
+      a.bodyTemperature.body,
+      a.bodyTemperature.said,
+    ),
+    'nice' => of(a.nice.name, a.nice.body, a.nice.said),
+    'lifer' => of(a.lifer.name, a.lifer.body, a.lifer.said),
+    'ready_player_2' => of(
+      a.readyPlayer2.name,
+      a.readyPlayer2.body,
+      a.readyPlayer2.said,
+    ),
+    'squad_goals' => of(
+      a.squadGoals.name,
+      a.squadGoals.body,
+      a.squadGoals.said,
+    ),
+    'influencer' => of(a.influencer.name, a.influencer.body, a.influencer.said),
+    'dat_ass' => of(a.datAss.name, a.datAss.body, a.datAss.said),
+    'curls_for_da_boys' => of(
+      a.curlsForDaBoys.name,
+      a.curlsForDaBoys.body,
+      a.curlsForDaBoys.said,
+    ),
+    'first' => of(a.first.name, a.first.body, a.first.said),
+    'bench_1_you' => of(a.bench1You.name, a.bench1You.body, a.bench1You.said),
+    'squat_2_you' => of(a.squat2You.name, a.squat2You.body, a.squat2You.said),
+    'squat_1_you' => of(a.squat1You.name, a.squat1You.body, a.squat1You.said),
+    'deadlift_3_you' => of(
+      a.deadlift3You.name,
+      a.deadlift3You.body,
+      a.deadlift3You.said,
+    ),
+    'good_achievement' => of(
+      a.goodAchievement.name,
+      a.goodAchievement.body,
+      a.goodAchievement.said,
+    ),
+    'many_releases' => of(
+      a.manyReleases.name,
+      a.manyReleases.body,
+      a.manyReleases.said,
+    ),
+    'vibe_peruser' => of(
+      a.vibePeruser.name,
+      a.vibePeruser.body,
+      a.vibePeruser.said,
+    ),
+    'picky' => of(a.picky.name, a.picky.body, a.picky.said),
     'workouts_10' => (a.workouts10.name, a.workouts10.body),
     'workouts_50' => (a.workouts50.name, a.workouts50.body),
     'workouts_100' => (a.workouts100.name, a.workouts100.body),
@@ -42,6 +132,20 @@ import '../gen/workout/v1/group.pb.dart';
     _ => null,
   };
 }
+
+/// How far along [a] is: "4 / 13", or "62%" for one that isn't a count.
+String achievementProgress(Achievement a) => _shares.contains(a.key)
+    ? '${a.have * 100 ~/ a.need}%'
+    : '${a.have} / ${a.need}';
+
+const _shares = {
+  'gainz',
+  'moon',
+  'bench_1_you',
+  'squat_1_you',
+  'squat_2_you',
+  'deadlift_3_you',
+};
 
 /// Someone's achievements by where their page lists them, each in the
 /// core's order. One this version of the app doesn't know is left out.

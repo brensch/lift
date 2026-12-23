@@ -863,6 +863,7 @@ mod tests {
              VALUES (?, 's', 1, 'home', 1)",
             "INSERT INTO heart_rate_files (user_id, workout_id, file) VALUES (?, 'w', 'f')",
             "INSERT INTO quotes (user_id, text, created_at_ms) VALUES (?, 'lift', 1)",
+            "INSERT INTO moments (user_id, kind, at_ms) VALUES (?, 'release_notes', 1)",
         ] {
             sqlx::query(sql)
                 .bind(u)

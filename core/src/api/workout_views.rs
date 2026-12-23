@@ -1,6 +1,8 @@
 //! Workouts as the app shows them: one, its records and notes, and the past.
 
 use super::*;
+use crate::gym_stats::{Known, Training};
+use crate::pb::{GetAchievementsWonRequest, GetAchievementsWonResponse};
 
 impl<'a> View<'a> {
     /// A finished workout's lifts to save as a template: the ones with a
@@ -452,6 +454,18 @@ impl<'a> View<'a> {
         }
         crate::activity::Activity::from_response(&response, &record.heart_rate, self.account.unit())
             .ok_or_else(|| CoreError::InvalidArgument("the workout isn't finished".into()))
+    }
+
+    /// What a workout earned, as far as this phone knows: not what takes
+    /// others or a release, which the server says.
+    pub fn get_achievements_won(
+        &self,
+        req: GetAchievementsWonRequest,
+    ) -> Result<GetAchievementsWonResponse, CoreError> {
+        let training = Training::new(self.account, self.now_ms, req.utc_offset_seconds);
+        Ok(GetAchievementsWonResponse {
+            achievements: training.won_in(&req.workout_id, &Known::default()),
+        })
     }
 
     pub fn get_workout_file(

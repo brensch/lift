@@ -543,6 +543,18 @@ impl MultiplayerService for ServerMultiplayerService {
         Ok(Response::new(MotivateResponse {}))
     }
 
+    async fn get_achievements_won(
+        &self,
+        request: Request<GetAchievementsWonRequest>,
+    ) -> Result<Response<GetAchievementsWonResponse>, Status> {
+        let caller_id = authed_user_id(&request, &self.db).await?;
+        let (_, release) = client_labels(&request);
+        let req = request.into_inner();
+        info!(rpc = "GetAchievementsWon", %caller_id, moment = ?req.moment(), "request");
+        let won = super::gym_bros::achievements_won(&self.db, &caller_id, &release, req).await?;
+        Ok(Response::new(won))
+    }
+
     async fn respond_join_request(
         &self,
         request: Request<RespondJoinRequestRequest>,

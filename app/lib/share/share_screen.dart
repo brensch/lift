@@ -17,6 +17,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../gen/copy.dart';
+import '../logic/achievements.dart';
 import '../services/error_modal_service.dart';
 import '../services/image_saver.dart';
 import '../services/workout_service.dart';
@@ -32,16 +33,18 @@ import 'trim_image.dart';
 
 /// Open the share page for a finished workout. With [record] (a
 /// [WorkoutRecord.key]) it opens on the records card showing that record
-/// alone.
+/// alone; with [achievement] (its key), on the achievements card so.
 Future<void> openShareWorkout(
   BuildContext context,
   ShareWorkout workout, {
   String? record,
+  String? achievement,
 }) => Navigator.of(context).push(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
     settings: const RouteSettings(name: '/workout/:id/share'),
-    builder: (_) => ShareScreen(workout: workout, record: record),
+    builder: (_) =>
+        ShareScreen(workout: workout, record: record, achievement: achievement),
   ),
 );
 
@@ -64,7 +67,15 @@ class ShareScreen extends StatefulWidget {
   /// with only that record on it. Null: the card last picked.
   final String? record;
 
-  const ShareScreen({super.key, required this.workout, this.record});
+  /// The achievement it opens on, as [record].
+  final String? achievement;
+
+  const ShareScreen({
+    super.key,
+    required this.workout,
+    this.record,
+    this.achievement,
+  });
 
   @override
   State<ShareScreen> createState() => _ShareScreenState();
@@ -88,15 +99,32 @@ class _ShareScreenState extends State<ShareScreen> {
       ? widget.record
       : null;
 
-  late StickerKind _picked = _record != null
+  /// The achievement it opened on, when this workout won it.
+  late final String? _achievement =
+      widget.workout.achievements.contains(widget.achievement)
+      ? widget.achievement
+      : null;
+
+  late StickerKind _picked = _achievement != null
+      ? StickerKind.achievements
+      : _record != null
       ? StickerKind.records
       : _kinds.contains(_lastPicked)
       ? _lastPicked!
       : _kinds.first;
 
   /// Options for this visit only, over the ones kept for the next workout:
-  /// the records card showing just the record it opened on.
+  /// the records card showing just the record it opened on, or the
+  /// achievements card just the achievement.
   late final Map<StickerKind, CardStyle> _visit = {
+    if (_achievement case final achievement?)
+      StickerKind.achievements:
+          (_styles[StickerKind.achievements] ?? const CardStyle()).copyWith(
+            hidden: {
+              for (final a in widget.workout.achievements)
+                if (a != achievement) a,
+            },
+          ),
     if (_record case final record?)
       StickerKind.records: (_styles[StickerKind.records] ?? const CardStyle())
           .copyWith(
@@ -137,7 +165,7 @@ class _ShareScreenState extends State<ShareScreen> {
         lift = barbell.first.exercise;
       }
     }
-    return w.featuring(lift).withoutRecords(_style(kind).hidden);
+    return w.featuring(lift).without(_style(kind).hidden);
   }
 
   /// The picked card's sticker as a see-through PNG no bigger than itself,
@@ -371,7 +399,9 @@ class _ShareScreenState extends State<ShareScreen> {
                   ),
                 ),
                 // A record set: said over its cards, as Strava says "new".
-                if (kind == StickerKind.records || kind == StickerKind.badge)
+                if (kind == StickerKind.achievements ||
+                    kind == StickerKind.records ||
+                    kind == StickerKind.badge)
                   Positioned(
                     top: 10,
                     left: 10,
@@ -638,6 +668,21 @@ class _OptionsState extends State<_Options> {
                 },
               ),
             ],
+            // Each achievement the workout won, on or off the card.
+            if (kind == StickerKind.achievements)
+              for (final a in widget.workout.achievements)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(achievementCopy(a)?.$1 ?? ''),
+                  value: !_style.hidden.contains(a),
+                  onChanged: (on) => _set(
+                    _style.copyWith(
+                      hidden: on
+                          ? ({..._style.hidden}..remove(a))
+                          : {..._style.hidden, a},
+                    ),
+                  ),
+                ),
             // Each record the workout set, on or off the card.
             if (kind == StickerKind.records)
               for (final r in widget.workout.records)

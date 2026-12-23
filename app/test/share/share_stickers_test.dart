@@ -187,13 +187,16 @@ List<WorkoutHeartRatePoint> _heart() => [
       ..bpm = 105 + 35 * math.max(0, math.sin(i / 9)) + (i % 7),
 ];
 
-ShareWorkout _workout({List<String> friends = const ['Sam Lee', 'Alex']}) =>
-    ShareWorkout.from(
-      response: _response(),
-      unit: WeightUnit.WEIGHT_UNIT_LB,
-      heartRate: _heart(),
-      friends: friends,
-    );
+ShareWorkout _workout({
+  List<String> friends = const ['Sam Lee', 'Alex'],
+  List<String> achievements = const [],
+}) => ShareWorkout.from(
+  response: _response(),
+  unit: WeightUnit.WEIGHT_UNIT_LB,
+  heartRate: _heart(),
+  friends: friends,
+  achievements: achievements,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -235,8 +238,9 @@ void main() {
   });
 
   test('the stickers offered are the ones the workout has', () {
-    final all = stickersFor(_workout());
-    expect(all.first, StickerKind.records, reason: 'its records lead');
+    expect(stickersFor(_workout()).first, StickerKind.records);
+    final all = stickersFor(_workout(achievements: const ['n00b']));
+    expect(all.first, StickerKind.achievements, reason: 'what it won leads');
     expect(all.last, StickerKind.receipt, reason: 'the receipt is last');
     expect(all, isNot(contains(StickerKind.wordmark)), reason: 'always there');
     expect(
@@ -405,7 +409,9 @@ void main() {
                       for (final kind in StickerKind.values)
                         Sticker(
                           kind: kind,
-                          workout: _workout(),
+                          workout: _workout(
+                            achievements: const ['nice', 'dat_ass'],
+                          ),
                           ink: ink,
                           weights: weights,
                         ),
@@ -457,6 +463,7 @@ void main() {
       WidgetTester tester, {
       ShareWorkout? workout,
       String? record,
+      String? achievement,
     }) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 3;
@@ -469,6 +476,7 @@ void main() {
             home: ShareScreen(
               workout: workout ?? _workout(friends: const []),
               record: record,
+              achievement: achievement,
             ),
           ),
         ),
@@ -509,6 +517,25 @@ void main() {
       );
       expect(on(recordName(volume.kind)), findsOneWidget);
       expect(on(recordName(_squatMax.kind)), findsNothing);
+    });
+
+    testWidgets('opened from an achievement, its card shows it alone', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        workout: _workout(achievements: const ['nice', 'dat_ass']),
+        achievement: 'dat_ass',
+      );
+      expect(picked(tester, StickerKind.achievements), isTrue);
+      Finder on(String text) => find.descendant(
+        of: card(StickerKind.achievements),
+        matching: find.text(text),
+      );
+      final c = copy.achievements;
+      expect(on(c.datAss.name), findsOneWidget);
+      expect(on(c.datAss.said), findsOneWidget);
+      expect(on(c.nice.name), findsNothing);
     });
 
     testWidgets('a card for each sticker, the records first and picked', (

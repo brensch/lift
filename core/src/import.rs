@@ -510,7 +510,7 @@ pub fn workouts(
         if rows.is_empty() {
             continue;
         }
-        let workout_id = derived_id(&format!("import:{}", s.start), 0);
+        let workout_id = imported_id(s.start);
         // Spread the sets over the workout: its length, or two minutes a
         // set when the export doesn't say. An export has no set's own
         // times, so each is a minute's lifting (less when the sets are
@@ -608,6 +608,18 @@ pub fn workouts(
         });
     }
     (out, already)
+}
+
+/// The id of an imported workout that started at `start`.
+fn imported_id(start: i64) -> String {
+    derived_id(&format!("import:{start}"), 0)
+}
+
+/// Whether `workout` came from another app's file: its id says so. One
+/// brought in before moments were in ms was named by its second.
+pub fn is_imported(workout: &Workout) -> bool {
+    let start = workout.started_at_ms;
+    workout.id == imported_id(start) || workout.id == imported_id(start / 1000)
 }
 
 /// An imported set's lifting time: an export doesn't time its sets.

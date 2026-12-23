@@ -18,6 +18,7 @@ mod changes;
 mod corrections;
 pub mod ledger;
 mod migrate;
+pub mod moments;
 mod quotes;
 mod reader;
 mod recovery;

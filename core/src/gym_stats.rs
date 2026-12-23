@@ -13,6 +13,8 @@
 mod achievements;
 mod together;
 
+pub use achievements::Known;
+
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
@@ -90,6 +92,7 @@ struct LiftMaxes {
     points: Vec<MaxPoint>,
 }
 
+#[derive(Clone)]
 struct MaxPoint {
     /// Where its workout is in [`Training::trained`].
     workout: usize,
@@ -144,9 +147,9 @@ impl<'a> Training<'a> {
         }
     }
 
-    /// [`Self::stats`] and the rest of a person's page, `company` being
-    /// what they shared with each person they have trained with.
-    pub fn page(&self, company: &[&Shared]) -> GymStats {
+    /// [`Self::stats`] and the rest of a person's page, `known` being what
+    /// the server knows of them.
+    pub fn page(&self, known: &Known) -> GymStats {
         let day = |at_ms: i64| day_of(at_ms, self.utc_offset_seconds);
         let this_month = month_of(day(self.now_ms));
         let days_this_month: BTreeSet<i64> = self
@@ -194,7 +197,7 @@ impl<'a> Training<'a> {
             gym_days_this_month: days_this_month.len() as i32,
             recent_weeks: recent(&self.gym_weeks),
             recent_muscle_weeks: recent(&self.muscle_weeks),
-            achievements: self.achievements(company),
+            achievements: self.achievements(known),
             lifts: gains
                 .iter()
                 .take(MAIN_LIFTS)

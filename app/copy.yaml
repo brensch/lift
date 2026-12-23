@@ -1106,7 +1106,123 @@ achievements:
   not_yet: Not yet
   secret_name: Secret
   secret_body: Don't worry about it
-  # Each one's name and what it takes.
+  # Said over the app when one is won outside a workout, above its name.
+  won: Achievement unlocked
+  # Each one's name, what it takes (body), and what is said of it once it is
+  # earned (said). The owner's words, spelled as they wrote them.
+  n00b:
+    name: "n00b"
+    body: "Complete your first workout"
+    said: "We've all got to start somewhere."
+  gainz:
+    name: "Gainz"
+    body: "Get a lift up 10%"
+    said: "The only person you need to be better than is yourself yesterday."
+  diverse_gainz:
+    name: "Diverse gainz"
+    body: "Get 5 lifts up 10% each"
+    said: "You gain indiscriminately, this is nice."
+  bucket_gainz:
+    name: "Bucket-o-gainz"
+    body: "Get 10 lifts up 10% each"
+    said: "Imagine a bucket full of gainz."
+  streaker:
+    name: "Streaker"
+    body: "Work out every week for 4 weeks in a row"
+    said: "Not the naked kind"
+  kilostreaker:
+    name: "Kilostreaker"
+    body: "Work out every week for 8 weeks in a row"
+    said: "Somebody catch them"
+  megastreaker:
+    name: "Megastreaker"
+    body: "Work out every week for 26 weeks in a row"
+    said: "You are very committed. I'm proud of you."
+  gigastreaker:
+    name: "Gigastreaker"
+    body: "Work out every week for 52 weeks in a row"
+    said: "Unbelievable, a whole year without missing a week. You can put this one on your resume."
+  moon:
+    name: "When you is de moon"
+    body: "Lift the weight of a fish finger the size of a garage in one workout"
+    said: "Imagine that, a fish finger as big as a garage!"
+  deciwerkout:
+    name: "Deciwerkout"
+    body: "Do 10 workouts"
+    said: "You could count the number of workouts you've done using your fingers, but then you'd run out."
+  toe_workout:
+    name: "Toe Workout"
+    body: "Do 20 workouts"
+    said: "You had to get out your toes as well to count the number of workouts you've done"
+  body_temperature:
+    name: "Body temperature in Farenheit"
+    body: "Do 100 workouts"
+    said: "The only thing i can think of that is 100"
+  nice:
+    name: "Nice"
+    body: "Do 69 workouts"
+    said: "Nice"
+  lifer:
+    name: "Lifer"
+    body: "Do 1000 workouts"
+    said: "You should definitely be huge at this point. Good job."
+  ready_player_2:
+    name: "ready player 2"
+    body: "Work out with another person"
+    said: "If working out by yourself is fun, werking out with someone else is two funs"
+  squad_goals:
+    name: "squad goals"
+    body: "Work out with 4 other people at once"
+    said: "Yapping guaranteed"
+  influencer:
+    name: "influencer"
+    body: "Work out with 10 other people at once"
+    said: "Not sure if the UI can handle this tbh. Lmk how it went."
+  dat_ass:
+    name: "dat ass"
+    body: "Do a workout where every exercise is for glutes"
+    said: "be warned this kind of behaviour leads to needing to buy new pants."
+  curls_for_da_boys:
+    name: "curls for da boys"
+    body: "Do a workout where every exercise is for arms"
+    said: "Illegal behaviour for those in a relationship"
+  first:
+    name: "first"
+    body: "Be the first person to finish a workout on a new version of the app"
+    said: "Brendan releases very frequently you can probably get this pretty easily."
+  bench_1_you:
+    name: "bench 1 you"
+    body: "Bench your bodyweight (add your weight in Measure first)"
+    said: "For some reason this is harder than doing a pushup, i'm sure it's something to do with angles."
+  squat_2_you:
+    name: "Squat 2 you"
+    body: "Squat twice your bodyweight (add your weight in Measure first)"
+    said: "this is useful if you ever need to standup twice at the same time"
+  squat_1_you:
+    name: "squat 1 you"
+    body: "Squat your bodyweight (add your weight in Measure first)"
+    said: "useful for getting up out of chairs while you're sitting on yourself"
+  deadlift_3_you:
+    name: "deadlift 3 you"
+    body: "Deadlift 3 times your bodyweight (add your weight in Measure first)"
+    said: "You're either really strong or really light, or possibly both"
+  good_achievement:
+    name: "This is a good achievement"
+    body: "Bench press the bar"
+    said: "I'm proud of you. Keep going."
+  many_releases:
+    name: "Yes there are a lot of releases"
+    body: "Use 10 releases of the app"
+    said: "Do not complain about downloading updates every other day please."
+  vibe_peruser:
+    name: "Vibe peruser"
+    body: "Open the release notes"
+    said: "Claude worked hard on this"
+  picky:
+    name: "Picky"
+    body: "Change your emoji 3 times"
+    said: "You had to get the vibe just right"
+  # Drafts nobody sees, kept to pick from: a name and what it takes.
   workouts_10:
     name: Double digits
     body: 10 workouts
@@ -1804,6 +1920,10 @@ share:
   muscles: Muscles
   receipt: Receipt
   records: Records
+  achievements: Achievements
+  # Over the sticker of what the workout won.
+  achievements_one: Achievement unlocked
+  achievements_many: Achievements unlocked
   full_workout: Full workout
   badge: Medal
   pills: Pills
@@ -1929,6 +2049,8 @@ summary:
   sets_count: "{n} sets"
   # The button beside each record the workout set: shares that one.
   share_record: Share this record
+  # The button beside each achievement the workout won.
+  share_achievement: Share this achievement
   # The button under a just-finished workout's summary: on to home.
 
 # Settings, and the sheets it opens. {…} are substituted by the code.
@@ -2664,6 +2786,7 @@ app_import:
   choose_other: One of my lifts…
   # The title over the list of lifts that one goes to.
   pick_lift: Which of your lifts
+  no_achievements: Imported workouts don't count towards achievements. Every workout you do in the app does.
   problems_heading: Lines it couldn't read
   import: Import
   importing: Importing…

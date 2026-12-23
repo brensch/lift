@@ -69,6 +69,11 @@ service MultiplayerService {
   // stream (account.proto) if it is open, and as a notification. Not kept
   // anywhere. One every five minutes from one person to another.
   rpc Motivate(MotivateRequest) returns (MotivateResponse);
+
+  // What the caller just earned, by a workout or by something they did in
+  // the app outside one. The phone's core answers the same call for a
+  // workout, without what only the server knows (who else was there).
+  rpc GetAchievementsWon(GetAchievementsWonRequest) returns (GetAchievementsWonResponse);
 }
 
 // What a person can be told of a friend.
@@ -338,6 +343,31 @@ message Achievement {
   // How far along it is, of how much; both 0 for one that just happens.
   int32 have = 3;
   int32 need = 4;
+  // The workout that earned it; "" for one earned outside a workout.
+  string workout_id = 5;
+}
+
+// Something done in the app outside a workout that achievements count.
+enum AppMoment {
+  APP_MOMENT_UNSPECIFIED = 0;
+  // The app was opened: the call's x-app-version says which release.
+  APP_MOMENT_OPENED = 1;
+  APP_MOMENT_READ_RELEASE_NOTES = 2;
+  APP_MOMENT_CHANGED_EMOJI = 3;
+}
+
+message GetAchievementsWonRequest {
+  // One of the two: a workout of the caller's that has ended,
+  string workout_id = 1;
+  // or what they just did, which is kept and counted.
+  AppMoment moment = 2;
+  // The caller's clock, seconds east of UTC, for weeks.
+  int32 utc_offset_seconds = 3;
+}
+
+message GetAchievementsWonResponse {
+  // What that earned, if anything.
+  repeated Achievement achievements = 1;
 }
 
 // How much huger one lift got: its estimated one-rep max's change.
