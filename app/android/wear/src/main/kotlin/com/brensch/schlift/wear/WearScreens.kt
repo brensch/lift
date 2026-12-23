@@ -107,29 +107,28 @@ internal data class WearFace(
     val ring: (() -> Float)? = null,
 )
 
-// The face's rows, top to bottom, as fractions of the face. The rows that are
-// tapped are never under a finger's height, nor a row of text under its line.
-private const val TOP_ROW = 0.03f
+// The face's rows, top to bottom, as fractions of the face. The sets sit as
+// high, and the bottom line as low, as they fit on a round face; the weight
+// and the rep circle have what is left between.
+private const val CIRCLES_ROW = 0.225f
 private const val BAND_ROW = 0.165f
 private const val LINE_ROW = 0.10f
-private const val WEIGHT_ROW = 0.225f
-private const val STATS_ROW = 0.10f
+private const val STATS_MIDDLE = 0.86f
 
 /** Where each row starts and how tall it is, on a face [d] across. */
 private class FaceRows(
     d: Dp,
     line: Dp,
-    aside: Dp,
 ) {
-    val circlesTop = d * TOP_ROW
-    val bandTop = circlesTop + TouchTarget + RULE
+    val circlesHeight = d * CIRCLES_ROW
+    val bandTop = circlesHeight + RULE
     val bandHeight = d * BAND_ROW
     val lineTop = bandTop + bandHeight + RULE
     val lineHeight = maxOf(d * LINE_ROW, line)
     val weightTop = lineTop + lineHeight + RULE
-    val weightHeight = maxOf(d * WEIGHT_ROW, TouchTarget)
+    val statsHeight = lineHeight
+    val weightHeight = maxOf(d * STATS_MIDDLE - statsHeight / 2 - RULE - weightTop, TouchTarget)
     val statsTop = weightTop + weightHeight + RULE
-    val statsHeight = maxOf(d * STATS_ROW, aside)
 }
 
 private val RULE = 1.dp
@@ -176,18 +175,17 @@ private fun Face(
                 .background(c.ground),
     ) {
         val d = minOf(maxWidth, maxHeight)
-        val rows = FaceRows(d, line = MIN_SP.sp.lineHeight(), aside = MIN_SP.sp.lineHeight())
+        val rows = FaceRows(d, line = MIN_SP.sp.lineHeight())
         // Inside the circle, a line of [size] text in the middle of a row.
         val textInset: @Composable (Dp, Dp, TextUnit) -> Dp = { top, height, size ->
             val half = size.lineHeight() * 0.4f
             roundInset(d, round, top + height / 2 - half, top + height / 2 + half)
         }
         Column(modifier = Modifier.fillMaxSize()) {
-            Spacer(modifier = Modifier.height(rows.circlesTop))
             SetRow(
                 face = face,
                 d = d,
-                top = rows.circlesTop,
+                height = rows.circlesHeight,
                 enabled = enabled && face.firstTimeText.isEmpty(),
                 onTapSet = onTapSet,
             )
@@ -207,7 +205,7 @@ private fun Face(
                     d = d,
                     height = rows.weightHeight,
                     inset = roundInset(d, round, rows.weightTop + ANSWER_PAD, rows.weightTop + rows.weightHeight - ANSWER_PAD, 2.dp),
-                    end = circleInset(d, round, rows.weightTop + rows.weightHeight / 2),
+                    end = circleInset(d, round, rows.weightTop + rows.weightHeight / 2, rows.weightHeight),
                     enabled = enabled,
                     onRep = onRep,
                     onAnswer = onAnswer,
@@ -225,7 +223,7 @@ private fun Face(
                     d = d,
                     height = rows.weightHeight,
                     inset = textInset(rows.weightTop, rows.weightHeight, (d * 0.107f).asText()),
-                    end = circleInset(d, round, rows.weightTop + rows.weightHeight / 2),
+                    end = circleInset(d, round, rows.weightTop + rows.weightHeight / 2, rows.weightHeight),
                     enabled = enabled,
                     onRep = onRep,
                     onWeight = onWeight,
@@ -246,11 +244,12 @@ private fun circleInset(
     d: Dp,
     round: Boolean,
     middle: Dp,
+    height: Dp,
 ): Dp {
     if (!round) return 4.dp
-    val reach = (d / 2 - REP_CIRCLE / 2 - 4.dp).value
+    val reach = (d / 2 - repCircle(height) / 2 - 4.dp).value
     val off = (middle - d / 2).value
-    return d / 2 - sqrt((reach * reach - off * off).coerceAtLeast(0f)).dp - TouchTarget / 2
+    return d / 2 - sqrt((reach * reach - off * off).coerceAtLeast(0f)).dp - height / 2
 }
 
 /**
@@ -318,8 +317,11 @@ private fun circleLook(
 /** A stage's colour as a line or text on black: the resting blue is lifted to read. */
 private fun stageInk(stage: Color): Color = if (stage == WearPalette.Resting) WearPalette.RestingInk else stage
 
-// How many sets' circles show at once: each is a finger wide.
-private const val CIRCLES_SHOWN = 3
+// How many sets' circles show at once, close together as on the phone: as
+// many as the top of a round face has room for.
+private const val CIRCLES_SHOWN = 4
+private const val CIRCLE = 0.134f
+private const val CIRCLES_PITCH = 0.15f
 private const val SCROLLED_MS = 800L
 
 /**
@@ -330,7 +332,7 @@ private const val SCROLLED_MS = 800L
 private fun SetRow(
     face: WearFace,
     d: Dp,
-    top: Dp,
+    height: Dp,
     enabled: Boolean,
     onTapSet: (Wearable.WearSetCircle) -> Unit,
 ) {
@@ -355,27 +357,27 @@ private fun SetRow(
             moving = now
         }
     }
-    Box(modifier = Modifier.fillMaxWidth().height(TouchTarget), contentAlignment = Alignment.TopCenter) {
+    Box(modifier = Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.TopCenter) {
         LazyRow(
             state = list,
             flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start),
-            modifier = Modifier.width(TouchTarget * minOf(face.circles.size, CIRCLES_SHOWN)).fillMaxHeight(),
+            modifier = Modifier.width(d * CIRCLES_PITCH * minOf(face.circles.size, CIRCLES_SHOWN)).fillMaxHeight(),
         ) {
             items(face.circles, key = { it.setId }) { circle ->
                 val look = circleLook(circle.state, face.stageColor, c)
                 Box(
                     modifier =
                         Modifier
-                            .size(TouchTarget)
+                            .size(width = d * CIRCLES_PITCH, height = height)
                             .clickable(enabled = enabled) { onTapSet(circle) }
                             // Low in its target, where a round face is wider.
-                            .padding(top = d * CIRCLES_DROP),
-                    contentAlignment = Alignment.Center,
+                            .padding(bottom = d * 0.013f),
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
                     Box(
                         modifier =
                             Modifier
-                                .size(if (circle.warmup) 26.dp else 30.dp)
+                                .size(d * CIRCLE * if (circle.warmup) 0.87f else 1f)
                                 .background(look.fill, CircleShape)
                                 .border(
                                     width = if (circle.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT) 2.5.dp else 1.5.dp,
@@ -393,13 +395,13 @@ private fun SetRow(
             Box(
                 modifier =
                     Modifier
-                        .padding(top = (d * 0.055f - top).coerceAtLeast(0.dp))
+                        .padding(top = d * 0.03f)
                         .size(width = d * 0.2f, height = 4.dp)
                         .background(c.hairline, CircleShape)
                         .drawBehind {
                             val shown = CIRCLES_SHOWN / face.circles.size.toFloat()
                             val past =
-                                (list.firstVisibleItemIndex + list.firstVisibleItemScrollOffset / TouchTarget.toPx()) / face.circles.size
+                                (list.firstVisibleItemIndex + list.firstVisibleItemScrollOffset / (d * CIRCLES_PITCH).toPx()) / face.circles.size
                             drawRoundRect(
                                 c.text,
                                 topLeft = Offset(size.width * past.coerceIn(0f, 1f - shown), 0f),
@@ -412,7 +414,6 @@ private fun SetRow(
     }
 }
 
-private const val CIRCLES_DROP = 0.06f
 
 /**
  * The phone's status band: the stage, up next when it's you, its clock.
@@ -595,7 +596,7 @@ private fun QuestionRow(
                 )
             }
         }
-        RepCircle(face, d, enabled, onRep)
+        RepCircle(face, repCircle(height), enabled, onRep)
     }
 }
 
@@ -627,7 +628,7 @@ private fun WeightRow(
     val times = with(density) { (d * 0.067f).asText().toDp() } * MONO_ADVANCE + d * 0.02f
     val showsBar =
         face.plates.isNotEmpty() &&
-            inset + halfBarWidth(face.plates, bar) + d * 0.02f + words + times + TouchTarget + end <= d
+            inset + halfBarWidth(face.plates, bar) + d * 0.02f + words + times + height + end <= d
     Row(
         modifier = Modifier.fillMaxWidth().height(height).padding(end = end),
         verticalAlignment = Alignment.CenterVertically,
@@ -685,14 +686,15 @@ private fun WeightRow(
             fontFamily = WearMonoFontFamily,
             modifier = Modifier.padding(horizontal = d * 0.01f),
         )
-        RepCircle(face, d, enabled, onRep)
+        RepCircle(face, repCircle(height), enabled, onRep)
     }
 }
 
 // What the weight shrinks to before the bar beside it goes.
 private const val WEIGHT_MIN_SP = 16f
 
-private val REP_CIRCLE = 44.dp
+/** The rep circle in a row [height] tall: as big as the row, less a rim. */
+private fun repCircle(height: Dp): Dp = height - 4.dp
 
 /**
  * The reps in the circle of the set in hand. Held, the set just done, as the
@@ -702,7 +704,7 @@ private val REP_CIRCLE = 44.dp
 @Composable
 private fun RepCircle(
     face: WearFace,
-    d: Dp,
+    across: Dp,
     enabled: Boolean,
     onRep: () -> Unit,
 ) {
@@ -711,7 +713,7 @@ private fun RepCircle(
     Box(
         modifier =
             Modifier
-                .size(TouchTarget)
+                .size(across + 4.dp)
                 .clip(CircleShape)
                 .clickable(enabled = enabled, onClick = onRep),
         contentAlignment = Alignment.Center,
@@ -719,7 +721,7 @@ private fun RepCircle(
         Box(
             modifier =
                 Modifier
-                    .size(REP_CIRCLE)
+                    .size(across)
                     .drawWithContent {
                         drawContent()
                         // The tap window, an orange ring over the circle's
@@ -744,12 +746,12 @@ private fun RepCircle(
             Box(
                 modifier =
                     Modifier
-                        .size(REP_CIRCLE * 0.86f)
+                        .size(across * 0.86f)
                         .clip(CircleShape)
                         .background(if (look.fill == Color.Transparent) c.ground else look.fill),
                 contentAlignment = Alignment.Center,
             ) {
-                FitText(text = face.reps, size = (d * 0.087f).asText(), color = look.ink, align = TextAlign.Center)
+                FitText(text = face.reps, size = (across * 0.45f).asText(), color = look.ink, align = TextAlign.Center)
             }
         }
     }
