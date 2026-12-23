@@ -17,3 +17,4 @@
 - Some achievements are won outside a workout, and the app tells you when you get one.
 - The achievements list says what each one takes, and tapping one you've earned opens it as a weight plate with your name on the back, slowly turning, that you can spin with your finger. Share it from the button at the bottom, as a sticker or as a video of it spinning.
 - The admin page shows who uses AI assistants and which tools they call, and whose assistant sent each piece of feedback.
+- The time on the Wear OS app is 12 or 24 hour, as your watch is set.

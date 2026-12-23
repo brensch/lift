@@ -191,13 +191,14 @@ set's page is the same without sets, one set, superset and swap.
 ## 8. Getting it out
 
 An app before 26.52.4 answers Accept itself and drops fields it doesn't know,
-and refuses a whole batch holding `band`. So a flag the server sends, as
-`FOOD_UNITS` was, holds everything new: the assistants' new words, "From now
+and refuses a whole batch holding `band`. So a flag the server sends
+(`GetUserResponse.set_options`, on when `MIN_APP_VERSION` is 26.52.4 or later, or
+unset as on a local backend; nothing else to switch) holds everything new: the assistants' new words, "From now
 on", pace, seconds and intervals by hand, `band`. 26.52.4 *reads* all of it
 from the start.
 
 1. The server, flag off. 2. Each store as soon as it approves. 3. Both live:
-`MIN_APP_VERSION` 26.52.4. 4. The flag on.
+`MIN_APP_VERSION` 26.52.4, which turns the flag on.
 
 Tests to have: new events with the new fields stripped lay out the same set
 ids; keep then keep, keep then `set_program`, and the reverse; every row of §4;
