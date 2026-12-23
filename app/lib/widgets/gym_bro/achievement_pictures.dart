@@ -851,4 +851,148 @@ const achievementPictures = <String, String>{
 <path d="M50 54V28M50 54H76" stroke="#111111" stroke-width="3"/>
 <circle cx="50" cy="54" r="3" fill="#C8281E"/>
 ''',
+  'gold_standard': '''
+<circle cx="50" cy="50" r="47" fill="#6B3FA0"/>
+<circle cx="50" cy="48" r="34" fill="#FFE08A"/>
+<rect x="4" y="30" width="92" height="3.2" rx="1" fill="#BDBDBD"/>
+<rect x="11" y="13" width="7" height="37" rx="2" fill="#F2B51D" stroke="#111111" stroke-width="2"/>
+<rect x="20" y="13" width="7" height="37" rx="2" fill="#F2B51D" stroke="#111111" stroke-width="2"/>
+<rect x="73" y="13" width="7" height="37" rx="2" fill="#F2B51D" stroke="#111111" stroke-width="2"/>
+<rect x="82" y="13" width="7" height="37" rx="2" fill="#F2B51D" stroke="#111111" stroke-width="2"/>
+<path d="M38 72L32 33M62 72L68 33" stroke="#FFC83D" stroke-width="7"/>
+<path d="M50 66V100" stroke="#F2B51D" stroke-width="27"/>
+<path d="M44 60L50 76L56 60" stroke="#C8281E" stroke-width="3"/>
+<circle cx="50" cy="80" r="7.5" fill="#F2B51D" stroke="#111111" stroke-width="2"/>
+<path d="M50 75.4L51.1 78.4L54.4 78.6L51.8 80.6L52.7 83.7L50 81.9L47.3 83.7L48.2 80.6L45.6 78.6L48.9 78.4Z" fill="#ffffff"/>
+<g transform="translate(50 49) scale(1.9)">
+<circle cx="0" cy="0" r="8" fill="#FFC83D"/>
+<rect x="-8" y="-5.6" width="16" height="3.4" rx="1" fill="#C8281E"/>
+<rect x="-6" y="-1.6" width="5.4" height="3.4" rx="1" fill="#111111"/>
+<rect x="0.6" y="-1.6" width="5.4" height="3.4" rx="1" fill="#111111"/>
+<path d="M-2 -1H2" stroke="#111111" stroke-width="1"/>
+<path d="M-3 3Q0 6.5 3 3" stroke="#111111" stroke-width="1.2"/>
+</g>
+''',
+  'magic_pudding': '''
+<circle cx="50" cy="50" r="47" fill="#9ED3F0"/>
+<rect x="0" y="80" width="100" height="30" rx="0" fill="#3D8B4A"/>
+<ellipse cx="50" cy="76" rx="42" ry="7" fill="#ffffff" stroke="#111111" stroke-width="2.2"/>
+<path d="M36 78L30 92M64 78L70 92" stroke="#111111" stroke-width="3.2"/>
+<g transform="translate(28 93) scale(-1 1)">
+<path d="M-4 -4H1L7 0Q9 3 7 4H-4Z" fill="#C8281E"/>
+<rect x="-4" y="3" width="12" height="2" rx="1" fill="#ffffff"/>
+</g>
+<g transform="translate(72 93) scale(1 1)">
+<path d="M-4 -4H1L7 0Q9 3 7 4H-4Z" fill="#C8281E"/>
+<rect x="-4" y="3" width="12" height="2" rx="1" fill="#ffffff"/>
+</g>
+<path d="M16 74Q14 30 50 28Q86 30 84 74Z" fill="#6B3A1E" stroke="#111111" stroke-width="2.4"/>
+<circle cx="30" cy="60" r="2.3" fill="#C8801E"/>
+<circle cx="40" cy="44" r="2.3" fill="#3A1D0C"/>
+<circle cx="62" cy="42" r="2.3" fill="#C8801E"/>
+<circle cx="72" cy="58" r="2.3" fill="#3A1D0C"/>
+<circle cx="66" cy="68" r="2.3" fill="#C8801E"/>
+<circle cx="34" cy="70" r="2.3" fill="#3A1D0C"/>
+<circle cx="52" cy="36" r="2.3" fill="#C8801E"/>
+<circle cx="24" cy="68" r="2.3" fill="#3A1D0C"/>
+<path d="M21 48Q26 27 50 26Q76 27 80 50Q74 58 69 49Q64 42 59 52Q54 62 49 50Q44 42 38 50Q32 58 28 48Q24 44 21 48Z" fill="#F4EAD0" stroke="#111111" stroke-width="2.2"/>
+<circle cx="50" cy="22" r="4.2" fill="#C8281E" stroke="#111111" stroke-width="1.8"/>
+<path d="M50 24Q38 24 35 15Q46 13 50 24ZM50 24Q62 24 65 15Q54 13 50 24Z" fill="#3D8B4A" stroke="#111111" stroke-width="1.6"/>
+<g transform="translate(50 64) scale(2.1)">
+<circle cx="-2.6" cy="0" r="1.1" fill="#111111"/>
+<circle cx="2.6" cy="0" r="1.1" fill="#111111"/>
+<path d="M-3 3Q0 6.5 3 3" stroke="#111111" stroke-width="1.3"/>
+</g>
+''',
+  'prodigal_bro': '''
+<circle cx="50" cy="50" r="47" fill="#3C5FB0"/>
+<rect x="24" y="8" width="52" height="74" rx="3" fill="#8A5426" stroke="#111111" stroke-width="2"/>
+<rect x="30" y="14" width="40" height="68" rx="0" fill="#FFE08A"/>
+<path d="M50 50V72M50 54L33 42M50 54L67 42M50 70L43 84M50 70L57 84" stroke="#C8281E" stroke-width="7"/>
+<path d="M35 44L30 38M65 44L70 38" stroke="#FFC83D" stroke-width="6"/>
+<g transform="translate(50 40) scale(1.5)">
+<circle cx="0" cy="0" r="8" fill="#FFC83D"/>
+<rect x="-8" y="-5.6" width="16" height="3.4" rx="1" fill="#C8281E"/>
+<circle cx="-2.7" cy="0.2" r="1" fill="#111111"/>
+<circle cx="2.7" cy="0.2" r="1" fill="#111111"/>
+<path d="M-3 3Q0 6.5 3 3" stroke="#111111" stroke-width="1.2"/>
+</g>
+<rect x="12" y="82" width="76" height="14" rx="3" fill="#C98B4A" stroke="#111111" stroke-width="2"/>
+<path d="M20 89H80" stroke="#8A5426" stroke-width="3"/>
+<path d="M50 93Q43 88 46 85.5Q49 84 50 87Q51 84 54 85.5Q57 88 50 93Z" fill="#C8281E"/>
+''',
+  'more_is_more': '''
+<circle cx="50" cy="50" r="47" fill="#3C5FB0"/>
+<path d="M50 58Q33 30 24 16" stroke="#D94F8C" stroke-width="7"/>
+<path d="M50 58Q26 52 10 38" stroke="#D94F8C" stroke-width="7"/>
+<path d="M50 58Q34 54 10 62" stroke="#D94F8C" stroke-width="7"/>
+<path d="M50 58Q41 76 24 84" stroke="#D94F8C" stroke-width="7"/>
+<path d="M50 58Q59 30 76 16" stroke="#D94F8C" stroke-width="7"/>
+<path d="M50 58Q66 52 90 38" stroke="#D94F8C" stroke-width="7"/>
+<path d="M50 58Q74 54 90 62" stroke="#D94F8C" stroke-width="7"/>
+<path d="M50 58Q67 76 76 84" stroke="#D94F8C" stroke-width="7"/>
+<g transform="translate(24 16) rotate(0) scale(0.72)">
+<rect x="-8" y="-1.6" width="16" height="3.2" rx="1" fill="#BDBDBD"/>
+<rect x="-13" y="-6" width="6" height="12" rx="2" fill="#111111"/>
+<rect x="7" y="-6" width="6" height="12" rx="2" fill="#111111"/>
+</g>
+<g transform="translate(10 38) rotate(0) scale(0.72)">
+<rect x="-8" y="-1.6" width="16" height="3.2" rx="1" fill="#BDBDBD"/>
+<rect x="-13" y="-6" width="6" height="12" rx="2" fill="#C8281E"/>
+<rect x="7" y="-6" width="6" height="12" rx="2" fill="#C8281E"/>
+</g>
+<g transform="translate(10 62) rotate(0) scale(0.72)">
+<rect x="-8" y="-1.6" width="16" height="3.2" rx="1" fill="#BDBDBD"/>
+<rect x="-13" y="-6" width="6" height="12" rx="2" fill="#3D8B4A"/>
+<rect x="7" y="-6" width="6" height="12" rx="2" fill="#3D8B4A"/>
+</g>
+<g transform="translate(24 84) rotate(0) scale(0.72)">
+<rect x="-8" y="-1.6" width="16" height="3.2" rx="1" fill="#BDBDBD"/>
+<rect x="-13" y="-6" width="6" height="12" rx="2" fill="#FF6A1F"/>
+<rect x="7" y="-6" width="6" height="12" rx="2" fill="#FF6A1F"/>
+</g>
+<g transform="translate(76 16) rotate(0) scale(0.72)">
+<rect x="-8" y="-1.6" width="16" height="3.2" rx="1" fill="#BDBDBD"/>
+<rect x="-13" y="-6" width="6" height="12" rx="2" fill="#111111"/>
+<rect x="7" y="-6" width="6" height="12" rx="2" fill="#111111"/>
+</g>
+<g transform="translate(90 38) rotate(0) scale(0.72)">
+<rect x="-8" y="-1.6" width="16" height="3.2" rx="1" fill="#BDBDBD"/>
+<rect x="-13" y="-6" width="6" height="12" rx="2" fill="#C8281E"/>
+<rect x="7" y="-6" width="6" height="12" rx="2" fill="#C8281E"/>
+</g>
+<g transform="translate(90 62) rotate(0) scale(0.72)">
+<rect x="-8" y="-1.6" width="16" height="3.2" rx="1" fill="#BDBDBD"/>
+<rect x="-13" y="-6" width="6" height="12" rx="2" fill="#3D8B4A"/>
+<rect x="7" y="-6" width="6" height="12" rx="2" fill="#3D8B4A"/>
+</g>
+<g transform="translate(76 84) rotate(0) scale(0.72)">
+<rect x="-8" y="-1.6" width="16" height="3.2" rx="1" fill="#BDBDBD"/>
+<rect x="-13" y="-6" width="6" height="12" rx="2" fill="#FF6A1F"/>
+<rect x="7" y="-6" width="6" height="12" rx="2" fill="#FF6A1F"/>
+</g>
+<ellipse cx="50" cy="48" rx="20" ry="23" fill="#D94F8C" stroke="#111111" stroke-width="2.2"/>
+<rect x="30.5" y="33" width="39" height="6.5" rx="2" fill="#C8281E"/>
+<g transform="translate(50 51) scale(2.4)">
+<circle cx="-2.6" cy="0" r="1.1" fill="#111111"/>
+<circle cx="2.6" cy="0" r="1.1" fill="#111111"/>
+<path d="M-3 3Q0 6.5 3 3" stroke="#111111" stroke-width="1.3"/>
+</g>
+''',
+  'benchmaxxing': '''
+<circle cx="50" cy="50" r="47" fill="#24407F"/>
+<path d="M50 78V100" stroke="#C8281E" stroke-width="46"/>
+<path d="M27 34Q27 14 50 14Q73 14 73 34V58L66 74L56 82H44L34 74L27 58Z" fill="#FFC83D" stroke="#111111" stroke-width="2.4"/>
+<path d="M50 75V81" stroke="#111111" stroke-width="2"/>
+<path d="M32 62L39 69M68 62L61 69" stroke="#D79B12" stroke-width="2.2"/>
+<rect x="26" y="24" width="48" height="7" rx="2" fill="#C8281E"/>
+<path d="M33 38L45 41M67 38L55 41" stroke="#111111" stroke-width="3"/>
+<circle cx="40" cy="45" r="2.5" fill="#111111"/>
+<circle cx="60" cy="45" r="2.5" fill="#111111"/>
+<path d="M41 63Q50 60 60 62" stroke="#111111" stroke-width="2.6"/>
+<rect x="3" y="89.6" width="94" height="2.8" rx="1" fill="#BDBDBD"/>
+<rect x="6" y="78" width="8" height="26" rx="2" fill="#F2B51D"/>
+<rect x="86" y="78" width="8" height="26" rx="2" fill="#F2B51D"/>
+<path d="M27 91H33M67 91H73" stroke="#FFC83D" stroke-width="9"/>
+''',
 };

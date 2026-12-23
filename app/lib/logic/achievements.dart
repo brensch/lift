@@ -91,6 +91,31 @@ import '../gen/workout/v1/group.pb.dart';
       a.goodAchievement.said,
     ),
     'quiche' => of(a.quiche.name, a.quiche.body, a.quiche.said),
+    'gold_standard' => of(
+      a.goldStandard.name,
+      a.goldStandard.body,
+      a.goldStandard.said,
+    ),
+    'magic_pudding' => of(
+      a.magicPudding.name,
+      a.magicPudding.body,
+      a.magicPudding.said,
+    ),
+    'prodigal_bro' => of(
+      a.prodigalBro.name,
+      a.prodigalBro.body,
+      a.prodigalBro.said,
+    ),
+    'more_is_more' => of(
+      a.moreIsMore.name,
+      a.moreIsMore.body,
+      a.moreIsMore.said,
+    ),
+    'benchmaxxing' => of(
+      a.benchmaxxing.name,
+      a.benchmaxxing.body,
+      a.benchmaxxing.said,
+    ),
     'motivational_tweaker' => of(
       a.motivationalTweaker.name,
       a.motivationalTweaker.body,
@@ -151,6 +176,7 @@ const _shares = {
   'squat_1_you',
   'squat_2_you',
   'deadlift_3_you',
+  'gold_standard',
 };
 
 /// Someone's achievements by where their page lists them, each in the

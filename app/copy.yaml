@@ -1212,8 +1212,28 @@ achievements:
     said: "I'm proud of you. Keep going."
   quiche:
     name: "Quiche"
-    body: "Finish a workout in under 15 minutes"
+    body: "Finish a workout with at least 5 sets in under 15 minutes"
     said: "it's pronouncecd Quickie"
+  gold_standard:
+    name: "The Gold Standard"
+    body: "Bench 2 plates"
+    said: "People won't ask but you will tell them you can do this."
+  magic_pudding:
+    name: "The Magic Pudding"
+    body: "Do two workouts in one day"
+    said: "Cut-an-come-again workout"
+  prodigal_bro:
+    name: "The Prodigal Bro"
+    body: "Come back after 30 days off"
+    said: "I missed you, welcome back."
+  more_is_more:
+    name: "More is More"
+    body: "Do 10 different exercises in 1 workout"
+    said: "Abundance mindset in the gym is key to being huge"
+  benchmaxxing:
+    name: "Benchmaxxing"
+    body: "Do a single rep in a set on the bench at or above your current max"
+    said: "I believe you can do it, don't hurt yourself"
   motivational_tweaker:
     name: "Motivational Tweaker"
     body: "Send a motivation"

@@ -13,7 +13,7 @@ use super::{GAIN_LEAST_MS, GAIN_SESSIONS};
 use crate::collections::FastMap;
 use crate::history::{done_set_ids, WorkoutRecord};
 use crate::import::is_imported;
-use crate::pb::Achievement;
+use crate::pb::{Achievement, ProposedSet};
 use crate::plan::DAY_MS;
 use crate::program::EquipmentStyle;
 use crate::progress::{body_weight_kg, compute_workout_summary};
@@ -58,6 +58,14 @@ pub struct Known {
 const HOUR_MS: i64 = 3_600_000;
 /// A workout over sooner than this is a quick one.
 const QUICK_MS: i64 = 15 * 60_000;
+/// The working sets a quick workout has at least.
+const QUICK_SETS: i32 = 5;
+/// Two plates a side, in pounds: 100 kg, a little under 225 lb.
+const TWO_PLATES_LB: f64 = 220.4;
+/// Off this long, and back.
+const PRODIGAL_MS: i64 = 30 * DAY_MS;
+/// This many exercises in one workout is a lot.
+const MANY_LIFTS: usize = 10;
 /// The rests a workout has at least, for its yapping to count.
 const YAPPED_RESTS: i64 = 5;
 /// Away this long, and back, is a comeback.
@@ -147,6 +155,13 @@ impl Progress {
     }
 }
 
+/// The working sets done in `record`.
+fn working_done(record: &WorkoutRecord) -> impl Iterator<Item = &ProposedSet> {
+    let done = done_set_ids(&record.completed_sets);
+    let sets = record.proposed_sets.iter();
+    sets.filter(move |s| s.is_working() && done.contains(&s.id))
+}
+
 impl Training<'_> {
     /// Every achievement, those earned first, latest first; then the ones
     /// being worked towards, nearest first; then the rest. A secret one not
@@ -218,6 +233,12 @@ impl Training<'_> {
         let at = |r: &&WorkoutRecord| r.workout.started_at_ms;
         let started: Vec<i64> = done.iter().map(at).collect();
         let first = |hit: &dyn Fn(&WorkoutRecord) -> bool| done.iter().find(|r| hit(r)).map(at);
+        let day = |at_ms: i64| day_of(at_ms, self.utc_offset_seconds);
+        // The first started when `hit` says so of the one before and it.
+        let after_last = |hit: &dyn Fn(i64, i64) -> bool| {
+            let mut pairs = started.windows(2);
+            pairs.find(|w| hit(w[0], w[1])).map(|w| w[1])
+        };
         let mut weeks = BTreeMap::new();
         for &at_ms in &started {
             weeks.entry(self.week(at_ms)).or_insert(at_ms);
@@ -282,8 +303,39 @@ impl Training<'_> {
             ),
             Progress::once(
                 "quiche",
-                first(&|r| r.workout.ended_at_ms - r.workout.started_at_ms < QUICK_MS),
+                first(&|r| {
+                    r.workout.ended_at_ms - r.workout.started_at_ms < QUICK_MS
+                        && working_sets(r) >= QUICK_SETS
+                }),
             ),
+            Progress::share(
+                "gold_standard",
+                done.iter().filter_map(|r| {
+                    Some((at(r), self.heaviest(r, "bench_press")? / TWO_PLATES_LB))
+                }),
+            ),
+            Progress::once(
+                "magic_pudding",
+                after_last(&|before, now| day(before) == day(now)),
+            ),
+            Progress::once(
+                "prodigal_bro",
+                after_last(&|before, now| now - before >= PRODIGAL_MS),
+            ),
+            Progress::once(
+                "more_is_more",
+                first(&|r| {
+                    let lifts: std::collections::HashSet<_> =
+                        working_done(r).map(|s| &s.exercise).collect();
+                    lifts.len() >= MANY_LIFTS
+                }),
+            )
+            .secret(),
+            Progress::once(
+                "benchmaxxing",
+                first(&|r| self.single_at_max(r, "bench_press")),
+            )
+            .secret(),
             Progress::once("motivational_tweaker", known.motivations.first().copied()),
             Progress::count("many_releases", &known.releases, 10),
             Progress::once("vibe_peruser", known.release_notes.first().copied()).secret(),
@@ -313,12 +365,7 @@ impl Training<'_> {
 
     /// Whether every lift done in `record` is mainly for one of `muscles`.
     fn all_for(&self, record: &WorkoutRecord, muscles: &[&str]) -> bool {
-        let done = done_set_ids(&record.completed_sets);
-        let mut lifts = record
-            .proposed_sets
-            .iter()
-            .filter(|s| s.is_working() && done.contains(&s.id))
-            .peekable();
+        let mut lifts = working_done(record).peekable();
         lifts.peek().is_some()
             && lifts.all(|set| {
                 let weights = self.account.program.weights(&set.exercise);
@@ -326,6 +373,29 @@ impl Training<'_> {
                     .iter()
                     .any(|(m, credit)| *credit >= 1.0 && muscles.contains(&m.as_str()))
             })
+    }
+
+    /// Whether `record` has a set of one rep of `exercise` at the max it
+    /// had by then, or over: what its session before showed.
+    fn single_at_max(&self, record: &WorkoutRecord, exercise: &str) -> bool {
+        let lift = self.lifts.iter().find(|l| l.exercise == exercise);
+        let max = lift.and_then(|lift| {
+            let before = record.workout.started_at_ms;
+            let mut points = lift.points.iter().rev();
+            points.find(|p| p.at_ms < before).map(|p| p.max)
+        });
+        let Some(max) = max.map(f64::from) else {
+            return false;
+        };
+        record.completed_sets.iter().any(|c| {
+            c.ended_at_ms > 0
+                && c.actual_reps == 1
+                && f64::from(c.actual_weight) + ROUNDING_LB >= max
+                && record
+                    .proposed_sets
+                    .iter()
+                    .any(|s| s.id == c.proposed_set_id && s.exercise == exercise)
+        })
     }
 
     /// The heaviest set done in `record`, in pounds, of a barbell `lift` or
