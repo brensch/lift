@@ -89,6 +89,12 @@ private fun formatElapsedDuration(totalSeconds: Int): String {
 }
 
 /**
+ * A timer on the dimmed face, which is redrawn once a minute: its minutes,
+ * the seconds dashes (27:--), and under a minute only that (<1).
+ */
+internal fun dimmedTimer(timer: String): String = if (timer.startsWith("0:")) "<1" else timer.replaceAfterLast(':', "--")
+
+/**
  * How long, from [nowMs] on the phone's clock, until a timer on the dimmed
  * face shows another minute: the workout's, or the set's or the rest's. Null
  * with none running. The time of day is not one of them: the watch redraws

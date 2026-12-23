@@ -285,7 +285,7 @@ private fun WorkoutScreens(
     // grey on black. It is redrawn about
     // once a minute, so its timers show their minutes and no seconds (27:--).
     val dim = isAmbientMode
-    val shown = { timer: String -> if (dim) timer.replaceAfterLast(':', "--") else timer }
+    val shown = { timer: String -> if (dim) dimmedTimer(timer) else timer }
     val face =
         WearFace(
             circles = data.circlesList,

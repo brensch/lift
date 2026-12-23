@@ -136,7 +136,7 @@ an ended one: "Start a workout on your phone") are their own screens. Hardware k
 
 Always-on draws the same face dimmed: grey lines and text on black, the sets'
 circles and the band in their colours, the band full rather than draining. It is redrawn once a minute, so its timers
-show their minutes and no seconds (`27:--`), and as each comes to another
+show their minutes and no seconds (`27:--`, or `<1`), and as each comes to another
 minute (`msToNextMinute`), by an alarm, since a wait stops while the watch
 sleeps.
 

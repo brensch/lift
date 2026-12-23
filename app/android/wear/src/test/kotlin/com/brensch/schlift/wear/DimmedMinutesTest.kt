@@ -5,6 +5,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import workout.v1.Wearable.WearWorkoutSnapshot
+import workout.v1.WorkoutOuterClass.WorkoutState
 
 /** The dimmed face shows only minutes, so it is redrawn just as one changes. */
 class DimmedMinutesTest {
@@ -57,4 +58,24 @@ class DimmedMinutesTest {
 
     @Test
     fun `nothing running`() = assertNull(msToNextMinute(snapshot(), start))
+
+    @Test
+    fun timersShowTheirMinutes() {
+        assertEquals("27:--", dimmedTimer("27:31"))
+        assertEquals("1:02:--", dimmedTimer("1:02:13"))
+        assertEquals("10:--", dimmedTimer("10:00"))
+        assertEquals("<1", dimmedTimer("0:59"))
+        assertEquals("", dimmedTimer(""))
+    }
+
+    @Test
+    fun theEndScreenWakesForNothing() {
+        val done =
+            WearWorkoutSnapshot
+                .newBuilder()
+                .setState(WorkoutState.WORKOUT_STATE_ALL_DONE)
+                .setWorkoutStartedAtMs(1L)
+                .build()
+        assertNull(msToNextMinute(done, 100_000L))
+    }
 }
