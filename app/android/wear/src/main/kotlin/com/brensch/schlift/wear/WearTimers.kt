@@ -65,14 +65,14 @@ internal fun timedSetGot(
     if (snapshot.liftingStartedAtMs <= 0L || target <= 0) return null
     val got = ((nowMs - snapshot.liftingStartedAtMs) / 1000L).coerceAtLeast(0L).toInt()
     val open = snapshot.circlesList.any { it.state == WearCircleState.WEAR_CIRCLE_STATE_LIFTING && it.countsUp }
-    return if (open) got else got.coerceAtMost(target)
+    return got.coerceAtMost(if (open) 3600 else target)
 }
 
 /** Whether a tap at [atMs] is the second of a double tap on a timed set's Start: with not a second got, it does nothing. */
 internal fun tappedTooSoon(
     snapshot: Wearable.WearWorkoutSnapshot,
     atMs: Long,
-): Boolean = timedSetGot(snapshot, atMs) == 0
+): Boolean = timedSetGot(snapshot, atMs) == 0 && atMs >= snapshot.liftingStartedAtMs
 
 /**
  * Counts down to the end of rest, then up from it until the next start.

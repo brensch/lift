@@ -175,13 +175,13 @@ int? timedSetLeft(WorkoutStateSnapshot snapshot, int nowMs) {
 
 /// What [set], started at [startedAtMs], has come to by [atMs]: a timed set's
 /// whole seconds so far, up to what it asks for, or past it when it is as
-/// long as they can. Any other set is done with every rep.
+/// long as they can (an hour at most: one forgotten). Any other set, and one
+/// started later than the clock now says, is done with every rep.
 int repsGot(ProposedSet set, {required int startedAtMs, required int atMs}) =>
-    set.measure == Measure.MEASURE_SECONDS && startedAtMs > 0
-    ? min(
-        secondsUp(atMs - startedAtMs),
-        isAmrap(set) ? 1 << 30 : set.targetReps,
-      )
+    set.measure == Measure.MEASURE_SECONDS &&
+        startedAtMs > 0 &&
+        atMs >= startedAtMs
+    ? min(secondsUp(atMs - startedAtMs), isAmrap(set) ? 3600 : set.targetReps)
     : set.targetReps;
 
 /// Whether a tap at [atMs] on the set being lifted, started at
@@ -191,7 +191,11 @@ bool tappedTooSoon(
   ProposedSet set, {
   required int startedAtMs,
   required int atMs,
-}) => repsGot(set, startedAtMs: startedAtMs, atMs: atMs) == 0;
+}) =>
+    set.measure == Measure.MEASURE_SECONDS &&
+    startedAtMs > 0 &&
+    atMs >= startedAtMs &&
+    atMs - startedAtMs < 1000;
 
 /// How much of a timed set being lifted is still to go, 0..1, as
 /// [restLeftFraction] for a rest. Null for any other set.

@@ -63,6 +63,8 @@ class TimedSetTest {
         assertTrue(tappedTooSoon(lifting(30), start + 300))
         assertFalse(tappedTooSoon(lifting(30), start + 1_000))
         assertFalse(tappedTooSoon(lifting(0), start + 300))
+        // The watch's idea of the phone's clock behind it: the phone decides.
+        assertFalse(tappedTooSoon(lifting(30), start - 5_000))
         assertNull(timedSetGot(lifting(0), start + 300))
     }
 }
