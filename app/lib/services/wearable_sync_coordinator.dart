@@ -59,6 +59,15 @@ class WearableSyncCoordinator {
   /// way on it: an ended one, or none. Saying it again waits for a reason
   /// (the app opened again, a watch heard on a workout that's over).
   bool _watchToldNone = false;
+
+  /// When a watch was last told a workout is over (unix ms), and how soon it
+  /// is told again if it goes on sending heart rate for it.
+  int _toldOverAtMs = 0;
+  static const _tellAgainMs = 10000;
+
+  /// How long late heart rate is gathered before it is saved.
+  @visibleForTesting
+  static const lateHeartRateWait = Duration(seconds: 2);
   final Set<String> _handledIntentIds = <String>{};
 
   /// The latest intent dealt with: each snapshot says so, the watch's answer.
@@ -119,27 +128,55 @@ class WearableSyncCoordinator {
   /// means nothing yet, not that there is none.
   bool get _accountRead => _workoutProvider.home != null;
 
-  /// Heart rate for the workout under way is kept. For any other (one that
-  /// is over, or another than this phone's), the watch is still tracking
-  /// a workout that isn't: it is told what is under way, so it stops.
+  /// Heart rate for the workout under way is kept, and joins its workout if
+  /// that is over: the watch sends its last as it hears of the end, or all it
+  /// kept while out of reach. It may also still be tracking it, so it is told
+  /// what is under way, and stops.
   void _takeSensorBatch(WearSensorBatch batch) {
     final workout = _workoutProvider.workout;
-    if (workout != null && batch.workoutId == workout.id) {
-      if (_workoutProvider.hasActiveWorkout) {
-        _workoutProvider.ingestWearHeartRateBatch(batch);
+    final shown = workout != null && batch.workoutId == workout.id;
+    if (shown && _workoutProvider.hasActiveWorkout) {
+      _workoutProvider.ingestWearHeartRateBatch(batch);
+      return;
+    }
+    if (batch.workoutId.isEmpty) return;
+    _keepLate(batch);
+    if (shown ||
+        batch.workoutId == _endCommandSentForWorkoutId ||
+        !_toldOver.add(batch.workoutId)) {
+      // Told before, but perhaps out of reach then.
+      if (Clock.nowMs() - _toldOverAtMs >= _tellAgainMs) {
+        _toldOverAtMs = Clock.nowMs();
+        _publishSnapshot(force: true);
       }
       return;
     }
-    if (batch.workoutId.isEmpty ||
-        batch.workoutId == _endCommandSentForWorkoutId ||
-        !_toldOver.add(batch.workoutId)) {
-      return;
-    }
+    _toldOverAtMs = Clock.nowMs();
     if (workout != null) {
       // Another workout is on show: the watch moves on to it.
       _publishSnapshot(force: true);
     } else {
       unawaited(_tellWatchEnded(batch.workoutId));
+    }
+  }
+
+  /// Readings for workouts that are over, by workout, until [_lateTimer]:
+  /// each save records the workout's heart rate whole, so a backlog that
+  /// comes as many batches is saved as one.
+  final Map<String, List<WorkoutHeartRatePoint>> _late = {};
+  Timer? _lateTimer;
+
+  void _keepLate(WearSensorBatch batch) {
+    (_late[batch.workoutId] ??= []).addAll(batch.heartRate);
+    _lateTimer ??= Timer(lateHeartRateWait, _saveLate);
+  }
+
+  void _saveLate() {
+    _lateTimer = null;
+    final late = Map.of(_late);
+    _late.clear();
+    for (final MapEntry(key: workoutId, value: samples) in late.entries) {
+      unawaited(_workoutProvider.saveLateHeartRate(workoutId, samples));
     }
   }
 
@@ -170,6 +207,7 @@ class WearableSyncCoordinator {
         workoutId != null &&
         _endCommandSentForWorkoutId != workoutId) {
       _endCommandSentForWorkoutId = workoutId;
+      _toldOverAtMs = Clock.nowMs();
       _noWorkout = _ended(workoutId);
       unawaited(_bridgeService.endWatchWorkout(workoutId));
     }
@@ -313,6 +351,9 @@ class WearableSyncCoordinator {
     final workoutId = _workoutProvider.workout?.id;
     _pendingIntents.clear();
     _pendingSensorBatches.clear();
+    _lateTimer?.cancel();
+    _lateTimer = null;
+    _late.clear();
     // Tell the watch the workout ended first (this sets the once-only guard
     // synchronously, before any await, so a concurrent provider.clear() can't
     // end it a second time), then forget the held snapshot so a watch can't be
@@ -356,6 +397,7 @@ class WearableSyncCoordinator {
 
   Future<void> dispose() async {
     _lifecycle?.dispose();
+    _lateTimer?.cancel();
     _workoutProvider.removeListener(_onWorkoutChanged);
     _multiplayerProvider.removeListener(_publishSnapshot);
     _settingsProvider.removeListener(_publishSnapshot);

@@ -3,22 +3,55 @@ import WatchConnectivity
 import WatchKit
 
 extension PhoneConnector {
-    func bufferAndFlushHRSample(_ sample: Workout_V1_WorkoutHeartRatePoint) {
+    /// How often heart rate goes to the phone, and how often a dimmed watch asks it where
+    /// the workout is up to: each wakes the radio and the phone's app.
+    private static let sendSeconds: TimeInterval = 10
+    private static let dimmedAskSeconds: TimeInterval = 30
+
+    /// Heart rate from now on is `workoutID`'s ("" for no workout's). What is held is the
+    /// workout before's, and goes to the phone first.
+    func followHeartRate(of workoutID: String) {
         hrLock.lock()
-        let workoutID = pendingHRWorkoutID
-        pendingHRSamples.append(sample)
-        let samples = pendingHRSamples
-        pendingHRSamples.removeAll()
+        let batch = pendingHRWorkoutID == workoutID ? nil : takeBatchLocked()
+        pendingHRWorkoutID = workoutID
         hrLock.unlock()
+        if let batch = batch {
+            enqueueSensorBatch(batch)
+        }
+    }
 
-        guard !workoutID.isEmpty else { return }
+    /// A reading, held until the next batch is due. One from before the phone has said
+    /// which workout this is belongs to none.
+    func takeHeartRate(_ sample: Workout_V1_WorkoutHeartRatePoint) {
+        hrLock.lock()
+        if !pendingHRWorkoutID.isEmpty {
+            pendingHRSamples.append(sample)
+        }
+        hrLock.unlock()
+        sendHeartRateIfDue()
+    }
 
+    private func sendHeartRateIfDue() {
+        hrLock.lock()
+        let waited = Date().timeIntervalSince(hrSentAt)
+        // Below 0 the watch's clock has been put back: don't wait for it to catch up.
+        let batch = waited < 0 || waited >= Self.sendSeconds ? takeBatchLocked() : nil
+        hrLock.unlock()
+        if let batch = batch {
+            enqueueSensorBatch(batch)
+        }
+    }
+
+    /// What is held, to send; nil if nothing. With `hrLock` held.
+    private func takeBatchLocked() -> Workout_V1_WearSensorBatch? {
+        guard !pendingHRWorkoutID.isEmpty, !pendingHRSamples.isEmpty else { return nil }
         var batch = Workout_V1_WearSensorBatch()
         batch.batchID = UUID().uuidString
-        batch.workoutID = workoutID
-        batch.heartRate = samples
-
-        enqueueSensorBatch(batch)
+        batch.workoutID = pendingHRWorkoutID
+        batch.heartRate = pendingHRSamples
+        pendingHRSamples.removeAll()
+        hrSentAt = Date()
+        return batch
     }
 
     /// Periodic safety net: while a workout is active, re-assert that the HK session is
@@ -48,12 +81,20 @@ extension PhoneConnector {
         // The session is created once at workout start and ended once at workout end; an HR
         // gap just means no samples for a bit, not a reason to spawn another session.
         ingestLatestApplicationContext()
+        // The last readings, if none has come since to take them along.
+        sendHeartRateIfDue()
         // ALSO actively pull the phone's current state. Ending on the phone while the watch is
         // backgrounded is the case that wasn't tearing down: the phone's pushed end can be
         // delayed, and the cached applicationContext may be stale. The watch app is alive
         // (the session keeps it running), so it can ask the phone — which iOS wakes to reply —
-        // for the latest snapshot every tick. When that snapshot is "ended",
-        // handleSnapshot -> manageCompanionSession tears the session down within ~10s.
-        requestSnapshotFromPhone()
+        // for the latest snapshot. When that snapshot is "ended",
+        // handleSnapshot -> manageCompanionSession tears the session down: within ~10s lit,
+        // ~30s dimmed. Dimmed it is asked less, as each ask wakes the phone; the pushed end
+        // and the mirrored session usually get there first.
+        // A tick may come a moment early: half a tick's grace.
+        let waited = Date().timeIntervalSince(askedPhoneAt)
+        if isFaceLit || snapshot == nil || waited < 0 || waited >= Self.dimmedAskSeconds - 5 {
+            requestSnapshotFromPhone()
+        }
     }
 }

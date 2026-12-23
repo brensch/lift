@@ -1,6 +1,16 @@
 package com.brensch.schlift.wear
 
+import android.app.AlarmManager
+import android.content.Context
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import kotlinx.coroutines.suspendCancellableCoroutine
 import workout.v1.Wearable
+import workout.v1.WorkoutOuterClass
+import kotlin.coroutines.resume
 
 // ── Text the watch assembles: timers from timestamps. It never formats a
 // weight. ──
@@ -79,57 +89,108 @@ private fun formatElapsedDuration(totalSeconds: Int): String {
 }
 
 /**
- * Rest on the dimmed face, in whole minutes: it is redrawn about once a
- * minute, so seconds would be wrong most of the time. [until] is when rest
- * ends, which stays right however late the redraw comes.
+ * A timer on the dimmed face, which is redrawn once a minute: its minutes,
+ * the seconds dashes (27:--), and under a minute only that (<1).
  */
-internal data class AmbientRest(
-    val minutes: String,
-    val until: String,
-)
+internal fun dimmedTimer(timer: String): String = if (timer.startsWith("0:")) "<1" else timer.replaceAfterLast(':', "--")
 
-internal fun ambientRest(snapshot: Wearable.WearWorkoutSnapshot): AmbientRest? {
-    val restUntilMs = snapshot.restUntilMs
-    if (restUntilMs <= 0L) return null
-    val words = snapshot.ambientCopy
-    val nowMs = PhoneClock.nowMs()
-    val leftMs = restUntilMs - nowMs
-    val minutes =
+/**
+ * How long, from [nowMs] on the phone's clock, until a timer on the dimmed
+ * face shows another minute: the workout's, or the set's or the rest's. Null
+ * with none running. The time of day is not one of them: the watch redraws
+ * the dimmed face on its minute by itself.
+ */
+internal fun msToNextMinute(
+    snapshot: Wearable.WearWorkoutSnapshot,
+    nowMs: Long,
+): Long? {
+    // The end screen has no timers.
+    if (snapshot.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE) return null
+    val lifting = snapshot.liftingStartedAtMs
+    val target = snapshot.liftingTargetSeconds
+    val stage =
         when {
-            leftMs > MINUTE_MS -> words.minLeft.replace("{n}", "${(leftMs + MINUTE_MS - 1) / MINUTE_MS}")
-            leftMs > 0L -> words.underAMin
-            else -> words.minOver.replace("{n}", "${maxOf(1L, (-leftMs + MINUTE_MS - 1) / MINUTE_MS)}")
+            lifting > 0L && target > 0 -> countdownTurn(lifting + target * 1000L - nowMs)
+            lifting > 0L -> countUpTurn(nowMs - lifting)
+            snapshot.restUntilMs > 0L -> countdownTurn(snapshot.restUntilMs - nowMs) ?: countUpTurn(nowMs - snapshot.restUntilMs)
+            else -> null
         }
-    // restUntilMs is the phone's clock; the end as this watch's clock reads it.
-    val endsAt = PhoneClock.toWatch(restUntilMs)
-    val time =
-        java.text
-            .SimpleDateFormat("H:mm", java.util.Locale.getDefault())
-            .format(java.util.Date(endsAt))
-    // Once rest is over its end is past: no "till".
-    val until = if (leftMs > 0L) words.restUntil.replace("{time}", time) else ""
-    return AmbientRest(minutes = minutes, until = until)
+    val workout = if (snapshot.workoutStartedAtMs > 0L) countUpTurn(nowMs - snapshot.workoutStartedAtMs) else null
+    return listOfNotNull(stage, workout).minOrNull()
+}
+
+private fun countUpTurn(elapsedMs: Long): Long = MINUTE_MS - Math.floorMod(elapsedMs, MINUTE_MS)
+
+/**
+ * A countdown rounds its seconds up, so 1:00 becomes 0:59 (a minute less)
+ * with 59 s left, not 60; and its end is a turn too. Null once it is over.
+ */
+private fun countdownTurn(leftMs: Long): Long? =
+    if (leftMs <= 0L) null else minOf(leftMs, Math.floorMod(leftMs - 59_000L - 1L, MINUTE_MS) + 1L)
+
+/** How long until the time of day shows another minute. */
+internal fun msToClockMinute(): Long = MINUTE_MS - Math.floorMod(System.currentTimeMillis(), MINUTE_MS)
+
+/**
+ * Waits [ms], waking the watch for it: a plain delay stops while the watch
+ * sleeps. Then holds it awake a moment, for what follows to be drawn.
+ */
+internal suspend fun waitAwake(
+    context: Context,
+    ms: Long,
+) = suspendCancellableCoroutine { waiting ->
+    val cancel =
+        wakeIn(context, ms, "schlift:minute") {
+            wakeLock(context, "schlift:minute").acquire(DRAW_MS)
+            waiting.resume(Unit)
+        }
+    waiting.invokeOnCancellation { cancel() }
 }
 
 /**
- * How long the dimmed face waits before redrawing: to the next whole minute
- * of rest (so the count turns over on time) or of the clock, whichever is
- * first.
+ * Runs [then] on the main thread in [ms], waking the watch for it; what it
+ * returns calls that off. An alarm, but for a moment so near that Android
+ * would put the alarm off (it sets none sooner than 5 s): the watch is kept
+ * awake until then.
  */
-internal fun ambientDelayMs(snapshot: Wearable.WearWorkoutSnapshot?): Long {
-    val restUntilMs = snapshot?.restUntilMs ?: 0L
-    val nowMs = PhoneClock.nowMs()
-    // The clock on the face turns over on the minute too: whichever is first.
-    val clock = MINUTE_MS - Math.floorMod(System.currentTimeMillis(), MINUTE_MS)
-    val phase =
-        if (restUntilMs > 0L) {
-            minOf(Math.floorMod(restUntilMs - nowMs, MINUTE_MS), clock)
-        } else {
-            clock
+internal fun wakeIn(
+    context: Context,
+    ms: Long,
+    tag: String,
+    then: () -> Unit,
+): () -> Unit {
+    val handler = Handler(Looper.getMainLooper())
+    if (ms < SOONEST_ALARM_MS) {
+        val lock = wakeLock(context, tag)
+        lock.acquire(ms.coerceAtLeast(0L) + DRAW_MS)
+        val run = Runnable(then)
+        handler.postDelayed(run, ms)
+        return {
+            handler.removeCallbacks(run)
+            if (lock.isHeld) lock.release()
         }
-    // A moment past the turn, so the count has already changed.
-    return phase + AMBIENT_SLACK_MS
+    }
+    val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    val alarm = AlarmManager.OnAlarmListener(then)
+    val atMs = SystemClock.elapsedRealtime() + ms
+    // On Wear OS 4 the person can turn exact alarms off for an app.
+    val exact =
+        Build.VERSION.SDK_INT !in Build.VERSION_CODES.S..Build.VERSION_CODES.TIRAMISU || alarms.canScheduleExactAlarms()
+    if (exact) {
+        alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, atMs, tag, alarm, handler)
+    } else {
+        alarms.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, atMs, tag, alarm, handler)
+    }
+    return { alarms.cancel(alarm) }
 }
 
+private fun wakeLock(
+    context: Context,
+    tag: String,
+): PowerManager.WakeLock =
+    (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, tag)
+
+private const val SOONEST_ALARM_MS = 5_000L
 private const val MINUTE_MS = 60_000L
-private const val AMBIENT_SLACK_MS = 300L
+private const val DRAW_MS = 500L

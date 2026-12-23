@@ -315,10 +315,9 @@ extension PhoneConnector {
         handleIncomingMessage(ctx)
     }
 
+    /// Costs nothing once there is a workout to show: the phone needs no telling that the
+    /// face is lit.
     func sendHeartbeat() {
-        guard WCSession.default.isReachable else { return }
-        let message: [String: Any] = ["path": WatchPaths.wearToPhoneHeartbeat]
-        WCSession.default.sendMessage(message, replyHandler: nil) { _ in }
         if snapshot == nil {
             requestSnapshotFromPhone()
         }
@@ -327,6 +326,7 @@ extension PhoneConnector {
     func requestSnapshotFromPhone() {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
+        askedPhoneAt = Date()
         // Says which watch app asks ("26.51.4 (1160)"), which the phone shows in its
         // build info; a phone from before reads only the path.
         let info = Bundle.main.infoDictionary

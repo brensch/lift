@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.ambient.AmbientLifecycleObserver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,8 +37,11 @@ class MainActivity : ComponentActivity() {
     // Cancelled with the activity; the rest of [scope] outlives it so a tap
     // sent just before a swipe-dismiss still goes.
     private var snapshotCollector: kotlinx.coroutines.Job? = null
-    private var heartRatePermissionRequestInFlight = false
-    private var workoutPermissionRequestInFlight = false
+
+    // Asked once each time the app is opened, never again on coming back to
+    // the front: an answer of no comes back at once when it is for good, and
+    // asking on every resume would then go round for ever.
+    private var permissionsAsked = false
     private var keepScreenOnForWorkout = false
     private var isAmbientMode by mutableStateOf(false)
 
@@ -50,11 +54,16 @@ class MainActivity : ComponentActivity() {
             override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
                 logLifecycleEvent("ambient onEnter", "details=$ambientDetails")
                 isAmbientMode = true
+                WearDataRepository.setLit(false)
             }
 
             override fun onExitAmbient() {
                 logLifecycleEvent("ambient onExit")
                 isAmbientMode = false
+                WearDataRepository.setLit(true)
+                // The phone may have moved on while the watch was out of its
+                // reach. While tracking, the service's live check asks.
+                if (!WorkoutForegroundService.isRunning()) startSnapshotRequests()
             }
 
             override fun onUpdateAmbient() {
@@ -65,31 +74,16 @@ class MainActivity : ComponentActivity() {
     private val ambientObserver = AmbientLifecycleObserver(this, ambientCallback)
 
     @SuppressLint("InvalidFragmentVersionForActivityResult")
-    private val heartRatePermissionLauncher =
+    private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-            heartRatePermissionRequestInFlight = false
-            Log.i(SCHLIFT_WEAR_TAG, "Heart-rate permission result=$result")
-            if (hasHeartRatePermissions()) {
-                maybeRequestRuntimePermissions()
-            } else {
-                Log.w(SCHLIFT_WEAR_TAG, "Required heart-rate permissions still missing after request")
-            }
-        }
-
-    @SuppressLint("InvalidFragmentVersionForActivityResult")
-    private val workoutPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-            workoutPermissionRequestInFlight = false
-            Log.i(SCHLIFT_WEAR_TAG, "Workout permission result=$result")
-            if (hasWorkoutPermissions()) {
-                ensureCompanionSessionIfNeeded()
-            } else {
-                Log.w(SCHLIFT_WEAR_TAG, "Required workout permissions still missing after request")
-            }
+            Log.i(SCHLIFT_WEAR_TAG, "Permission result=$result")
+            ensureCompanionSessionIfNeeded()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
+        permissionsAsked = savedInstanceState?.getBoolean(KEY_PERMISSIONS_ASKED) == true
         logLifecycleEvent(
             "onCreate",
             "saved=${savedInstanceState != null} intentFlags=0x${intent?.flags?.toString(16) ?: "0"}",
@@ -130,12 +124,21 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         logLifecycleEvent("onResume")
+        WearDataRepository.setLit(!isAmbientMode)
         startSnapshotRequests()
-        maybeRequestRuntimePermissions()
+        askForPermissions()
+        // They may have been given in the watch's settings meanwhile.
+        ensureCompanionSessionIfNeeded()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_PERMISSIONS_ASKED, permissionsAsked)
     }
 
     override fun onPause() {
         logLifecycleEvent("onPause")
+        WearDataRepository.setLit(false)
         stopSnapshotRequests()
         super.onPause()
     }
@@ -223,94 +226,23 @@ class MainActivity : ComponentActivity() {
         Log.i(SCHLIFT_WEAR_TAG, "Workout keep-screen-on set to $enabled")
     }
 
-    private fun requiredHeartRatePermissions(): List<String> {
-        val required = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPostNotificationsPermission()) {
-            required += Manifest.permission.POST_NOTIFICATIONS
-        }
-        if (!hasHeartRatePermissions()) {
-            required += Manifest.permission.BODY_SENSORS
-        }
-        if (Build.VERSION.SDK_INT >= 36 && !hasReadHeartRatePermission()) {
-            required += "android.permission.health.READ_HEART_RATE"
-        }
-        return required.distinct()
-    }
+    private fun granted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-    private fun hasHeartRatePermissions(): Boolean = hasBodySensorsPermission() || hasReadHeartRatePermission()
-
-    private fun hasPostNotificationsPermission(): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-
-    private fun hasBodySensorsPermission(): Boolean =
-        ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.BODY_SENSORS,
-        ) == PackageManager.PERMISSION_GRANTED
-
-    private fun hasReadHeartRatePermission(): Boolean =
-        ContextCompat.checkSelfPermission(
-            this,
-            "android.permission.health.READ_HEART_RATE",
-        ) == PackageManager.PERMISSION_GRANTED
-
-    private fun requiredWorkoutPermissions(): List<String> = listOf(Manifest.permission.ACTIVITY_RECOGNITION)
-
-    private fun hasWorkoutPermissions(): Boolean =
-        requiredWorkoutPermissions().all { permission ->
-            ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
-        }
-
-    private fun requestHeartRatePermissionsIfNeeded(): Boolean {
-        if (hasHeartRatePermissions()) return true
-        if (heartRatePermissionRequestInFlight) return false
-        heartRatePermissionRequestInFlight = true
-        Log.i(SCHLIFT_WEAR_TAG, "Requesting heart-rate permissions: ${requiredHeartRatePermissions()}")
-        heartRatePermissionLauncher.launch(requiredHeartRatePermissions().toTypedArray())
-        return false
-    }
-
-    private fun requestWorkoutPermissionsIfNeeded(): Boolean {
-        if (hasWorkoutPermissions()) return true
-        if (workoutPermissionRequestInFlight) return false
-        workoutPermissionRequestInFlight = true
-        Log.i(SCHLIFT_WEAR_TAG, "Requesting workout permissions: ${requiredWorkoutPermissions()}")
-        workoutPermissionLauncher.launch(requiredWorkoutPermissions().toTypedArray())
-        return false
-    }
-
-    // Called from onResume and from the permission launcher callbacks. Always
-    // re-checks current grant state from the system instead of trusting a
-    // sticky "have we asked yet" flag — that flag was preventing re-prompts
-    // and also blocking the FGS start path when the user granted permission
-    // via system settings out-of-band.
-    private fun maybeRequestRuntimePermissions(): Boolean {
-        Log.d(
-            SCHLIFT_WEAR_TAG,
-            "maybeRequestRuntimePermissions hr=${hasHeartRatePermissions()} workout=${hasWorkoutPermissions()} " +
-                "hrReqInFlight=$heartRatePermissionRequestInFlight workoutReqInFlight=$workoutPermissionRequestInFlight",
-        )
-        val hrGranted = requestHeartRatePermissionsIfNeeded()
-        val workoutGranted = requestWorkoutPermissionsIfNeeded()
-        if (hrGranted) {
-            // Even if workout permission is still missing, HR streaming can begin.
-            ensureCompanionSessionIfNeeded()
-        }
-        return hrGranted && workoutGranted
+    private fun askForPermissions() {
+        if (permissionsAsked) return
+        permissionsAsked = true
+        val missing =
+            buildList {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+                add(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) READ_HEART_RATE else Manifest.permission.BODY_SENSORS)
+            }.filterNot(::granted)
+        if (missing.isEmpty()) return
+        Log.i(SCHLIFT_WEAR_TAG, "Requesting permissions: $missing")
+        permissionLauncher.launch(missing.toTypedArray())
     }
 
     private fun ensureCompanionSessionIfNeeded() {
-        if (!hasHeartRatePermissions()) {
-            Log.d(SCHLIFT_WEAR_TAG, "ensureCompanionSessionIfNeeded skipped: missing heart-rate permission")
-            return
-        }
         val snapshot =
             WearDataRepository.snapshot.value ?: run {
                 Log.d(SCHLIFT_WEAR_TAG, "ensureCompanionSessionIfNeeded skipped: no snapshot yet")
@@ -497,6 +429,9 @@ class MainActivity : ComponentActivity() {
             else -> "UNKNOWN"
         }
 }
+
+private const val KEY_PERMISSIONS_ASKED = "permissions_asked"
+private const val READ_HEART_RATE = "android.permission.health.READ_HEART_RATE"
 
 /** Keys that would press a focused clickable. */
 private val ACTIVATING_KEYS =

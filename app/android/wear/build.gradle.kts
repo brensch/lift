@@ -95,8 +95,10 @@ android {
 }
 
 dependencies {
+    implementation("androidx.health:health-services-client:1.1.0")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.core:core-splashscreen:1.0.1")
 
     // A transitive dependency drags in kotlin-stdlib 1.9.21 (AIKIDO-2026-550292).
     // Pin it to the Kotlin plugin's own version, past the patched 2.1.0.
@@ -110,12 +112,10 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core:1.7.8")
     implementation("androidx.wear:wear:1.3.0")
     implementation("androidx.wear:wear-ongoing:1.1.0")
-    implementation("androidx.health:health-services-client:1.1.0-beta01")
 
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.8.1")
     implementation(project(":shared-proto"))
 
     testImplementation("junit:junit:4.13.2")

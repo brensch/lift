@@ -675,7 +675,10 @@ watch:
   # Every set done: over the workout's time, sets and volume.
   all_done: All done
   done_sets: "{n} sets"
-  # The rest are Wear OS's only. A tap that couldn't reach the phone.
+  # The rest are Wear OS's only. The whole screen, when the phone has been
+  # heard from and has no workout running.
+  start_on_phone: Start a workout on your phone
+  # A tap that couldn't reach the phone.
   phone_not_connected: Phone not connected
   # The notification while a workout runs: its title, and its line when the
   # phone hasn't sent one.
@@ -686,6 +689,15 @@ watch:
   channel_description: Ongoing workout tracking on Wear OS
   # The X on the plates screen, read aloud by the screen reader.
   close_plates: Close
+  # The face, read aloud: a set's circle, its state, the weight and heart rate.
+  set_said: "Set {n}: {reps}"
+  set_to_do: to do
+  set_next: next
+  set_lifting: being lifted
+  set_done: done
+  set_skipped: skipped
+  show_plates: Show the plates
+  heart_rate: Heart rate
 
 # The plan: what each lift is given when a workout starts, and why. Home's
 # workout card, the template editor, the live workout when a lift comes up,

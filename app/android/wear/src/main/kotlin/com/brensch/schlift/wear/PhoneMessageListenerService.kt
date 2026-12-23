@@ -91,7 +91,8 @@ object PhoneMessages {
                 "SchliftWear",
                 "Parsed phone snapshot workoutId=${snapshot.workoutId} state=${snapshot.state} actions=${snapshot.actionsList.size}",
             )
-            WearDataRepository.updateSnapshot(context, snapshot)
+            // One that came late says nothing of the workout now.
+            if (!WearDataRepository.updateSnapshot(context, snapshot)) return@runCatching
             val hasEndWorkoutAction =
                 snapshot.actionsList.any {
                     it.type == Wearable.WearActionType.WEAR_ACTION_TYPE_END_WORKOUT
@@ -115,10 +116,11 @@ object PhoneMessages {
                         activeWorkout = true,
                     )
                 }
-            } else {
+            } else if (WorkoutForegroundService.isRunning()) {
                 WorkoutForegroundService.stop(context)
             }
-            WearSensorBatchOutbox.flush(context)
-        }.onFailure { Log.e("SchliftWear", "Failed to parse phone snapshot", it) }
+        }.onFailure { Log.e("SchliftWear", "Failed to take phone snapshot", it) }
+        // The phone is in reach: what it hasn't had yet, of any workout.
+        WearSensorBatchOutbox.flush(context)
     }
 }

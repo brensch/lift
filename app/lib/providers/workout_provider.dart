@@ -1902,6 +1902,35 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Heart rate that came after its workout ended joins what is kept. Only
+  /// where this phone keeps some, or the workout is just over: the whole is
+  /// recorded again, and readings alone would replace what the server has
+  /// and this phone hasn't been sent yet.
+  Future<void> saveLateHeartRate(
+    String workoutId,
+    List<WorkoutHeartRatePoint> samples,
+  ) async {
+    final readings = plausibleHeartRate(samples).toList();
+    if (readings.isEmpty) return;
+    try {
+      final workout = (await _service.getWorkout(workoutId)).workout;
+      final endedAtMs = workout.endedAtMs.toInt();
+      final justOver =
+          endedAtMs != 0 &&
+          Clock.nowMs() - endedAtMs < const Duration(hours: 1).inMilliseconds;
+      if (!justOver &&
+          (await _service.getWorkoutHeartRate(workoutId)).isEmpty) {
+        return;
+      }
+      await _service.appendWorkoutHeartRate(workoutId, readings);
+      // Recorded, and sent to the server, by the next call.
+      await _service.getWorkout(workoutId);
+    } catch (e) {
+      // Thrown away since, or another account's.
+      debugPrint('Late heart rate not kept: $e');
+    }
+  }
+
   /// Whether [batch] was written; if not it waits for the next save.
   Future<bool> _appendHeartRate(
     String workoutId,

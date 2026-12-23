@@ -1,6 +1,7 @@
 package com.brensch.schlift.wear
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +19,11 @@ object WearSensorBatchOutbox {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val flushMutex = Mutex()
+
+    // When each batch still waiting for its ack was last sent (elapsed time):
+    // not sent again until the ack has had time to come.
+    private val sentAt = HashMap<String, Long>()
+    private const val RESEND_AFTER_MS = 30_000L
 
     fun enqueue(
         context: Context,
@@ -47,37 +53,54 @@ object WearSensorBatchOutbox {
                 loadEncodedBatches(appContext).filterNot { encoded ->
                     decodeBatch(encoded)?.batchId == ack.batchId
                 }
+            sentAt.remove(ack.batchId)
             persistEncodedBatches(appContext, updated)
         }
         Log.d("SchliftWear", "Acked HR batch id=${ack.batchId}")
     }
 
-    fun flush(context: Context) {
+    /** Sends what the phone hasn't acked; [onDone] once it has been handed over, or can't be. */
+    fun flush(
+        context: Context,
+        onDone: () -> Unit = {},
+    ) {
         val appContext = context.applicationContext
         scope.launch {
-            flushMutex.withLock {
-                val encodedBatches =
-                    synchronized(this@WearSensorBatchOutbox) {
-                        loadEncodedBatches(appContext)
+            try {
+                send(appContext)
+            } finally {
+                onDone()
+            }
+        }
+    }
+
+    private suspend fun send(appContext: Context) {
+        flushMutex.withLock {
+            val encodedBatches =
+                synchronized(this@WearSensorBatchOutbox) {
+                    loadEncodedBatches(appContext)
+                }
+            if (encodedBatches.isEmpty()) return@withLock
+            for (encoded in encodedBatches) {
+                val batch = decodeBatch(encoded) ?: continue
+                val now = SystemClock.elapsedRealtime()
+                val waiting = synchronized(this@WearSensorBatchOutbox) { sentAt[batch.batchId] }
+                if (waiting != null && now - waiting < RESEND_AFTER_MS) continue
+                runCatching {
+                    val sent =
+                        WearTransport.sendToPhone(
+                            appContext,
+                            WearTransport.WEAR_TO_PHONE_SENSOR_BATCH_PATH,
+                            batch.toByteArray(),
+                        )
+                    if (sent == 0) {
+                        throw IllegalStateException("No connected phone node")
                     }
-                if (encodedBatches.isEmpty()) return@withLock
-                for (encoded in encodedBatches) {
-                    val batch = decodeBatch(encoded) ?: continue
-                    runCatching {
-                        val sent =
-                            WearTransport.sendToPhone(
-                                appContext,
-                                WearTransport.WEAR_TO_PHONE_SENSOR_BATCH_PATH,
-                                batch.toByteArray(),
-                            )
-                        if (sent == 0) {
-                            throw IllegalStateException("No connected phone node")
-                        }
-                        Log.d("SchliftWear", "Sent queued HR batch id=${batch.batchId} samples=${batch.heartRateCount}")
-                    }.onFailure {
-                        Log.w("SchliftWear", "Failed sending queued HR batch id=${batch.batchId}", it)
-                        return@withLock
-                    }
+                    synchronized(this@WearSensorBatchOutbox) { sentAt[batch.batchId] = now }
+                    Log.d("SchliftWear", "Sent queued HR batch id=${batch.batchId} samples=${batch.heartRateCount}")
+                }.onFailure {
+                    Log.w("SchliftWear", "Failed sending queued HR batch id=${batch.batchId}", it)
+                    return@withLock
                 }
             }
         }

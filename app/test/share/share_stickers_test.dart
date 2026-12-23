@@ -633,15 +633,23 @@ void main() {
     testWidgets('save and copy hand the picked card over as a PNG', (
       tester,
     ) async {
+      // Drawing the PNG takes real time, more on a busy machine.
+      Future<void> handedOver(int count) async {
+        final waited = Stopwatch()..start();
+        while (calls.length < count && waited.elapsed.inSeconds < 10) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      }
+
       await open(tester);
       await tester.runAsync(() async {
         await tester.tap(find.text(copy.share.save));
-        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await handedOver(1);
       });
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
         await tester.tap(find.text(copy.share.copy));
-        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await handedOver(2);
       });
       await tester.pumpAndSettle();
       expect(calls.map((c) => c.method), ['saveToPhotos', 'copyImage']);

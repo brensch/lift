@@ -109,8 +109,9 @@ The watch has one face for every live state: the phone's status box stacked
 for the wrist. From the top: the exercise's set circles, the status band
 (stage, UP NEXT! when you lift next in a session, its timer; the rest drains
 the band from `last_set_ended_at_ms` to `rest_until_ms`), the exercise and set, the
-weight (tap for the plates) × the reps in the set's circle, then heart rate,
-workout length and the time. A tap on any circle is a `TapSetIntent`: the
+weight (tap for the plates) × the reps in the set's circle, then workout
+length and the time, and heart rate (under them on Wear OS, in the narrow foot
+of a round face; beside them on the Apple Watch). A tap on any circle is a `TapSetIntent`: the
 phone does what a tap on its own circle does (start, done, a rep off, undone),
 so the watch knows no workout rules. The rep circle taps the set in hand.
 The first set of an exercise never done (`first_time`, until it is started)
@@ -130,13 +131,32 @@ starts a first-time set (the snapshot offers no Start for it), and Wear OS
 puts a question's answers in the weight row even over a first-time card. A rep off
 leaves only the reps button, for 1.25 seconds from the last tap. Answered
 with Easy or Hard, that window over, or the next set started, it's gone.
-Done (on `ALL_DONE`, with `END_WORKOUT`) and Idle (no snapshot) are their own
-screens. Hardware keys (the crown) never act on the face.
+Done (on `ALL_DONE`, with `END_WORKOUT`) and Idle (no snapshot, or on Wear OS
+an ended one: "Start a workout on your phone") are their own screens. Hardware keys (the crown) never act on the face.
 
-Always-on draws the same face dimmed: grey lines and text on black, nothing
-filled. It is redrawn about once a minute, so rest is shown in whole minutes
-(the words are `ambient_copy`) and when it ends, with the redraws lined up to
-the rest's minutes so the count turns over on time.
+Always-on draws the same face dimmed: grey lines and text on black, the sets'
+circles in their colours, and the band as an outline and words in its colour.
+Google asks an always-on app to keep 85% of the screen black: a filled band
+broke that (up to 21% average light), the outline doesn't (at most 14.3%, on a
+last set with large text). It is redrawn once a minute, so its timers
+show their minutes and no seconds (`27:--`, or `<1`), and as each comes to another
+minute (`msToNextMinute`), by an alarm, since a wait stops while the watch
+sleeps.
+
+Wear OS keeps to Google's quality rules for watch apps, which Play reviews
+([wear-app-quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality)),
+so its face differs from the Apple Watch's, which shares its colours (black
+behind, `WearPalette` and `WatchPalette` alike) but not its sizes: a target is
+at least 48dp, and text is at least 12sp (10sp for the bottom line) and grows with the
+watch's text size, the clock or the drawn bar giving way when there is no
+room. Two things are narrower than 48dp on purpose: the set circles, four of
+which show at once, close together, and the rest scroll; and the question's
+answers, which sit in the weight row. The rows are worked out from the face
+(`FaceRows`): the circles as high and the bottom two lines as low as they
+clear the rim, their text as big as leaves the rows between their room. Permissions are asked for once each time the app is opened, never on a
+resume: a refusal for good comes straight back, and asking again would loop.
+Check a change to it on a 192dp and a 227dp round emulator, at text size 1.0
+and 1.24.
 
 Wear OS draws it in `WearScreens.kt` (`FaceScreen`); watchOS in
 `FaceScreen.swift` and `ContentView+WorkoutComplete.swift`.
@@ -286,9 +306,45 @@ its sensor on. So the phone says what its account has, from both sides:
   ended (and gets the end command); with another under way it is sent
   that one's snapshot. Once per workout id.
 - While tracking, the Wear OS watch's foreground service asks for a
-  snapshot every 15 s; the Apple Watch's heart-rate watchdog already asks
-  every 10 s. The answer, ended or another workout, stops the session and
+  snapshot every minute while the face is lit, every 5 minutes while it is
+  dimmed, and as it lights; the Apple Watch's heart-rate watchdog asks
+  every 10 s lit and 30 s dimmed. The answer, ended or another workout, stops the session and
   the sensor.
+
+## Battery (Wear OS)
+
+A lit screen, the heart rate sensor and the radio are what a workout costs.
+
+- **Screen.** The face is kept lit only while there is something to look at or
+  tap (`KeepLit`): a while after each step, a question, a timed set, the last
+  seconds of a rest. Otherwise the watch dims it to the always-on face.
+- **Rest's end** is an exact alarm, not a wait in the app, which stops while
+  the watch sleeps.
+- **Heart rate** comes from the watch's own exercise (Health Services
+  `ExerciseClient`, strength training; `WatchExercise`): the sensor hub tracks
+  it and hands the readings over in batches. The watch ends an exercise nobody
+  has listened to for 5 minutes, so the callback is set before it starts and
+  kept until the workout ends. One exercise runs on a watch at a time:
+  the first time a workout is tracked, starting it ends another app's. One
+  started in another app after that is the later choice: it is left alone, and
+  ours starts again once it ends. There is no second way: with no exercise
+  there is no heart rate.
+- **Drawing.** Everything that ticks turns over in the same frame, one a second.
+  Dimmed, the face is drawn on the watch's own minute and at most twice more, as
+  its two timers' minutes change.
+- **Sending** it is at most every 10 s lit and about 30 s dimmed: each send
+  wakes both radios and the phone, and is acked.
+
+To see what wakes the watch: `adb shell dumpsys batterystats --history`, its
+wakeup attribution by subsystem and uid at the end and `wake_reason`. Wi-Fi adb
+wakes it too (`bcmsdh_sdmmc`), so the current drawn while connected says little.
+
+## Battery (Apple Watch)
+
+The `HKWorkoutSession` keeps the app running and the sensor on, so what is left
+to save is the radio. Heart rate goes in batches, one every 10 s. The phone is asked for the
+workout every 10 s lit and 30 s dimmed. A session left running by a crash is
+taken back up (`handleActiveWorkoutRecovery`).
 
 ## Building and running
 

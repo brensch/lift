@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The plates for the set's weight, as the phone's edit sheet has them: the
-/// end of the bar drawn loaded on white, the bar coming in from the screen's
+/// end of the bar drawn loaded, the bar coming in from the screen's
 /// edge, and beside it each plate size on a row of its own with how many
 /// ("45×3"). Shown in a sheet when the weight is tapped.
 struct PlateScreen: View {
@@ -16,7 +16,6 @@ struct PlateScreen: View {
                     .font(monoFontName(size: faceHeight * 0.14))
                     .foregroundColor(WatchPalette.text)
                     .watchAutoShrink()
-                // The white runs right up to the lines either side of it.
                 VStack(spacing: 0) {
                     Rectangle().fill(WatchPalette.hairline).frame(height: 1)
                     HStack(spacing: 0) {
@@ -34,13 +33,12 @@ struct PlateScreen: View {
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: faceHeight * 0.44)
-                    .background(Color.white)
                     Rectangle().fill(WatchPalette.hairline).frame(height: 1)
                 }
                 Spacer(minLength: 0)
             }
         }
-        // The lines and the white run to the screen's sides.
+        // The lines run to the screen's sides.
         .ignoresSafeArea(edges: .horizontal)
         .background(WatchPalette.ground.ignoresSafeArea())
     }

@@ -82,25 +82,63 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
                 } else {
                     self.builderCollectionStarted = true
                     print("SchliftWatch: Workout collection started success=\(success)")
-                    // Mirror this session to the paired iPhone. With mirroring, the phone holds
-                    // a live mirror and can END the session directly — Apple's supported way to
-                    // end a watch workout from the phone. (Messaging the watch to end itself
-                    // was unreliable.) Best-effort; if it fails, watch-side end still works.
-                    if #available(watchOS 10.0, *) {
-                        session.startMirroringToCompanionDevice { mirrorSuccess, mirrorError in
-                            if let mirrorError = mirrorError {
-                                print("SchliftWatch: startMirroringToCompanionDevice failed: \(mirrorError)")
-                            } else {
-                                print("SchliftWatch: mirroring to companion success=\(mirrorSuccess)")
-                            }
-                        }
-                    }
+                    self.mirror(session)
                 }
             }
         } catch {
             print("SchliftWatch: Failed to create workout session: \(error)")
             starting = false
             tearDownCurrentSession(endUnderlyingSession: true)
+        }
+    }
+
+    /// Mirror the session to the paired iPhone. With mirroring, the phone holds a live
+    /// mirror and can END the session directly — Apple's supported way to end a watch
+    /// workout from the phone. (Messaging the watch to end itself was unreliable.)
+    /// Best-effort; if it fails, watch-side end still works.
+    private func mirror(_ session: HKWorkoutSession) {
+        guard #available(watchOS 10.0, *) else { return }
+        session.startMirroringToCompanionDevice { success, error in
+            if let error = error {
+                print("SchliftWatch: startMirroringToCompanionDevice failed: \(error)")
+            } else {
+                print("SchliftWatch: mirroring to companion success=\(success)")
+            }
+        }
+    }
+
+    /// The session still running from before a crash, taken back up. None there, or one
+    /// started since: nothing changes, and the next snapshot starts one if it's wanted.
+    /// `done` runs either way, on the main thread.
+    func recoverSession(then done: @escaping () -> Void) {
+        guard session == nil, builder == nil, !starting else {
+            done()
+            return
+        }
+        starting = true
+        healthStore.recoverActiveWorkoutSession { [weak self] recovered, error in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                defer { done() }
+                self.starting = false
+                if let error = error {
+                    print("SchliftWatch: Workout session not recovered: \(error)")
+                }
+                guard let recovered = recovered, self.session == nil else { return }
+                let builder = recovered.associatedWorkoutBuilder()
+                recovered.delegate = self
+                builder.delegate = self
+                builder.dataSource = HKLiveWorkoutDataSource(
+                    healthStore: self.healthStore,
+                    workoutConfiguration: recovered.workoutConfiguration
+                )
+                self.session = recovered
+                self.builder = builder
+                self.currentSessionState = recovered.state
+                self.builderCollectionStarted = true
+                print("SchliftWatch: Workout session recovered state=\(recovered.state.rawValue)")
+                self.mirror(recovered)
+            }
         }
     }
 
@@ -154,11 +192,12 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
         from fromState: HKWorkoutSessionState,
         date _: Date
     ) {
-        currentSessionState = toState
         print("SchliftWatch: Workout session state \(fromState.rawValue) → \(toState.rawValue)")
         // Only drive teardown for the session we currently own. The force path
         // (tearDownCurrentSession) nils `session` first, so its transitions fall through here.
+        // An old session ending late says nothing about the one that replaced it.
         guard workoutSession === session else { return }
+        currentSessionState = toState
         switch toState {
         case .stopped:
             // Reached .stopped (from stopActivity) — finalize the builder and end the session.

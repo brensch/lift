@@ -1,24 +1,28 @@
 import SwiftUI
 
-/// The phone app's tokens (app/lib/theme/schlift_spec.dart).
+/// The phone app's tokens (app/lib/theme/schlift_spec.dart), on black: the stage colours
+/// are the phone's, its greys turned over. The same as Wear OS's `WearPalette`.
 enum WatchPalette {
-    static let ground = Color(rgb: 0xDBDAD2)
-    static let panel = Color(rgb: 0xEDECE5)
-    static let hairline = Color(rgb: 0xA8A79F)
-    static let rule = Color(rgb: 0x74746E)
-    static let text = Color(rgb: 0x111111)
-    static let muted = Color(rgb: 0x4A4A44)
+    static let ground = Color.black
+    static let hairline = Color(rgb: 0x4A4A44)
+    static let rule = Color(rgb: 0x8A8981)
+    static let text = Color(rgb: 0xEDECE5)
+    static let muted = Color(rgb: 0xB7B6AC)
     static let onDark = Color.white
+    /// On a lit fill (lifting, short of the target): the phone's ink.
+    static let ink = Color(rgb: 0x111111)
     // As on the phone: ready is the signal orange (start the set), lifting
-    // is green (under way). The two inks are the heart-rate zones' and the
-    // done line's text colours, green then orange, whatever the bands are.
+    // is green (under way). The inks are for text on black: the heart-rate
+    // zones', the done line's and the resting ring's.
     static let ready = Color(rgb: 0xFF4F00)
-    static let readyInk = Color(rgb: 0x2F6E3A)
+    static let readyInk = Color(rgb: 0x6FBF7C)
     static let lifting = Color(rgb: 0x3D8B4A)
-    static let liftingInk = Color(rgb: 0xC23C00)
+    static let liftingInk = Color(rgb: 0xFF7A3D)
     static let resting = Color(rgb: 0x3C5FB0)
+    static let restingInk = Color(rgb: 0x8FA8E6)
     static let yapping = Color(rgb: 0xD94F8C)
     static let effort = Color(rgb: 0xD99A00) // done short of the target
+    static let maxInk = Color(rgb: 0xFF6FA3)
     static let ambientText = Color(rgb: 0xB7B6AC)
     static let ambientLine = Color(rgb: 0x4A4A44)
 }
@@ -111,10 +115,10 @@ func heartRateColor(_ bpm: Double?) -> Color {
     case ..<110:
         return WatchPalette.readyInk
     case ..<140:
-        return Color(rgb: 0x8D5A00)
+        return WatchPalette.effort
     case ..<165:
         return WatchPalette.liftingInk
     default:
-        return Color(rgb: 0xC2185B)
+        return WatchPalette.maxInk
     }
 }

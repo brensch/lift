@@ -33,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.constrainHeight
@@ -59,56 +61,85 @@ internal val WearMonoFontFamily =
         Font(R.font.dm_mono_medium, weight = FontWeight.Bold),
     )
 
-/** The phone app's tokens. */
+/**
+ * The phone app's tokens, on black: Wear OS wants every app's background
+ * black. The stage colours are the phone's; its greys are turned over.
+ */
 internal object WearPalette {
-    val Ground = Color(0xFFDBDAD2)
-    val Panel = Color(0xFFEDECE5)
-    val Hairline = Color(0xFFA8A79F)
-    val Rule = Color(0xFF74746E)
-    val Text = Color(0xFF111111)
-    val Muted = Color(0xFF4A4A44)
+    val Ground = Color.Black
+    val Hairline = Color(0xFF4A4A44)
+    val Rule = Color(0xFF8A8981)
+    val Text = Color(0xFFEDECE5)
+    val Muted = Color(0xFFB7B6AC)
     val OnDark = Color(0xFFFFFFFF)
 
+    // On a lit fill (lifting, short of the target): the phone's ink.
+    val Ink = Color(0xFF111111)
+
     // As on the phone: ready is the signal orange (start the set), lifting
-    // is green (under way). The two inks are the heart-rate zones' and the
-    // done line's text colours, green then orange, whatever the bands are.
+    // is green (under way). The inks are for text on black: the heart-rate
+    // zones', the done line's and the resting ring's.
     val Ready = Color(0xFFFF4F00)
-    val ReadyInk = Color(0xFF2F6E3A)
+    val ReadyInk = Color(0xFF6FBF7C)
     val Lifting = Color(0xFF3D8B4A)
-    val LiftingInk = Color(0xFFC23C00)
+    val LiftingInk = Color(0xFFFF7A3D)
     val Resting = Color(0xFF3C5FB0)
+    val RestingInk = Color(0xFF8FA8E6)
     val Yapping = Color(0xFFD94F8C)
 
     // Done short of the target (the phone's effort colour).
     val Effort = Color(0xFFD99A00)
-    val Ambient = Color.Black
+    val MaxInk = Color(0xFFFF6FA3)
     val AmbientText = Color(0xFFB7B6AC)
     val AmbientLine = Color(0xFF4A4A44)
 }
 
+/** The smallest text that has to be read, and the smallest of any. */
+internal const val MIN_SP = 12f
+internal const val MIN_ASIDE_SP = 10f
+
+/** The least a finger is given to tap. */
+internal val TouchTarget = 48.dp
+
 /**
- * How far in from the left a line between [top] and [bottom] (fractions of
- * the face, 0 at the top) must start to stay inside a round face: the chord
- * at whichever edge is nearer the rim. Nothing on a square face.
+ * How far in from the left something between [top] and [bottom] (from the
+ * top of the face) must start to stay inside a round face: the chord at
+ * whichever edge is nearer the rim, and [gap] more. The [gap] alone on a
+ * square face.
  */
 internal fun roundInset(
     face: Dp,
     round: Boolean,
-    top: Float,
-    bottom: Float,
+    top: Dp,
+    bottom: Dp,
+    gap: Dp = 4.dp,
 ): Dp {
-    if (!round) return 6.dp
-    val off = maxOf(abs(top - 0.5f), abs(bottom - 0.5f)).coerceAtMost(0.5f)
-    val chord = sqrt(1f - (2f * off) * (2f * off))
-    return face * (0.5f * (1f - chord)) + 6.dp
+    if (!round) return gap
+    val r = face / 2
+    val off = maxOf(abs((top - r).value), abs((bottom - r).value)).coerceAtMost(r.value)
+    return r - sqrt(r.value * r.value - off * off).dp + gap
 }
 
+/**
+ * Text this big, never under [min], growing with the text size set on the
+ * watch.
+ */
+internal fun Dp.asText(min: Float = MIN_SP): TextUnit = maxOf(value, min).sp
+
+/** How tall a line of [this] size is, with the watch's text size. */
 @Composable
-internal fun Dp.asSp(): TextUnit = with(LocalDensity.current) { this@asSp.toSp() }
+internal fun TextUnit.lineHeight(): Dp = lineHeight(LocalDensity.current)
+
+internal fun TextUnit.lineHeight(density: Density): Dp = with(density) { toDp() } * LINE_HEIGHT
+
+// DM Sans's and DM Mono's line height, in text sizes.
+private const val LINE_HEIGHT = 1.31f
 
 /**
- * On one line, as big as [size] or as fits. Measured and fitted in the one
- * layout, so it never blanks or steps through sizes on the screen.
+ * As big as [size], or as fits down to [min]; still too long there, it ends
+ * in an ellipsis. With more than one of [lines] it wraps between words, once
+ * one line won't do ([wrapLast]) or as soon as it is too long. All measured
+ * in the one layout, so it never blanks or steps through sizes on the screen.
  */
 @Composable
 internal fun FitText(
@@ -119,9 +150,12 @@ internal fun FitText(
     weight: FontWeight = FontWeight.Bold,
     family: FontFamily = WearMonoFontFamily,
     align: TextAlign = TextAlign.End,
+    min: Float = MIN_SP,
+    lines: Int = 1,
+    wrapLast: Boolean = false,
 ) {
     val measurer = rememberTextMeasurer()
-    val style = LocalTextStyle.current.merge(TextStyle(fontWeight = weight, fontFamily = family))
+    val style = LocalTextStyle.current.merge(TextStyle(fontWeight = weight, fontFamily = family, textAlign = align))
     val laid = remember { mutableStateOf<TextLayoutResult?>(null, neverEqualPolicy()) }
     Layout(
         modifier =
@@ -139,15 +173,43 @@ internal fun FitText(
                     drawText(line, color = color, topLeft = Offset(left, 0f))
                 },
     ) { _, constraints ->
-        fun at(fontSize: TextUnit) = measurer.measure(text, style.copy(fontSize = fontSize), softWrap = false, maxLines = 1)
+        val room = Constraints(maxWidth = constraints.maxWidth)
+
+        var wraps = lines > 1 && !wrapLast
+
+        fun at(
+            fontSize: TextUnit,
+            within: Constraints = if (wraps) room else Constraints(),
+        ) = measurer.measure(
+            text,
+            style.copy(fontSize = fontSize),
+            overflow = TextOverflow.Ellipsis,
+            softWrap = wraps,
+            maxLines = if (wraps) lines else 1,
+            constraints = within,
+        )
+
+        // Whether it all shows: no word broken, no line lost.
+        fun fits(line: TextLayoutResult) =
+            !constraints.hasBoundedWidth ||
+                if (wraps) {
+                    line.multiParagraph.minIntrinsicWidth <= constraints.maxWidth &&
+                        !line.hasVisualOverflow &&
+                        line.size.height <= constraints.maxHeight
+                } else {
+                    line.size.width <= constraints.maxWidth
+                }
         var fontSize = size
         var line = at(fontSize)
-        while (constraints.hasBoundedWidth && line.size.width > constraints.maxWidth && fontSize.value > 7f) {
-            // Straight to what fits; again only if rounding left it a hair over.
-            val fits = fontSize.value * constraints.maxWidth / line.size.width
-            fontSize = fits.coerceAtMost(fontSize.value - 0.25f).coerceAtLeast(7f).sp
+        while (!fits(line) && fontSize.value > min) {
+            // One line goes straight to what fits; again only if rounding
+            // left it a hair over.
+            val next = if (wraps) fontSize.value - 1f else fontSize.value * constraints.maxWidth / line.size.width
+            fontSize = next.coerceAtMost(fontSize.value - 0.25f).coerceAtLeast(min).sp
             line = at(fontSize)
         }
+        if (!fits(line) && lines > 1) wraps = true
+        if (!fits(line)) line = at(fontSize, room)
         laid.value = line
         layout(
             constraints.constrainWidth(line.size.width),

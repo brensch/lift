@@ -7,6 +7,7 @@ import android.util.Log
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
 import io.flutter.plugin.common.EventChannel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +88,16 @@ object WearBridgeManager {
                 flushPendingSensorPayloads(sink)
             }
         }
+    }
+
+    /** Stops handing taps to [sink]; not one set since, a new engine's. */
+    fun dropIntentSink(sink: EventChannel.EventSink?) {
+        synchronized(sinkLock) { intentSinkRef.compareAndSet(sink, null) }
+    }
+
+    /** As [dropIntentSink], for heart rate. */
+    fun dropSensorSink(sink: EventChannel.EventSink?) {
+        synchronized(sinkLock) { sensorSinkRef.compareAndSet(sink, null) }
     }
 
     fun publishSnapshot(
@@ -177,6 +188,12 @@ object WearBridgeManager {
                 "sentAtMs" to sentAtMs,
                 "receivedAtMs" to receivedAtMs,
             )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The watch went out of reach since it was found.
+            Log.w("SchliftWearBridge", "Failed clock sync", e)
+            null
         } finally {
             pendingClockSyncs.remove(requestId)
         }

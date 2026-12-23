@@ -22,20 +22,22 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class WorkoutForegroundService : Service() {
     private lateinit var heartRateStreamer: HeartRateStreamer
-    private lateinit var exerciseSessionManager: WearExerciseSessionManager
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var liveCheck: Job? = null
+
+    /** What the notification says: the workout and its state. */
+    private var shown: Pair<String, String>? = null
 
     override fun onCreate() {
         super.onCreate()
         running = true
-        heartRateStreamer = HeartRateStreamer(applicationContext)
-        exerciseSessionManager = WearExerciseSessionManager(applicationContext)
+        heartRateStreamer = HeartRateStreamer.get(this)
     }
 
     override fun onStartCommand(
@@ -44,19 +46,31 @@ class WorkoutForegroundService : Service() {
         startId: Int,
     ): Int {
         when (intent?.action) {
+            null -> {
+                return if (resume()) START_STICKY else giveUp(startId)
+            }
+
             ACTION_STOP -> {
                 stopWorkoutTracking()
+                shown = null
                 stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                // Not if a start has come since.
+                stopSelf(startId)
                 return START_NOT_STICKY
             }
 
-            ACTION_START, ACTION_UPDATE, null -> {
-                val workoutLabel = intent?.getStringExtra(EXTRA_WORKOUT_LABEL).orEmpty()
-                val stateLabel = intent?.getStringExtra(EXTRA_STATE_LABEL).orEmpty()
-                val workoutId = intent?.getStringExtra(EXTRA_WORKOUT_ID).orEmpty()
-                val activeWorkout = intent?.getBooleanExtra(EXTRA_ACTIVE_WORKOUT, false) == true
-                startWorkoutForeground(buildNotification(workoutLabel, stateLabel))
+            ACTION_START, ACTION_UPDATE -> {
+                val workoutLabel = intent.getStringExtra(EXTRA_WORKOUT_LABEL).orEmpty()
+                val stateLabel = intent.getStringExtra(EXTRA_STATE_LABEL).orEmpty()
+                val workoutId = intent.getStringExtra(EXTRA_WORKOUT_ID).orEmpty()
+                val activeWorkout = intent.getBooleanExtra(EXTRA_ACTIVE_WORKOUT, false)
+                // Each start must be answered with the notification; an update
+                // that says the same is only a check, and redraws nothing.
+                val shows = workoutLabel to stateLabel
+                if (intent.action != ACTION_UPDATE || shows != shown) {
+                    if (!startWorkoutForeground(buildNotification(workoutLabel, stateLabel))) return giveUp(startId)
+                    shown = shows
+                }
                 syncWorkoutTracking(workoutId, activeWorkout)
                 return START_STICKY
             }
@@ -65,6 +79,22 @@ class WorkoutForegroundService : Service() {
                 return START_NOT_STICKY
             }
         }
+    }
+
+    /**
+     * Android stopped the app mid-workout and has started it again, without
+     * saying which workout. The phone is asked at once, and its answer goes
+     * on with it or stops this.
+     */
+    private fun resume(): Boolean {
+        if (!startWorkoutForeground(buildNotification("", ""))) return false
+        startLiveCheck()
+        return true
+    }
+
+    private fun giveUp(startId: Int): Int {
+        stopSelf(startId)
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -76,8 +106,22 @@ class WorkoutForegroundService : Service() {
         super.onDestroy()
     }
 
-    private fun startWorkoutForeground(notification: Notification) {
+    /** False if Android won't have it now: the app is in the background, say. */
+    private fun startWorkoutForeground(notification: Notification): Boolean {
         createNotificationChannel()
+        try {
+            showInForeground(notification)
+        } catch (e: IllegalStateException) {
+            Log.w("SchliftWear", "Workout service not allowed", e)
+            return false
+        } catch (e: SecurityException) {
+            Log.w("SchliftWear", "Workout service not allowed", e)
+            return false
+        }
+        return true
+    }
+
+    private fun showInForeground(notification: Notification) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceCompat.startForeground(
                 this,
@@ -116,7 +160,7 @@ class WorkoutForegroundService : Service() {
                 .Builder(this, CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(content)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_ongoing_workout)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(NotificationCompat.CATEGORY_WORKOUT)
@@ -160,7 +204,8 @@ class WorkoutForegroundService : Service() {
         private const val CHANNEL_ID = "workout_tracking"
 
         // How often a tracked workout is checked with the phone.
-        private const val LIVE_CHECK_MS = 15_000L
+        private const val LIVE_CHECK_LIT_MS = 60_000L
+        private const val LIVE_CHECK_DIMMED_MS = 5 * 60_000L
         private const val NOTIFICATION_ID = 1001
         private const val EXTRA_WORKOUT_LABEL = "extra_workout_label"
         private const val EXTRA_STATE_LABEL = "extra_state_label"
@@ -230,7 +275,6 @@ class WorkoutForegroundService : Service() {
         }
         Log.i("SchliftWear", "Foreground service tracking workoutId=$workoutId")
         heartRateStreamer.start(workoutId)
-        exerciseSessionManager.ensureSessionActive()
         startLiveCheck()
     }
 
@@ -239,17 +283,27 @@ class WorkoutForegroundService : Service() {
      * phone may have ended the workout (or started another) without the
      * watch hearing: killed between recording the end and saying so. Its
      * answer, no workout, an ended one or another, stops this one in
-     * PhoneMessages.takeSnapshot, the sensor and the exercise with it.
+     * PhoneMessages.takeSnapshot, the sensor with it. Seldom
+     * while nobody is looking: each asks wakes both radios. Heart rate for a
+     * workout that is over is answered with its end too, and the activity
+     * asks as soon as the face is lit.
      */
     private fun startLiveCheck() {
         if (liveCheck?.isActive == true) return
         liveCheck =
             scope.launch {
-                while (isActive) {
-                    delay(LIVE_CHECK_MS)
-                    runCatching {
-                        WearTransport.requestSnapshot(applicationContext)
-                    }.onFailure { Log.d("SchliftWear", "Live check not delivered", it) }
+                WearDataRepository.lit.collectLatest { lit ->
+                    heartRateStreamer.setLit(lit)
+                    // Counted from when the phone was last heard, so lighting
+                    // the face asks at once only if that was a while ago.
+                    val every = if (lit) LIVE_CHECK_LIT_MS else LIVE_CHECK_DIMMED_MS
+                    delay((every - WearDataRepository.sinceHeardMs()).coerceAtLeast(0L))
+                    while (isActive) {
+                        runCatching {
+                            WearTransport.requestSnapshot(applicationContext)
+                        }.onFailure { Log.d("SchliftWear", "Live check not delivered", it) }
+                        delay(every)
+                    }
                 }
             }
     }
@@ -258,7 +312,6 @@ class WorkoutForegroundService : Service() {
         liveCheck?.cancel()
         liveCheck = null
         heartRateStreamer.stop()
-        exerciseSessionManager.endSessionIfActive()
         WearDataRepository.updateLatestBpm(null)
     }
 }

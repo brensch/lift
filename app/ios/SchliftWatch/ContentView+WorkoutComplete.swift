@@ -49,7 +49,7 @@ struct WorkoutDoneScreen: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(endAction == nil ? WatchPalette.panel : WatchPalette.ready)
+                        .background(endAction == nil ? WatchPalette.ground : WatchPalette.ready)
                 }
                 .buttonStyle(.plain)
                 .disabled(endAction == nil || connector.isActionPending)

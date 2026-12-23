@@ -12,9 +12,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material.Text
 
-/** No snapshot, or the workout is over. */
+/** No workout: the phone not heard from yet, or heard to have none under way. */
 @Composable
-internal fun IdleScreen() = MessageScreen(WearCopy.OPEN_PHONE)
+internal fun IdleScreen(phoneHeard: Boolean) = MessageScreen(if (phoneHeard) WearCopy.START_ON_PHONE else WearCopy.OPEN_PHONE)
 
 /** A workout from a phone on another version: the older app wants updating. */
 @Composable
@@ -42,7 +42,7 @@ private fun MessageScreen(text: String) {
             fontSize = 15.sp,
             fontFamily = WearBodyFontFamily,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 4,
         )
     }
 }
