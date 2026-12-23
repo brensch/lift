@@ -403,7 +403,7 @@ class _ShareScreenState extends State<ShareScreen> {
         return wanted;
       },
     );
-    if (!made) throw StateError('no longer wanted');
+    if (!made) throw StateError('superseded');
     return file;
   }
 
