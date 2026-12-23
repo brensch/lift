@@ -303,11 +303,12 @@ CREATE UNIQUE INDEX moments_first ON moments(detail) WHERE kind = 'first';
 const V31_SO_FAR: &str = r#"
 INSERT INTO moments (user_id, kind, detail, at_ms)
 SELECT user_id, 'release', app_version, MIN(entered_at_ms) FROM page_views
-WHERE app_version GLOB '[1-9]*.*.*' OR app_version GLOB '0.[1-9]*.*'
+WHERE (app_version GLOB '[1-9]*.*.*' OR app_version GLOB '0.[1-9]*.*')
+  AND user_id IN (SELECT id FROM users)
 GROUP BY user_id, app_version;
 INSERT INTO moments (user_id, kind, detail, at_ms)
 SELECT user_id, 'release_notes', '', MIN(entered_at_ms) FROM page_views
-WHERE page = '/changelog'
+WHERE page = '/changelog' AND user_id IN (SELECT id FROM users)
 GROUP BY user_id;
 "#;
 
@@ -1000,7 +1001,8 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
              INSERT INTO users VALUES ('a');
              INSERT INTO page_views VALUES
                 ('a', '/', 5, '26.52.3'), ('a', '/', 3, '26.52.3'), ('a', '/', 1, '0.0.0'),
-                ('a', '/changelog', 4, '0.26.0'), ('a', '/', 2, '');",
+                ('a', '/changelog', 4, '0.26.0'), ('a', '/', 2, ''),
+                ('gone', '/changelog', 1, '26.52.3');",
         )
         .execute(&db)
         .await
