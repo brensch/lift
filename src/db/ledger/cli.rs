@@ -115,6 +115,7 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
     let before = index_counts(copy).await?;
     let folded_before = snapshots_before(copy).await?;
     let disk_before = disk(&copy.join("events"));
+    let retired_before = disk(&copy.join("retired"));
     let started = Instant::now();
     let db = ServerDb::new_in_dir(copy).await?;
     let took = started.elapsed();
@@ -128,7 +129,7 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
     let mut problems = Vec::new();
     let mut checked = 0usize;
     let mut as_before = 0usize;
-    let rewritten = disk_retired > 0 || disk_before != disk_after;
+    let rewritten = disk_retired != retired_before || disk_before != disk_after;
     let mut unfolded = 0usize;
     let mut changed: Vec<String> = Vec::new();
     for user in &users {
