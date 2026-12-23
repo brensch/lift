@@ -74,6 +74,13 @@ func timedSetGot(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> In
     return min(target, max(0, Int((nowMs - snapshot.liftingStartedAtMs) / 1000)))
 }
 
+/// What the circle of the timed set being lifted says: the seconds got. Nil for any other
+/// set, and dimmed, when it can't keep count and says the target.
+func gotSoFar(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64, dim: Bool) -> String? {
+    guard !dim, snapshot.state == .lifting else { return nil }
+    return timedSetGot(snapshot, nowMs: nowMs).map { "\($0)s" }
+}
+
 /// The Rest screen's timer: a countdown to `restUntilMs` while it is ahead, then a
 /// count-up from it (yapping) until the next Start. `restUntilMs` stays the rest's
 /// end after the countdown runs out, which is what the count-up runs from.

@@ -84,12 +84,7 @@ struct FaceScreen: View {
         return min(max(left, 0), 1)
     }
 
-    /// A timed set's circle counts up the seconds got; dimmed, it can't keep count, and
-    /// says the target.
-    private var gotText: String? {
-        guard !colors.dim, snapshot.state == .lifting else { return nil }
-        return timedSetGot(snapshot, nowMs: nowMs).map { "\($0)s" }
-    }
+    private var gotText: String? { gotSoFar(snapshot, nowMs: nowMs, dim: colors.dim) }
 
     private var stage: WatchStage {
         let stage = watchStage(snapshot, nowMs: nowMs)

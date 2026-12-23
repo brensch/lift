@@ -864,7 +864,10 @@ fn the_same_bro_often_or_a_different_one_each_time() {
     let most = page(&a, MONDAY, &[&shared(&ids[1..])]);
     assert_eq!(achievement(&most, "best_gym_bros").unwrap().have, 24);
     // Ten people, a workout each: the tenth's wins it.
-    let ten: Vec<_> = ids[..10].iter().map(|id| shared(&[id.clone()])).collect();
+    let ten: Vec<_> = ids[..10]
+        .iter()
+        .map(|id| shared(std::slice::from_ref(id)))
+        .collect();
     let s = page(&a, MONDAY, &ten.iter().collect::<Vec<_>>());
     assert_eq!(earned(&s, "tour_de_france"), MONDAY - 16 * DAY_MS);
     assert_eq!(earned(&s, "influencer"), 0, "never at once");
