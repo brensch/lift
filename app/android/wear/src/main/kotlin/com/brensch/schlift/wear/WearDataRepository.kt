@@ -79,6 +79,7 @@ object WearDataRepository {
     }
 
     /** The paced set in the held snapshot is buzzed from now on, or not: asked again as the app starts or stops being sure to run. */
+    @Synchronized
     fun followPace(context: Context) = PaceCues.follow(context, _snapshot.value?.takeIf { WearProtocol.updateNeeded(it) == null })
 
     private fun reconcileRestCompletionAlert(

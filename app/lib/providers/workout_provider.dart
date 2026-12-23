@@ -604,9 +604,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// watch last said so.
   ({String setId, int startedAtMs, int heardAtMs})? _watchCueing;
 
-  /// A watch says it again every ten seconds. One not heard for this long is
-  /// out of reach or off, and this phone buzzes again.
-  static const _cueingLapsesMs = 25 * 1000;
+  /// A watch says it again at the first rep past ten seconds, a rep being up
+  /// to thirty. One not heard for this long is out of reach or off, and this
+  /// phone buzzes again.
+  static const _cueingLapsesMs = 45 * 1000;
 
   /// A watch says it buzzes for [setId], started at [startedAtMs]: this
   /// phone then only ticks for it.

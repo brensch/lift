@@ -128,7 +128,7 @@ internal object PaceCues {
         }
     }
 
-    /** How often the phone is told: it takes a watch not heard for 25 s as gone. */
+    /** How often the phone is told: it takes a watch not heard for 45 s as gone. */
     private const val TELL_MS = 10_000L
     private const val SPARE_MS = 2_000L
     private const val LATE_MS = 200L

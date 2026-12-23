@@ -29,18 +29,19 @@ final class PaceCues {
     /// A buzz later than this has missed its moment: the next one is right.
     private static let lateMs: Int64 = 200
 
-    /// How often the phone is told: it takes a watch not heard for 25 s as gone.
+    /// How often the phone is told: it takes a watch not heard for 45 s as gone.
     private static let tellMs: Int64 = 10000
 
     private let nowMs: () -> Int64
-    private let tellPhone: (_ setID: String, _ startMs: Int64) -> Void
+    private let tellPhone: (_ setID: String, _ startMs: Int64) -> Bool
     private var toldAtMs: Int64 = 0
     private var setID = ""
     private var pace: Pace?
     private var next: StrictTimer?
 
-    /// `nowMs` is the phone's clock; `tellPhone` says which set, by its start, is buzzed.
-    init(nowMs: @escaping () -> Int64, tellPhone: @escaping (_ setID: String, _ startMs: Int64) -> Void) {
+    /// `nowMs` is the phone's clock; `tellPhone` says which set, by its start, is buzzed,
+    /// and answers whether it could.
+    init(nowMs: @escaping () -> Int64, tellPhone: @escaping (_ setID: String, _ startMs: Int64) -> Bool) {
         self.nowMs = nowMs
         self.tellPhone = tellPhone
     }
@@ -61,9 +62,8 @@ final class PaceCues {
             next = nil
             return
         }
-        if now - toldAtMs >= PaceCues.tellMs {
+        if now - toldAtMs >= PaceCues.tellMs, tellPhone(setID, pace.startMs) {
             toldAtMs = now
-            tellPhone(setID, pace.startMs)
         }
         next = StrictTimer(afterMs: momentMs - now) { [weak self] in
             self?.cue(momentMs)

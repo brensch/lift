@@ -33,7 +33,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     var restCompletionHaptic: StrictTimer?
     lazy var paceCues = PaceCues(
         nowMs: { [weak self] in self?.phoneNowMs() ?? 0 },
-        tellPhone: { [weak self] setID, startMs in self?.tellCueing(setID: setID, startMs: startMs) }
+        tellPhone: { [weak self] setID, startMs in self?.tellCueing(setID: setID, startMs: startMs) ?? false }
     )
     var scheduledRestCompletionForRestUntil: Int64 = 0
     var lastHapticForRestUntil: Int64 = 0
@@ -237,6 +237,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         foretoldIntentID = intentID
         snapshot = shown
         followPace()
+        reconcileRestCompletionAlert()
     }
 
     private func manageCompanionSession(for snapshot: Workout_V1_WearWorkoutSnapshot) {
@@ -312,6 +313,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
             confirmedSnapshot = nil
             snapshot = confirmed
             followPace()
+            reconcileRestCompletionAlert()
             WKInterfaceDevice.current().play(.failure)
         }
         clearPendingAction()

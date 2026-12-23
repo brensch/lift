@@ -21,8 +21,8 @@ extension PhoneConnector {
 
     /// Says this watch buzzes the set: only one of the two does. Now or not at all: late, it
     /// would quiet a phone nothing buzzes beside.
-    func tellCueing(setID: String, startMs: Int64) {
-        guard let snapshot, WCSession.default.isReachable else { return }
+    func tellCueing(setID: String, startMs: Int64) -> Bool {
+        guard let snapshot, WCSession.default.isReachable else { return false }
         var cueing = Workout_V1_CueingIntent()
         cueing.workoutID = snapshot.workoutID
         cueing.setID = setID
@@ -30,11 +30,12 @@ extension PhoneConnector {
         var intent = Workout_V1_WearIntent()
         intent.intentID = UUID().uuidString
         intent.intent = .cueing(cueing)
-        guard let data = try? intent.serializedData() else { return }
+        guard let data = try? intent.serializedData() else { return false }
         WCSession.default.sendMessage(
             ["path": WatchPaths.wearToPhoneIntent, "data": data], replyHandler: nil
         ) { error in
             print("SchliftWatch: cueing not delivered: \(error)")
         }
+        return true
     }
 }

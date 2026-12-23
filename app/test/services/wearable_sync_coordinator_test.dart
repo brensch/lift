@@ -453,7 +453,7 @@ void main() {
 
     String firstSet() => h.working('squat').first.id;
 
-    test('a watch that buzzes the set is taken at its word for 25 s', () async {
+    test('a watch that buzzes the set is taken at its word for 45 s', () async {
       addTearDown(Clock.reset);
       final setId = firstSet();
       await h.provider.startSet(setId);
@@ -480,9 +480,9 @@ void main() {
       await says(start);
       expect(h.provider.watchCues, isTrue);
       expect(bridge.snapshots, hasLength(sent), reason: 'no answer');
-      Clock.advance(const Duration(seconds: 20));
+      Clock.advance(const Duration(seconds: 40));
       await says(start);
-      Clock.advance(const Duration(seconds: 20));
+      Clock.advance(const Duration(seconds: 40));
       expect(h.provider.watchCues, isTrue, reason: 'said again since');
       Clock.advance(const Duration(seconds: 6));
       expect(h.provider.watchCues, isFalse, reason: 'out of reach');
