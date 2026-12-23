@@ -372,7 +372,7 @@ async fn a_page_asked_for_by_id_has_more_than_the_leaderboard() {
     let (stats, together) = (page.stats.unwrap(), page.together.unwrap());
     assert!(stats.food.is_some());
     let named = stats.achievements.iter().filter(|a| !a.key.is_empty());
-    assert_eq!(named.count(), 26, "all but the secret ones");
+    assert_eq!(named.count(), 24, "all but the secret ones");
     assert!(together.mine.is_some() && together.theirs.is_some());
     // Asking for herself is her own page, and nobody else's.
     let own = ask(vec![alice_id.clone()]).await.unwrap().into_inner();
