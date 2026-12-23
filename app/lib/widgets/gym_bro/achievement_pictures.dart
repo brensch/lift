@@ -1561,4 +1561,44 @@ const achievementPictures = <String, String>{
 <path d="M77.6 78.3L77.4 76.8L76.9 75.6L76.2 74.7L75.2 74.1L74.1 73.9L72.8 74.2L71.4 74.8L70 75.7L68.7 77L67.6 78.5L66.6 80.2L65.9 82L65.4 83.7L65.3 85.4L65.4 86.9L65.9 88.1L66.6 89L67.6 89.6L68.7 89.8L70 89.5L71.4 88.9L72.8 88L74.1 86.7L75.2 85.2L76.2 83.5L76.9 81.7L77.4 80Z" fill="#3A3A3A" stroke="#111111" stroke-width="1.3"/>
 <path d="M73.4 80.7L73.3 80.2L73.2 79.8L73 79.5L72.6 79.4L72.3 79.3L71.8 79.4L71.4 79.6L71 79.9L70.5 80.3L70.2 80.8L69.9 81.3L69.6 81.9L69.5 82.5L69.4 83L69.5 83.5L69.6 83.9L69.9 84.2L70.2 84.3L70.5 84.4L71 84.3L71.4 84.1L71.8 83.8L72.3 83.4L72.6 82.9L73 82.4L73.2 81.8L73.3 81.2Z" fill="#BDBDBD" stroke="#111111" stroke-width="1"/>
 ''',
+  'no_llms_allowed': '''
+<circle cx="50" cy="50" r="47" fill="#9ED3F0"/>
+<path d="M50 24V14" stroke="#111111" stroke-width="3"/>
+<circle cx="50" cy="13" r="4" fill="#FF6A1F" stroke="#111111" stroke-width="1.6"/>
+<rect x="15" y="40" width="8" height="18" rx="3" fill="#8C8C86" stroke="#111111" stroke-width="2"/>
+<rect x="77" y="40" width="8" height="18" rx="3" fill="#8C8C86" stroke="#111111" stroke-width="2"/>
+<rect x="22" y="23" width="56" height="51" rx="9" fill="#BDBDBD" stroke="#111111" stroke-width="2.4"/>
+<circle cx="36" cy="40" r="7" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+<circle cx="64" cy="40" r="7" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+<circle cx="37" cy="42" r="3" fill="#111111"/>
+<circle cx="63" cy="42" r="3" fill="#111111"/>
+<path d="M28 31L42 35M72 31L58 35" stroke="#111111" stroke-width="2.4"/>
+<rect x="36" y="62" width="28" height="7" rx="2" fill="#111111"/>
+<path d="M41 62V69M46 62V69M51 62V69M56 62V69M60 62V69" stroke="#BDBDBD" stroke-width="1.4"/>
+<path d="M36 74H64V81H36Z" fill="#8C8C86" stroke="#111111" stroke-width="2"/>
+<path d="M18 97Q20 81 36 81H64Q80 81 82 97Z" fill="#BDBDBD" stroke="#111111" stroke-width="2.4"/>
+<path d="M19 19L81 81" stroke="#C8281E" stroke-width="7"/>
+<circle cx="50" cy="50" r="43" stroke="#C8281E" stroke-width="7"/>
+''',
+  'clout': '''
+<circle cx="50" cy="50" r="47" fill="#D94F8C"/>
+<circle cx="50" cy="46" r="37" stroke="#111111" stroke-width="10"/>
+<circle cx="50" cy="46" r="37" stroke="#ffffff" stroke-width="7"/>
+<path d="M22 98Q24 77 42 75H58Q76 77 78 98Z" fill="#23E0E0" stroke="#111111" stroke-width="2.4"/>
+<path d="M43 68H57V77Q50 83 43 77Z" fill="#E8A23A" stroke="#111111" stroke-width="2"/>
+<circle cx="50" cy="48" r="23" fill="#FFC83D" stroke="#111111" stroke-width="2.4"/>
+<path d="M27 45Q28 23 50 23Q72 23 73 45Q63 40 60 31Q48 41 27 45Z" fill="#8A5426" stroke="#111111" stroke-width="2"/>
+<rect x="31" y="41" width="16" height="9" rx="4" fill="#111111"/>
+<rect x="53" y="41" width="16" height="9" rx="4" fill="#111111"/>
+<path d="M46 44H54M30 45L27 43M70 45L73 43" stroke="#111111" stroke-width="2.4"/>
+<path d="M34 44L39 43M56 44L61 43" stroke="#9ED3F0" stroke-width="1.8"/>
+<path d="M43 62Q50 57 57 62Q50 69 43 62Z" fill="#C8281E" stroke="#111111" stroke-width="1.4"/>
+<path d="M72 97Q88 92 84 76" stroke="#23E0E0" stroke-width="9"/>
+<circle cx="84" cy="73" r="5.5" fill="#FFC83D" stroke="#111111" stroke-width="1.6"/>
+<rect x="75" y="48" width="17" height="27" rx="3" fill="#111111"/>
+<circle cx="80" cy="53.5" r="2" fill="#9ED3F0"/>
+<rect x="7" y="58" width="27" height="17" rx="5" fill="#C8281E" stroke="#111111" stroke-width="2"/>
+<path d="M17 74L20 82L25 74Z" fill="#C8281E"/>
+<path d="M20.5 71Q12 66 14 63Q17 60 20.5 64Q24 60 27 63Q29 66 20.5 71Z" fill="#ffffff"/>
+''',
 };

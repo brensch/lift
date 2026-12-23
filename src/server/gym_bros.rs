@@ -187,6 +187,8 @@ pub(super) async fn achievements_won(
             AppMoment::ReadReleaseNotes => (moments::RELEASE_NOTES, String::new()),
             AppMoment::ChangedEmoji => (moments::EMOJI, now.to_string()),
             AppMoment::SentMotivation => (moments::MOTIVATION, String::new()),
+            AppMoment::SawQuoteAccepted => (moments::QUOTE_SEEN, String::new()),
+            AppMoment::SavedShare => (moments::SHARE, String::new()),
             // A build that is no release, or a moment this server doesn't
             // know.
             _ => return Ok(GetAchievementsWonResponse::default()),
@@ -200,13 +202,18 @@ pub(super) async fn achievements_won(
         }
     }
     let known = db.known(caller_id).await.map_err(internal_error)?;
+    // A quote was won when it was accepted, not when they saw it.
+    let won_at_ms = match req.moment() {
+        AppMoment::SawQuoteAccepted => known.quotes.first().copied().unwrap_or(now),
+        _ => now,
+    };
     let achievements = db
         .read_account(caller_id, move |account| {
             let training = Training::new(account, now, offset);
             if of_workout {
                 training.won_in(&req.workout_id, &known)
             } else {
-                training.won_at(now, &known)
+                training.won_at(won_at_ms, &known)
             }
         })
         .await

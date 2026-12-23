@@ -18,8 +18,10 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../gen/copy.dart';
+import '../gen/workout/v1/group.pbenum.dart' show AppMoment;
 import '../logic/achievements.dart';
 import '../services/error_modal_service.dart';
+import '../services/achievements_won.dart';
 import '../services/image_saver.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
@@ -356,6 +358,7 @@ class _ShareScreenState extends State<ShareScreen> {
       : (await _render(), 'image/png');
 
   Future<void> _save() => _run(() async {
+    final won = context.read<AchievementsWon?>();
     final spin = _picked == StickerKind.spin;
     final (file, type) = await _made();
     // Where the phone can't put it in its photos itself, the share sheet's
@@ -365,6 +368,7 @@ class _ShareScreenState extends State<ShareScreen> {
     } else if (mounted) {
       _said(spin ? copy.share.videoSaved : copy.share.saved);
     }
+    won?.did(AppMoment.APP_MOMENT_SAVED_SHARE);
   });
 
   Future<void> _copy() => _run(() async {

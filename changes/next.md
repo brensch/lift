@@ -1,0 +1,2 @@
+- Two new achievements: No LLMs Allowed, for a motivational quote of yours being accepted, and Influencer, for downloading something to share.
+- The achievement for working out with 10 other people at once is now called Viral Marketing.

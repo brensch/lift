@@ -355,6 +355,10 @@ enum AppMoment {
   APP_MOMENT_READ_RELEASE_NOTES = 2;
   APP_MOMENT_CHANGED_EMOJI = 3;
   APP_MOMENT_SENT_MOTIVATION = 4;
+  // They saw that a motivational quote of theirs was accepted.
+  APP_MOMENT_SAW_QUOTE_ACCEPTED = 5;
+  // They saved something made to share: a sticker, or the video.
+  APP_MOMENT_SAVED_SHARE = 6;
 }
 
 message GetAchievementsWonRequest {

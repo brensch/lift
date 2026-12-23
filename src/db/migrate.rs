@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 32;
+const LATEST: i64 = 33;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -138,6 +138,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
         let mut tx = pool.begin().await?;
         sqlx::raw_sql(V32).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 32")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 33 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V33).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 33")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -318,6 +326,17 @@ INSERT INTO moments (user_id, kind, detail, at_ms)
 SELECT user_id, 'release_notes', '', MIN(entered_at_ms) FROM page_views
 WHERE page = '/changelog' AND user_id IN (SELECT id FROM users)
 GROUP BY user_id;
+"#;
+
+/// The quotes accepted before moments of them were kept. When was never
+/// kept: it is when the first was sent, or now where only the app's own
+/// ([`V27_OURS`]), which have no time, were.
+const V33: &str = r#"
+INSERT OR IGNORE INTO moments (user_id, kind, at_ms)
+SELECT user_id, 'quote_accepted',
+    COALESCE(MIN(NULLIF(created_at_ms, 0)), CAST(strftime('%s', 'now') AS INTEGER) * 1000)
+FROM quotes
+WHERE status = 2 GROUP BY user_id;
 "#;
 
 /// Each call an assistant made to a tool (`tool_calls`).
@@ -1064,6 +1083,34 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
                 row("release_notes", "", 4)
             ]
         );
+    }
+
+    /// Quotes accepted before their moments were kept count, the app's own
+    /// (which have no time) too; ones waiting or declined don't.
+    #[tokio::test]
+    async fn quotes_accepted_so_far_count() {
+        let db = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::raw_sql(
+            "CREATE TABLE users (id TEXT PRIMARY KEY);
+             INSERT INTO users VALUES ('a'), ('b'), ('c'), ('own');
+             CREATE TABLE quotes (user_id TEXT, status INTEGER, created_at_ms INTEGER);
+             INSERT INTO quotes VALUES
+                ('a', 2, 9), ('a', 2, 5), ('a', 1, 3), ('own', 2, 0), ('b', 1, 1), ('c', 3, 1);",
+        )
+        .execute(&db)
+        .await
+        .unwrap();
+        sqlx::raw_sql(super::V31).execute(&db).await.unwrap();
+        sqlx::raw_sql(super::V33).execute(&db).await.unwrap();
+        let kept: Vec<(String, i64)> = sqlx::query_as(
+            "SELECT user_id, at_ms FROM moments WHERE kind = 'quote_accepted' ORDER BY user_id",
+        )
+        .fetch_all(&db)
+        .await
+        .unwrap();
+        assert_eq!(kept[0], ("a".into(), 5));
+        assert_eq!((kept.len(), kept[1].0.as_str()), (2, "own"));
+        assert!(kept[1].1 > 0, "a time of 0 is one not earned");
     }
 
     #[tokio::test]

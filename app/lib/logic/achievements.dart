@@ -121,6 +121,12 @@ import '../gen/workout/v1/group.pb.dart';
       a.motivationalTweaker.body,
       a.motivationalTweaker.said,
     ),
+    'no_llms_allowed' => of(
+      a.noLlmsAllowed.name,
+      a.noLlmsAllowed.body,
+      a.noLlmsAllowed.said,
+    ),
+    'clout' => of(a.clout.name, a.clout.body, a.clout.said),
     'many_releases' => of(
       a.manyReleases.name,
       a.manyReleases.body,

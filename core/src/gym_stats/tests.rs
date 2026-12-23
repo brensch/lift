@@ -493,7 +493,7 @@ fn only_the_owners_achievements_are_on_a_page() {
     let all = Training::new(&years, MONDAY, 0)
         .page(&Known::default())
         .achievements;
-    assert_eq!(all.len(), 45);
+    assert_eq!(all.len(), 47);
     let secret = all.iter().filter(|a| a.key.is_empty()).count();
     assert_eq!(secret, 6, "{all:?}");
     assert!(all.iter().all(|a| a.key != "workouts_10"));
@@ -884,6 +884,8 @@ fn what_was_just_won_is_told_by_what_won_it() {
         emoji_changes: vec![1, 2, 3, 4],
         release_notes: vec![2],
         motivations: vec![5],
+        quotes: vec![6],
+        shares: vec![7],
         firsts: vec![format!("w{last}")],
         ..Default::default()
     };
@@ -899,6 +901,8 @@ fn what_was_just_won_is_told_by_what_won_it() {
     assert_eq!(keys(training.won_at(3, &known)), ["picky"]);
     assert_eq!(keys(training.won_at(2, &known)), ["vibe_peruser"]);
     assert_eq!(keys(training.won_at(5, &known)), ["motivational_tweaker"]);
+    assert_eq!(keys(training.won_at(6, &known)), ["no_llms_allowed"]);
+    assert_eq!(keys(training.won_at(7, &known)), ["clout"]);
     assert!(training.won_at(4, &known).is_empty());
 }
 

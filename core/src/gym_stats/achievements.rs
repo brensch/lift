@@ -51,6 +51,10 @@ pub struct Known {
     pub release_notes: Vec<i64>,
     /// When they first sent someone a motivation.
     pub motivations: Vec<i64>,
+    /// When a motivational quote of theirs was first accepted.
+    pub quotes: Vec<i64>,
+    /// When they first saved something made to share.
+    pub shares: Vec<i64>,
     /// Their workouts that were the first anyone finished on a release.
     pub firsts: Vec<String>,
 }
@@ -293,6 +297,7 @@ impl Training<'_> {
             Progress::count("lifer", &started, 1000),
             Progress::once("ready_player_2", with(1)),
             Progress::once("squad_goals", with(4)),
+            // "Viral Marketing": the app that came with it called it influencer.
             Progress::once("influencer", with(10)),
             Progress::once("dat_ass", first(&|r| self.all_for(r, &["glutes"]))).secret(),
             Progress::once("curls_for_da_boys", first(&|r| self.all_for(r, &ARMS))).secret(),
@@ -344,6 +349,9 @@ impl Training<'_> {
             )
             .secret(),
             Progress::once("motivational_tweaker", known.motivations.first().copied()),
+            Progress::once("no_llms_allowed", known.quotes.first().copied()),
+            // "Influencer".
+            Progress::once("clout", known.shares.first().copied()),
             Progress::count("many_releases", &known.releases, 10),
             Progress::once("vibe_peruser", known.release_notes.first().copied()).secret(),
             Progress::count("picky", &known.emoji_changes, 3).secret(),

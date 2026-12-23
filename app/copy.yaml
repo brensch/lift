@@ -1203,8 +1203,9 @@ achievements:
     name: "squad goals"
     body: "Work out with 4 other people at once"
     said: "Yapping guaranteed"
+  # The key is what the first app that had it called it.
   influencer:
-    name: "influencer"
+    name: "Viral Marketing"
     body: "Work out with 10 other people at once"
     said: "Not sure if the UI can handle this tbh. Lmk how it went."
   dat_ass:
@@ -1267,6 +1268,14 @@ achievements:
     name: "Motivational Tweaker"
     body: "Send a motivation"
     said: "Friends, countrymen, lend me your earwax"
+  no_llms_allowed:
+    name: "No LLMs Allowed"
+    body: "Submit a motivational quote and have it accepted"
+    said: "Give a motivation get a motivation."
+  clout:
+    name: "Influencer"
+    body: "Download a share artifact"
+    said: "Let me borrow your clout to spread the good word."
   many_releases:
     name: "Yes there are a lot of releases"
     body: "Use 10 releases of the app"
