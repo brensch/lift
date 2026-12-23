@@ -38,6 +38,8 @@ class AchievementsWon {
   void _heard() {
     if (!_sync.connected) return;
     if (_sync.userId case final user? when user != _openedAs) {
+      // What the account before did is never another's.
+      if (_openedAs != null) _untold.clear();
       _openedAs = user;
       _untold.add(AppMoment.APP_MOMENT_OPENED);
     }
