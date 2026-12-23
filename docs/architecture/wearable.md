@@ -315,9 +315,18 @@ A lit screen, the heart rate sensor and the radio are what a workout costs.
   seconds of a rest. Otherwise the watch dims it to the always-on face.
 - **Rest's end** is an exact alarm, not a wait in the app, which stops while
   the watch sleeps.
-- **Heart rate** is read from the wake-up sensor, so none is lost while the
-  watch sleeps, and sent every 10 s lit, about every 30 s dimmed. Each send
-  wakes both radios and the phone, and is acked.
+- **Heart rate** comes from the sensor that does not wake the watch: its hub
+  keeps the readings until the watch is next awake (for the dimmed face's
+  minute, if nothing sooner). The wake-up sensor woke a Pixel Watch 4 every
+  1.92 s whatever delay it was given. Sent at most every 10 s lit and 30 s
+  dimmed: each send wakes both radios and the phone, and is acked.
+- **No Health Services exercise.** One ran beside the sensor and nothing read
+  it; with no listener Health Services ends it after 5 minutes, and starting
+  one ends another app's.
+
+To see what wakes the watch: `adb shell dumpsys batterystats --history`, its
+wakeup attribution by subsystem and uid at the end and `wake_reason`. Wi-Fi adb
+wakes it too (`bcmsdh_sdmmc`), so the current drawn while connected says little.
 - **Drawing.** Everything that ticks turns over in the same frame, one a second,
   and nothing ticks dimmed.
 

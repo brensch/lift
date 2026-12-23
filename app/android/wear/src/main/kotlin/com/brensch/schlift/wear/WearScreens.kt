@@ -443,7 +443,8 @@ private fun SetRow(
                         .drawBehind {
                             val shown = CIRCLES_SHOWN / face.circles.size.toFloat()
                             val past =
-                                (list.firstVisibleItemIndex + list.firstVisibleItemScrollOffset / (d * CIRCLES_PITCH).toPx()) / face.circles.size
+                                (list.firstVisibleItemIndex + list.firstVisibleItemScrollOffset / (d * CIRCLES_PITCH).toPx()) /
+                                    face.circles.size
                             drawRoundRect(
                                 c.text,
                                 topLeft = Offset(size.width * past.coerceIn(0f, 1f - shown), 0f),
@@ -455,7 +456,6 @@ private fun SetRow(
         }
     }
 }
-
 
 /**
  * The phone's status band: the stage, up next when it's you, its clock.

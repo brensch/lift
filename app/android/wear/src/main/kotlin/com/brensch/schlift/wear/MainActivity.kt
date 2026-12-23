@@ -228,11 +228,10 @@ class MainActivity : ComponentActivity() {
     private fun granted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-    /** Whether heart rate or the exercise can be followed: tracking needs either. */
+    /** Whether heart rate can be read: what tracking is for. */
     private fun canTrack(): Boolean =
         granted(Manifest.permission.BODY_SENSORS) ||
-            granted(READ_HEART_RATE) ||
-            granted(Manifest.permission.ACTIVITY_RECOGNITION)
+            granted(READ_HEART_RATE)
 
     private fun askForPermissions() {
         if (permissionsAsked) return
@@ -241,7 +240,6 @@ class MainActivity : ComponentActivity() {
             buildList {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
                 add(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) READ_HEART_RATE else Manifest.permission.BODY_SENSORS)
-                add(Manifest.permission.ACTIVITY_RECOGNITION)
             }.filterNot(::granted)
         if (missing.isEmpty()) return
         Log.i(SCHLIFT_WEAR_TAG, "Requesting permissions: $missing")

@@ -28,7 +28,6 @@ import kotlinx.coroutines.launch
 
 class WorkoutForegroundService : Service() {
     private lateinit var heartRateStreamer: HeartRateStreamer
-    private lateinit var exerciseSessionManager: WearExerciseSessionManager
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var liveCheck: Job? = null
 
@@ -39,7 +38,6 @@ class WorkoutForegroundService : Service() {
         super.onCreate()
         running = true
         heartRateStreamer = HeartRateStreamer(applicationContext)
-        exerciseSessionManager = WearExerciseSessionManager(applicationContext)
     }
 
     override fun onStartCommand(
@@ -243,7 +241,6 @@ class WorkoutForegroundService : Service() {
         }
         Log.i("SchliftWear", "Foreground service tracking workoutId=$workoutId")
         heartRateStreamer.start(workoutId)
-        exerciseSessionManager.ensureSessionActive()
         startLiveCheck()
     }
 
@@ -252,7 +249,7 @@ class WorkoutForegroundService : Service() {
      * phone may have ended the workout (or started another) without the
      * watch hearing: killed between recording the end and saying so. Its
      * answer, no workout, an ended one or another, stops this one in
-     * PhoneMessages.takeSnapshot, the sensor and the exercise with it. Seldom
+     * PhoneMessages.takeSnapshot, the sensor with it. Seldom
      * while nobody is looking: each asks wakes both radios. Heart rate for a
      * workout that is over is answered with its end too, and the activity
      * asks as soon as the face is lit.
@@ -277,7 +274,6 @@ class WorkoutForegroundService : Service() {
         liveCheck?.cancel()
         liveCheck = null
         heartRateStreamer.stop()
-        exerciseSessionManager.endSessionIfActive()
         WearDataRepository.updateLatestBpm(null)
     }
 }

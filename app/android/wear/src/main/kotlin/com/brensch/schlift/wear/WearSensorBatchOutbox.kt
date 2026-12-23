@@ -75,35 +75,35 @@ object WearSensorBatchOutbox {
     }
 
     private suspend fun send(appContext: Context) {
-            flushMutex.withLock {
-                val encodedBatches =
-                    synchronized(this@WearSensorBatchOutbox) {
-                        loadEncodedBatches(appContext)
+        flushMutex.withLock {
+            val encodedBatches =
+                synchronized(this@WearSensorBatchOutbox) {
+                    loadEncodedBatches(appContext)
+                }
+            if (encodedBatches.isEmpty()) return@withLock
+            for (encoded in encodedBatches) {
+                val batch = decodeBatch(encoded) ?: continue
+                val now = SystemClock.elapsedRealtime()
+                val waiting = synchronized(this@WearSensorBatchOutbox) { sentAt[batch.batchId] }
+                if (waiting != null && now - waiting < RESEND_AFTER_MS) continue
+                runCatching {
+                    val sent =
+                        WearTransport.sendToPhone(
+                            appContext,
+                            WearTransport.WEAR_TO_PHONE_SENSOR_BATCH_PATH,
+                            batch.toByteArray(),
+                        )
+                    if (sent == 0) {
+                        throw IllegalStateException("No connected phone node")
                     }
-                if (encodedBatches.isEmpty()) return@withLock
-                for (encoded in encodedBatches) {
-                    val batch = decodeBatch(encoded) ?: continue
-                    val now = SystemClock.elapsedRealtime()
-                    val waiting = synchronized(this@WearSensorBatchOutbox) { sentAt[batch.batchId] }
-                    if (waiting != null && now - waiting < RESEND_AFTER_MS) continue
-                    runCatching {
-                        val sent =
-                            WearTransport.sendToPhone(
-                                appContext,
-                                WearTransport.WEAR_TO_PHONE_SENSOR_BATCH_PATH,
-                                batch.toByteArray(),
-                            )
-                        if (sent == 0) {
-                            throw IllegalStateException("No connected phone node")
-                        }
-                        synchronized(this@WearSensorBatchOutbox) { sentAt[batch.batchId] = now }
-                        Log.d("SchliftWear", "Sent queued HR batch id=${batch.batchId} samples=${batch.heartRateCount}")
-                    }.onFailure {
-                        Log.w("SchliftWear", "Failed sending queued HR batch id=${batch.batchId}", it)
-                        return@withLock
-                    }
+                    synchronized(this@WearSensorBatchOutbox) { sentAt[batch.batchId] = now }
+                    Log.d("SchliftWear", "Sent queued HR batch id=${batch.batchId} samples=${batch.heartRateCount}")
+                }.onFailure {
+                    Log.w("SchliftWear", "Failed sending queued HR batch id=${batch.batchId}", it)
+                    return@withLock
                 }
             }
+        }
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

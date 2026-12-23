@@ -168,9 +168,11 @@ private fun WorkoutScreens(
     val origin =
         when (data.state) {
             WorkoutOuterClass.WorkoutState.WORKOUT_STATE_LIFTING -> data.liftingStartedAtMs
+
             WorkoutOuterClass.WorkoutState.WORKOUT_STATE_RESTING,
             WorkoutOuterClass.WorkoutState.WORKOUT_STATE_YAPPING,
             -> data.restUntilMs
+
             else -> 0L
         }.takeIf { it > 0L } ?: data.workoutStartedAtMs
     val now = rememberSecond(origin, !isAmbientMode, nowTick)

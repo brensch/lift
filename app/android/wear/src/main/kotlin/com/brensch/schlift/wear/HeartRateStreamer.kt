@@ -18,24 +18,23 @@ import java.util.UUID
 
 /**
  * Heart rate through a workout, to the phone. The sensor hub keeps the
- * readings itself (thousands of them) and hands them over in one go, so
- * neither the watch's processor nor its radio wakes for each: often while
- * the face is lit, seldom while it is dimmed ([setLit]). The sensor is the
- * wake-up one, so a batch comes however deep the watch sleeps and none is
- * lost. Everything here runs on one thread of its own.
+ * readings itself and hands them over when the watch is awake: often while
+ * the face is lit; dimmed ([setLit]), when it next wakes, for the face's
+ * minute if nothing sooner. The sensor is the one that does not wake the
+ * watch: the wake-up one does so for every reading, whatever delay it is
+ * given. The hub has room for 3000 readings (over an hour) on a Pixel
+ * Watch, so none is lost asleep. Everything here runs on one thread of its own.
  */
 class HeartRateStreamer(
     private val context: Context,
 ) {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    private val sensor: Sensor? =
-        sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE, true)
-            ?: sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE)
+    private val sensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE, false)
     private val thread = HandlerThread("heart-rate").apply { start() }
     private val handler = Handler(thread.looper)
 
-    // Held from a batch's arrival until it is handed to the Data Layer: the
-    // sensor's own hold on the processor ends when the readings are taken.
+    // Held from a batch's arrival until it is handed to the Data Layer:
+    // nothing else keeps the watch awake that long.
     private val sending =
         (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "schlift:heart-rate")
@@ -224,9 +223,9 @@ class HeartRateStreamer(
         const val SEND_HOLD_MS = 5_000L
         const val FLUSH_WAIT_MS = 2_000L
 
-        // A reading is never held longer than the report latency; an age past
-        // a few of those means the sensor clock isn't elapsedRealtime, so it
-        // is ignored rather than trusted.
-        const val MAX_SAMPLE_AGE_MS = 4 * DIMMED_REPORT_US / 1_000L
+        // Asleep, readings wait in the hub until the watch wakes, so they can
+        // be old; an age past this means the sensor clock isn't
+        // elapsedRealtime, so it is capped rather than trusted.
+        const val MAX_SAMPLE_AGE_MS = 2 * 60 * 60_000L
     }
 }
