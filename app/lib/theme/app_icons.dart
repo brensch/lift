@@ -42,6 +42,14 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `swap`: one lift in another's place, or a number counting
+  /// something else.
+  static const swap = IconData(
+    0xe83c,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `link`: lifts joined in a superset.
   static const link = IconData(
     0xe2e2,

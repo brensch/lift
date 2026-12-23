@@ -30,6 +30,15 @@ impl Rig {
         }
         rig.attempt("ann", 599).await;
         rig.attempt("bob", 598).await;
+        for (user, day) in [("ann", 591), ("bob", 590), ("bob", 588), ("ann", 3)] {
+            let at = now_ms() - day * DAY;
+            rig.run(&format!(
+                "INSERT INTO tool_calls (user_id, client_name, tool, outcome, for_friend,
+                     duration_ms, answer_bytes, called_at_ms)
+                 VALUES ('{user}', 'Claude', 'get_history', 'answered', 0, 12, 3400, {at})"
+            ))
+            .await;
+        }
         for (user, day) in [("ann", 590), ("bob", 589), ("ann", 2)] {
             let report = BugReport {
                 user_id: user,

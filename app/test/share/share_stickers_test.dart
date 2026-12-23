@@ -187,13 +187,25 @@ List<WorkoutHeartRatePoint> _heart() => [
       ..bpm = 105 + 35 * math.max(0, math.sin(i / 9)) + (i % 7),
 ];
 
-ShareWorkout _workout({List<String> friends = const ['Sam Lee', 'Alex']}) =>
-    ShareWorkout.from(
-      response: _response(),
-      unit: WeightUnit.WEIGHT_UNIT_LB,
-      heartRate: _heart(),
-      friends: friends,
-    );
+ShareWorkout _workout({
+  List<String> friends = const ['Sam Lee', 'Alex'],
+  List<String> achievements = const [],
+}) => ShareWorkout.from(
+  response: _response(),
+  unit: WeightUnit.WEIGHT_UNIT_LB,
+  heartRate: _heart(),
+  friends: friends,
+  achievements: achievements,
+);
+
+/// All but the parts of an achievement shared by itself.
+final _ofWorkouts = [
+  for (final kind in StickerKind.values)
+    if (kind != StickerKind.plate &&
+        kind != StickerKind.words &&
+        kind != StickerKind.spin)
+      kind,
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -235,8 +247,16 @@ void main() {
   });
 
   test('the stickers offered are the ones the workout has', () {
-    final all = stickersFor(_workout());
-    expect(all.first, StickerKind.records, reason: 'its records lead');
+    expect(stickersFor(_workout()).first, StickerKind.records);
+    final won = _workout(achievements: const ['n00b']);
+    final all = stickersFor(won, spins: true);
+    expect(all.take(4), const [
+      StickerKind.achievements,
+      StickerKind.plate,
+      StickerKind.words,
+      StickerKind.spin,
+    ], reason: 'what it won leads');
+    expect(stickersFor(won), isNot(contains(StickerKind.spin)));
     expect(all.last, StickerKind.receipt, reason: 'the receipt is last');
     expect(all, isNot(contains(StickerKind.wordmark)), reason: 'always there');
     expect(
@@ -402,10 +422,12 @@ void main() {
                     spacing: 16,
                     runSpacing: 16,
                     children: [
-                      for (final kind in StickerKind.values)
+                      for (final kind in _ofWorkouts)
                         Sticker(
                           kind: kind,
-                          workout: _workout(),
+                          workout: _workout(
+                            achievements: const ['nice', 'dat_ass'],
+                          ),
                           ink: ink,
                           weights: weights,
                         ),
@@ -457,6 +479,7 @@ void main() {
       WidgetTester tester, {
       ShareWorkout? workout,
       String? record,
+      String? achievement,
     }) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 3;
@@ -469,6 +492,7 @@ void main() {
             home: ShareScreen(
               workout: workout ?? _workout(friends: const []),
               record: record,
+              achievement: achievement,
             ),
           ),
         ),
@@ -509,6 +533,38 @@ void main() {
       );
       expect(on(recordName(volume.kind)), findsOneWidget);
       expect(on(recordName(_squatMax.kind)), findsNothing);
+    });
+
+    testWidgets('opened from an achievement, its card shows it alone', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        workout: _workout(achievements: const ['nice', 'dat_ass']),
+        achievement: 'dat_ass',
+      );
+      expect(picked(tester, StickerKind.achievements), isTrue);
+      Finder on(String text) => find.descendant(
+        of: card(StickerKind.achievements),
+        matching: find.text(text),
+      );
+      final c = copy.achievements;
+      expect(on(c.datAss.name), findsOneWidget);
+      expect(on(c.datAss.said), findsOneWidget);
+      expect(on(c.nice.name), findsNothing);
+      // So do its parts.
+      expect(
+        tester
+            .widgetList<Sticker>(find.byType(Sticker))
+            .where(
+              (s) => s.kind == StickerKind.plate || s.kind == StickerKind.words,
+            )
+            .map((s) => s.workout.achievements),
+        [
+          ['dat_ass'],
+          ['dat_ass'],
+        ],
+      );
     });
 
     testWidgets('a card for each sticker, the records first and picked', (

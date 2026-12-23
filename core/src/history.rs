@@ -4,8 +4,8 @@
 use crate::collections::FastSet;
 
 use crate::pb::{
-    CompletedSet, ExerciseDecision, ExerciseLog, LiftAnswer, ProposedSet, SetRole, WeightChange,
-    WeightChangeCause, Workout, WorkoutHeartRatePoint,
+    CompletedSet, ExerciseDecision, ExerciseLog, LiftAnswer, ProposedSet, SetRole, SetStyle,
+    WeightChange, WeightChangeCause, Workout, WorkoutHeartRatePoint,
 };
 use crate::program::ProgramRef;
 use crate::weight_units::AppWeightUnit;
@@ -90,6 +90,9 @@ impl WorkoutRecord {
         let Some(log) = self.log(exercise) else {
             return 0.0;
         };
+        if let Some(weight) = log.lift_weight {
+            return weight;
+        }
         log.changes
             .iter()
             .rev()
@@ -128,6 +131,24 @@ impl WorkoutRecord {
         })
     }
 
+    /// What a kept change said the lift goes on from.
+    pub fn lift_weight(&self, exercise: &str) -> Option<f32> {
+        self.log(exercise)?.lift_weight
+    }
+
+    pub(crate) fn set_lift_weight(&mut self, exercise: &str, weight: f32) {
+        if let Some(log) = self.log_mut(exercise) {
+            log.lift_weight = Some(weight);
+        }
+    }
+
+    /// The whole lift moved: what a kept change said moves with it.
+    pub(crate) fn move_lift_weight(&mut self, exercise: &str, weight: f32) {
+        if let Some(said) = self.log_mut(exercise).and_then(|l| l.lift_weight.as_mut()) {
+            *said = weight;
+        }
+    }
+
     /// Record a change to a lift's weight on its log. A change that leaves
     /// the weight where it was is not one.
     pub fn log_change(&mut self, exercise: &str, change: WeightChange) {
@@ -154,6 +175,18 @@ impl ProposedSet {
             SetRole::try_from(self.role),
             Ok(SetRole::Drop | SetRole::Mini)
         )
+    }
+
+    /// One that says how strong the lift is: a working set counted the way
+    /// its lift is.
+    pub fn is_judged(&self) -> bool {
+        self.is_main() && !self.off_measure
+    }
+
+    /// Mark whether it is counted as a lift that counts `measure` is.
+    pub fn mark_off_measure(&mut self, measure: i32) {
+        self.off_measure =
+            self.is_working() && (self.measure != measure || self.style == SetStyle::Pulse as i32);
     }
 
     /// A working set that isn't partial: what a lift's sets count and its

@@ -53,6 +53,44 @@ void main() {
     );
   });
 
+  test('a timed set counts up the seconds got, and stops at its target', () {
+    final plank = ProposedSet(targetReps: 30, measure: Measure.MEASURE_SECONDS);
+    int got(ProposedSet set, int ms) =>
+        repsGot(set, startedAtMs: nowMs, atMs: nowMs + ms);
+    expect(got(plank, 0), 0);
+    expect(got(plank, 12400), 12);
+    expect(got(plank, 30000), 30);
+    expect(got(plank, 95000), 30);
+    // What it has got and what is left are always the whole set.
+    final lifting = WorkoutStateSnapshot(
+      state: WorkoutState.WORKOUT_STATE_LIFTING,
+      liftingStartedAtMs: Int64(nowMs),
+      displaySet: plank,
+    );
+    for (var ms = 0; ms < 32000; ms += 333) {
+      expect(got(plank, ms) + timedSetLeft(lifting, nowMs + ms)!, 30);
+    }
+    // As long as they can: past what it asks for.
+    final most = plank.deepCopy()..role = SetRole.SET_ROLE_AMRAP;
+    expect(got(most, 12400), 12);
+    expect(got(most, 50900), 50);
+    // The second tap of a double tap on Start isn't a set of no seconds.
+    bool soon(ProposedSet set, int ms) =>
+        tappedTooSoon(set, startedAtMs: nowMs, atMs: nowMs + ms);
+    expect(soon(plank, 300), isTrue);
+    expect(soon(plank, 1000), isFalse);
+    expect(soon(ProposedSet(targetReps: 5), 300), isFalse);
+    // A clock set back mid-set doesn't stop the tap.
+    expect(soon(plank, -5000), isFalse);
+    expect(got(plank, -5000), 30);
+    // Its end rings as it comes, not on coming back long after.
+    expect(timedSetEndedJustNow(lifting, nowMs + 29999), isFalse);
+    expect(timedSetEndedJustNow(lifting, nowMs + 30000), isTrue);
+    expect(timedSetEndedJustNow(lifting, nowMs + 90000), isFalse);
+    // Reps aren't timed: every one of them.
+    expect(got(ProposedSet(targetReps: 5), 2000), 5);
+  });
+
   test('a partner who has joined but not started is choosing', () {
     final status = describeParticipantStatus(
       ParticipantStatus(),

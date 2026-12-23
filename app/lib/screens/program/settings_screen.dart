@@ -701,12 +701,14 @@ class _SettingsScreenState extends State<SettingsScreen>
     final tempo = ex['tempo'] as String? ?? '';
     final perSide = ex['per_side'] as bool? ?? false;
     return [
-      ProgramLine(
-        label: r.lineTempo,
-        value: tempo.isEmpty ? r.none : tempo,
-        quiet: tempo.isEmpty,
-        onTap: () => _editTempo(ex),
-      ),
+      // Only a cue; a pace counts the reps. One set before can be read, and
+      // cleared.
+      if (tempo.isNotEmpty)
+        ProgramLine(
+          label: r.lineTempo,
+          value: tempo,
+          onTap: () => _editTempo(ex),
+        ),
       ProgramLine(
         label: r.linePerSide,
         value: perSide ? r.on : r.off,

@@ -54,13 +54,13 @@ class MainActivity : ComponentActivity() {
             override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
                 logLifecycleEvent("ambient onEnter", "details=$ambientDetails")
                 isAmbientMode = true
-                WearDataRepository.setLit(false)
+                WearDataRepository.setLit(this@MainActivity, false)
             }
 
             override fun onExitAmbient() {
                 logLifecycleEvent("ambient onExit")
                 isAmbientMode = false
-                WearDataRepository.setLit(true)
+                WearDataRepository.setLit(this@MainActivity, true)
                 // The phone may have moved on while the watch was out of its
                 // reach. While tracking, the service's live check asks.
                 if (!WorkoutForegroundService.isRunning()) startSnapshotRequests()
@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         logLifecycleEvent("onResume")
-        WearDataRepository.setLit(!isAmbientMode)
+        WearDataRepository.setLit(this, !isAmbientMode)
         startSnapshotRequests()
         askForPermissions()
         // They may have been given in the watch's settings meanwhile.
@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         logLifecycleEvent("onPause")
-        WearDataRepository.setLit(false)
+        WearDataRepository.setLit(this@MainActivity, false)
         stopSnapshotRequests()
         super.onPause()
     }

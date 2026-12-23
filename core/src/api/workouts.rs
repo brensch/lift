@@ -1,6 +1,8 @@
 //! Starting, changing and ending a workout: the writes.
 
 use super::*;
+use crate::pb::{LiftPlan, SetRole};
+use crate::workout::planning::{in_range, MAX_WORKING_SETS};
 
 /// The longest motivational quote a workout keeps.
 const MAX_MOTIVATION_CHARS: usize = 500;
@@ -39,7 +41,10 @@ impl<'a> Call<'a> {
         if req.name.is_empty() {
             req.name = "Workout".to_string();
         }
-        let rules = Some(Box::new(self.account.program.rules_for(&exercises)));
+        let mut rules = self.account.program.rules_for(&exercises);
+        if self.set_options {
+            rules.calibration = rules.calibration.stronger();
+        }
         let id = self.record(Fact::WorkoutStarted(WorkoutStarted {
             name: req.name,
             unit: self.account.unit().to_proto(),
@@ -48,7 +53,7 @@ impl<'a> Call<'a> {
             decisions,
             motivation: req.motivation.chars().take(MAX_MOTIVATION_CHARS).collect(),
             motivation_by: req.motivation_by.chars().take(MAX_USERNAME_CHARS).collect(),
-            rules,
+            rules: Some(Box::new(rules)),
         }))?;
         Ok(start_workout_response_from_active(
             self.view().workout(&id)?,
@@ -122,7 +127,13 @@ impl<'a> Call<'a> {
             ));
         }
         let template = Some(record.workout.template_id.as_str()).filter(|id| !id.is_empty());
-        let decisions = Planner::new(self.account, self.now_ms).workout(template, &added, &planned);
+        let planner = Planner::new(self.account, self.now_ms);
+        let mut decisions = planner.workout(template, &added, &planned);
+        for plan in &req.lifts {
+            if let Some(d) = decisions.iter_mut().find(|d| d.exercise == plan.exercise) {
+                as_asked(&planner, d, plan)?;
+            }
+        }
         check_decisions(&decisions)?;
         self.record(Fact::ExercisesAdded(ExercisesAdded {
             workout_id: req.workout_id,
@@ -152,7 +163,11 @@ impl<'a> Call<'a> {
             match payload {
                 workout_mutation::Mutation::AddExercises(add) => {
                     workout_id.get_or_insert_with(|| add.workout_id.clone());
-                    let _ = self.add_exercises(add);
+                    // One the core refuses for how it is asked for says so;
+                    // one already in the workout is skipped.
+                    if let Err(e @ CoreError::InvalidArgument(_)) = self.add_exercises(add) {
+                        return Err(e);
+                    }
                 }
                 workout_mutation::Mutation::WriteNote(note) => {
                     workout_id.get_or_insert_with(|| note.workout_id.clone());
@@ -257,6 +272,79 @@ impl<'a> Call<'a> {
     }
 }
 
+/// `d` as the person asked for the lift: its weight, sets, reps and the rest
+/// in place of what the program gives. Given a weight, a lift never done
+/// skips the ramp that finds one; without, it ramps, and only straight
+/// sets' numbers can be given. Reps without a weight get the one the max
+/// gives for them.
+fn as_asked(planner: &Planner, d: &mut ExerciseDecision, plan: &LiftPlan) -> Result<(), CoreError> {
+    let invalid = |why: &str| Err(CoreError::InvalidArgument(why.into()));
+    if let Some(weight) = plan.weight {
+        if !(0.0..=2000.0).contains(&weight) {
+            return invalid("Weight out of range");
+        }
+        d.weight = weight;
+        d.calibration = false;
+        d.reasons.clear();
+    }
+    if d.calibration && !plan.each.is_empty() {
+        return invalid("It finds its weight first: give a weight for sets of its own");
+    }
+    let sets = plan.sets.unwrap_or(plan.each.len() as i32);
+    let counted = plan.sets.is_some() || !plan.each.is_empty();
+    if counted
+        && (!(1..=MAX_WORKING_SETS).contains(&sets) || plan.each.len() as i32 > MAX_WORKING_SETS)
+    {
+        return invalid("Sets out of range");
+    }
+    let in_reach = |reps: i32| (0..=1000).contains(&reps);
+    let rests = |rest: i32| (0..=3600).contains(&rest);
+    if plan.reps.is_some_and(|r| r < 1 || !in_reach(r))
+        || plan.rest_seconds.is_some_and(|r| !rests(r))
+        || !in_range(None, None, plan.rep_ms, None)
+        || plan.each.iter().any(|s| {
+            !in_reach(s.reps)
+                || !rests(s.rest_seconds)
+                || !(0.0..=2000.0).contains(&s.weight)
+                || !(0.0..=1.5).contains(&s.fraction)
+                || !in_range(s.measure, Some(s.every_seconds), s.rep_ms, Some(s.style))
+        })
+    {
+        return invalid("Out of range");
+    }
+    if let Some(warmups) = plan.warmups {
+        d.warmups = warmups && !d.calibration;
+    }
+    if let Some(rep_ms) = plan.rep_ms {
+        d.rep_ms = rep_ms;
+    }
+    if plan.sets.is_some() || !plan.each.is_empty() {
+        d.sets = sets;
+        d.scheme_sets.clear();
+        d.scheme.clear();
+    }
+    match plan.reps {
+        Some(reps) if plan.weight.is_some() => d.reps = reps,
+        Some(reps) => planner.at_reps(d, reps),
+        None => {}
+    }
+    if let Some(rest) = plan.rest_seconds {
+        d.rest_seconds = rest;
+        for set in &mut d.scheme_sets {
+            set.rest_seconds = rest;
+        }
+    }
+    if !plan.each.is_empty() {
+        d.sets = plan
+            .each
+            .iter()
+            .filter(|s| !matches!(s.role(), SetRole::Drop | SetRole::Mini))
+            .count() as i32;
+        d.scheme_sets = plan.each.clone();
+    }
+    Ok(())
+}
+
 /// The longest a workout runs on after its last set: that set's rest, or
 /// this, whichever is shorter. Time after it is not training.
 pub const END_AFTER_LAST_SET_MS: i64 = 5 * 60_000;
@@ -355,6 +443,7 @@ pub(super) fn workout_fact(mutation: workout_mutation::Mutation, now_ms: i64) ->
         }),
         M::PlanSets(r) => Fact::SetsPlanned(SetsPlanned {
             workout_id: r.workout_id,
+            lifts: r.lifts,
             sets: r
                 .sets
                 .into_iter()
@@ -367,6 +456,10 @@ pub(super) fn workout_fact(mutation: workout_mutation::Mutation, now_ms: i64) ->
                     tempo: p.tempo,
                     skipped: p.skipped,
                     cancelled: p.cancelled,
+                    measure: p.measure,
+                    every_seconds: p.every_seconds,
+                    rep_ms: p.rep_ms,
+                    style: p.style,
                 })
                 .collect(),
         }),

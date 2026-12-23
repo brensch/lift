@@ -40,8 +40,13 @@ pub(super) fn scheme_known(p: &Program, name: &str) -> bool {
 /// a mini follows one), at most one `rest` step and only for main sets,
 /// numbers in range, and not more sets than a lift takes.
 pub(super) fn check_schemes(p: &Program, c: &mut Checker) {
-    if p.schemes.len() > 50 {
+    // Those a workout's kept changes made are counted apart.
+    let made = p.schemes.values().filter(|s| !s.like.is_empty()).count();
+    if p.schemes.len() - made > 50 {
         c.err("schemes", "at most 50");
+    }
+    if made > 1000 {
+        c.err("schemes", "at most 1000 versions of others (`like`)");
     }
     for (name, scheme) in &p.schemes {
         let at = format!("schemes.{name}");
@@ -63,12 +68,24 @@ pub(super) fn check_schemes(p: &Program, c: &mut Checker) {
                     && step.rest_seconds.is_none()
                     && step.every_seconds.is_none()
                     && step.on_miss.is_none()
+                    && step.measure.is_none()
+                    && step.rep_seconds.is_none()
+                    && step.style.is_none()
             )
         {
             c.err(
                 &at,
                 "straight is the rule's sets, identical: give a different shape its own name",
             );
+        }
+        if !scheme.like.is_empty() {
+            let root = p.schemes.get(&scheme.like);
+            if scheme.like == *name || root.is_some_and(|r| !r.like.is_empty()) {
+                c.err(
+                    format!("{at}.like"),
+                    "the scheme it was made from: another one, with no `like` of its own",
+                );
+            }
         }
         if scheme.steps.first().is_some_and(|s| !s.role.is_main()) {
             c.err(
@@ -114,6 +131,14 @@ pub(super) fn check_schemes(p: &Program, c: &mut Checker) {
             }
             if let Some(e) = step.every_seconds {
                 c.int(&format!("{s}.every_seconds"), e.into(), 10, 600);
+            }
+            if let Some(pace) = step.rep_seconds {
+                check_pace(&format!("{s}.rep_seconds"), pace, c);
+            }
+            if step.measure.is_some_and(|m| m != Measure::Reps)
+                && (step.rep_seconds.is_some_and(|p| p > 0.0) || step.style.is_some())
+            {
+                c.err(&s, "a pace and a style are for sets counted in reps");
             }
             if let Some(m) = &step.on_miss {
                 let at = format!("{s}.on_miss");
@@ -222,6 +247,7 @@ pub(super) fn check_workouts(p: &Program, c: &mut Checker) {
             }
         }
         check_lifts(p, &format!("{at}.lifts"), &w.lifts, c);
+        check_settings(p, &format!("{at}.settings"), &w.settings, c);
     }
     if !p.workouts.is_empty() && !p.workouts.iter().any(|w| w.rotation) {
         c.warn(

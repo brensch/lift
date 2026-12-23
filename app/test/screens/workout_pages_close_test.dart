@@ -60,10 +60,14 @@ void main() {
 
   List<String> stack() {
     final paths = <String>[];
-    router.routerDelegate.currentConfiguration.visitRouteMatches((match) {
-      if (match is RouteMatch) paths.add(match.matchedLocation);
-      return true;
-    });
+    void add(List<RouteMatchBase> matches) {
+      for (final match in matches) {
+        if (match is ShellRouteMatch) add(match.matches);
+        if (match is RouteMatch) paths.add(match.matchedLocation);
+      }
+    }
+
+    add(router.routerDelegate.currentConfiguration.matches);
     return paths;
   }
 

@@ -15,6 +15,7 @@ pub(super) fn check_defaults(p: &Program, c: &mut Checker) {
         scheme: Some(d.scheme.clone()),
         answers: Some(d.answers),
         hint: Some(d.hint.clone()),
+        rep_seconds: Some(d.rep_seconds),
     };
     check_settings(p, "defaults", &as_settings, c);
     c.int("deload.weeks", p.deload.weeks.into(), 1, 4);
@@ -43,6 +44,9 @@ pub(super) fn check_settings(p: &Program, at: &str, s: &Settings, c: &mut Checke
     if let Some(rest) = s.rest_seconds {
         c.int(&format!("{at}.rest_seconds"), rest.into(), 0, 1800);
     }
+    if let Some(pace) = s.rep_seconds {
+        check_pace(&format!("{at}.rep_seconds"), pace, c);
+    }
     if let Some(name) = &s.scheme {
         if !scheme_known(p, name) {
             c.err(format!("{at}.scheme"), format!("no scheme {name:?}"));
@@ -68,6 +72,17 @@ pub(super) fn check_settings(p: &Program, at: &str, s: &Settings, c: &mut Checke
     }
     if let Some(rule) = &s.progression {
         check_progression(&format!("{at}.progression"), rule, c);
+    }
+}
+
+/// A pace: none (0), or 1 to 30 seconds a rep, by halves.
+pub(super) fn check_pace(at: &str, seconds: f32, c: &mut Checker) {
+    if seconds == 0.0 {
+        return;
+    }
+    c.num(at, seconds, 1.0, 30.0);
+    if (seconds * 2.0).fract() != 0.0 {
+        c.err(at, "whole or half seconds");
     }
 }
 
@@ -235,6 +250,16 @@ pub(super) fn check_exercises(p: &Program, c: &mut Checker) {
         check_settings(p, &format!("{at}.settings"), &e.settings, c);
         if e.tempo.chars().count() > 20 {
             c.err(format!("{at}.tempo"), "at most 20 characters");
+        }
+        for (field, to) in [("easier", &e.easier), ("harder", &e.harder)] {
+            if to.is_empty() {
+                continue;
+            }
+            if *to == e.key {
+                c.err(format!("{at}.{field}"), "the lift itself");
+            } else if !p.knows(to) {
+                c.err(format!("{at}.{field}"), format!("no exercise {to:?}"));
+            }
         }
         if e.one_dumbbell && e.equipment != EquipmentStyle::Dumbbell {
             c.warn(

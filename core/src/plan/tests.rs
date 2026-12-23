@@ -89,17 +89,25 @@ fn set(weight: f32, reps: i32, hit: bool) -> SetDone {
     SetDone {
         set_id: format!("{weight}x{reps}"),
         weight,
+        planned_from: weight,
+        share: 1.0,
+        own_weight: false,
+        asked: weight,
+        whole: weight,
         reps,
         target: if hit { reps } else { reps + 1 },
         hit,
         reps_left: 0,
         amrap: false,
+        harder: false,
     }
 }
 
 /// A session at `at` (days) of `sets` working sets.
 fn session(id: &str, day: i64, sets: Vec<SetDone>) -> SessionOutcome {
     SessionOutcome {
+        as_laid: false,
+        said_weight: None,
         workout_id: id.to_string(),
         started_at_ms: day * DAY_MS - 3_600_000,
         at_ms: day * DAY_MS,
@@ -113,6 +121,9 @@ fn session(id: &str, day: i64, sets: Vec<SetDone>) -> SessionOutcome {
         percent: None,
         answer: LiftAnswer::Perfect,
         steps: 1,
+        planned_reps: 0,
+        own_reps: Vec::new(),
+        max_rungs: 6,
     }
 }
 
@@ -800,7 +811,7 @@ fn plan_by(
     let sessions = done_this_way(p, ex, sessions);
     let settings = p.resolve(ex, Default::default());
     let w = super::walk(p, ex, &sessions, None);
-    let track = TrackView::of(&sessions, &settings.track());
+    let track = TrackView::of(p, &sessions, &settings.track());
     super::plan_lift(
         &LiftInputs {
             program: p,
@@ -821,7 +832,7 @@ fn sets_by(p: &Program, ex: &str, sessions: &[SessionOutcome]) -> i32 {
     let sessions = done_this_way(p, ex, sessions);
     let settings = p.resolve(ex, Default::default());
     let w = super::walk(p, ex, &sessions, None);
-    let track = TrackView::of(&sessions, &settings.track());
+    let track = TrackView::of(p, &sessions, &settings.track());
     rule_sets(&LiftInputs {
         program: p,
         exercise: ex,

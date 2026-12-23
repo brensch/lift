@@ -177,6 +177,18 @@ class WorkoutServiceWrapper {
     GetWorkoutHeartRateResponse.fromBuffer,
   )).samples;
 
+  /// What a finished workout earned, as this phone can tell: not what takes
+  /// others, or being first, which the server says.
+  Future<List<Achievement>> getAchievementsWon(String workoutId) async =>
+      (await _call(
+        'GetAchievementsWon',
+        GetAchievementsWonRequest(
+          workoutId: workoutId,
+          utcOffsetSeconds: Clock.now().timeZoneOffset.inSeconds,
+        ),
+        GetAchievementsWonResponse.fromBuffer,
+      )).achievements;
+
   /// A finished workout as a TCX file other training apps import.
   Future<GetWorkoutFileResponse> getWorkoutFile(String workoutId) => _call(
     'GetWorkoutFile',
@@ -193,6 +205,40 @@ class WorkoutServiceWrapper {
     AppendWorkoutMutationsRequest()..mutations.addAll(mutations),
     AppendWorkoutMutationsResponse.fromBuffer,
   );
+
+  /// Changes to the workout under way as they were asked for, today only or
+  /// kept in the programme too; [check] works them out without making them.
+  Future<EditLiveResponse> editLive(
+    String workoutId,
+    List<LiveEdit> edits, {
+    bool keep = false,
+    bool check = false,
+  }) => _call(
+    'EditLive',
+    EditLiveRequest(
+      workoutId: workoutId,
+      edits: edits,
+      keep: keep,
+      check_4: check,
+    ),
+    EditLiveResponse.fromBuffer,
+  );
+
+  /// Take back what a change kept in the programme; today's workout stays
+  /// as it is.
+  Future<void> undoKept(List<KeptEdit> kept) => _call(
+    'UndoKept',
+    UndoKeptRequest(kept: kept),
+    UndoKeptResponse.fromBuffer,
+  );
+
+  /// Whether every app reads the newer ways of doing a set, as the server
+  /// last told this phone; [setOptions] is what it says now.
+  Future<bool> phoneOptions({bool? setOptions}) async => (await _call(
+    'PhoneOptions',
+    PhoneOptionsRequest(setOptions: setOptions),
+    PhoneOptionsResponse.fromBuffer,
+  )).setOptions;
 
   /// Ends the workout at [endedAtMs], with how it went (0 to 4; null not
   /// said).

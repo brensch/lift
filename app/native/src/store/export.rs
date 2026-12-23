@@ -149,6 +149,7 @@ impl Store {
         let other = exported_account(path)?;
         let event_id = uuid::Uuid::new_v4().to_string();
         let mut call = Call::new(&mut self.account, now_ms, event_id);
+        call.set_options = self.set_options;
         let done = call.import_account(&other);
         let events = std::mem::take(&mut call.events);
         // All of it is written, or none: what went into memory comes out.

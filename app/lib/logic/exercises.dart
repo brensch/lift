@@ -57,6 +57,11 @@ class CatalogExercise {
   /// after all, or a lift of its own (the Sort lifts page).
   final bool unsorted;
 
+  /// The same movement made easier, and harder: offered first in its place.
+  /// '' for none.
+  final String easier;
+  final String harder;
+
   const CatalogExercise({
     required this.key,
     required this.name,
@@ -67,6 +72,8 @@ class CatalogExercise {
     this.form = '',
     this.measure = Measure.MEASURE_UNSPECIFIED,
     this.unsorted = false,
+    this.easier = '',
+    this.harder = '',
   });
 
   factory CatalogExercise.from(pb.ExerciseInfo proto) => CatalogExercise(
@@ -79,6 +86,8 @@ class CatalogExercise {
     form: proto.form,
     measure: proto.measure,
     unsorted: proto.unsorted,
+    easier: proto.easier,
+    harder: proto.harder,
   );
 
   /// The muscles it trains, most first.

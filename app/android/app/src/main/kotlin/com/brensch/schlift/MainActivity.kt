@@ -3,6 +3,7 @@ package com.brensch.schlift
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import com.brensch.schlift.appicon.AppIcon
 import com.brensch.schlift.feel.TapFeel
@@ -13,6 +14,7 @@ import com.brensch.schlift.livestatus.LiveStatusPhase
 import com.brensch.schlift.permissions.Permissions
 import com.brensch.schlift.push.Push
 import com.brensch.schlift.share.SharedFile
+import com.brensch.schlift.video.VideoChannel
 import com.brensch.schlift.wearbridge.WearBridgeManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -141,7 +143,10 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
 
-        // A share card into the phone's photos or onto its clipboard
+        VideoChannel.register(flutterEngine.dartExecutor.binaryMessenger)
+
+        // A share card or video into the phone's photos, or a card onto its
+        // clipboard
         // (images/Images.kt): true when done.
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -278,6 +283,23 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> {
                     result.notImplemented()
                 }
+            }
+        }
+
+        // The screen kept on while a paced set counts (services/screen_on.dart).
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "schlift/screen_on",
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "keep") {
+                if (call.argument<Boolean>("on") == true) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+                result.success(null)
+            } else {
+                result.notImplemented()
             }
         }
 

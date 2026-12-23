@@ -73,26 +73,32 @@ mod change_lines;
 mod changes;
 mod home;
 mod imports;
+mod kept_lines;
 mod lapsed;
+mod live_edits;
 mod new_sets;
 mod program_diff;
 mod program_views;
 mod programs;
+mod set_names;
+mod set_words;
 mod workout_views;
 mod workouts;
 
 use change_lines::set_name;
 pub use changes::MAX_WAITING_PER_SENDER;
-use changes::{program_edited, program_sent, sets_program, why_not};
+use changes::{goes_on, program_edited, program_sent, sets_program, why_not};
 use lapsed::{
     discard_lapsed, lapsed, moment_passed, mutation_workout, not_before_the_last_set, workout_over,
 };
+pub use live_edits::{Kept, LiveChange, LiveEdits, COUNT_IN_MS};
 pub use new_sets::NewSets;
 use program_diff::program_diff;
 use program_views::{current_plan, has_library_entry, library_entries, problem_text};
 pub use program_views::{exercise_info, muscle_infos, problem_proto, template_of};
 pub(crate) use programs::as_set;
 use programs::{check_decisions, known_exercises, library_copy, MAX_NOTE_CHARS};
+pub use set_names::{name_of_set, set_named};
 use workouts::workout_fact;
 pub use workouts::{trimmed_end, END_AFTER_LAST_SET_MS};
 
@@ -104,6 +110,11 @@ pub struct Call<'a> {
     /// The phone's offset east of UTC, when a request gave it: what phases
     /// started by this call count their weeks in. Else the last phases'.
     pub utc_offset_seconds: i32,
+    /// Whether this call may write what only an app from 26.52.4 on reads
+    /// (a set's pace, interval and style, a kept change, bands): the server
+    /// says so once `MIN_APP_VERSION` lets no older app in. Accepting a
+    /// change and keeping what a programme holds never ask.
+    pub set_options: bool,
     pub event_id: String,
     /// What this call recorded, for the host to store and sync.
     pub events: Vec<Event>,
@@ -124,6 +135,7 @@ impl<'a> Call<'a> {
             .map_or(0, |p| p.started.utc_offset_seconds);
         Self {
             account,
+            set_options: true,
             now_ms,
             utc_offset_seconds,
             event_id: event_id.into(),
@@ -365,6 +377,8 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "EndWorkout" => end_workout,
             "DiscardWorkout" => discard_workout,
             "AppendWorkoutMutations" => append_workout_mutations,
+            "EditLive" => edit_live,
+            "UndoKept" => undo_kept,
             "SaveTemplate" => save_template,
             "DeleteTemplate" => delete_template,
             "ReorderTemplates" => reorder_templates,
@@ -391,6 +405,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "PreviewAdjustExercise" => preview_adjust_exercise,
             "GetWorkoutHeartRate" => get_workout_heart_rate,
             "GetWorkoutFile" => get_workout_file,
+            "GetAchievementsWon" => get_achievements_won,
             "GetHome" => get_home,
             "GetTemplatePlan" => get_template_plan,
             "GetProgramVersion" => get_program_version,

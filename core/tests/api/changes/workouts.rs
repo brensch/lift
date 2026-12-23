@@ -224,6 +224,7 @@ fn a_change_too_late_says_so() {
         };
         f(&mut plan);
         Mutation::PlanSets(PlanSetsRequest {
+            lifts: Vec::new(),
             workout_id: id.clone(),
             sets: vec![plan],
         })
@@ -235,7 +236,22 @@ fn a_change_too_late_says_so() {
         target_reps: 5,
         sets: 0,
     });
-    let send = |app: &mut App, m: Mutation| from(app, "me", vec![to_workout(&id, m)]).unwrap();
+    // Each waits on its own, as before `set_options`.
+    let send = |app: &mut App, m: Mutation| {
+        let mut call = app.call();
+        call.set_options = false;
+        call.propose_change(
+            ChangeProposed {
+                ops: vec![to_workout(&id, m)],
+                from: "person:me".into(),
+                from_name: "me".into(),
+                via: "Claude".into(),
+                ..Default::default()
+            },
+            "",
+        )
+        .unwrap()
+    };
     let problem = |app: &App, change: &str| {
         let changes = app.view().changes();
         let c = changes.iter().find(|c| c.id == change).unwrap();
@@ -306,4 +322,95 @@ fn the_workout_under_way_is_thrown_away_on_a_yes() {
     );
     assert!(app.account.workouts.is_empty());
     assert!(app.account.active_workout().is_none());
+}
+
+/// One change to the workout waits for each assistant: the next takes its
+/// place, and an accept of the first made before the phone heard still
+/// counts, whole, and takes the second back.
+#[test]
+fn the_next_change_takes_the_place_of_the_one_waiting() {
+    let mut app = App::new();
+    onboard(&mut app, WeightUnit::Lb);
+    let started = start(&mut app, &["squat", "bench_press"]);
+    let id = started.id.clone();
+    let add = |lift: &str| {
+        to_workout(
+            &id,
+            Mutation::AddExercises(AddExercisesRequest {
+                workout_id: id.clone(),
+                exercises: vec![lift.into()],
+                lifts: Vec::new(),
+            }),
+        )
+    };
+    let first = from(&mut app, "me", vec![add("deadlift")]).unwrap();
+    // One made without knowing of it is refused.
+    let error = from(&mut app, "me", vec![add("barbell_row")]).unwrap_err();
+    assert!(error.to_string().contains(&first), "{error}");
+    let second = from_over(
+        &mut app,
+        "me",
+        vec![add("deadlift"), add("barbell_row")],
+        &first,
+    )
+    .unwrap();
+    let waiting = |app: &App| -> Vec<String> {
+        let changes = app.account.changes.iter();
+        let waiting = changes.filter(|c| c.answer.is_none());
+        waiting.map(|c| c.id.clone()).collect()
+    };
+    assert_eq!(waiting(&app), std::slice::from_ref(&second));
+    let replaced = app.account.changes.iter().find(|c| c.id == first).unwrap();
+    assert_eq!(replaced.replaced_by, second);
+    // Someone else's waits beside it, and so does a weight.
+    from(&mut app, "Sam", vec![add("overhead_press")]).unwrap();
+    from(&mut app, "me", vec![by_hand("squat", 200.0, 5)]).unwrap();
+    assert_eq!(waiting(&app).len(), 3);
+
+    // Taken back by who sent it, once.
+    let mut call = app.call();
+    assert!(call.withdraw_change("person:Sam", &second).is_err());
+    call.withdraw_change("person:me", &second).unwrap();
+    let again = call.withdraw_change("person:me", &second).unwrap_err();
+    assert!(again.to_string().contains("withdrawn"), "{again}");
+}
+
+/// Accepted on a phone that hadn't heard two others took its place, one
+/// after the other: it counts, and the one still waiting goes.
+#[test]
+fn a_late_accept_counts_however_often_it_was_replaced() {
+    let mut app = App::new();
+    onboard(&mut app, WeightUnit::Lb);
+    let id = start(&mut app, &["squat"]).id;
+    let add = |lift: &str| {
+        to_workout(
+            &id,
+            Mutation::AddExercises(AddExercisesRequest {
+                workout_id: id.clone(),
+                exercises: vec![lift.into()],
+                lifts: Vec::new(),
+            }),
+        )
+    };
+    let first = from(&mut app, "me", vec![add("deadlift")]).unwrap();
+    let mut phone = App {
+        account: app.account.clone(),
+        now_ms: app.now_ms,
+        log: app.log.clone(),
+    };
+    let heard = app.log.len();
+    answer(&mut phone, &first, true);
+    let second = from_over(&mut app, "me", vec![add("barbell_row")], &first).unwrap();
+    let third = from_over(&mut app, "me", vec![add("leg_curl")], &second).unwrap();
+    for event in &phone.log[heard..] {
+        app.account.apply(event).unwrap();
+        app.log.push(event.clone());
+    }
+    let answer = |id: &str| {
+        let change = app.account.changes.iter().find(|c| c.id == id).unwrap();
+        change.answer.map(|(a, _)| a)
+    };
+    assert_eq!(answer(&first), Some(ChangeAnswer::Accepted));
+    assert_eq!(answer(&second), Some(ChangeAnswer::Withdrawn));
+    assert_eq!(answer(&third), Some(ChangeAnswer::Withdrawn));
 }

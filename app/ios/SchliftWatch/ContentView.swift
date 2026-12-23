@@ -44,6 +44,10 @@ struct ContentView: View {
             originsMs.append(snapshot.restUntilMs)
         case .lifting:
             originsMs.append(snapshot.liftingStartedAtMs)
+            // A pace of a part of a second: some reps turn between the clock's seconds.
+            if snapshot.liftingRepMs % 1000 != 0 {
+                originsMs.append(snapshot.liftingStartedAtMs + 500)
+            }
         default:
             break
         }

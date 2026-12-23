@@ -210,15 +210,29 @@ the caller's. The workouts together are found from `session_members`
 (`ServerDb::trained_with`), each side's from its own rows. A lift's max is what each session of it
 showed (`Walk::shown`), not what the planner goes on from, which a typo or a
 weight set by hand moves for good. Nothing is
-stored, achievements included: they are the training read again, so a
+stored, achievements for training included: they are the training read again, so a
 workout thrown away takes what it earned with it, and one earned before
-there were any is there with its own date. Hours and dates are on the
+there were any is there with its own date. Only workouts done in the app
+count for them: an imported one's id says that it is one
+(`import::is_imported`).
+
+What isn't training comes from the server (`gym_stats::Known`): who was in
+the same session, and the `moments` table (`src/db/moments.rs`), one row
+for each release someone used, for the release notes opened, for each
+change of emoji, for the first motivation sent, and for the first workout anyone finished on a release
+(admins aside). An app says what was just done with `GetAchievementsWon`;
+the server keeps it, and answers with what that won, which the app says
+over whatever page is open (`app/lib/services/achievements_won.dart`).
+Another achievement outside a workout is another `AppMoment`. A finished
+workout's summary asks the same call which ones that workout won: this
+phone's core at once, for those that are training alone, then the server. Hours and dates are on the
 caller's clock too, so one for training at some hour can differ between
 people in different timezones. A new one is a line in
 `core/src/gym_stats/achievements.rs`, its words in `app/copy.yaml` and
-`app/lib/logic/achievements.dart`, and a plate in
-`app/lib/widgets/gym_bro/plate.dart`; a test fails until it has all three. Until `OPEN`
-there is true, every one is sent as a secret that nobody has. Weeks
+`app/lib/logic/achievements.dart`, and a picture in
+`app/lib/widgets/gym_bro/achievement_pictures.dart`; a test fails until it has all three.
+Ones drafted before the owner wrote theirs are kept behind `DRAFTS`, which
+nobody sees. Weeks
 are Monday-first and months calendar months on the caller's clock
 (`utc_offset_seconds`), so everyone on one leaderboard is counted by the
 same weeks.

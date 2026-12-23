@@ -19,6 +19,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../split_bar.dart';
 import 'plate.dart';
+import 'unlock_all.dart';
 
 /// The plates shown: a row of them across a small phone.
 const _plates = 6;
@@ -120,10 +121,13 @@ class GymBroHero extends StatelessWidget {
                     const SizedBox(height: 4),
                     // The page repaints as it scrolls; the plates needn't.
                     RepaintBoundary(
-                      child: _Shelf(
-                        achievements: stats.achievements,
-                        ink: ink,
-                        onTap: onAchievements,
+                      child: ValueListenableBuilder(
+                        valueListenable: unlockAll,
+                        builder: (context, _, _) => _Shelf(
+                          achievements: asShown(stats.achievements),
+                          ink: ink,
+                          onTap: onAchievements,
+                        ),
                       ),
                     ),
                   ],

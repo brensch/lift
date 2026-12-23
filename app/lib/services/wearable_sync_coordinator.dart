@@ -6,6 +6,7 @@ import 'package:fixnum/fixnum.dart';
 
 import '../gen/workout/v1/wearable.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
+import '../logic/session_state.dart';
 import '../providers/multiplayer_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
@@ -286,6 +287,17 @@ class WearableSyncCoordinator {
     if (workoutId == null) return;
     if (intent.intentId.isEmpty) return;
     if (!_handledIntentIds.add(intent.intentId)) return;
+    if (intent.hasCueing()) {
+      // Said every few seconds of a paced set: it changes nothing on the
+      // watch, so there is nothing to answer.
+      if (intent.cueing.workoutId == workoutId) {
+        _workoutProvider.watchCueing(
+          intent.cueing.setId,
+          intent.cueing.startedAtMs.toInt(),
+        );
+      }
+      return;
+    }
 
     _inFlightIntents++;
     try {
@@ -296,15 +308,41 @@ class WearableSyncCoordinator {
         );
       } else if (intent.hasCompleteSet() &&
           intent.completeSet.workoutId == workoutId) {
-        await _workoutProvider.completeSet(
-          intent.completeSet.setId,
-          intent.completeSet.reps,
-          intent.completeSet.actualWeight,
-          completedAtMs: _tapMs(
-            intent.completeSet.completedAtMs,
-            setId: intent.completeSet.setId,
-          ),
-        );
+        final done = intent.completeSet;
+        final workout = _workoutProvider.workout;
+        final at = _tapMs(done.completedAtMs, setId: done.setId);
+        // The watch sends a timed or paced set's target: it is done with
+        // what it came to, as on the phone, or, with no rep of a paced one
+        // done, its start is taken back.
+        final timed = workout?.liftingSetId != done.setId
+            ? null
+            : _workoutProvider.proposedSets
+                  .where(
+                    (s) =>
+                        s.id == done.setId &&
+                        (s.measure == Measure.MEASURE_SECONDS || s.repMs > 0),
+                  )
+                  .firstOrNull;
+        final startedAtMs = workout?.liftingStartedAtMs.toInt() ?? 0;
+        final atMs = at ?? Clock.nowMs();
+        if (timed != null &&
+            !tappedTooSoon(timed, startedAtMs: startedAtMs, atMs: atMs) &&
+            takesStartBack(timed, startedAtMs: startedAtMs, atMs: atMs)) {
+          await _workoutProvider.takeStartBack(
+            timed.id,
+            startedAtMs: startedAtMs,
+          );
+        } else if (timed == null ||
+            !tappedTooSoon(timed, startedAtMs: startedAtMs, atMs: atMs)) {
+          await _workoutProvider.completeSet(
+            done.setId,
+            timed == null
+                ? done.reps
+                : repsGot(timed, startedAtMs: startedAtMs, atMs: atMs),
+            done.actualWeight,
+            completedAtMs: at,
+          );
+        }
       } else if (intent.hasTapSet() && intent.tapSet.workoutId == workoutId) {
         // A circle tapped on the watch: what a tap on the phone's does.
         final set = _workoutProvider.proposedSets

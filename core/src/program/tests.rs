@@ -622,6 +622,7 @@ mod layers {
                 },
             )]
             .into(),
+            settings: Default::default(),
         }];
         p.phases = vec![Phase {
             id: "strength".into(),
@@ -868,6 +869,7 @@ fn workouts_have_names_of_their_own() {
         notes: String::new(),
         lifts: Default::default(),
         groups: Vec::new(),
+        settings: Default::default(),
     };
     let one = builtin.with_workouts(vec![workout("a", "Day A")]);
     let two = builtin.with_workouts(vec![workout("a", "Day A"), workout("b", "  day a")]);
@@ -900,6 +902,7 @@ fn a_suggested_workout_takes_a_free_name() {
         notes: String::new(),
         lifts: Default::default(),
         groups: Vec::new(),
+        settings: Default::default(),
     };
     let mut from = (*Program::builtin()).clone();
     from.workouts.push(push("theirs", "Push"));

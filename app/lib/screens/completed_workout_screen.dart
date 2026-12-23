@@ -8,13 +8,18 @@ import '../logic/say_error.dart';
 import 'workout/save_workout_page.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
+import '../gen/workout/v1/group.pb.dart' show Achievement;
+import '../logic/achievements.dart';
 import '../logic/exercise_blocks.dart';
+import '../services/achievements_won.dart';
+import '../widgets/gym_bro/plate.dart';
 import '../logic/heart_rate.dart';
 import '../logic/motivation.dart';
 import '../widgets/dialogs/motivation_dialog.dart';
 import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../logic/weight_units.dart';
+import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/grpc_client.dart';
@@ -48,6 +53,7 @@ typedef CompletedWorkoutData = ({
   GetWorkoutResponse response,
   List<WorkoutHeartRatePoint> heartRate,
   List<User> partners,
+  List<Achievement> achievements,
 });
 
 /// Longest a past workout waits to open on the server, for what this phone
@@ -99,6 +105,9 @@ Future<CompletedWorkoutData> loadCompletedWorkout(
     response: response,
     heartRate: _plausible(heartRate),
     partners: people,
+    achievements: response.workout.endedAtMs == Int64.ZERO
+        ? const <Achievement>[]
+        : await service.getAchievementsWon(workoutId),
   );
 }
 
@@ -149,6 +158,10 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   List<CompletedSet> _completedSets = [];
   List<PersonalRecord> _records = [];
 
+  /// The achievements it won: as this phone can tell, then as the server
+  /// can.
+  List<Achievement> _achievements = const [];
+
   bool _isLoading = true;
   String? _loadError;
   List<User> _sessionFriends = [];
@@ -185,6 +198,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
         : null;
     _heartRateSamples = data.heartRate;
     _sessionFriends = data.partners;
+    _achievements = data.achievements;
     _isLoading = false;
     _loadError = null;
   }
@@ -195,6 +209,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   Future<void> _fillLate() async {
     final workout = _workout;
     if (workout == null || workout.endedAtMs == Int64.ZERO) return;
+    unawaited(_askAchievements(workout.id));
     final missingRoster =
         workout.sessionId.isNotEmpty && _sessionFriends.isEmpty;
     final missingHeartRate = _heartRateSamples.isEmpty;
@@ -224,6 +239,17 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
       });
     } catch (_) {
       // Best effort: the page is whole without them.
+    }
+  }
+
+  /// The achievements only the server can tell of (who else was there, being
+  /// the first on a release) join the page when it answers.
+  Future<void> _askAchievements(String workoutId) async {
+    try {
+      final won = await context.read<AchievementsWon?>()?.by(workoutId);
+      if (won != null && mounted) setState(() => _achievements = won);
+    } catch (_) {
+      // Best effort: they are on the person's own page either way.
     }
   }
 
@@ -365,6 +391,13 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 ),
               ),
             ),
+            // The achievements it won, then the records it set: each shared
+            // by a tap.
+            if (_won.isNotEmpty)
+              _Achievements(
+                won: _won,
+                onShare: (key) => _share(unit, achievement: key),
+              ),
             // The records it set, each with its own way to share it.
             if (shared.records.isNotEmpty)
               _Records(
@@ -501,7 +534,14 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     response: _response,
     heartRate: _heartRateSamples,
     partners: _sessionFriends,
+    achievements: _achievements,
   );
+
+  /// The achievements it won that this version of the app knows.
+  List<String> get _won => [
+    for (final a in _achievements)
+      if (achievementCopy(a.key) != null && a.key.isNotEmpty) a.key,
+  ];
 
   /// Every set this workout did and its notes, as the live log has them.
   void _openLog() => context.push('/workout/${_workout!.id}/log', extra: _data);
@@ -523,8 +563,8 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   ShareWorkout _shared(WeightUnit unit) =>
       ShareWorkout.from(response: _response, unit: unit);
 
-  /// The share page; with [record], open on that record alone.
-  Future<void> _share(WeightUnit unit, {String? record}) {
+  /// The share page; with [record] or [achievement], open on that alone.
+  Future<void> _share(WeightUnit unit, {String? record, String? achievement}) {
     final response = _response;
     final friends = [
       for (final user in _sessionFriends)
@@ -537,8 +577,11 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
         unit: unit,
         heartRate: _heartRateSamples,
         friends: friends,
+        achievements: _won,
       ),
+      name: context.read<AuthProvider?>()?.username ?? '',
       record: record,
+      achievement: achievement,
     );
   }
 
@@ -635,7 +678,78 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   }
 }
 
-/// At the end of a line that opens a page of its own.
+/// The achievements a workout won, a line each as the achievements page has
+/// them: its picture, its name, what is said of it and what it took. A tap
+/// shares that one alone.
+class _Achievements extends StatelessWidget {
+  final List<String> won;
+  final ValueChanged<String> onShare;
+
+  const _Achievements({required this.won, required this.onShare});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final quiet = TextStyle(fontSize: t.size.small, color: t.muted);
+    return DecoratedBox(
+      decoration: BoxDecoration(border: RowLines(t.hairline)),
+      child: Column(
+        children: [
+          for (final key in won)
+            if (achievementCopy(key, earned: true) case (
+              final name,
+              final said,
+            ))
+              InkWell(
+                onTap: () => onShare(key),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    FlatSection.margin,
+                    10,
+                    4,
+                    10,
+                  ),
+                  child: Row(
+                    children: [
+                      AchievementPlate(key, earned: true, size: 64),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: TextStyle(
+                                fontSize: t.size.bodyLg,
+                                fontWeight: t.weight.bold,
+                                color: t.text,
+                              ),
+                            ),
+                            Text(said, style: quiet),
+                            Text(
+                              achievementCopy(key)!.$2,
+                              style: quiet.copyWith(
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: copy.summary.shareAchievement,
+                        icon: Icon(AppIcons.export, color: t.text),
+                        onPressed: () => onShare(key),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The records a workout set, a line each: the trophy, the lift and what
 /// kind of record, the figure set and the one it beat, and a button that
 /// shares that record alone.
@@ -716,6 +830,7 @@ class _Records extends StatelessWidget {
   }
 }
 
+/// At the end of a line that opens a page of its own.
 class _GoTo extends StatelessWidget {
   const _GoTo();
 

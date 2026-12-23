@@ -14,6 +14,8 @@ enum EquipmentKind {
   EQUIPMENT_KIND_MACHINE = 3;
   EQUIPMENT_KIND_CABLE = 4;
   EQUIPMENT_KIND_BODYWEIGHT = 5;
+  // A resistance band: like bodyweight, no weight to load.
+  EQUIPMENT_KIND_BAND = 6;
 }
 
 message User {
@@ -142,6 +144,16 @@ message ProposedSet {
   // Its rest was set by hand during the workout (PlanSetsRequest): it rests
   // rest_seconds even as its lift's last set.
   bool rest_fixed = 30;
+  // Its pace: a rep every this many ms. 0: none.
+  int32 rep_ms = 31;
+  SetStyle style = 32;
+  // It isn't counted the way its lift is (a timed set of a lift done for
+  // reps, or pulses): it counts as a set, but its number and weight say
+  // nothing of the lift's strength, volume or records.
+  bool off_measure = 33;
+  // Its weight was set for it alone, not the lift's nor its share of it: it
+  // says what was lifted, never what the lift goes on from.
+  bool own_weight = 34;
 }
 
 message CompletedSet {
@@ -326,6 +338,16 @@ enum Measure {
   MEASURE_METRES = 2;
 }
 
+// How a set's reps are done.
+enum SetStyle {
+  // Whole reps.
+  SET_STYLE_UNSPECIFIED = 0;
+  // Short reps at one end of the movement: they say nothing of strength.
+  SET_STYLE_PULSE = 1;
+  // One and a quarter reps.
+  SET_STYLE_ONE_AND_QUARTER = 2;
+}
+
 // One set of a lift's laid-out shape, relative to its working weight: what
 // a program's scheme made of the rule's sets, reps and weight.
 message PlannedSet {
@@ -341,6 +363,14 @@ message PlannedSet {
   int32 every_seconds = 7;
   // What missing this set changes for the rest of its lift; unset: nothing.
   OnMiss on_miss = 8;
+  // What its number counts; unset: as the lift's.
+  optional Measure measure = 9;
+  // Its pace: a rep every this many ms; unset: the lift's; 0: none.
+  optional int32 rep_ms = 10;
+  SetStyle style = 11;
+  // Its weight as given (lb), in place of its share of the lift's; 0: the
+  // share.
+  float weight = 12;
 }
 
 // What a set missed (logged short of its target) changes for the rest of
@@ -405,6 +435,8 @@ message ExerciseDecision {
   // A line shown under the lift's name while it is done ("Aim to leave 2
   // reps in the tank on each set."), or "".
   string hint = 26;
+  // Its sets' pace: a rep every this many ms. 0: none.
+  int32 rep_ms = 27;
 }
 
 enum WeightChangeCause {
@@ -439,6 +471,9 @@ message ExerciseLog {
   repeated WeightChange changes = 2;
   // How the person said it went (AnswerLiftRequest).
   LiftAnswer answer = 3;
+  // The weight (lb) the lift goes on from, said by a change of its sets'
+  // weights kept in the programme (LiftWeight). Unset: what was lifted says.
+  optional float lift_weight = 4;
 }
 
 // What a lift whose sets are all done would be given next time, in the same
@@ -703,6 +738,152 @@ message GetExerciseProgressResponse {
 message AddExercisesRequest {
   string workout_id = 1;
   repeated string exercises = 5;
+  // How some of them are done, in place of what the program would give.
+  repeated LiftPlan lifts = 6;
+}
+
+// How a lift being added is done: what is set here in place of the plan's.
+message LiftPlan {
+  string exercise = 1;
+  // lb. Unset: the plan's; a lift never done then finds its weight.
+  optional float weight = 2;
+  // Straight sets: how many, and the number each is for.
+  optional int32 sets = 3;
+  optional int32 reps = 4;
+  optional int32 rest_seconds = 5;
+  optional int32 rep_ms = 6;
+  // Its sets one by one, in place of straight ones. A share left at 0 is
+  // the whole weight.
+  repeated PlannedSet each = 7;
+  optional bool warmups = 8;
+}
+
+// Changes to the workout under way as a person asks for them, and, where
+// they say so, the same from now on in the programme. All of it is made, or
+// none. `check`: nothing is; the answer says what would happen.
+message EditLiveRequest {
+  string workout_id = 1;
+  repeated LiveEdit edits = 2;
+  bool keep = 3;
+  bool check = 4;
+}
+
+message LiveEdit {
+  oneof kind {
+    LiftAsk adjust = 1;
+    SetAskOne set = 2;
+    LiveAdd add = 3;
+    LiveSwap swap = 4;
+    string remove = 5;
+    LiftNames order = 6;
+    LiveGroup group = 7;
+    LiftNames ungroup = 8;
+    string warmups_off = 9;
+  }
+  // In place of the request's. Asked for on the edit itself, what can't be
+  // kept is refused.
+  optional bool keep = 10;
+}
+
+message LiftNames {
+  repeated string exercises = 1;
+}
+
+message LiveGroup {
+  repeated string exercises = 1;
+  int32 rest_seconds = 2; // after each round; 0: the last lift's own
+}
+
+// What a set is asked to be. Left out: as it is.
+message SetAsk {
+  optional float weight = 1; // lb
+  optional int32 reps = 2; // the number `measure` counts
+  int32 reps_high = 3; // the top of a range, for a whole lift; 0: none
+  optional Measure measure = 4;
+  optional bool amrap = 5;
+  optional int32 rest_seconds = 6;
+  optional int32 every_seconds = 7; // 0: off
+  optional int32 rep_ms = 8; // 0: off
+  optional SetStyle style = 9; // UNSPECIFIED: whole reps
+}
+
+message LiftAsk {
+  string exercise = 1;
+  SetAsk all = 2;
+  // Working sets in all, done ones included.
+  optional int32 sets = 3;
+  // Its working sets one by one from the first, done ones included, each
+  // over `all`; as many as it is to have.
+  repeated SetAsk each = 4;
+}
+
+message SetAskOne {
+  string proposed_set_id = 1;
+  SetAsk ask = 2;
+}
+
+message LiveAdd {
+  LiftAsk lift = 1;
+  string before = 2; // a lift in the workout; "": last
+}
+
+message LiveSwap {
+  string exercise = 1; // the one it takes the place of
+  LiftAsk lift = 2;
+}
+
+enum KeptState {
+  KEPT_STATE_UNSPECIFIED = 0;
+  KEPT_STATE_KEPT = 1;
+  KEPT_STATE_JUST_TODAY = 2;
+  // Nothing to write: the lift goes on from what is done today.
+  KEPT_STATE_CARRIES_ON = 3;
+}
+
+// Whether one thing asked for can be kept, and what to know about it.
+message KeptField {
+  string exercise = 1;
+  string field = 2; // "sets", "reps", "weight", "rest_seconds", …
+  KeptState state = 3;
+  string why = 4; // for the person; "" when there is nothing to say
+}
+
+// One value the programme had and has now, by its path; JSON, "" for not
+// set.
+message KeptEdit {
+  string path = 1;
+  string before_json = 2;
+  string after_json = 3;
+}
+
+message EditLiveResponse {
+  GetWorkoutResponse workout_state = 1;
+  repeated KeptField fields = 2;
+  // What to say before it is saved, the most important first.
+  repeated string lines = 3;
+  // What was written, to take back (UndoKept).
+  repeated KeptEdit kept = 4;
+  // The workout is one of the programme's: something could be kept at all.
+  bool can_keep = 5;
+}
+
+// What was kept, taken back: each value as it was, unless it has changed
+// since. Today's workout stays as it is.
+message UndoKeptRequest {
+  repeated KeptEdit kept = 1;
+}
+
+message UndoKeptResponse {}
+
+// What the server says every app reads (GetUserResponse.set_options), kept in
+// this phone's own file so it holds offline too. Answered by the phone's
+// store, not the core: left out, it is only read.
+message PhoneOptionsRequest {
+  optional bool set_options = 1;
+}
+
+message PhoneOptionsResponse {
+  bool set_options = 1;
 }
 
 // Move an exercise's remaining working sets to a new weight, in place,
@@ -738,6 +919,14 @@ message ReorderExercisesRequest {
 message PlanSetsRequest {
   string workout_id = 1;
   repeated SetPlan sets = 2;
+  // With sets' weights kept from now on: what each lift's sets are now
+  // shares of.
+  repeated LiftWeight lifts = 3;
+}
+
+message LiftWeight {
+  string exercise = 1;
+  float weight = 2; // lb
 }
 
 message SetPlan {
@@ -754,6 +943,13 @@ message SetPlan {
   optional bool skipped = 8;
   // Taken out of the workout (a set not done only).
   optional bool cancelled = 9;
+  // What target_reps counts.
+  optional Measure measure = 10;
+  // The next set starts this long after this one started; 0: no interval.
+  optional int32 every_seconds = 11;
+  // A rep every this many ms; 0: no pace.
+  optional int32 rep_ms = 12;
+  optional SetStyle style = 13;
 }
 
 // Lifts made one group (a superset, or a circuit of three or more): their
@@ -1594,6 +1790,14 @@ message ChangeStep {
   bool deload = 15;
   reserved 16;
   reserved "exercises";
+  // A set_program: what changes in each workout from now on.
+  repeated WorkoutLines in_workouts = 17;
+}
+
+// What becomes of one of the programme's workouts, in short lines.
+message WorkoutLines {
+  string name = 1;
+  repeated string lines = 2; // "Squat: 5 × 5, 4 s a rep"
 }
 
 message Change {
@@ -1780,6 +1984,10 @@ message ExerciseInfo {
   // How to do it well, in a few short cues: its own, or the app's for a
   // built-in lift.
   string form = 16;
+  // The same movement made easier, and harder: the keys of the lifts to
+  // offer first in its place. "" for none.
+  string easier = 17;
+  string harder = 18;
 }
 
 message MuscleWeight {
@@ -1864,6 +2072,10 @@ message GetUserResponse {
   // settings.proto) offer it only when this is. No app reads it since; it
   // is reserved once MIN_APP_VERSION passes those apps.
   bool body_figure = 4;
+  // Every app this server lets in reads a set's pace, interval and style,
+  // sets counted another way than their lift, bands, and a change kept from
+  // now on: the app may write them (MIN_APP_VERSION from 26.52.4).
+  bool set_options = 5;
 }
 
 message UpdateMyProfileRequest {

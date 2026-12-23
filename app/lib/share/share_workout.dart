@@ -150,6 +150,9 @@ class ShareWorkout {
   /// when no lift history was to hand to tell.
   final List<WorkoutRecord> records;
 
+  /// The achievements it won, by key.
+  final List<String> achievements;
+
   /// Working sets each muscle got (a set's share by its lift's weights),
   /// most first.
   final List<(String name, double sets)> muscles;
@@ -176,6 +179,30 @@ class ShareWorkout {
   /// The workout's motivational quote.
   final Motivation motivation;
 
+  /// No workout at all: an achievement shared by itself.
+  final bool alone;
+
+  /// The achievement [key] by itself.
+  ShareWorkout.achievement(String key)
+    : this(
+        id: key,
+        name: '',
+        startedAt: DateTime.fromMillisecondsSinceEpoch(0),
+        durationMs: 0,
+        volumeLb: 0,
+        sets: 0,
+        reps: 0,
+        kcal: 0,
+        unit: WeightUnit.WEIGHT_UNIT_UNSPECIFIED,
+        lifts: const [],
+        highlight: null,
+        achievements: [key],
+        muscles: const [],
+        bpm: const [],
+        friends: const [],
+        alone: true,
+      );
+
   const ShareWorkout({
     required this.id,
     required this.name,
@@ -189,6 +216,7 @@ class ShareWorkout {
     required this.lifts,
     required this.highlight,
     this.records = const [],
+    this.achievements = const [],
     required this.muscles,
     required this.bpm,
     this.bpmAtMs = const [],
@@ -198,11 +226,13 @@ class ShareWorkout {
     this.yappingMs = 0,
     this.phases = const [],
     this.motivation = (text: '', by: ''),
+    this.alone = false,
   });
 
   ShareWorkout _with({
     ShareHighlight? highlight,
     List<WorkoutRecord>? records,
+    List<String>? achievements,
     List<int>? bpm,
     List<int>? bpmAtMs,
   }) => ShareWorkout(
@@ -218,6 +248,7 @@ class ShareWorkout {
     lifts: lifts,
     highlight: highlight ?? this.highlight,
     records: records ?? this.records,
+    achievements: achievements ?? this.achievements,
     muscles: muscles,
     bpm: bpm ?? this.bpm,
     bpmAtMs: bpmAtMs ?? this.bpmAtMs,
@@ -227,10 +258,16 @@ class ShareWorkout {
     yappingMs: yappingMs,
     phases: phases,
     motivation: motivation,
+    alone: alone,
   );
 
-  /// The same workout without the records [hidden] names ([WorkoutRecord.key]).
-  ShareWorkout withoutRecords(Set<String> hidden) => hidden.isEmpty
+  /// The same workout with [achievement] the only one it won.
+  ShareWorkout winning(String achievement) =>
+      _with(achievements: [achievement]);
+
+  /// The same workout without the records ([WorkoutRecord.key]) [hidden]
+  /// names.
+  ShareWorkout without(Set<String> hidden) => hidden.isEmpty
       ? this
       : _with(
           records: [
@@ -268,6 +305,7 @@ class ShareWorkout {
     required WeightUnit unit,
     List<WorkoutHeartRatePoint> heartRate = const [],
     List<String> friends = const [],
+    List<String> achievements = const [],
   }) {
     final workout = response.workout;
     final working = <String, ProposedSet>{
@@ -326,7 +364,9 @@ class ShareWorkout {
     for (final c in response.completedSets) {
       final p = working[c.proposedSetId];
       if (p == null || c.workoutId != workout.id) continue;
-      totalReps += c.actualReps;
+      // Seconds or metres in place of its reps say nothing of its best, or
+      // of how many reps there were.
+      if (p.measure == Measure.MEASURE_UNSPECIFIED) totalReps += c.actualReps;
       spanned(p.exercise, c);
       done.putIfAbsent(p.exercise, () => []).add((
         p.workoutOrder,
@@ -341,9 +381,13 @@ class ShareWorkout {
               p.role == SetRole.SET_ROLE_MINI,
         ),
       ));
-      reps[p.exercise] = (reps[p.exercise] ?? 0) + c.actualReps;
+      if (!p.offMeasure) {
+        reps[p.exercise] = (reps[p.exercise] ?? 0) + c.actualReps;
+      }
       final best = top[p.exercise];
-      if (best == null ||
+      if (p.offMeasure) {
+        // Not one to go by.
+      } else if (best == null ||
           c.actualWeight > best.$1 ||
           (c.actualWeight == best.$1 && c.actualReps > best.$2)) {
         top[p.exercise] = (c.actualWeight, c.actualReps);
@@ -383,6 +427,7 @@ class ShareWorkout {
           return bySets != 0 ? bySets : a.$1.compareTo(b.$1);
         });
     return ShareWorkout(
+      achievements: achievements,
       id: workout.id,
       name: workout.name,
       startedAt: DateTime.fromMillisecondsSinceEpoch(

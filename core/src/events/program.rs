@@ -66,7 +66,7 @@ pub enum WorkoutsEdit {
     /// The workout as given: in its place when the program has its id,
     /// at the end when not.
     Save {
-        workout: WorkoutDef,
+        workout: Box<WorkoutDef>,
     },
     Delete {
         workout_id: String,
@@ -116,7 +116,7 @@ impl AsMessage for ProgramEdited {
         let pb::ProgramEdited { edit } = message;
         let edit = match edit.ok_or("an edit of the program that says no edit")? {
             Edit::Save(SaveWorkout { workout_json }) => WorkoutsEdit::Save {
-                workout: read_document(&workout_json)?,
+                workout: Box::new(read_document(&workout_json)?),
             },
             Edit::Delete(DeleteWorkout { workout_id }) => WorkoutsEdit::Delete { workout_id },
             Edit::Reorder(ReorderWorkouts {

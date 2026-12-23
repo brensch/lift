@@ -104,6 +104,7 @@ impl UserService for ServerUserService {
             needs_new_passkey,
             // Every app MIN_APP_VERSION lets in reads the setting.
             body_figure: true,
+            set_options: set_options(),
         }))
     }
 

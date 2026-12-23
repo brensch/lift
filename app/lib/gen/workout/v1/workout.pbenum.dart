@@ -30,6 +30,10 @@ class EquipmentKind extends $pb.ProtobufEnum {
   static const EquipmentKind EQUIPMENT_KIND_BODYWEIGHT =
       EquipmentKind._(5, _omitEnumNames ? '' : 'EQUIPMENT_KIND_BODYWEIGHT');
 
+  /// A resistance band: like bodyweight, no weight to load.
+  static const EquipmentKind EQUIPMENT_KIND_BAND =
+      EquipmentKind._(6, _omitEnumNames ? '' : 'EQUIPMENT_KIND_BAND');
+
   static const $core.List<EquipmentKind> values = <EquipmentKind>[
     EQUIPMENT_KIND_UNSPECIFIED,
     EQUIPMENT_KIND_BARBELL,
@@ -37,10 +41,11 @@ class EquipmentKind extends $pb.ProtobufEnum {
     EQUIPMENT_KIND_MACHINE,
     EQUIPMENT_KIND_CABLE,
     EQUIPMENT_KIND_BODYWEIGHT,
+    EQUIPMENT_KIND_BAND,
   ];
 
   static final $core.List<EquipmentKind?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 5);
+      $pb.ProtobufEnum.$_initByValueList(values, 6);
   static EquipmentKind? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 
@@ -333,6 +338,34 @@ class Measure extends $pb.ProtobufEnum {
   const Measure._(super.value, super.name);
 }
 
+/// How a set's reps are done.
+class SetStyle extends $pb.ProtobufEnum {
+  /// Whole reps.
+  static const SetStyle SET_STYLE_UNSPECIFIED =
+      SetStyle._(0, _omitEnumNames ? '' : 'SET_STYLE_UNSPECIFIED');
+
+  /// Short reps at one end of the movement: they say nothing of strength.
+  static const SetStyle SET_STYLE_PULSE =
+      SetStyle._(1, _omitEnumNames ? '' : 'SET_STYLE_PULSE');
+
+  /// One and a quarter reps.
+  static const SetStyle SET_STYLE_ONE_AND_QUARTER =
+      SetStyle._(2, _omitEnumNames ? '' : 'SET_STYLE_ONE_AND_QUARTER');
+
+  static const $core.List<SetStyle> values = <SetStyle>[
+    SET_STYLE_UNSPECIFIED,
+    SET_STYLE_PULSE,
+    SET_STYLE_ONE_AND_QUARTER,
+  ];
+
+  static final $core.List<SetStyle?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 2);
+  static SetStyle? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const SetStyle._(super.value, super.name);
+}
+
 class WeightChangeCause extends $pb.ProtobufEnum {
   static const WeightChangeCause WEIGHT_CHANGE_CAUSE_UNSPECIFIED =
       WeightChangeCause._(
@@ -459,6 +492,33 @@ class WorkoutState extends $pb.ProtobufEnum {
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 
   const WorkoutState._(super.value, super.name);
+}
+
+class KeptState extends $pb.ProtobufEnum {
+  static const KeptState KEPT_STATE_UNSPECIFIED =
+      KeptState._(0, _omitEnumNames ? '' : 'KEPT_STATE_UNSPECIFIED');
+  static const KeptState KEPT_STATE_KEPT =
+      KeptState._(1, _omitEnumNames ? '' : 'KEPT_STATE_KEPT');
+  static const KeptState KEPT_STATE_JUST_TODAY =
+      KeptState._(2, _omitEnumNames ? '' : 'KEPT_STATE_JUST_TODAY');
+
+  /// Nothing to write: the lift goes on from what is done today.
+  static const KeptState KEPT_STATE_CARRIES_ON =
+      KeptState._(3, _omitEnumNames ? '' : 'KEPT_STATE_CARRIES_ON');
+
+  static const $core.List<KeptState> values = <KeptState>[
+    KEPT_STATE_UNSPECIFIED,
+    KEPT_STATE_KEPT,
+    KEPT_STATE_JUST_TODAY,
+    KEPT_STATE_CARRIES_ON,
+  ];
+
+  static final $core.List<KeptState?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
+  static KeptState? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const KeptState._(super.value, super.name);
 }
 
 class NextRule extends $pb.ProtobufEnum {

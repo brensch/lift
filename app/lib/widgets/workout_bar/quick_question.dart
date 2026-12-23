@@ -21,7 +21,9 @@ import '../../providers/workout_provider.dart';
 import '../../screens/workout/live_set_circle.dart';
 import '../../screens/workout/section_workout.dart';
 import '../../screens/workout/set_circle.dart';
+import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
+import '../dialogs/sheet_stepper.dart' show StepButton;
 import '../../logic/clock.dart';
 
 class QuickQuestion extends StatelessWidget {
@@ -156,7 +158,42 @@ class JustDoneCircle extends StatelessWidget {
           : null,
     );
     if (!countdown) return circle;
-    return _Countdown(until: wp.askingUntil, child: circle);
+    return _Countdown(
+      until: wp.askingUntil,
+      window: wp.heldFor(set),
+      child: circle,
+    );
+  }
+}
+
+/// After a paced set of as many as you can: the pace went on counting while
+/// it was put down, so how many there really were, a rep off or on at a tap.
+class HowMany extends StatelessWidget {
+  final String setId;
+
+  const HowMany({super.key, required this.setId});
+
+  @override
+  Widget build(BuildContext context) {
+    final w = copy.workout;
+    final wp = context.watch<WorkoutProvider>();
+    Widget step(IconData icon, String label, int by) => Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: () => wp.countAsked(setId, by),
+      child: StepButton(icon: icon, onTap: () => wp.countAsked(setId, by)),
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        step(AppIcons.remove, w.howManyLess, -1),
+        const SizedBox(width: 10),
+        JustDoneCircle(setId: setId),
+        const SizedBox(width: 10),
+        step(AppIcons.add, w.howManyMore, 1),
+      ],
+    );
   }
 }
 
@@ -168,13 +205,20 @@ class _Countdown extends StatelessWidget {
   final DateTime? until;
   final Widget child;
 
-  const _Countdown({required this.until, required this.child});
+  /// How long it runs for when full.
+  final Duration window;
+
+  const _Countdown({
+    required this.until,
+    required this.window,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) {
     final end = until;
     if (end == null) return child;
-    final total = WorkoutProvider.oneLessWindow.inMilliseconds;
+    final total = window.inMilliseconds;
     final left = end.difference(Clock.now()).inMilliseconds.clamp(0, total);
     // Just outside the circle's edge, as thick as the up-next ring: drawn
     // over its surroundings, so it takes no room and nothing moves.

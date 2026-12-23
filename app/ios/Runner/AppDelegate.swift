@@ -12,6 +12,8 @@ import UIKit
         SharedFilePlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "SharedFilePlugin")!)
         PushPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "PushPlugin")!)
         ImagesPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "ImagesPlugin")!)
+        VideoWriterPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "VideoWriterPlugin")!)
+        ScreenOnPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "ScreenOnPlugin")!)
         TapFeelPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "TapFeelPlugin")!)
     }
 }

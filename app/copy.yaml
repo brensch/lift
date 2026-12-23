@@ -568,6 +568,25 @@ workout:
   done: Done
   ready: Ready
   lifting: Lifting
+  # A paced set's count-in, before its first rep; then what a screen reader
+  # is told as it goes: the start, and that the last rep has begun.
+  get_ready: Get ready
+  pace_go: Go
+  pace_last: Last rep
+  # After a paced set of as many as you can, which counts reps by itself:
+  # how many there really were, with a minus and a plus.
+  how_many: How many?
+  how_many_less: One fewer
+  how_many_more: One more
+  # A set's circle to a screen reader: its line, the set, and where it is.
+  circle_said:
+    line: "{line}, {set}, {state}"
+    pending: to do
+    next: up next
+    lifting: lifting now
+    done: done
+    zero: missed
+    skipped: skipped
   yapping: Yapping
   resting: Resting
   all_done: Nice
@@ -603,7 +622,12 @@ workout:
   amrap_line: As many as you can
   amrap_line_many: "As many as you can, {n} of {m}"
   each_side: each side
-  tempo_line: "tempo {tempo}"
+  # What else a set asks, after its line: its pace, a set started every so
+  # often, and reps done some other way than whole.
+  pace_line: "{seconds} s a rep"
+  every_line: "every {time}"
+  style_pulse: pulses
+  style_one_and_quarter: one and a quarter reps
   superset_label: Superset
   circuit_label: Circuit
   # In the band of whoever's turn on the rack it is, on two lines.
@@ -674,6 +698,9 @@ watch:
   update_watch: Update Schlift on this watch
   # Every set done: over the workout's time, sets and volume.
   all_done: All done
+  # Over the clock of a set done at a pace: through its count-in, then.
+  get_ready: Get ready
+  lifting: Lifting
   done_sets: "{n} sets"
   # The rest are Wear OS's only. The whole screen, when the phone has been
   # heard from and has no workout running.
@@ -1106,7 +1133,193 @@ achievements:
   not_yet: Not yet
   secret_name: Secret
   secret_body: Don't worry about it
-  # Each one's name and what it takes.
+  # Said over the app when one is won outside a workout, above its name.
+  won: Achievement unlocked
+  # A switch on the page of a debug build, to look at them all.
+  unlock_all: Unlock them all (debug only)
+  # Each one's name, what it takes (body), and what is said of it once it is
+  # earned (said). The owner's words, spelled as they wrote them.
+  n00b:
+    name: "n00b"
+    body: "Complete your first workout"
+    said: "We've all got to start somewhere."
+  gainz:
+    name: "Gainz"
+    body: "Get a lift up 10%"
+    said: "The only person you need to be better than is yourself yesterday."
+  diverse_gainz:
+    name: "Diverse gainz"
+    body: "Get 5 lifts up 10% each"
+    said: "You gain indiscriminately, this is nice."
+  bucket_gainz:
+    name: "Bucket-o-gainz"
+    body: "Get 10 lifts up 10% each"
+    said: "Imagine a bucket full of gainz."
+  streaker:
+    name: "Streaker"
+    body: "Work out every week for 4 weeks in a row"
+    said: "Not the naked kind"
+  kilostreaker:
+    name: "Kilostreaker"
+    body: "Work out every week for 8 weeks in a row"
+    said: "Somebody catch them"
+  megastreaker:
+    name: "Megastreaker"
+    body: "Work out every week for 26 weeks in a row"
+    said: "You are very committed. I'm proud of you."
+  gigastreaker:
+    name: "Gigastreaker"
+    body: "Work out every week for 52 weeks in a row"
+    said: "Unbelievable, a whole year without missing a week. You can put this one on your resume."
+  moon:
+    name: "When you is de moon"
+    body: "Lift the weight of a fish finger the size of a garage in one workout"
+    said: "Imagine that, a fish finger as big as a garage!"
+  deciwerkout:
+    name: "Deciwerkout"
+    body: "Do 10 workouts"
+    said: "You could count the number of workouts you've done using your fingers, but then you'd run out."
+  toe_workout:
+    name: "Toe Workout"
+    body: "Do 20 workouts"
+    said: "You had to get out your toes as well to count the number of workouts you've done"
+  body_temperature:
+    name: "Body temperature in Farenheit"
+    body: "Do 100 workouts"
+    said: "The only thing i can think of that is 100"
+  nice:
+    name: "Nice"
+    body: "Do 69 workouts"
+    said: "Nice"
+  lifer:
+    name: "Lifer"
+    body: "Do 1000 workouts"
+    said: "You should definitely be huge at this point. Good job."
+  ready_player_2:
+    name: "ready player 2"
+    body: "Work out with another person"
+    said: "If working out by yourself is fun, werking out with someone else is two funs"
+  squad_goals:
+    name: "squad goals"
+    body: "Work out with 4 other people at once"
+    said: "Yapping guaranteed"
+  influencer:
+    name: "influencer"
+    body: "Work out with 10 other people at once"
+    said: "Not sure if the UI can handle this tbh. Lmk how it went."
+  dat_ass:
+    name: "dat ass"
+    body: "Do a workout where every exercise is for glutes"
+    said: "be warned this kind of behaviour leads to needing to buy new pants."
+  curls_for_da_boys:
+    name: "curls for da boys"
+    body: "Do a workout where every exercise is for arms"
+    said: "Illegal behaviour for those in a relationship"
+  first:
+    name: "first"
+    body: "Be the first person to finish a workout on a new version of the app"
+    said: "Brendan releases very frequently you can probably get this pretty easily."
+  bench_1_you:
+    name: "bench 1 you"
+    body: "Bench your bodyweight"
+    said: "For some reason this is harder than doing a pushup, i'm sure it's something to do with angles."
+  squat_2_you:
+    name: "Squat 2 you"
+    body: "Squat twice your bodyweight"
+    said: "this is useful if you ever need to standup twice at the same time"
+  squat_1_you:
+    name: "squat 1 you"
+    body: "Squat your bodyweight"
+    said: "useful for getting up out of chairs while you're sitting on yourself"
+  deadlift_3_you:
+    name: "deadlift 3 you"
+    body: "Deadlift 3 times your bodyweight"
+    said: "You're either really strong or really light, or possibly both"
+  good_achievement:
+    name: "This is a good achievement"
+    body: "Bench press the bar"
+    said: "I'm proud of you. Keep going."
+  quiche:
+    name: "Quiche"
+    body: "Finish a workout with at least 5 sets in under 15 minutes"
+    said: "it's pronouncecd Quickie"
+  gold_standard:
+    name: "The Gold Standard"
+    body: "Bench 2 plates"
+    said: "People won't ask but you will tell them you can do this."
+  magic_pudding:
+    name: "The Magic Pudding"
+    body: "Do two workouts in one day"
+    said: "Cut-an-come-again workout"
+  prodigal_bro:
+    name: "The Prodigal Bro"
+    body: "Come back after 30 days off"
+    said: "I missed you, welcome back."
+  more_is_more:
+    name: "More is More"
+    body: "Do 10 different exercises in 1 workout"
+    said: "Abundance mindset in the gym is key to being huge"
+  benchmaxxing:
+    name: "Benchmaxxing"
+    body: "Do a single rep in a set on the bench at or above your current max"
+    said: "I believe you can do it, don't hurt yourself"
+  motivational_tweaker:
+    name: "Motivational Tweaker"
+    body: "Send a motivation"
+    said: "Friends, countrymen, lend me your earwax"
+  many_releases:
+    name: "Yes there are a lot of releases"
+    body: "Use 10 releases of the app"
+    said: "Do not complain about downloading updates every other day please."
+  vibe_peruser:
+    name: "Change watcher"
+    body: "Open the release notes"
+    said: "That's a lot of changes...."
+  picky:
+    name: "Picky"
+    body: "Change your emoji 3 times"
+    said: "You had to get the vibe just right"
+  new_year:
+    name: "New year new busy gym"
+    body: "Workout on Jan 1"
+    said: "New year's resolutions are great until you have to find a squat rack in a gym."
+  gymmas:
+    name: "Merry Gymmas"
+    body: "Workout on December 25th"
+    said: "Curling presents doesn't count as a workout."
+  yapfessional:
+    name: "Léon: the yapfessional"
+    body: "Yap for over 1 hour in a workout. No cheating just leaving it on at the end"
+    said: "You just have a lot to catch up on"
+  huge_bird:
+    name: "Early huge bird gets the worm"
+    body: "Workout between 3am and 6am"
+    said: "This is not the natural order of things"
+  huge_owl:
+    name: "Night huge owl"
+    body: "Workout between 10pm and 3am"
+    said: "I've never seen an owl in the gym but i bet if i did see one it would be you."
+  da_club:
+    name: "In Da club"
+    body: "Do a set of squat, bench and deadlift that add up to 1000lb"
+    said: "I don't judge how you split this up."
+  infinite_growth:
+    name: "fairy tales of eternal hugeness growth"
+    body: "Double any lift from where you start"
+    said: "This sounds nice, and you made it possible!"
+  best_gym_bros:
+    name: "Best gym bros"
+    body: "Do 25 workouts with the same gym bro"
+    said: "You must like each other"
+  tour_de_france:
+    name: "Tour de France"
+    body: "Work out with 10 different people"
+    said: "Something to do with bicycles"
+  grim_spotter:
+    name: "Don't spot me I'm here to die"
+    body: "Miss a rep in a benchpress"
+    said: "The only way to spot someone."
+  # Drafts nobody sees, kept to pick from: a name and what it takes.
   workouts_10:
     name: Double digits
     body: 10 workouts
@@ -1414,6 +1627,9 @@ plates:
   # Under the drawing of a barbell lighter than the bar: one of the light
   # bars with fixed ends, nothing to load.
   fixed_bar: Fixed bar
+  # Last under the plates, when they don't make the weight someone typed:
+  # what is still missing on each side. {weight} is a number, "0.65".
+  custom: "{weight} (custom)"
 
 # The sheet for changing a lift's weight and reps mid-workout. {…} are
 # substituted.
@@ -1423,23 +1639,101 @@ adjust_weight:
   # this sheet does change.
   warmup_now: This warmup
   working: Working sets
-  reps: Reps
   sets: Sets
-  save: Save
   done: Done
-  remove_tooltip: Remove from this workout
+  remove: Remove
   remove_title: "Remove {exercise}?"
-  remove_body: This will remove its remaining sets. Sets you already did stay.
+  remove_body: Sets you already did stay.
   remove_confirm: Remove
-  remove_cancel: Cancel
   # The rest after each of this lift's sets still to do.
   rest: Rest
+  # How many of its sets are for as many as you can: none, its last, or
+  # all of them.
+  amrap: As many as you can
+  amrap_none: "Off"
+  amrap_last: Last set
+  amrap_every: Every set
+  # Its sets as circles: a tap opens that one alone.
+  one_set: Change one set
+  # Another lift in its place, picked from the list with the easier and the
+  # harder way of doing this one first. Then the prompt before it is done.
+  swap: Swap for…
+  swap_title: "Swap {exercise} for"
+  swap_ask: "{to} in place of {from}?"
+  swap_done: "Sets you already did stay with {exercise}."
+  swap_confirm: Swap
+  easier: Easier
+  harder: Harder
   # Make this lift a superset with others in the workout, or take it out
   # of the one it's in. The picker's title names this lift.
   superset: Superset with…
   superset_leave: Take out of superset
+  superset_leave_title: "Take {exercise} out of its superset?"
+  superset_leave_confirm: Take out
   superset_pick_title: "Superset {exercise} with"
   superset_pick_confirm: Superset
+  superset_title: "Superset {exercises}?"
+  # Adding a lift to the workout under way: its page, before it is in.
+  # add_finding is for one never done, which starts with sets that find its
+  # weight.
+  add_title: "Add {exercise}"
+  add_confirm: Add
+  add_finding: You haven't done this one yet, so it starts by finding your weight.
+  add_many_title: "Add {n} exercises?"
+
+# The rows a lift's page and a set's page share. Tapping "Reps" turns it to
+# seconds and back, "Rest" to starting a set every so often; the to_ lines
+# say so to a screen reader, as less and more say what a − and + are for.
+set_form:
+  reps: Reps
+  seconds: Seconds
+  metres: Metres
+  every: Start every
+  pace: Rep every
+  pace_off: "Off"
+  pace_value: "{seconds} s"
+  pace_note: Ticks each rep. Needs this screen on, or a watch.
+  to_seconds: Count seconds instead
+  to_reps: Count reps instead
+  to_every: Start a set every so often instead
+  to_rest: Rest between sets instead
+  less: "{what}, less"
+  more: "{what}, more"
+
+# A change to the workout under way, for today or in the programme too: the
+# two buttons, what is said once it is kept (with "Just today" beside it,
+# to take that back), and the list of what this workout has kept.
+keep:
+  today: Just today
+  always: From now on
+  save: Save
+  cancel: Cancel
+  # Why it can't be saved: the reps at their pace take longer than there is
+  # before the next set; or anything else the app won't do.
+  refused_pace: Those reps don't fit in the time before the next set starts.
+  refused: That can't be changed that way now.
+  # {what}: some of the words under it, as "sets, reps and rest".
+  changed: "{exercise}: {what}, from now on."
+  what_weight: weight
+  what_reps: reps
+  what_seconds: seconds
+  what_metres: metres
+  what_sets: sets
+  what_rest: rest
+  what_every: a set every so often
+  what_pace: a set pace
+  what_no_pace: no set pace
+  what_amrap: as many as you can
+  what_no_amrap: a fixed number of reps
+  what_superset: superset
+  what_no_superset: out of its superset
+  what_and: "{some} and {last}"
+  added: "{exercise} added from now on."
+  removed: "{exercise} removed from now on."
+  swapped: "{to} replaces {from} from now on."
+  order: New order from now on.
+  order_today: New order for today.
+  list_title: Changed from now on
 
 # One set's sheet, from a long press on its circle mid-workout: its weight,
 # reps and the rest after it, as many as you can, and skipping or removing
@@ -1448,16 +1742,15 @@ set_edit:
   warmup: Warmup
   working: Set
   done: Done
-  weight: Weight
-  reps: Reps
   rest_after: Rest after
   amrap: As many as you can
   skip: Skip
   unskip: Don't skip
   remove: Remove set
   undo: Undo set
-  save: Save
   close: Done
+  # What holding a set's circle does, to a screen reader.
+  hint: Change this set
 
 # The rest running now, from a tap on the band while resting: shorter,
 # longer, or over now.
@@ -1555,6 +1848,10 @@ rest_notification:
   next_up: "Next up: {exercise}, {set}"
   next_up_warmup: "Next up: Warmup {exercise}, {set}"
   all_done: All sets complete!
+  # The end of a timed or paced set, with the phone away. {reps} is what it
+  # asked for: "30s", "8".
+  set_title: Set done
+  set_body: "{exercise}: {reps}. Tap when you're finished."
 
 # Joining a group from an invite code or link.
 invite:
@@ -1804,6 +2101,8 @@ share:
   muscles: Muscles
   receipt: Receipt
   records: Records
+  achievements: Achievements
+  achievements_one: Achievement unlocked
   full_workout: Full workout
   badge: Medal
   pills: Pills
@@ -1857,7 +2156,12 @@ share:
   record_workout_volume: Most volume in a workout
   record_was: (was {was})
   # Over a card whose workout set records.
-  wow: Wow!
+  record_tag: Record!
+  # Over a card of an achievement.
+  achievement_tag: Achievement
+  # Over the spinning video's card: Instagram's own name for the sticker
+  # that takes it off its background.
+  cutout: Use 'Cutout'
   # A sticker's colours.
   ink_light: White
   ink_dark: Black
@@ -1880,6 +2184,12 @@ share:
   # The buttons under the cards, for the one picked.
   save: Save
   saved: Saved to your photos
+  # The parts of an achievement shared by itself: its plate, its words, and
+  # the plate turning, as a video, with what is said once that is saved.
+  plate: Plate
+  words: Words
+  video: Spinning video
+  video_saved: "Use Cutout on Insta Reels, it's sick"
   copy: Copy
   more: More
   # Sends the workout as a file Garmin Connect, Strava and others import.
@@ -1929,6 +2239,8 @@ summary:
   sets_count: "{n} sets"
   # The button beside each record the workout set: shares that one.
   share_record: Share this record
+  # The button beside each achievement the workout won.
+  share_achievement: Share this achievement
   # The button under a just-finished workout's summary: on to home.
 
 # Settings, and the sheets it opens. {…} are substituted by the code.
@@ -2259,6 +2571,11 @@ changes:
   heading_discard: Delete workout suggestion
   heading_sort: Matching exercise suggestion
   heading_other: Update suggestion
+  # The parts of a change that does more than one thing: the workout under
+  # way, and what stays in the programme, in one workout or anywhere.
+  part_workout: This workout
+  part_always: From now on
+  part_in: "From now on, in {workout}"
   # Who it's from ({who}): a friend; their assistant; or the person's own
   # ({via} is what the assistant calls itself).
   from: "From: {who}"
@@ -2664,6 +2981,7 @@ app_import:
   choose_other: One of my lifts…
   # The title over the list of lifts that one goes to.
   pick_lift: Which of your lifts
+  no_achievements: Imported workouts don't count towards achievements. Every workout you do in the app does.
   problems_heading: Lines it couldn't read
   import: Import
   importing: Importing…

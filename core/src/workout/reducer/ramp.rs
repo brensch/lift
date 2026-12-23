@@ -226,16 +226,38 @@ pub fn would_append(
     } else {
         None
     };
+    // Rules with longer steps after "5+" (`five_plus_factor`): once a rung
+    // fell short, none climbs back to its weight. A jump asked for goes
+    // where it says.
+    let failed = (c.five_plus_factor > 1.0)
+        .then(|| lightest_short(proposed_sets, completed_sets, &rung.exercise))
+        .flatten();
+    let long_step = (c.five_plus_factor > 1.0
+        && failed.is_none()
+        && full
+        && done.reps_left == RepsLeft::FivePlus as i32)
+        .then(|| program.snap_lb(&rung.exercise, lifted * c.five_plus_factor, unit));
+    // Under the failure by a step; None when that is no heavier than what
+    // was just done: the ramp settles there.
+    let under_failure = |weight: f32| match failed {
+        Some(short) if done.jump_lb <= 0.0 => {
+            let step = program.step_lb(&rung.exercise, unit);
+            let most = program.snap_down_lb(&rung.exercise, short - step, unit);
+            (most > lifted + 1e-3).then(|| weight.min(most))
+        }
+        _ => Some(weight),
+    };
     let next = stepped.unwrap_or_else(|| {
-        if full && !settled_by_answer && more {
-            Next::Rung(match answer {
+        let up = (full && !settled_by_answer && more)
+            .then(|| match answer {
                 Some(reserve) => planning::answered_calibration_weight(
                     program,
                     &rung.exercise,
                     lifted,
                     reserve,
                     unit,
-                ),
+                )
+                .max(long_step.unwrap_or(0.0)),
                 None if done.jump_lb > 0.0 => planning::jumped_calibration_weight(
                     program,
                     &rung.exercise,
@@ -250,6 +272,9 @@ pub fn would_append(
                     unit,
                 ),
             })
+            .and_then(under_failure);
+        if let Some(weight) = up {
+            Next::Rung(weight)
         } else {
             // A too-heavy rung settles only when the ramp can go no further
             // (the sixth rung, or nothing lighter loads): read as best it
@@ -312,6 +337,18 @@ fn failure_cap(
                 .shown_max(weight, c.actual_reps.max(1), 0.0, 1, false)
         })
         .fold(f32::INFINITY, f32::min)
+}
+
+/// The lightest rung of `exercise` short of its reps.
+fn lightest_short(
+    proposed_sets: &[ProposedSet],
+    completed_sets: &[CompletedSet],
+    exercise: &str,
+) -> Option<f32> {
+    done_rungs(proposed_sets, completed_sets, exercise)
+        .filter(|(c, rung, _)| c.actual_reps < rung.target_reps)
+        .map(|(_, _, weight)| weight)
+        .reduce(f32::min)
 }
 
 /// Each done calibration rung of `exercise`: the done set, its rung, and

@@ -76,6 +76,11 @@ message WearAfterTap {
   string state_label = 3;
   int64 rest_ms = 4; // RESTING: how long the rest is
   int32 lifting_target_seconds = 5; // LIFTING a timed set: its seconds
+  // LIFTING a paced set: as in the snapshot.
+  int32 lifting_rep_ms = 8;
+  int32 lifting_lead_ms = 9;
+  int32 lifting_target_reps = 10;
+  bool lifting_open_ended = 11;
   WearCircleState circle_state = 6; // the set's circle
   string circle_text = 7;
 }
@@ -150,6 +155,13 @@ message WearWorkoutSnapshot {
   // Lifting a timed set: its seconds. The watch counts down from
   // lifting_started_at_ms + this instead of up. 0 for any other set.
   int32 lifting_target_seconds = 24;
+  // LIFTING a set done at a pace: rep n is due at lifting_started_at_ms +
+  // lifting_lead_ms + n × this. 0 for any other set (then so are the rest,
+  // and lifting_target_seconds is 0 for a paced one).
+  int32 lifting_rep_ms = 40;
+  int32 lifting_lead_ms = 41; // the count-in
+  int32 lifting_target_reps = 42;
+  bool lifting_open_ended = 43; // as many as they can: it goes on past them
   // What a tap on the set in hand leads to, so the watch shows it at once
   // and the phone's own picture replaces it. Unset when the phone can't say
   // before the tap (a set that asks how it went, the last set, a set on an
@@ -258,6 +270,13 @@ message AnswerQuestionIntent {
   QuickAnswer answer = 3;
 }
 
+// The watch is buzzing this set's reps: the phone needn't.
+message CueingIntent {
+  string workout_id = 1;
+  string set_id = 2;
+  int64 started_at_ms = 3; // the start it counts from, on the phone's clock
+}
+
 message WearIntent {
   string intent_id = 1; // client-generated UUID for dedupe
 
@@ -267,6 +286,7 @@ message WearIntent {
     StartSetIntent start_set = 17;
     TapSetIntent tap_set = 19;
     AnswerQuestionIntent answer_question = 20;
+    CueingIntent cueing = 21;
   }
   reserved 2, 10, 12, 14, 15, 16, 18;
   reserved "sent_at", "fewer_reps", "skip_rest", "rate_exercise", "skip_warmup", "edit_completed_set";

@@ -71,8 +71,12 @@ pub(super) fn plan(d: &ExerciseDecision) -> Value {
 
 /// What a step of a change does, in lines: the core's, then what its
 /// programme changes.
-fn does(step: &ChangeStep) -> Vec<String> {
+pub fn does(step: &ChangeStep) -> Vec<String> {
     let mut lines = step.lines.clone();
+    for workout in &step.in_workouts {
+        let from_now_on = |line: &String| format!("From now on, in {}: {line}", workout.name);
+        lines.extend(workout.lines.iter().map(from_now_on));
+    }
     let Some(diff) = &step.diff else {
         return lines;
     };
@@ -120,7 +124,7 @@ pub(super) fn changes(account: &Account, now: i64, me: bool, sent_by: &str) -> V
                 "state": state,
                 // What the core says it does, from the account's own data
                 // and the sender's (a programme's names).
-                "does": c.steps.iter().flat_map(does).map(|l| theirs(&l, other)).collect::<Vec<_>>(),
+                "does": c.steps.iter().flat_map(does).map(|l| theirs(&l, other || !me)).collect::<Vec<_>>(),
                 // Written by whoever sent it.
                 "title": theirs(&c.title, other),
                 "note": theirs(&c.note, other),
@@ -528,10 +532,11 @@ pub(super) fn history(
                         .filter(|s| s.exercise == *key && (!s.cancelled || going))
                         .map(|s| {
                             let done = r.completed_sets.iter().find(|c| c.proposed_set_id == s.id && c.ended_at_ms > 0);
+                            let unit = unit_of(s.measure());
                             let mut set = json!({
                                 "kind": if s.calibration { "ramp" } else if s.warmup { "warmup" } else { "working" },
-                                "target": format!("{} × {}", s.target_reps, round(s.target_weight)),
-                                "done": done.map(|c| format!("{} × {}", c.actual_reps, round(c.actual_weight))),
+                                "target": format!("{}{unit} × {}", s.target_reps, round(s.target_weight)),
+                                "done": done.map(|c| format!("{}{unit} × {}", c.actual_reps, round(c.actual_weight))),
                             });
                             // The ids the live stream's events name, for
                             // the workout it is following.
@@ -540,8 +545,22 @@ pub(super) fn history(
                             if let Some(c) = done {
                                 set["done_id"] = json!(c.id);
                             }
+                            if s.rep_ms > 0 {
+                                set["rep_seconds"] = json!(f64::from(s.rep_ms) / 1000.0);
+                            }
+                            if s.every_seconds > 0 {
+                                set["every_seconds"] = json!(s.every_seconds);
+                            }
+                            match s.style() {
+                                SetStyle::Pulse => set["style"] = json!("pulse"),
+                                SetStyle::OneAndQuarter => set["style"] = json!("one_and_quarter"),
+                                SetStyle::Unspecified => {}
+                            }
                             if under_way {
                                 set["id"] = json!(s.id);
+                                if let Some(name) = edit_workout::set_name(r, &s.id) {
+                                    set["name"] = json!(name);
+                                }
                                 set["rest_seconds"] = json!(s.rest_seconds);
                                 if !s.group.is_empty() {
                                     set["group"] = json!(s.group);
@@ -575,6 +594,15 @@ pub(super) fn history(
         })
         .collect();
     json!({ "weights_are": "pounds", "workouts": workouts })
+}
+
+/// What a set's number is of, after it: nothing for reps.
+fn unit_of(measure: schlift_core::pb::Measure) -> &'static str {
+    match measure {
+        schlift_core::pb::Measure::Seconds => " s",
+        schlift_core::pb::Measure::Metres => " m",
+        schlift_core::pb::Measure::Unspecified => "",
+    }
 }
 
 /// `3×8 @ 135`: sets, reps and weight in a few characters.

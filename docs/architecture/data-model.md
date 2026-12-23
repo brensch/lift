@@ -249,6 +249,7 @@ erDiagram
     users ||--o{ shared_workouts : "shares"
     users ||--o{ page_views : "visits"
     users ||--o{ assistant_grants : "allows"
+    users ||--o{ tool_calls : "their assistants make"
     assistant_clients ||--o{ assistant_grants : "is granted"
     assistant_grants ||--o{ assistant_tokens : "holds"
 
@@ -354,6 +355,17 @@ erDiagram
         TEXT kind "access / refresh"
         INTEGER expires_at
     }
+    tool_calls {
+        INTEGER id PK
+        TEXT user_id FK
+        TEXT client_name
+        TEXT tool
+        TEXT outcome "answered / sent / refused / failed"
+        INTEGER for_friend
+        INTEGER duration_ms
+        INTEGER answer_bytes
+        INTEGER called_at_ms
+    }
     auth_attempts {
         TEXT attempt_id PK "user id or challenge id"
         TEXT kind
@@ -375,6 +387,7 @@ erDiagram
 | `shared_workouts` | The workouts one gym bro has shared with another, so each goes to them once. Gone with the friendship |
 | `page_views` | One row per screen visit, keyed `(user_id, app_session_id, seq)` so a retried upload is ignored. See [analytics.md](analytics.md) |
 | `assistant_clients`, `assistant_codes`, `assistant_grants`, `assistant_tokens` | Assistants connected over MCP (`src/db/assistants.rs`): the OAuth clients that registered (or, keyed by its URL, one that connected by its client ID metadata document, as that document last said), the one-use codes a consent issued (bound to the PKCE challenge, 10 minutes), the grants a person made, and each grant's access (1 hour) and refresh (60 days, replaced on each use) tokens. Codes and tokens are stored as their SHA-256. See [backend.md](backend.md#mcp-assistants) |
+| `tool_calls` | One row per call an assistant made to an MCP tool, for the admin page: never what was asked or answered. Its old months move to files too. See [analytics.md](analytics.md#assistants-tool-calls) |
 | `bug_reports` | What someone sent from Bug/feature, with the app's log. Like `page_views` and `auth_attempts`, its old months move to files: see [analytics.md](analytics.md#the-archive). At most 5 an hour each (`src/db/bug_reports.rs`) |
 | `bug_photos` | The photo sent with a report, if one was: a JPEG the app scaled to 1600 px and stripped of what the camera wrote beside it, at most 1 MB. It goes with its report: with the account, or when the report's month moves to its file. To look at one: `sqlite3 server.sqlite "SELECT writefile('photo.jpg', jpeg) FROM bug_photos WHERE report_id = 7"` |
 | `ticket_replies`, `closed_tickets` | A report is a ticket, numbered by its id. What the owner said back on it, and when it was closed (no row: open). Written from the website's admin page (`AnswerTicket`), which also sends the person a notification; they go with their report |

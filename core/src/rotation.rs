@@ -141,6 +141,7 @@ mod tests {
             notes: String::new(),
             groups: Vec::new(),
             lifts: Default::default(),
+            settings: Default::default(),
         }
     }
 

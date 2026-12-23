@@ -5,6 +5,7 @@ use super::*;
 use std::time::Duration;
 
 mod admin;
+mod assistants;
 #[cfg(test)]
 mod tests;
 mod training;

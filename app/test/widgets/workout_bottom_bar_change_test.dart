@@ -46,20 +46,24 @@ void main() {
   final buzzes = <Object?>[];
 
   /// A change to the workout under way.
-  Change change(String id, {List<String> lines = const ['Squat: Removed']}) =>
-      Change(
-        id: id,
-        from: 'person:u2',
-        fromName: 'Sam',
-        via: 'Claude',
-        steps: [
-          ChangeStep(
-            kind: 'workout',
-            lines: lines,
-            workoutId: h.provider.workout!.id,
-          ),
-        ],
-      );
+  Change change(
+    String id, {
+    List<String> lines = const ['Squat: Removed'],
+    List<ChangeStep> also = const [],
+  }) => Change(
+    id: id,
+    from: 'person:u2',
+    fromName: 'Sam',
+    via: 'Claude',
+    steps: [
+      ChangeStep(
+        kind: 'workout',
+        lines: lines,
+        workoutId: h.provider.workout!.id,
+      ),
+      ...also,
+    ],
+  );
 
   final card = find.byType(ChangeCard);
   final accept = find.text(copy.changes.accept).hitTestable();
@@ -245,6 +249,42 @@ void main() {
     h.dispose();
     await tester.pump(const Duration(seconds: 1));
   }
+
+  testWidgets('one to the programme alone is, from their own assistant', (
+    tester,
+  ) async {
+    await pump(tester);
+    Change programme(String from) => Change(
+      id: from,
+      from: from,
+      via: 'Claude',
+      steps: [ChangeStep(kind: 'set_program')],
+    );
+    await offer(tester, [programme('person:u2')]);
+    expect(card, findsNothing);
+    await run(tester, () => h.provider.loadActiveWorkout('me'));
+    await offer(tester, [programme('person:me')]);
+    expect(card, findsOneWidget);
+  });
+
+  testWidgets('one for today and from now on is offered too', (tester) async {
+    await pump(tester);
+    await offer(tester, [
+      change(
+        'c1',
+        also: [
+          ChangeStep(
+            kind: 'set_program',
+            inWorkouts: [
+              WorkoutLines(name: 'Legs', lines: ['Squat: Removed']),
+            ],
+          ),
+        ],
+      ),
+    ]);
+    expect(card, findsOneWidget);
+    expect(accept, findsOneWidget);
+  });
 
   testWidgets('no change, nothing to drag', (tester) async {
     await pump(tester);

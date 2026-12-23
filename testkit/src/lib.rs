@@ -559,6 +559,7 @@ pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> 
         Mutation::AddExercises(AddExercisesRequest {
             workout_id: id.clone(),
             exercises: vec![raise.to_string(), "dumbbell_curl".to_string()],
+            lifts: Vec::new(),
         }),
         now,
     )?;

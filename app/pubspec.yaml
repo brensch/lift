@@ -58,6 +58,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  shaders:
+    # An achievement as a plate to turn (`lib/widgets/gym_bro/spinning_plate.dart`).
+    - shaders/plate.frag
+    # A video's pictures as its encoder takes them (`lib/share/spin_video.dart`).
+    - shaders/nv12.frag
   assets:
     # Bundled DM Sans, DM Mono and Space Mono (the wordmark), the fonts
     # google_fonts otherwise fetches, at the weights the app uses.

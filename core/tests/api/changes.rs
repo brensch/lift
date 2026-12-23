@@ -59,6 +59,7 @@ fn by_hand(exercise: &str, weight: f32, reps: i32) -> ChangeOp {
         weight,
         reps,
         sets: None,
+        clear_sets: false,
     })
 }
 

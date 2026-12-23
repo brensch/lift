@@ -170,6 +170,7 @@ fn a_lift_added_back_is_planned_around_once() {
         mutation(Mutation::AddExercises(AddExercisesRequest {
             workout_id: started.id.clone(),
             exercises: vec![exercise.to_string()],
+            lifts: Vec::new(),
         }))
     };
     batch(

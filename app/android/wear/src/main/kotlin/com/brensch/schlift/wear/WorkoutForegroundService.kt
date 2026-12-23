@@ -38,6 +38,7 @@ class WorkoutForegroundService : Service() {
         super.onCreate()
         running = true
         heartRateStreamer = HeartRateStreamer.get(this)
+        WearDataRepository.followPace(this)
     }
 
     override fun onStartCommand(
@@ -101,6 +102,7 @@ class WorkoutForegroundService : Service() {
 
     override fun onDestroy() {
         running = false
+        WearDataRepository.followPace(this)
         stopWorkoutTracking()
         scope.cancel()
         super.onDestroy()

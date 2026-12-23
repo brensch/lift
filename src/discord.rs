@@ -260,8 +260,15 @@ fn workout_lines(account: &schlift_core::account::Account, workout_id: &str) -> 
         .filter(|p| working.iter().any(|c| c.proposed_set_id == p.id))
         .map(|p| p.exercise.as_str())
         .collect();
+    let off: BTreeSet<&str> = record
+        .proposed_sets
+        .iter()
+        .filter(|p| p.off_measure)
+        .map(|p| p.id.as_str())
+        .collect();
     let volume_lb: f64 = working
         .iter()
+        .filter(|c| !off.contains(c.proposed_set_id.as_str()))
         .map(|c| f64::from(c.actual_weight) * f64::from(c.actual_reps))
         .sum();
     let minutes = (workout.ended_at_ms - workout.started_at_ms).max(0) / 60_000;

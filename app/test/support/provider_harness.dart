@@ -4,6 +4,7 @@
 /// (`cargo build -p schlift_native`; `make test-app` does it first).
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fixnum/fixnum.dart';
@@ -30,6 +31,14 @@ Future<void> loadCore() {
       '${Directory.current.path}/../target/debug/$lib',
     ),
   );
+}
+
+/// The workout the live one was started from, as the programme has it now.
+Future<Map<String, dynamic>> legsOf(ProviderHarness h) async {
+  final program = await h.service.getProgram();
+  final doc = jsonDecode(program.programJson) as Map<String, dynamic>;
+  final workouts = (doc['workouts'] as List).cast<Map<String, dynamic>>();
+  return workouts.firstWhere((w) => w['id'] == h.provider.workout!.templateId);
 }
 
 class ProviderHarness {

@@ -430,6 +430,32 @@ the workout off ALL_DONE. Up next (`compute_next_up_set`) is the first open
 set in plan order: the order is the person's (they drag exercises into it),
 so whatever is on top is next.
 
+### Changing it: just today, or from now on
+
+Every change to the workout under way is an `EditLive` request
+(`core/src/api/live_edits`): a list of `LiveEdit`s in one vocabulary, made
+together or not at all. The app's lift and set pages (`logic/set_form.dart`),
+and an assistant's `edit_workout`, send the same ones. With `keep`, the core
+also works out what they mean for the workout's template and records that as an
+ordinary programme edit; there is no fact of its own for either. `check`
+answers without writing: which changes can be kept (`KeptState`), and the lines
+that say so. `UndoKept` puts the programme back as it was, today left alone.
+
+What is new since 26.52.4 (pace, seconds for one lift, other styles of rep, a
+template's own settings written from a workout) is behind `Call.set_options`:
+the server turns it on once `MIN_APP_VERSION` is 26.52.4, tells the app in
+`GetUserResponse.set_options`, and the phone's store remembers it.
+
+### A set done at a pace
+
+A set with `rep_ms` starts with a 3 s count-in, then rep *n* is due at
+`start + 3 s + n × rep_ms`, always worked out from the start (`logic/pace.dart`,
+and `Pace.kt` and `Pace.swift` on the watches). A tap logs the reps due by then,
+rounded at half a rep; one that would log none takes the start back: a
+`SetsPlanned` that takes the set out and puts it back. The app ticks and keeps
+the screen on (`services/pace_cues.dart`), unless a watch says it is buzzing
+that set.
+
 ### The weight log
 
 Each lift's log records every change to its weight, with its cause:

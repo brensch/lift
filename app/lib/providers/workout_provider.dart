@@ -26,6 +26,9 @@ import '../logic/set_labels.dart';
 import '../logic/weight_units.dart' show Dumbbells;
 import '../providers/settings_provider.dart';
 import '../services/live_status.dart';
+import '../services/local_core.dart' show CoreException;
+import '../services/pace_cues.dart';
+import '../services/toast.dart';
 import '../services/workout_service.dart';
 import '../providers/sound_provider.dart';
 import '../services/notification_service.dart';
@@ -42,6 +45,41 @@ import '../logic/workout_timers.dart';
 /// says they are. Every action is one call into the core (see
 /// [WorkoutServiceWrapper]) and the answer is the new state — there is no
 /// copy of the rules here, and nothing waits on the network.
+/// Something changed from now on during this workout: what is said of it, and
+/// the programme's values before and after.
+class KeptChange {
+  final String words;
+  final List<KeptEdit> kept;
+
+  const KeptChange({required this.words, required this.kept});
+
+  /// This one with [before], which changed some of the same things, as one:
+  /// back is to how each was before the first of them.
+  KeptChange after(KeptChange before) => KeptChange(
+    words: before.words == words ? words : '${before.words} $words',
+    kept: [
+      for (final edit in before.kept)
+        KeptEdit(
+          path: edit.path,
+          beforeJson: edit.beforeJson,
+          afterJson:
+              kept.where((k) => k.path == edit.path).firstOrNull?.afterJson ??
+              edit.afterJson,
+        ),
+      for (final edit in kept)
+        if (!before.kept.any((k) => k.path == edit.path)) edit,
+    ],
+  );
+
+  /// Whether both changed the same thing. A workout's list of lifts isn't
+  /// one: each lift added or taken out is taken back by itself.
+  bool touches(KeptChange other) => kept.any(
+    (k) =>
+        !k.path.endsWith('.exercises') &&
+        other.kept.any((o) => o.path == k.path),
+  );
+}
+
 class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   static const int _maxWearHeartRateSamplesInMemory = 50000;
 
@@ -57,6 +95,25 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// so their rebuild never lands in its transition. Home moves on when the
   /// summary is left ([dismissEndedWorkout]).
   Future<void> Function(String workoutId)? onWorkoutEnded;
+
+  /// Whether every app reads the newer ways of doing a set, as the server
+  /// last said: only then are they offered.
+  bool get setOptions => _setOptions;
+  bool _setOptions = false;
+
+  /// What the server says now, kept on this phone.
+  Future<void> keepSetOptions(bool on) async {
+    if (on == _setOptions) return;
+    try {
+      _setOptions = await _service.phoneOptions(setOptions: on);
+      notifyListeners();
+    } catch (e) {
+      // Asked again the next time the app opens.
+      AppLogger.instance.warn('Workout', 'set options not kept', {
+        'error': e.toString(),
+      });
+    }
+  }
 
   /// Called when a workout has started: the app shell reads the body
   /// weight from Health then, so the workout's calories count the latest.
@@ -104,8 +161,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// sooner doesn't take it away.
   static const liftQuestionWindow = Duration(seconds: 30);
 
-  /// The timed set whose end has been cued, so it rings once.
-  String? _timedSetCued;
+  /// When the timed set whose end has been cued was started, so it rings
+  /// once each time it is done.
+  int? _timedSetCued;
   ProposedSet? _nextUp;
   WorkoutStateSnapshot? _snapshot;
   GetHomeResponse? _home;
@@ -201,6 +259,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         if (hasActiveWorkout) _showLiveStatus();
         _flushHealthSaves();
       }
+      _paceOn();
     }
     final notifying = _wantsNotification(state);
     if (notifying == _notifying) return;
@@ -215,6 +274,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
           snapshot != null &&
           stateAt(snapshot, nowMs) == WorkoutState.WORKOUT_STATE_RESTING) {
         _scheduleRestNotification(snapshot.restUntilMs.toInt());
+      } else if (!_sandbox && snapshot != null) {
+        _scheduleSetEndNotification(snapshot);
       }
     }
   }
@@ -224,6 +285,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _applyWorkoutResponse(GetWorkoutResponse response) {
     ExerciseCatalog.learn(response.exercises.map(CatalogExercise.from));
     _resetWearHeartRateBufferIfWorkoutChanged(response.workout.id);
+    if (_workout?.id != response.workout.id) _kept.clear();
     _workout = response.workout;
     // The Time page's timers are the workout under way's, and go with it.
     WorkoutTimers.instance.keepOnly(
@@ -267,6 +329,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final restEnd = snapshot?.restUntilMs.toInt() ?? 0;
     final resting =
         stage.state == WorkoutState.WORKOUT_STATE_RESTING && restEnd > now;
+    // A timed or paced set counts down to its end, then only says so.
+    final setEnd = stage.state == WorkoutState.WORKOUT_STATE_LIFTING
+        ? timedSetEndMs(snapshot!)
+        : null;
+    final timing = setEnd != null && setEnd > now;
     final short = copy.workoutStatus.short;
     LiveStatusPhase phase(
       WorkoutState state,
@@ -307,15 +374,21 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       LiveStatus.show(
         now: phase(
           stage.state,
-          stage.label,
+          stage.state == WorkoutState.WORKOUT_STATE_LIFTING
+              ? copy.workout.lifting
+              : stage.label,
           clockMs: switch (stage.state) {
             WorkoutState.WORKOUT_STATE_LIFTING =>
-              snapshot!.liftingStartedAtMs.toInt(),
+              timing
+                  ? setEnd
+                  : setEnd != null
+                  ? null
+                  : snapshot!.liftingStartedAtMs.toInt(),
             WorkoutState.WORKOUT_STATE_RESTING => restEnd,
             WorkoutState.WORKOUT_STATE_YAPPING => restEnd,
             _ => null,
           },
-          countDown: resting,
+          countDown: resting || timing,
         ),
         // The rest over and nothing started: yapping, from that moment.
         then: resting
@@ -324,8 +397,14 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
                 copy.workout.yapping,
                 clockMs: restEnd,
               )
+            : timing
+            ? phase(WorkoutState.WORKOUT_STATE_LIFTING, copy.workout.lifting)
             : null,
-        thenAtMs: resting ? restEnd : null,
+        thenAtMs: resting
+            ? restEnd
+            : timing
+            ? setEnd
+            : null,
       ),
     );
   }
@@ -380,13 +459,15 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     // A timed set's seconds run out: the rest end's cue, once a set.
     if (stateAt(snapshot, _nowMs) == WorkoutState.WORKOUT_STATE_LIFTING &&
-        timedSetLeft(snapshot, _nowMs) == 0 &&
-        _timedSetCued != snapshot.displaySet.id &&
+        timedSetEndedJustNow(snapshot, _nowMs) &&
+        _timedSetCued != snapshot.liftingStartedAtMs.toInt() &&
         !_sandbox &&
         _onScreen) {
-      _timedSetCued = snapshot.displaySet.id;
+      _timedSetCued = snapshot.liftingStartedAtMs.toInt();
       _soundProvider?.playCurrentSound();
-      unawaited(NotificationService.playRestCompletionHaptic());
+      if (!watchCues) {
+        unawaited(NotificationService.playRestCompletionHaptic());
+      }
     }
     final isCurrentlyResting =
         stateAt(snapshot, _nowMs) == WorkoutState.WORKOUT_STATE_RESTING;
@@ -433,6 +514,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final oldState = _snapshot?.state;
     _snapshot = snapshot;
     _scheduleMoment();
+    _paceOn();
 
     if (_sandbox) {
       _wasResting =
@@ -440,7 +522,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     if (snapshot == null) {
-      if (oldState == WorkoutState.WORKOUT_STATE_RESTING) {
+      if (oldState == WorkoutState.WORKOUT_STATE_RESTING ||
+          oldState == WorkoutState.WORKOUT_STATE_LIFTING) {
         unawaited(NotificationService.cancelRest());
       }
       return;
@@ -457,6 +540,15 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
           _scheduleRestNotification(restUntil);
         }
       }
+    } else if (snapshot.state == WorkoutState.WORKOUT_STATE_LIFTING &&
+        _notifying &&
+        timedSetEndMs(snapshot) != null) {
+      // Started from the watch, the phone away: its end rings there too.
+      _scheduleSetEndNotification(snapshot);
+      _wasResting = false;
+    } else if (oldState == WorkoutState.WORKOUT_STATE_LIFTING && _notifying) {
+      // Done, or not started after all, before its seconds were up.
+      unawaited(NotificationService.cancelRest());
     } else if (oldState == WorkoutState.WORKOUT_STATE_RESTING) {
       // A rest cut short (the next set started) takes its notification with
       // it. One that ran out leaves it be: off screen it is ringing now, and
@@ -477,6 +569,91 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         body: _nextSetBody(),
       ),
     );
+  }
+
+  /// The end of the timed or paced set being lifted, booked with the phone.
+  /// Nothing for any other set.
+  void _scheduleSetEndNotification(WorkoutStateSnapshot snapshot) {
+    final end = timedSetEndMs(snapshot);
+    if (stateAt(snapshot, _nowMs) != WorkoutState.WORKOUT_STATE_LIFTING ||
+        end == null) {
+      return;
+    }
+    final set = snapshot.displaySet;
+    final text = copy.restNotification;
+    unawaited(
+      NotificationService.scheduleRest(
+        restUntilMs: end,
+        soundPresetId: knownSoundPreset(_soundProvider?.currentPreset),
+        title: text.setTitle,
+        body: text.setBody
+            .replaceAll('{exercise}', exerciseName(set.exercise))
+            .replaceAll('{reps}', repsLabel(set, set.targetReps, done: true)),
+      ),
+    );
+  }
+
+  // ── A paced set ──
+
+  late final _paceCues = PaceCues(
+    tick: () => unawaited(_soundProvider?.playTick()),
+    buzzes: () => !watchCues,
+  );
+
+  /// The set a watch buzzes for: its id, when it was started, and when the
+  /// watch last said so.
+  ({String setId, int startedAtMs, int heardAtMs})? _watchCueing;
+
+  /// A watch says it again at the first rep past ten seconds, a rep being up
+  /// to thirty. One not heard for this long is out of reach or off, and this
+  /// phone buzzes again.
+  static const _cueingLapsesMs = 45 * 1000;
+
+  /// A watch says it buzzes for [setId], started at [startedAtMs]: this
+  /// phone then only ticks for it.
+  void watchCueing(String setId, int startedAtMs) => _watchCueing = (
+    setId: setId,
+    startedAtMs: startedAtMs,
+    heardAtMs: Clock.nowMs(),
+  );
+
+  /// Whether a watch buzzes for the set being lifted.
+  @visibleForTesting
+  bool get watchCues {
+    final w = _workout;
+    final cueing = _watchCueing;
+    return w != null &&
+        cueing != null &&
+        w.liftingSetId == cueing.setId &&
+        w.liftingStartedAtMs.toInt() == cueing.startedAtMs &&
+        Clock.nowMs() - cueing.heardAtMs < _cueingLapsesMs;
+  }
+
+  /// Tick the paced set being lifted, while the app is on screen.
+  void _paceOn() {
+    if (_sandbox) return;
+    final snapshot = _snapshot;
+    final pace = snapshot == null || !_onScreen || !hasActiveWorkout
+        ? null
+        : paceOf(snapshot);
+    if (pace != null) unawaited(_soundProvider?.prepareTick());
+    _paceCues.follow(pace);
+  }
+
+  /// The start of [setId] taken back: a paced set tapped again before it has
+  /// a rep. Nothing if it has moved on from that start.
+  Future<void> takeStartBack(String setId, {required int startedAtMs}) async {
+    final w = _workout;
+    if (w == null ||
+        w.liftingSetId != setId ||
+        w.liftingStartedAtMs.toInt() != startedAtMs) {
+      return;
+    }
+    // Out and in again, as one: every app reads that as not started.
+    await planSets([
+      SetPlan(proposedSetId: setId, cancelled: true),
+      SetPlan(proposedSetId: setId, cancelled: false),
+    ]);
   }
 
   /// One timer, at the next moment the workout turns over by itself: the
@@ -512,6 +689,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _stopMoments() {
     _moment?.cancel();
     _moment = null;
+    _paceCues.stop();
   }
 
   // ── Reads ──
@@ -583,16 +761,19 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// The change to the workout under way to offer in the bar: waiting,
-  /// still applying, every step of it a change to this workout; the
-  /// newest when there are several. Null when there's none.
+  /// The change to offer in the bar during a workout: waiting, still
+  /// applying, to this workout, and to the programme with it where it is from
+  /// now on; the newest when there are several. One of the person's own
+  /// assistant's is too, whatever it is to ("make that from now on", with
+  /// today so already): they have just asked for it. Null when there's none.
   Change? get workoutChange {
     final id = _workout?.id;
     if (id == null || isWorkoutEnded) return null;
     for (final c in pendingChanges.reversed) {
       if (c.problem.isEmpty &&
           c.steps.isNotEmpty &&
-          c.steps.every((s) => s.kind == 'workout' && s.workoutId == id)) {
+          (isMine(c) || c.steps.any((s) => s.kind == 'workout')) &&
+          c.steps.every((s) => s.kind != 'workout' || s.workoutId == id)) {
         return c;
       }
     }
@@ -719,6 +900,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (_liftQuestion.isEmpty) return '';
     final until = _liftQuestionUntilMs;
     if (until != null && Clock.nowMs() >= until) return '';
+    // How many there were comes before how it went.
+    if (_askingHowMany) return '';
     return _lastDoneOf(_liftQuestion)?.proposedSetId ?? '';
   }
 
@@ -796,11 +979,48 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// none is counting down.
   DateTime? get askingUntil => askingSetId == _asked ? _askedUntil : null;
 
+  /// How long the banner asks how many a paced set of as many as they can
+  /// came to, from the last tap.
+  static const howManyWindow = Duration(seconds: 6);
+
+  /// Whether [set]'s reps were counted by its pace, past the last one done:
+  /// it asks how many there were.
+  static bool asksHowMany(ProposedSet set) => set.repMs > 0 && isAmrap(set);
+
+  /// How long the banner keeps [set] once it is done.
+  Duration heldFor(ProposedSet set) =>
+      asksHowMany(set) ? howManyWindow : oneLessWindow;
+
+  /// The banner is asking how many the set just done came to.
+  bool get _askingHowMany {
+    final until = _askedUntil;
+    final set = _asked.isEmpty ? null : proposedSetById(_asked);
+    return set != null &&
+        until != null &&
+        asksHowMany(set) &&
+        Clock.now().isBefore(until) &&
+        (_workout?.liftingSetId.isEmpty ?? false);
+  }
+
+  /// [by] reps more or fewer on [setId], the set the banner holds.
+  Future<void> countAsked(String setId, int by) async {
+    if (setId != askingSetId) return;
+    final reps = askingReps + by;
+    if (reps < 0 || reps > 999) return;
+    for (final c in _completed.reversed) {
+      if (c.proposedSetId != setId || c.endedAtMs == Int64.ZERO) continue;
+      _keepInBanner(setId);
+      return editDoneSet(c.id, reps, c.actualWeight);
+    }
+  }
+
   void _keepInBanner(String setId) {
     _asked = setId;
-    _askedUntil = Clock.now().add(oneLessWindow);
+    final set = proposedSetById(setId);
+    final window = set == null ? oneLessWindow : heldFor(set);
+    _askedUntil = Clock.now().add(window);
     _askedTimer?.cancel();
-    _askedTimer = Timer(oneLessWindow, () {
+    _askedTimer = Timer(window, () {
       // A miss closed the lift's question: what the programme does then.
       final set = proposedSetById(_asked);
       if (_askedAfterQuestion && set != null && !set.calibration) {
@@ -841,6 +1061,19 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     return 0;
+  }
+
+  /// What [exercise] is planned at in this workout: what it was last set to,
+  /// a set logged wrong and put right aside.
+  double plannedWeightOf(String exercise) {
+    final log = logFor(exercise);
+    if (log != null && log.hasLiftWeight()) return log.liftWeight;
+    final set = log?.changes
+        .where(
+          (c) => c.cause != WeightChangeCause.WEIGHT_CHANGE_CAUSE_CORRECTION,
+        )
+        .lastOrNull;
+    return set?.after ?? log?.decision.weight ?? 0;
   }
 
   ExerciseLog? logFor(String exercise) {
@@ -955,6 +1188,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _lastLoadError = null;
     notifyListeners();
     try {
+      _setOptions = await _service.phoneOptions();
       final was = _workout?.id;
       final active = await _service.getActiveWorkout();
       if (active != null) {
@@ -1428,6 +1662,113 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Whether an edit may go ahead: [mirrored] (a partner's, followed) or
   /// with nothing to ask goes now, without waiting, so it shows at once.
   bool _shapeFree(bool mirrored) => mirrored || beforeShapeEdit == null;
+
+  // ── Changes as they are asked for, today or from now on ──
+
+  /// Whether a change to this workout can be kept in the programme: it is
+  /// one of the programme's, every app reads what is kept, and it isn't
+  /// following a partner's.
+  bool get mayKeep =>
+      _setOptions &&
+      beforeShapeEdit == null &&
+      (_workout?.templateId.isNotEmpty ?? false);
+
+  /// What [edits] would come to, without making them; null when they can't
+  /// be made.
+  Future<EditLiveResponse?> checkLive(
+    List<LiveEdit> edits, {
+    bool keep = false,
+  }) async {
+    if (_workout == null) return null;
+    try {
+      return await _service.editLive(
+        _workoutId,
+        edits,
+        keep: keep,
+        check: true,
+      );
+    } on CoreException {
+      return null;
+    }
+  }
+
+  /// Whether [edit] changes the workout's shape, which following a partner
+  /// is asked about first.
+  static bool _changesShape(LiveEdit edit) => switch (edit.whichKind()) {
+    LiveEdit_Kind.adjust => edit.adjust.hasSets(),
+    LiveEdit_Kind.set || LiveEdit_Kind.warmupsOff => false,
+    _ => true,
+  };
+
+  /// Make [edits], for today or, with [keep], from now on; [words] says what
+  /// was kept, for taking it back, told the fields that were only for today. Whether they were made.
+  Future<bool> saveLive(
+    List<LiveEdit> edits, {
+    required bool keep,
+    String Function(Set<String> today)? words,
+  }) async {
+    if (_workout == null || edits.isEmpty) return false;
+    if (edits.any(_changesShape) && !await mayEditShape()) return false;
+    if (_workout == null) return false;
+    try {
+      final made = await _service.editLive(_workoutId, edits, keep: keep);
+      if (made.hasWorkoutState()) _applyWorkoutResponse(made.workoutState);
+      var kept = made.kept.isEmpty
+          ? null
+          : KeptChange(
+              words:
+                  words?.call({
+                    for (final f in made.fields)
+                      if (f.state == KeptState.KEPT_STATE_JUST_TODAY) f.field_2,
+                  }) ??
+                  '',
+              kept: made.kept,
+            );
+      if (kept != null) {
+        // Changes to the same thing are taken back together: apart, the
+        // first would put back nothing and the second only the first.
+        for (final earlier in _kept.reversed.where(kept.touches).toList()) {
+          kept = kept!.after(earlier);
+          _kept.remove(earlier);
+        }
+        _kept.add(kept!);
+      }
+      notifyListeners();
+      if (kept != null) {
+        showToast(
+          msg: kept.words,
+          duration: const Duration(seconds: 8),
+          action: copy.keep.today,
+          onAction: () => unawaited(undoKept(kept!)),
+        );
+        unawaited(refreshHome());
+      }
+      if (workoutChange != null) unawaited(refreshChanges());
+      return true;
+    } catch (e) {
+      _handleError(e);
+      return false;
+    }
+  }
+
+  /// What this workout has changed in the programme, oldest first, each to
+  /// be made just today's after all.
+  List<KeptChange> get kept => List.unmodifiable(_kept);
+  final List<KeptChange> _kept = [];
+
+  /// [change] just today's after all: the programme as it was before it,
+  /// this workout left as it is.
+  Future<void> undoKept(KeptChange change) async {
+    if (!_kept.contains(change)) return;
+    try {
+      await _service.undoKept(change.kept);
+      _kept.remove(change);
+      notifyListeners();
+      unawaited(refreshHome());
+    } catch (e) {
+      _handleError(e);
+    }
+  }
 
   /// Add exercises to the workout, each planned by the core exactly as a
   /// start would plan it.

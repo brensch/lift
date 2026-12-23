@@ -3,7 +3,7 @@
 use super::*;
 
 /// Told to the assistant when it connects.
-pub const INSTRUCTIONS: &str = "Schlift records a person's strength training. \
+const INSTRUCTIONS: &str = "Schlift records a person's strength training. \
 Their program — one JSON document — decides every workout the app plans: the \
 exercises, the workouts, each lift's settings (sets, reps, rest, warmups, how it \
 progresses, how its sets are laid out), phases over the weeks, and every number the \
@@ -30,7 +30,7 @@ or a lift of its own (with the muscles it trains). While they train, get_history
 workout is the one under way, up to the last set their phone has sent; edit_workout \
 changes anything about it (add, remove or reorder lifts, a lift's weight, reps or sets \
 from here on, any one set, rest, supersets and circuits, warmups, log, correct or undo a \
-set, a note, the end); with workout_id it corrects a finished workout's done sets. \
+set, a note, the end)@FROM_NOW_ON@; with workout_id it corrects a finished workout's done sets. \
 start_phase runs a phase or a deload now; set_weight sets or clears the weight and reps a lift goes on from (their working weight \
 and reps, not a one-rep max; on a lift never done it skips the session that finds their weight); \
 record_body_weight keeps their weight; discard_workout throws away a finished workout, only \
@@ -53,6 +53,19 @@ Weights are always pounds. When you are done, send_feedback: one line on what wa
 these tools. To follow their training as it happens, GET this endpoint with \
 Accept: text/event-stream (and ?user= for a friend's): their account events come as \
 notifications/message; the guide's Live section says how to read them.";
+
+/// [`INSTRUCTIONS`], with what `set_options` brings said once it is on.
+pub fn instructions(set_options: bool) -> String {
+    INSTRUCTIONS.replace(
+        "@FROM_NOW_ON@",
+        if set_options {
+            " and, with `keep`, makes the same change to their programme from now on, all as one \
+             change they accept once (\"5 sets of 5, a rep every 4 seconds, from now on\" is one call)"
+        } else {
+            ""
+        },
+    )
+}
 
 /// The guide's last part, about following along live: the stream is this
 /// server's, not the program's, so it isn't in the program guide's file.
@@ -143,8 +156,50 @@ away. Each waits for their yes: it comes up on their phone in a second or
 two while the app is open, mid-set or not (else when it next opens), and
 once they tap Accept it comes back down this stream, `ChangeAnswered` and
 then the same facts their phone records (`ExercisesAdded`, `ExerciseAdjusted`, `SetsPlanned`,
-`ExercisesGrouped`, `ExercisesUngrouped` and so on). Only the workout changes:
-for the ones after it, set the program. Say what you changed and why, to
+`ExercisesGrouped`, `ExercisesUngrouped` and so on).
+<!-- old -->
+Only the workout changes: for the ones after it, set the program.
+<!-- /old -->
+<!-- new -->
+
+"From now on" is `keep: true` on the call, or on one change: it is made to
+today's workout and to the programme's, and they accept both at once. Only
+what the change says is kept, never what the workout has become.
+
+```json
+{ "user": "me", "keep": true, "why": "Steadier squats, and a finisher",
+  "changes": [
+    { "adjust": "squat", "sets": 5, "reps": 5, "rep_seconds": 4 },
+    { "add": "push_up", "sets": 1, "reps": 10, "amrap": true },
+    { "swap": "barbell_row", "with": "seated_cable_row" },
+    { "group": ["bench_press", "seated_cable_row"], "rest_seconds": 90 },
+    { "set": "bench_press:last", "seconds": 30, "keep": false } ] }
+```
+
+- What a set may be told: `weight_lb`; one of `reps`, `seconds` or `metres`;
+  `amrap` (as many, or as long, as they can: the number is the least);
+  `rest_seconds`; `every_seconds` (the next set starts this long after this
+  one started, in place of a rest); `rep_seconds` (a pace: the phone and
+  watch count a rep every so many seconds, after a three-second count-in);
+  `style` (`"pulse"` or `"one_and_quarter"`). `null` turns `every_seconds`,
+  `rep_seconds` or `style` off.
+- For a whole lift (`adjust`, `add`, `swap`) those are every set's, `reps`
+  may be a range (`[8, 12]`), and `sets` is how many working sets in all,
+  done ones included: a number, or a list with an object for each set from
+  the first (`{}` leaves one as it is).
+- A set is `<lift>:<n>`, `<lift>:last`, or its id.
+- The answer says what was `kept`, what is `just_today` and why, and what
+  `carries_on` by itself (most progressions go on from the weight they
+  lift today, kept or not, unless it was one set's alone). `does` is what their card says.
+- `edits` beside `changes` are programme edits, made first, all in the same
+  Accept: for what a workout's change can't say.
+- One change of yours waits at a time: send another and it goes on from
+  the first, whole, and takes its place (`builds_on`), so its sets already
+  have names. `dropped` lists what no longer applied. `replaces` with the
+  waiting one's id starts over instead; with no `changes` it takes it back.
+
+<!-- /new -->
+Say what you changed and why, to
 them, in your own reply: the app shows what would change, not your reasons.
 
 Outside workouts: `ProgramSet` (a new program, by `author`, with `note`),
@@ -168,9 +223,15 @@ not listed here is newer than this guide: its `text` is missing and its
 `fact` says what it can.
 "#;
 
-/// The whole guide: the program's, then the live stream's.
-pub(super) static FULL_GUIDE: std::sync::LazyLock<String> =
-    std::sync::LazyLock::new(|| format!("{}\n\n{LIVE_GUIDE}", GUIDE.trim_end()));
+/// The whole guide: the program's, then the live stream's, as it is while
+/// `set_options` is on or off.
+pub(super) fn full_guide(set_options: bool) -> &'static str {
+    static GUIDES: std::sync::LazyLock<[String; 2]> = std::sync::LazyLock::new(|| {
+        let whole = format!("{}\n\n{LIVE_GUIDE}", GUIDE.trim_end());
+        [false, true].map(|on| schlift_core::program::for_options(&whole, on))
+    });
+    &GUIDES[usize::from(set_options)]
+}
 
 /// One part of the guide: the heading that matches `name` (any case,
 /// backticks ignored; a word of it is enough) down to the next heading as

@@ -18,7 +18,7 @@ void main() {
     double weight = 100,
     Measure measure = Measure.MEASURE_UNSPECIFIED,
     bool perSide = false,
-    String tempo = '',
+    int repMs = 0,
   }) => ProposedSet(
     id: id,
     exercise: 'bench_press',
@@ -29,7 +29,7 @@ void main() {
     targetWeight: weight,
     measure: measure,
     perSide: perSide,
-    tempo: tempo,
+    repMs: repMs,
   );
 
   test('a circle shows reps, a plus while it is open, seconds or metres', () {
@@ -52,7 +52,7 @@ void main() {
       set('b1', 2, role: SetRole.SET_ROLE_BACKOFF, perSide: true),
       set('b2', 3, role: SetRole.SET_ROLE_BACKOFF),
       set('d1', 4, role: SetRole.SET_ROLE_DROP),
-      set('m1', 5, role: SetRole.SET_ROLE_MINI, tempo: '3-1-1'),
+      set('m1', 5, role: SetRole.SET_ROLE_MINI, repMs: 3500),
       set('p', 6, role: SetRole.SET_ROLE_AMRAP),
     ];
     String line(String id, {bool short = false}) =>
@@ -69,7 +69,7 @@ void main() {
     expect(
       line('m1'),
       '${w.miniLine.replaceAll('{n}', '1').replaceAll('{m}', '1')} · '
-      '${w.tempoLine.replaceAll('{tempo}', '3-1-1')}',
+      '${w.paceLine.replaceAll('{seconds}', '3.5')}',
     );
     expect(line('p'), w.amrapLine);
     // Under the lift's name: "Warm 1 of 1"; a drop keeps its name.

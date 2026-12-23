@@ -73,9 +73,14 @@ object WearDataRepository {
         // passed over: see PhoneClock.
         PhoneClock.heard(if (snapshot.sentAtMs > 0L) snapshot.sentAtMs else incomingEmittedAt)
         _snapshot.value = snapshot
+        followPace(context)
         reconcileRestCompletionAlert(context, snapshot)
         return true
     }
+
+    /** The paced set in the held snapshot is buzzed from now on, or not: asked again as the app starts or stops being sure to run. */
+    @Synchronized
+    fun followPace(context: Context) = PaceCues.follow(context, _snapshot.value?.takeIf { WearProtocol.updateNeeded(it) == null })
 
     private fun reconcileRestCompletionAlert(
         context: Context,
@@ -90,6 +95,13 @@ object WearDataRepository {
             snapshot.restUntilMs > 0L
         ) {
             scheduleRestCompletionAlert(context.applicationContext, snapshot.restUntilMs)
+            return
+        }
+
+        // A timed or a paced set's end buzzes as a rest's does.
+        val setEnd = setEndMs(snapshot)
+        if (setEnd > 0L) {
+            scheduleRestCompletionAlert(context.applicationContext, setEnd)
             return
         }
 
@@ -172,26 +184,33 @@ object WearDataRepository {
     }
 
     private fun playRestFinishedHaptic(context: Context) {
-        val vibrator =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val manager = context.getSystemService(VibratorManager::class.java)
-                manager?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
-        if (vibrator?.hasVibrator() != true) return
-
+        val vibrator = vibratorOf(context) ?: return
         val pattern = longArrayOf(0L, 120L, 180L, 120L, 180L, 120L, 180L, 120L, 180L, 120L)
         val effect = VibrationEffect.createWaveform(pattern, -1)
         vibrator.vibrate(effect)
     }
 
-    fun setLit(lit: Boolean) {
+    fun setLit(
+        context: Context,
+        lit: Boolean,
+    ) {
         _lit.value = lit
+        followPace(context)
     }
 
     fun updateLatestBpm(bpm: Float?) {
         _latestBpm.value = bpm
     }
+}
+
+/** The watch's vibrator; null without one. */
+internal fun vibratorOf(context: Context): Vibrator? {
+    val vibrator =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    return vibrator?.takeIf { it.hasVibrator() }
 }

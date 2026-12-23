@@ -425,7 +425,7 @@ fn rank(e: Equip) -> u8 {
         Equip::Style(Cable) => 3,
         Equip::Style(Dumbbell) => 4,
         Equip::Style(Barbell) => 5,
-        Equip::Style(Bodyweight) => 6,
+        Equip::Style(Bodyweight | Band) => 6,
     }
 }
 

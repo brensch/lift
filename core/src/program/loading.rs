@@ -18,8 +18,16 @@ impl Program {
         def.equipment == EquipmentStyle::Dumbbell && def.one_dumbbell
     }
 
+    /// Whether its number is reps, not seconds or metres.
+    pub fn counts_reps(&self, key: &str) -> bool {
+        self.exercise_or_unknown(key).measure == super::Measure::Reps
+    }
+
     pub fn is_bodyweight(&self, key: &str) -> bool {
-        self.equipment_of(key) == EquipmentStyle::Bodyweight
+        matches!(
+            self.equipment_of(key),
+            EquipmentStyle::Bodyweight | EquipmentStyle::Band
+        )
     }
 
     /// What one working set of it counts for each muscle it trains, most
@@ -52,7 +60,7 @@ impl Program {
                 let bar = self.equipment.plates.bar(unit);
                 unit.to_lb(loading.opener.map_or(bar, |o| o.get(unit).max(bar)))
             }
-            EquipmentStyle::Bodyweight => 0.0,
+            EquipmentStyle::Bodyweight | EquipmentStyle::Band => 0.0,
             _ => loading.opener.map_or(0.0, |o| unit.to_lb(o.get(unit))),
         }
     }
@@ -66,7 +74,7 @@ impl Program {
     /// which goes up in reps.
     pub fn step_lb(&self, key: &str, unit: AppWeightUnit) -> f32 {
         match self.equipment_of(key) {
-            EquipmentStyle::Bodyweight => 0.0,
+            EquipmentStyle::Bodyweight | EquipmentStyle::Band => 0.0,
             _ => unit.to_lb(self.step_in_unit(key, unit)),
         }
     }
@@ -90,7 +98,7 @@ impl Program {
                     unit,
                 ))
             }
-            EquipmentStyle::Bodyweight => weight_lb,
+            EquipmentStyle::Bodyweight | EquipmentStyle::Band => weight_lb,
             _ => round_to_unit_increment(weight_lb, unit, self.step_in_unit(key, unit)),
         }
     }

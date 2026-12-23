@@ -46,6 +46,9 @@ extension PhoneConnector {
         guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
         let workoutId = snapshot.workoutID
         guard !workoutId.isEmpty else { return }
+        if action.type == .completeSet, tappedTooSoon(snapshot, atMs: tappedAtMs) {
+            return
+        }
 
         var intent = Workout_V1_WearIntent()
         intent.intentID = UUID().uuidString
@@ -93,6 +96,9 @@ extension PhoneConnector {
         guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
         let workoutId = snapshot.workoutID
         guard !workoutId.isEmpty else { return }
+        if circle.state == .lifting, tappedTooSoon(snapshot, atMs: tappedAtMs) {
+            return
+        }
         var tap = Workout_V1_TapSetIntent()
         tap.workoutID = workoutId
         tap.setID = circle.setID

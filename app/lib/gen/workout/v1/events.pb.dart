@@ -2611,10 +2611,12 @@ class SetsPlanned extends $pb.GeneratedMessage {
   factory SetsPlanned({
     $core.String? workoutId,
     $core.Iterable<SetPlanned>? sets,
+    $core.Iterable<$0.LiftWeight>? lifts,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (sets != null) result.sets.addAll(sets);
+    if (lifts != null) result.lifts.addAll(lifts);
     return result;
   }
 
@@ -2634,6 +2636,8 @@ class SetsPlanned extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..pPM<SetPlanned>(2, _omitFieldNames ? '' : 'sets',
         subBuilder: SetPlanned.create)
+    ..pPM<$0.LiftWeight>(3, _omitFieldNames ? '' : 'lifts',
+        subBuilder: $0.LiftWeight.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2666,6 +2670,10 @@ class SetsPlanned extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(2)
   $pb.PbList<SetPlanned> get sets => $_getList(1);
+
+  /// PlanSetsRequest.lifts.
+  @$pb.TagNumber(3)
+  $pb.PbList<$0.LiftWeight> get lifts => $_getList(2);
 }
 
 /// One set's changes, by the proposed set's id.
@@ -2679,6 +2687,10 @@ class SetPlanned extends $pb.GeneratedMessage {
     $core.String? tempo,
     $core.bool? skipped,
     $core.bool? cancelled,
+    $0.Measure? measure,
+    $core.int? everySeconds,
+    $core.int? repMs,
+    $0.SetStyle? style,
   }) {
     final result = create();
     if (proposedSetId != null) result.proposedSetId = proposedSetId;
@@ -2689,6 +2701,10 @@ class SetPlanned extends $pb.GeneratedMessage {
     if (tempo != null) result.tempo = tempo;
     if (skipped != null) result.skipped = skipped;
     if (cancelled != null) result.cancelled = cancelled;
+    if (measure != null) result.measure = measure;
+    if (everySeconds != null) result.everySeconds = everySeconds;
+    if (repMs != null) result.repMs = repMs;
+    if (style != null) result.style = style;
     return result;
   }
 
@@ -2714,6 +2730,12 @@ class SetPlanned extends $pb.GeneratedMessage {
     ..aOS(6, _omitFieldNames ? '' : 'tempo')
     ..aOB(7, _omitFieldNames ? '' : 'skipped')
     ..aOB(8, _omitFieldNames ? '' : 'cancelled')
+    ..aE<$0.Measure>(9, _omitFieldNames ? '' : 'measure',
+        enumValues: $0.Measure.values)
+    ..aI(10, _omitFieldNames ? '' : 'everySeconds')
+    ..aI(11, _omitFieldNames ? '' : 'repMs')
+    ..aE<$0.SetStyle>(12, _omitFieldNames ? '' : 'style',
+        enumValues: $0.SetStyle.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2806,6 +2828,42 @@ class SetPlanned extends $pb.GeneratedMessage {
   $core.bool hasCancelled() => $_has(7);
   @$pb.TagNumber(8)
   void clearCancelled() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $0.Measure get measure => $_getN(8);
+  @$pb.TagNumber(9)
+  set measure($0.Measure value) => $_setField(9, value);
+  @$pb.TagNumber(9)
+  $core.bool hasMeasure() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearMeasure() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.int get everySeconds => $_getIZ(9);
+  @$pb.TagNumber(10)
+  set everySeconds($core.int value) => $_setSignedInt32(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasEverySeconds() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearEverySeconds() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.int get repMs => $_getIZ(10);
+  @$pb.TagNumber(11)
+  set repMs($core.int value) => $_setSignedInt32(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasRepMs() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearRepMs() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $0.SetStyle get style => $_getN(11);
+  @$pb.TagNumber(12)
+  set style($0.SetStyle value) => $_setField(12, value);
+  @$pb.TagNumber(12)
+  $core.bool hasStyle() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearStyle() => $_clearField(12);
 }
 
 /// Lifts of a workout under way made one group (superset, circuit): their
@@ -3553,12 +3611,14 @@ class OverrideSet extends $pb.GeneratedMessage {
     $core.double? weight,
     $core.int? reps,
     $core.int? sets,
+    $core.bool? clearSets_5,
   }) {
     final result = create();
     if (exercise != null) result.exercise = exercise;
     if (weight != null) result.weight = weight;
     if (reps != null) result.reps = reps;
     if (sets != null) result.sets = sets;
+    if (clearSets_5 != null) result.clearSets_5 = clearSets_5;
     return result;
   }
 
@@ -3579,6 +3639,7 @@ class OverrideSet extends $pb.GeneratedMessage {
     ..aD(2, _omitFieldNames ? '' : 'weight', fieldType: $pb.PbFieldType.OF)
     ..aI(3, _omitFieldNames ? '' : 'reps')
     ..aI(4, _omitFieldNames ? '' : 'sets')
+    ..aOB(5, _omitFieldNames ? '' : 'clearSets')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3635,6 +3696,18 @@ class OverrideSet extends $pb.GeneratedMessage {
   $core.bool hasSets() => $_has(3);
   @$pb.TagNumber(4)
   void clearSets() => $_clearField(4);
+
+  /// Only its number of sets changes, to `sets` or to none, with nothing else
+  /// here read: its weight, reps and place in the history stay. Nothing by
+  /// hand: nothing happens.
+  @$pb.TagNumber(5)
+  $core.bool get clearSets_5 => $_getBF(4);
+  @$pb.TagNumber(5)
+  set clearSets_5($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasClearSets_5() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearClearSets_5() => $_clearField(5);
 }
 
 /// Sign-up's choices: the unit, a starting weight per lift, and the workouts
@@ -4998,12 +5071,14 @@ class ChangeAnswered extends $pb.GeneratedMessage {
     $core.bool? accepted,
     $core.bool? withdrawn,
     $core.Iterable<Fact>? facts,
+    $core.String? replacedBy,
   }) {
     final result = create();
     if (changeId != null) result.changeId = changeId;
     if (accepted != null) result.accepted = accepted;
     if (withdrawn != null) result.withdrawn = withdrawn;
     if (facts != null) result.facts.addAll(facts);
+    if (replacedBy != null) result.replacedBy = replacedBy;
     return result;
   }
 
@@ -5024,6 +5099,7 @@ class ChangeAnswered extends $pb.GeneratedMessage {
     ..aOB(2, _omitFieldNames ? '' : 'accepted')
     ..aOB(3, _omitFieldNames ? '' : 'withdrawn')
     ..pPM<Fact>(4, _omitFieldNames ? '' : 'facts', subBuilder: Fact.create)
+    ..aOS(5, _omitFieldNames ? '' : 'replacedBy')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5076,6 +5152,18 @@ class ChangeAnswered extends $pb.GeneratedMessage {
   /// folded with the answer or not at all.
   @$pb.TagNumber(4)
   $pb.PbList<Fact> get facts => $_getList(3);
+
+  /// Withdrawn because another from the same sender, this ChangeProposed,
+  /// took its place. One accepted without knowing that (offline) still
+  /// counts, whole, and withdraws the other.
+  @$pb.TagNumber(5)
+  $core.String get replacedBy => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set replacedBy($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasReplacedBy() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearReplacedBy() => $_clearField(5);
 }
 
 /// A kind no version writes or folds any more, kept so that no event's seq

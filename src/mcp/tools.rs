@@ -10,24 +10,22 @@ use super::people::{self, User};
 use super::Mcp;
 use crate::db::MAX_FEEDBACK_CHARS;
 use schlift_core::account::Account;
-use schlift_core::api::{Call, NewSets, View};
+use schlift_core::api::{Call, LiveEdits, View};
 use schlift_core::events::{ChangeOp, OverrideSet};
 use schlift_core::history::done_set_ids;
 use schlift_core::pb::{
-    workout_mutation, AddExercisesRequest, AdjustExerciseWeightRequest, AnswerLiftRequest,
-    AnswerRungRequest, AppendWorkoutMutationsRequest, ApplyLibraryPlanRequest, ChangeState,
-    ChangeStep, ChangeVerb, CompleteSetRequest, DeleteCompletedSetRequest, EditCompletedSetRequest,
-    EndWorkoutRequest, ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest,
-    LiftAnswer, PlanReasonKind, PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest,
-    RepsLeft, SetPlan, SetRole, SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest,
-    StartSetRequest, UngroupExercisesRequest, ValidateProgramRequest, WorkoutMutation,
-    WriteWorkoutNoteRequest,
+    AnswerLiftRequest, AnswerRungRequest, ApplyLibraryPlanRequest, ChangeState, ChangeStep,
+    ChangeVerb, CompleteSetRequest, DeleteCompletedSetRequest, EditCompletedSetRequest,
+    EndWorkoutRequest, ExerciseDecision, GetProgramVersionRequest, LiftAnswer, PlanReasonKind,
+    PlanSetsRequest, RepsLeft, SetPlan, SetRole, SetStyle, SimulateProgramRequest, SimulatedEffort,
+    StartSetRequest, ValidateProgramRequest, WorkoutMutation, WriteWorkoutNoteRequest,
 };
 use schlift_core::plan::Planner;
 use schlift_core::program::{edit, Context, Program, ProgramRef, GUIDE};
 use schlift_core::weight_units::{kg_to_pounds, pounds_to_kg};
 use schlift_core::workout::lift_asks;
 
+mod asks;
 mod drafts;
 mod edit_workout;
 mod guide;
@@ -35,21 +33,25 @@ mod listing;
 mod marks;
 mod reads;
 mod simulate;
+mod waiting;
 
 use drafts::Drafted;
 pub use drafts::Drafts;
 use drafts::{base_of, source};
 use edit_workout::edit_workout;
-pub use guide::INSTRUCTIONS;
-use guide::{guide_section, FULL_GUIDE};
+pub use guide::instructions;
+use guide::{full_guide, guide_section};
 pub use listing::list;
 use listing::{tools, WRITES};
-use marks::{answered, last_field, lift_name, mark_words, theirs, unmark};
+pub use marks::theirs;
+use marks::{answered, last_field, lift_name, mark_words, unmark};
+pub use reads::does;
 use reads::{
     changes, exercises, library, profile, program_part, progress, scheme, sets_done, unsorted,
 };
 use reads::{history, plan, problems, shown};
 use simulate::simulate;
+use waiting::{weigh, Before};
 
 pub enum Failure {
     Unknown,
@@ -68,9 +70,12 @@ impl<E: std::fmt::Display> From<E> for Failure {
 /// refused on them.
 const NOBODYS: &[&str] = &["read_guide", "send_feedback"];
 
+/// The most lifts set_program starts at a weight: a change does 20 things.
+const MAX_STARTING_WEIGHTS: usize = 15;
+
 /// Told to the assistant when a programme change leaves the workouts to
 /// come as they are. `phase`: the one running whose settings are why.
-pub(super) fn changes_nothing(phase: &str) -> String {
+pub fn changes_nothing(phase: &str) -> String {
     let mut out = String::from(
         "as it stands, their workouts to come are planned exactly as before: your person would see no difference. ",
     );
@@ -122,6 +127,11 @@ struct Ctx<'a> {
     pub now: i64,
 }
 
+/// Whether there is a tool of this name.
+pub fn named(name: &str) -> bool {
+    tools(true).iter().any(|t| t["name"] == name)
+}
+
 pub async fn call(
     mcp: &Mcp,
     caller: &str,
@@ -159,7 +169,7 @@ pub async fn call(
         }
         return about_the_tools(&ctx, name, arguments).await;
     }
-    if !tools().iter().any(|t| t["name"] == name) {
+    if !named(name) {
         return Err(Failure::Unknown);
     }
     // Whose account: checked on every call, so a friend who removes
@@ -178,9 +188,10 @@ pub async fn call(
 /// read_guide and send_feedback: for no one's account.
 async fn about_the_tools(ctx: &Ctx<'_>, name: &str, arguments: &Value) -> Result<Value, Failure> {
     if name == "read_guide" {
+        let guide = full_guide(ctx.mcp.set_options);
         let text = match arguments.get("section").and_then(Value::as_str) {
-            Some(section) if !section.trim().is_empty() => guide_section(&FULL_GUIDE, section),
-            _ => FULL_GUIDE.clone(),
+            Some(section) if !section.trim().is_empty() => guide_section(guide, section),
+            _ => guide.to_string(),
         };
         return Ok(json!({ "content": [{ "type": "text", "text": text }] }));
     }
@@ -470,6 +481,7 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                 weight,
                 reps,
                 sets,
+                clear_sets: false,
             });
             make(ctx, user, op).await.map_err(|e| match e {
                 Failure::Tool(why) => Failure::Tool(format!("{lift}: {why}")),
@@ -526,10 +538,8 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
 /// Untitled: the app names it by what it does, in the person's words.
 async fn make(ctx: &Ctx<'_>, user: &User, op: ChangeOp) -> Result<Value, Failure> {
     let sent = people::Sent {
-        op,
-        note: String::new(),
-        title: String::new(),
-        replacing: String::new(),
+        ops: vec![op],
+        ..Default::default()
     };
     people::propose(ctx.mcp, ctx.caller, ctx.client, user, sent).await
 }
@@ -571,32 +581,160 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
     } else {
         program.name.clone()
     };
+    let weights = starting_weights(arguments)?;
+    // What else the change waiting does goes on with it.
+    let before = Before::of(ctx, &account);
+    let program = ProgramRef::new(program);
+    let (workout, dropped) = carried(ctx, &account, &before, &program);
+    let mut ops = vec![ChangeOp::SetProgram {
+        program,
+        edits: drafted.edits.unwrap_or_default(),
+        note: String::new(),
+    }];
+    let weights = before.with_weights(weights);
+    ops.extend(weights.into_iter().map(ChangeOp::SetWeight));
+    ops.extend(workout);
     let sent = people::Sent {
-        op: ChangeOp::SetProgram {
-            program: ProgramRef::new(program),
-            edits: drafted.edits.unwrap_or_default(),
-            note: String::new(),
+        ops,
+        note: if drafted.anew {
+            note
+        } else {
+            before.with_note(&note)
         },
-        note,
         title,
         replacing: drafted.replacing.clone(),
+        ..Default::default()
     };
+    let carries = before.workout.is_some() || !before.weights.is_empty();
     let mut out = people::propose(ctx.mcp, ctx.caller, ctx.client, user, sent).await?;
+    if before.lapsed.is_some() || !dropped.is_empty() {
+        let lapsed = before.lapsed.iter().map(|why| json!(why));
+        let dropped: Vec<Value> = lapsed
+            .chain(dropped.iter().map(|d| theirs(d, !user.me)))
+            .collect();
+        out["dropped"] = json!(dropped);
+    }
     if let Some(source) = drafted.note {
         out["source"] = json!(source);
     }
-    if drafted.anew {
+    if before.lapsed.is_some() {
+        // Said already, and nothing of it is in this one.
+    } else if drafted.anew {
+        let rest = if carries {
+            "What it did to the workout under way and to their weights is in this one still"
+        } else {
+            "Anything it did that this one doesn't is gone; send it again if it was meant to stay"
+        };
         out["replaced"] = json!(format!(
-            "your programme change {} was still waiting and is withdrawn: this one started again without it. Anything it did that this one doesn't is gone; send it again if it was meant to stay",
+            "your programme change {} was still waiting and is withdrawn: this one's programme started again without it. {rest}",
             drafted.replacing
         ));
     } else if !drafted.replacing.is_empty() {
         out["builds_on"] = json!(format!(
-            "your programme change {} was still waiting: this one does what it did and what you sent now, and takes its place, so they answer one change",
+            "your change {} was still waiting: this one does what it did and what you sent now, and takes its place, so they answer one change",
             drafted.replacing
         ));
     }
     Ok(out)
+}
+
+/// The changes to the workout under way that waited, on the programme this
+/// makes: those that still apply, and why any other doesn't.
+fn carried(
+    ctx: &Ctx<'_>,
+    account: &Account,
+    before: &Before,
+    program: &ProgramRef,
+) -> (Option<ChangeOp>, Vec<String>) {
+    let Some((workout_id, mutations)) = &before.workout else {
+        return (None, Vec::new());
+    };
+    let mut copy = account.clone();
+    copy.program = program.clone();
+    weigh(ctx, &mut copy, &before.weights);
+    let mut call = Call::new(&mut copy, ctx.now, uuid::Uuid::new_v4().to_string());
+    call.set_options = ctx.mcp.set_options;
+    let (made, mut dropped) = match LiveEdits::new(call, workout_id) {
+        Ok(mut edits) => {
+            let dropped = edits.carry(mutations);
+            (edits.finish().map(|c| c.mutations), dropped)
+        }
+        Err(e) => (Err(e), Vec::new()),
+    };
+    match made {
+        Ok(mutations) if mutations.is_empty() => (None, dropped),
+        Ok(mutations) => (
+            Some(ChangeOp::Workout {
+                workout_id: workout_id.clone(),
+                mutations,
+            }),
+            dropped,
+        ),
+        Err(e) => {
+            dropped.push(format!("your changes to the workout ({e})"));
+            (None, dropped)
+        }
+    }
+}
+
+/// set_program's `starting_weights`: what the person lifts now, by lift.
+fn starting_weights(arguments: &Value) -> Result<Vec<OverrideSet>, Failure> {
+    let bad = |lift: &str, why: &str| {
+        Failure::Tool(format!("starting_weights.{lift}: {why}; nothing was sent"))
+    };
+    let given = match arguments.get("starting_weights") {
+        None | Some(Value::Null) => return Ok(Vec::new()),
+        Some(Value::Object(given)) => given,
+        Some(_) => {
+            return Err(Failure::Tool(
+                "starting_weights is by lift: {\"squat\": {\"weight_lb\": 185, \"reps\": 5}}"
+                    .into(),
+            ))
+        }
+    };
+    if given.len() > MAX_STARTING_WEIGHTS {
+        return Err(Failure::Tool(format!(
+            "starting_weights takes {MAX_STARTING_WEIGHTS} lifts at most: the rest find their weight, or set_weight"
+        )));
+    }
+    let mut weights = Vec::with_capacity(given.len());
+    for (lift, set) in given {
+        let fields = set
+            .as_object()
+            .ok_or_else(|| bad(lift, "an object, with weight_lb and reps"))?;
+        if let Some(odd) = fields
+            .keys()
+            .find(|k| !["weight_lb", "reps", "sets"].contains(&k.as_str()))
+        {
+            return Err(bad(
+                lift,
+                &format!("it doesn't take `{odd}`: weight_lb, reps and sets"),
+            ));
+        }
+        let weight = set["weight_lb"]
+            .as_f64()
+            .ok_or_else(|| bad(lift, "weight_lb is what they lift now, in pounds"))?;
+        let reps = set["reps"]
+            .as_i64()
+            .filter(|r| (1..=100).contains(r))
+            .ok_or_else(|| bad(lift, "reps is 1 to 100, at that weight"))?;
+        let sets = match fields.get("sets") {
+            None => None,
+            Some(n) => Some(
+                n.as_i64()
+                    .filter(|n| (1..=20).contains(n))
+                    .ok_or_else(|| bad(lift, "sets is 1 to 20"))? as i32,
+            ),
+        };
+        weights.push(OverrideSet {
+            exercise: lift.clone(),
+            weight: weight as f32,
+            reps: reps as i32,
+            sets,
+            clear_sets: false,
+        });
+    }
+    Ok(weights)
 }
 
 /// A list of strings argument, or None when it isn't given.

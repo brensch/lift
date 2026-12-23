@@ -20,6 +20,7 @@ mod home_and_onboarding;
 mod how_it_went;
 mod imports;
 mod lifting;
+mod live_edits;
 mod merges;
 mod overrides;
 mod phases;

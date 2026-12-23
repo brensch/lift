@@ -1,8 +1,7 @@
-/// The edit page for an exercise mid-workout: its weight, reps, how many
-/// sets and the rest between them for the rest of this workout, a superset with other lifts or out of
-/// one, or remove it. Warmups regenerate for the new
-/// weight automatically. The change is recorded in the workout's weight
-/// log; the next plan reads what was lifted.
+/// The page of one lift mid-workout: its weight, its sets, what each counts,
+/// the rest between them and their pace, how many are for as many as you can;
+/// one set of it; another lift in its place, a superset, or out it goes. Saved
+/// for today, or from now on in the programme too. The same page adds a lift.
 library;
 
 import 'dart:async';
@@ -14,93 +13,183 @@ import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/exercise_blocks.dart';
 import '../../logic/exercises.dart';
+import '../../logic/set_form.dart';
 import '../../logic/weight_units.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../plate_visualization.dart';
+import '../../screens/workout/live_set_circle.dart';
+import '../../screens/workout/section_workout.dart';
 import '../common/flat.dart';
+import '../exercise_picker.dart';
 import '../common/unsaved_guard.dart';
 import '../common/weight_selector.dart';
 import 'confirm_dialog.dart';
+import 'keep_buttons.dart';
+import 'set_edit_sheet.dart';
+import 'set_form_fields.dart';
 import 'sheet_stepper.dart';
 import 'superset_picker.dart';
-import '../../logic/session_state.dart' show formatRestClock;
 import 'workout_page.dart';
 import '../../theme/theme_spec.dart';
 import '../../theme/app_icons.dart';
 
-/// Open the edit page for [block] of the live workout; its bin asks before
-/// removing the exercise. The pencil on the exercise and the one by the
-/// weight in the status box both come here.
+/// Open the page of [block] of the live workout. The pencil on the exercise
+/// and the one by the weight in the status box both come here.
 void editExercise(
   BuildContext context,
   WorkoutProvider wp,
   ExerciseBlock block,
-) {
-  showWeightAdjustSheet(
-    context,
-    block: block,
-    provider: wp,
-    onDelete: () async {
-      final confirmed = await showDeleteExerciseDialog(
-        context,
-        exerciseName(block.exercise),
-      );
-      if (confirmed != true || !context.mounted) return;
-      unawaited(wp.removeExercise(block.exercise));
-    },
-  );
-}
+) => showWeightAdjustSheet(context, block: block, provider: wp);
 
 Future<void> showWeightAdjustSheet(
   BuildContext context, {
   required ExerciseBlock block,
   required WorkoutProvider provider,
-  required VoidCallback onDelete,
-}) {
-  return pushWorkoutPage(
+}) => pushWorkoutPage(
+  context,
+  provider: provider,
+  page: _LiftPage(exercise: block.exercise, sets: block.sets),
+);
+
+/// Add [picked] to the live workout: one lift on its own page, where its sets
+/// can be changed first; several with a yes. Where nothing can be kept they
+/// are simply added.
+Future<void> addLifts(
+  BuildContext context,
+  WorkoutProvider wp,
+  List<String> picked,
+) async {
+  if (picked.isEmpty) return;
+  if (!wp.setOptions || (!wp.mayKeep && picked.length > 1)) {
+    return wp.addPrescribedExercises(picked);
+  }
+  final edits = [
+    for (final lift in picked)
+      LiveEdit(
+        add: LiveAdd(lift: LiftAsk(exercise: lift)),
+      ),
+  ];
+  final after = await wp.checkLive(edits);
+  if (!context.mounted) return;
+  if (after == null || !after.hasWorkoutState()) {
+    return wp.addPrescribedExercises(picked);
+  }
+  if (picked.length == 1) {
+    final lift = picked.single;
+    return pushWorkoutPage(
+      context,
+      provider: wp,
+      page: _LiftPage(
+        exercise: lift,
+        adding: true,
+        sets: [
+          for (final s in after.workoutState.proposedSets)
+            if (s.exercise == lift && !s.cancelled) s,
+        ],
+        planned: after.workoutState.exerciseLogs
+            .where((l) => l.decision.exercise == lift)
+            .map((l) => l.decision)
+            .firstOrNull,
+      ),
+    );
+  }
+  final c = copy.adjustWeight;
+  final names = picked.map(exerciseName).join(', ');
+  final keep = await askKeep(
     context,
-    provider: provider,
-    page: _WeightAdjustSheet(block: block, onDelete: onDelete),
+    wp,
+    title: c.addManyTitle.replaceAll('{n}', '${picked.length}'),
+    body: names,
+    confirm: c.addConfirm,
+    edits: edits,
+  );
+  if (keep == null) return;
+  await wp.saveLive(
+    edits,
+    keep: keep,
+    words: (_) => copy.keep.added.replaceAll('{exercise}', names),
   );
 }
 
-class _WeightAdjustSheet extends StatefulWidget {
-  final ExerciseBlock block;
-  final VoidCallback onDelete;
-  const _WeightAdjustSheet({required this.block, required this.onDelete});
+class _LiftPage extends StatefulWidget {
+  final String exercise;
+
+  /// Its sets as they are planned.
+  final List<ProposedSet> sets;
+
+  /// Not in the workout yet: this page's buttons add it.
+  final bool adding;
+
+  /// What was decided for a lift being added.
+  final ExerciseDecision? planned;
+
+  const _LiftPage({
+    required this.exercise,
+    required this.sets,
+    this.adding = false,
+    this.planned,
+  });
 
   @override
-  State<_WeightAdjustSheet> createState() => _WeightAdjustSheetState();
+  State<_LiftPage> createState() => _LiftPageState();
 }
 
-class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
-  /// The working weight (lb) and reps being edited.
-  late double _weight;
-  late int _reps;
-  late final double _startWeight;
-  late final int _startReps;
+class _LiftPageState extends State<_LiftPage> {
+  String get _exercise => widget.exercise;
 
-  /// How many working sets it has in all, and how many of them are done:
-  /// it can't have fewer than those. 0 while it is still ramping: there
-  /// are no working sets to count yet.
-  late int _sets;
-  late final int _startSets;
+  /// The lift as it was when the page opened, and as it is asked to be.
+  late final SetForm _from;
+  late final SetForm _form;
 
-  /// The rest after its sets still to do.
-  late int _rest;
-  late final int _startRest;
+  /// Its working sets; none while it is still finding its weight.
+  late final List<ProposedSet> _working;
   late final int _doneSets;
-  bool _isSaving = false;
 
-  /// The warmup in hand as it would be at [_weight], from the core; null
-  /// until the selector has moved (and when there is no such warmup).
+  /// It has a number of sets and reps to change. One finding its weight has
+  /// not: the ramp decides them. One being added has, for the sets after it.
+  bool get _counted => _working.isNotEmpty || widget.adding;
+
+  /// Finding its weight first, in the workout or once it is added.
+  bool get _finding => _working.isEmpty;
+
+  /// The warmup in hand as it would be at the weight picked, from the core;
+  /// null until the selector has moved (and when there is no such warmup).
   double? _previewWarmupLb;
+  bool _previewing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final wp = context.read<WorkoutProvider>();
+    _working = workingSetsOf(widget.sets, _exercise);
+    bool isDone(ProposedSet s) => !widget.adding && wp.isSetDone(s.id);
+    _doneSets = _working.where(isDone).length;
+    if (_working.isNotEmpty) {
+      _from = SetForm.lift(
+        _working,
+        isDone,
+        planned: widget.planned?.weight ?? wp.plannedWeightOf(_exercise),
+      );
+    } else {
+      // Mid-ramp, before any working set exists: the rung's weight.
+      final rungs = widget.sets.where((s) => s.calibration).toList();
+      final planned = widget.planned;
+      _from = SetForm(
+        weight: rungs.isEmpty ? 0 : rungs.last.targetWeight,
+        count: planned?.reps ?? 0,
+        rest: planned?.restSeconds ?? 0,
+        sets: planned?.sets ?? 0,
+      );
+    }
+    _form = _from.copy();
+  }
 
   /// The selector moved to [lb]: ask the core what the warmup in hand
   /// becomes. Only the answer for the weight still on show is kept.
   Future<void> _setWeight(double lb) async {
-    setState(() => _weight = lb);
+    setState(() => _form.weight = lb);
+    if (widget.adding) return;
     // One question to the core at a time. A slider passes through dozens of
     // weights a second: asking about each queued them up behind the finger.
     // While one is out, only the latest weight is remembered and asked next.
@@ -109,167 +198,224 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
     try {
       final wp = context.read<WorkoutProvider>();
       while (mounted) {
-        final asked = _weight;
-        final preview = await wp.previewSetInHand(widget.block.exercise, asked);
+        final asked = _form.weight;
+        final preview = await wp.previewSetInHand(_exercise, asked);
         if (!mounted) return;
         // An answer that couldn't be had leaves the last one on show.
         if (preview != null) setState(() => _previewWarmupLb = preview);
-        if (_weight == asked) break;
+        if (_form.weight == asked) break;
       }
     } finally {
       _previewing = false;
     }
   }
 
-  bool _previewing = false;
+  /// What the page asks for; empty with nothing changed.
+  List<LiveEdit> get _edits => widget.adding
+      ? [LiveEdit(add: LiveAdd(lift: _form.addAs(_exercise, _from)))]
+      : [?_form.editLift(_exercise, _from)];
 
-  /// The sets the weight is read from: the working sets, or — mid-ramp,
-  /// before any exist — the calibration rungs.
-  List<ProposedSet> get _workingSets {
-    final working = widget.block.workingSets.toList();
-    return working.isNotEmpty ? working : widget.block.calibrationSets.toList();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    final sets = _workingSets;
-    _weight = sets.isEmpty ? 0 : sets.last.targetWeight.toDouble();
-    final working = widget.block.workingSets.toList();
-    // The reps the row shows: the working sets', or mid-ramp the rung's.
-    // A ramp's reps are its own and the working sets' come from where it
-    // settles, so this page shows no reps to change until then.
-    _reps = sets.isEmpty ? 0 : sets.last.targetReps;
-    _startWeight = _weight;
-    _startReps = _reps;
-    final wp = context.read<WorkoutProvider>();
-    _sets = working.length;
-    _startSets = _sets;
-    _doneSets = working.where((s) => wp.isSetDone(s.id)).length;
-    // The rest its next working set to do has (the lift's usual rest).
-    final undone = working.where((s) => !wp.isSetDone(s.id)).toList();
-    _rest = (undone.isNotEmpty
-        ? undone.first.restSeconds
-        : working.isNotEmpty
-        ? working.last.restSeconds
-        : 0);
-    _startRest = _rest;
-  }
-
-  /// At least one set, and never fewer than are already done.
-  int get _minSets => _doneSets < 1 ? 1 : _doneSets;
-
-  /// The most the core gives an exercise by hand (`MAX_WORKING_SETS`).
-  static const _maxSets = 20;
+  bool get _dirty => _form.editLift(_exercise, _from) != null;
 
   bool get _barbell =>
-      context.read<WorkoutProvider>().equipmentOf(widget.block.exercise) ==
+      context.read<WorkoutProvider>().equipmentOf(_exercise) ==
       EquipmentKind.EQUIPMENT_KIND_BARBELL;
 
   Dumbbells get _dumbbells =>
-      context.read<WorkoutProvider>().dumbbellsOf(widget.block.exercise);
-
-  bool get _weightDirty =>
-      (_startWeight - _weight).abs() > 0.01 ||
-      _startReps != _reps ||
-      _startSets != _sets;
-
-  bool get _restDirty => _startRest != _rest;
-
-  bool get _dirty => _weightDirty || _restDirty;
+      context.read<WorkoutProvider>().dumbbellsOf(_exercise);
 
   /// Its group in this workout, '' when it is in none.
   String get _group {
-    for (final s in widget.block.sets) {
+    for (final s in widget.sets) {
       if (s.group.isNotEmpty) return s.group;
     }
     return '';
   }
 
-  /// Save, and leave.
-  Future<void> _apply() async {
-    if (_isSaving) return;
-    await _save();
-    if (mounted) Navigator.pop(context);
-  }
-
-  /// This workout's remaining sets take the new numbers.
-  Future<void> _save() async {
-    if (!_dirty) return;
-    setState(() => _isSaving = true);
+  Future<void> _save(bool keep) async {
     final wp = context.read<WorkoutProvider>();
-    final exercise = widget.block.exercise;
-    try {
-      if (_weightDirty) {
-        await wp.adjustExerciseWeight(
-          exercise,
-          _weight,
-          // Mid-ramp there are no working sets' reps to give.
-          targetReps: _startSets > 0 ? _reps : 0,
-          sets: _sets == _startSets ? 0 : _sets,
-        );
-      }
-      // After the weight: sets it adds take the rest too.
-      if (_restDirty) {
-        await wp.setRest(_rest, exercise: exercise);
-      }
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
+    final saved = await wp.saveLive(
+      _edits,
+      keep: keep,
+      words: widget.adding
+          ? (_) => copy.keep.added.replaceAll(
+              '{exercise}',
+              exerciseName(_exercise),
+            )
+          : _changed(),
+    );
+    if (saved && mounted) Navigator.pop(context);
   }
 
-  /// Out of its superset, or into one with the lifts picked. It leaves the
-  /// page, so what was changed on it is saved first.
+  /// What is said of the changes on the page, and [also] this one.
+  String Function(Set<String> today) _changed([String? also]) => (today) {
+    final page = _dirty ? _form.changedFrom(_from, today: today) : '';
+    return copy.keep.changed
+        .replaceAll('{exercise}', exerciseName(_exercise))
+        .replaceAll(
+          '{what}',
+          SetForm.listed([if (page.isNotEmpty) page, ?also]),
+        );
+  };
+
+  /// Something else to do with the lift: [ask]ed, then made together with
+  /// whatever was changed on the page, which closes.
+  Future<void> _also(
+    LiveEdit edit, {
+    required String title,
+    String body = '',
+    required String confirm,
+    required String Function(Set<String> today) words,
+    bool withPage = true,
+    bool askAlways = true,
+  }) async {
+    final wp = context.read<WorkoutProvider>();
+    final edits = [if (withPage) ..._edits, edit];
+    // Said yes to already, with nothing to choose: done.
+    final keep = !askAlways && !wp.mayKeep
+        ? false
+        : await askKeep(
+            context,
+            wp,
+            title: title,
+            body: body,
+            confirm: confirm,
+            edits: edits,
+          );
+    if (keep == null || !mounted) return;
+    final saved = await wp.saveLive(edits, keep: keep, words: words);
+    if (saved && mounted) Navigator.pop(context);
+  }
+
   Future<void> _superset() async {
     final wp = context.read<WorkoutProvider>();
-    final exercise = widget.block.exercise;
+    final c = copy.adjustWeight;
+    final name = exerciseName(_exercise);
     if (_group.isNotEmpty) {
-      await _save();
-      if (!mounted) return;
-      Navigator.pop(context);
-      await wp.ungroupExercises([exercise]);
-      return;
+      return _also(
+        LiveEdit(ungroup: LiftNames(exercises: [_exercise])),
+        title: c.supersetLeaveTitle.replaceAll('{exercise}', name),
+        confirm: c.supersetLeaveConfirm,
+        words: _changed(copy.keep.whatNoSuperset),
+        askAlways: false,
+      );
     }
-    final picked = await pickSupersetLifts(context, wp, exercise);
+    final picked = await pickSupersetLifts(context, wp, _exercise);
     if (picked == null || picked.isEmpty || !mounted) return;
-    await _save();
-    if (!mounted) return;
-    Navigator.pop(context);
-    await wp.groupExercises([exercise, ...picked]);
+    await _also(
+      LiveEdit(group: LiveGroup(exercises: [_exercise, ...picked])),
+      title: c.supersetTitle.replaceAll(
+        '{exercises}',
+        [_exercise, ...picked].map(exerciseName).join(' + '),
+      ),
+      confirm: c.supersetPickConfirm,
+      words: _changed(copy.keep.whatSuperset),
+      askAlways: false,
+    );
+  }
+
+  Future<void> _swap() async {
+    final wp = context.read<WorkoutProvider>();
+    final c = copy.adjustWeight;
+    final name = exerciseName(_exercise);
+    final info = ExerciseCatalog.of(_exercise);
+    final to = await pickExercise(
+      context: context,
+      title: c.swapTitle.replaceAll('{exercise}', name),
+      already: {for (final b in wp.exerciseBlocks) b.exercise},
+      first: {
+        if (info != null && info.easier.isNotEmpty) info.easier: c.easier,
+        if (info != null && info.harder.isNotEmpty) info.harder: c.harder,
+      },
+    );
+    if (to == null || !mounted) return;
+    final other = exerciseName(to);
+    await _also(
+      LiveEdit(
+        swap: LiveSwap(
+          exercise: _exercise,
+          lift: LiftAsk(exercise: to),
+        ),
+      ),
+      title: c.swapAsk.replaceAll('{to}', other).replaceAll('{from}', name),
+      body: _doneSets > 0 ? c.swapDone.replaceAll('{exercise}', name) : '',
+      confirm: c.swapConfirm,
+      words: (_) => copy.keep.swapped
+          .replaceAll('{to}', other)
+          .replaceAll('{from}', name),
+      // Its own numbers are the new lift's to start from: what was changed
+      // on this page was this one's.
+      withPage: false,
+    );
+  }
+
+  Future<void> _remove() {
+    final c = copy.adjustWeight;
+    final name = exerciseName(_exercise);
+    return _also(
+      LiveEdit(remove: _exercise),
+      title: c.removeTitle.replaceAll('{exercise}', name),
+      body: _doneSets > 0 ? c.removeBody : '',
+      confirm: c.removeConfirm,
+      words: (_) => copy.keep.removed.replaceAll('{exercise}', name),
+      withPage: false,
+    );
+  }
+
+  /// One of its sets, on its own page in this one's place. What was changed
+  /// here and not saved is asked about first.
+  Future<void> _openSet(ProposedSet set) async {
+    final wp = context.read<WorkoutProvider>();
+    if (_dirty) {
+      final u = copy.unsaved;
+      final leave = await confirmDialog(
+        context,
+        title: u.title,
+        body: u.body,
+        confirm: u.leave,
+        cancel: u.stay,
+      );
+      if (!leave || !mounted) return;
+    }
+    final navigator = Navigator.of(context)..pop();
+    await editSet(navigator.context, wp, set);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final name = exerciseName(widget.block.exercise);
+    final c = copy.adjustWeight;
+    final name = exerciseName(_exercise);
     final unit = context.watch<SettingsProvider>().weightUnit;
+    final wp = context.watch<WorkoutProvider>();
     // The set in hand, when it is one of this exercise's warmups.
-    final inHand = context.watch<WorkoutProvider>().doneTargetSet;
+    final inHand = wp.doneTargetSet;
     final warmupNow =
-        inHand != null &&
+        !widget.adding &&
+            inHand != null &&
             inHand.warmup &&
-            inHand.exercise == widget.block.exercise
+            inHand.exercise == _exercise
         ? inHand
         : null;
     // What that warmup would weigh at the working weight on the selector,
     // as the core works it out; the warmup's own weight until it answers.
     final warmupLb =
         _previewWarmupLb ?? warmupNow?.targetWeight.toDouble() ?? 0;
+    final options = wp.setOptions;
 
     return UnsavedGuard(
       edited: _dirty,
       child: FlatPage(
-        title: name,
-        actions: [
-          IconButton(
-            tooltip: copy.adjustWeight.removeTooltip,
-            onPressed: () {
-              Navigator.pop(context);
-              widget.onDelete();
-            },
-            icon: Icon(AppIcons.delete, color: t.error),
-          ),
-        ],
+        title: widget.adding ? c.addTitle.replaceAll('{exercise}', name) : name,
+        footer: KeepButtons(
+          provider: wp,
+          edits: _edits,
+          onSave: _save,
+          doneLabel: c.done,
+          onDone: () => Navigator.pop(context),
+          saveLabel: widget.adding ? c.addConfirm : null,
+          tooLong: _form.tooLong,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -313,104 +459,120 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
               ),
               FlatHeading(copy.adjustWeight.working),
             ],
-            WeightSelector(
-              weightLb: _weight,
-              stepLb: context.read<WorkoutProvider>().weightStepOf(
-                widget.block.exercise,
+            if (!widget.adding || !_finding)
+              WeightSelector(
+                weightLb: _form.weight,
+                stepLb: context.read<WorkoutProvider>().weightStepOf(_exercise),
+                barbell: _barbell,
+                dumbbells: _dumbbells,
+                onChanged: _setWeight,
               ),
-              barbell: _barbell,
-              dumbbells: _dumbbells,
-              onChanged: _setWeight,
-            ),
+            if (widget.adding && _finding)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Text(
+                  c.addFinding,
+                  style: TextStyle(fontSize: t.size.body, color: t.muted),
+                ),
+              ),
             // Straight under the selector, whose last line is the one over
-            // these: no second line, no gap. Not while ramping: the core
-            // keeps a rung's reps, and the ramp decides the working sets'.
-            if (_startSets > 0)
-              SheetStepperRow(
-                children: [
-                  SheetStepper(
-                    label: copy.adjustWeight.sets,
-                    value: '$_sets',
-                    onDown: () => setState(
-                      () => _sets = (_sets - 1).clamp(_minSets, _maxSets),
-                    ),
-                    onUp: () => setState(
-                      () => _sets = (_sets + 1).clamp(_minSets, _maxSets),
-                    ),
-                  ),
-                  SheetStepper(
-                    label: copy.adjustWeight.reps,
-                    value: '$_reps',
-                    onDown: () =>
-                        setState(() => _reps = (_reps - 1).clamp(1, 100)),
-                    onUp: () =>
-                        setState(() => _reps = (_reps + 1).clamp(1, 100)),
-                    last: true,
-                  ),
-                ],
+            // these: no second line, no gap. No sets or reps while ramping:
+            // the core keeps a rung's reps, and the ramp decides the rest.
+            // Nor the rest, once it is under way: the ramp has its own.
+            if (widget.adding || !_finding)
+              SetFormFields(
+                form: _form,
+                from: _from,
+                change: setState,
+                counted: _counted,
+                options: options && !_finding,
+                restLabel: c.rest,
+                sets: SheetStepper(
+                  label: c.sets,
+                  value: '${_form.sets}',
+                  onDown: () =>
+                      setState(() => _form.stepSets(-1, least: _doneSets)),
+                  onUp: () =>
+                      setState(() => _form.stepSets(1, least: _doneSets)),
+                ),
               ),
-            // The rest after its sets.
-            SheetStepperRow(
-              children: [
-                SheetStepper(
-                  label: copy.adjustWeight.rest,
-                  value: formatRestClock(_rest),
-                  onDown: () => setState(
-                    () => _rest = (_rest - restStepSeconds).clamp(0, 3600),
+            if (!_finding) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: SectionLabel(c.amrap),
+              ),
+              FlatTabs(
+                labels: [
+                  c.amrapNone,
+                  if (_form.sets > 1) c.amrapLast,
+                  c.amrapEvery,
+                ],
+                selected: _form.sets > 1
+                    ? _form.amrap.index
+                    : _form.amrap == AmrapSets.none
+                    ? 0
+                    : 1,
+                onSelect: (i) => setState(
+                  () => _form.amrap = _form.sets > 1
+                      ? AmrapSets.values[i]
+                      : i == 0
+                      ? AmrapSets.none
+                      : AmrapSets.every,
+                ),
+              ),
+            ],
+            if (!widget.adding) ...[
+              if (_working.length > 1 && _doneSets < _working.length) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: SectionLabel(c.oneSet),
+                ),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      for (final set in _working)
+                        LiveSetCircle(
+                          workout: SectionWorkout.mine(wp),
+                          set: set,
+                          onTap: () => _openSet(set),
+                        ),
+                    ],
                   ),
-                  onUp: () => setState(
-                    () => _rest = (_rest + restStepSeconds).clamp(0, 3600),
-                  ),
-                  last: true,
                 ),
               ],
-            ),
-            // In a superset: take it out. Otherwise: pick lifts to superset
-            // it with.
-            FlatRow(
-              icon: AppIcons.link,
-              label: _group.isEmpty
-                  ? copy.adjustWeight.superset
-                  : copy.adjustWeight.supersetLeave,
-              chevron: _group.isEmpty,
-              onTap: _isSaving ? null : _superset,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: SizedBox(
-                height: 56,
-                child: FilledButton(
-                  onPressed: _isSaving ? null : _apply,
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          _dirty
-                              ? copy.adjustWeight.save
-                              : copy.adjustWeight.done,
-                        ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: t.hairline)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (options && (_finding || _doneSets < _working.length))
+                      FlatRow(icon: AppIcons.swap, label: c.swap, onTap: _swap),
+                    // In a superset: take it out. Otherwise: pick lifts to
+                    // superset it with.
+                    FlatRow(
+                      icon: AppIcons.link,
+                      label: _group.isEmpty ? c.superset : c.supersetLeave,
+                      chevron: _group.isEmpty,
+                      onTap: _superset,
+                    ),
+                    FlatRow(
+                      icon: AppIcons.delete,
+                      label: c.remove,
+                      chevron: false,
+                      onTap: _remove,
+                    ),
+                  ],
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),
     );
   }
 }
-
-/// Confirm removing an exercise's remaining sets from the session.
-Future<bool> showDeleteExerciseDialog(
-  BuildContext context,
-  String exerciseName,
-) => confirmDialog(
-  context,
-  title: copy.adjustWeight.removeTitle.replaceAll('{exercise}', exerciseName),
-  body: copy.adjustWeight.removeBody,
-  confirm: copy.adjustWeight.removeConfirm,
-  cancel: copy.adjustWeight.removeCancel,
-  destructive: true,
-);

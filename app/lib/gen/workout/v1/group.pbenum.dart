@@ -36,5 +36,36 @@ class FriendAlert extends $pb.ProtobufEnum {
   const FriendAlert._(super.value, super.name);
 }
 
+/// Something done in the app outside a workout that achievements count.
+class AppMoment extends $pb.ProtobufEnum {
+  static const AppMoment APP_MOMENT_UNSPECIFIED =
+      AppMoment._(0, _omitEnumNames ? '' : 'APP_MOMENT_UNSPECIFIED');
+
+  /// The app was opened: the call's x-app-version says which release.
+  static const AppMoment APP_MOMENT_OPENED =
+      AppMoment._(1, _omitEnumNames ? '' : 'APP_MOMENT_OPENED');
+  static const AppMoment APP_MOMENT_READ_RELEASE_NOTES =
+      AppMoment._(2, _omitEnumNames ? '' : 'APP_MOMENT_READ_RELEASE_NOTES');
+  static const AppMoment APP_MOMENT_CHANGED_EMOJI =
+      AppMoment._(3, _omitEnumNames ? '' : 'APP_MOMENT_CHANGED_EMOJI');
+  static const AppMoment APP_MOMENT_SENT_MOTIVATION =
+      AppMoment._(4, _omitEnumNames ? '' : 'APP_MOMENT_SENT_MOTIVATION');
+
+  static const $core.List<AppMoment> values = <AppMoment>[
+    APP_MOMENT_UNSPECIFIED,
+    APP_MOMENT_OPENED,
+    APP_MOMENT_READ_RELEASE_NOTES,
+    APP_MOMENT_CHANGED_EMOJI,
+    APP_MOMENT_SENT_MOTIVATION,
+  ];
+
+  static final $core.List<AppMoment?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
+  static AppMoment? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const AppMoment._(super.value, super.name);
+}
+
 const $core.bool _omitEnumNames =
     $core.bool.fromEnvironment('protobuf.omit_enum_names');

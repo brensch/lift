@@ -589,6 +589,7 @@ fn run_user(
                         Mutation::AddExercises(AddExercisesRequest {
                             workout_id: workout_id.clone(),
                             exercises: vec![exercise.clone()],
+                            lifts: Vec::new(),
                         }),
                     );
                 } else {

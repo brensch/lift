@@ -22,7 +22,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     let clock = PhoneClock()
 
     private var heartbeatTimer: Timer?
-    private let workoutSessionManager = WorkoutSessionManager()
+    let workoutSessionManager = WorkoutSessionManager()
     let sensorBatchOutbox = WatchSensorBatchOutbox()
     private var pendingActionTimeout: DispatchWorkItem?
     /// The tap waiting for the phone's answer, while `snapshot` is what the phone said it
@@ -30,7 +30,11 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     private var foretoldIntentID: String?
     private var confirmedSnapshot: Workout_V1_WearWorkoutSnapshot?
     var restExpiryRequest: DispatchWorkItem?
-    var restCompletionHaptic: DispatchWorkItem?
+    var restCompletionHaptic: StrictTimer?
+    lazy var paceCues = PaceCues(
+        nowMs: { [weak self] in self?.phoneNowMs() ?? 0 },
+        tellPhone: { [weak self] setID, startMs in self?.tellCueing(setID: setID, startMs: startMs) ?? false }
+    )
     var scheduledRestCompletionForRestUntil: Int64 = 0
     var lastHapticForRestUntil: Int64 = 0
     private var lastSnapshotKey: String?
@@ -57,6 +61,9 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         workoutSessionManager.onLatestHeartRateChanged = { [weak self] bpm in
             self?.latestBpm = bpm
         }
+        workoutSessionManager.onRunningChanged = { [weak self] in
+            self?.followPace()
+        }
         workoutSessionManager.onHeartRateSample = { [weak self] sampledAt, bpm in
             guard let self = self else { return }
             var point = Workout_V1_WorkoutHeartRatePoint()
@@ -82,30 +89,6 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         restCompletionHaptic?.cancel()
     }
 
-    // Called from the WKApplicationDelegate when the phone cold-launches us via
-    // startWatchApp(with:). We must start the HK session from this launch path (see
-    // WatchAppDelegate). ensureSessionActive is idempotent, so if a snapshot has already
-    // started the session this is a no-op. HR samples collected before the phone's
-    // snapshot supplies a workoutID are dropped until then; the session staying active is
-    // what keeps us alive in the background so the snapshot can arrive.
-    func startCompanionSessionFromLaunch() {
-        workoutSessionManager.ensureSessionActive()
-        startHRWatchdog()
-    }
-
-    /// watchOS started us again after a crash mid-workout: the session is still running
-    /// and is taken back up.
-    func recoverCompanionSession() {
-        startHRWatchdog()
-        workoutSessionManager.recoverSession { [weak self] in
-            // The phone may have said the workout is over before the session was back: its
-            // later snapshots are passed over, so nothing else would end it.
-            guard let self = self, !self.endedWorkoutID.isEmpty else { return }
-            self.stopHRWatchdog()
-            self.workoutSessionManager.endSessionIfActive()
-        }
-    }
-
     // MARK: - Send intent to phone
 
     /// Force-ends the watch's HK workout session right now and blocks a stale "all sets
@@ -120,6 +103,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         if let id = id, !id.isEmpty {
             endedWorkoutID = id
         }
+        paceCues.follow(nil, setID: "")
         stopHRWatchdog()
         followHeartRate(of: "")
         workoutSessionManager.endSessionIfActive()
@@ -193,6 +177,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         } else {
             stopHeartbeat()
         }
+        followPace()
     }
 
     /// Now, on the phone's clock (unix ms): what the snapshot's times are compared
@@ -238,6 +223,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         lastSnapshotKey = snapshotKey
         scheduleRestExpiryRequest(for: snapshot)
         reconcileRestCompletionAlert()
+        followPace()
     }
 
     private func existingWorkout(is snapshot: Workout_V1_WearWorkoutSnapshot) -> Bool {
@@ -250,6 +236,8 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         confirmedSnapshot = snapshot
         foretoldIntentID = intentID
         snapshot = shown
+        followPace()
+        reconcileRestCompletionAlert()
     }
 
     private func manageCompanionSession(for snapshot: Workout_V1_WearWorkoutSnapshot) {
@@ -324,6 +312,8 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
             foretoldIntentID = nil
             confirmedSnapshot = nil
             snapshot = confirmed
+            followPace()
+            reconcileRestCompletionAlert()
             WKInterfaceDevice.current().play(.failure)
         }
         clearPendingAction()

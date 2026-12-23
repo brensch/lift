@@ -2363,12 +2363,14 @@ class Achievement extends $pb.GeneratedMessage {
     $fixnum.Int64? earnedAtMs,
     $core.int? have,
     $core.int? need,
+    $core.String? workoutId,
   }) {
     final result = create();
     if (key != null) result.key = key;
     if (earnedAtMs != null) result.earnedAtMs = earnedAtMs;
     if (have != null) result.have = have;
     if (need != null) result.need = need;
+    if (workoutId != null) result.workoutId = workoutId;
     return result;
   }
 
@@ -2389,6 +2391,7 @@ class Achievement extends $pb.GeneratedMessage {
     ..aInt64(2, _omitFieldNames ? '' : 'earnedAtMs')
     ..aI(3, _omitFieldNames ? '' : 'have')
     ..aI(4, _omitFieldNames ? '' : 'need')
+    ..aOS(5, _omitFieldNames ? '' : 'workoutId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2448,6 +2451,151 @@ class Achievement extends $pb.GeneratedMessage {
   $core.bool hasNeed() => $_has(3);
   @$pb.TagNumber(4)
   void clearNeed() => $_clearField(4);
+
+  /// The workout that earned it; "" for one earned outside a workout.
+  @$pb.TagNumber(5)
+  $core.String get workoutId => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set workoutId($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasWorkoutId() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearWorkoutId() => $_clearField(5);
+}
+
+class GetAchievementsWonRequest extends $pb.GeneratedMessage {
+  factory GetAchievementsWonRequest({
+    $core.String? workoutId,
+    AppMoment? moment,
+    $core.int? utcOffsetSeconds,
+  }) {
+    final result = create();
+    if (workoutId != null) result.workoutId = workoutId;
+    if (moment != null) result.moment = moment;
+    if (utcOffsetSeconds != null) result.utcOffsetSeconds = utcOffsetSeconds;
+    return result;
+  }
+
+  GetAchievementsWonRequest._();
+
+  factory GetAchievementsWonRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetAchievementsWonRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetAchievementsWonRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'workoutId')
+    ..aE<AppMoment>(2, _omitFieldNames ? '' : 'moment',
+        enumValues: AppMoment.values)
+    ..aI(3, _omitFieldNames ? '' : 'utcOffsetSeconds')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAchievementsWonRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAchievementsWonRequest copyWith(
+          void Function(GetAchievementsWonRequest) updates) =>
+      super.copyWith((message) => updates(message as GetAchievementsWonRequest))
+          as GetAchievementsWonRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetAchievementsWonRequest create() => GetAchievementsWonRequest._();
+  @$core.override
+  GetAchievementsWonRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetAchievementsWonRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetAchievementsWonRequest>(create);
+  static GetAchievementsWonRequest? _defaultInstance;
+
+  /// One of the two: a workout of the caller's that has ended,
+  @$pb.TagNumber(1)
+  $core.String get workoutId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set workoutId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutId() => $_clearField(1);
+
+  /// or what they just did, which is kept and counted.
+  @$pb.TagNumber(2)
+  AppMoment get moment => $_getN(1);
+  @$pb.TagNumber(2)
+  set moment(AppMoment value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMoment() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMoment() => $_clearField(2);
+
+  /// The caller's clock, seconds east of UTC, for weeks.
+  @$pb.TagNumber(3)
+  $core.int get utcOffsetSeconds => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set utcOffsetSeconds($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUtcOffsetSeconds() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUtcOffsetSeconds() => $_clearField(3);
+}
+
+class GetAchievementsWonResponse extends $pb.GeneratedMessage {
+  factory GetAchievementsWonResponse({
+    $core.Iterable<Achievement>? achievements,
+  }) {
+    final result = create();
+    if (achievements != null) result.achievements.addAll(achievements);
+    return result;
+  }
+
+  GetAchievementsWonResponse._();
+
+  factory GetAchievementsWonResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetAchievementsWonResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetAchievementsWonResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<Achievement>(1, _omitFieldNames ? '' : 'achievements',
+        subBuilder: Achievement.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAchievementsWonResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAchievementsWonResponse copyWith(
+          void Function(GetAchievementsWonResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetAchievementsWonResponse))
+          as GetAchievementsWonResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetAchievementsWonResponse create() => GetAchievementsWonResponse._();
+  @$core.override
+  GetAchievementsWonResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetAchievementsWonResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetAchievementsWonResponse>(create);
+  static GetAchievementsWonResponse? _defaultInstance;
+
+  /// What that earned, if anything.
+  @$pb.TagNumber(1)
+  $pb.PbList<Achievement> get achievements => $_getList(0);
 }
 
 /// How much huger one lift got: its estimated one-rep max's change.

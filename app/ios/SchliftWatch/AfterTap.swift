@@ -20,10 +20,19 @@ extension Workout_V1_WearWorkoutSnapshot {
             next.restUntilMs = 0
             next.liftingStartedAtMs = atMs
             next.liftingTargetSeconds = after.liftingTargetSeconds
+            next.liftingRepMs = after.liftingRepMs
+            next.liftingLeadMs = after.liftingLeadMs
+            next.liftingTargetReps = after.liftingTargetReps
+            next.liftingOpenEnded = after.liftingOpenEnded
+        }
+        var circle = (state: after.circleState, text: after.circleText)
+        // A timed set is done with the seconds got.
+        if after.state == .resting, let got = timedSetGot(self, nowMs: atMs) {
+            circle = (got < liftingTargetSeconds ? .short : after.circleState, "\(got)s")
         }
         for index in next.circles.indices where next.circles[index].setID == setID {
-            next.circles[index].state = after.circleState
-            next.circles[index].text = after.circleText
+            next.circles[index].state = circle.state
+            next.circles[index].text = circle.text
         }
         return next
     }

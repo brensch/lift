@@ -453,6 +453,41 @@ void main() {
 
     String firstSet() => h.working('squat').first.id;
 
+    test('a watch that buzzes the set is taken at its word for 45 s', () async {
+      addTearDown(Clock.reset);
+      final setId = firstSet();
+      await h.provider.startSet(setId);
+      Future<void> says(int startedAtMs) async {
+        bridge.intents.add(
+          WearIntent(
+            intentId: nextId(),
+            cueing: CueingIntent(
+              workoutId: h.provider.workout!.id,
+              setId: setId,
+              startedAtMs: Int64(startedAtMs),
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+
+      final start = h.provider.workout!.liftingStartedAtMs.toInt();
+      expect(h.provider.watchCues, isFalse);
+      // Another start of it isn't this one.
+      await says(start - 5000);
+      expect(h.provider.watchCues, isFalse);
+      final sent = bridge.snapshots.length;
+      await says(start);
+      expect(h.provider.watchCues, isTrue);
+      expect(bridge.snapshots, hasLength(sent), reason: 'no answer');
+      Clock.advance(const Duration(seconds: 40));
+      await says(start);
+      Clock.advance(const Duration(seconds: 40));
+      expect(h.provider.watchCues, isTrue, reason: 'said again since');
+      Clock.advance(const Duration(seconds: 6));
+      expect(h.provider.watchCues, isFalse, reason: 'out of reach');
+    });
+
     test(
       'a start from a watch before 1.0, its tap in seconds, is now',
       () async {

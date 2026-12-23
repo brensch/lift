@@ -5,7 +5,8 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::pb::{CompletedSet, ProposedSet};
+use crate::ids::derived_id;
+use crate::pb::{BodyWeightReading, CompletedSet, ProposedSet};
 use crate::program::{Band, ProgramRef, Weekday};
 
 /// Monday 2026-12-21, noon UTC.
@@ -467,20 +468,438 @@ fn page(account: &Account, now_ms: i64, company: &[&Shared]) -> GymStats {
     opened(&Training::new(account, now_ms, 0), company)
 }
 
-/// The page once achievements are open: their rules hold until then too.
+/// The page with the drafted achievements on it too: their rules hold for
+/// when one is picked.
 fn opened(training: &Training, company: &[&Shared]) -> GymStats {
+    let known = with(company);
+    let mut all = training.owned(&known);
+    all.extend(training.drafts(&known.company));
     GymStats {
-        achievements: training.earned(company),
-        ..training.page(company)
+        achievements: training.told(all),
+        ..training.page(&known)
+    }
+}
+
+fn with(company: &[&Shared]) -> Known {
+    Known {
+        company: company.iter().map(|s| (*s).clone()).collect(),
+        ..Default::default()
     }
 }
 
 #[test]
-fn until_they_open_every_achievement_is_a_secret_nobody_has() {
+fn only_the_owners_achievements_are_on_a_page() {
     let years = account(daily(400, MONDAY - DAY_MS));
-    let all = Training::new(&years, MONDAY, 0).page(&[]).achievements;
-    assert_eq!(all.len(), 26);
-    assert!(all.iter().all(|a| *a == crate::pb::Achievement::default()));
+    let all = Training::new(&years, MONDAY, 0)
+        .page(&Known::default())
+        .achievements;
+    assert_eq!(all.len(), 45);
+    let secret = all.iter().filter(|a| a.key.is_empty()).count();
+    assert_eq!(secret, 6, "{all:?}");
+    assert!(all.iter().all(|a| a.key != "workouts_10"));
+}
+
+#[test]
+fn an_imported_workout_earns_nothing() {
+    let imported = |mut r: WorkoutRecord| {
+        r.workout.id = derived_id(&format!("import:{}", r.workout.started_at_ms), 0);
+        r
+    };
+    let last = MONDAY - DAY_MS;
+    let mut all: Vec<_> = daily(60, last - DAY_MS).into_iter().map(imported).collect();
+    let s = page(&account(all.clone()), MONDAY, &[]);
+    assert_eq!(s.total_workouts, 60, "they are still training");
+    assert!(s
+        .achievements
+        .iter()
+        .filter(|a| OWNERS.contains(&a.key.as_str()))
+        .all(|a| a.earned_at_ms == 0 && a.have == 0));
+    all.push(bench(last, 100.0));
+    let s = page(&account(all), MONDAY, &[]);
+    assert_eq!(earned(&s, "n00b"), last);
+    assert_eq!(achievement(&s, "deciwerkout").unwrap().have, 1);
+    // Named by its second, as they were before moments were in ms.
+    let mut old = bench(last, 100.0);
+    old.workout.id = derived_id(&format!("import:{}", last / 1000), 0);
+    assert_eq!(earned(&page(&account(vec![old]), MONDAY, &[]), "n00b"), 0);
+}
+/// Those a page of training alone can say something of.
+const OWNERS: [&str; 6] = [
+    "n00b",
+    "gainz",
+    "streaker",
+    "moon",
+    "deciwerkout",
+    "good_achievement",
+];
+
+#[test]
+fn a_workout_counts_once_it_has_ended() {
+    let mut going = bench(MONDAY - HOUR, 100.0);
+    going.workout.ended_at_ms = 0;
+    assert_eq!(earned(&page(&account(vec![going]), MONDAY, &[]), "n00b"), 0);
+}
+
+#[test]
+fn one_workout_a_week_keeps_a_streak() {
+    let weekly = |weeks: std::ops::Range<i64>| -> Vec<_> {
+        weeks
+            .rev()
+            .map(|w| bench(MONDAY - w * WEEK, 100.0))
+            .collect()
+    };
+    let s = page(&account(weekly(1..5)), MONDAY, &[]);
+    assert_eq!(earned(&s, "streaker"), MONDAY - WEEK);
+    assert_eq!(achievement(&s, "kilostreaker").unwrap().have, 4);
+    let mut gap = weekly(5..8);
+    gap.extend(weekly(1..4));
+    assert_eq!(earned(&page(&account(gap), MONDAY, &[]), "streaker"), 0);
+}
+
+#[test]
+fn gains_count_each_lift_that_made_them() {
+    const LIFTS: [&str; 5] = [
+        "bench_press",
+        "squat",
+        "deadlift",
+        "overhead_press",
+        "barbell_row",
+    ];
+    let all_of = |at_ms: i64, weight: f32, lifts: usize| {
+        let sets: Vec<_> = LIFTS[..lifts].iter().map(|l| (*l, weight, 8)).collect();
+        workout(at_ms, &sets, 120, 120)
+    };
+    let grew = |lifts: usize| {
+        let at = |week: i64| MONDAY - week * WEEK;
+        let mut done: Vec<_> = (7..10).rev().map(|w| all_of(at(w), 100.0, 5)).collect();
+        done.extend((1..4).rev().map(|w| {
+            let mut r = all_of(at(w), 100.0, 5);
+            for (set, done) in r.proposed_sets.iter_mut().zip(&mut r.completed_sets) {
+                if LIFTS[..lifts].contains(&set.exercise.as_str()) {
+                    set.target_weight = 115.0;
+                    done.actual_weight = 115.0;
+                }
+            }
+            r
+        }));
+        page(&account(done), MONDAY, &[])
+    };
+    let four = grew(4);
+    assert!(earned(&four, "gainz") > 0);
+    assert_eq!(earned(&four, "diverse_gainz"), 0);
+    assert_eq!(achievement(&four, "diverse_gainz").unwrap().have, 4);
+    assert!(earned(&grew(5), "diverse_gainz") > 0);
+    assert_eq!(earned(&grew(0), "gainz"), 0);
+}
+
+#[test]
+fn lifting_yourself_takes_a_bodyweight() {
+    let done = vec![workout(MONDAY - DAY_MS, &[("squat", 180.0, 3)], 60, 60)];
+    let mut a = account(done);
+    assert_eq!(earned(&page(&a, MONDAY, &[]), "squat_1_you"), 0);
+    // 180 lb is 81.65 kg.
+    a.body_weights = vec![BodyWeightReading {
+        weight_kg: 81.6,
+        measured_at_ms: MONDAY - WEEK,
+        ..Default::default()
+    }];
+    let s = page(&a, MONDAY, &[]);
+    assert_eq!(earned(&s, "squat_1_you"), MONDAY - DAY_MS);
+    assert_eq!(achievement(&s, "squat_2_you").unwrap().have, 50);
+    assert_eq!(earned(&s, "bench_1_you"), 0, "a squat is no bench");
+}
+
+#[test]
+fn the_bar_alone_is_a_good_achievement() {
+    let of = |lb: f32| {
+        let done = vec![workout(MONDAY - DAY_MS, &[("bench_press", lb, 5)], 60, 60)];
+        earned(&page(&account(done), MONDAY, &[]), "good_achievement")
+    };
+    assert!(of(45.0) > 0);
+    assert!(of(44.092_45) > 0, "20 kg");
+    assert_eq!(of(35.0), 0);
+}
+
+#[test]
+fn a_workout_under_fifteen_minutes_is_quick() {
+    let of = |sets: usize, minutes: i64| {
+        let sets = vec![("bench_press", 100.0, 8); sets];
+        let mut done = workout(MONDAY - DAY_MS, &sets, 60, 60);
+        done.workout.ended_at_ms = done.workout.started_at_ms + minutes * 60_000;
+        earned(&page(&account(vec![done]), MONDAY, &[]), "quiche") > 0
+    };
+    assert!(of(5, 14));
+    assert!(!of(5, 15));
+    assert!(!of(4, 14));
+}
+
+#[test]
+fn two_plates_are_so_in_kilos_too() {
+    let of = |lb: f32| page(&account(vec![bench(MONDAY - DAY_MS, lb)]), MONDAY, &[]);
+    assert!(earned(&of(225.0), "gold_standard") > 0);
+    assert!(earned(&of(220.462), "gold_standard") > 0, "100 kg");
+    assert_eq!(earned(&of(220.0), "gold_standard"), 0);
+    assert_eq!(achievement(&of(110.5), "gold_standard").unwrap().have, 50);
+}
+
+#[test]
+fn twice_in_a_day_and_back_after_a_month() {
+    let of = |hours: i64, key: &str| {
+        let second = MONDAY - HOUR;
+        let done = vec![bench(second - hours * HOUR, 100.0), bench(second, 100.0)];
+        let won = earned(&page(&account(done), MONDAY, &[]), key);
+        assert!(won == 0 || won == second, "the second one wins it");
+        won > 0
+    };
+    assert!(of(3, "magic_pudding"));
+    assert!(!of(24, "magic_pudding"));
+    assert!(of(30 * 24, "prodigal_bro"));
+    assert!(!of(29 * 24, "prodigal_bro"));
+}
+
+#[test]
+fn ten_exercises_in_a_workout() {
+    let lifts = [
+        "squat",
+        "bench_press",
+        "deadlift",
+        "overhead_press",
+        "bicep_curl",
+        "pull_up",
+        "dip",
+        "lat_pulldown",
+        "leg_press",
+        "leg_curl",
+    ];
+    let of = |lifts: &[&str]| {
+        let sets: Vec<_> = lifts.iter().map(|l| (*l, 50.0, 8)).collect();
+        let done = vec![workout(MONDAY - DAY_MS, &sets, 60, 60)];
+        earned(&page(&account(done), MONDAY, &[]), "more_is_more") > 0
+    };
+    assert!(of(&lifts));
+    assert!(!of(&[&lifts[..9], &lifts[..9]].concat()));
+}
+
+#[test]
+fn a_single_at_the_max_it_had() {
+    let before = bench(MONDAY - 3 * DAY_MS, 100.0);
+    let a = account(vec![before.clone()]);
+    let training = Training::new(&a, MONDAY, 0);
+    let max = training.lifts[0].points[0].max;
+    let of = |lift: &str, lb: f32, reps: i32| {
+        let single = workout(MONDAY - DAY_MS, &[(lift, lb, reps)], 60, 60);
+        earned(
+            &page(&account(vec![before.clone(), single]), MONDAY, &[]),
+            "benchmaxxing",
+        ) > 0
+    };
+    assert!(of("bench_press", max, 1));
+    assert!(of("bench_press", max + 10.0, 1));
+    assert!(!of("bench_press", max - 5.0, 1));
+    assert!(!of("bench_press", max, 2));
+    assert!(!of("squat", max, 1));
+    // With no session before it there is no max to be at.
+    let alone = workout(MONDAY - DAY_MS, &[("bench_press", 500.0, 1)], 60, 60);
+    assert_eq!(
+        earned(&page(&account(vec![alone]), MONDAY, &[]), "benchmaxxing"),
+        0
+    );
+}
+
+#[test]
+fn a_workout_all_for_one_thing() {
+    let of = |lifts: &[&str], key: &str| {
+        let sets: Vec<_> = lifts.iter().map(|l| (*l, 50.0, 8)).collect();
+        let done = vec![workout(MONDAY - DAY_MS, &sets, 60, 60)];
+        earned(&page(&account(done), MONDAY, &[]), key) > 0
+    };
+    assert!(of(&["sumo_deadlift", "trap_bar_deadlift"], "dat_ass"));
+    assert!(!of(&["sumo_deadlift", "bench_press"], "dat_ass"));
+    assert!(of(&["close_grip_bench_press"], "curls_for_da_boys"));
+    assert!(!of(&["bench_press"], "curls_for_da_boys"));
+}
+
+#[test]
+fn a_garage_sized_fish_finger() {
+    let of = |lb: f32| {
+        let done = vec![workout(MONDAY - DAY_MS, &[("squat", lb, 10); 10], 60, 60)];
+        page(&account(done), MONDAY, &[])
+    };
+    assert!(earned(&of(183.0), "moon") > 0);
+    let half = of(91.5);
+    assert_eq!(achievement(&half, "moon").unwrap().have, 50);
+}
+
+#[test]
+fn company_counts_everyone_in_the_same_workout() {
+    let done = daily(2, MONDAY - DAY_MS);
+    let (one, both) = (done[0].workout.id.clone(), done[1].workout.id.clone());
+    let a = account(done);
+    let shared = |ids: &[&String]| Shared {
+        workouts: ids.iter().map(|id| (*id).clone()).collect(),
+        ..Default::default()
+    };
+    let (x, y) = (shared(&[&one]), shared(&[&both]));
+    let s = page(&a, MONDAY, &[&x, &x, &y, &y]);
+    assert!(earned(&s, "ready_player_2") > 0);
+    assert_eq!(earned(&s, "squad_goals"), 0, "four, but never at once");
+    assert!(earned(&page(&a, MONDAY, &[&x; 4]), "squad_goals") > 0);
+    assert_eq!(earned(&page(&a, MONDAY, &[&x; 9]), "influencer"), 0);
+    assert!(earned(&page(&a, MONDAY, &[&x; 10]), "influencer") > 0);
+}
+
+#[test]
+fn an_hour_of_yapping_takes_more_than_three_yaps() {
+    // Each rest a minute, run over by `minutes` more.
+    let of = |yaps: usize, minutes: i64| {
+        let sets = vec![("bench_press", 100.0, 8); yaps + 1];
+        let done = workout(MONDAY - DAY_MS, &sets, 60, 60 + minutes * 60);
+        let s = page(&account(vec![done]), MONDAY, &[]);
+        achievement(&s, "yapfessional").unwrap().clone()
+    };
+    assert!(of(5, 13).earned_at_ms > 0);
+    assert_eq!(of(5, 12).earned_at_ms, 0, "an hour is not over one");
+    assert_eq!(of(3, 50).earned_at_ms, 0);
+    assert_eq!(of(1, 50).have, 33, "one counts for twenty minutes");
+    // Left on after the last set.
+    let mut left = bench(MONDAY - DAY_MS, 100.0);
+    left.workout.ended_at_ms += 5 * HOUR;
+    let s = page(&account(vec![left]), MONDAY, &[]);
+    assert_eq!(achievement(&s, "yapfessional").unwrap().have, 0);
+}
+
+#[test]
+fn birds_owls_and_holidays_are_on_the_askers_clock() {
+    let won = |at_ms: i64, offset: i32| {
+        let a = account(vec![bench(at_ms, 100.0)]);
+        let all = Training::new(&a, at_ms + DAY_MS, offset)
+            .page(&Known::default())
+            .achievements;
+        let mut keys: Vec<_> = all.into_iter().filter(|a| a.earned_at_ms > 0).collect();
+        keys.retain(|a| ["huge_bird", "huge_owl", "gymmas", "new_year"].contains(&a.key.as_str()));
+        let mut keys: Vec<_> = keys.into_iter().map(|a| a.key).collect();
+        keys.sort();
+        keys
+    };
+    let midnight = MONDAY - 12 * HOUR;
+    let hours = |key: &str| -> Vec<i64> {
+        let all = (0..24).filter(|h| won(midnight + h * HOUR, 0).contains(&key.to_string()));
+        all.collect()
+    };
+    assert_eq!(hours("huge_bird"), [3, 4, 5]);
+    assert_eq!(hours("huge_owl"), [0, 1, 2, 22, 23]);
+    // MONDAY is 21 December.
+    assert_eq!(won(MONDAY + 4 * DAY_MS, 0), ["gymmas"]);
+    assert_eq!(won(MONDAY + 11 * DAY_MS, 0), ["new_year"]);
+    let eve = MONDAY + 11 * DAY_MS - 14 * HOUR;
+    assert_eq!(won(eve, 0), ["huge_owl"], "ten at night on the 31st");
+    assert_eq!(
+        won(eve, 3 * 3600),
+        ["huge_owl", "new_year"],
+        "one on the 1st"
+    );
+}
+
+#[test]
+fn a_thousand_pounds_between_three_lifts() {
+    let one =
+        |days: i64, lift: &str, lb: f32| workout(MONDAY - days * DAY_MS, &[(lift, lb, 1)], 60, 60);
+    let of = |deadlift: f32| {
+        let done = vec![
+            one(5, "squat", 350.0),
+            one(3, "bench_press", 250.0),
+            one(2, "deadlift", deadlift),
+        ];
+        page(&account(done), MONDAY, &[])
+    };
+    assert_eq!(earned(&of(400.0), "da_club"), MONDAY - 2 * DAY_MS);
+    let short = of(395.0);
+    assert_eq!(earned(&short, "da_club"), 0);
+    assert_eq!(achievement(&short, "da_club").unwrap().have, 99);
+    // Two of them don't make it, however heavy.
+    let two = vec![one(5, "squat", 600.0), one(3, "deadlift", 600.0)];
+    assert_eq!(earned(&page(&account(two), MONDAY, &[]), "da_club"), 0);
+}
+
+#[test]
+fn a_rep_missed_on_the_bench() {
+    let of = |lift: &str, reps: i32, change: &dyn Fn(&mut ProposedSet)| {
+        let mut done = workout(MONDAY - DAY_MS, &[(lift, 100.0, 5)], 60, 60);
+        done.completed_sets[0].actual_reps = reps;
+        change(&mut done.proposed_sets[0]);
+        earned(&page(&account(vec![done]), MONDAY, &[]), "grim_spotter") > 0
+    };
+    assert!(of("bench_press", 4, &|_| ()));
+    assert!(of("bench_press", 0, &|_| ()));
+    assert!(!of("bench_press", 5, &|_| ()));
+    assert!(!of("squat", 4, &|_| ()));
+    assert!(!of("bench_press", 4, &|s| s.warmup = true));
+    assert!(!of("bench_press", 4, &|s| s.calibration = true));
+}
+
+#[test]
+fn a_lift_doubled_from_where_it_started() {
+    let of = |lb: f32| {
+        let mut done = sessions("bench_press", 60, 5, &[100.0; 8]);
+        done.extend(sessions("bench_press", 15, 5, &[lb; 3]));
+        earned(&page(&account(done), MONDAY, &[]), "infinite_growth") > 0
+    };
+    assert!(of(205.0));
+    assert!(!of(190.0));
+}
+
+#[test]
+fn the_same_bro_often_or_a_different_one_each_time() {
+    let done = daily(25, MONDAY - DAY_MS);
+    let ids: Vec<_> = done.iter().map(|r| r.workout.id.clone()).collect();
+    let a = account(done);
+    let shared = |ids: &[String]| Shared {
+        workouts: ids.iter().cloned().collect(),
+        ..Default::default()
+    };
+    let always = shared(&ids);
+    let s = page(&a, MONDAY, &[&always]);
+    assert_eq!(earned(&s, "best_gym_bros"), MONDAY - DAY_MS);
+    assert_eq!(achievement(&s, "tour_de_france").unwrap().have, 1);
+    let most = page(&a, MONDAY, &[&shared(&ids[1..])]);
+    assert_eq!(achievement(&most, "best_gym_bros").unwrap().have, 24);
+    // Ten people, a workout each: the tenth's wins it.
+    let ten: Vec<_> = ids[..10]
+        .iter()
+        .map(|id| shared(std::slice::from_ref(id)))
+        .collect();
+    let s = page(&a, MONDAY, &ten.iter().collect::<Vec<_>>());
+    assert_eq!(earned(&s, "tour_de_france"), MONDAY - 16 * DAY_MS);
+    assert_eq!(earned(&s, "influencer"), 0, "never at once");
+    let nine = page(&a, MONDAY, &ten[..9].iter().collect::<Vec<_>>());
+    assert_eq!(earned(&nine, "tour_de_france"), 0);
+}
+
+#[test]
+fn what_was_just_won_is_told_by_what_won_it() {
+    let last = MONDAY - DAY_MS;
+    let a = account(daily(10, last));
+    let training = Training::new(&a, MONDAY, 0);
+    let known = Known {
+        emoji_changes: vec![1, 2, 3, 4],
+        release_notes: vec![2],
+        motivations: vec![5],
+        firsts: vec![format!("w{last}")],
+        ..Default::default()
+    };
+    let keys = |won: Vec<crate::pb::Achievement>| {
+        let mut keys: Vec<_> = won.into_iter().map(|a| a.key).collect();
+        keys.sort();
+        keys
+    };
+    assert_eq!(
+        keys(training.won_in(&format!("w{last}"), &known)),
+        ["deciwerkout", "first"]
+    );
+    assert_eq!(keys(training.won_at(3, &known)), ["picky"]);
+    assert_eq!(keys(training.won_at(2, &known)), ["vibe_peruser"]);
+    assert_eq!(keys(training.won_at(5, &known)), ["motivational_tweaker"]);
+    assert!(training.won_at(4, &known).is_empty());
 }
 
 fn earned(stats: &GymStats, key: &str) -> i64 {
@@ -677,10 +1096,16 @@ fn every_achievement_has_its_words_and_its_plate_in_the_app() {
     const COPY: &str = include_str!("../../../app/copy.yaml");
     const NAMES: &str = include_str!("../../../app/lib/logic/achievements.dart");
     const PLATES: &str = include_str!("../../../app/lib/widgets/gym_bro/plate.dart");
+    const PICTURES: &str =
+        include_str!("../../../app/lib/widgets/gym_bro/achievement_pictures.dart");
     let a = account(vec![]);
     for key in Training::new(&a, MONDAY, 0).achievement_keys() {
         assert!(COPY.contains(&format!("\n  {key}:\n    name: ")), "{key}");
         assert!(NAMES.contains(&format!("'{key}' =>")), "{key}");
-        assert!(PLATES.contains(&format!("'{key}': _Face(")), "{key}");
+        let drawn = [PLATES.replace("_Face(", "'''"), PICTURES.into()];
+        assert!(
+            drawn.iter().any(|d| d.contains(&format!("'{key}': '''"))),
+            "{key}"
+        );
     }
 }

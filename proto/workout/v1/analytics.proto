@@ -199,7 +199,7 @@ message ListRecoveriesResponse {
 
 message ListAssistantFeedbackRequest {}
 message ListAssistantFeedbackResponse {
-  // Newest first, at most 200. No user: it is about the tools.
+  // Newest first, at most 200.
   repeated AssistantFeedback feedback = 1;
 }
 message AssistantFeedback {
@@ -207,6 +207,69 @@ message AssistantFeedback {
   string tool = 2; // the tool it is about, or ""
   string text = 3; // at most 144 characters
   int64 created_at = 4; // Unix seconds
+  string username = 5; // whose assistant sent it
+}
+
+message GetAssistantStatsRequest {
+  // Look-back window in days. 0 = 30. Capped at a year.
+  int32 days = 1;
+}
+
+// Calls to the MCP tools, added up.
+message ToolUse {
+  string tool = 1; // "" when it is every tool; "unknown" for a name no tool has
+  int64 calls = 2;
+  int64 people = 3;
+  // Of `calls`, the ones that didn't get an answer: refused with a reason
+  // the assistant can act on (a bad edit, too many calls), or failed here.
+  int64 refused = 4;
+  int64 failed = 5;
+  // Of `calls`, the ones that put a change to someone for their yes.
+  int64 changes_sent = 6;
+  int64 for_friends = 7; // answered about a friend's account
+  int64 median_duration_ms = 8;
+  int64 slowest_duration_ms = 9;
+  int64 median_answer_bytes = 10; // the text the assistant reads
+  int64 last_called_at_ms = 11;
+}
+
+message ConnectedAssistant {
+  string client_name = 1;
+  int64 connected_at = 2; // Unix seconds
+  int64 last_used_at = 3; // Unix seconds, to within 5 minutes; 0 = never
+}
+
+// One person's assistants.
+message AssistantUser {
+  string username = 1;
+  repeated ConnectedAssistant connected = 2; // now, latest used first
+  ToolUse total = 3; // in the window
+  repeated ToolUse tools = 4; // in the window, most called first
+  int32 days_used = 5; // UTC days with a call, in the window
+}
+
+message AssistantDay {
+  int64 epoch_day = 1; // UTC days since 1970-01-01
+  int64 calls = 2;
+  int64 people = 3;
+}
+
+message AssistantUse {
+  string client_name = 1;
+  int64 connected = 2; // people who have it connected now
+  int64 people = 3; // people it made a call for, in the window
+  int64 calls = 4;
+}
+
+message GetAssistantStatsResponse {
+  int32 days = 1;
+  ToolUse total = 2;
+  repeated ToolUse tools = 3; // most called first
+  // Everyone with an assistant connected or a call in the window, most
+  // calls first.
+  repeated AssistantUser users = 4;
+  repeated AssistantDay daily = 5; // days with a call
+  repeated AssistantUse assistants = 6; // most calls first
 }
 
 message ListSuggestedQuotesRequest {
@@ -335,6 +398,8 @@ service AdminService {
   // Admin only. What assistants said about the MCP tools (send_feedback),
   // newest first.
   rpc ListAssistantFeedback(ListAssistantFeedbackRequest) returns (ListAssistantFeedbackResponse);
+  // Admin only. Who uses the MCP tools, which, and how it went.
+  rpc GetAssistantStats(GetAssistantStatsRequest) returns (GetAssistantStatsResponse);
   // Admin only. The motivational quotes people suggested, and whether each
   // is given to everyone. Either can be decided again. Whoever suggested it
   // is sent a notification.

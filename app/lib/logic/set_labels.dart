@@ -8,6 +8,7 @@ library;
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
+import 'session_state.dart' show formatRestClock;
 import 'weight_units.dart';
 
 /// A drop or a mini-set: work taken to failure after a main set.
@@ -34,9 +35,21 @@ String repsLabel(ProposedSet set, int reps, {bool done = false}) {
 bool needsLabel(ProposedSet set) =>
     isAmrap(set) || set.measure != Measure.MEASURE_UNSPECIFIED;
 
+/// A pace's seconds: "4", "3.5".
+String paceText(int repMs) =>
+    repMs % 1000 == 0 ? '${repMs ~/ 1000}' : (repMs / 1000).toStringAsFixed(1);
+
+/// Reps done some other way than whole, in words; '' for whole ones.
+String styleText(SetStyle style) => switch (style) {
+  SetStyle.SET_STYLE_PULSE => copy.workout.stylePulse,
+  SetStyle.SET_STYLE_ONE_AND_QUARTER => copy.workout.styleOneAndQuarter,
+  _ => '',
+};
+
 /// The set's line: its position among its exercise's sets of the same
 /// kind (warmups, ramp sets, plain sets, top sets, back-offs, drops,
-/// minis, as many as you can), then what else it asks: each side, a tempo.
+/// minis, as many as you can), then what else it asks: each side, its pace, how
+/// often one starts, and its style.
 /// [short] is the banner's, under the lift's name: a plain set says only
 /// "2 of 3" and a warmup "Warm 2 of 3"; any other kind keeps its name.
 String setLineFor(
@@ -83,7 +96,10 @@ String setLineFor(
   return [
     line,
     if (set.perSide) w.eachSide,
-    if (set.tempo.isNotEmpty) w.tempoLine.replaceAll('{tempo}', set.tempo),
+    if (set.repMs > 0) w.paceLine.replaceAll('{seconds}', paceText(set.repMs)),
+    if (set.everySeconds > 0)
+      w.everyLine.replaceAll('{time}', formatRestClock(set.everySeconds)),
+    if (styleText(set.style) case final style when style.isNotEmpty) style,
   ].join(' · ');
 }
 

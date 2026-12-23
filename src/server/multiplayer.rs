@@ -422,6 +422,7 @@ impl MultiplayerService for ServerMultiplayerService {
             words.join(with)
         };
         let mut call = schlift_core::api::Call::new(&mut account, now, event_id);
+        call.set_options = set_options();
         call.propose_change(
             ChangeProposed {
                 ops: vec![ChangeOp::SetProgram {
@@ -541,6 +542,18 @@ impl MultiplayerService for ServerMultiplayerService {
         info!(rpc = "Motivate", %caller_id, friend = %req.user_id, "request");
         super::gym_bros::motivate(&self.db, &caller_id, req).await?;
         Ok(Response::new(MotivateResponse {}))
+    }
+
+    async fn get_achievements_won(
+        &self,
+        request: Request<GetAchievementsWonRequest>,
+    ) -> Result<Response<GetAchievementsWonResponse>, Status> {
+        let caller_id = authed_user_id(&request, &self.db).await?;
+        let (_, release) = client_labels(&request);
+        let req = request.into_inner();
+        info!(rpc = "GetAchievementsWon", %caller_id, moment = ?req.moment(), "request");
+        let won = super::gym_bros::achievements_won(&self.db, &caller_id, &release, req).await?;
+        Ok(Response::new(won))
     }
 
     async fn respond_join_request(

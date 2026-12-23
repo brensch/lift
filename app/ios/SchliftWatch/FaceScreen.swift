@@ -60,7 +60,7 @@ struct FaceScreen: View {
     // MARK: - The stage
 
     /// What drains the band, in ms on the phone's clock: a rest, from the end of the last
-    /// set to the rest's end, or a timed set, from its start to its seconds' end.
+    /// set to the rest's end, or a timed or a paced set, from its start to its end.
     private var drainSpan: ClosedRange<Int64>? {
         let start: Int64
         let end: Int64
@@ -68,9 +68,9 @@ struct FaceScreen: View {
         case .resting, .yapping:
             start = snapshot.lastSetEndedAtMs
             end = snapshot.restUntilMs
-        case .lifting where snapshot.liftingTargetSeconds > 0:
+        case .lifting:
             start = snapshot.liftingStartedAtMs
-            end = start + Int64(snapshot.liftingTargetSeconds) * 1000
+            end = setEndMs(snapshot) ?? 0
         default:
             return nil
         }
@@ -84,8 +84,12 @@ struct FaceScreen: View {
         return min(max(left, 0), 1)
     }
 
+    private var gotText: String? {
+        gotSoFar(snapshot, nowMs: nowMs, dim: colors.dim)
+    }
+
     private var stage: WatchStage {
-        let stage = watchStage(snapshot, nowMs: nowMs)
+        let stage = watchStage(snapshot, nowMs: nowMs, dim: colors.dim)
         guard colors.dim else { return stage }
         return WatchStage(label: stage.label, color: .black, ink: colors.text, timer: ambientRest?.minutes ?? "")
     }
@@ -188,7 +192,7 @@ struct FaceScreen: View {
         return Button {
             tapSet(circle)
         } label: {
-            Text(circle.text)
+            Text(circle.state == .lifting ? gotText ?? circle.text : circle.text)
                 .font(monoFontName(size: size * 0.5))
                 .foregroundColor(look.ink)
                 .watchAutoShrink(minScale: 0.5)
@@ -316,11 +320,14 @@ struct FaceScreen: View {
 extension FaceScreen {
     private func repCircle(stage: WatchStage, size: CGFloat) -> some View {
         // The set just done is drawn as it was done, short once a rep is tapped off.
-        let look = circleLook(held?.state ?? inHand?.state ?? .pending, stage: stage.color, colors: colors)
+        // Through a paced set's count-in it is an outline: not a rep yet.
+        let countingIn = !colors.dim && snapshot.state == .lifting && (Pace(snapshot)?.countIn(nowMs) ?? 0) > 0
+        let state = held?.state ?? (countingIn ? .next : inHand?.state) ?? .pending
+        let look = circleLook(state, stage: stage.color, colors: colors)
         return Button {
             tapRep()
         } label: {
-            Text(held?.reps ?? card.repsText)
+            Text(held?.reps ?? gotText ?? card.repsText)
                 .font(monoFontName(size: size * 0.5))
                 .foregroundColor(look.ink)
                 .watchAutoShrink(minScale: 0.4)
@@ -386,11 +393,3 @@ extension FaceScreen {
         Rectangle().fill(color).frame(height: 1)
     }
 }
-
-// Debug builds only: open on the plate screen when launched with SCHLIFT_PLATES=1, for
-// the store screenshots (see `PhoneConnector.applyDebugLaunch`).
-#if DEBUG
-    private let debugShowsPlates = ProcessInfo.processInfo.environment["SCHLIFT_PLATES"] == "1"
-#else
-    private let debugShowsPlates = false
-#endif

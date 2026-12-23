@@ -107,6 +107,7 @@ fn template(id: &str, exercises: &[&str]) -> WorkoutDef {
         notes: String::new(),
         groups: Vec::new(),
         lifts: Default::default(),
+        settings: Default::default(),
     }
 }
 

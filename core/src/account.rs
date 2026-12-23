@@ -93,6 +93,8 @@ pub struct Change {
     /// The programme it was sent against ([`program_digest`]): another
     /// now means the programme changed since, in any way.
     pub base: u64,
+    /// The change that took its place, when it was withdrawn for one.
+    pub replaced_by: String,
 }
 
 /// What an empty barbell can weigh: from a light training bar to a heavy
@@ -235,6 +237,7 @@ impl Account {
                     proposed: proposed.clone(),
                     answer: None,
                     base: program_digest(&self.program),
+                    replaced_by: String::new(),
                 });
             }
             Fact::ChangeAnswered(answered) => {
@@ -249,7 +252,16 @@ impl Account {
                     .iter()
                     .position(|c| c.id == answered.change_id)
                     .ok_or_else(|| CoreError::NotFound("No such change".into()))?;
-                if self.changes[index].answer.is_some() {
+                // Accepted by someone who hadn't heard another took its
+                // place: it counts, while the other still waits.
+                let other = self.took_its_place(index);
+                let replaced = answer == ChangeAnswer::Accepted
+                    && matches!(
+                        self.changes[index].answer,
+                        Some((ChangeAnswer::Withdrawn, _))
+                    )
+                    && other.is_some();
+                if self.changes[index].answer.is_some() && !replaced {
                     return Err(invalid("that change is already answered"));
                 }
                 // What an accepted change does lands with the answer, or
@@ -274,9 +286,15 @@ impl Account {
                 }
                 let change = &mut self.changes[index];
                 change.answer = Some((answer, at));
+                change.replaced_by.clone_from(&answered.replaced_by);
                 // What it did is in the log: answered, it keeps who sent it
                 // and what it was called, not the programmes it held.
                 change.proposed.ops.clear();
+                if let Some(other) = other.filter(|_| replaced) {
+                    let other = &mut self.changes[other];
+                    other.answer = Some((ChangeAnswer::Withdrawn, at));
+                    other.proposed.ops.clear();
+                }
                 let answered_count = self.changes.iter().filter(|c| c.answer.is_some()).count();
                 if answered_count > MAX_ANSWERED_CHANGES {
                     let oldest = self
@@ -677,7 +695,7 @@ impl Account {
             Fact::ExercisesReordered(reordered) => {
                 reducer::apply_reorder_exercises(&mut record, reordered)?
             }
-            Fact::SetsPlanned(planned) => reducer::apply_plan_sets(&mut record, planned)?,
+            Fact::SetsPlanned(planned) => reducer::apply_plan_sets(&mut record, planned, unit)?,
             Fact::ExercisesGrouped(grouped) => {
                 reducer::apply_group_exercises(&mut record, grouped)?
             }
@@ -751,6 +769,23 @@ impl Account {
         });
     }
 
+    /// The change still waiting that took the place of the one at `index`,
+    /// itself or by way of others that did.
+    fn took_its_place(&self, index: usize) -> Option<usize> {
+        let mut at = index;
+        for _ in 0..self.changes.len() {
+            let next = &self.changes[at].replaced_by;
+            if next.is_empty() {
+                return None;
+            }
+            at = self.changes.iter().position(|c| c.id == *next)?;
+            if self.changes[at].answer.is_none() {
+                return Some(at);
+            }
+        }
+        None
+    }
+
     /// An edit to the current program's workouts, if the program it
     /// leaves checks out.
     fn edit_program(&mut self, edited: &ProgramEdited) -> Result<(), CoreError> {
@@ -789,6 +824,15 @@ impl Account {
     fn set_override(&mut self, req: &OverrideSet, at: i64) -> Result<(), CoreError> {
         if !self.program.knows(&req.exercise) {
             return Err(invalid("Unknown exercise"));
+        }
+        if req.clear_sets {
+            if req.sets.is_some_and(|sets| !(1..=20).contains(&sets)) {
+                return Err(invalid("Sets out of range"));
+            }
+            if let Some(over) = self.overrides.get_mut(&req.exercise) {
+                over.sets = req.sets;
+            }
+            return Ok(());
         }
         if req.reps <= 0 {
             self.overrides.remove(&req.exercise);
@@ -870,8 +914,8 @@ pub(crate) fn edited_program(program: &Program, edit: &WorkoutsEdit) -> Result<P
     let mut workouts = program.workouts.clone();
     match edit {
         WorkoutsEdit::Save { workout } => match workouts.iter_mut().find(|w| w.id == workout.id) {
-            Some(existing) => *existing = workout.clone(),
-            None => workouts.push(workout.clone()),
+            Some(existing) => existing.clone_from(workout),
+            None => workouts.push((**workout).clone()),
         },
         WorkoutsEdit::Delete { workout_id } => workouts.retain(|w| &w.id != workout_id),
         WorkoutsEdit::Reorder {

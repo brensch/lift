@@ -56,6 +56,31 @@ pub const DEFAULT_JSON: &str = include_str!("../../programs/default.json");
 /// What a program is and how to write one, for an assistant.
 pub const GUIDE: &str = include_str!("../../programs/GUIDE.md");
 
+/// `guide` as assistants read it: with what only an app from 26.52.4 on
+/// reads (between `<!-- new -->` and `<!-- /new -->`) once every app is one
+/// (`set_options`), else with what that replaces (`<!-- old -->`).
+pub fn for_options(guide: &str, set_options: bool) -> String {
+    let (keep, drop) = if set_options {
+        ("new", "old")
+    } else {
+        ("old", "new")
+    };
+    let mark = |line: &str, name: &str| line == format!("<!-- {name} -->");
+    let mut out = String::with_capacity(guide.len());
+    let mut dropping = false;
+    for line in guide.lines() {
+        if mark(line, drop) {
+            dropping = true;
+        } else if mark(line, &format!("/{drop}")) {
+            dropping = false;
+        } else if !dropping && !mark(line, keep) && !mark(line, &format!("/{keep}")) {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
+}
+
 /// The app's words on good form for each built-in lift, by key.
 const FORM_JSON: &str = include_str!("../../programs/form.json");
 
@@ -185,6 +210,12 @@ pub struct ExerciseDef {
     /// these names is this lift.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub also_called: Vec<String>,
+    /// The same movement made easier, and harder: the lifts a workout offers
+    /// to swap it for first. "" for none.
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub easier: String,
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub harder: String,
 }
 
 /// What a lift's number counts.
@@ -198,6 +229,14 @@ pub enum Measure {
 }
 
 impl Measure {
+    pub fn from_proto(measure: crate::pb::Measure) -> Self {
+        match measure {
+            crate::pb::Measure::Unspecified => Measure::Reps,
+            crate::pb::Measure::Seconds => Measure::Seconds,
+            crate::pb::Measure::Metres => Measure::Metres,
+        }
+    }
+
     pub fn to_proto(self) -> crate::pb::Measure {
         match self {
             Measure::Reps => crate::pb::Measure::Unspecified,
@@ -212,6 +251,11 @@ impl Measure {
 /// `schemes`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Scheme {
+    /// The scheme (or `straight`) it was made from when a change in a
+    /// workout was kept: sessions done either way are one way of doing the
+    /// lift, so its progression carries on. Never one with a `like` itself.
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub like: String,
     pub steps: Vec<Step>,
 }
 
@@ -237,6 +281,40 @@ pub struct Step {
     /// What missing one of its sets changes for the rest of the lift.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_miss: Option<OnMiss>,
+    /// What its number counts, where it isn't the lift's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measure: Option<Measure>,
+    /// Its pace, in place of the lift's; 0 for none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rep_seconds: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<Style>,
+}
+
+impl Step {
+    /// Its sets say nothing of the strength of a lift counted in `measure`:
+    /// counted another way, or pulses.
+    pub fn says_nothing(&self, measure: Measure) -> bool {
+        self.measure.is_some_and(|m| m != measure) || self.style == Some(Style::Pulse)
+    }
+}
+
+/// How a set's reps are done, where they aren't whole ones.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Style {
+    /// Short reps at one end of the movement: they say nothing of strength.
+    Pulse,
+    OneAndQuarter,
+}
+
+impl Style {
+    pub fn to_proto(self) -> crate::pb::SetStyle {
+        match self {
+            Style::Pulse => crate::pb::SetStyle::Pulse,
+            Style::OneAndQuarter => crate::pb::SetStyle::OneAndQuarter,
+        }
+    }
 }
 
 /// What a set missed (logged short of its target) changes for the rest of
@@ -339,6 +417,9 @@ pub struct WorkoutDef {
     /// settings and the phase's.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub lifts: BTreeMap<String, Settings>,
+    /// For every lift in it, under `lifts` and a running phase's.
+    #[serde(default, skip_serializing_if = "Settings::is_empty")]
+    pub settings: Settings,
 }
 
 /// The scheme every lift had before schemes: the rule's sets, identical.
@@ -499,6 +580,11 @@ pub struct Calibration {
     pub reserve_zero_to_one: f32,
     pub reserve_two_to_four: f32,
     pub reserve_five_plus: f32,
+    /// After a rung answered "5+", the next is at least this much heavier,
+    /// until a rung falls short; from there none climbs back to one that
+    /// did. 1: neither, as every ramp before 26.52.4.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub five_plus_factor: f32,
     /// The starting weight of a lift the person has none for, by body
     /// figure (`"m"`, `"f"`) then lift, in pounds: what a typical
     /// beginner-to-casual lifter works sets of five with. The ramp starts
@@ -556,6 +642,22 @@ fn is_typical_start_lb(v: &BTreeMap<String, BTreeMap<String, f32>>) -> bool {
 }
 
 impl Calibration {
+    /// These rules with a ramp a strong lifter doesn't run out of: longer
+    /// steps after "5+", and more rungs. Rules someone changed are theirs.
+    pub fn stronger(&self) -> Calibration {
+        let usual = &Program::builtin().calibration;
+        if (self.rung_factor, self.max_rungs, self.five_plus_factor)
+            != (usual.rung_factor, usual.max_rungs, 1.0)
+        {
+            return self.clone();
+        }
+        Calibration {
+            five_plus_factor: 1.35,
+            max_rungs: 8,
+            ..self.clone()
+        }
+    }
+
     /// The typical starting weight of `exercise` for body `figure` (`"m"`
     /// when unknown), if the program has one.
     pub fn typical_start(&self, figure: &str, exercise: &str) -> Option<f32> {
@@ -732,6 +834,9 @@ pub enum EquipmentStyle {
     Machine,
     Cable,
     Bodyweight,
+    /// A resistance band: no weight to load, so like bodyweight it goes up
+    /// in reps.
+    Band,
 }
 
 impl EquipmentStyle {
@@ -742,6 +847,7 @@ impl EquipmentStyle {
             EquipmentStyle::Machine => EquipmentKind::Machine,
             EquipmentStyle::Cable => EquipmentKind::Cable,
             EquipmentStyle::Bodyweight => EquipmentKind::Bodyweight,
+            EquipmentStyle::Band => EquipmentKind::Band,
         }
     }
 }
@@ -940,6 +1046,8 @@ fn unknown_exercise() -> &'static ExerciseDef {
         tempo: String::new(),
         unsorted: false,
         also_called: Vec::new(),
+        easier: String::new(),
+        harder: String::new(),
     })
 }
 
@@ -1053,7 +1161,7 @@ impl Program {
             EquipmentStyle::Dumbbell => &self.equipment.dumbbell,
             EquipmentStyle::Machine => &self.equipment.machine,
             EquipmentStyle::Cable => &self.equipment.cable,
-            EquipmentStyle::Bodyweight => &self.equipment.bodyweight,
+            EquipmentStyle::Bodyweight | EquipmentStyle::Band => &self.equipment.bodyweight,
         }
     }
 
@@ -1064,6 +1172,20 @@ impl Program {
         match name {
             STRAIGHT => None,
             name => self.schemes.get(name),
+        }
+    }
+
+    /// The way of doing a lift `name` belongs to: the scheme it was made
+    /// from (`Scheme::like`), else itself; "" for straight sets.
+    pub fn scheme_root<'a>(&'a self, name: &'a str) -> &'a str {
+        let root = match self.schemes.get(name) {
+            Some(scheme) if !scheme.like.is_empty() => &scheme.like,
+            _ => name,
+        };
+        if root == STRAIGHT {
+            ""
+        } else {
+            root
         }
     }
 

@@ -96,6 +96,18 @@ impl<'a> View<'a> {
         })
     }
 
+    /// The change `from` (by the assistant `via`) has waiting that their
+    /// next goes on from: to the programme, the workout under way or both.
+    pub fn waiting_change(&self, from: &str, via: &str) -> Option<&'a crate::account::Change> {
+        let via: String = via.chars().take(60).collect();
+        self.account.changes.iter().rev().find(|c| {
+            c.answer.is_none()
+                && c.proposed.from == from
+                && c.proposed.via == via
+                && goes_on(self.account, &c.proposed)
+        })
+    }
+
     /// The program's exercises as every screen shows them, and the plates.
     pub fn list_exercises(&self) -> ListExercisesResponse {
         let program = self.program();
@@ -161,6 +173,8 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         builtin: Program::builtin().knows(&e.key),
         one_dumbbell: program.one_dumbbell(&e.key),
         unsorted: e.unsorted,
+        easier: e.easier.clone(),
+        harder: e.harder.clone(),
     }
 }
 

@@ -132,6 +132,10 @@ pub struct ChangeAnswered {
     /// under way are not here: they are that workout's own events, after
     /// this one.
     pub facts: Vec<Fact>,
+    /// Withdrawn for another from the same sender, this change, which took
+    /// its place: accepted without knowing that (offline), it counts whole
+    /// and withdraws the other.
+    pub replaced_by: String,
 }
 
 /// The most facts an accepted change carries: a lift sorted into another
@@ -322,12 +326,14 @@ impl AsMessage for ChangeAnswered {
             accepted,
             withdrawn,
             facts,
+            replaced_by,
         } = self;
         pb::ChangeAnswered {
             change_id: change_id.clone(),
             accepted: *accepted,
             withdrawn: *withdrawn,
             facts: facts.iter().map(Fact::to_message).collect(),
+            replaced_by: replaced_by.clone(),
         }
     }
 
@@ -339,6 +345,7 @@ impl AsMessage for ChangeAnswered {
             accepted,
             withdrawn,
             facts,
+            replaced_by,
         } = message;
         let facts = facts
             .into_iter()
@@ -352,6 +359,7 @@ impl AsMessage for ChangeAnswered {
             accepted,
             withdrawn,
             facts,
+            replaced_by,
         })
     }
 }

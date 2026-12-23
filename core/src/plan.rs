@@ -208,7 +208,7 @@ impl<'a> Planner<'a> {
 
     fn planned(&self, ex: &str, workout: Option<&str>) -> Planned {
         let settings = self.settings(ex, workout);
-        let track = TrackView::of(self.sessions(ex), &settings.track());
+        let track = TrackView::of(self.program, self.sessions(ex), &settings.track());
         Planned {
             walk: self.walk(ex),
             settings,
@@ -287,6 +287,30 @@ impl<'a> Planner<'a> {
                 d
             })
             .collect()
+    }
+
+    /// `d` at `reps` in place of its own: at the weight the max gives for
+    /// them, where it has one, not the one chosen for other reps.
+    pub fn at_reps(&self, d: &mut ExerciseDecision, reps: i32) {
+        if d.calibration {
+            // The ramp settles on the reps asked for.
+            (d.rep_low, d.rep_high) = (reps, reps);
+        } else if reps != d.reps
+            && d.max > 0.0
+            && self.program.counts_reps(&d.exercise)
+            && !self.program.is_bodyweight(&d.exercise)
+        {
+            let unit = self.account.unit();
+            let whole = lift::from_max(self.program, &d.exercise, d.max, reps, d.sets, unit);
+            d.weight = if d.scale > 0.0 && d.scale < 1.0 {
+                self.program
+                    .snap_down_lb(&d.exercise, whole * d.scale, unit)
+            } else {
+                whole
+            };
+            d.reasons.clear();
+        }
+        d.reps = reps;
     }
 
     /// Every workout of the programme as it would go now: its name, its

@@ -161,6 +161,16 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$motivate, request, options: options);
   }
 
+  /// What the caller just earned, by a workout or by something they did in
+  /// the app outside one. The phone's core answers the same call for a
+  /// workout, without what only the server knows (who else was there).
+  $grpc.ResponseFuture<$0.GetAchievementsWonResponse> getAchievementsWon(
+    $0.GetAchievementsWonRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getAchievementsWon, request, options: options);
+  }
+
   // method descriptors
 
   static final _$joinViaInvite =
@@ -228,6 +238,11 @@ class MultiplayerServiceClient extends $grpc.Client {
           '/workout.v1.MultiplayerService/Motivate',
           ($0.MotivateRequest value) => value.writeToBuffer(),
           $0.MotivateResponse.fromBuffer);
+  static final _$getAchievementsWon = $grpc.ClientMethod<
+          $0.GetAchievementsWonRequest, $0.GetAchievementsWonResponse>(
+      '/workout.v1.MultiplayerService/GetAchievementsWon',
+      ($0.GetAchievementsWonRequest value) => value.writeToBuffer(),
+      $0.GetAchievementsWonResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('workout.v1.MultiplayerService')
@@ -350,6 +365,15 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.MotivateRequest.fromBuffer(value),
         ($0.MotivateResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.GetAchievementsWonRequest,
+            $0.GetAchievementsWonResponse>(
+        'GetAchievementsWon',
+        getAchievementsWon_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.GetAchievementsWonRequest.fromBuffer(value),
+        ($0.GetAchievementsWonResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.JoinViaInviteResponse> joinViaInvite_Pre(
@@ -467,4 +491,13 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
 
   $async.Future<$0.MotivateResponse> motivate(
       $grpc.ServiceCall call, $0.MotivateRequest request);
+
+  $async.Future<$0.GetAchievementsWonResponse> getAchievementsWon_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetAchievementsWonRequest> $request) async {
+    return getAchievementsWon($call, await $request);
+  }
+
+  $async.Future<$0.GetAchievementsWonResponse> getAchievementsWon(
+      $grpc.ServiceCall call, $0.GetAchievementsWonRequest request);
 }

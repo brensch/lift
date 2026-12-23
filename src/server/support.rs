@@ -85,6 +85,18 @@ fn least(set: &str) -> &str {
     }
 }
 
+/// The first app that reads a set's pace, interval and style, sets of a
+/// workout kept in the programme, bands and the rest of `set_options`.
+const SET_OPTIONS_FROM: &str = "26.52.4";
+
+/// Whether every app this server lets in reads what 26.52.4 brought, so it
+/// may be written: `MIN_APP_VERSION` is that or later, or unset (a local
+/// backend, whose apps are built beside it).
+pub fn set_options() -> bool {
+    std::env::var("MIN_APP_VERSION")
+        .map_or(true, |set| !version_below(least(&set), SET_OPTIONS_FROM))
+}
+
 /// Whether the caller is an app older than `min`.
 fn too_old(metadata: &tonic::metadata::MetadataMap, min: &str) -> bool {
     let header = |name: &str| metadata.get(name).and_then(|v| v.to_str().ok());
@@ -97,7 +109,7 @@ fn too_old(metadata: &tonic::metadata::MetadataMap, min: &str) -> bool {
 /// Dotted-numeric comparison: "1.9.2" < "1.10.0". Each part is its leading
 /// digits, so a dev build's "26.51.5-dev" is 26.51.5; a part with none
 /// reads as 0, so a garbage header never locks anyone out.
-fn version_below(version: &str, min: &str) -> bool {
+pub(super) fn version_below(version: &str, min: &str) -> bool {
     let parse = |s: &str| -> Vec<u64> {
         s.split('.')
             .map(|part| {
@@ -202,8 +214,8 @@ pub(super) async fn authed_admin_id<T>(
     Ok(user_id)
 }
 
-/// (platform, app_version) as the client describes itself. Analytics labels
-/// only — never trusted for anything. Bounded and restricted to a tame
+/// (platform, app_version) as the client describes itself. For analytics
+/// and achievements only — never trusted for more. Bounded and restricted to a tame
 /// charset because the auth RPCs store them from unauthenticated callers.
 pub(super) fn client_labels<T>(request: &Request<T>) -> (String, String) {
     let header = |name: &str| -> String {

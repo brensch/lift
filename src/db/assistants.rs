@@ -42,6 +42,8 @@ pub const MAX_FEEDBACK_CHARS: usize = 144;
 /// One piece of an assistant's feedback, as the admin page reads it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Feedback {
+    /// Whose assistant sent it.
+    pub username: String,
     pub client_name: String,
     pub tool: String,
     pub text: String,
@@ -433,19 +435,20 @@ impl ServerDb {
         Ok(true)
     }
 
-    /// The newest feedback first, at most `limit`: for the admin page, so no
-    /// user, only which assistant and tool.
+    /// The newest feedback first, at most `limit`: for the admin page.
     pub async fn assistant_feedback(&self, limit: i64) -> DbResult<Vec<Feedback>> {
-        let rows: Vec<(String, String, String, i64)> = sqlx::query_as(
-            "SELECT client_name, tool, text, created_at FROM assistant_feedback
-             ORDER BY created_at DESC, id DESC LIMIT ?",
+        let rows: Vec<(String, String, String, String, i64)> = sqlx::query_as(
+            "SELECT u.username, f.client_name, f.tool, f.text, f.created_at
+             FROM assistant_feedback f JOIN users u ON u.id = f.user_id
+             ORDER BY f.created_at DESC, f.id DESC LIMIT ?",
         )
         .bind(limit)
         .fetch_all(&self.read_pool)
         .await?;
         Ok(rows
             .into_iter()
-            .map(|(client_name, tool, text, created_at)| Feedback {
+            .map(|(username, client_name, tool, text, created_at)| Feedback {
+                username,
                 client_name,
                 tool,
                 text,

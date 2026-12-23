@@ -27,8 +27,8 @@ use schlift_core::pb::{
     AppendWorkoutHeartRateRequest, AppendWorkoutHeartRateResponse, GetSessionRostersRequest,
     GetSessionRostersResponse, GetWorkoutFileRequest, GetWorkoutHeartRateRequest,
     GetWorkoutHeartRateResponse, KeepHeartRatesRequest, KeepHeartRatesResponse,
-    KeepSessionRostersRequest, KeepSessionRostersResponse, ListHeartRatesResponse, SessionRoster,
-    WorkoutHeartRatePoint,
+    KeepSessionRostersRequest, KeepSessionRostersResponse, ListHeartRatesResponse,
+    PhoneOptionsRequest, PhoneOptionsResponse, SessionRoster, WorkoutHeartRatePoint,
 };
 
 mod export;
@@ -71,6 +71,9 @@ pub struct Store {
     /// shown until the server sends the account again, and the stream
     /// opens from nothing so it does.
     stale: bool,
+    /// The newer ways of doing a set are read by every app, as the server
+    /// last said (`meta` 'set_options'): only then are they written.
+    set_options: bool,
     /// What the app shows: `confirmed`, with the pending applied on top.
     account: Account,
     /// Session partners' workouts, as the events the server forwarded:
@@ -130,9 +133,18 @@ impl Store {
             confirmed_seq: 0,
             confirmed_id: String::new(),
             stale: false,
+            set_options: false,
             account: Account::default(),
             partners: HashMap::new(),
         };
+        store.set_options = store
+            .conn
+            .query_row("SELECT 1 FROM meta WHERE key = 'set_options'", [], |_| {
+                Ok(())
+            })
+            .optional()
+            .map_err(storage)?
+            .is_some();
         store.load_confirmed()?;
         store.fold_placed_if_due()?;
         store.refold()?;
@@ -140,8 +152,6 @@ impl Store {
         Ok(store)
     }
 
-    /// The account as placed, from the file: the base, then the placed
-    /// events folded on.
     /// Know the account as `name` (nothing when it's empty).
     pub fn name(&mut self, name: &str) -> StoreResult<()> {
         // Written only when it changed: a write is a flush to the disk,
@@ -165,6 +175,23 @@ impl Store {
         Ok(())
     }
 
+    /// Keep what the server says every app reads.
+    fn keep_set_options(&mut self, on: bool) -> StoreResult<()> {
+        if on == self.set_options {
+            return Ok(());
+        }
+        let sql = if on {
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('set_options', '1')"
+        } else {
+            "DELETE FROM meta WHERE key = 'set_options'"
+        };
+        self.conn.execute(sql, []).map_err(storage)?;
+        self.set_options = on;
+        Ok(())
+    }
+
+    /// The account as placed, from the file: the base, then the placed
+    /// events folded on.
     fn load_confirmed(&mut self) -> StoreResult<()> {
         let base: Option<(i64, String, Vec<u8>)> = self
             .conn
@@ -321,6 +348,15 @@ impl Store {
                 self.keep_server_heart_rate(&req, now_ms)?;
                 return Ok(KeepHeartRatesResponse {}.encode_to_vec());
             }
+            "PhoneOptions" => {
+                let req = PhoneOptionsRequest::decode(request)
+                    .map_err(|e| format!("invalid_argument: bad PhoneOptions request: {e}"))?;
+                if let Some(on) = req.set_options {
+                    self.keep_set_options(on)?;
+                }
+                let set_options = self.set_options;
+                return Ok(PhoneOptionsResponse { set_options }.encode_to_vec());
+            }
             "KeepSessionRosters" => {
                 let req = KeepSessionRostersRequest::decode(request).map_err(|e| {
                     format!("invalid_argument: bad KeepSessionRosters request: {e}")
@@ -345,6 +381,7 @@ impl Store {
     fn answer(&mut self, method: &str, request: &[u8], now_ms: i64) -> StoreResult<Vec<u8>> {
         let event_id = uuid::Uuid::new_v4().to_string();
         let mut call = Call::new(&mut self.account, now_ms, event_id);
+        call.set_options = self.set_options;
         let answered = api::call(&mut call, method, request);
         let events = std::mem::take(&mut call.events);
         let response = match answered {

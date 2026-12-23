@@ -2,8 +2,8 @@ import Flutter
 import Photos
 import UIKit
 
-/// A picture the app made (a share card), into the phone's photos or onto
-/// its pasteboard: the "schlift/images" channel Dart calls
+/// A picture or video the app made (a share card), into the phone's photos,
+/// or a picture onto its pasteboard: the "schlift/images" channel Dart calls
 /// (`lib/services/image_saver.dart`), the same one Android answers
 /// (`images/Images.kt`). The PNG goes as it is, so what's see-through
 /// stays see-through.
@@ -46,7 +46,11 @@ public class ImagesPlugin: NSObject, FlutterPlugin {
                 return
             }
             PHPhotoLibrary.shared().performChanges {
-                PHAssetCreationRequest.forAsset().addResource(with: .photo, fileURL: url, options: nil)
+                PHAssetCreationRequest.forAsset().addResource(
+                    with: url.pathExtension == "mp4" ? .video : .photo,
+                    fileURL: url,
+                    options: nil
+                )
             } completionHandler: { done, error in
                 if let error = error {
                     NSLog("Images: not saved: \(error.localizedDescription)")

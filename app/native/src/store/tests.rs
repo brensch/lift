@@ -643,3 +643,27 @@ fn a_base_by_other_rules_is_folded_again_from_every_event() {
     assert_eq!(store.account, account, "and written down by these rules");
     assert_eq!(store.opens_after().unwrap(), head);
 }
+
+/// What the server last said of the new kinds of set is kept with the store:
+/// off until it says so, and there with no server to ask.
+#[test]
+fn the_servers_word_on_set_options_is_kept() {
+    use schlift_core::pb::{PhoneOptionsRequest, PhoneOptionsResponse};
+    let path = temp("set-options");
+    let ask = |store: &mut Store, set_options| {
+        let request = PhoneOptionsRequest { set_options }.encode_to_vec();
+        let answer = store
+            .call("PhoneOptions", &request, 1_800_000_000_000)
+            .unwrap();
+        <PhoneOptionsResponse as prost::Message>::decode(answer.as_slice())
+            .unwrap()
+            .set_options
+    };
+    let mut store = Store::open(&path, U1, "").unwrap();
+    assert!(!ask(&mut store, None));
+    assert!(ask(&mut store, Some(true)));
+    drop(store);
+    let mut store = Store::open(&path, U1, "").unwrap();
+    assert!(ask(&mut store, None));
+    assert!(!ask(&mut store, Some(false)));
+}

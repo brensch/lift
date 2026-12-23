@@ -78,6 +78,18 @@ pub const VARIABLES: &[(&str, &str)] = &[
         "Sessions in a row, to the last, with every rep hit that they said were hard",
     ),
     (
+        "recent.weight",
+        "The heaviest working set in the 28 days up to the last session, however it was done (lb); 0 when never done",
+    ),
+    (
+        "recent.reps",
+        "The most reps done in one set at recent.weight; 0 when never done",
+    ),
+    (
+        "max_now",
+        "The estimated max after `time_off` (lb); 0 when never done",
+    ),
+    (
         "days_off",
         "Whole days since the lift was last done (0 when never)",
     ),
@@ -99,9 +111,19 @@ pub const VARIABLES: &[(&str, &str)] = &[
 /// The variables that read how the person said a session went.
 const ANSWER_VARIABLES: [&str; 4] = ["last.answer", "last.steps", "easies_in_row", "hards_in_row"];
 
+/// The variables only an app from 26.52.4 on has.
+pub const NEW_VARIABLES: [&str; 3] = ["max_now", "recent.weight", "recent.reps"];
+
 /// Whether `f` reads how the person said a session went: if not, asking
 /// would change nothing.
 pub fn reads_answers(f: &super::Formula) -> bool {
+    reads(f)
+        .iter()
+        .any(|n| ANSWER_VARIABLES.contains(&n.as_str()))
+}
+
+/// The variables `f` reads: every name but its own `let`s.
+pub fn reads(f: &super::Formula) -> Vec<String> {
     f.lets
         .values()
         .chain(&f.sets)
@@ -109,7 +131,8 @@ pub fn reads_answers(f: &super::Formula) -> bool {
         .chain(&f.rest_seconds)
         .filter_map(|src| parse(src).ok())
         .flat_map(|e| e.names())
-        .any(|name| ANSWER_VARIABLES.contains(&name.as_str()))
+        .filter(|name| !f.lets.contains_key(name))
+        .collect()
 }
 
 /// Every function a formula can call: name, arity (None: two or more), and
@@ -457,7 +480,10 @@ impl<'a> Evaluator<'a> {
                     "let {name:?}: a name is letters, digits and underscores, starting with a letter"
                 ));
             }
-            if VARIABLES.iter().any(|(v, _)| v == name) {
+            // A programme from before a variable may have its own by that name,
+            // which is read in its place.
+            let new = NEW_VARIABLES.contains(&name.as_str());
+            if !new && VARIABLES.iter().any(|(v, _)| v == name) {
                 return Err(format!("let {name:?}: that is a variable already"));
             }
             parsed.insert(

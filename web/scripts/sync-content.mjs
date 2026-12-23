@@ -113,7 +113,9 @@ const content = {
       text: String(i.text),
       picture: picture(`store/screenshots/features/${featureSlug(String(i.label))}.png`),
     })),
-    more: (listing.other_features?.more ?? []).map(String),
+    more: (listing.other_features?.more ?? []).map((line) =>
+      String(line).replace("{watches}", listing.watch_names?.website ?? "watch"),
+    ),
   },
   website: {
     ...listing.website,

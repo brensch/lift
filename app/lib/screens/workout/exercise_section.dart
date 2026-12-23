@@ -552,18 +552,20 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       after: tools,
                       children: [for (final s in warmups) circle(s)],
                     ),
-                  _CircleRow(
-                    label: grouped
-                        ? (widget.blocks.length > 2
-                              ? copy.workout.circuitLabel
-                              : copy.workout.supersetLabel)
-                        : copy.workout.workingLabel,
-                    follow: followIn(working),
-                    ids: [for (final s in working) s.id],
-                    after: tools,
-                    trailing: answersIn(working),
-                    children: captioned(working),
-                  ),
+                  // None of them plain (one max set, say): no row for them.
+                  if (working.isNotEmpty)
+                    _CircleRow(
+                      label: grouped
+                          ? (widget.blocks.length > 2
+                                ? copy.workout.circuitLabel
+                                : copy.workout.supersetLabel)
+                          : copy.workout.workingLabel,
+                      follow: followIn(working),
+                      ids: [for (final s in working) s.id],
+                      after: tools,
+                      trailing: answersIn(working),
+                      children: captioned(working),
+                    ),
                   if (amraps.isNotEmpty)
                     _CircleRow(
                       label: copy.workout.amrapLabel,

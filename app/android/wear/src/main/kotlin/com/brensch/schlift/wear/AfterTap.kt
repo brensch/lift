@@ -1,6 +1,7 @@
 package com.brensch.schlift.wear
 
 import workout.v1.Wearable
+import workout.v1.Wearable.WearCircleState
 import workout.v1.WorkoutOuterClass.WorkoutState
 
 /**
@@ -31,13 +32,22 @@ fun Wearable.WearWorkoutSnapshot.afterTap(
             .setRestUntilMs(0L)
             .setLiftingStartedAtMs(atMs)
             .setLiftingTargetSeconds(after.liftingTargetSeconds)
+            .setLiftingRepMs(after.liftingRepMs)
+            .setLiftingLeadMs(after.liftingLeadMs)
+            .setLiftingTargetReps(after.liftingTargetReps)
+            .setLiftingOpenEnded(after.liftingOpenEnded)
     }
+    // A timed set is done with the seconds got.
+    val got = if (after.state == WorkoutState.WORKOUT_STATE_RESTING) timedSetGot(this, atMs) else null
+    val (state, text) =
+        when {
+            got == null -> after.circleState to after.circleText
+            got >= liftingTargetSeconds -> after.circleState to "${got}s"
+            else -> WearCircleState.WEAR_CIRCLE_STATE_SHORT to "${got}s"
+        }
     circlesList.forEachIndexed { i, circle ->
         if (circle.setId == setId) {
-            next.setCircles(
-                i,
-                circle.toBuilder().setState(after.circleState).setText(after.circleText),
-            )
+            next.setCircles(i, circle.toBuilder().setState(state).setText(text))
         }
     }
     return next.build()

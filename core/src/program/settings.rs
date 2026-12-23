@@ -5,8 +5,9 @@
 //! 1. the lift in the workout being planned (`workouts[x].lifts`),
 //! 2. the running phase, for this lift (`phases[p].lifts`),
 //! 3. the running phase, for every lift (`phases[p].settings`),
-//! 4. the lift's usual settings (`exercises[key].settings`),
-//! 5. the programme's `defaults`, which set every field.
+//! 4. the workout being planned, for every lift in it (`workouts[x].settings`),
+//! 5. the lift's usual settings (`exercises[key].settings`),
+//! 6. the programme's `defaults`, which set every field.
 //!
 //! A running phase's `scale` multiplies the planned weight last.
 
@@ -39,11 +40,14 @@ pub struct Settings {
     /// A line under the lift's name while it is done; "" for none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hint: Option<String>,
+    /// Its pace: a rep every this many seconds; 0 for none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rep_seconds: Option<f32>,
 }
 
 impl Settings {
     /// Its fields, by their names in the programme.
-    pub const FIELDS: [&'static str; 8] = [
+    pub const FIELDS: [&'static str; 9] = [
         "sets",
         "reps",
         "rest_seconds",
@@ -52,6 +56,7 @@ impl Settings {
         "scheme",
         "answers",
         "hint",
+        "rep_seconds",
     ];
 
     pub fn is_empty(&self) -> bool {
@@ -70,6 +75,7 @@ impl Settings {
             scheme: self.scheme.clone().or(under.scheme.clone()),
             answers: self.answers.or(under.answers),
             hint: self.hint.clone().or(under.hint.clone()),
+            rep_seconds: self.rep_seconds.or(under.rep_seconds),
         }
     }
 
@@ -84,6 +90,7 @@ impl Settings {
             "scheme" => self.scheme.is_some(),
             "answers" => self.answers.is_some(),
             "hint" => self.hint.is_some(),
+            "rep_seconds" => self.rep_seconds.is_some(),
             _ => false,
         }
     }
@@ -183,6 +190,8 @@ pub struct Defaults {
     pub answers: Answers,
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub hint: String,
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub rep_seconds: f32,
 }
 
 /// A stretch of training: run in order with the others, repeating, for
@@ -248,6 +257,8 @@ pub struct Resolved {
     /// None: how it went isn't asked.
     pub answers: Option<AnswerSteps>,
     pub hint: String,
+    /// A rep every this many ms; 0 for none.
+    pub rep_ms: i32,
     /// The phase running, when there is one.
     pub phase: Option<String>,
     /// The phase's scale (1 outside phases).
@@ -276,8 +287,12 @@ impl Program {
             .and_then(|w| w.lifts.get(key));
         let phase_lift = at.phase.and_then(|p| p.lifts.get(key));
         let phase_all = at.phase.map(|p| &p.settings);
+        let workout_all = at
+            .workout
+            .and_then(|id| self.workout(id))
+            .map(|w| &w.settings);
         let usual = self.exercise(key).map(|e| &e.settings);
-        let layers: Vec<&Settings> = [here, phase_lift, phase_all, usual]
+        let layers: Vec<&Settings> = [here, phase_lift, phase_all, workout_all, usual]
             .into_iter()
             .flatten()
             .collect();
@@ -297,6 +312,8 @@ impl Program {
             scheme: pick(&layers, |s| s.scheme.clone()).unwrap_or_else(|| d.scheme.clone()),
             answers: pick(&layers, |s| s.answers).unwrap_or(d.answers).steps(),
             hint: pick(&layers, |s| s.hint.clone()).unwrap_or_else(|| d.hint.clone()),
+            rep_ms: (pick(&layers, |s| s.rep_seconds).unwrap_or(d.rep_seconds) * 1000.0).round()
+                as i32,
             phase: at.phase.map(|p| p.id.clone()),
             scale: at.phase.map_or(1.0, |p| p.scale),
         }
@@ -320,6 +337,9 @@ impl Program {
                 layers.push((format!("phases[{}].lifts.{key}", p.id), s));
             }
             layers.push((format!("phases[{}].settings", p.id), &p.settings));
+        }
+        if let Some(w) = at.workout.and_then(|id| self.workout(id)) {
+            layers.push((format!("workouts[{}].settings", w.id), &w.settings));
         }
         if let Some(e) = self.exercise(key) {
             layers.push((format!("exercises[{key}].settings"), &e.settings));

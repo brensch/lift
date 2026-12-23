@@ -8,6 +8,7 @@
 /// the way of moving it about in the story app.
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -17,13 +18,17 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../gen/copy.dart';
+import '../logic/achievements.dart';
 import '../services/error_modal_service.dart';
 import '../services/image_saver.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
+import '../widgets/gym_bro/plate.dart';
+import '../widgets/gym_bro/spinning_plate.dart';
 import 'share_stickers.dart';
+import 'spin_video.dart';
 import 'record_stickers.dart';
 import 'sticker_kinds.dart';
 import 'sticker_wordmark.dart';
@@ -32,16 +37,69 @@ import 'trim_image.dart';
 
 /// Open the share page for a finished workout. With [record] (a
 /// [WorkoutRecord.key]) it opens on the records card showing that record
-/// alone.
+/// alone; with [achievement] (its key), on that one's card. One it won,
+/// [achievement] or else the first, is there whole, as its plate, its words
+/// and its plate turning, with [name], whose it is, on the back.
 Future<void> openShareWorkout(
   BuildContext context,
   ShareWorkout workout, {
+  required String name,
   String? record,
+  String? achievement,
+}) async {
+  if (_openingShare) return;
+  _openingShare = true;
+  final LoadedPlate? plate;
+  try {
+    plate = switch (achievement ?? workout.achievements.firstOrNull) {
+      final won? => await LoadedPlate.load(context, won, name: name),
+      null => null,
+    };
+  } finally {
+    _openingShare = false;
+  }
+  if (!context.mounted) return plate?.dispose();
+  final route = MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    settings: const RouteSettings(name: '/workout/:id/share'),
+    builder: (_) => ShareScreen(
+      workout: workout,
+      record: record,
+      achievement: achievement,
+      plate: plate,
+      name: name,
+    ),
+  );
+  unawaited(Navigator.of(context).push(route));
+  // Closed, and gone from the screen.
+  await route.completed;
+  WidgetsBinding.instance.addPostFrameCallback((_) => plate?.dispose());
+}
+
+/// Whether one is on its way: a second tap opens no second page.
+bool _openingShare = false;
+
+/// Open the share page for the achievement [key] by itself: all of it, its
+/// plate, its words, or [plate] turning. Without [plate] (this phone draws
+/// none) that one isn't offered. The caller keeps [plate], and disposes of it.
+/// Any other of the [unlocked] can be picked there, all won by [name].
+Future<void> openShareAchievement(
+  BuildContext context,
+  String key, {
+  required LoadedPlate? plate,
+  required String name,
+  required List<String> unlocked,
 }) => Navigator.of(context).push(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
-    settings: const RouteSettings(name: '/workout/:id/share'),
-    builder: (_) => ShareScreen(workout: workout, record: record),
+    settings: const RouteSettings(name: '/gym-bro/achievement/share'),
+    builder: (_) => ShareScreen(
+      workout: ShareWorkout.achievement(key),
+      achievement: key,
+      plate: plate,
+      name: name,
+      unlocked: unlocked,
+    ),
   ),
 );
 
@@ -64,7 +122,28 @@ class ShareScreen extends StatefulWidget {
   /// with only that record on it. Null: the card last picked.
   final String? record;
 
-  const ShareScreen({super.key, required this.workout, this.record});
+  /// The achievement it opens on, as [record].
+  final String? achievement;
+
+  /// The plate of [achievement], or of the first the workout won, to make a
+  /// video of. Null: none is offered.
+  final LoadedPlate? plate;
+
+  /// Whose they are, for the back of another one's plate.
+  final String name;
+
+  /// The achievements to pick from; null for those the workout won.
+  final List<String>? unlocked;
+
+  const ShareScreen({
+    super.key,
+    required this.workout,
+    this.record,
+    this.achievement,
+    this.plate,
+    this.name = '',
+    this.unlocked,
+  });
 
   @override
   State<ShareScreen> createState() => _ShareScreenState();
@@ -80,7 +159,10 @@ class _ShareScreenState extends State<ShareScreen> {
     newShareWobble();
   }
 
-  late final List<StickerKind> _kinds = stickersFor(widget.workout);
+  late final List<StickerKind> _kinds = stickersFor(
+    widget.workout,
+    spins: widget.plate != null,
+  );
 
   /// The record it opened on, when this workout set it.
   late final String? _record =
@@ -88,7 +170,21 @@ class _ShareScreenState extends State<ShareScreen> {
       ? widget.record
       : null;
 
-  late StickerKind _picked = _record != null
+  /// The achievement its cards show, and that one's plate, which is the
+  /// page's own to dispose of once another is picked.
+  late String? _achievement =
+      widget.workout.achievements.contains(widget.achievement)
+      ? widget.achievement
+      : widget.workout.achievements.firstOrNull;
+  late LoadedPlate? _plate = widget.plate;
+
+  late final List<String> _unlocked =
+      widget.unlocked ?? widget.workout.achievements;
+
+  late StickerKind _picked =
+      widget.achievement != null && _achievement == widget.achievement
+      ? StickerKind.achievements
+      : _record != null
       ? StickerKind.records
       : _kinds.contains(_lastPicked)
       ? _lastPicked!
@@ -110,6 +206,33 @@ class _ShareScreenState extends State<ShareScreen> {
   final _moreButton = GlobalKey();
   bool _busy = false;
 
+  /// The video, made as soon as the page is open so it is there to save, and
+  /// how much of it is.
+  Future<File>? _video;
+  final _filmed = ValueNotifier<double>(0);
+  Animation<double>? _opening;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_plate == null || _opening != null) return;
+    _opening = ModalRoute.of(context)?.animation?..addStatusListener(_opened);
+    if (_opening?.status case final status?) _opened(status);
+  }
+
+  void _opened(AnimationStatus status) {
+    // One that fails is made again, and said to have, when it is asked for.
+    if (status.isCompleted) (_video ??= _film()).ignore();
+  }
+
+  @override
+  void dispose() {
+    _opening?.removeStatusListener(_opened);
+    _filmed.dispose();
+    if (_plate != widget.plate) _plate?.dispose();
+    super.dispose();
+  }
+
   CardStyle _style(StickerKind kind) =>
       _visit[kind] ?? _styles[kind] ?? const CardStyle();
 
@@ -124,12 +247,38 @@ class _ShareScreenState extends State<ShareScreen> {
     }
   });
 
+  /// [achievement] on all of its cards, once its plate is drawn: the last
+  /// one asked for, if others were on their way.
+  Future<void> _show(String achievement) async {
+    _asked = achievement;
+    final plate = _plate == null
+        ? null
+        : await LoadedPlate.load(context, achievement, name: widget.name);
+    if (!mounted || _asked != achievement) return plate?.dispose();
+    if (plate == null && _plate != null) {
+      return ErrorModalService.showError(copy.share.failed);
+    }
+    final last = _plate;
+    setState(() {
+      _achievement = achievement;
+      _plate = plate;
+      _filmed.value = 0;
+      _video = plate == null ? null : (_film()..ignore());
+    });
+    if (last != widget.plate) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => last?.dispose());
+    }
+  }
+
+  String? _asked;
+
   void _pick(StickerKind kind) => setState(() => _picked = _lastPicked = kind);
 
   /// The workout as [kind]'s card shows it: its picked lift first, or for
   /// the barbell, a barbell lift when the highlight isn't one.
   ShareWorkout _workoutFor(StickerKind kind) {
     final w = widget.workout;
+    if (kind.ofAchievement) return w.winning(_achievement!);
     var lift = _style(kind).lift;
     if (lift == null && kind == StickerKind.barbell) {
       final barbell = liftsFor(kind, w);
@@ -137,7 +286,7 @@ class _ShareScreenState extends State<ShareScreen> {
         lift = barbell.first.exercise;
       }
     }
-    return w.featuring(lift).withoutRecords(_style(kind).hidden);
+    return w.featuring(lift).without(_style(kind).hidden);
   }
 
   /// The picked card's sticker as a see-through PNG no bigger than itself,
@@ -149,14 +298,20 @@ class _ShareScreenState extends State<ShareScreen> {
     final image = await boundary.picture();
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
-    // Under the cache's share/, where the phone's clipboard may read it.
-    final dir = Directory('${(await getTemporaryDirectory()).path}/share');
-    await dir.create(recursive: true);
-    final file = File(
-      '${dir.path}/schlift-${widget.workout.id}-${_picked.name}.png',
+    final file = await _cached(
+      '${_picked.ofAchievement ? _achievement : widget.workout.id}'
+      '-${_picked.name}.png',
     );
     await file.writeAsBytes(bytes!.buffer.asUint8List(), flush: true);
     return file;
+  }
+
+  /// The file [name] goes in: under the cache's share/, where the phone's
+  /// clipboard may read it.
+  Future<File> _cached(String name) async {
+    final dir = Directory('${(await getTemporaryDirectory()).path}/share');
+    await dir.create(recursive: true);
+    return File('${dir.path}/schlift-$name');
   }
 
   /// [act] with the busy spinner up and an error said if it fails.
@@ -184,23 +339,31 @@ class _ShareScreenState extends State<ShareScreen> {
     return box == null ? null : box.localToGlobal(Offset.zero) & box.size;
   }
 
-  Future<void> _sharePng(File file) => SharePlus.instance.share(
+  Future<void> _share(File file, String type) => SharePlus.instance.share(
     ShareParams(
-      files: [XFile(file.path, mimeType: 'image/png')],
+      files: [XFile(file.path, mimeType: type)],
       text: copy.share.message,
       // Where an iPad's share popover points.
       sharePositionOrigin: _origin(),
     ),
   );
 
+  Future<void> _sharePng(File file) => _share(file, 'image/png');
+
+  /// The picked card's file, and what kind it is.
+  Future<(File, String)> _made() async => _picked == StickerKind.spin
+      ? (await _filmedVideo(), 'video/mp4')
+      : (await _render(), 'image/png');
+
   Future<void> _save() => _run(() async {
-    final file = await _render();
+    final spin = _picked == StickerKind.spin;
+    final (file, type) = await _made();
     // Where the phone can't put it in its photos itself, the share sheet's
     // own "Save image" does.
-    if (await ImageSaver.saveToPhotos(file)) {
-      _said(copy.share.saved);
-    } else {
-      await _sharePng(file);
+    if (!await ImageSaver.saveToPhotos(file)) {
+      await _share(file, type);
+    } else if (mounted) {
+      _said(spin ? copy.share.videoSaved : copy.share.saved);
     }
   });
 
@@ -210,7 +373,39 @@ class _ShareScreenState extends State<ShareScreen> {
     if (!await ImageSaver.copy(file)) await _sharePng(file);
   });
 
-  Future<void> _more() => _run(() async => _sharePng(await _render()));
+  Future<void> _more() => _run(() async {
+    final (file, type) = await _made();
+    await _share(file, type);
+  });
+
+  /// The video, once it is made; made again if it couldn't be.
+  Future<File> _filmedVideo() async {
+    final video = _video ??= _film();
+    try {
+      return await video;
+    } catch (_) {
+      _video = null;
+      rethrow;
+    }
+  }
+
+  /// Its plate turning, as a video, unless the page closes or another is
+  /// picked first.
+  Future<File> _film() async {
+    final plate = _plate!;
+    final file = await _cached('${plate.achievement}.mp4');
+    final made = await writeSpinVideo(
+      plate,
+      file,
+      onProgress: (done) {
+        final wanted = mounted && plate == _plate;
+        if (wanted) _filmed.value = done;
+        return wanted;
+      },
+    );
+    if (!made) throw StateError('superseded');
+    return file;
+  }
 
   /// The workout as a TCX file, for Garmin Connect, Strava's upload and
   /// any app that imports one.
@@ -237,6 +432,9 @@ class _ShareScreenState extends State<ShareScreen> {
       style: _style(kind),
       lift: _workoutFor(kind).highlight?.lift.exercise,
       onChanged: (style) => _restyle(kind, style),
+      achievements: kind.ofAchievement ? _unlocked : const [],
+      achievement: _achievement,
+      onAchievement: _show,
     ),
   );
 
@@ -258,16 +456,18 @@ class _ShareScreenState extends State<ShareScreen> {
       body: Column(
         children: [
           Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: _story.width / _story.height,
+            child: LayoutBuilder(
+              builder: (context, room) => GridView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: _gap,
+                  crossAxisSpacing: _gap,
+                  childAspectRatio: _shape(room.biggest),
+                ),
+                itemCount: _kinds.length,
+                itemBuilder: (context, i) => _card(t, _kinds[i]),
               ),
-              itemCount: _kinds.length,
-              itemBuilder: (context, i) => _card(t, _kinds[i]),
             ),
           ),
           DecoratedBox(
@@ -284,7 +484,9 @@ class _ShareScreenState extends State<ShareScreen> {
                     children: [
                       Expanded(
                         child: FilledButton.icon(
-                          icon: const Icon(AppIcons.download),
+                          icon: _busy && _picked == StickerKind.spin
+                              ? _progress(t)
+                              : const Icon(AppIcons.download),
                           label: Text(copy.share.save),
                           onPressed: _busy ? null : _save,
                         ),
@@ -294,7 +496,10 @@ class _ShareScreenState extends State<ShareScreen> {
                         child: OutlinedButton.icon(
                           icon: const Icon(AppIcons.copy),
                           label: Text(copy.share.copy),
-                          onPressed: _busy ? null : _copy,
+                          // No clipboard takes a video.
+                          onPressed: _busy || _picked == StickerKind.spin
+                              ? null
+                              : _copy,
                         ),
                       ),
                     ],
@@ -310,13 +515,14 @@ class _ShareScreenState extends State<ShareScreen> {
                           onPressed: _busy ? null : _more,
                         ),
                       ),
-                      Expanded(
-                        child: TextButton.icon(
-                          icon: const Icon(AppIcons.article),
-                          label: Text(copy.share.file),
-                          onPressed: _busy ? null : _file,
+                      if (!widget.workout.alone)
+                        Expanded(
+                          child: TextButton.icon(
+                            icon: const Icon(AppIcons.article),
+                            label: Text(copy.share.file),
+                            onPressed: _busy ? null : _file,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ],
@@ -327,6 +533,29 @@ class _ShareScreenState extends State<ShareScreen> {
       ),
     );
   }
+
+  static const _gap = 12.0;
+
+  /// How wide a card is of its height: a story's shape, or for an
+  /// achievement by itself, what shows all of its few in [room] at once,
+  /// while that is tall enough for the longest.
+  double _shape(Size room) {
+    final story = _story.width / _story.height;
+    if (!widget.workout.alone) return story;
+    final wide = (room.width - 32 - _gap) / 2;
+    final tall = (room.height - 20 - _gap) / 2;
+    return tall <= 0 ? story : (wide / tall).clamp(story, 0.8);
+  }
+
+  /// How much of the video is made, for a tap that came before it was.
+  Widget _progress(ThemeSpec t) => SizedBox.square(
+    dimension: t.size.title,
+    child: ValueListenableBuilder(
+      valueListenable: _filmed,
+      builder: (context, done, _) =>
+          CircularProgressIndicator(value: done, strokeWidth: 2),
+    ),
+  );
 
   /// One card: its sticker on nothing, picked with a tap, its options
   /// from the button in its corner.
@@ -352,40 +581,18 @@ class _ShareScreenState extends State<ShareScreen> {
           ),
           child: ClipRRect(
             borderRadius: t.brMd,
-            child: Stack(
-              fit: StackFit.expand,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // The squares an image editor shows for nothing.
-                CustomPaint(painter: _Checks(t.clearDark, t.clearLight)),
-                FittedBox(
-                  child: StickerBoundary(
-                    key: _pictures.putIfAbsent(kind, GlobalKey.new),
-                    child: SizedBox.fromSize(
-                      size: _story,
-                      child: _StoryCard(
-                        kind: kind,
-                        workout: _workoutFor(kind),
-                        style: style,
-                      ),
-                    ),
-                  ),
-                ),
-                // A record set: said over its cards, as Strava says "new".
-                if (kind == StickerKind.records || kind == StickerKind.badge)
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: t.primary,
-                        borderRadius: t.brXs,
-                      ),
+                // How to make a sticker of the moving one.
+                if (kind == StickerKind.spin)
+                  ColoredBox(
+                    color: t.primary,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
                       child: Text(
-                        copy.share.wow,
+                        copy.share.cutout,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: t.size.body,
                           fontWeight: t.weight.heavy,
@@ -394,36 +601,101 @@ class _ShareScreenState extends State<ShareScreen> {
                       ),
                     ),
                   ),
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: IconButton(
-                    tooltip: '${copy.share.options}: ${kind.label}',
-                    visualDensity: VisualDensity.compact,
-                    style: IconButton.styleFrom(
-                      backgroundColor: t.scrim,
-                      foregroundColor: t.onPrimary,
-                    ),
-                    icon: const Icon(AppIcons.settings),
-                    onPressed: () {
-                      _pick(kind);
-                      _options(kind);
-                    },
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // The squares an image editor shows for nothing.
+                      CustomPaint(painter: _Checks(t.clearDark, t.clearLight)),
+                      if (kind == StickerKind.spin)
+                        Center(child: _Spin(_plate!))
+                      else
+                        FittedBox(
+                          // The empty ends of the story needn't show.
+                          fit: widget.workout.alone
+                              ? BoxFit.cover
+                              : BoxFit.contain,
+                          child: StickerBoundary(
+                            key: _pictures.putIfAbsent(kind, GlobalKey.new),
+                            child: SizedBox.fromSize(
+                              size: _story,
+                              child: _StoryCard(
+                                kind: kind,
+                                workout: _workoutFor(kind),
+                                style: style,
+                              ),
+                            ),
+                          ),
+                        ),
+                      // A record set, or an achievement won: said over its cards,
+                      // as Strava says "new".
+                      if (kind.ofAchievement ||
+                          kind == StickerKind.records ||
+                          kind == StickerKind.badge)
+                        Positioned(
+                          top: 10,
+                          left: 10,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: t.primary,
+                              borderRadius: t.brXs,
+                            ),
+                            child: Text(
+                              kind.ofAchievement
+                                  ? copy.share.achievementTag
+                                  : copy.share.recordTag,
+                              style: TextStyle(
+                                fontSize: t.size.body,
+                                fontWeight: t.weight.heavy,
+                                color: t.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (kind.inked || kind.weighs || kind.ofAchievement)
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: IconButton(
+                            tooltip: '${copy.share.options}: ${kind.label}',
+                            visualDensity: VisualDensity.compact,
+                            style: IconButton.styleFrom(
+                              backgroundColor: t.scrim,
+                              foregroundColor: t.onPrimary,
+                            ),
+                            icon: const Icon(AppIcons.settings),
+                            onPressed: _busy
+                                ? null
+                                : () {
+                                    _pick(kind);
+                                    _options(kind);
+                                  },
+                          ),
+                        ),
+                      if (picked)
+                        Positioned(
+                          bottom: 10,
+                          right: 10,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: t.primary,
+                            ),
+                            padding: const EdgeInsets.all(3),
+                            child: Icon(
+                              AppIcons.check,
+                              size: 18,
+                              color: t.onPrimary,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                if (picked)
-                  Positioned(
-                    bottom: 10,
-                    right: 10,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: t.primary,
-                      ),
-                      padding: const EdgeInsets.all(3),
-                      child: Icon(AppIcons.check, size: 18, color: t.onPrimary),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -515,6 +787,60 @@ class _StoryCard extends StatelessWidget {
   }
 }
 
+/// The video, as it plays: [plate] turning on its plain ground.
+class _Spin extends StatefulWidget {
+  final LoadedPlate plate;
+  const _Spin(this.plate);
+
+  @override
+  State<_Spin> createState() => _SpinState();
+}
+
+class _SpinState extends State<_Spin> with SingleTickerProviderStateMixin {
+  late final _round = AnimationController(vsync: this, duration: spinTime);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _round.stop();
+    } else if (!_round.isAnimating) {
+      _round.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _round.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: 1,
+    child: ColoredBox(
+      color: widget.plate.ink,
+      child: RepaintBoundary(
+        child: LayoutBuilder(
+          builder: (context, room) => AnimatedBuilder(
+            animation: _round,
+            builder: (context, _) => CustomPaint(
+              size: room.biggest,
+              painter: PlatePainter(
+                widget.plate,
+                turned: spinAt(_round.value),
+                pixel:
+                    1 /
+                    (room.maxWidth * MediaQuery.devicePixelRatioOf(context)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// A card's options, changed as they're tapped.
 class _Options extends StatefulWidget {
   final StickerKind kind;
@@ -525,12 +851,20 @@ class _Options extends StatefulWidget {
   final String? lift;
   final ValueChanged<CardStyle> onChanged;
 
+  /// The achievements to pick the one all their cards show from, and it.
+  final List<String> achievements;
+  final String? achievement;
+  final ValueChanged<String> onAchievement;
+
   const _Options({
     required this.kind,
     required this.workout,
     required this.style,
     required this.lift,
     required this.onChanged,
+    required this.achievements,
+    required this.achievement,
+    required this.onAchievement,
   });
 
   @override
@@ -540,6 +874,7 @@ class _Options extends StatefulWidget {
 class _OptionsState extends State<_Options> {
   late CardStyle _style = widget.style;
   late String? _lift = widget.lift;
+  late String? _achievement = widget.achievement;
 
   void _set(CardStyle style) {
     setState(() => _style = style);
@@ -637,6 +972,25 @@ class _OptionsState extends State<_Options> {
                   _set(_style.copyWith(lift: e));
                 },
               ),
+            ],
+            // The one every achievement card shows.
+            if (widget.achievements.isNotEmpty) ...[
+              _heading(t, copy.share.achievements),
+              for (final a in widget.achievements)
+                if (achievementCopy(a) case (final name, _))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: AchievementPlate(a, earned: true, size: 44),
+                    title: Text(name),
+                    selected: a == _achievement,
+                    trailing: a == _achievement
+                        ? Icon(AppIcons.check, color: t.primary)
+                        : null,
+                    onTap: () {
+                      setState(() => _achievement = a);
+                      widget.onAchievement(a);
+                    },
+                  ),
             ],
             // Each record the workout set, on or off the card.
             if (kind == StickerKind.records)

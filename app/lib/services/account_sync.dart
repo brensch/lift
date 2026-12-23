@@ -74,6 +74,9 @@ class AccountSync extends ChangeNotifier
   static const _maxBackoff = Duration(seconds: 10);
 
   LocalCore? _core;
+
+  /// Whose account this is; null signed out.
+  String? get userId => _userId;
   String? _userId;
   Completer<LocalCore> _ready = Completer<LocalCore>();
   StreamSubscription<void>? _writesSub;
@@ -610,6 +613,18 @@ class AccountSync extends ChangeNotifier
         AppLogger.instance.warn(_tag, 'push failed', {'error': e.toString()});
       }
     }
+  }
+
+  /// Whether the server has everything this phone recorded, waited for a
+  /// few seconds at most.
+  Future<bool> allSent() async {
+    for (var tries = 0; tries < 20; tries++) {
+      final core = _core;
+      if (core == null || !_connected) return false;
+      if (await core.pendingCount() == 0) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    return false;
   }
 
   Future<void> _refreshUnsynced() async {

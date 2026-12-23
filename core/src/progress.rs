@@ -83,7 +83,12 @@ pub fn compute_workout_summary(
         if !proposed.is_working() {
             continue;
         }
-        let set_volume = c.actual_reps as f32 * c.actual_weight;
+        let counted = !proposed.off_measure;
+        let set_volume = if counted {
+            c.actual_reps as f32 * c.actual_weight
+        } else {
+            0.0
+        };
         if set_volume.is_finite() {
             total_volume += set_volume;
         }
@@ -98,11 +103,13 @@ pub fn compute_workout_summary(
             });
         let e = &mut exercises[idx];
         e.total_sets += 1;
-        e.total_reps += c.actual_reps;
+        if counted {
+            e.total_reps += c.actual_reps;
+        }
         if set_volume.is_finite() {
             e.total_volume += set_volume;
         }
-        if c.actual_weight > e.heaviest_set_weight {
+        if counted && c.actual_weight > e.heaviest_set_weight {
             e.heaviest_set_weight = c.actual_weight;
         }
     }
@@ -148,18 +155,23 @@ pub fn workout_kcal(ended_at_ms: i64, duration_ms: i64, body_weights: &[BodyWeig
         return 0.0;
     }
     let minutes = duration_ms as f64 / 60_000.0;
-    let kg = body_weights
-        .iter()
-        .rev()
-        .find(|r| ended_at_ms <= 0 || r.measured_at_ms <= ended_at_ms)
-        .or_else(|| body_weights.first())
-        .map(|r| f64::from(r.weight_kg))
-        .filter(|kg| *kg > 0.0);
-    let kcal = match kg {
+    let kcal = match body_weight_kg(ended_at_ms, body_weights) {
         Some(kg) => STRENGTH_TRAINING_MET * 3.5 * kg * minutes / 200.0,
         None => FALLBACK_KCAL_PER_MINUTE * minutes,
     };
     kcal.round() as f32
+}
+
+/// What the person weighed at `at_ms` (0 for now): the latest reading by
+/// then, or before any, the first one. `body_weights` oldest first.
+pub fn body_weight_kg(at_ms: i64, body_weights: &[BodyWeightReading]) -> Option<f64> {
+    body_weights
+        .iter()
+        .rev()
+        .find(|r| at_ms <= 0 || r.measured_at_ms <= at_ms)
+        .or_else(|| body_weights.first())
+        .map(|r| f64::from(r.weight_kg))
+        .filter(|kg| *kg > 0.0)
 }
 
 /// The summary's lifts named as `program` calls them (a lift it doesn't
@@ -222,6 +234,9 @@ pub fn compute_exercise_progress(
                 sets: 0,
             });
             a.sets += 1;
+            if p.off_measure {
+                continue;
+            }
             a.volume += c.actual_reps as f32 * c.actual_weight;
             if c.actual_weight > a.top_weight {
                 a.top_weight = c.actual_weight;

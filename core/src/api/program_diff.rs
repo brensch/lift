@@ -28,7 +28,7 @@ pub(super) fn program_diff(before: &Program, after: &Program) -> ProgramDiff {
                 name: w.name.clone(),
                 exercises: lift_names(after, &w.exercises),
             }),
-            Some(was) if was != w => workouts.push(WorkoutChange {
+            Some(was) if !same_shape(was, w) => workouts.push(WorkoutChange {
                 verb: ChangeVerb::Change as i32,
                 name: w.name.clone(),
                 exercises: lift_names(after, &w.exercises),
@@ -86,6 +86,17 @@ pub(super) fn program_diff(before: &Program, after: &Program) -> ProgramDiff {
         lifts,
         numbers: number_changes(before, after),
     }
+}
+
+/// Whether two versions of a workout have the same lifts, groups, name and
+/// place in the rotation: how each lift is done in it is said on its own
+/// (`kept_lines`).
+fn same_shape(a: &WorkoutDef, b: &WorkoutDef) -> bool {
+    a.name == b.name
+        && a.exercises == b.exercises
+        && a.groups == b.groups
+        && a.rotation == b.rotation
+        && a.notes == b.notes
 }
 
 /// A lift's usual settings as numbers: how it progresses, its sets, reps

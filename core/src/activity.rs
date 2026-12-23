@@ -41,7 +41,8 @@ impl Activity {
             .filter(|p| !p.warmup && !p.calibration && !p.cancelled)
             .map(|p| (p.id.as_str(), p))
             .collect();
-        // Each lift's done working sets, in the order they were done.
+        // Each lift's done working sets, in the order they were done; one
+        // that counts something else than the lift does has no reps to say.
         let mut lifts: Vec<(String, Vec<(f32, i32)>)> = Vec::new();
         let mut done: Vec<&crate::pb::CompletedSet> = response
             .completed_sets
@@ -49,8 +50,13 @@ impl Activity {
             .filter(|c| working.contains_key(c.proposed_set_id.as_str()))
             .collect();
         done.sort_by_key(|c| c.ended_at_ms);
+        let set_count = done.len();
         for c in done {
-            let exercise = &working[c.proposed_set_id.as_str()].exercise;
+            let planned = working[c.proposed_set_id.as_str()];
+            if planned.off_measure {
+                continue;
+            }
+            let exercise = &planned.exercise;
             let set = (unit.from_lb(c.actual_weight), c.actual_reps);
             match lifts.iter_mut().find(|(e, _)| e == exercise) {
                 Some((_, sets)) => sets.push(set),
@@ -69,7 +75,6 @@ impl Activity {
             .iter()
             .map(|(exercise, sets)| format!("{}: {}", name_of(exercise), sets_line(sets, suffix)))
             .collect();
-        let set_count: usize = lifts.iter().map(|(_, s)| s.len()).sum();
         let volume = unit.from_lb(summary.total_volume).round() as i64;
         let mut totals = Vec::new();
         if volume > 0 {

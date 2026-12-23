@@ -214,3 +214,40 @@ Q:every-field-noteÄ’â√±4"4r2
 1<every-field-barbell¿Ôï√±4"⁄
 z
   B  pA
+{=every-field-new-1®˜ï√±4"]¢Z
+X
+"
+new-waysNew ways–Ωñ√±4 ‡ãó√±42
+
+new-ways-1new-ways(5  »Bäsquat»Z¯†Äà
+W>every-field-new-2êˇï√±4"9z7
+new-ways+rsquatä  Ä?0<8ZHP¨Xe  >Bÿ†
+A?every-field-new-3¯Üñ√±4"#B!
+new-ways
+
+new-ways-1HPxXƒ`
+*@every-field-new-4‡éñ√±4"“	
+squat(
+πAevery-field-new-5»ññ√±4"öäñ
+z:x
+new-waysHäE
+new-ways*squat22
+squat  C (K0∏:  Ä?0<8ZHP¨Xe  >B@ "Ú
+new-ways
+new.0.w1PX<`–hNew ways"person:someone
+?Bevery-field-new-6∞ûñ√±4"!í
+every-field-new-5*another
+ÖCevery-field-new-7ò¶ñ√±4"g¢d
+b
+
+own-weights†‚è√±4 Ä∑ì√±4.
+own-weights-1own-weights(5  MCäsquatê*
+%  9Crsquat%  9C
+8Devery-field-new-8ÄÆñ√±4"B
+new-ways
+squat  9C
+lEevery-field-new-9Ëµñ√±4"NäK
+):'
+new-waysÚ
+new-ways
+squat  9CIts own weight"person:someone

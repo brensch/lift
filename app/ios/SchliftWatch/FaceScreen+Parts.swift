@@ -69,14 +69,17 @@ func circleLook(_ state: Workout_V1_WearCircleState, stage: Color, colors: FaceC
     }
 }
 
-/// The stage the snapshot is in, at [nowMs].
-func watchStage(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> WatchStage {
+/// The stage the snapshot is in, at [nowMs]; `dim` on a face redrawn about once a minute.
+func watchStage(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64, dim: Bool) -> WatchStage {
     let card = snapshot.youCard
     let onDark = WatchPalette.onDark
     switch snapshot.state {
     case .lifting:
+        // Get ready through a paced set's count-in, whatever it was when the phone sent this;
+        // dimmed, it would still say so a minute later.
+        let label = Pace(snapshot).map { !dim && $0.countIn(nowMs) > 0 ? WatchCopy.getReady : WatchCopy.lifting }
         return WatchStage(
-            label: card.stateLabel, color: WatchPalette.lifting, ink: onDark,
+            label: label ?? card.stateLabel, color: WatchPalette.lifting, ink: onDark,
             timer: deriveLiftingTimer(snapshot, nowMs: nowMs)
         )
     case .resting, .yapping:

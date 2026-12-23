@@ -5,6 +5,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../gen/copy.dart';
 import '../../theme/theme_spec.dart';
 
 /// What a circle shows. The number is the target until the set is done,
@@ -39,6 +40,12 @@ class SetCircle extends StatelessWidget {
   /// Shown instead of [number]: "?" while the weight isn't known yet.
   final String? text;
 
+  /// Drawn as an outline whatever its state: a paced set counting in.
+  final bool outlined;
+
+  /// What a screen reader says of it; its number when not given.
+  final String? line;
+
   /// A warmup: quieter, no progression rides on it.
   final bool small;
 
@@ -56,6 +63,8 @@ class SetCircle extends StatelessWidget {
     required this.number,
     required this.state,
     this.text,
+    this.outlined = false,
+    this.line,
     this.small = false,
     this.onTap,
     this.onLongPress,
@@ -82,6 +91,11 @@ class SetCircle extends StatelessWidget {
         nextColor ?? t.primary,
         nextColor ?? t.primary,
       ),
+      SetCircleState.lifting when outlined => (
+        Colors.transparent,
+        t.lifting,
+        t.lifting,
+      ),
       SetCircleState.lifting => (t.lifting, t.lifting, t.inkOn(t.lifting)),
       SetCircleState.full => (t.text, t.text, t.background),
       SetCircleState.short => (t.short, t.short, t.inkOn(t.short)),
@@ -93,7 +107,11 @@ class SetCircle extends StatelessWidget {
 
     return Semantics(
       button: onTap != null,
-      label: '$number',
+      label: line ?? '$number',
+      excludeSemantics: line != null,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      onLongPressHint: onLongPress == null ? null : copy.setEdit.hint,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,

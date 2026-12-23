@@ -13,6 +13,8 @@
 mod achievements;
 mod together;
 
+pub use achievements::Known;
+
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
@@ -90,6 +92,7 @@ struct LiftMaxes {
     points: Vec<MaxPoint>,
 }
 
+#[derive(Clone)]
 struct MaxPoint {
     /// Where its workout is in [`Training::trained`].
     workout: usize,
@@ -144,9 +147,9 @@ impl<'a> Training<'a> {
         }
     }
 
-    /// [`Self::stats`] and the rest of a person's page, `company` being
-    /// what they shared with each person they have trained with.
-    pub fn page(&self, company: &[&Shared]) -> GymStats {
+    /// [`Self::stats`] and the rest of a person's page, `known` being what
+    /// the server knows of them.
+    pub fn page(&self, known: &Known) -> GymStats {
         let day = |at_ms: i64| day_of(at_ms, self.utc_offset_seconds);
         let this_month = month_of(day(self.now_ms));
         let days_this_month: BTreeSet<i64> = self
@@ -194,7 +197,7 @@ impl<'a> Training<'a> {
             gym_days_this_month: days_this_month.len() as i32,
             recent_weeks: recent(&self.gym_weeks),
             recent_muscle_weeks: recent(&self.muscle_weeks),
-            achievements: self.achievements(company),
+            achievements: self.achievements(known),
             lifts: gains
                 .iter()
                 .take(MAIN_LIFTS)
@@ -503,8 +506,25 @@ struct Rests {
 impl Rests {
     fn of(record: &WorkoutRecord) -> Self {
         let mut rests = Self::default();
+        for (rested, given) in Self::each(record) {
+            rests.count += 1;
+            rests.rested_ms += rested;
+            rests.prescribed_ms += given;
+            rests.over_ms += (rested - given).max(0);
+        }
+        rests
+    }
+
+    /// What each rest in `record` ran over by.
+    fn over(record: &WorkoutRecord) -> impl Iterator<Item = i64> {
+        let each = Self::each(record).into_iter();
+        each.map(|(rested, given)| (rested - given).max(0))
+    }
+
+    /// How long each rest in `record` ran, and was prescribed.
+    fn each(record: &WorkoutRecord) -> Vec<(i64, i64)> {
         if !planned_here(record) {
-            return rests;
+            return vec![];
         }
         let mut done: Vec<_> = record
             .completed_sets
@@ -512,28 +532,20 @@ impl Rests {
             .filter(|c| c.ended_at_ms > 0)
             .collect();
         done.sort_by_key(|c| c.ended_at_ms);
-        for pair in done.windows(2) {
-            let (set, next) = (pair[0], pair[1]);
-            let given = set.rest_until_ms - set.ended_at_ms;
-            if given <= 0 {
-                continue;
-            }
-            // The next set began at its start, or its end if never started.
-            let began = if next.started_at_ms > 0 {
-                next.started_at_ms
-            } else {
-                next.ended_at_ms
-            };
-            let rested = (began - set.ended_at_ms).max(0);
-            if rested >= LEFT_MS {
-                continue;
-            }
-            rests.count += 1;
-            rests.rested_ms += rested;
-            rests.prescribed_ms += given;
-            rests.over_ms += (rested - given).max(0);
-        }
-        rests
+        done.windows(2)
+            .filter_map(|pair| {
+                let (set, next) = (pair[0], pair[1]);
+                let given = set.rest_until_ms - set.ended_at_ms;
+                // The next set began at its start, or its end if never started.
+                let began = if next.started_at_ms > 0 {
+                    next.started_at_ms
+                } else {
+                    next.ended_at_ms
+                };
+                let rested = (began - set.ended_at_ms).max(0);
+                (given > 0 && rested < LEFT_MS).then_some((rested, given))
+            })
+            .collect()
     }
 
     /// How long they ran against what was prescribed; None without any.

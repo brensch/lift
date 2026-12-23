@@ -185,10 +185,12 @@ pub fn apply_complete_set_to_active(
 /// The set's rule for a miss, when it has one and `reps` miss its target.
 /// Warmups and ramp sets never miss this way.
 fn miss_rule(proposed: &ProposedSet, reps: i32) -> Option<&OnMiss> {
-    proposed
-        .on_miss
-        .as_ref()
-        .filter(|_| !proposed.warmup && !proposed.calibration && reps < proposed.target_reps)
+    proposed.on_miss.as_ref().filter(|_| {
+        !proposed.warmup
+            && !proposed.calibration
+            && !proposed.off_measure
+            && reps < proposed.target_reps
+    })
 }
 
 /// Bring the lift in line with whether `set_id` is a miss now: missed, its

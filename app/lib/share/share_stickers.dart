@@ -13,6 +13,7 @@ import 'share_workout.dart';
 import 'sticker_kinds.dart';
 import 'sticker_ink.dart';
 import 'sticker_wordmark.dart';
+import 'achievement_sticker.dart';
 import 'record_stickers.dart';
 import 'lift_stickers.dart';
 import 'summary_stickers.dart';
@@ -75,6 +76,9 @@ class Sticker extends StatelessWidget {
         : workout.withoutHeart();
     final body = switch (kind) {
       StickerKind.wordmark => wordmarkSticker(t, i),
+      StickerKind.achievements => achievementSticker(t, i, w),
+      StickerKind.plate || StickerKind.spin => plateSticker(w),
+      StickerKind.words => wordsSticker(t, i, w),
       StickerKind.records => recordsSticker(t, i, w, weights),
       StickerKind.sets => setsSticker(t, i, w, weights, regions, warmups),
       StickerKind.badge => badgeSticker(t, i, w, weights),

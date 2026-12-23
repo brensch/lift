@@ -39,6 +39,7 @@ pub mod cimd;
 pub mod live;
 pub mod people;
 mod tools;
+mod usage;
 
 /// The only scope: read the person's training, set their program.
 pub const SCOPE: &str = "program";
@@ -56,6 +57,9 @@ const MAX_BODY: usize = 1024 * 1024;
 #[derive(Clone)]
 pub struct Mcp {
     pub db: ServerDb,
+    /// Every app that can call reads what only 26.52.4 on does
+    /// (`crate::server::set_options`): assistants may write it.
+    pub set_options: bool,
     /// Where people reach this server: `https://schlift.com`.
     pub origin: String,
     /// Registrations each address may make: open to anyone, and the cap
@@ -122,6 +126,7 @@ impl Mcp {
             .unwrap_or_else(|_| "http://localhost:50051".to_string());
         Self {
             db,
+            set_options: crate::server::set_options(),
             origin: origin.trim_end_matches('/').to_string(),
             registrations: std::sync::Arc::new(crate::rate::Limiter::new(
                 REGISTRATIONS_BURST,
@@ -674,17 +679,20 @@ async fn endpoint(State(mcp): State<Mcp>, headers: HeaderMap, body: Bytes) -> Re
                         "logging": {},
                     },
                     "serverInfo": { "name": "schlift", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": tools::INSTRUCTIONS,
+                    "instructions": tools::instructions(mcp.set_options),
                 }),
             )
         }
         // Every live event is `info`; the level asked for changes nothing.
         "ping" | "logging/setLevel" => rpc_result(&id, json!({})),
-        "tools/list" => rpc_result(&id, json!({ "tools": tools::list() })),
+        "tools/list" => rpc_result(&id, json!({ "tools": tools::list(mcp.set_options) })),
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let arguments = params.get("arguments").cloned().unwrap_or(json!({}));
-            match tools::call(&mcp, &user_id, &client_name, name, &arguments).await {
+            let started = std::time::Instant::now();
+            let called = tools::call(&mcp, &user_id, &client_name, name, &arguments).await;
+            usage::record(&mcp, &user_id, &client_name, name, &called, started).await;
+            match called {
                 Ok(result) => rpc_result(&id, result),
                 Err(tools::Failure::Unknown) => rpc_error(&id, -32602, "no such tool"),
                 Err(tools::Failure::Tool(message)) => rpc_result(

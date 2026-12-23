@@ -248,7 +248,7 @@ async fn a_friends_workout_takes_all_but_a_note() {
         json!({ "rest_now": 60 }),
         json!({ "end": true }),
         json!({ "start_set": to_do }),
-        json!({ "set": to_do, "rest_seconds": 30 }),
+        json!({ "set": to_do, "rest_seconds": 35 }),
         json!({ "discard": true }),
     ] {
         let sent = send(change).await.unwrap();

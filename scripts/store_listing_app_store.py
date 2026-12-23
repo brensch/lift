@@ -371,7 +371,7 @@ def push_text(asc: AppStoreConnect, app_id: str, version: dict, listing: dict) -
                     "attributes": {
                         "promotionalText": listing["promotional_text"].strip(),
                         "keywords": listing["keywords"].strip(),
-                        "description": compose_description(listing),
+                        "description": compose_description(listing, "app_store"),
                     },
                 }
             },

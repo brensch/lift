@@ -5,12 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
+import '../../gen/workout/v1/workout.pb.dart' show LiftNames, LiveEdit;
 import '../../logic/exercise_blocks.dart';
 import '../../providers/workout_provider.dart';
 import '../../widgets/common/quiet_link.dart';
 import 'save_workout_page.dart';
 import '../../widgets/dialogs/weight_adjust_sheet.dart';
+import '../../services/toast.dart';
 import '../../widgets/exercise_picker.dart';
+import '../../widgets/kept_row.dart';
 import '../../widgets/following_line.dart';
 import '../../widgets/notifications_off_notice.dart';
 import '../../widgets/workout_bar/workout_focus.dart';
@@ -244,10 +247,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     unfinishedSections,
                   );
                   items.insert(newIndex, items.removeAt(oldIndex));
-                  wp.reorderExercises([
-                    for (final s in [...completedSections, ...items])
-                      for (final b in s) b.exercise,
-                  ]);
+                  unawaited(
+                    _reorder(wp, [
+                      for (final s in [...completedSections, ...items])
+                        for (final b in s) b.exercise,
+                    ]),
+                  );
                 },
                 proxyDecorator: (child, index, animation) => AnimatedBuilder(
                   animation: animation,
@@ -298,6 +303,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 ),
                 divider,
               ],
+
+              // What was changed from now on, to be only today's after all.
+              if (!isEnded && wp.kept.isNotEmpty) const KeptRow(),
 
               // Ending: a quiet link to the save page, which saves it,
               // throws it away or goes back to it.
@@ -352,12 +360,31 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         );
   }
 
+  /// The lifts in a new order, today's; and from now on with a tap, where it
+  /// can be.
+  static Future<void> _reorder(WorkoutProvider wp, List<String> order) async {
+    await wp.reorderExercises(order);
+    if (!wp.mayKeep) return;
+    showToast(
+      msg: copy.keep.orderToday,
+      duration: const Duration(seconds: 8),
+      action: copy.keep.always,
+      onAction: () => unawaited(
+        wp.saveLive(
+          [LiveEdit(order: LiftNames(exercises: order))],
+          keep: true,
+          words: (_) => copy.keep.order,
+        ),
+      ),
+    );
+  }
+
   /// The same page as the workout editor's. Only lifts are picked: the core
   /// plans weight, sets, reps, rest and warmups for each, as at a start.
   void _showAddExercise(BuildContext context, WorkoutProvider wp) =>
       showExercisePicker(
         context: context,
         already: {for (final b in wp.exerciseBlocks) b.exercise},
-        onAdd: (picked) => unawaited(wp.addPrescribedExercises(picked)),
+        onAdd: (picked) => unawaited(addLifts(context, wp, picked)),
       );
 }

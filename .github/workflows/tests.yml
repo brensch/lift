@@ -26,7 +26,7 @@ env:
   # dart format's output changes between SDK releases, so the version that
   # formats the code has to be the version that checks it. Bump this together
   # with the local SDK, and re-run `scripts/lint.sh fmt dart` when you do.
-  FLUTTER_VERSION: "3.50.1"
+  FLUTTER_VERSION: "3.50.4"
   # Debug builds without debug info: nobody steps through CI's binaries, and
   # it is a good part of compiling and linking them (and of their caches).
   CARGO_PROFILE_DEV_DEBUG: "0"

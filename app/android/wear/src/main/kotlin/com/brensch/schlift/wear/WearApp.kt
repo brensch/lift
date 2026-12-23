@@ -156,7 +156,10 @@ private fun WorkoutScreens(
         }
     }
     val fire: (Wearable.WearAction) -> Unit = { action ->
-        take(confirmed.afterTap(action.setId, PhoneClock.nowMs())) { onAction(action) }
+        val atMs = PhoneClock.nowMs()
+        if (action.type != Wearable.WearActionType.WEAR_ACTION_TYPE_COMPLETE_SET || !tappedTooSoon(data, atMs)) {
+            take(confirmed.afterTap(action.setId, atMs)) { onAction(action) }
+        }
     }
     // A set just done: a tap on its circle is a rep, until its ring is over.
     val justDone = if (isAmbientMode) null else taps.justDone
@@ -171,6 +174,7 @@ private fun WorkoutScreens(
         when {
             circle.setId == justDone?.set?.setId -> tapRep(justDone)
             data.youCard.firstTime -> Unit
+            circle.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING && tappedTooSoon(data, PhoneClock.nowMs()) -> Unit
             else -> take(confirmed.afterTap(circle.setId, PhoneClock.nowMs())) { onTapSet(circle) }
         }
     }
@@ -190,7 +194,7 @@ private fun WorkoutScreens(
 
             else -> 0L
         }.takeIf { it > 0L } ?: data.workoutStartedAtMs
-    val now = rememberSecond(origin, !isAmbientMode, nowTick)
+    val now = rememberSecond(origin, !isAmbientMode, nowTick, Pace.of(data))
     val latestBpm = remember(now) { WearDataRepository.latestBpm.value }
     val restTimer = deriveRestTimer(data, now)
     // Of the tick, not of whenever this is drawn again between two.
@@ -258,13 +262,14 @@ private fun WorkoutScreens(
             ?: action(Wearable.WearActionType.WEAR_ACTION_TYPE_START_SET)
 
     // The band drains as a rest runs out, from the end of the last set to
-    // restUntilMs, and as a timed set does, from its start to its seconds'
+    // restUntilMs, and as a timed or a paced set does, from its start to its
     // end: a step each second, in the frame its clock's figures turn.
-    val timedSetMs = data.liftingTargetSeconds * 1000L
+    val setEnd = if (lifting) setEndMs(data) else 0L
+    val pace = if (lifting) Pace.of(data) else null
     val (drainFromMs, drainToMs) =
         when {
             resting && !yapping -> data.lastSetEndedAtMs to data.restUntilMs
-            lifting && timedSetMs > 0L -> data.liftingStartedAtMs to data.liftingStartedAtMs + timedSetMs
+            setEnd > 0L -> data.liftingStartedAtMs to setEnd
             else -> 0L to 0L
         }
     val draining = drainFromMs in 1 until drainToMs
@@ -286,14 +291,27 @@ private fun WorkoutScreens(
     // once a minute, so its timers show their minutes and no seconds (27:--).
     val dim = isAmbientMode
     val shown = { timer: String -> if (dim) dimmedTimer(timer) else timer }
+    // A timed set's circle counts up the seconds got, a paced one's its count-in
+    // and then its reps; dimmed, it can't keep count, and says the target.
+    val got = if (dim || !lifting) null else countText(data, now)
+    // Not a rep yet: its circle is an outline until the first.
+    val countingIn = !dim && pace != null && pace.countIn(now) > 0
     val face =
         WearFace(
-            circles = data.circlesList,
+            circles =
+                if (got == null) {
+                    data.circlesList
+                } else {
+                    data.circlesList.map {
+                        if (it.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING) it.toBuilder().setText(got).build() else it
+                    }
+                },
             upNext = data.upNextText,
             upNextEmoji = data.upNextEmoji,
             label =
                 when {
                     question != null -> question.title
+                    pace != null -> if (countingIn) WearCopy.GET_READY else WearCopy.LIFTING
                     yapping -> card.yappingLabel.ifEmpty { card.stateLabel }
                     else -> card.stateLabel
                 },
@@ -319,13 +337,14 @@ private fun WorkoutScreens(
                     ?: question
                         ?.answersList
                         ?.firstOrNull { it.answer == Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS }
-                        ?.label ?: card.repsText,
+                        ?.label ?: got ?: card.repsText,
             repsAction = primary?.label.orEmpty(),
             // A set held for its reps is drawn as it was done: short of
             // them, in the effort colour.
             repState =
                 (justDone?.set?.setId ?: question?.setId)
                     ?.let { held -> data.circlesList.firstOrNull { it.setId == held }?.state }
+                    ?: Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT.takeIf { countingIn }
                     ?: inHand?.state
                     ?: Wearable.WearCircleState.WEAR_CIRCLE_STATE_PENDING,
             bpm = latestBpm,
@@ -333,7 +352,16 @@ private fun WorkoutScreens(
             elapsed = shown(elapsedText),
             clock =
                 remember(nowTick) {
-                    java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()).format(java.util.Date(nowTick))
+                    // 12 or 24 hours, as the watch's own clock.
+                    val pattern =
+                        if (android.text.format.DateFormat
+                                .is24HourFormat(view.context)
+                        ) {
+                            "H:mm"
+                        } else {
+                            "h:mm"
+                        }
+                    java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(nowTick))
                 },
             hasPlates = card.platesText.isNotEmpty(),
             plates = card.platesList,
@@ -403,24 +431,28 @@ private const val PENDING_TIMEOUT_MS = 2000L
 /**
  * Now on the phone's clock, updated each time a readout counted from
  * [originMs] turns over a second (see [PhoneClock.msToNextSecond]); while
- * not [ticking] (dimmed, or no origin), only when [redraw] changes.
+ * not [ticking] (dimmed, or no origin), only when [redraw] changes. At a
+ * [pace], at each rep too.
  */
 @Composable
 private fun rememberSecond(
     originMs: Long,
     ticking: Boolean,
     redraw: Long,
+    pace: Pace? = null,
 ): Long {
     // Now from the first frame of a new origin, not the last one's last turn.
     var now by remember(originMs, ticking, redraw) { mutableLongStateOf(PhoneClock.nowMs()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(originMs, ticking, redraw) {
+    LaunchedEffect(originMs, ticking, redraw, pace) {
         if (!ticking || originMs <= 0L) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             now = PhoneClock.nowMs()
             while (true) {
                 // A moment past the turn, so the count has already changed.
-                delay(PhoneClock.msToNextSecond(originMs) + TURN_SLACK_MS)
+                val turn = PhoneClock.msToNextSecond(originMs)
+                val rep = pace?.nextMs(now)?.let { it - PhoneClock.nowMs() }
+                delay((if (rep == null) turn else minOf(turn, rep)).coerceAtLeast(0L) + TURN_SLACK_MS)
                 now = PhoneClock.nowMs()
             }
         }

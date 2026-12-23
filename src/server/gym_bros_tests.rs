@@ -214,6 +214,137 @@ async fn gym_bro_stats_are_the_callers_gym_bros_and_their_own() {
     assert_eq!(one.bros[0].user.as_ref().unwrap().id, carol_id);
 }
 
+/// `user_id` finishes a workout of one pull-up, now; its id.
+async fn finish_workout(svc: &ServerMultiplayerService, user_id: &str) -> String {
+    use schlift_core::pb::{CompletedSet, ImportHistory, ImportedWorkout, ProposedSet, Workout};
+    let id = Uuid::new_v4().to_string();
+    let now = now_ms();
+    let mut account = svc.db.read_account(user_id, Clone::clone).await.unwrap();
+    let mut call = schlift_core::api::Call::new(&mut account, now, Uuid::new_v4().to_string());
+    call.import_history(ImportHistory {
+        workouts: vec![ImportedWorkout {
+            workout: Some(Workout {
+                id: id.clone(),
+                started_at_ms: now - 60_000,
+                ended_at_ms: now,
+                ..Default::default()
+            }),
+            proposed_sets: vec![ProposedSet {
+                id: format!("{id}-p"),
+                workout_id: id.clone(),
+                exercise: "pull_up".into(),
+                target_reps: 1,
+                ..Default::default()
+            }],
+            completed_sets: vec![CompletedSet {
+                id: format!("{id}-c"),
+                workout_id: id.clone(),
+                proposed_set_id: format!("{id}-p"),
+                actual_reps: 1,
+                ended_at_ms: now - 1000,
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        starting_weights: Vec::new(),
+    })
+    .unwrap();
+    let events = std::mem::take(&mut call.events);
+    svc.db.push_events(user_id, events).await.unwrap();
+    id
+}
+
+/// The keys `token`'s app is told it won, on `release`.
+async fn won(
+    svc: &ServerMultiplayerService,
+    token: &str,
+    release: &str,
+    workout_id: &str,
+    moment: AppMoment,
+) -> Vec<String> {
+    let mut req = authed(
+        token,
+        GetAchievementsWonRequest {
+            workout_id: workout_id.into(),
+            moment: moment.into(),
+            utc_offset_seconds: 0,
+        },
+    );
+    req.metadata_mut()
+        .insert("x-app-version", release.parse().unwrap());
+    let won = svc.get_achievements_won(req).await.unwrap().into_inner();
+    let mut keys: Vec<_> = won.achievements.into_iter().map(|a| a.key).collect();
+    keys.sort();
+    keys
+}
+
+#[tokio::test]
+async fn what_is_done_outside_a_workout_wins_achievements() {
+    let svc = setup().await;
+    let (_, tok) = user(&svc, "alice").await;
+    let none = Vec::<String>::new();
+    let notes = AppMoment::ReadReleaseNotes;
+    assert_eq!(
+        won(&svc, &tok, "26.52.4", "", notes).await,
+        ["vibe_peruser"]
+    );
+    assert_eq!(won(&svc, &tok, "26.52.4", "", notes).await, none, "once");
+    let sent = AppMoment::SentMotivation;
+    assert_eq!(
+        won(&svc, &tok, "26.52.4", "", sent).await,
+        ["motivational_tweaker"]
+    );
+    assert_eq!(won(&svc, &tok, "26.52.4", "", sent).await, none, "once");
+    for release in 1..=9 {
+        let release = format!("26.52.{release}");
+        assert_eq!(won(&svc, &tok, &release, "", AppMoment::Opened).await, none);
+        assert_eq!(won(&svc, &tok, &release, "", AppMoment::Opened).await, none);
+    }
+    for not_one in ["0.0.0", "26.53.1-dev", ""] {
+        assert_eq!(won(&svc, &tok, not_one, "", AppMoment::Opened).await, none);
+    }
+    assert_eq!(
+        won(&svc, &tok, "26.53.1", "", AppMoment::Opened).await,
+        ["many_releases"]
+    );
+    let mut picky = Vec::new();
+    for _ in 0..4 {
+        picky.push(won(&svc, &tok, "26.53.1", "", AppMoment::ChangedEmoji).await);
+        tokio::time::sleep(std::time::Duration::from_millis(2)).await;
+    }
+    assert_eq!(picky, [vec![], vec![], vec!["picky".to_string()], vec![]]);
+}
+
+#[tokio::test]
+async fn one_person_is_first_on_a_release() {
+    let svc = setup().await;
+    let (alice, alice_tok) = user(&svc, "alice").await;
+    let (bob, bob_tok) = user(&svc, "bob").await;
+    let (owner, owner_tok) = user(&svc, "owner").await;
+    svc.db.grant_admin("owner").await.unwrap();
+    let by = |workout: String, token: String, release: &'static str| {
+        let svc = &svc;
+        async move {
+            let moment = AppMoment::Unspecified;
+            won(svc, &token, release, &workout, moment)
+                .await
+                .contains(&"first".to_string())
+        }
+    };
+    let of_owner = finish_workout(&svc, &owner).await;
+    assert!(
+        !by(of_owner, owner_tok, "26.52.4").await,
+        "has them all early"
+    );
+    let of_alice = finish_workout(&svc, &alice).await;
+    assert!(!by(of_alice.clone(), alice_tok.clone(), "26.52.3").await);
+    assert!(by(of_alice.clone(), alice_tok.clone(), "26.52.4").await);
+    assert!(by(of_alice, alice_tok, "26.52.4").await, "and still is");
+    let of_bob = finish_workout(&svc, &bob).await;
+    assert!(!by(of_bob.clone(), bob_tok.clone(), "26.52.4").await);
+    assert!(by(of_bob, bob_tok, "26.53.1").await);
+}
+
 /// A page has all it shows, asked for by id: the totals, the achievements
 /// and both sides of training together. The leaderboard has none of it.
 #[tokio::test]
@@ -246,7 +377,8 @@ async fn a_page_asked_for_by_id_has_more_than_the_leaderboard() {
         .remove(0);
     let (stats, together) = (page.stats.unwrap(), page.together.unwrap());
     assert!(stats.food.is_some());
-    assert!(stats.achievements.iter().all(|a| a.key.is_empty()));
+    let named = stats.achievements.iter().filter(|a| !a.key.is_empty());
+    assert_eq!(named.count(), 39, "all but the secret ones");
     assert!(together.mine.is_some() && together.theirs.is_some());
     // Asking for herself is her own page, and nobody else's.
     let own = ask(vec![alice_id.clone()]).await.unwrap().into_inner();

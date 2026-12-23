@@ -97,4 +97,28 @@ extension PhoneConnector {
             requestSnapshotFromPhone()
         }
     }
+
+    // Called from the WKApplicationDelegate when the phone cold-launches us via
+    // startWatchApp(with:). We must start the HK session from this launch path (see
+    // WatchAppDelegate). ensureSessionActive is idempotent, so if a snapshot has already
+    // started the session this is a no-op. HR samples collected before the phone's
+    // snapshot supplies a workoutID are dropped until then; the session staying active is
+    // what keeps us alive in the background so the snapshot can arrive.
+    func startCompanionSessionFromLaunch() {
+        workoutSessionManager.ensureSessionActive()
+        startHRWatchdog()
+    }
+
+    /// watchOS started us again after a crash mid-workout: the session is still running
+    /// and is taken back up.
+    func recoverCompanionSession() {
+        startHRWatchdog()
+        workoutSessionManager.recoverSession { [weak self] in
+            // The phone may have said the workout is over before the session was back: its
+            // later snapshots are passed over, so nothing else would end it.
+            guard let self = self, !self.endedWorkoutID.isEmpty else { return }
+            self.stopHRWatchdog()
+            self.workoutSessionManager.endSessionIfActive()
+        }
+    }
 }

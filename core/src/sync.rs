@@ -200,6 +200,7 @@ mod tests {
                 accepted: true,
                 withdrawn: false,
                 facts: vec![Fact::Unknown],
+                replaced_by: String::new(),
             }),
             ..event(2)
         };

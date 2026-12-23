@@ -8,12 +8,12 @@ pub use crate::pb::{
     CompletedSet, GetWorkoutResponse, ProposedSet, StartWorkoutResponse, WorkoutStateSnapshot,
 };
 
-mod planning;
+pub(crate) mod planning;
 mod reducer;
 
 pub use planning::{
     apply_add_exercises, apply_adjust_exercise_weight, apply_group_exercises, apply_plan_sets,
-    apply_remove_exercise, apply_reorder_exercises, apply_ungroup_exercises,
+    apply_remove_exercise, apply_reorder_exercises, apply_ungroup_exercises, scaled, share,
 };
 pub use reducer::{
     apply_answer_effort_to_active, apply_answer_lift_to_active, apply_answer_rung_to_active,

@@ -99,7 +99,15 @@ fn the_ramp_finds_a_max_and_the_next_plan_follows() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
     set_figure(&mut app, "f");
-    let started = start(&mut app, &["squat", "crunch"]);
+    let started = {
+        let mut call = app.call();
+        call.set_options = false;
+        call.start_workout(StartWorkoutRequest {
+            exercises: vec!["squat".into(), "crunch".into()],
+            ..Default::default()
+        })
+        .unwrap()
+    };
     let rung1 = started.proposed_sets[0].clone();
     assert_eq!(rung1.target_weight, 45.0, "60% of a typical 75: the bar");
     let complete = |set: &ProposedSet, at: i64, reps: i32| {
@@ -407,4 +415,97 @@ fn a_jump_climbs_the_ramp_and_the_walk_reads_it() {
         "{} vs {ramp_max}",
         next.max
     );
+}
+
+/// One rung of a squat's ramp done at `reps`, and said to leave five or
+/// more when every rep of it was: what comes next.
+fn rung(app: &mut App, reps: i32, at: i64) -> Vec<ProposedSet> {
+    let record = app.account.active_workout().unwrap().clone();
+    let set = record
+        .proposed_sets
+        .iter()
+        .find(|s| {
+            s.exercise == "squat"
+                && s.calibration
+                && !s.cancelled
+                && record
+                    .completed_sets
+                    .iter()
+                    .all(|c| c.proposed_set_id != s.id)
+        })
+        .unwrap()
+        .clone();
+    let mut mutations = vec![mutation(Mutation::CompleteSet(CompleteSetRequest {
+        workout_id: set.workout_id.clone(),
+        proposed_set_id: set.id.clone(),
+        actual_reps: reps,
+        actual_weight: set.target_weight,
+        completed_at_ms: at,
+    }))];
+    if reps >= set.target_reps {
+        mutations.push(mutation(Mutation::AnswerRung(AnswerRungRequest {
+            workout_id: set.workout_id.clone(),
+            proposed_set_id: set.id.clone(),
+            reps_left: RepsLeft::FivePlus as i32,
+            jump_lb: 0.0,
+        })));
+    }
+    app.call()
+        .append_workout_mutations(AppendWorkoutMutationsRequest { mutations })
+        .unwrap();
+    app.account.active_workout().unwrap().proposed_sets.clone()
+}
+
+fn rungs(sets: &[ProposedSet]) -> Vec<f32> {
+    sets.iter()
+        .filter(|s| s.exercise == "squat" && s.calibration && !s.cancelled)
+        .map(|s| s.target_weight)
+        .collect()
+}
+
+/// Someone strong gets there: each "five or more" is at least 1.35 times
+/// the last, for eight rungs.
+#[test]
+fn a_strong_lifters_ramp_takes_longer_steps() {
+    let mut app = App::new();
+    onboard(&mut app, WeightUnit::Lb);
+    set_figure(&mut app, "m");
+    start(&mut app, &["squat"]);
+    let mut sets = Vec::new();
+    for n in 0..7 {
+        sets = rung(&mut app, 5, NOW + (n + 1) * 100_000);
+    }
+    let weights = rungs(&sets);
+    assert_eq!(weights.len(), 8, "{weights:?}");
+    assert!(
+        weights.windows(2).all(|w| w[1] >= w[0] * 1.35 - 5.0),
+        "{weights:?}"
+    );
+    assert!(weights[7] > 450.0, "{weights:?}");
+    let after = rung(&mut app, 5, NOW + 900_000);
+    assert_eq!(rungs(&after).len(), 8, "no more than eight");
+    assert!(!working(&after, "squat").is_empty(), "it settles");
+}
+
+/// Once a rung falls short, no later one climbs back to its weight.
+#[test]
+fn a_ramp_stays_under_what_was_missed() {
+    let mut app = App::new();
+    onboard(&mut app, WeightUnit::Lb);
+    set_figure(&mut app, "m");
+    start(&mut app, &["squat"]);
+    let mut short = f32::MAX;
+    for (n, reps) in [5, 5, 0, 5, 5, 5, 5].into_iter().enumerate() {
+        let before = rungs(&app.account.active_workout().unwrap().proposed_sets);
+        let doing = *before.last().unwrap();
+        assert!(doing < short, "{before:?}");
+        if reps == 0 {
+            short = doing;
+        }
+        let sets = rung(&mut app, reps, NOW + (n as i64 + 1) * 100_000);
+        if !working(&sets, "squat").is_empty() {
+            return;
+        }
+    }
+    panic!("it never settled");
 }

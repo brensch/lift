@@ -35,6 +35,10 @@ class SoundProvider extends ChangeNotifier {
     await _player.play(_currentPreset);
   }
 
+  /// A paced set's tick, made ready, and played.
+  Future<void> prepareTick() => _player.prepareTick();
+  Future<void> playTick() => _player.tick();
+
   Future<void> playPreview(String preset) async {
     await _player.play(preset);
   }

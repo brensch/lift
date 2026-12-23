@@ -12,7 +12,9 @@ import 'weight_units.dart';
 
 /// One thing a change changes, and what becomes of it, a line each:
 /// "Deadlift" with "275 → 285 lb, 3 × 3" and "No warm-ups".
-typedef ChangeRow = ({String about, List<String> what});
+/// [heading] is what they come under, where a change has more than one part:
+/// this workout, and from now on; '' for none.
+typedef ChangeRow = ({String heading, String about, List<String> what});
 
 /// What kind of change it is, its card's title.
 String changeHeading(Change change) {
@@ -69,10 +71,36 @@ String changeCaution(Change change) {
 /// The rows of [change], weights in [unit]: what its steps say, by what
 /// it's about, in order.
 List<ChangeRow> changeRows(Change change, WeightUnit unit) {
-  final rows = <String, List<String>>{};
-  void add(String about, Iterable<String> what) =>
-      (rows[about] ??= []).addAll(what);
+  final c = copy.changes;
+  final rows = <(String, String), List<String>>{};
+  final kept = change.steps.any((s) => s.inWorkouts.isNotEmpty);
+  final parts = {for (final s in change.steps) s.kind}.length > 1;
   for (final step in change.steps) {
+    // Said apart: what is only today's, and what stays.
+    final heading = !kept && !parts
+        ? ''
+        : step.kind == 'workout'
+        ? c.partWorkout
+        : step.kind == 'set_program'
+        ? c.partAlways
+        : '';
+    void addTo(String heading, String about, Iterable<String> what) =>
+        (rows[(heading, about)] ??= []).addAll(what);
+    void add(String about, Iterable<String> what) =>
+        addTo(heading, about, what);
+    void addLine(String heading, String line) {
+      final at = line.indexOf(': ');
+      at < 0
+          ? addTo(heading, line, const [])
+          : addTo(heading, line.substring(0, at), [line.substring(at + 2)]);
+    }
+
+    for (final w in step.inWorkouts) {
+      final under = c.partIn.replaceAll('{workout}', w.name);
+      for (final line in w.lines) {
+        addLine(under, line);
+      }
+    }
     if (step.kind == 'discard' && step.workoutName.isNotEmpty) {
       final day = DateTime.fromMillisecondsSinceEpoch(
         step.workoutStartedAtMs.toInt(),
@@ -81,12 +109,7 @@ List<ChangeRow> changeRows(Change change, WeightUnit unit) {
       continue;
     }
     for (final line in step.lines) {
-      final at = line.indexOf(': ');
-      if (at < 0) {
-        add(line, const []);
-      } else {
-        add(line.substring(0, at), [line.substring(at + 2)]);
-      }
+      addLine(heading, line);
     }
     if (step.hasDiff() && change.problem.isEmpty) {
       _programRows(step.diff, unit, add);
@@ -94,7 +117,7 @@ List<ChangeRow> changeRows(Change change, WeightUnit unit) {
   }
   return [
     for (final MapEntry(:key, :value) in rows.entries)
-      (about: key, what: value),
+      (heading: key.$1, about: key.$2, what: value),
   ];
 }
 

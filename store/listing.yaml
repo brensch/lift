@@ -35,6 +35,12 @@ keywords: gym,workout,lifting,strength,hypertrophy,bodybuilding,training,log,tra
 # CI checks the composed result against the stores' 4000. The website uses
 # the last two directly as its own sections.
 
+# What {watches} in the description says, on each store and the website.
+watch_names:
+  play: Wear OS watch
+  app_store: Apple Watch
+  website: watch
+
 # stores only — the opening paragraphs. Blank lines separate paragraphs.
 about: |
   Track your workouts through this extremely nice app. A simple UI to track your workouts, see your history, and watch your numbers go up.
@@ -102,8 +108,11 @@ other_features:
       piece: motivation.dialog
   # And after those, more of it in words alone: the description's bullets
   # go on with these, and the website lists them under the pictures.
+  # {watches}: the watches named on each store and the website
+  # (`watch_names`): Google wants "Wear OS" said for an app that has it, and
+  # Apple turns down a listing that names another platform (guideline 2.3.10).
   more:
-    - Heartrate monitoring and an accompanying watch app that works really well (it was really hard to get that to work tbh so please use the watch app)
+    - Heartrate monitoring and an accompanying {watches} app that works really well (it was really hard to get that to work tbh so please use the watch app)
     - Save unlimited workouts (yes unlimited try me). Share them with friends.
     - History (the people yearn for progress charts)
     - Passkey auth, no more remembering passwords, plus it means i don't know anything about you like email etc. This is secure as bro.

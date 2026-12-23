@@ -4,6 +4,7 @@
 //! telemetry/page_views/2026-11.parquet      a month, whole
 //! telemetry/auth_attempts/2026-11.parquet
 //! telemetry/bug_reports/2026-11.parquet
+//! telemetry/tool_calls/2026-11.parquet
 //! ```
 //!
 //! A month moves once all of it is older than anything the stats page reads.
@@ -60,7 +61,7 @@ struct Table {
     batch: usize,
 }
 
-const TABLES: [Table; 3] = [
+const TABLES: [Table; 4] = [
     Table {
         name: "page_views",
         text: &[
@@ -118,6 +119,23 @@ const TABLES: [Table; 3] = [
         removable: "1",
         // Each has up to 2 MB of log.
         batch: 4,
+    },
+    Table {
+        name: "tool_calls",
+        text: &["user_id", "client_name", "tool", "outcome"],
+        ints: &[
+            "id",
+            "for_friend",
+            "duration_ms",
+            "answer_bytes",
+            "called_at_ms",
+        ],
+        time: "called_at_ms",
+        per_second: 1000,
+        order: "id",
+        owner: "user_id",
+        removable: "1",
+        batch: 1_000,
     },
 ];
 

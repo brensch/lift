@@ -90,4 +90,6 @@ message SnapshotChange {
   // The programme it was sent against, as a digest: another now means the
   // programme changed since.
   uint64 base = 8;
+  // ChangeAnswered.replaced_by.
+  string replaced_by = 10;
 }

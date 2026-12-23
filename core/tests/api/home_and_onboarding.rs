@@ -332,6 +332,7 @@ fn onboarding_after_an_assistant_set_the_program() {
         notes: String::new(),
         groups: vec![],
         lifts: Default::default(),
+        settings: Default::default(),
     }];
     let set = app
         .call()

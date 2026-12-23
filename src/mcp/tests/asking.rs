@@ -337,7 +337,9 @@ async fn a_change_the_phase_wins_over_is_said() {
 /// a note for a friend isn't sent.
 #[tokio::test]
 async fn a_workout_change_waiting_is_not_in_the_workout() {
-    let mcp = mcp().await;
+    let mut mcp = mcp().await;
+    // Until every app reads one change that takes another's place.
+    mcp.set_options = false;
     with_sam(&mcp).await;
     training_for(&mcp, "u1").await;
     training_for(&mcp, "u2").await;
@@ -404,13 +406,14 @@ async fn they_are_told_that_changes_wait() {
         panic!("the guide reads");
     };
     let guide = guide["content"][0]["text"].as_str().unwrap();
-    for (what, text) in [("instructions", tools::INSTRUCTIONS), ("guide", guide)] {
+    let (before, now) = (tools::instructions(false), tools::instructions(true));
+    for (what, text) in [("before", before.as_str()), ("now", &now), ("guide", guide)] {
         for said in ["your own person's too", "taps Accept", "`status: waiting`"] {
             let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(text.contains(said), "{what}: {said}");
         }
     }
-    for tool in tools::list() {
+    for tool in tools::list(true) {
         let says = tool["inputSchema"]["properties"]["user"]["description"]
             .as_str()
             .is_some_and(|d| d.contains("waits for their yes"));

@@ -268,6 +268,8 @@ message WorkoutNoted {
 message SetsPlanned {
   string workout_id = 1;
   repeated SetPlanned sets = 2;
+  // PlanSetsRequest.lifts.
+  repeated LiftWeight lifts = 3;
 }
 
 // One set's changes, by the proposed set's id.
@@ -281,6 +283,10 @@ message SetPlanned {
   optional string tempo = 6;
   optional bool skipped = 7;
   optional bool cancelled = 8;
+  optional Measure measure = 9;
+  optional int32 every_seconds = 10;
+  optional int32 rep_ms = 11;
+  optional SetStyle style = 12;
 }
 
 // Lifts of a workout under way made one group (superset, circuit): their
@@ -379,6 +385,10 @@ message OverrideSet {
   float weight = 2;
   int32 reps = 3;
   optional int32 sets = 4;
+  // Only its number of sets changes, to `sets` or to none, with nothing else
+  // here read: its weight, reps and place in the history stay. Nothing by
+  // hand: nothing happens.
+  bool clear_sets = 5;
 }
 
 // ─── The account ─────────────────────────────────────────────────────────────
@@ -541,6 +551,10 @@ message ChangeAnswered {
   // Accepted: what it does to the account, as decided when it was accepted,
   // folded with the answer or not at all.
   repeated Fact facts = 4;
+  // Withdrawn because another from the same sender, this ChangeProposed,
+  // took its place. One accepted without knowing that (offline) still
+  // counts, whole, and withdraws the other.
+  string replaced_by = 5;
 }
 
 // ─── Retired ─────────────────────────────────────────────────────────────────

@@ -149,9 +149,29 @@ The page also shows, all behind `authed_admin_id`:
   (`training_stats`, `src/server/analytics/training.rs`): the page costs a fold of
   every account (up to 2,000, eight at a time), which is why it is its own
   RPC and not part of `GetStats`.
+- **Assistants** (`GetAssistantStats`): the calls to the MCP tools in the
+  window, by person, tool, day and assistant, and who has one connected
+  ([below](#assistants-tool-calls)); and what assistants said about the tools,
+  with whose sent it (`ListAssistantFeedback`).
 - **Lost passkeys** (`ListRecoveries`, `DecideRecovery`): the requests made
   at `/recover`, approved by typing the code the person sent. See
   [auth.md](auth.md#getting-back-in-without-a-passkey).
+
+## Assistants' tool calls
+
+Each `tools/call` to the MCP server leaves a row in `tool_calls`
+(`src/mcp/usage.rs`): whose assistant, its name, the tool, what came of it
+(`answered`, `sent`: a change waiting for a yes, `refused` with a reason, or
+`failed`: our fault), whether it was about a friend's account, how long it took
+and the size of the answer. Never what was asked or answered; a tool name
+nobody has is kept as `unknown`, since it is the assistant's own words. A call
+is answered whether or not its row could be written. One person's are counted
+up to 5,000 at once, then one every 10 seconds.
+
+`assistant_stats` (`src/server/analytics/assistants.rs`) adds up the window's
+rows for the page. There is nothing from before the table was added
+(December 2026); who has an assistant connected, and when it was last used, is
+from `assistant_grants`.
 
 ## Retention and deletion
 
@@ -171,7 +191,7 @@ compute medians.
 ### The archive
 
 `src/db/archive.rs` looks every hour for a month of `page_views`,
-`auth_attempts` or `bug_reports` that ended more than
+`auth_attempts`, `bug_reports` or `tool_calls` that ended more than
 `MAX_STATS_WINDOW_DAYS` and a day ago, and moves it to
 `data/telemetry/<table>/<YYYY-MM>.parquet`, every column, packed hard:
 

@@ -50,6 +50,8 @@ reverted.
    `status: waiting` and the change's id, and `get_profile`'s `changes` what
    became of it. Say it is waiting, not done. `edits` sent while your last
    programme change still waits go on top of it, as one change to answer.
+   `starting_weights` beside it says what they lift now, by lift
+   (`{"squat": {"weight_lb": 185, "reps": 5}}`), all in the one Accept.
 5. For someone else: every tool takes `user`, a friend's id or username
    (`get_profile`'s `people` lists who lets your person in); pass it on
    every call of the task. They read, simulate and send the same.
@@ -231,6 +233,11 @@ Each one looks like this:
 - `equipment`: one of `barbell`, `dumbbell`, `machine`, `cable` or
   `bodyweight`. It decides how weights snap and step (see `equipment`).
   Bodyweight lifts progress by reps, and their weight is added weight.
+<!-- new -->
+  `band` is a lift done with a band: it progresses by reps like a
+  bodyweight one, with no weight. Make each band a lift of its own and
+  link them with `easier` and `harder`.
+<!-- /new -->
 - `weights`: what one working set of it counts toward each muscle's weekly
   sets, by the muscle's key: `1` is a whole set, `0.5` half of one, at most
   1 each. Give the main mover 1, a muscle it works hard but second 0.5, one
@@ -261,8 +268,17 @@ Each one looks like this:
   dumbbell (a goblet squat, a one-arm row), not a pair. A dumbbell lift's
   weight is always one dumbbell's: a pair's is each dumbbell's, and the
   app shows their total beside it; one dumbbell's is just that dumbbell.
+<!-- old -->
 - `tempo` (optional): a short cue such as `"3-1-1"` or `"pause at the
   bottom"`, at most 20 characters. Shown with its sets, never timed.
+<!-- /old -->
+<!-- new -->
+- `easier` and `harder` (optional): the keys of the same movement made
+  easier and harder (a push-up's could be `incline_push_up` and
+  `weighted_push_up`), offered first when the person swaps it.
+- `tempo`: gone. Nothing shows or times it any more; `rep_seconds` in its
+  settings is a pace the phone and watch count.
+<!-- /new -->
 - `also_called` (optional): names other apps' exports gave this lift
   (`"Incline press dumb bells"`), at most 30, each 1 to 60 characters. An
   import matches any of them to this lift. Sorting an imported lift into
@@ -319,6 +335,10 @@ The workouts the person picks from, in their order:
   ```
 
   Each key is one of this workout's exercises.
+<!-- new -->
+- `settings` (optional): for every lift in this workout, under its `lifts`
+  and a running phase's: a day of four sets is `{ "sets": 4 }`.
+<!-- /new -->
 
 The person can still start any workout, or a workout of any lifts, in the
 app. The app's template editor changes this list too.
@@ -395,6 +415,11 @@ How a lift is done is one small set of settings, the same at every level:
   identical sets.
 - `answers`: what their answer to "How was that?" does (see Answers), or
   `"none"` to not ask.
+<!-- new -->
+- `rep_seconds`: a pace: one rep every this many seconds (1 to 30, by
+  halves; 0 for none). The phone and watch count the reps out loud and
+  buzz, after a three-second count-in. Only for lifts counted in reps.
+<!-- /new -->
 - `hint`: one line shown under the lift's name while they do it, at most
   140 characters: how hard to push, what to think about. Say effort here
   ("Aim to leave 2 reps in the tank on each set."): the app has no target
@@ -407,8 +432,15 @@ the first level that sets it:
 1. the lift in the workout being done (`workouts[x].lifts.<key>`);
 2. the running phase, for that lift (`phases[p].lifts.<key>`);
 3. the running phase, for every lift (`phases[p].settings`);
+<!-- old -->
 4. the lift's usual settings (`exercises[key].settings`);
 5. the programme's `defaults`.
+<!-- /old -->
+<!-- new -->
+4. the workout being done, for every lift (`workouts[x].settings`);
+5. the lift's usual settings (`exercises[key].settings`);
+6. the programme's `defaults`.
+<!-- /new -->
 
 So set a thing once where it belongs: the programme's rest in `defaults`,
 heavy barbell lifts' reps and warmups on those lifts, a light day's reps on
@@ -680,6 +712,11 @@ load).
 | `bodyweight` | 1 for a bodyweight lift |
 | `rep_low` | The bottom of the settings' rep range |
 | `rep_high` | The top of the settings' rep range |
+<!-- new -->
+| `max_now` | `max` after `time_off` |
+| `recent.weight` | The heaviest working set in the 28 days up to the last session, however it was done, no deloads (lb); 0 when never done |
+| `recent.reps` | The most reps done in one set at it |
+<!-- /new -->
 
 For a periodised formula, use `sessions % n` to know where in a block the
 lift is.
@@ -721,6 +758,17 @@ A scheme is a list of `steps`, each some sets of one role, in order:
   a drop rests none, and a lift's last drop or mini rests the lift's rest.
 - `every_seconds` (optional): EMOM. The next set starts this long after
   this one started (10 to 600).
+<!-- new -->
+- `measure` (optional): what this step's number counts, where it isn't the
+  lift's own: `"seconds"` for a hold at the end of a lift done for reps.
+  Its `reps` is then the seconds, so give it. Such a set counts as a set,
+  and says nothing of the lift's strength.
+- `rep_seconds` (optional): this step's pace, in place of the lift's; 0 for
+  none.
+- `style` (optional): `"one_and_quarter"` or `"pulse"` reps. Pulses say
+  nothing of strength; one-and-a-quarters can raise the max, never lower
+  it.
+<!-- /new -->
 - `on_miss` (optional): what missing one of its sets (logged short of its
   reps) changes for the rest of the lift that workout. Any of:
   - `rest_seconds`: the rest after the missed set (0 to 1800); never
@@ -736,6 +784,14 @@ A scheme is a list of `steps`, each some sets of one role, in order:
   "on_miss": {"rest_seconds": 240, "fraction": 0.9}}`. A straight lift that
   wants one gets a scheme of one working step with `"count": "rest"`.
 
+<!-- new -->
+`like` (optional, beside `steps`): the scheme this one is a version of.
+Sessions done either way are one way of doing the lift, so its progression
+carries on from one to the other. It names a scheme with no `like` of its
+own. The app sets it when the person keeps a change they made during a
+workout.
+
+<!-- /new -->
 The built-in program defines `straight`, `top_backoff`, `plus_set` (5/3/1's
 last set), `pyramid`, `drop_finish`, `myo`, `cluster` and `emom`. Use them,
 or write your own.
@@ -816,6 +872,14 @@ The ramp a loaded lift never done finds its max with:
   anything. The next rung is `step_down` of it, but never back at or under
   a rung done in full.
 - `max_rungs`: the ramp stops by then whatever happened.
+- `five_plus_factor` (default 1, at most 2): after a rung with five or more
+  left, the next is at least this much heavier.
+<!-- new -->
+  A ramp under the built-in rules takes 1.35 here and 8 rungs, so a strong
+  lifter gets to their weight; once a rung falls short, no later one climbs
+  back to its weight. Set any of `rung_factor`, `max_rungs` or this and
+  yours are used as they are.
+<!-- /new -->
 - `max_jump_fraction`: the most a typed jump can be, as a multiple of the
   rung.
 

@@ -1,6 +1,7 @@
 //! The admin page's service: page views and who makes them, everyone's
 //! training, what assistants said, and the recoveries asked for.
 
+use super::assistants::{assistant_stats, DAY_MS};
 use super::training::{training_stats, Training};
 use super::*;
 use crate::db::{AccountRow, Approval, Recovery, MAX_STATS_WINDOW_DAYS};
@@ -201,6 +202,7 @@ impl AdminService for ServerAdminService {
             .map_err(internal_error)?
             .into_iter()
             .map(|f| AssistantFeedback {
+                username: f.username,
                 client_name: f.client_name,
                 tool: f.tool,
                 text: f.text,
@@ -208,6 +210,27 @@ impl AdminService for ServerAdminService {
             })
             .collect();
         Ok(Response::new(ListAssistantFeedbackResponse { feedback }))
+    }
+
+    async fn get_assistant_stats(
+        &self,
+        request: Request<GetAssistantStatsRequest>,
+    ) -> Result<Response<GetAssistantStatsResponse>, Status> {
+        let admin_id = authed_admin_id(&request, &self.db).await?;
+        let days = window_days(request.into_inner().days);
+        info!(rpc = "GetAssistantStats", %admin_id, days, "request");
+        let since_ms = now_ms() - i64::from(days) * DAY_MS;
+        let calls = self
+            .db
+            .tool_calls_since(since_ms)
+            .await
+            .map_err(internal_error)?;
+        let connected = self
+            .db
+            .connected_assistants()
+            .await
+            .map_err(internal_error)?;
+        Ok(Response::new(assistant_stats(days, &calls, &connected)))
     }
 
     async fn list_suggested_quotes(
