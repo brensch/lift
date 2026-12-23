@@ -49,10 +49,19 @@ fn app_with(lifts: &[(&str, f32)], change: impl FnOnce(&mut Program)) -> App {
 }
 
 fn begin(app: &mut App) -> StartWorkoutResponse {
-    let exercises = app.account.program.workouts[0].exercises.clone();
+    begin_in(app, "legs")
+}
+
+fn begin_in(app: &mut App, workout: &str) -> StartWorkoutResponse {
+    let program = &app.account.program;
+    let exercises = program
+        .workout(workout)
+        .unwrap_or(&program.workouts[0])
+        .exercises
+        .clone();
     app.call()
         .start_workout(StartWorkoutRequest {
-            template_id: "legs".into(),
+            template_id: workout.into(),
             exercises,
             ..Default::default()
         })
@@ -146,6 +155,12 @@ fn amrap() -> SetAsk {
 /// Finish the workout under way with every rep hit, and plan the next one
 /// a day on.
 fn finish_and_plan(app: &mut App) -> StartWorkoutResponse {
+    finish(app, 0);
+    begin(app)
+}
+
+/// Every set left done, each `short` of its reps, and the workout ended.
+fn finish(app: &mut App, short: i32) {
     let active = app.account.active_workout().unwrap().clone();
     let id = active.workout.id.clone();
     let mut at = app.now_ms;
@@ -166,7 +181,7 @@ fn finish_and_plan(app: &mut App) -> StartWorkoutResponse {
         all.push(mutation(Mutation::CompleteSet(CompleteSetRequest {
             workout_id: id.clone(),
             proposed_set_id: set.id.clone(),
-            actual_reps: set.target_reps,
+            actual_reps: set.target_reps - short,
             actual_weight: set.target_weight,
             completed_at_ms: at,
         })));
@@ -180,7 +195,6 @@ fn finish_and_plan(app: &mut App) -> StartWorkoutResponse {
         .append_workout_mutations(AppendWorkoutMutationsRequest { mutations: all })
         .unwrap();
     app.now_ms = at + DAY;
-    begin(app)
 }
 
 fn complete(app: &mut App, set: &ProposedSet, after_ms: i64) {
@@ -859,7 +873,7 @@ fn a_sets_own_weight_kept_climbs_with_the_lift() {
     edit(&mut app, true, heavier).unwrap();
     for (i, sets) in sessions(&mut app, "squat", 5).iter().enumerate() {
         let up = 5.0 * (i as f32 + 1.0);
-        assert_eq!(sets[2], (225.0 + up, 5));
+        assert!((sets[2].0 - 225.0 - up).abs() <= 5.0, "its share: {sets:?}");
         assert_eq!(sets[0], (205.0 + up, 5));
     }
 
@@ -1245,4 +1259,124 @@ fn a_formula_reads_the_new_variables_once_every_app_does() {
     progression(&mut p, "squat", formula("100", "max_now"));
     let (_, problems) = schlift_core::program::validate(&p.to_json());
     assert!(problems.iter().all(|p| !p.error), "{problems:?}");
+}
+
+/// The default progression goes on up whichever set is the heavy one.
+#[test]
+fn a_lift_with_one_set_lighter_or_heavier_still_climbs() {
+    for (set, change) in [(2, 0.9), (0, 1.1)] {
+        let mut app = app_with(&[("squat", 225.0)], |p| range(p, "squat", 8, 12));
+        begin(&mut app);
+        let now = laid(&app, "squat")[0].0;
+        let to = (now * change / 5.0).round() * 5.0;
+        let one = nth(&app, "squat", set, weighing(to));
+        edit(&mut app, true, one).unwrap();
+        let after = sessions(&mut app, "squat", 10);
+        let main = |sets: &Vec<(f32, i32)>| sets[1];
+        let work = |(w, r): (f32, i32)| w * (1.0 + r as f32 / 30.0);
+        assert!(
+            work(main(&after[9])) > work(main(&after[0])) * 1.03,
+            "set {set}: {after:?}"
+        );
+        let share = after[9][set].0 / main(&after[9]).0;
+        assert!((share - change).abs() < 0.05, "set {set}: {after:?}");
+    }
+}
+
+/// One set kept heavier in one workout leaves the lift's weight in another.
+#[test]
+fn a_heavier_set_kept_here_stays_out_of_other_workouts() {
+    let mut app = app_with(&[("squat", 200.0)], |p| {
+        progression(p, "squat", linear());
+        let mut b = p.workouts[0].clone();
+        b.id = "b".into();
+        b.name = "B".into();
+        p.workouts.push(b);
+    });
+    begin(&mut app);
+    let heavier = nth(&app, "squat", 2, weighing(235.0));
+    edit(&mut app, true, heavier).unwrap();
+    finish(&mut app, 0);
+    begin_in(&mut app, "b");
+    assert_eq!(laid(&app, "squat"), [(210.0, 5); 3]);
+}
+
+/// One set's weight for today isn't what the lift goes on from.
+#[test]
+fn one_sets_weight_for_today_leaves_the_next_plan() {
+    let mut app = app_with(&[("squat", 200.0)], |p| progression(p, "squat", linear()));
+    begin(&mut app);
+    let heavier = nth(&app, "squat", 0, weighing(240.0));
+    edit(&mut app, false, heavier).unwrap();
+    assert_eq!(sessions(&mut app, "squat", 1), [[(210.0, 5); 3]]);
+}
+
+/// Reps kept that were too many for today's weight: the next plan is the
+/// weight for them, not the same miss again.
+#[test]
+fn reps_kept_and_missed_take_their_own_weight() {
+    let mut app = app_with(&[("squat", 210.0)], |p| progression(p, "squat", linear()));
+    begin(&mut app);
+    let ten = LiftAsk {
+        exercise: "squat".into(),
+        all: Some(reps(10)),
+        ..Default::default()
+    };
+    edit(&mut app, true, Kind::Adjust(ten)).unwrap();
+    assert_eq!(laid(&app, "squat"), [(215.0, 10); 3]);
+    finish(&mut app, 3);
+    begin(&mut app);
+    let next = laid(&app, "squat");
+    assert!(next.iter().all(|(w, r)| *w < 205.0 && *r == 10), "{next:?}");
+}
+
+/// A push-up put in a squat's place is done at its own reps: there is no
+/// weight to make up for the squat's.
+#[test]
+fn a_bodyweight_lift_swapped_in_keeps_its_own_reps() {
+    let mut app = app_with(&[("squat", 200.0)], |p| {
+        progression(p, "squat", linear());
+        range(p, "push_up", 10, 15);
+    });
+    begin(&mut app);
+    let to = LiveSwap {
+        exercise: "squat".into(),
+        lift: Some(LiftAsk {
+            exercise: "push_up".into(),
+            ..Default::default()
+        }),
+    };
+    edit(&mut app, true, Kind::Swap(to)).unwrap();
+    let sets = laid(&app, "push_up");
+    assert!(
+        sets.len() == 3 && sets.iter().all(|(_, r)| *r >= 10),
+        "{sets:?}"
+    );
+}
+
+/// One set's weight in a lighter week is a share of a cut weight: it is for
+/// today, and the weeks after go on as they were.
+#[test]
+fn one_sets_weight_in_a_lighter_week_is_for_today() {
+    let mut app = app_with(&[("squat", 200.0)], |p| {
+        progression(p, "squat", linear());
+        p.phases = vec![Phase {
+            id: "easy".into(),
+            name: "Easy".into(),
+            weeks: 1,
+            scale: 0.6,
+            settings: Settings::default(),
+            lifts: Default::default(),
+        }];
+    });
+    begin(&mut app);
+    assert!(laid(&app, "squat")[0].0 < 150.0);
+    let one = nth(&app, "squat", 2, weighing(150.0));
+    let said = edit(&mut app, true, one).unwrap();
+    assert_eq!(
+        said.lines,
+        ["This is a lighter week, so the weight is just for today."]
+    );
+    assert_eq!(laid(&app, "squat")[2].0, 150.0);
+    assert!(here(&app, "squat").is_none(), "nothing kept");
 }

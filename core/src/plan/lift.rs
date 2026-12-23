@@ -711,8 +711,11 @@ fn estimated_max(
         last = None;
     }
     // The last weight only steadies a lift done the same way.
-    if track.last.is_none() {
-        last = None;
+    match (&track.last, &walk.last) {
+        (None, _) => last = None,
+        // Done another way since: this way goes on from its own.
+        (Some(way), Some(latest)) if way != latest => last = last.map(|_| way.weight),
+        _ => {}
     }
     // No steps is the same again, even when the max covers more than was
     // asked (a first session, a weight set by hand).

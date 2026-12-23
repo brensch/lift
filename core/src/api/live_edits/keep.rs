@@ -507,7 +507,15 @@ impl Keeper {
             .rfind(|r| lighter && r.kind() == PlanReasonKind::Deload)
             .map_or(weight, |r| r.before);
         let mains = self.main_steps(&was.scheme);
-        let (ask, all) = &whole_lift(ask, all, &mains);
+        let (mut ask, all) = whole_lift(ask, all, &mains);
+        let weighs = |one: &SetAsk| one.weight.is_some();
+        if lighter && ask.each.iter().any(weighs) {
+            // Its share of a cut weight says nothing of the weeks after.
+            ask.each.iter_mut().for_each(|one| one.weight = None);
+            self.field(ex, "weight_lb", KeptState::JustToday, LIGHTER_WEEK);
+            self.say(ABOUT_THIS_LIFT, LIGHTER_WEEK);
+        }
+        let (ask, all) = (&ask, &all);
         let per_set = ask.each.iter().any(|one| *one != SetAsk::default());
 
         if let (Some(ms), false) = (all.rep_ms, ask.exercise.is_empty()) {
@@ -546,7 +554,7 @@ impl Keeper {
             by_hand: self.by_hand(account, ex),
             sets_too: !by.gives_sets,
             reps_too: !by.gives_reps,
-            shares_of_heaviest: !lighter && !matches!(by.kind, Kind::Given),
+            whole_moves: !lighter && !matches!(by.kind, Kind::Given),
         }
         .work_out();
         // What can't be laid out as the programme's is just for today.
@@ -678,9 +686,8 @@ impl Keeper {
     ) -> Result<(), CoreError> {
         const FIELD: &str = "weight_lb";
         if lighter {
-            let why = "This is a lighter week, so the weight is just for today.";
-            self.field(ex, FIELD, KeptState::JustToday, why);
-            self.say(ABOUT_THIS_LIFT, why);
+            self.field(ex, FIELD, KeptState::JustToday, LIGHTER_WEEK);
+            self.say(ABOUT_THIS_LIFT, LIGHTER_WEEK);
         } else if becomes_fixed {
             self.kept(ex, FIELD);
         } else {
@@ -859,6 +866,7 @@ fn whole_lift(ask: &LiftAsk, all: &SetAsk, mains: &[Step]) -> (LiftAsk, SetAsk) 
     (ask, all)
 }
 
+const LIGHTER_WEEK: &str = "This is a lighter week, so the weight is just for today.";
 const FROM_PROGRAMME: &str = "Its progression gives it.";
 
 fn straight_steps() -> Vec<Step> {
@@ -972,9 +980,11 @@ struct Layout<'a> {
     sets_too: bool,
     /// Its reps are the lift's to say, not its progression's.
     reps_too: bool,
-    /// The next weight goes from the heaviest set (or stays at it), so
-    /// that is what the sets are shares of.
-    shares_of_heaviest: bool,
+    /// The next weight goes from what is lifted (or stays at it): with every
+    /// set made lighter, they are shares of the heaviest. Otherwise the
+    /// lift keeps its weight, which its other workouts go by too, and a
+    /// heavier set is more than all of it.
+    whole_moves: bool,
 }
 
 /// What that comes to.
@@ -1161,7 +1171,7 @@ impl Layout<'_> {
             .filter(|(s, _)| s.role.is_main())
             .map(|(_, w)| *w)
             .fold(0.0, f32::max);
-        let moved = self.shares_of_heaviest && (heaviest - self.weight).abs() > 0.05;
+        let moved = self.whole_moves && (self.weight <= 0.0 || heaviest < self.weight - 0.05);
         let whole = if moved { heaviest } else { self.weight };
         for i in 0..steps.len() {
             let drop = steps[i].role == Role::Drop;

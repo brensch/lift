@@ -23,6 +23,9 @@ pub struct SetDone {
     /// The working weight that stands for: a set laid out at more than the
     /// lift's own weight is that share of it, any other is the weight.
     pub whole: f32,
+    /// Its weight was set for it alone, not the lift's nor a share of it: it
+    /// says what was lifted, never what the lift goes on from.
+    pub own_weight: bool,
     pub reps: i32,
     /// The reps it was planned for.
     pub target: i32,
@@ -128,6 +131,9 @@ pub struct SessionOutcome {
     pub planned_reps: i32,
     /// The reps its scheme gives sets of their own.
     pub own_reps: Vec<i32>,
+    /// Every set was lifted at its share of one weight of the lift's: none
+    /// was made lighter or heavier part-way.
+    pub as_laid: bool,
     /// The most rungs its ramp could have (`calibration.max_rungs`), by the
     /// rules it was done under.
     pub max_rungs: usize,
@@ -148,11 +154,20 @@ impl SessionOutcome {
         let mut done = self.track.clone();
         if let Some(reps) = self.asked_reps() {
             (done.rep_low, done.rep_high) = (way.rep_low, way.rep_high);
-            if !(way.rep_low..=way.rep_high).contains(&reps) {
+            // Missed, they were too many for the weight: the max says the one
+            // for them.
+            if !(way.rep_low..=way.rep_high).contains(&reps) || !self.all_hit() {
                 return false;
             }
         }
         done.counts_for(way, program)
+    }
+
+    /// The sets the lift goes on from: not those given a weight of their own,
+    /// while there is another.
+    pub fn lift_sets(&self) -> impl Iterator<Item = &SetDone> + Clone {
+        let all_own = self.sets.iter().all(|s| s.own_weight);
+        self.sets.iter().filter(move |s| all_own || !s.own_weight)
     }
 
     /// The reps the person asked for in place of the plan's, when no set
@@ -230,6 +245,8 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
             set_id: proposed.id.clone(),
             weight: completed.actual_weight,
             whole: whole_weight(record, proposed, completed.actual_weight),
+            own_weight: !weights_held(record, &proposed.exercise)
+                .is_none_or(|mut held| held.any(|w| is_share(proposed, w))),
             reps: completed.actual_reps,
             target: proposed.target_reps,
             hit: proposed.target_reps > 0 && completed.actual_reps >= proposed.target_reps,
@@ -260,6 +277,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
                 steps: 1,
                 planned_reps: 0,
                 own_reps: Vec::new(),
+                as_laid: false,
                 max_rungs: record.program.calibration.max_rungs,
             });
         if off {
@@ -321,6 +339,18 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
             });
         }
     }
+    for (exercise, outcome) in &mut out {
+        let Some(mut held) = weights_held(record, exercise) else {
+            continue;
+        };
+        outcome.as_laid = held.any(|w| {
+            outcome.sets.iter().all(|s| {
+                proposed_by_id
+                    .get(s.set_id.as_str())
+                    .is_some_and(|p| is_share(p, w) && (s.weight - p.target_weight).abs() < 0.05)
+            })
+        });
+    }
     // A working set never done: the lift was removed or the workout ended
     // first.
     for set in record
@@ -333,6 +363,32 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
         }
     }
     out
+}
+
+/// The working weights a lift was planned at through the workout: its
+/// decision's, then each it was moved to. None without a decision.
+fn weights_held<'r>(
+    record: &'r WorkoutRecord,
+    exercise: &str,
+) -> Option<impl Iterator<Item = f32> + 'r> {
+    let mut logs = record.exercise_logs.iter().rev();
+    let log = logs.find(|log| {
+        log.decision
+            .as_ref()
+            .is_some_and(|d| d.exercise == exercise)
+    })?;
+    let planned = log.decision.iter().map(|d| d.weight);
+    Some(planned.chain(log.changes.iter().map(|c| c.after)))
+}
+
+/// Whether `set` is planned at its share of `weight`, as near as the plates
+/// make it.
+fn is_share(set: &ProposedSet, weight: f32) -> bool {
+    let (share, off) = match set.fraction {
+        f if f > 0.0 && f != 1.0 => (f, 5.1),
+        _ => (1.0, 2.6),
+    };
+    (set.target_weight - weight * share).abs() < off
 }
 
 /// The working weight a set done at `weight` stands for. One planned over

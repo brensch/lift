@@ -156,13 +156,35 @@ impl Walker<'_> {
 
     /// The most any of `sets` shows, with `extra` reps on each, and the set.
     fn most_shown<'s>(&self, sets: &'s [SetDone], extra: i32) -> Option<(f32, &'s str)> {
+        self.most(sets, extra, |set, i| (set.weight, i + 1))
+    }
+
+    /// The max a session's sets call for, on the lift's own weight: a set
+    /// laid out over it is read as its share. With every rep hit as laid
+    /// out, the plan's sets are covered wherever the heavy one comes, as
+    /// `Estimate::weight_for` asks of them.
+    fn called_for<'s>(&self, session: &'s SessionOutcome, extra: i32) -> Option<(f32, &'s str)> {
+        let covered = session.all_hit() && session.as_laid;
+        let n = session.sets.len();
+        self.most(&session.sets, extra, |set, i| {
+            (set.whole, if covered { n } else { i + 1 })
+        })
+    }
+
+    fn most<'s>(
+        &self,
+        sets: &'s [SetDone],
+        extra: i32,
+        read: impl Fn(&SetDone, usize) -> (f32, usize),
+    ) -> Option<(f32, &'s str)> {
         let e = self.estimate();
         sets.iter()
             .enumerate()
             .map(|(i, set)| {
+                let (weight, place) = read(set, i);
                 (
                     e.shown_max(
-                        set.weight,
+                        weight,
                         set.reps.saturating_add(extra),
                         // A set answered with reps left (before 26.51.8)
                         // counts those, as a rung's answer does; else the
@@ -172,7 +194,7 @@ impl Walker<'_> {
                             _ if set.hit => e.reserve_when_hit,
                             _ => 0.0,
                         },
-                        i + 1,
+                        place,
                         self.bodyweight,
                     ),
                     set.set_id.as_str(),
@@ -277,15 +299,13 @@ impl Walker<'_> {
         let before = walk.max.or(ramp.map(|(max, _)| max));
         let outcome = outcome(session);
         let (kind, after, set_id) = if session.excused() {
-            let after = before.or(self.most_shown(&session.sets, 0).map(|(m, _)| m));
+            let after = before.or(self.called_for(session, 0).map(|(m, _)| m));
             (PlanReasonKind::Held, after, "")
         } else if session.all_hit() {
             let shown = match session.percent {
                 Some(_) => self.beyond_asked(&session.sets),
                 // The max that covers `steps` more reps on every set.
-                None => self
-                    .most_shown(&session.sets, session.steps)
-                    .map(|(m, _)| m),
+                None => self.called_for(session, session.steps).map(|(m, _)| m),
             };
             match (before, shown) {
                 (Some(b), Some(s)) if s > b + 1e-3 => (PlanReasonKind::MaxUp, Some(s), ""),
@@ -318,7 +338,7 @@ impl Walker<'_> {
                     None => (PlanReasonKind::Held, Some(b), ""),
                 }
             }
-        } else if let Some((best, id)) = self.most_shown(&session.sets, 0) {
+        } else if let Some((best, id)) = self.called_for(session, 0) {
             let after = before.map_or(best, |b| b.min(best));
             (PlanReasonKind::MaxFromMiss, Some(after), id)
         } else {
@@ -345,7 +365,7 @@ impl Walker<'_> {
             ..Default::default()
         });
         walk.max = Some(after);
-        walk.last_weight = session.sets.iter().map(|s| s.whole).reduce(f32::max);
+        walk.last_weight = session.lift_sets().map(|s| s.whole).reduce(f32::max);
         walk.last_at_ms = session.at_ms;
         walk.from_override = false;
         walk.points.push((session.workout_id.clone(), after));
@@ -359,8 +379,7 @@ impl Walker<'_> {
 /// working set, the reps planned, the sets, and how it went.
 pub(super) fn last_session(session: &SessionOutcome) -> Option<LastSession> {
     let heaviest = session
-        .sets
-        .iter()
+        .lift_sets()
         .reduce(|best, s| if s.weight > best.weight { s } else { best })?;
     Some(LastSession {
         weight: heaviest.whole,

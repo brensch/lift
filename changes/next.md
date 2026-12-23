@@ -26,3 +26,4 @@
 - An AI assistant can change the workout you're doing and your programme in one go, for one Accept, and the card says what's only for today and what stays.
 - An assistant's next change joins the one still waiting for you, so there's one card to answer.
 - A plank's seconds no longer count as reps when you share a workout.
+- A lift with one set heavier than the rest, such as a top set and lighter back-offs, goes up again when you hit every rep.

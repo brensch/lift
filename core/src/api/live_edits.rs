@@ -668,7 +668,10 @@ impl<'a> LiveEdits<'a> {
         let next = main.iter().find(|w| !w.done);
         let as_counted = next.is_none_or(|w| w.set.measure == decision.measure);
         let (own_sets, own_reps, own_rest) = self.keeper.gives(&to);
-        let same = same_measure && as_counted && !own_reps;
+        // A weight makes up for other reps; with none to change, the lift's
+        // own are the ones to do.
+        let weighed = !program.is_bodyweight(&to) || program.is_bodyweight(from);
+        let same = same_measure && as_counted && !own_reps && weighed;
         if all.reps.is_none() && all.measure.is_none() && ask.each.is_empty() && same {
             all.reps = next
                 .map(|w| w.set.target_reps)
