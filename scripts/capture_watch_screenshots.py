@@ -176,6 +176,12 @@ def scenes() -> list[tuple[str, Callable[[int], str], bool]]:
             ),
             False,
         ),
+        (
+            "06_question",
+            lambda now: bench("RESTING", "Resting", 3, ["FULL", "FULL", "NEXT", "PENDING"], now, rest_until_ms=(now + 102) * 1000, last_set_ended_at_ms=(now - 78) * 1000)
+            + ' question { set_id: "s2" title: "How was that?" skip_label: "Skip" answers { answer: QUICK_ANSWER_EASY label: "🍰" } answers { answer: QUICK_ANSWER_PERFECT label: "👌" } answers { answer: QUICK_ANSWER_HARD label: "🥵" } answers { answer: QUICK_ANSWER_ONE_LESS label: "8" } }',
+            False,
+        ),
     ]
 
 
