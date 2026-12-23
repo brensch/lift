@@ -1,6 +1,14 @@
 package com.brensch.schlift.wear
 
+import android.app.AlarmManager
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import kotlinx.coroutines.suspendCancellableCoroutine
 import workout.v1.Wearable
+import kotlin.coroutines.resume
 
 // ── Text the watch assembles: timers from timestamps. It never formats a
 // weight. ──
@@ -79,24 +87,67 @@ private fun formatElapsedDuration(totalSeconds: Int): String {
 }
 
 /**
- * How long the dimmed face waits before redrawing: to the next whole minute
- * of the set or the rest (so its timer turns over on time) or of the clock,
- * whichever is first.
+ * How long, from [nowMs] on the phone's clock, until a timer on the dimmed
+ * face shows another minute: the workout's, or the set's or the rest's. Null
+ * with none running. The time of day is not one of them: the watch redraws
+ * the dimmed face on its minute by itself.
  */
-internal fun ambientDelayMs(snapshot: Wearable.WearWorkoutSnapshot?): Long {
-    val timedMs = snapshot?.liftingStartedAtMs?.takeIf { it > 0L } ?: snapshot?.restUntilMs ?: 0L
-    val nowMs = PhoneClock.nowMs()
-    // The clock on the face turns over on the minute too: whichever is first.
-    val clock = MINUTE_MS - Math.floorMod(System.currentTimeMillis(), MINUTE_MS)
-    val phase =
-        if (timedMs > 0L) {
-            minOf(Math.floorMod(timedMs - nowMs, MINUTE_MS), clock)
-        } else {
-            clock
+internal fun msToNextMinute(
+    snapshot: Wearable.WearWorkoutSnapshot,
+    nowMs: Long,
+): Long? {
+    val lifting = snapshot.liftingStartedAtMs
+    val target = snapshot.liftingTargetSeconds
+    val stage =
+        when {
+            lifting > 0L && target > 0 -> countdownTurn(lifting + target * 1000L - nowMs)
+            lifting > 0L -> countUpTurn(nowMs - lifting)
+            snapshot.restUntilMs > 0L -> countdownTurn(snapshot.restUntilMs - nowMs) ?: countUpTurn(nowMs - snapshot.restUntilMs)
+            else -> null
         }
-    // A moment past the turn, so the count has already changed.
-    return phase + AMBIENT_SLACK_MS
+    val workout = if (snapshot.workoutStartedAtMs > 0L) countUpTurn(nowMs - snapshot.workoutStartedAtMs) else null
+    return listOfNotNull(stage, workout).minOrNull()
+}
+
+private fun countUpTurn(elapsedMs: Long): Long = MINUTE_MS - Math.floorMod(elapsedMs, MINUTE_MS)
+
+/**
+ * A countdown rounds its seconds up, so 1:00 becomes 0:59 (a minute less)
+ * with 59 s left, not 60; and its end is a turn too. Null once it is over.
+ */
+private fun countdownTurn(leftMs: Long): Long? =
+    if (leftMs <= 0L) null else minOf(leftMs, Math.floorMod(leftMs - 59_000L - 1L, MINUTE_MS) + 1L)
+
+/** How long until the time of day shows another minute. */
+internal fun msToClockMinute(): Long = MINUTE_MS - Math.floorMod(System.currentTimeMillis(), MINUTE_MS)
+
+/**
+ * Waits [ms], waking the watch for it: a plain delay stops while the watch
+ * sleeps. Then holds it awake a moment, for what follows to be drawn.
+ */
+internal suspend fun waitAwake(
+    context: Context,
+    ms: Long,
+) {
+    val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    suspendCancellableCoroutine { waiting ->
+        val alarm =
+            AlarmManager.OnAlarmListener {
+                (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "schlift:minute")
+                    .acquire(DRAW_MS)
+                waiting.resume(Unit)
+            }
+        waiting.invokeOnCancellation { alarms.cancel(alarm) }
+        alarms.setExact(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + ms,
+            "schlift:minute",
+            alarm,
+            Handler(Looper.getMainLooper()),
+        )
+    }
 }
 
 private const val MINUTE_MS = 60_000L
-private const val AMBIENT_SLACK_MS = 300L
+private const val DRAW_MS = 500L

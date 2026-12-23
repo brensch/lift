@@ -112,8 +112,11 @@ internal data class WearFace(
 // high, and the bottom line as low, as what is in them fits on the face; the
 // rows between share what is left.
 private const val BAND_ROW = 0.165f
-private const val LINE_ROW = 0.10f
-private const val WEIGHT_ROW = 0.285f
+private const val LINE_ROW = 0.085f
+private const val WEIGHT_ROW = 0.28f
+
+/** How far down their line digits reach: they have no tails. */
+private const val DIGITS_REACH = 0.79f
 
 /** Kept between what is drawn and a round face's rim. */
 private val RIM = 3.dp
@@ -139,7 +142,7 @@ private class FaceRows(
     val weightTop: Dp
     val weightHeight: Dp
     val statsTop: Dp
-    val statsHeight = statsLine
+    val statsHeight = statsLine * 0.94f
 
     /** Whether every row has the room it wants, the bottom line this big. */
     val roomy: Boolean
@@ -152,12 +155,12 @@ private class FaceRows(
         val middle = if (round) r - chord(r - circle - RIM, aside) else circle + RIM
         circlesHeight = middle + circle + RIM
         bandTop = circlesHeight + RULE
-        // The bottom line's words just clear it: they are most of its height.
+        // The bottom line's digits just clear it.
         val lowest = if (round) r + chord(r - RIM, statsWidth / 2) else d - RIM
         val leastBand = d * BAND_ROW
         val leastLine = maxOf(d * LINE_ROW, line)
         val above = bandTop + leastBand + leastLine + RULE * 2
-        statsTop = maxOf(lowest - statsLine * 0.9f, above + TouchTarget + RULE)
+        statsTop = maxOf(lowest - statsLine * DIGITS_REACH, above + TouchTarget + RULE)
         // The weight row is as tall as the rep circle wants; past that the
         // band and the exercise's line share the rest.
         val between = statsTop - RULE - above
@@ -369,6 +372,7 @@ private fun circleLook(
             Wearable.WearCircleState.WEAR_CIRCLE_STATE_FULL,
             Wearable.WearCircleState.WEAR_CIRCLE_STATE_SHORT,
             -> CircleLook(c.text, c.text, c.ground)
+
             else -> CircleLook(Color.Transparent, c.rule, c.text)
         }
     } else {
@@ -840,7 +844,7 @@ private fun statsWidth(
     chars: Int,
     size: TextUnit,
     density: Density,
-): Dp = with(density) { size.toDp() } * MONO_ADVANCE * chars + d * HEART + 5.dp * 3
+): Dp = with(density) { size.toDp() } * MONO_ADVANCE * chars + d * HEART + 3.dp * 3
 
 /**
  * Heart rate | workout length | the time. Asides, so on a small face with

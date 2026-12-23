@@ -134,9 +134,10 @@ Done (on `ALL_DONE`, with `END_WORKOUT`) and Idle (no snapshot, or on Wear OS
 an ended one: "Start a workout on your phone") are their own screens. Hardware keys (the crown) never act on the face.
 
 Always-on draws the same face dimmed: grey lines and text on black, nothing
-filled. It is redrawn about once a minute, so its timers show their minutes and
-no seconds (`27:--`), with the redraws lined up to the set's or the rest's
-minutes so its timer turns over on time.
+filled but the circles of sets done. It is redrawn once a minute, so its timers
+show their minutes and no seconds (`27:--`), and as each comes to another
+minute (`msToNextMinute`), by an alarm, since a wait stops while the watch
+sleeps.
 
 Wear OS keeps to Google's quality rules for watch apps, which Play reviews
 ([wear-app-quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality)),
@@ -327,8 +328,9 @@ A lit screen, the heart rate sensor and the radio are what a workout costs.
 To see what wakes the watch: `adb shell dumpsys batterystats --history`, its
 wakeup attribution by subsystem and uid at the end and `wake_reason`. Wi-Fi adb
 wakes it too (`bcmsdh_sdmmc`), so the current drawn while connected says little.
-- **Drawing.** Everything that ticks turns over in the same frame, one a second,
-  and nothing ticks dimmed.
+- **Drawing.** Everything that ticks turns over in the same frame, one a second.
+  Dimmed, the face is drawn on the watch's own minute and at most twice more, as
+  its two timers' minutes change.
 
 ## Building and running
 

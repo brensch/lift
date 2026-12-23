@@ -33,6 +33,7 @@ object WearDataRepository {
 
     @Volatile
     private var lastHapticForRestUntilMs: Long = 0L
+
     @Volatile
     private var heardAtMs = 0L
 
