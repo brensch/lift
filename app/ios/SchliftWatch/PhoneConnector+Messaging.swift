@@ -46,7 +46,9 @@ extension PhoneConnector {
         guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
         let workoutId = snapshot.workoutID
         guard !workoutId.isEmpty else { return }
-        if action.type == .completeSet, tappedTooSoon(snapshot, atMs: tappedAtMs) { return }
+        if action.type == .completeSet, tappedTooSoon(snapshot, atMs: tappedAtMs) {
+            return
+        }
 
         var intent = Workout_V1_WearIntent()
         intent.intentID = UUID().uuidString
@@ -94,7 +96,9 @@ extension PhoneConnector {
         guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
         let workoutId = snapshot.workoutID
         guard !workoutId.isEmpty else { return }
-        if circle.state == .lifting, tappedTooSoon(snapshot, atMs: tappedAtMs) { return }
+        if circle.state == .lifting, tappedTooSoon(snapshot, atMs: tappedAtMs) {
+            return
+        }
         var tap = Workout_V1_TapSetIntent()
         tap.workoutID = workoutId
         tap.setID = circle.setID
@@ -137,37 +141,6 @@ extension PhoneConnector {
         }
         sendToPhone(path: WatchPaths.wearToPhoneIntent, data: data)
         return intent.intentID
-    }
-
-    /// Buzzes the reps of a paced set, while this app is sure to run: in its workout session,
-    /// or on screen.
-    func followPace() {
-        let shown = snapshot.flatMap { WearProtocol.updateNeeded($0) == nil ? $0 : nil }
-        let set = shown?.circles.first { $0.state == .lifting }
-        guard let shown, let set, let pace = Pace(shown), isSureToRun else {
-            paceCues.follow(nil, setID: "")
-            return
-        }
-        paceCues.follow(pace, setID: set.setID)
-    }
-
-    /// Says this watch buzzes the set: only one of the two does. Now or not at all: late, it
-    /// would quiet a phone nothing buzzes beside.
-    func tellCueing(setID: String, startMs: Int64) {
-        guard let snapshot, WCSession.default.isReachable else { return }
-        var cueing = Workout_V1_CueingIntent()
-        cueing.workoutID = snapshot.workoutID
-        cueing.setID = setID
-        cueing.startedAtMs = startMs
-        var intent = Workout_V1_WearIntent()
-        intent.intentID = UUID().uuidString
-        intent.intent = .cueing(cueing)
-        guard let data = try? intent.serializedData() else { return }
-        WCSession.default.sendMessage(
-            ["path": WatchPaths.wearToPhoneIntent, "data": data], replyHandler: nil
-        ) { error in
-            print("SchliftWatch: cueing not delivered: \(error)")
-        }
     }
 
     /// Sets the intent's payload from the action the phone sent, tapped at `atMs` (the

@@ -62,3 +62,11 @@ struct PlateScreen: View {
         return lines
     }
 }
+
+// Debug builds only: open on the plate screen when launched with SCHLIFT_PLATES=1, for
+// the store screenshots (see `PhoneConnector.applyDebugLaunch`).
+#if DEBUG
+    let debugShowsPlates = ProcessInfo.processInfo.environment["SCHLIFT_PLATES"] == "1"
+#else
+    let debugShowsPlates = false
+#endif

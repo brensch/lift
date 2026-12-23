@@ -18,12 +18,15 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
             DispatchQueue.main.async { [weak self] in self?.onRunningChanged?() }
         }
     }
+
     private var builderCollectionStarted = false
     /// True while a graceful end is in flight (stopActivity → .stopped → discard → end()).
     private var endingInProgress = false
 
     /// The system keeps this app running, dimmed or not on screen.
-    var isRunning: Bool { currentSessionState == .running }
+    var isRunning: Bool {
+        currentSessionState == .running
+    }
 
     private var isSessionRunning: Bool {
         session != nil &&

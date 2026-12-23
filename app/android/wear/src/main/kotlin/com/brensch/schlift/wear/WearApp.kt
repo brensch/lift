@@ -354,7 +354,13 @@ private fun WorkoutScreens(
                 remember(nowTick) {
                     // 12 or 24 hours, as the watch's own clock.
                     val pattern =
-                        if (android.text.format.DateFormat.is24HourFormat(view.context)) "H:mm" else "h:mm"
+                        if (android.text.format.DateFormat
+                                .is24HourFormat(view.context)
+                        ) {
+                            "H:mm"
+                        } else {
+                            "h:mm"
+                        }
                     java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(nowTick))
                 },
             hasPlates = card.platesText.isNotEmpty(),

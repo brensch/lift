@@ -84,7 +84,9 @@ struct FaceScreen: View {
         return min(max(left, 0), 1)
     }
 
-    private var gotText: String? { gotSoFar(snapshot, nowMs: nowMs, dim: colors.dim) }
+    private var gotText: String? {
+        gotSoFar(snapshot, nowMs: nowMs, dim: colors.dim)
+    }
 
     private var stage: WatchStage {
         let stage = watchStage(snapshot, nowMs: nowMs, dim: colors.dim)
@@ -391,11 +393,3 @@ extension FaceScreen {
         Rectangle().fill(color).frame(height: 1)
     }
 }
-
-// Debug builds only: open on the plate screen when launched with SCHLIFT_PLATES=1, for
-// the store screenshots (see `PhoneConnector.applyDebugLaunch`).
-#if DEBUG
-    private let debugShowsPlates = ProcessInfo.processInfo.environment["SCHLIFT_PLATES"] == "1"
-#else
-    private let debugShowsPlates = false
-#endif

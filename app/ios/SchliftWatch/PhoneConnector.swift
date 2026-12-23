@@ -22,7 +22,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     let clock = PhoneClock()
 
     private var heartbeatTimer: Timer?
-    private let workoutSessionManager = WorkoutSessionManager()
+    let workoutSessionManager = WorkoutSessionManager()
     let sensorBatchOutbox = WatchSensorBatchOutbox()
     private var pendingActionTimeout: DispatchWorkItem?
     /// The tap waiting for the phone's answer, while `snapshot` is what the phone said it
@@ -35,8 +35,6 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         nowMs: { [weak self] in self?.phoneNowMs() ?? 0 },
         tellPhone: { [weak self] setID, startMs in self?.tellCueing(setID: setID, startMs: startMs) }
     )
-    /// The system lets this app run on: its workout session is running, or it is on screen.
-    var isSureToRun: Bool { isFaceLit || workoutSessionManager.isRunning }
     var scheduledRestCompletionForRestUntil: Int64 = 0
     var lastHapticForRestUntil: Int64 = 0
     private var lastSnapshotKey: String?
@@ -89,30 +87,6 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         pendingActionTimeout?.cancel()
         restExpiryRequest?.cancel()
         restCompletionHaptic?.cancel()
-    }
-
-    // Called from the WKApplicationDelegate when the phone cold-launches us via
-    // startWatchApp(with:). We must start the HK session from this launch path (see
-    // WatchAppDelegate). ensureSessionActive is idempotent, so if a snapshot has already
-    // started the session this is a no-op. HR samples collected before the phone's
-    // snapshot supplies a workoutID are dropped until then; the session staying active is
-    // what keeps us alive in the background so the snapshot can arrive.
-    func startCompanionSessionFromLaunch() {
-        workoutSessionManager.ensureSessionActive()
-        startHRWatchdog()
-    }
-
-    /// watchOS started us again after a crash mid-workout: the session is still running
-    /// and is taken back up.
-    func recoverCompanionSession() {
-        startHRWatchdog()
-        workoutSessionManager.recoverSession { [weak self] in
-            // The phone may have said the workout is over before the session was back: its
-            // later snapshots are passed over, so nothing else would end it.
-            guard let self = self, !self.endedWorkoutID.isEmpty else { return }
-            self.stopHRWatchdog()
-            self.workoutSessionManager.endSessionIfActive()
-        }
     }
 
     // MARK: - Send intent to phone

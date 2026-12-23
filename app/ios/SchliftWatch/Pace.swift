@@ -17,10 +17,14 @@ struct Pace: Equatable {
     let openEnded: Bool
 
     /// When the first rep starts.
-    var goMs: Int64 { startMs + leadMs }
+    var goMs: Int64 {
+        startMs + leadMs
+    }
 
     /// When the last rep asked for is due done.
-    var endMs: Int64 { goMs + target * repMs }
+    var endMs: Int64 {
+        goMs + target * repMs
+    }
 
     /// The whole seconds of the count-in left at `nowMs`: 3, 2, 1, then 0.
     func countIn(_ nowMs: Int64) -> Int64 {

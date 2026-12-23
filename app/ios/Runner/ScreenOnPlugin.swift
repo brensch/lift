@@ -17,8 +17,8 @@ public class ScreenOnPlugin: NSObject, FlutterPlugin {
             result(FlutterMethodNotImplemented)
             return
         }
-        let on = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
-        UIApplication.shared.isIdleTimerDisabled = on
+        let keepOn = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
+        UIApplication.shared.isIdleTimerDisabled = keepOn
         result(nil)
     }
 }
