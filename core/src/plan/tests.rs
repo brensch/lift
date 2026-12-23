@@ -92,7 +92,7 @@ fn set(weight: f32, reps: i32, hit: bool) -> SetDone {
         planned_from: weight,
         share: 1.0,
         own_weight: false,
-        as_planned: true,
+        asked: weight,
         whole: weight,
         reps,
         target: if hit { reps } else { reps + 1 },

@@ -1716,3 +1716,84 @@ fn a_corrected_set_doesnt_drag_the_lift_down_after_a_kept_change() {
         assert_eq!(weights, next, "{corrected:?} to {to}");
     }
 }
+
+/// Every set kept at a weight of its own, then lifted at another: the lift
+/// goes on from what was lifted.
+#[test]
+fn what_is_lifted_after_every_set_is_kept_is_what_counts() {
+    for (kept, lifted, next) in [
+        (225.0, 225.0, 230.0),
+        (225.0, 205.0, 210.0),
+        (225.0, 245.0, 250.0),
+        (180.0, 160.0, 165.0),
+    ] {
+        let mut app = app_with(&[("squat", 200.0)], |p| progression(p, "squat", linear()));
+        begin(&mut app);
+        for i in 0..3 {
+            let one = nth(&app, "squat", i, weighing(kept));
+            edit(&mut app, true, one).unwrap();
+        }
+        let active = app.account.active_workout().unwrap().clone();
+        let sets = active.proposed_sets.iter().filter(|s| s.is_working());
+        let mutations = sets
+            .enumerate()
+            .map(|(i, set)| {
+                mutation(Mutation::CompleteSet(CompleteSetRequest {
+                    workout_id: active.workout.id.clone(),
+                    proposed_set_id: set.id.clone(),
+                    actual_reps: set.target_reps,
+                    actual_weight: lifted,
+                    completed_at_ms: app.now_ms + 200_000 * (i as i64 + 1),
+                }))
+            })
+            .collect();
+        app.call()
+            .append_workout_mutations(AppendWorkoutMutationsRequest { mutations })
+            .unwrap();
+        assert_eq!(sessions(&mut app, "squat", 1)[0], [(next, 5); 3]);
+    }
+}
+
+/// A lift added with sets of its own keeps one's weight as any other does.
+#[test]
+fn a_set_of_a_lift_just_added_keeps_its_weight() {
+    let mut app = app_with(&[("squat", 200.0), ("bench_press", 150.0)], |p| {
+        progression(p, "bench_press", linear())
+    });
+    begin(&mut app);
+    edit(&mut app, false, Kind::Remove("bench_press".into())).unwrap();
+    let add = LiveAdd {
+        lift: Some(LiftAsk {
+            exercise: "bench_press".into(),
+            all: Some(SetAsk {
+                every_seconds: Some(60),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    edit(&mut app, true, Kind::Add(add)).unwrap();
+    let was = laid(&app, "bench_press")[0].0;
+    let one = nth(&app, "bench_press", 0, weighing(was + 15.0));
+    edit(&mut app, true, one).unwrap();
+    let next = &sessions(&mut app, "bench_press", 1)[0];
+    assert!(next[0].0 >= next[1].0 + 10.0, "{next:?}");
+}
+
+/// Backed off the top set for the day: the next workout is no heavier than
+/// the one it was too heavy in.
+#[test]
+fn a_top_set_backed_off_doesnt_send_the_lift_up() {
+    for scheme in ["top_backoff", "pyramid", "plus_set"] {
+        let mut app = schemed(scheme, linear());
+        begin(&mut app);
+        let was = laid(&app, "squat");
+        let top = (0..was.len())
+            .max_by(|a, b| was[*a].0.total_cmp(&was[*b].0))
+            .unwrap();
+        let lighter = nth(&app, "squat", top, weighing(was[top].0 - 20.0));
+        edit(&mut app, false, lighter).unwrap();
+        assert_eq!(sessions(&mut app, "squat", 1)[0], was, "{scheme}");
+    }
+}

@@ -30,8 +30,8 @@ pub struct SetDone {
     pub share: f32,
     /// Its weight was set for it alone (`ProposedSet::own_weight`).
     pub own_weight: bool,
-    /// Lifted at the weight it was planned at.
-    pub as_planned: bool,
+    /// The weight it was planned at.
+    pub asked: f32,
     pub reps: i32,
     /// The reps it was planned for.
     pub target: i32,
@@ -96,6 +96,13 @@ impl Track {
         }
         let any_reps = way.rep_low == 0 && way.rep_high == 0;
         same_scheme && (any_reps || (way.rep_low..=way.rep_high).contains(&self.rep_low))
+    }
+}
+
+impl SetDone {
+    /// Lifted at the weight it was planned at.
+    pub fn as_planned(&self) -> bool {
+        (self.weight - self.asked).abs() < 0.05
     }
 }
 
@@ -181,23 +188,37 @@ impl SessionOutcome {
     /// The weight the lift goes on from: the one a kept change said, or what
     /// its own sets say, those at all of its weight before any that are a
     /// share of it. A set lifted at another weight than planned speaks for
-    /// itself.
+    /// itself; one kept at its own, for as much more or less of what was said.
     pub fn goes_on_from(&self) -> Option<f32> {
         let whole = |s: &&SetDone| s.share == 1.0;
         let heaviest = |sets: &mut dyn Iterator<Item = f32>| sets.reduce(f32::max);
         if let Some(said) = self.said_weight {
-            let mut speaks = self
-                .sets
-                .iter()
-                .filter(whole)
-                .filter(|s| !s.own_weight)
-                .map(|s| if s.as_planned { said } else { s.weight });
-            return heaviest(&mut speaks).or(Some(said));
+            let speaks = |s: &SetDone| match s.as_planned() {
+                true => said,
+                false if s.own_weight && s.asked > 0.0 => said * s.weight / s.asked,
+                false => s.weight,
+            };
+            let sets = || self.sets.iter().filter(whole);
+            return heaviest(&mut sets().filter(|s| !s.own_weight).map(speaks))
+                .or_else(|| heaviest(&mut sets().map(speaks)))
+                .or(Some(said));
         }
         let sets = || self.lift_sets();
         heaviest(&mut sets().filter(whole).map(|s| s.weight))
             .or_else(|| heaviest(&mut sets().filter(|s| s.share > 1.0).map(|s| s.whole)))
             .or_else(|| heaviest(&mut sets().map(|s| s.planned_from)))
+    }
+
+    /// Its heaviest sets were made lighter for that day alone, and the others
+    /// left: it says nothing against the lift's weight, but nothing for more.
+    pub fn eased(&self) -> bool {
+        let most = self.sets.iter().map(|s| s.share).fold(0.0, f32::max);
+        let mut top = self.sets.iter().filter(|s| s.share == most);
+        self.said_weight.is_none()
+            && self.sets.iter().any(|s| !s.own_weight)
+            && self
+                .goes_on_from()
+                .is_some_and(|w| top.all(|s| s.own_weight && s.weight < w * s.share - 0.05))
     }
 
     /// The reps the person asked for in place of the plan's, when no set
@@ -278,7 +299,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
             planned_from: planned_from(record, proposed, completed.actual_weight),
             share: share_of(proposed),
             own_weight: proposed.own_weight,
-            as_planned: (completed.actual_weight - proposed.target_weight).abs() < 0.05,
+            asked: proposed.target_weight,
             reps: completed.actual_reps,
             target: proposed.target_reps,
             hit: proposed.target_reps > 0 && completed.actual_reps >= proposed.target_reps,
@@ -378,7 +399,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
         };
         outcome.as_laid = held.any(|w| {
             outcome.sets.iter().all(|s| {
-                s.as_planned
+                s.as_planned()
                     && !s.own_weight
                     && proposed_by_id
                         .get(s.set_id.as_str())

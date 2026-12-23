@@ -14,7 +14,7 @@ use crate::program::{
     STRAIGHT,
 };
 use crate::weight_units::AppWeightUnit;
-use crate::workout::scaled;
+use crate::workout::{scaled, share};
 
 /// What is kept of a run of changes.
 #[derive(Clone, Debug, Default)]
@@ -1196,8 +1196,12 @@ impl Layout<'_> {
         // Each main set, and the share the workout planned it at.
         let mains: Vec<(usize, f32)> = (0..steps.len())
             .filter(|i| steps[*i].role.is_main())
-            .map(|i| (i, self.planned.get(i).map_or(1.0, |set| set.fraction)))
-            .filter(|(_, share)| *share > 0.0)
+            .map(|i| {
+                (
+                    i,
+                    self.planned.get(i).map_or(1.0, |set| share(set.fraction)),
+                )
+            })
             .collect();
         // Given the weight it has anyway, it is where it was planned.
         for (i, share) in &mains {
@@ -1222,7 +1226,16 @@ impl Layout<'_> {
             mains
                 .iter()
                 .filter(|(_, share)| far(*share) <= nearest + 1e-3)
-                .map(|(i, share)| weighs[*i] / share)
+                .map(|(i, share)| {
+                    // A share is rounded, so what it is a share of is too.
+                    let whole = weighs[*i] / share;
+                    let near = self.program.snap_lb(&self.ask.exercise, whole, self.unit);
+                    if (near - whole).abs() < 0.5 {
+                        near
+                    } else {
+                        whole
+                    }
+                })
                 .fold(0.0, f32::max)
         } else {
             self.weight

@@ -479,7 +479,10 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
     let counts_reps = p
         .exercise(ex)
         .is_none_or(|e| e.measure == crate::program::Measure::Reps);
-    let last_weight = walk.last_weight.filter(|w| *w > 0.0 && !counts_reps);
+    let last_weight = walk
+        .last_weight
+        .filter(|w| *w > 0.0 && !counts_reps)
+        .map(|w| w * factor.min(1.0));
     let resume_floor = |weight: f32, reps: i32| -> f32 {
         if track.resumed && !bodyweight && counts_reps {
             weight.max(from_max(p, ex, max, reps, sets, unit))

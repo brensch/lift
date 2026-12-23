@@ -408,7 +408,7 @@ pub(super) fn last_session(session: &SessionOutcome) -> Option<LastSession> {
             .max()
             .unwrap_or(0),
         answer: session.answer,
-        steps: session.steps,
+        steps: if session.eased() { 0 } else { session.steps },
     })
 }
 

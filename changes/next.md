@@ -27,3 +27,4 @@
 - An assistant's next change joins the one still waiting for you, so there's one card to answer.
 - A plank's seconds no longer count as reps when you share a workout.
 - A lift with one set heavier than the rest, such as a top set and lighter back-offs, goes up again when you hit every rep.
+- Making one set heavier or lighter for a day no longer changes what the whole lift goes on from next time.
