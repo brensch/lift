@@ -96,29 +96,31 @@ class _Row extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: t.size.bodyLg,
-                    fontWeight: t.weight.bold,
-                    color: t.text,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name,
+                        style: TextStyle(
+                          fontSize: t.size.bodyLg,
+                          fontWeight: t.weight.bold,
+                          color: t.text,
+                        ),
+                      ),
+                    ),
+                    if (end.isNotEmpty) ...[
+                      const SizedBox(width: 12),
+                      Text(end, style: t.mono(quiet)),
+                    ],
+                  ],
                 ),
-                Text(takes, style: quiet.copyWith(fontStyle: FontStyle.italic)),
                 if (earned) Text(said, style: quiet),
+                Text(takes, style: quiet.copyWith(fontStyle: FontStyle.italic)),
               ],
             ),
           ),
-          if (end.isNotEmpty) ...[
-            const SizedBox(width: 12),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 104),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(end, style: t.mono(quiet)),
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -185,6 +187,8 @@ class AchievementScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
+                line(said, TextStyle(fontSize: t.size.bodyLg, color: t.text)),
+                const SizedBox(height: 8),
                 line(
                   takes,
                   TextStyle(
@@ -193,8 +197,6 @@ class AchievementScreen extends StatelessWidget {
                     color: t.muted,
                   ),
                 ),
-                const SizedBox(height: 8),
-                line(said, TextStyle(fontSize: t.size.bodyLg, color: t.text)),
                 const SizedBox(height: 16),
                 line(
                   _earnedOn(achievement),
