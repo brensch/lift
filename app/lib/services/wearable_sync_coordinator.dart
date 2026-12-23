@@ -6,6 +6,7 @@ import 'package:fixnum/fixnum.dart';
 
 import '../gen/workout/v1/wearable.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
+import '../logic/session_state.dart';
 import '../providers/multiplayer_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
@@ -296,14 +297,31 @@ class WearableSyncCoordinator {
         );
       } else if (intent.hasCompleteSet() &&
           intent.completeSet.workoutId == workoutId) {
+        final done = intent.completeSet;
+        final workout = _workoutProvider.workout;
+        final at = _tapMs(done.completedAtMs, setId: done.setId);
+        // The watch sends a timed set's target: it is done with the seconds
+        // got, as on the phone.
+        final timed = workout?.liftingSetId != done.setId
+            ? null
+            : _workoutProvider.proposedSets
+                  .where(
+                    (s) =>
+                        s.id == done.setId &&
+                        s.measure == Measure.MEASURE_SECONDS,
+                  )
+                  .firstOrNull;
         await _workoutProvider.completeSet(
-          intent.completeSet.setId,
-          intent.completeSet.reps,
-          intent.completeSet.actualWeight,
-          completedAtMs: _tapMs(
-            intent.completeSet.completedAtMs,
-            setId: intent.completeSet.setId,
-          ),
+          done.setId,
+          timed == null
+              ? done.reps
+              : repsGot(
+                  timed,
+                  startedAtMs: workout!.liftingStartedAtMs.toInt(),
+                  atMs: at ?? Clock.nowMs(),
+                ),
+          done.actualWeight,
+          completedAtMs: at,
         );
       } else if (intent.hasTapSet() && intent.tapSet.workoutId == workoutId) {
         // A circle tapped on the watch: what a tap on the phone's does.

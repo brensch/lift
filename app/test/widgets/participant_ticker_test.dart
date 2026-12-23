@@ -53,6 +53,27 @@ void main() {
     );
   });
 
+  test('a timed set counts up the seconds got, and stops at its target', () {
+    final plank = ProposedSet(targetReps: 30, measure: Measure.MEASURE_SECONDS);
+    int got(ProposedSet set, int ms) =>
+        repsGot(set, startedAtMs: nowMs, atMs: nowMs + ms);
+    expect(got(plank, 0), 0);
+    expect(got(plank, 12400), 12);
+    expect(got(plank, 30000), 30);
+    expect(got(plank, 95000), 30);
+    // What it has got and what is left are always the whole set.
+    final lifting = WorkoutStateSnapshot(
+      state: WorkoutState.WORKOUT_STATE_LIFTING,
+      liftingStartedAtMs: Int64(nowMs),
+      displaySet: plank,
+    );
+    for (var ms = 0; ms < 32000; ms += 333) {
+      expect(got(plank, ms) + timedSetLeft(lifting, nowMs + ms)!, 30);
+    }
+    // Reps aren't timed: every one of them.
+    expect(got(ProposedSet(targetReps: 5), 2000), 5);
+  });
+
   test('a partner who has joined but not started is choosing', () {
     final status = describeParticipantStatus(
       ParticipantStatus(),

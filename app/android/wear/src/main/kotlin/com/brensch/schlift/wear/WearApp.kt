@@ -286,9 +286,19 @@ private fun WorkoutScreens(
     // once a minute, so its timers show their minutes and no seconds (27:--).
     val dim = isAmbientMode
     val shown = { timer: String -> if (dim) dimmedTimer(timer) else timer }
+    // A timed set's circle counts up the seconds got; dimmed, it can't keep
+    // count, and says the target.
+    val got = if (dim || !lifting) null else timedSetGot(data, now)?.let { "${it}s" }
     val face =
         WearFace(
-            circles = data.circlesList,
+            circles =
+                if (got == null) {
+                    data.circlesList
+                } else {
+                    data.circlesList.map {
+                        if (it.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING) it.toBuilder().setText(got).build() else it
+                    }
+                },
             upNext = data.upNextText,
             upNextEmoji = data.upNextEmoji,
             label =
@@ -319,7 +329,7 @@ private fun WorkoutScreens(
                     ?: question
                         ?.answersList
                         ?.firstOrNull { it.answer == Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS }
-                        ?.label ?: card.repsText,
+                        ?.label ?: got ?: card.repsText,
             repsAction = primary?.label.orEmpty(),
             // A set held for its reps is drawn as it was done: short of
             // them, in the effort colour.

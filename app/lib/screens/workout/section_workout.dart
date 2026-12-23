@@ -17,6 +17,9 @@ class SectionWorkout {
   /// The set being lifted, or empty.
   final String liftingSetId;
 
+  /// When that set was started (unix ms), or 0.
+  final int liftingStartedAtMs;
+
   /// The set up next, if any. Empty while a question is open: nothing is
   /// "up next" until it's answered.
   final String? nextSetId;
@@ -41,6 +44,7 @@ class SectionWorkout {
   const SectionWorkout({
     required this.completedSets,
     required this.liftingSetId,
+    required this.liftingStartedAtMs,
     required this.nextSetId,
     required this.questionSetId,
     required this.state,
@@ -64,6 +68,7 @@ class SectionWorkout {
     return SectionWorkout(
       completedSets: wp.completedSets,
       liftingSetId: wp.workout?.liftingSetId ?? '',
+      liftingStartedAtMs: wp.workout?.liftingStartedAtMs.toInt() ?? 0,
       nextSetId: held ? null : wp.doneTargetSet?.id,
       questionSetId: wp.questionSetId,
       state: stateAt(wp.stateSnapshot, wp.now.millisecondsSinceEpoch),
@@ -83,6 +88,9 @@ class SectionWorkout {
     return SectionWorkout(
       completedSets: p.completedSets,
       liftingSetId: p.hasActiveWorkout() ? p.activeWorkout.liftingSetId : '',
+      liftingStartedAtMs: p.hasActiveWorkout()
+          ? p.activeWorkout.liftingStartedAtMs.toInt()
+          : 0,
       nextSetId: shownSet(snapshot, p.hasNextUpSet() ? p.nextUpSet : null)?.id,
       // A partner's status carries no open question for you to answer.
       questionSetId: '',

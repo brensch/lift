@@ -84,6 +84,13 @@ struct FaceScreen: View {
         return min(max(left, 0), 1)
     }
 
+    /// A timed set's circle counts up the seconds got; dimmed, it can't keep count, and
+    /// says the target.
+    private var gotText: String? {
+        guard !colors.dim, snapshot.state == .lifting else { return nil }
+        return timedSetGot(snapshot, nowMs: nowMs).map { "\($0)s" }
+    }
+
     private var stage: WatchStage {
         let stage = watchStage(snapshot, nowMs: nowMs)
         guard colors.dim else { return stage }
@@ -188,7 +195,7 @@ struct FaceScreen: View {
         return Button {
             tapSet(circle)
         } label: {
-            Text(circle.text)
+            Text(circle.state == .lifting ? gotText ?? circle.text : circle.text)
                 .font(monoFontName(size: size * 0.5))
                 .foregroundColor(look.ink)
                 .watchAutoShrink(minScale: 0.5)
@@ -320,7 +327,7 @@ extension FaceScreen {
         return Button {
             tapRep()
         } label: {
-            Text(held?.reps ?? card.repsText)
+            Text(held?.reps ?? gotText ?? card.repsText)
                 .font(monoFontName(size: size * 0.5))
                 .foregroundColor(look.ink)
                 .watchAutoShrink(minScale: 0.4)

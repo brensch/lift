@@ -52,6 +52,20 @@ internal fun deriveLiftingTimer(
 }
 
 /**
+ * The seconds got of a timed set being lifted, as its circle counts them:
+ * up to its target as the clock counts down, and no further. Null for any
+ * other set. At [nowMs] on the phone's clock.
+ */
+internal fun timedSetGot(
+    snapshot: Wearable.WearWorkoutSnapshot,
+    nowMs: Long,
+): Int? {
+    val target = snapshot.liftingTargetSeconds
+    if (snapshot.liftingStartedAtMs <= 0L || target <= 0) return null
+    return ((nowMs - snapshot.liftingStartedAtMs) / 1000L).coerceIn(0L, target.toLong()).toInt()
+}
+
+/**
  * Counts down to the end of rest, then up from it until the next start.
  * Before the first rest of a workout there is no timer. At [nowMs] on the
  * phone's clock, so the watch flips to yapping the moment rest ends.

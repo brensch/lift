@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
+import '../../logic/session_state.dart';
 import '../../logic/set_labels.dart';
 import '../../logic/weight_units.dart';
 import '../../providers/settings_provider.dart';
@@ -19,6 +20,7 @@ import '../../services/app_navigation.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/weight_selector.dart';
 import '../../widgets/dialogs/set_edit_sheet.dart';
+import '../../widgets/seconds_builder.dart';
 import 'section_workout.dart';
 import 'set_circle.dart';
 import '../../logic/clock.dart';
@@ -62,7 +64,7 @@ class LiveSetCircle extends StatelessWidget {
         tapSet(wp, w, set);
       };
     }
-    return SetCircle(
+    SetCircle circle(int reps, {required bool got}) => SetCircle(
       number: reps,
       state: state,
       // Nothing known yet about a first-ever exercise; otherwise its number
@@ -70,7 +72,7 @@ class LiveSetCircle extends StatelessWidget {
       text: done == null && w.isFirstTime(set)
           ? '?'
           : needsLabel(set)
-          ? repsLabel(set, reps, done: done != null)
+          ? repsLabel(set, reps, done: got)
           : null,
       nextColor: nextColor,
       small: set.warmup,
@@ -80,6 +82,20 @@ class LiveSetCircle extends StatelessWidget {
           ? null
           : () => fromBar(context, (page) => editSet(page, wp, set)),
     );
+
+    // A timed set being lifted: the seconds got so far, counting up to its
+    // target as the clock beside it counts down.
+    if (state == SetCircleState.lifting &&
+        set.measure == Measure.MEASURE_SECONDS) {
+      return SecondsBuilder(
+        origins: [w.liftingStartedAtMs],
+        builder: (_, nowMs) => circle(
+          repsGot(set, startedAtMs: w.liftingStartedAtMs, atMs: nowMs),
+          got: true,
+        ),
+      );
+    }
+    return circle(reps, got: done != null);
   }
 
   /// What a set's circle shows: done in full, short or zero; being lifted;
@@ -101,7 +117,8 @@ class LiveSetCircle extends StatelessWidget {
 
   /// A tap on a set's circle: a done set loses a rep (and after zero is
   /// undone), or, as many as you can, gains one; the set being lifted is
-  /// done with every rep; anything else starts. The watch's taps run this
+  /// done with every rep (a timed one, with the seconds got); anything else
+  /// starts. The watch's taps run this
   /// too; a first-ever exercise waits on the phone, which asks for the
   /// weight first. [atMs] is the tap's moment (unix ms), now if not given.
   static Future<void> tapSet(
@@ -120,7 +137,7 @@ class LiveSetCircle extends StatelessWidget {
     if (w.liftingSetId == set.id) {
       return wp.completeSet(
         set.id,
-        set.targetReps,
+        repsGot(set, startedAtMs: w.liftingStartedAtMs, atMs: at),
         set.targetWeight,
         completedAtMs: at,
       );

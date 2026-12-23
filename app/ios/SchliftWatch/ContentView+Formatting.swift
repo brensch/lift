@@ -66,6 +66,14 @@ func deriveLiftingTimer(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64
     return formatElapsedDuration(seconds)
 }
 
+/// The seconds got of a timed set being lifted, as its circle counts them: up to its
+/// target as the clock counts down, and no further. Nil for any other set.
+func timedSetGot(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> Int? {
+    let target = Int(snapshot.liftingTargetSeconds)
+    guard snapshot.liftingStartedAtMs > 0, target > 0 else { return nil }
+    return min(target, max(0, Int((nowMs - snapshot.liftingStartedAtMs) / 1000)))
+}
+
 /// The Rest screen's timer: a countdown to `restUntilMs` while it is ahead, then a
 /// count-up from it (yapping) until the next Start. `restUntilMs` stays the rest's
 /// end after the countdown runs out, which is what the count-up runs from.

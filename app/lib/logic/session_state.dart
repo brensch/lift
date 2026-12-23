@@ -165,6 +165,15 @@ int? timedSetLeft(WorkoutStateSnapshot snapshot, int nowMs) {
   return end == null ? null : secondsDown(end - nowMs);
 }
 
+/// What [set], started at [startedAtMs], has come to by [atMs]: a timed set's
+/// whole seconds so far, never more than it asks for, so with
+/// [timedSetLeft] they always make the whole set. Any other set is done
+/// with every rep.
+int repsGot(ProposedSet set, {required int startedAtMs, required int atMs}) =>
+    set.measure == Measure.MEASURE_SECONDS && startedAtMs > 0
+    ? min(secondsUp(atMs - startedAtMs), set.targetReps)
+    : set.targetReps;
+
 /// How much of a timed set being lifted is still to go, 0..1, as
 /// [restLeftFraction] for a rest. Null for any other set.
 double? timedSetLeftFraction(WorkoutStateSnapshot snapshot, int nowMs) {
