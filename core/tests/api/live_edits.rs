@@ -1674,3 +1674,45 @@ fn a_lift_with_a_heavier_set_goes_back_in() {
     edit(&mut app, false, Kind::Add(add)).unwrap();
     assert!(laid(&app, "squat")[0].0 > laid(&app, "squat")[1].0);
 }
+
+/// One set kept heavier, then another corrected to a lighter weight: the set
+/// done as planned still says what the lift goes on from.
+#[test]
+fn a_corrected_set_doesnt_drag_the_lift_down_after_a_kept_change() {
+    // (which sets are corrected, to what, the next session)
+    let cases: [(&[usize], f32, [f32; 3]); 4] = [
+        (&[1], 190.0, [215.0, 215.0, 225.0]),
+        (&[0], 190.0, [215.0, 215.0, 225.0]),
+        (&[0, 1], 190.0, [195.0, 195.0, 205.0]),
+        (&[1], 230.0, [235.0, 235.0, 245.0]),
+    ];
+    for (corrected, to, next) in cases {
+        let mut app = app_with(&[("squat", 205.0)], |p| progression(p, "squat", linear()));
+        begin(&mut app);
+        let heavier = nth(&app, "squat", 2, weighing(220.0));
+        edit(&mut app, true, heavier).unwrap();
+        for i in corrected {
+            let active = app.account.active_workout().unwrap().clone();
+            let sets: Vec<_> = active
+                .proposed_sets
+                .iter()
+                .filter(|s| s.is_working() && s.exercise == "squat")
+                .collect();
+            let done = mutation(Mutation::CompleteSet(CompleteSetRequest {
+                workout_id: active.workout.id.clone(),
+                proposed_set_id: sets[*i].id.clone(),
+                actual_reps: sets[*i].target_reps,
+                actual_weight: to,
+                completed_at_ms: app.now_ms + 1000 * (*i as i64 + 1),
+            }));
+            app.call()
+                .append_workout_mutations(AppendWorkoutMutationsRequest {
+                    mutations: vec![done],
+                })
+                .unwrap();
+        }
+        let sets = &sessions(&mut app, "squat", 1)[0];
+        let weights: Vec<f32> = sets.iter().map(|s| s.0).collect();
+        assert_eq!(weights, next, "{corrected:?} to {to}");
+    }
+}

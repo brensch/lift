@@ -108,7 +108,7 @@ pub async fn events(db: &ServerDb, account: &str) -> DbResult<String> {
 /// every account's snapshot is the fold of its events as now stored, that
 /// every event is the same bytes written again, that each account the build
 /// before folded (its snapshot, from before the move) is what its events now
-/// fold to, how long it took, the most
+/// fold to (with nothing rewritten, the fields new rules changed), how long it took, the most
 /// memory it held, and the disk the events take. Only ever on a copy: it
 /// migrates and rewrites what it is given.
 pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
@@ -128,6 +128,9 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
     let mut problems = Vec::new();
     let mut checked = 0usize;
     let mut as_before = 0usize;
+    let rewritten = disk_retired > 0 || disk_before != disk_after;
+    let mut unfolded = 0usize;
+    let mut changed: Vec<String> = Vec::new();
     for user in &users {
         let rows = db.ledger.read_user(user, 0, true).await?;
         let mut events = Vec::with_capacity(rows.len());
@@ -152,12 +155,21 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
         .bind(schlift_core::FOLD)
         .fetch_optional(&db.read_pool)
         .await?;
+        let head = events.last().map_or(0, |e| e.seq);
+        // With nothing rewritten an account is folded by new rules when it is
+        // next used: until then, the snapshot it would be given is checked.
+        let saved = match saved {
+            None if !rewritten => {
+                unfolded += 1;
+                Some((head, schlift_core::snapshot::snapshot(&folded, head)))
+            }
+            saved => saved,
+        };
         let snapshot = saved.and_then(|(seq, state)| {
             let (mut account, _) = schlift_core::snapshot::restore(&state).ok()?;
             account.without_heart_rate = true;
             Some((seq, account))
         });
-        let head = events.last().map_or(0, |e| e.seq);
         if snapshot != Some((head, folded)) {
             problems.push(format!("{user}: its snapshot isn't the fold of its events"));
         }
@@ -172,6 +184,9 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
             }
             match before {
                 Ok(before) if *before == now => as_before += 1,
+                Ok(before) if !rewritten => {
+                    changed.push(format!("{user} (at {seq}): {}", fields_apart(before, &now)))
+                }
                 Ok(_) => problems.push(format!(
                     "{user}: folds otherwise than the build before folded it (at {seq})"
                 )),
@@ -200,6 +215,14 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
         "{as_before} of {} accounts the build before had folded are the same account now\n",
         folded_before.len()
     ));
+    if !rewritten {
+        out.push_str(&format!(
+            "nothing was rewritten; {unfolded} accounts are folded when next used\n"
+        ));
+    }
+    for account in changed {
+        out.push_str(&format!("this build's rules fold otherwise: {account}\n"));
+    }
     if before != after {
         problems.push("the index counts changed".to_string());
     }
@@ -209,6 +232,34 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
     } else {
         Err(format!("{out}{}", problems.join("\n")).into())
     }
+}
+
+/// The fields two folds of an account differ in, and in how many places:
+/// names only, never what a person wrote.
+fn fields_apart(before: &Account, now: &Account) -> String {
+    let lines = |account: &Account| {
+        let mut counts: BTreeMap<String, i64> = BTreeMap::new();
+        for line in format!("{account:#?}").lines() {
+            *counts.entry(line.trim().to_string()).or_default() += 1;
+        }
+        counts
+    };
+    let (before, mut apart) = (lines(before), lines(now));
+    for (line, n) in before {
+        *apart.entry(line).or_default() -= n;
+    }
+    let mut fields: BTreeMap<String, i64> = BTreeMap::new();
+    for (line, n) in apart.into_iter().filter(|(_, n)| *n != 0) {
+        let name = line.split(':').next().unwrap_or_default();
+        let name = if name.chars().all(|c| c.is_ascii_lowercase() || c == '_') {
+            name
+        } else {
+            "(other)"
+        };
+        *fields.entry(name.to_string()).or_default() += n.abs();
+    }
+    let fields: Vec<String> = fields.iter().map(|(f, n)| format!("{f} {n}")).collect();
+    fields.join(", ")
 }
 
 /// Each account as the build before folded it, and up to which event: the

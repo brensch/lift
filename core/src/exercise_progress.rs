@@ -186,13 +186,13 @@ impl SessionOutcome {
         let whole = |s: &&SetDone| s.share == 1.0;
         let heaviest = |sets: &mut dyn Iterator<Item = f32>| sets.reduce(f32::max);
         if let Some(said) = self.said_weight {
-            let mut lifted = self
+            let mut speaks = self
                 .sets
                 .iter()
                 .filter(whole)
-                .filter(|s| !s.own_weight && !s.as_planned)
-                .map(|s| s.weight);
-            return heaviest(&mut lifted).or(Some(said));
+                .filter(|s| !s.own_weight)
+                .map(|s| if s.as_planned { said } else { s.weight });
+            return heaviest(&mut speaks).or(Some(said));
         }
         let sets = || self.lift_sets();
         heaviest(&mut sets().filter(whole).map(|s| s.weight))
