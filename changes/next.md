@@ -13,3 +13,4 @@
 - Achievements are here: 28 of them, two of them secret, each with its own picture on your page. The workouts you've already done in the app count, and workouts imported from another app don't.
 - An achievement you win in a workout shows on its summary. Tap it to share it.
 - Some achievements are won outside a workout, and the app tells you when you get one.
+- The achievements list says what each one takes, and tapping one you've earned opens its picture large.

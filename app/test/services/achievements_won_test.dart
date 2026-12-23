@@ -2,6 +2,7 @@
 /// from this phone, and one won outside a workout is said over the app.
 library;
 
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -134,6 +135,37 @@ void main() {
     expect(
       find.byType(AchievementPlate),
       findsNWidgets(achievementPictures.length + 1),
+    );
+  });
+
+  testWidgets('one earned opens its picture large', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.theme,
+        home: AchievementsScreen(
+          user: User(id: 'b', name: 'Bob'),
+          achievements: [
+            Achievement(key: 'moon', have: 1, need: 2),
+            Achievement(key: 'picky', earnedAtMs: Int64(1)),
+          ],
+        ),
+      ),
+    );
+    final c = copy.achievements;
+    // What each takes is listed; what is said of one, once it is earned.
+    expect(find.text(c.moon.body), findsOneWidget);
+    expect(find.text(c.moon.said), findsNothing);
+    expect(find.text(c.picky.body), findsOneWidget);
+    expect(find.text(c.picky.said), findsOneWidget);
+    await tester.tap(find.text(c.moon.name));
+    await tester.pumpAndSettle();
+    expect(find.byType(AchievementScreen), findsNothing);
+    await tester.tap(find.text(c.picky.name));
+    await tester.pumpAndSettle();
+    expect(find.byType(AchievementScreen), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(AchievementPlate)).width,
+      greaterThan(300),
     );
   });
 }
