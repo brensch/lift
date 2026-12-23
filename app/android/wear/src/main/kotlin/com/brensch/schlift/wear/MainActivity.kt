@@ -61,8 +61,9 @@ class MainActivity : ComponentActivity() {
                 logLifecycleEvent("ambient onExit")
                 isAmbientMode = false
                 WearDataRepository.setLit(true)
-                // The phone may have moved on while the watch was out of its reach.
-                startSnapshotRequests()
+                // The phone may have moved on while the watch was out of its
+                // reach. While tracking, the service's live check asks.
+                if (!WorkoutForegroundService.isRunning()) startSnapshotRequests()
             }
 
             override fun onUpdateAmbient() {

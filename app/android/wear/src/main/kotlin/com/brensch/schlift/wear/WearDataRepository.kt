@@ -33,12 +33,19 @@ object WearDataRepository {
 
     @Volatile
     private var lastHapticForRestUntilMs: Long = 0L
+    @Volatile
+    private var heardAtMs = 0L
+
+    /** How long since the phone last sent a snapshot; long, before any. */
+    fun sinceHeardMs(): Long = if (heardAtMs == 0L) Long.MAX_VALUE else SystemClock.elapsedRealtime() - heardAtMs
+
     private var cancelRestAlarm: (() -> Unit)? = null
 
     fun updateSnapshot(
         context: Context,
         snapshot: Wearable.WearWorkoutSnapshot,
     ) {
+        heardAtMs = SystemClock.elapsedRealtime()
         val previous = _snapshot.value
         // Drop-stale guard: out-of-order sends from the phone (unawaited
         // publishSnapshot + last-writer-wins native cache) could clobber newer

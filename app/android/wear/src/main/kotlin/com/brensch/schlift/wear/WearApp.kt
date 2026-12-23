@@ -38,12 +38,13 @@ internal fun WearApp(
     ambientUpdates: Int,
 ) {
     val snapshot by WearDataRepository.snapshot.collectAsState()
-    // The face's clock, each minute; dimmed, also on the minute rest turns
-    // over. The lit face's timers tick on their own seconds (rememberSecond).
+    // The face's clock, each minute; dimmed, also on the minute the set's
+    // or the rest's timer turns over, if the watch is awake then. The lit face's timers tick on their own seconds (rememberSecond).
     val nowTick by produceState(
         initialValue = System.currentTimeMillis(),
         isAmbientMode,
         snapshot?.restUntilMs,
+        snapshot?.liftingStartedAtMs,
         ambientUpdates,
     ) {
         while (true) {

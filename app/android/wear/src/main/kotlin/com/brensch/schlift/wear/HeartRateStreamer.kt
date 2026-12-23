@@ -64,11 +64,9 @@ class HeartRateStreamer(
         run {
             if (this.lit == lit) return@run
             this.lit = lit
-            // What the hub is holding first, then the new pace.
-            flushed {
-                sendPending()
-                listen()
-            }
+            // What the hub is holding first, then the new pace. Not sent any
+            // sooner for it: a wrist in use lights the face again and again.
+            flushed { listen() }
         }
 
     /** The workout is over: what the hub still holds is sent, then the sensor let go. */

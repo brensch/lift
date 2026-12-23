@@ -34,6 +34,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.constrainHeight
@@ -127,7 +128,9 @@ internal fun Dp.asText(min: Float = MIN_SP): TextUnit = maxOf(value, min).sp
 
 /** How tall a line of [this] size is, with the watch's text size. */
 @Composable
-internal fun TextUnit.lineHeight(): Dp = with(LocalDensity.current) { toDp() } * LINE_HEIGHT
+internal fun TextUnit.lineHeight(): Dp = lineHeight(LocalDensity.current)
+
+internal fun TextUnit.lineHeight(density: Density): Dp = with(density) { toDp() } * LINE_HEIGHT
 
 // DM Sans's and DM Mono's line height, in text sizes.
 private const val LINE_HEIGHT = 1.31f

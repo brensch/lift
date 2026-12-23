@@ -260,11 +260,15 @@ class WorkoutForegroundService : Service() {
             scope.launch {
                 WearDataRepository.lit.collectLatest { lit ->
                     heartRateStreamer.setLit(lit)
+                    // Counted from when the phone was last heard, so lighting
+                    // the face asks at once only if that was a while ago.
+                    val every = if (lit) LIVE_CHECK_LIT_MS else LIVE_CHECK_DIMMED_MS
+                    delay((every - WearDataRepository.sinceHeardMs()).coerceAtLeast(0L))
                     while (isActive) {
-                        delay(if (lit) LIVE_CHECK_LIT_MS else LIVE_CHECK_DIMMED_MS)
                         runCatching {
                             WearTransport.requestSnapshot(applicationContext)
                         }.onFailure { Log.d("SchliftWear", "Live check not delivered", it) }
+                        delay(every)
                     }
                 }
             }

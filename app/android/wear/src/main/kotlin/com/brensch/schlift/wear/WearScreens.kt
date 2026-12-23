@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -112,7 +113,7 @@ internal data class WearFace(
 // rows between share what is left.
 private const val BAND_ROW = 0.165f
 private const val LINE_ROW = 0.10f
-private const val WEIGHT_ROW = 0.3f
+private const val WEIGHT_ROW = 0.285f
 
 /** Kept between what is drawn and a round face's rim. */
 private val RIM = 3.dp
@@ -140,6 +141,9 @@ private class FaceRows(
     val statsTop: Dp
     val statsHeight = statsLine
 
+    /** Whether every row has the room it wants, the bottom line this big. */
+    val roomy: Boolean
+
     init {
         val r = d / 2
         // The outermost circle just clears the rim.
@@ -159,6 +163,7 @@ private class FaceRows(
         val between = statsTop - RULE - above
         weightHeight = minOf(between, maxOf(d * WEIGHT_ROW, TouchTarget))
         val spare = between - weightHeight
+        roomy = between >= d * WEIGHT_ROW
         bandHeight = leastBand + spare * 0.6f
         lineHeight = leastLine + spare * 0.4f
         lineTop = bandTop + bandHeight + RULE
@@ -216,16 +221,25 @@ private fun Face(
                 .background(c.ground),
     ) {
         val d = minOf(maxWidth, maxHeight)
-        val stats = statsSize(d)
-        val rows =
-            FaceRows(
-                d = d,
-                round = round,
-                sets = face.circles.size,
-                line = MIN_SP.sp.lineHeight(),
-                statsLine = stats.lineHeight(),
-                statsWidth = statsWidth(d, BPM_CHARS + maxOf(face.elapsed.length, ELAPSED_CHARS) + face.clock.length, stats),
-            )
+        val density = LocalDensity.current
+        val statsChars = BPM_CHARS + maxOf(face.elapsed.length, ELAPSED_CHARS) + face.clock.length
+        // The bottom line's text is as big as leaves the other rows their
+        // room: bigger, it is wider too, so it sits higher on a round face.
+        val (stats, rows) =
+            remember(d, round, face.circles.size, statsChars, density) {
+                fun rowsAt(sp: Float) =
+                    FaceRows(
+                        d = d,
+                        round = round,
+                        sets = face.circles.size,
+                        line = MIN_SP.sp.lineHeight(density),
+                        statsLine = sp.sp.lineHeight(density),
+                        statsWidth = statsWidth(d, statsChars, sp.sp, density),
+                    )
+                var sp = MIN_ASIDE_SP
+                while (rowsAt(sp + STATS_STEP).roomy) sp += STATS_STEP
+                sp.sp to rowsAt(sp)
+            }
         // Inside the circle, a line of [size] text in the middle of a row.
         val textInset: @Composable (Dp, Dp, TextUnit) -> Dp = { top, height, size ->
             val half = size.lineHeight() * 0.4f
@@ -280,7 +294,7 @@ private fun Face(
                 )
             }
             Rule(c.hairline)
-            Stats(face = face, d = d, height = rows.statsHeight, inset = textInset(rows.statsTop, rows.statsHeight, stats))
+            Stats(face = face, d = d, size = stats, height = rows.statsHeight, inset = textInset(rows.statsTop, rows.statsHeight, stats))
             Rule(c.hairline)
         }
     }
@@ -350,8 +364,13 @@ private fun circleLook(
     c: FaceColors,
 ): CircleLook =
     if (c.dim) {
-        // Dimmed, every circle is an outline: no lit discs.
-        CircleLook(Color.Transparent, c.rule, c.text)
+        // Dimmed, a set done stays filled; the rest are outlines.
+        when (state) {
+            Wearable.WearCircleState.WEAR_CIRCLE_STATE_FULL,
+            Wearable.WearCircleState.WEAR_CIRCLE_STATE_SHORT,
+            -> CircleLook(c.text, c.text, c.ground)
+            else -> CircleLook(Color.Transparent, c.rule, c.text)
+        }
     } else {
         when (state) {
             Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT -> stageInk(stage).let { CircleLook(Color.Transparent, it, it) }
@@ -811,20 +830,17 @@ private fun RepCircle(
 }
 
 private const val HEART = 0.05f
-private const val STATS_TEXT = 0.06f
+private const val STATS_STEP = 0.25f
 private const val BPM_CHARS = 3
 private const val ELAPSED_CHARS = 5
 
-/** The bottom line's text: asides, so it may be under the size the rest keeps to on a small face. */
-private fun statsSize(d: Dp): TextUnit = (d.value * STATS_TEXT).coerceAtLeast(MIN_ASIDE_SP).sp
-
 /** How wide the bottom line is with [chars] characters in its three parts. */
-@Composable
 private fun statsWidth(
     d: Dp,
     chars: Int,
     size: TextUnit,
-): Dp = with(LocalDensity.current) { size.toDp() } * MONO_ADVANCE * chars + d * HEART + 5.dp * 3
+    density: Density,
+): Dp = with(density) { size.toDp() } * MONO_ADVANCE * chars + d * HEART + 5.dp * 3
 
 /**
  * Heart rate | workout length | the time. Asides, so on a small face with
@@ -835,14 +851,14 @@ private fun statsWidth(
 private fun Stats(
     face: WearFace,
     d: Dp,
+    size: TextUnit,
     height: Dp,
     inset: Dp,
 ) {
     val c = LocalFaceColors.current
     val bpm = face.bpm?.let { "${it.toInt()}" } ?: "--"
-    val size = statsSize(d)
     val sp = size.value
-    val whole = statsWidth(d, bpm.length + face.elapsed.length + face.clock.length, size) <= d - inset * 2 + 8.dp
+    val whole = statsWidth(d, bpm.length + face.elapsed.length + face.clock.length, size, LocalDensity.current) <= d - inset * 2 + 8.dp
 
     @Composable
     fun Divider() {
