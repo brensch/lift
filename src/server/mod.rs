@@ -39,6 +39,7 @@ pub use assistant::ServerAssistantService;
 pub use auth::ServerAuthService;
 pub use multiplayer::ServerMultiplayerService;
 pub use settings::ServerSettingsService;
+pub use support::set_options;
 pub use sync::ServerSyncService;
 pub use user::ServerUserService;
 pub use workout::ServerWorkoutService;

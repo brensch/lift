@@ -151,7 +151,7 @@ impl<'a> Call<'a> {
             dry.run_ops(&change, true)?;
         }
         self.all_or_none(|call| {
-            let one_waits = call.set_options && goes_on(&proposed);
+            let one_waits = call.set_options && goes_on(call.account, &proposed);
             let mut replaced = None;
             if one_waits || sets_program(&proposed) {
                 let view = call.view();
@@ -529,11 +529,12 @@ impl<'a> Call<'a> {
 /// Whether the sender's next change goes on from this one: it is to the
 /// programme or the workout under way, and not one thing on its own (a
 /// weight, a body weight, a lift sorted).
-pub(super) fn goes_on(change: &ChangeProposed) -> bool {
-    change
-        .ops
-        .iter()
-        .any(|op| matches!(op, ChangeOp::SetProgram { .. } | ChangeOp::Workout { .. }))
+pub(super) fn goes_on(account: &Account, change: &ChangeProposed) -> bool {
+    change.ops.iter().any(|op| match op {
+        ChangeOp::SetProgram { .. } => true,
+        ChangeOp::Workout { workout_id, .. } => *workout_id == account.active_workout_id,
+        _ => false,
+    })
 }
 
 /// Whether a change sets the programme.

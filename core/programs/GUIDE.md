@@ -50,6 +50,8 @@ reverted.
    `status: waiting` and the change's id, and `get_profile`'s `changes` what
    became of it. Say it is waiting, not done. `edits` sent while your last
    programme change still waits go on top of it, as one change to answer.
+   `starting_weights` beside it says what they lift now, by lift
+   (`{"squat": {"weight_lb": 185, "reps": 5}}`), all in the one Accept.
 5. For someone else: every tool takes `user`, a friend's id or username
    (`get_profile`'s `people` lists who lets your person in); pass it on
    every call of the task. They read, simulate and send the same.

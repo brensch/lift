@@ -422,6 +422,7 @@ impl MultiplayerService for ServerMultiplayerService {
             words.join(with)
         };
         let mut call = schlift_core::api::Call::new(&mut account, now, event_id);
+        call.set_options = set_options();
         call.propose_change(
             ChangeProposed {
                 ops: vec![ChangeOp::SetProgram {

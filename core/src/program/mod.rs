@@ -56,19 +56,19 @@ pub const DEFAULT_JSON: &str = include_str!("../../programs/default.json");
 /// What a program is and how to write one, for an assistant.
 pub const GUIDE: &str = include_str!("../../programs/GUIDE.md");
 
-/// [`GUIDE`] as assistants read it: with what only an app from 26.52.4 on
+/// `guide` as assistants read it: with what only an app from 26.52.4 on
 /// reads (between `<!-- new -->` and `<!-- /new -->`) once every app is one
 /// (`set_options`), else with what that replaces (`<!-- old -->`).
-pub fn guide(set_options: bool) -> String {
+pub fn for_options(guide: &str, set_options: bool) -> String {
     let (keep, drop) = if set_options {
         ("new", "old")
     } else {
         ("old", "new")
     };
     let mark = |line: &str, name: &str| line == format!("<!-- {name} -->");
-    let mut out = String::with_capacity(GUIDE.len());
+    let mut out = String::with_capacity(guide.len());
     let mut dropping = false;
-    for line in GUIDE.lines() {
+    for line in guide.lines() {
         if mark(line, drop) {
             dropping = true;
         } else if mark(line, &format!("/{drop}")) {

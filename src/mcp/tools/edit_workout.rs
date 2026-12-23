@@ -1,561 +1,857 @@
-//! edit_workout: changes to a workout, as the phone makes them.
+//! edit_workout: changes to a workout, as the phone makes them, and what of
+//! them stays in the programme.
 
+use super::asks::{kind_of, Asked};
+use super::waiting::{still_waiting, weigh, Before};
 use super::*;
+use schlift_core::api::{name_of_set, set_named, LiveEdits};
+use schlift_core::pb::workout_mutation::Mutation as M;
+use schlift_core::pb::{
+    live_edit::Kind, KeptState, LiftNames, LiveAdd, LiveEdit, LiveGroup, LiveSwap, Measure, SetAsk,
+    SetAskOne,
+};
 
-/// edit_workout: changes to the workout under way (or a finished one's
-/// done sets), sent to wait for their yes.
+/// The most changes one call makes.
+const MOST: usize = 50;
+
+fn refused(i: usize, why: &str) -> Failure {
+    // The core counts its own: one at a time here.
+    let why = why.strip_prefix("changes[0] ").unwrap_or(why);
+    let why = why.strip_suffix("; nothing changed").unwrap_or(why);
+    Failure::Tool(format!("changes[{i}]: {why}; nothing changed"))
+}
+
+/// edit_workout: changes to the workout under way (or a finished one's done
+/// sets), with programme edits beside them, sent to wait for their yes.
 pub(super) async fn edit_workout(
     ctx: &Ctx<'_>,
     user: &User,
     arguments: &Value,
 ) -> Result<Value, Failure> {
-    let (mcp, now) = (ctx.mcp, ctx.now);
-    let changes = workout_change_list(arguments)?;
-    let mut account = mcp.db.read_account(&user.id, Clone::clone).await?;
-    let workout_id = match arguments
-        .get("workout_id")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|w| !w.is_empty())
-    {
-        Some(id) => {
-            if account.workout(id).is_none() {
-                return Err(Failure::Tool(format!(
-                    "no workout {id:?}: get_history gives their ids"
-                )));
-            }
-            id.to_string()
+    check_arguments(arguments)?;
+    let changes: &[Value] = arguments
+        .get("changes")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    let account = ctx.mcp.db.read_account(&user.id, Clone::clone).await?;
+    let replaces = arguments["replaces"].as_str().unwrap_or_default().trim();
+    if !replaces.is_empty() {
+        still_waiting(ctx, &account, replaces)?;
+    }
+    let edits = arguments.get("edits").and_then(Value::as_array);
+    let edits = edits.map_or(&[][..], Vec::as_slice);
+    if changes.is_empty() {
+        if edits.is_empty() && !replaces.is_empty() {
+            return people::withdraw(ctx.mcp, ctx.caller, user, replaces).await;
         }
-        None => account
+        return Err(Failure::Tool(if edits.is_empty() {
+            "send `changes`: a list of 1 to 50 changes".into()
+        } else {
+            "`edits` go with `changes` to the workout: to change the programme alone, set_program"
+                .into()
+        }));
+    }
+    let workout_id = workout_of(&account, arguments)?;
+    let finished = account
+        .workout(&workout_id)
+        .is_some_and(|w| w.workout.ended_at_ms > 0);
+    for (i, change) in changes.iter().enumerate() {
+        let kind = kind_of(change).unwrap_or_default();
+        if finished && kind != "fix_set" {
+            return Err(refused(
+                i,
+                "that workout is finished: only fix_set corrects its done sets",
+            ));
+        }
+        // A note has no author: written by someone else it would read, to
+        // them and to their own assistant, as their own words.
+        if !user.me && kind == "note" {
+            return Err(refused(
+                i,
+                "a workout's notes are their own words, so a note isn't sent to someone else; \
+                 say it in `why`, or to your person",
+            ));
+        }
+        if kind == "discard" && changes.len() > 1 {
+            return Err(refused(
+                i,
+                "`discard` is a change of its own: send it alone",
+            ));
+        }
+    }
+    let mut sent = people::Sent {
+        note: arguments["why"].as_str().unwrap_or_default().trim().into(),
+        withdraw: (!replaces.is_empty())
+            .then(|| replaces.to_string())
+            .into_iter()
+            .collect(),
+        ..Default::default()
+    };
+    if let ("discard", [change]) = (kind_of(&changes[0]).unwrap_or_default(), changes) {
+        return discard(ctx, user, &account, change, workout_id, sent).await;
+    }
+    if finished {
+        sent.ops = vec![corrections(ctx, &account, &workout_id, changes)?];
+        return people::propose(ctx.mcp, ctx.caller, ctx.client, user, sent).await;
+    }
+    let made = live(ctx, &account, arguments, workout_id, changes, edits, sent)?;
+    let mut out = people::propose(ctx.mcp, ctx.caller, ctx.client, user, made.sent).await?;
+    if let (Some(out), Value::Object(said)) = (out.as_object_mut(), made.said) {
+        out.extend(said);
+    }
+    Ok(out)
+}
+
+/// The call's own arguments, each known and of its type.
+fn check_arguments(arguments: &Value) -> Result<(), Failure> {
+    let bad = |why: &str| Err(Failure::Tool(format!("{why}; nothing changed")));
+    for (name, value) in arguments.as_object().into_iter().flatten() {
+        let fine = match name.as_str() {
+            "changes" | "edits" => value.is_array(),
+            "keep" => value.is_boolean(),
+            "user" | "workout_id" | "why" | "replaces" => value.is_string(),
+            _ => {
+                return bad(&format!(
+                    "edit_workout doesn't take `{name}`: it takes user, changes, keep, why, \
+                     edits, replaces and workout_id"
+                ))
+            }
+        };
+        if !fine && !value.is_null() {
+            return bad(&format!("`{name}` is the wrong type"));
+        }
+    }
+    let changes = arguments.get("changes").and_then(Value::as_array);
+    if changes.is_some_and(|c| c.len() > MOST) {
+        return bad("send 1 to 50 changes");
+    }
+    Ok(())
+}
+
+fn workout_of(account: &Account, arguments: &Value) -> Result<String, Failure> {
+    match arguments["workout_id"].as_str().map(str::trim) {
+        Some(id) if !id.is_empty() => match account.workout(id) {
+            Some(_) => Ok(id.to_string()),
+            None => Err(Failure::Tool(format!(
+                "no workout {id:?}: get_history gives their ids"
+            ))),
+        },
+        _ => account
             .active_workout()
             .map(|w| w.workout.id.clone())
             .ok_or_else(|| {
                 Failure::Tool(
                     "no workout is under way: edit_workout changes one they are doing now (or, with workout_id, corrects a finished one's done sets)".into(),
                 )
-            })?,
-    };
-    let finished = account
-        .workout(&workout_id)
-        .is_some_and(|w| w.workout.ended_at_ms > 0);
-    let kind = |c: &Value| KINDS.into_iter().find(|k| c.get(*k).is_some());
-    // Thrown away, as if it never happened: alone, not a change to the
-    // workout but the end of it.
-    if let [only] = changes.as_slice() {
-        if only.get("discard").and_then(Value::as_bool) == Some(true) {
-            if finished {
-                return Err(Failure::Tool(
-                    "that workout is finished: discard_workout throws it away".into(),
-                ));
-            }
-            return make(ctx, user, ChangeOp::Discard { workout_id }).await;
-        }
+            }),
     }
+}
+
+/// The workout thrown away, as if it never happened; what waits to be done
+/// to it goes too.
+async fn discard(
+    ctx: &Ctx<'_>,
+    user: &User,
+    account: &Account,
+    change: &Value,
+    workout_id: String,
+    mut sent: people::Sent,
+) -> Result<Value, Failure> {
+    if change["discard"].as_bool() != Some(true) {
+        return Err(refused(0, "`discard` is true to throw the workout away"));
+    }
+    let before = Before::of(ctx, account);
+    if before.workout.is_some() && !sent.withdraw.contains(&before.id) {
+        sent.withdraw.push(before.id);
+    }
+    sent.ops = vec![ChangeOp::Discard { workout_id }];
+    people::propose(ctx.mcp, ctx.caller, ctx.client, user, sent).await
+}
+
+/// A finished workout's done sets corrected.
+fn corrections(
+    ctx: &Ctx<'_>,
+    account: &Account,
+    workout_id: &str,
+    changes: &[Value],
+) -> Result<ChangeOp, Failure> {
+    let mut mutations = Vec::new();
     for (i, change) in changes.iter().enumerate() {
-        let k = kind(change).unwrap_or_default();
-        if finished && k != "fix_set" {
-            return Err(Failure::Tool(format!(
-                "changes[{i}]: that workout is finished: only fix_set corrects its done sets; nothing changed"
-            )));
+        let made = Asked::read(change, ctx.mcp.set_options)
+            .and_then(|asked| fixed(account, workout_id, &asked))
+            .map_err(|why| refused(i, &why))?;
+        mutations.push(WorkoutMutation {
+            mutation: Some(made),
+        });
+    }
+    Ok(ChangeOp::Workout {
+        workout_id: workout_id.to_string(),
+        mutations,
+    })
+}
+
+/// What a call makes: the change to send, and what to say of it.
+struct Made {
+    sent: people::Sent,
+    said: Value,
+}
+
+/// Changes to the workout under way: the one waiting carried forward, then
+/// the programme edits, then each change, against what those before left.
+fn live(
+    ctx: &Ctx<'_>,
+    account: &Account,
+    arguments: &Value,
+    workout_id: String,
+    changes: &[Value],
+    edits: &[Value],
+    mut sent: people::Sent,
+) -> Result<Made, Failure> {
+    let set_options = ctx.mcp.set_options;
+    let keep = arguments["keep"].as_bool().unwrap_or(false);
+    if keep && !set_options {
+        return Err(Failure::Tool("`keep` isn't available yet".into()));
+    }
+    let waiting = Before::of(ctx, account);
+    let replacing = sent.withdraw.contains(&waiting.id);
+    // Until one change waits at a time, a new one waits beside the last,
+    // but where it sets the programme too.
+    let goes_on = set_options || !edits.is_empty();
+    let before = if replacing || !goes_on {
+        Before::default()
+    } else {
+        waiting.clone()
+    };
+    if goes_on && !waiting.id.is_empty() {
+        sent.replacing.clone_from(&waiting.id);
+        sent.withdraw.retain(|id| *id != waiting.id);
+    }
+
+    let mut copy = account.clone();
+    let mut dropped = Vec::new();
+    // The programme it makes, and the edits that alone make it.
+    let mut chain = Some(Vec::new());
+    let mut programmed = false;
+    match before.program.clone() {
+        Some((Ok(program), made_by)) => {
+            copy.program = ProgramRef::new(program);
+            chain = made_by;
+            programmed = true;
         }
-        // A note has no author: written by someone else it would read, to
-        // them and to their own assistant, as their own words.
-        if !user.me && k == "note" {
-            return Err(Failure::Tool(format!(
-                "changes[{i}]: a workout's notes are their own words, so a note isn't sent to someone else; say it in set_program's note, or to your person; nothing changed"
-            )));
+        Some((Err(why), _)) => dropped.push(format!("your programme change ({why})")),
+        None => {}
+    }
+    if !edits.is_empty() {
+        let mut edits = edits.to_vec();
+        edits.iter_mut().for_each(unmark);
+        let doc = edit::apply(&copy.program, &edits).map_err(|e| {
+            Failure::Tool(format!(
+                "edits[{}] ({}): {}; nothing changed",
+                e.index, e.path, e.message
+            ))
+        })?;
+        let (program, found) = schlift_core::program::validate(&doc.to_string());
+        let program = match (program, found.iter().find(|p| p.error)) {
+            (Some(program), None) => program,
+            (_, problem) => {
+                let why = problem.map_or("it doesn't read".into(), |p| {
+                    format!("{}: {}", p.path, p.message)
+                });
+                return Err(Failure::Tool(format!("edits: {why}; nothing changed")));
+            }
+        };
+        copy.program = ProgramRef::new(program);
+        if let Some(chain) = &mut chain {
+            chain.extend(edits);
+        }
+        programmed = true;
+    }
+    weigh(ctx, &mut copy, &before.weights);
+
+    let mut call = Call::new(&mut copy, ctx.now, uuid::Uuid::new_v4().to_string());
+    call.set_options = set_options;
+    let mut edits = LiveEdits::new(call, &workout_id).map_err(|e| Failure::Tool(e.to_string()))?;
+    if let Some((id, mutations)) = &before.workout {
+        if *id == workout_id {
+            dropped.extend(edits.carry(mutations));
         }
     }
-    // Sent before and not answered yet: not in the workout these are read
-    // against.
+    // Sent before and waiting on its own: not in the workout these are
+    // read against.
+    let beside = !goes_on && has_workout_change(ctx, account, &workout_id);
+    let mut notes = Vec::new();
+    for (i, change) in changes.iter().enumerate() {
+        let made = edits.made();
+        Asked::read(change, set_options)
+            .and_then(|asked| one_change(&mut edits, &workout_id, &asked, keep, &mut notes))
+            .map_err(|why| {
+                let more = if beside {
+                    " (changes you sent to it are still waiting for their yes, and aren't in it until then)"
+                } else {
+                    ""
+                };
+                refused(i, &format!("{why}{more}"))
+            })?;
+        if edits.made() == made {
+            notes.push(format!("changes[{i}] is so already in today's workout"));
+        }
+    }
+    let change = edits.finish().map_err(|e| Failure::Tool(e.to_string()))?;
+    let kept = change.kept;
+    if let Some(program) = kept.program {
+        copy.program = ProgramRef::new(program);
+        if let Some(chain) = &mut chain {
+            chain.extend(kept.edits);
+        }
+        programmed = true;
+    }
+
+    if programmed {
+        // Too many together go as the programme they make.
+        let chain = chain.filter(|all| all.len() <= edit::MAX_EDITS);
+        sent.ops.push(ChangeOp::SetProgram {
+            program: copy.program.clone(),
+            edits: chain.unwrap_or_default(),
+            note: String::new(),
+        });
+    }
+    let weights = before.with_weights(kept.overrides);
+    sent.ops
+        .extend(weights.into_iter().map(ChangeOp::SetWeight));
+    if !change.mutations.is_empty() {
+        sent.ops.push(ChangeOp::Workout {
+            workout_id,
+            mutations: change.mutations,
+        });
+    }
+    if sent.ops.is_empty() {
+        return Err(Failure::Tool(
+            "that changes nothing: the workout is so already".into(),
+        ));
+    }
+    sent.note = before.with_note(&sent.note);
+    sent.title.clone_from(&before.title);
+
+    let mut said = json!({});
+    if !before.id.is_empty() {
+        said["builds_on"] = json!(format!(
+            "your change {} was still waiting: this one does what it did and what you sent now, and takes its place, so they answer one change",
+            before.id
+        ));
+    }
+    if !dropped.is_empty() {
+        said["dropped"] = json!(dropped);
+    }
+    if !notes.is_empty() {
+        said["notes"] = json!(notes);
+    }
+    let of = |state: KeptState| -> Vec<Value> {
+        kept.fields
+            .iter()
+            .filter(|f| f.state() == state)
+            .map(|f| {
+                let what = [f.exercise.as_str(), f.field.as_str()];
+                let what: Vec<&str> = what.into_iter().filter(|w| !w.is_empty()).collect();
+                let what = what.join(": ");
+                if f.why.is_empty() {
+                    json!(what)
+                } else {
+                    json!(format!("{what} ({})", f.why))
+                }
+            })
+            .collect()
+    };
+    for (name, state) in [
+        ("kept", KeptState::Kept),
+        ("just_today", KeptState::JustToday),
+        ("carries_on", KeptState::CarriesOn),
+    ] {
+        let fields = of(state);
+        if !fields.is_empty() {
+            said[name] = json!(fields);
+        }
+    }
+    Ok(Made { sent, said })
+}
+
+/// Whether the caller has changes to this workout waiting already.
+fn has_workout_change(ctx: &Ctx<'_>, account: &Account, workout_id: &str) -> bool {
     let from = format!("person:{}", ctx.caller);
-    let unanswered = account.changes.iter().any(|c| {
+    account.changes.iter().any(|c| {
         c.answer.is_none()
             && c.proposed.from == from
             && c.proposed
                 .ops
                 .iter()
-                .any(|op| matches!(op, ChangeOp::Workout { workout_id: w, .. } if *w == workout_id))
-    });
-    let waiting = if unanswered {
-        " (changes you sent to it are still waiting for their yes, and aren't in it until then)"
-    } else {
-        ""
-    };
-    // One at a time, each read against the workout as the ones before it
-    // left it, so a change that can't apply is said, not skipped: then
-    // nothing is recorded.
-    let mut mutations = Vec::with_capacity(changes.len());
-    let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
-    let mut new = NewSets::of(call.account, &workout_id);
-    for (i, change) in changes.iter().enumerate() {
-        let mut mutation =
-            workout_change(call.account, &workout_id, i, change).map_err(|e| match e {
-                Failure::Tool(why) => Failure::Tool(format!("{why}{waiting}")),
-                e => e,
-            })?;
-        let before = call.events.len();
-        let refused = call
-            .append_workout_mutations(AppendWorkoutMutationsRequest {
-                mutations: vec![mutation.clone()],
-            })
-            .err()
-            .map(|e| e.to_string());
-        if refused.is_some() || call.events.len() == before {
-            return Err(Failure::Tool(format!(
-                "changes[{i}] can't apply to the workout as it stands{}; nothing changed",
-                refused.map(|r| format!(" ({r})")).unwrap_or_default() + waiting
-            )));
-        }
-        if let Some(m) = &mut mutation.mutation {
-            new.to_names(m, true);
-        }
-        new.applied(call.account, &workout_id);
-        mutations.push(mutation);
-    }
-    let op = ChangeOp::Workout {
-        workout_id,
-        mutations,
-    };
-    make(ctx, user, op).await
+                .any(|op| matches!(op, ChangeOp::Workout { workout_id: w, .. } if w == workout_id))
+    })
 }
 
-/// The kinds of change `edit_workout` takes, each named by its key.
-const KINDS: [&str; 18] = [
-    "add",
-    "remove",
-    "adjust",
-    "order",
-    "set",
-    "rest",
-    "rest_now",
-    "group",
-    "ungroup",
-    "skip_warmups",
-    "log_set",
-    "fix_set",
-    "undo_set",
-    "note",
-    "end",
-    "start_set",
-    "answer",
-    "discard",
-];
-
-/// The changes `edit_workout` was sent, checked for their number.
-fn workout_change_list(arguments: &Value) -> Result<&Vec<Value>, Failure> {
-    let Some(changes) = arguments.get("changes").and_then(Value::as_array) else {
-        return Err(Failure::Tool("send `changes`: a list of changes".into()));
-    };
-    if changes.is_empty() || changes.len() > 50 {
-        return Err(Failure::Tool("send 1 to 50 changes".into()));
-    }
-    Ok(changes)
+fn said(e: impl std::fmt::Display) -> String {
+    e.to_string()
 }
 
-/// One of `edit_workout`'s changes as the app's own workout mutation, on
-/// the workout `workout_id` as the changes before it left it. A change
-/// naming what the workout doesn't have, or with nothing to do, is refused
-/// here with what it got wrong.
-fn workout_change(
-    account: &Account,
+/// One change made to the workout as the ones before it left it.
+fn one_change(
+    edits: &mut LiveEdits<'_>,
     workout_id: &str,
-    i: usize,
-    c: &Value,
-) -> Result<WorkoutMutation, Failure> {
-    use workout_mutation::Mutation as M;
-    let Some(workout) = account.workout(workout_id) else {
-        return Err(Failure::Tool(format!(
-            "no workout {workout_id:?}: get_history gives their ids"
-        )));
+    asked: &Asked<'_>,
+    keep: bool,
+    notes: &mut Vec<String>,
+) -> Result<(), String> {
+    let own = asked.flag("keep")?;
+    let mut ask = |edits: &mut LiveEdits<'_>, kind: Kind| {
+        let edit = LiveEdit {
+            keep: own,
+            kind: Some(kind),
+        };
+        edits.edit(&edit, keep).map_err(said)
     };
-    let workout_id = workout.workout.id.clone();
-    let mut lifts: Vec<String> = Vec::new();
-    for s in workout.proposed_sets.iter().filter(|s| !s.cancelled) {
-        if !lifts.contains(&s.exercise) {
-            lifts.push(s.exercise.clone());
+    match asked.kind {
+        "add" => {
+            let before = asked.text("before")?.to_string();
+            for exercise in asked.lifts()? {
+                let measure = measure_in(edits.account(), workout_id, &exercise);
+                let lift = asked.lift(&exercise, measure, false)?;
+                ask(
+                    edits,
+                    Kind::Add(LiveAdd {
+                        lift: Some(lift),
+                        before: before.clone(),
+                    }),
+                )?;
+            }
+            Ok(())
+        }
+        "swap" => {
+            let from = asked.named()?;
+            let to = asked.text("with")?;
+            if to.is_empty() {
+                return Err("`swap` takes `with`: the lift that takes its place".into());
+            }
+            if !edits.set_options() {
+                return Err("`swap` isn't available yet: add the new one and remove this".into());
+            }
+            let measure = measure_in(edits.account(), workout_id, to);
+            let lift = asked.lift(to, measure, false)?;
+            ask(
+                edits,
+                Kind::Swap(LiveSwap {
+                    exercise: from,
+                    lift: Some(lift),
+                }),
+            )
+        }
+        "adjust" => {
+            let exercise = asked.named()?;
+            let measure = measure_in(edits.account(), workout_id, &exercise);
+            let mixed = edits
+                .account()
+                .workout(workout_id)
+                .into_iter()
+                .flat_map(|w| &w.proposed_sets)
+                .any(|s| s.exercise == exercise && s.is_working() && s.measure != measure as i32);
+            ask(edits, Kind::Adjust(asked.lift(&exercise, measure, mixed)?))
+        }
+        "remove" => ask(edits, Kind::Remove(asked.named()?)),
+        "skip_warmups" => ask(edits, Kind::WarmupsOff(asked.named()?)),
+        "order" => ask(
+            edits,
+            Kind::Order(LiftNames {
+                exercises: asked.lifts()?,
+            }),
+        ),
+        "ungroup" => ask(
+            edits,
+            Kind::Ungroup(LiftNames {
+                exercises: asked.lifts()?,
+            }),
+        ),
+        "group" => ask(
+            edits,
+            Kind::Group(LiveGroup {
+                exercises: asked.lifts()?,
+                rest_seconds: asked.int("rest_seconds")?.unwrap_or(0),
+            }),
+        ),
+        "set" => one_set(edits, workout_id, asked, &mut ask),
+        "rest" => rests(
+            edits,
+            workout_id,
+            asked,
+            own.unwrap_or(keep),
+            notes,
+            &mut ask,
+        ),
+        _ => {
+            let m = as_done(edits.account(), workout_id, asked)?;
+            edits.mutation(m).map_err(said)
         }
     }
-    let bad =
-        |i: usize, why: String| Failure::Tool(format!("changes[{i}]: {why}; nothing changed"));
-    let lift = |lifts: &[String], i: usize, key: &str| -> Result<String, Failure> {
-        if lifts.iter().any(|l| l == key) {
-            Ok(key.to_string())
+}
+
+/// What a lift counts, in this workout or on its own.
+fn measure_in(account: &Account, workout_id: &str, exercise: &str) -> Measure {
+    let planned = account
+        .workout(workout_id)
+        .and_then(|w| w.decision(exercise))
+        .map(|d| d.measure());
+    planned.unwrap_or_else(|| {
+        account
+            .program
+            .exercise(exercise)
+            .map_or(Measure::Unspecified, |e| e.measure.to_proto())
+    })
+}
+
+/// One set still to do: what it is asked to be, then whether it is skipped,
+/// taken out or put back.
+fn one_set(
+    edits: &mut LiveEdits<'_>,
+    workout_id: &str,
+    asked: &Asked<'_>,
+    ask: &mut impl FnMut(&mut LiveEdits<'_>, Kind) -> Result<(), String>,
+) -> Result<(), String> {
+    let name = asked.named()?;
+    let record = workout(edits.account(), workout_id)?;
+    let id = set_named(record, &name).map_err(said)?;
+    let now = record
+        .proposed_sets
+        .iter()
+        .find(|s| s.id == id)
+        .map(|s| (s.exercise.clone(), s.measure()));
+    let (exercise, now) = now.unwrap_or_default();
+    let measure = measure_in(edits.account(), workout_id, &exercise);
+    let set = asked.set(measure, now)?;
+    let own = SetPlan {
+        proposed_set_id: id.clone(),
+        tempo: asked
+            .has("tempo")
+            .then(|| asked.text("tempo").map(str::to_string))
+            .transpose()?,
+        skipped: asked.flag("skipped")?,
+        cancelled: asked.flag("cancel")?,
+        ..Default::default()
+    };
+    let nothing = SetPlan {
+        proposed_set_id: id.clone(),
+        ..Default::default()
+    };
+    if set == SetAsk::default() && own == nothing {
+        return Err(
+            "`set` changes nothing: give what changes (weight_lb, reps, seconds, rest_seconds, amrap, skipped, cancel and so on)"
+                .into(),
+        );
+    }
+    let own = |edits: &mut LiveEdits<'_>| {
+        if own == nothing {
+            return Ok(());
+        }
+        plan_sets(edits, workout_id, vec![own.clone()])
+    };
+    // Put back first: a set taken out has nothing to change.
+    let back = asked.flag("cancel")? == Some(false);
+    if back {
+        own(edits)?;
+    }
+    if set != SetAsk::default() {
+        ask(
+            edits,
+            Kind::Set(SetAskOne {
+                proposed_set_id: id,
+                ask: Some(set),
+            }),
+        )?;
+    }
+    if back {
+        Ok(())
+    } else {
+        own(edits)
+    }
+}
+
+fn plan_sets(
+    edits: &mut LiveEdits<'_>,
+    workout_id: &str,
+    sets: Vec<SetPlan>,
+) -> Result<(), String> {
+    edits
+        .mutation(M::PlanSets(PlanSetsRequest {
+            workout_id: workout_id.to_string(),
+            sets,
+        }))
+        .map_err(said)
+}
+
+/// The rest after every set still to do of a lift, or of them all: sets on
+/// an interval have none, so "all" leaves those alone.
+fn rests(
+    edits: &mut LiveEdits<'_>,
+    workout_id: &str,
+    asked: &Asked<'_>,
+    keep: bool,
+    notes: &mut Vec<String>,
+    ask: &mut impl FnMut(&mut LiveEdits<'_>, Kind) -> Result<(), String>,
+) -> Result<(), String> {
+    let which = asked.named()?;
+    let rest = asked
+        .int("rest_seconds")?
+        .ok_or("`rest` needs `rest_seconds`")?;
+    let lifts = edits.lifts();
+    let all = which == "all";
+    if !all && !lifts.contains(&which) {
+        return Err(format!(
+            "`{which}` isn't in this workout (it has {})",
+            lifts.join(", ")
+        ));
+    }
+    let record = workout(edits.account(), workout_id)?;
+    let done = done_set_ids(&record.completed_sets);
+    let on_interval: Vec<String> = lifts
+        .iter()
+        .filter(|l| {
+            let mut sets = record.proposed_sets.iter();
+            sets.any(|s| s.exercise == **l && !s.cancelled && s.every_seconds > 0)
+        })
+        .cloned()
+        .collect();
+    let of = |l: &String| {
+        if all {
+            !on_interval.contains(l)
         } else {
-            Err(bad(
-                i,
-                format!(
-                    "`{key}` isn't in this workout (it has {})",
-                    lifts.join(", ")
-                ),
-            ))
+            *l == which
         }
     };
-    let number = |c: &Value, name: &str| c.get(name).and_then(Value::as_f64);
-    {
-        let named = KINDS
-            .into_iter()
-            .filter(|k| c.get(*k).is_some())
-            .collect::<Vec<_>>();
-        if named.len() != 1 {
-            return Err(bad(
-                i,
-                format!("each change is one of {}", KINDS.join(", ")),
-            ));
+    let sets: Vec<SetPlan> = record
+        .proposed_sets
+        .iter()
+        .filter(|s| of(&s.exercise) && !s.cancelled && !done.contains(&s.id))
+        .map(|s| SetPlan {
+            proposed_set_id: s.id.clone(),
+            rest_seconds: Some(rest),
+            every_seconds: (s.every_seconds > 0).then_some(0),
+            ..Default::default()
+        })
+        .collect();
+    if sets.is_empty() {
+        return Err("no sets left to do there".into());
+    }
+    if all && !on_interval.is_empty() {
+        notes.push(format!(
+            "the rest of {} is left alone: its sets start on an interval (every_seconds)",
+            on_interval.join(", ")
+        ));
+    }
+    if keep {
+        for exercise in lifts.iter().filter(|l| of(l)) {
+            let lift = schlift_core::pb::LiftAsk {
+                exercise: exercise.clone(),
+                all: Some(SetAsk {
+                    rest_seconds: Some(rest),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            };
+            ask(edits, Kind::Adjust(lift))?;
         }
-        let mutation = match named[0] {
-            "add" => {
-                let keys = strings(c, "add").unwrap_or_default();
-                if keys.is_empty() {
-                    return Err(bad(i, "`add` lists the exercise keys to add".into()));
-                }
-                if let Some(k) = keys.iter().find(|k| account.program.exercise(k).is_none()) {
-                    return Err(bad(
-                        i,
-                        format!("no exercise `{k}` (list_exercises finds one)"),
-                    ));
-                }
-                M::AddExercises(AddExercisesRequest {
-                    workout_id: workout_id.clone(),
-                    exercises: keys,
-                    lifts: Vec::new(),
-                })
+    }
+    // Warmups, and a lift's drops, with them.
+    match plan_sets(edits, workout_id, sets) {
+        Err(_) if keep => Ok(()),
+        done => done,
+    }
+}
+
+fn workout<'a>(
+    account: &'a Account,
+    workout_id: &str,
+) -> Result<&'a schlift_core::history::WorkoutRecord, String> {
+    account
+        .workout(workout_id)
+        .ok_or_else(|| format!("no workout {workout_id:?}: get_history gives their ids"))
+}
+
+/// A done set by its done id, its planned one's or its name.
+fn done_set(
+    record: &schlift_core::history::WorkoutRecord,
+    name: &str,
+) -> Result<schlift_core::pb::CompletedSet, String> {
+    let done = |f: &dyn Fn(&schlift_core::pb::CompletedSet) -> bool| {
+        let mut all = record.completed_sets.iter();
+        all.find(|c| c.ended_at_ms > 0 && f(c)).cloned()
+    };
+    if let Some(c) = done(&|c| c.id == name) {
+        return Ok(c);
+    }
+    let id = set_named(record, name)
+        .map_err(|_| format!("no done set `{name}` in this workout (get_history's done_id)"))?;
+    done(&|c| c.proposed_set_id == id).ok_or_else(|| format!("`{name}` isn't done yet"))
+}
+
+fn fixed(account: &Account, workout_id: &str, asked: &Asked<'_>) -> Result<M, String> {
+    let record = workout(account, workout_id)?;
+    let done = done_set(record, &asked.named()?)?;
+    let reps = asked.count()?;
+    let weight = asked.number("weight_lb")?;
+    if reps.is_none() && weight.is_none() {
+        return Err("`fix_set` changes nothing: give the reps, seconds or weight_lb done".into());
+    }
+    Ok(M::EditCompletedSet(EditCompletedSetRequest {
+        workout_id: workout_id.to_string(),
+        completed_set_id: done.id,
+        actual_reps: reps.map_or(done.actual_reps, |r| r.clamp(0, 1000)),
+        actual_weight: weight.map_or(done.actual_weight, |w| w.max(0.0) as f32),
+    }))
+}
+
+/// What happened, rather than what is to do: a set started, logged,
+/// corrected or answered, a note, the rest running, the end. Never kept.
+fn as_done(account: &Account, id: &str, asked: &Asked<'_>) -> Result<M, String> {
+    let record = workout(account, id)?;
+    let workout_id = id.to_string();
+    let done_ids = done_set_ids(&record.completed_sets);
+    // A set still to do.
+    let to_do = |name: &str| {
+        let set = set_named(record, name).map_err(said)?;
+        let found = record.proposed_sets.iter().find(|s| s.id == set);
+        let found = found.filter(|s| !s.cancelled);
+        found
+            .cloned()
+            .ok_or_else(|| format!("`{name}` is taken out of this workout"))
+    };
+    Ok(match asked.kind {
+        "rest_now" => {
+            let rest = asked.int("rest_now")?.unwrap_or_default();
+            let last = record
+                .completed_sets
+                .iter()
+                .filter(|d| d.ended_at_ms > 0)
+                .max_by_key(|d| d.ended_at_ms)
+                .ok_or("no set is done yet, so no rest is running")?;
+            M::PlanSets(PlanSetsRequest {
+                workout_id,
+                sets: vec![SetPlan {
+                    proposed_set_id: last.proposed_set_id.clone(),
+                    rest_seconds: Some(rest),
+                    ..Default::default()
+                }],
+            })
+        }
+        "log_set" => {
+            let name = asked.named()?;
+            let set = to_do(&name)?;
+            if done_ids.contains(&set.id) {
+                return Err(format!("`{name}` is done already: fix_set corrects it"));
             }
-            "remove" => M::RemoveExercise(RemoveExerciseRequest {
-                workout_id: workout_id.clone(),
-                exercise: lift(&lifts, i, c["remove"].as_str().unwrap_or_default())?,
-            }),
-            "adjust" => {
-                let exercise = lift(&lifts, i, c["adjust"].as_str().unwrap_or_default())?;
-                if ["weight_lb", "reps", "sets"]
-                    .iter()
-                    .all(|k| c.get(*k).is_none())
-                {
-                    return Err(bad(
-                        i,
-                        "`adjust` changes weight_lb, reps or sets: give one".into(),
-                    ));
-                }
-                // Left out: the weight it's planned at now.
-                let weight = match number(c, "weight_lb") {
-                    Some(w) if w >= 0.0 => w,
-                    Some(_) => return Err(bad(i, "`weight_lb` is 0 or more".into())),
-                    // Where it is now: the last change, not the plan.
-                    None => match workout.decision(&exercise) {
-                        Some(_) => f64::from(workout.planned_weight(&exercise)),
-                        None => {
-                            return Err(bad(
-                                i,
-                                format!("{exercise} has no plan to keep; give `weight_lb`"),
-                            ))
-                        }
-                    },
-                };
-                M::AdjustExerciseWeight(AdjustExerciseWeightRequest {
-                    workout_id: workout_id.clone(),
-                    exercise,
-                    working_weight: weight as f32,
-                    target_reps: number(c, "reps").unwrap_or(0.0).clamp(0.0, 1000.0) as i32,
-                    sets: number(c, "sets").unwrap_or(0.0).clamp(0.0, 20.0) as i32,
-                })
+            M::CompleteSet(CompleteSetRequest {
+                workout_id,
+                proposed_set_id: set.id,
+                actual_reps: asked.count()?.map_or(set.target_reps, |r| r.clamp(0, 1000)),
+                actual_weight: asked
+                    .number("weight_lb")?
+                    .map_or(set.target_weight, |w| w.max(0.0) as f32),
+                completed_at_ms: 0,
+            })
+        }
+        "fix_set" => fixed(account, id, asked)?,
+        "undo_set" => M::DeleteCompletedSet(DeleteCompletedSetRequest {
+            workout_id,
+            completed_set_id: done_set(record, &asked.named()?)?.id,
+        }),
+        "start_set" => M::StartSet(StartSetRequest {
+            workout_id,
+            proposed_set_id: to_do(&asked.named()?)?.id,
+            started_at_ms: 0,
+        }),
+        "note" => {
+            let text = asked.text("note")?.to_string();
+            let note_id = asked.text("note_id")?.to_string();
+            if text.is_empty() && note_id.is_empty() {
+                return Err("`note` is the note's text; empty, with note_id, takes it out".into());
             }
-            "order" => {
-                let keys = strings(c, "order").unwrap_or_default();
-                for k in &keys {
-                    lift(&lifts, i, k)?;
-                }
-                M::ReorderExercises(ReorderExercisesRequest {
-                    workout_id: workout_id.clone(),
-                    exercises: keys,
-                })
-            }
-            "skip_warmups" => M::SkipWarmups(SkipWarmupsRequest {
-                workout_id: workout_id.clone(),
-                exercise: lift(&lifts, i, c["skip_warmups"].as_str().unwrap_or_default())?,
-                proposed_set_id: String::new(),
-            }),
-            "set" => {
-                let id = c["set"].as_str().unwrap_or_default();
-                let Some(set) = workout.proposed_sets.iter().find(|s| s.id == id) else {
-                    return Err(bad(
-                        i,
-                        format!("no set `{id}` in this workout (get_history's id)"),
-                    ));
-                };
-                let int = |name: &str| number(c, name).map(|n| n as i32);
-                let plan = SetPlan {
-                    proposed_set_id: set.id.clone(),
-                    target_weight: number(c, "weight_lb").map(|w| w as f32),
-                    target_reps: int("reps"),
-                    rest_seconds: int("rest_seconds"),
-                    amrap: c.get("amrap").and_then(Value::as_bool),
-                    tempo: c.get("tempo").and_then(Value::as_str).map(str::to_string),
-                    skipped: c.get("skipped").and_then(Value::as_bool),
-                    cancelled: c.get("cancel").and_then(Value::as_bool),
-                };
-                if plan
-                    == (SetPlan {
-                        proposed_set_id: set.id.clone(),
-                        ..Default::default()
-                    })
-                {
-                    return Err(bad(i, "`set` changes nothing: give what changes (weight_lb, reps, rest_seconds, amrap, tempo, skipped or cancel)".into()));
-                }
-                M::PlanSets(PlanSetsRequest {
-                    workout_id: workout_id.clone(),
-                    sets: vec![plan],
-                })
-            }
-            "rest" => {
-                let which = c["rest"].as_str().unwrap_or_default();
-                if which != "all" {
-                    lift(&lifts, i, which)?;
-                }
-                let Some(rest) = number(c, "rest_seconds").map(|r| r as i32) else {
-                    return Err(bad(i, "`rest` needs `rest_seconds`".into()));
-                };
-                let done = done_set_ids(&workout.completed_sets);
-                let sets: Vec<SetPlan> = workout
-                    .proposed_sets
-                    .iter()
-                    .filter(|s| {
-                        (which == "all" || s.exercise == which)
-                            && !s.cancelled
-                            && !done.contains(&s.id)
-                    })
-                    .map(|s| SetPlan {
-                        proposed_set_id: s.id.clone(),
-                        rest_seconds: Some(rest),
-                        ..Default::default()
-                    })
-                    .collect();
-                if sets.is_empty() {
-                    return Err(bad(i, "no sets left to do there".into()));
-                }
-                M::PlanSets(PlanSetsRequest {
-                    workout_id: workout_id.clone(),
-                    sets,
-                })
-            }
-            "rest_now" => {
-                let rest = number(c, "rest_now").unwrap_or(0.0) as i32;
-                let Some(last) = workout
-                    .completed_sets
-                    .iter()
-                    .filter(|d| d.ended_at_ms > 0)
-                    .max_by_key(|d| d.ended_at_ms)
-                else {
-                    return Err(bad(i, "no set is done yet, so no rest is running".into()));
-                };
-                M::PlanSets(PlanSetsRequest {
-                    workout_id: workout_id.clone(),
-                    sets: vec![SetPlan {
-                        proposed_set_id: last.proposed_set_id.clone(),
-                        rest_seconds: Some(rest),
-                        ..Default::default()
-                    }],
-                })
-            }
-            "group" => {
-                let keys = strings(c, "group").unwrap_or_default();
-                if keys.len() < 2 {
-                    return Err(bad(i, "`group` lists two lifts or more".into()));
-                }
-                for k in &keys {
-                    lift(&lifts, i, k)?;
-                }
-                M::GroupExercises(GroupExercisesRequest {
-                    workout_id: workout_id.clone(),
-                    exercises: keys,
-                    rest_seconds: number(c, "rest_seconds").unwrap_or(0.0) as i32,
-                })
-            }
-            "ungroup" => {
-                let keys = strings(c, "ungroup").unwrap_or_default();
-                if keys.is_empty() {
-                    return Err(bad(i, "`ungroup` lists the lifts to take out".into()));
-                }
-                for k in &keys {
-                    lift(&lifts, i, k)?;
-                }
-                M::UngroupExercises(UngroupExercisesRequest {
-                    workout_id: workout_id.clone(),
-                    exercises: keys,
-                })
-            }
-            "log_set" => {
-                let id = c["log_set"].as_str().unwrap_or_default();
-                let Some(set) = workout
-                    .proposed_sets
-                    .iter()
-                    .find(|s| s.id == id && !s.cancelled)
-                else {
-                    return Err(bad(
-                        i,
-                        format!("no set `{id}` to do in this workout (get_history's id)"),
-                    ));
-                };
-                if done_set_ids(&workout.completed_sets).contains(&set.id) {
-                    return Err(bad(
-                        i,
-                        format!("set `{id}` is done already: fix_set corrects it"),
-                    ));
-                }
-                M::CompleteSet(CompleteSetRequest {
-                    workout_id: workout_id.clone(),
-                    proposed_set_id: set.id.clone(),
-                    actual_reps: number(c, "reps")
-                        .map_or(set.target_reps, |r| r.clamp(0.0, 1000.0) as i32),
-                    actual_weight: number(c, "weight_lb")
-                        .map_or(set.target_weight, |w| w.max(0.0) as f32),
-                    completed_at_ms: 0,
-                })
-            }
-            "undo_set" => {
-                let id = c["undo_set"].as_str().unwrap_or_default();
-                if !workout.completed_sets.iter().any(|d| d.id == id) {
-                    return Err(bad(
-                        i,
-                        format!("no done set `{id}` in this workout (get_history's done_id)"),
-                    ));
-                }
-                M::DeleteCompletedSet(DeleteCompletedSetRequest {
-                    workout_id: workout_id.clone(),
-                    completed_set_id: id.to_string(),
-                })
-            }
-            "note" => {
-                let text = c["note"].as_str().unwrap_or_default().trim().to_string();
-                let note_id = c["note_id"].as_str().unwrap_or_default().to_string();
-                if text.is_empty() && note_id.is_empty() {
-                    return Err(bad(
-                        i,
-                        "`note` is the note's text; empty, with note_id, takes it out".into(),
-                    ));
-                }
-                if !note_id.is_empty() && !workout.workout.notes.iter().any(|n| n.id == note_id) {
-                    return Err(bad(
-                        i,
-                        format!("no note {note_id:?}: get_history's notes give their ids"),
-                    ));
-                }
-                M::WriteNote(WriteWorkoutNoteRequest {
-                    workout_id: workout_id.clone(),
-                    note_id,
-                    text,
-                    set_id: c["note_set"].as_str().unwrap_or_default().to_string(),
-                    draft: false,
-                })
-            }
-            "start_set" => {
-                let id = c["start_set"].as_str().unwrap_or_default();
-                let Some(set) = workout
-                    .proposed_sets
-                    .iter()
-                    .find(|s| s.id == id && !s.cancelled)
-                else {
-                    return Err(bad(
-                        i,
-                        format!("no set `{id}` to do in this workout (get_history's id)"),
-                    ));
-                };
-                M::StartSet(StartSetRequest {
-                    workout_id: workout_id.clone(),
-                    proposed_set_id: set.id.clone(),
-                    started_at_ms: 0,
-                })
-            }
-            "answer" if c.get("went").is_some() => {
-                let key = lift(&lifts, i, c["answer"].as_str().unwrap_or_default())?;
-                let answer = match c["went"].as_str() {
-                    Some("easy") => LiftAnswer::Easy,
-                    Some("perfect") => LiftAnswer::Perfect,
-                    Some("hard") => LiftAnswer::Hard,
-                    _ => return Err(bad(i, "`went` is \"easy\", \"perfect\" or \"hard\"".into())),
-                } as i32;
-                if !lift_asks(workout, &key) {
-                    return Err(bad(
-                        i,
-                        format!(
-                            "{key} isn't asking how it went: it does once its sets are all done with every rep hit, if its plan has `answers`"
-                        ),
-                    ));
-                }
-                M::AnswerLift(AnswerLiftRequest {
-                    workout_id: workout_id.clone(),
-                    exercise: key,
-                    answer,
-                })
-            }
-            "answer" => {
-                let id = c["answer"].as_str().unwrap_or_default();
-                let Some(set) = workout.proposed_sets.iter().find(|s| s.id == id) else {
-                    return Err(bad(
-                        i,
-                        format!("no set `{id}` in this workout (get_history's id)"),
-                    ));
-                };
-                let reps_left =
-                    match c.get("reps_left").and_then(Value::as_str) {
-                        Some("0-1") => RepsLeft::ZeroToOne,
-                        Some("2-4") => RepsLeft::TwoToFour,
-                        Some("5+") => RepsLeft::FivePlus,
-                        Some("perfect") => RepsLeft::JustRight,
-                        _ => return Err(bad(
-                            i,
-                            "`answer` needs `reps_left`: \"0-1\", \"2-4\", \"5+\" or \"perfect\""
-                                .into(),
-                        )),
-                    } as i32;
-                if !set.calibration {
-                    return Err(bad(
-                        i,
-                        "only a ramp's set is answered with reps_left (get_history's kind `ramp`): a lift takes its key and `went`".into(),
-                    ));
-                }
-                M::AnswerRung(AnswerRungRequest {
-                    workout_id: workout_id.clone(),
-                    proposed_set_id: set.id.clone(),
-                    reps_left,
-                    jump_lb: number(c, "jump_lb").unwrap_or(0.0).max(0.0) as f32,
-                })
-            }
-            "discard" => {
-                return Err(bad(
-                    i,
-                    "`discard` is a change of its own: send it alone".into(),
+            if !note_id.is_empty() && !record.workout.notes.iter().any(|n| n.id == note_id) {
+                return Err(format!(
+                    "no note {note_id:?}: get_history's notes give their ids"
                 ));
             }
-            "end" => {
-                if c["end"].as_bool() != Some(true) {
-                    return Err(bad(i, "`end` is true to end the workout".into()));
-                }
-                M::EndWorkout(EndWorkoutRequest {
-                    workout_id: workout_id.clone(),
-                    ended_at_ms: 0,
-                    rating: number(c, "rating").map(|r| r.clamp(0.0, 4.0) as i32),
-                })
+            let set_id = match asked.text("note_set")? {
+                "" => String::new(),
+                name => set_named(record, name).map_err(said)?,
+            };
+            M::WriteNote(WriteWorkoutNoteRequest {
+                workout_id,
+                note_id,
+                text,
+                set_id,
+                draft: false,
+            })
+        }
+        "end" => {
+            if asked.flag("end")? != Some(true) {
+                return Err("`end` is true to end the workout".into());
             }
-            _ => {
-                let id = c["fix_set"].as_str().unwrap_or_default();
-                let Some(done) = workout.completed_sets.iter().find(|d| d.id == id) else {
-                    return Err(bad(
-                        i,
-                        format!("no done set `{id}` in this workout (get_history's done_id)"),
-                    ));
-                };
-                M::EditCompletedSet(EditCompletedSetRequest {
-                    workout_id: workout_id.clone(),
-                    completed_set_id: done.id.clone(),
-                    actual_reps: number(c, "reps")
-                        .map_or(done.actual_reps, |r| r.clamp(0.0, 1000.0) as i32),
-                    actual_weight: number(c, "weight_lb")
-                        .map_or(done.actual_weight, |w| w.max(0.0) as f32),
-                })
-            }
-        };
-        Ok(WorkoutMutation {
-            mutation: Some(mutation),
-        })
+            M::EndWorkout(EndWorkoutRequest {
+                workout_id,
+                ended_at_ms: 0,
+                rating: asked.int("rating")?.map(|r| r.clamp(0, 4)),
+            })
+        }
+        "answer" => return answer(record, workout_id, asked),
+        kind => return Err(format!("`{kind}` goes alone")),
+    })
+}
+
+fn answer(
+    record: &schlift_core::history::WorkoutRecord,
+    workout_id: String,
+    asked: &Asked<'_>,
+) -> Result<M, String> {
+    let name = asked.named()?;
+    if asked.has("went") {
+        let answer = match asked.text("went")? {
+            "easy" => LiftAnswer::Easy,
+            "perfect" => LiftAnswer::Perfect,
+            "hard" => LiftAnswer::Hard,
+            _ => return Err("`went` is \"easy\", \"perfect\" or \"hard\"".into()),
+        } as i32;
+        if !lift_asks(record, &name) {
+            return Err(format!(
+                "{name} isn't asking how it went: it does once its sets are all done with every rep hit, if its plan has `answers`"
+            ));
+        }
+        return Ok(M::AnswerLift(AnswerLiftRequest {
+            workout_id,
+            exercise: name,
+            answer,
+        }));
     }
+    let set = set_named(record, &name).map_err(said)?;
+    let reps_left = match asked.text("reps_left")? {
+        "0-1" => RepsLeft::ZeroToOne,
+        "2-4" => RepsLeft::TwoToFour,
+        "5+" => RepsLeft::FivePlus,
+        "perfect" => RepsLeft::JustRight,
+        _ => {
+            return Err(
+                "`answer` needs `reps_left`: \"0-1\", \"2-4\", \"5+\" or \"perfect\"".into(),
+            )
+        }
+    } as i32;
+    let mut rungs = record.proposed_sets.iter().filter(|s| s.calibration);
+    if !rungs.any(|s| s.id == set) {
+        return Err(
+            "only a ramp's set is answered with reps_left (get_history's kind `ramp`): a lift takes its key and `went`".into(),
+        );
+    }
+    Ok(M::AnswerRung(AnswerRungRequest {
+        workout_id,
+        proposed_set_id: set,
+        reps_left,
+        jump_lb: asked.number("jump_lb")?.unwrap_or(0.0).max(0.0) as f32,
+    }))
+}
+
+/// The name of a set, for get_history.
+pub(super) fn set_name(record: &schlift_core::history::WorkoutRecord, id: &str) -> Option<String> {
+    name_of_set(record, id)
 }

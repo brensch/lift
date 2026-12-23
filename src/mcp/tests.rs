@@ -9,6 +9,7 @@ use tower::ServiceExt;
 mod asking;
 mod connecting;
 mod friends;
+mod from_now_on;
 mod programmes;
 mod streams;
 mod workouts;
@@ -46,6 +47,7 @@ async fn mcp_serving(documents: Value) -> Mcp {
         .collect();
     Mcp {
         db,
+        set_options: true,
         origin: "https://schlift.test".into(),
         registrations: std::sync::Arc::new(crate::rate::Limiter::new(
             1000,

@@ -85,6 +85,18 @@ fn least(set: &str) -> &str {
     }
 }
 
+/// The first app that reads a set's pace, interval and style, sets of a
+/// workout kept in the programme, bands and the rest of `set_options`.
+const SET_OPTIONS_FROM: &str = "26.52.4";
+
+/// Whether every app this server lets in reads what 26.52.4 brought, so it
+/// may be written: `MIN_APP_VERSION` is that or later, or unset (a local
+/// backend, whose apps are built beside it).
+pub fn set_options() -> bool {
+    std::env::var("MIN_APP_VERSION")
+        .map_or(true, |set| !version_below(least(&set), SET_OPTIONS_FROM))
+}
+
 /// Whether the caller is an app older than `min`.
 fn too_old(metadata: &tonic::metadata::MetadataMap, min: &str) -> bool {
     let header = |name: &str| metadata.get(name).and_then(|v| v.to_str().ok());

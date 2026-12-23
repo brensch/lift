@@ -104,7 +104,7 @@ impl<'a> View<'a> {
             c.answer.is_none()
                 && c.proposed.from == from
                 && c.proposed.via == via
-                && goes_on(&c.proposed)
+                && goes_on(self.account, &c.proposed)
         })
     }
 

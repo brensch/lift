@@ -2,7 +2,7 @@
 
 use super::set_words::{count_words, every_words, pace_words, sets_words, style_words};
 use super::*;
-use crate::pb::{LiftPlan, PlannedSet, ProposedSet, SetRole};
+use crate::pb::{ChangeVerb, LiftPlan, PlannedSet, ProposedSet, SetRole};
 
 impl<'a> View<'a> {
     /// Every change sent to the account: waiting first, oldest first, then
@@ -78,7 +78,15 @@ impl<'a> View<'a> {
                     .iter()
                     .any(|op| matches!(op, ChangeOp::SetProgram { edits, .. } if edits.is_empty()))
                 && c.base != crate::account::program_digest(&self.account.program),
-            steps: p.ops.iter().map(|op| self.change_step(op)).collect(),
+            // Today first, then what is so from now on.
+            steps: {
+                let (today, after): (Vec<_>, Vec<_>) = p
+                    .ops
+                    .iter()
+                    .partition(|op| matches!(op, ChangeOp::Workout { .. }));
+                let all = today.into_iter().chain(after);
+                all.map(|op| self.change_step(op)).collect()
+            },
         }
     }
 
@@ -113,7 +121,13 @@ impl<'a> View<'a> {
             } => {
                 let after = program_sent(self.program(), program, edits);
                 let after = after.as_ref().unwrap_or(program);
-                let diff = program_diff(self.program(), after);
+                let mut diff = program_diff(self.program(), after);
+                let in_workouts = super::kept_lines::in_workouts(self.program(), after, unit);
+                // Said lift by lift, a workout isn't "changed" as well.
+                diff.workouts.retain(|w| {
+                    w.verb != ChangeVerb::Change as i32
+                        || !in_workouts.iter().any(|said| said.name == w.name)
+                });
                 // Its name, when that moves; and that something moves, when
                 // it's none of what the diff says (a note, a form cue).
                 let named = after.name.trim();
@@ -126,7 +140,7 @@ impl<'a> View<'a> {
                     && diff.workouts.is_empty()
                     && diff.lifts.is_empty()
                     && diff.numbers.is_empty()
-                    && super::kept_lines::in_workouts(self.program(), after, unit).is_empty()
+                    && in_workouts.is_empty()
                 {
                     lines.push("Programme: Other details changed".into());
                 }
@@ -134,7 +148,7 @@ impl<'a> View<'a> {
                     kind: "set_program".into(),
                     lines,
                     diff: Some(diff),
-                    in_workouts: super::kept_lines::in_workouts(self.program(), after, unit),
+                    in_workouts,
                     note: note.clone(),
                     ..Default::default()
                 }
@@ -236,15 +250,35 @@ impl<'a> View<'a> {
                 let mut call = Call::new(&mut copy, self.now_ms, "shown");
                 let mut new = NewSets::of(call.account, workout_id);
                 let mut lines = Vec::new();
-                for mutation in mutations {
-                    let mut mutation = mutation.clone();
-                    if let Some(m) = &mut mutation.mutation {
-                        new.to_ids(m);
-                        let now = call.account.workout(workout_id);
-                        lines.extend(mutation_lines(m, now, &lift, &weight));
+                let mut changes = mutations.iter().filter_map(|m| m.mutation.as_ref());
+                while let Some(m) = changes.next() {
+                    // A lift put somewhere, or in another's place, is said
+                    // as the one thing it is.
+                    let rest: Vec<_> = changes.clone().take(2).collect();
+                    let placed = call
+                        .account
+                        .workout(workout_id)
+                        .and_then(|record| placed(record, m, &rest, &lift, &weight));
+                    let mut together = vec![m];
+                    match placed {
+                        Some((line, more)) => {
+                            lines.push(line);
+                            together.extend(changes.by_ref().take(more));
+                        }
+                        None => {
+                            let mut m = m.clone();
+                            new.to_ids(&mut m);
+                            let now = call.account.workout(workout_id);
+                            lines.extend(mutation_lines(&m, now, &lift, &weight));
+                        }
                     }
-                    let _ = call.apply_workout_changes(vec![mutation]);
-                    new.applied(call.account, workout_id);
+                    for m in together {
+                        let mut m = m.clone();
+                        new.to_ids(&mut m);
+                        let _ =
+                            call.apply_workout_changes(vec![WorkoutMutation { mutation: Some(m) }]);
+                        new.applied(call.account, workout_id);
+                    }
                 }
                 ChangeStep {
                     kind: "workout".into(),
@@ -464,6 +498,52 @@ fn mutation_lines(
         M::SetSession(_) => return Vec::new(),
     };
     vec![line]
+}
+
+/// A lift added and put in its place in one go: `m` adds it, and `next` (the
+/// changes after) move it before another, or into the place of one they
+/// then take out. Its line, and how many of `next` that covers.
+fn placed(
+    record: &WorkoutRecord,
+    m: &workout_mutation::Mutation,
+    next: &[&workout_mutation::Mutation],
+    lift: &dyn Fn(&str) -> String,
+    weight: &dyn Fn(f32) -> String,
+) -> Option<(String, usize)> {
+    use workout_mutation::Mutation as M;
+    let (M::AddExercises(add), Some(M::ReorderExercises(order))) = (m, next.first()) else {
+        return None;
+    };
+    let [added] = add.exercises.as_slice() else {
+        return None;
+    };
+    // The order they had, with this one put in it, and nothing else moved.
+    let mut had: Vec<&String> = Vec::new();
+    for s in record.proposed_sets.iter().filter(|s| !s.cancelled) {
+        if !had.contains(&&s.exercise) {
+            had.push(&s.exercise);
+        }
+    }
+    let without: Vec<&String> = order.exercises.iter().filter(|l| *l != added).collect();
+    if without != had {
+        return None;
+    }
+    let at = order.exercises.iter().position(|l| l == added)?;
+    let how = add
+        .lifts
+        .iter()
+        .find(|l| l.exercise == *added)
+        .map(|l| added_words(l, lift_measure(Some(record), added), weight))
+        .unwrap_or_default();
+    let name = lift(added);
+    let taken = at.checked_sub(1).map(|i| &order.exercises[i]);
+    if let (Some(M::RemoveExercise(gone)), Some(taken)) = (next.get(1), taken) {
+        if gone.exercise == *taken {
+            return Some((format!("{name}: In place of {}{how}", lift(taken)), 2));
+        }
+    }
+    let before = order.exercises.get(at + 1)?;
+    Some((format!("{name}: Added before {}{how}", lift(before)), 1))
 }
 
 /// What a lift counts in this workout.

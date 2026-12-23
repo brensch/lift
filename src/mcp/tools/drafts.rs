@@ -168,23 +168,24 @@ pub(super) async fn source(
             .map(str::to_string)
             .ok_or_else(|| Failure::Tool(format!("{name} is a string")))
     };
-    let waiting = waiting_program(ctx, account);
+    let before = Before::of(ctx, account);
+    let waiting = before.program.clone();
     let mut out = Drafted {
-        replacing: waiting.as_ref().map_or_else(String::new, |w| w.id.clone()),
+        replacing: before.id.clone(),
         ..Default::default()
     };
     // What they have, with the sender's waiting change made to it.
     let mut standing = std::borrow::Cow::Borrowed(account);
     let mut chain = Some(Vec::new());
-    if let (Some(w), None | Some("plan")) = (&waiting, given.first().copied()) {
-        standing.to_mut().program = w.program.clone().map(ProgramRef::new).map_err(|e| {
+    if let (Some((program, made_by)), None | Some("plan")) = (&waiting, given.first().copied()) {
+        standing.to_mut().program = program.clone().map(ProgramRef::new).map_err(|e| {
             Failure::Tool(format!(
                 "your programme change {} is still waiting, and no longer fits their programme ({e}). Start again from what they have, in its place: from_user \"{}\" with every edit you still want",
-                w.id,
+                before.id,
                 if user.me { "me" } else { &user.id }
             ))
         })?;
-        chain.clone_from(&w.edits);
+        chain.clone_from(made_by);
     }
     // The program the edits go on (None: the current one), or a document
     // that goes as it is when there are none.
@@ -330,24 +331,4 @@ pub(super) async fn source(
         })
         .filter(|all| all.len() <= edit::MAX_EDITS);
     Ok(out)
-}
-
-/// The programme change this assistant has waiting on an account, and the
-/// programme it makes (or why it no longer can).
-struct Waiting {
-    id: String,
-    program: Result<Program, schlift_core::account::CoreError>,
-    /// As `Drafted::edits`.
-    edits: Option<Vec<Value>>,
-}
-
-fn waiting_program(ctx: &Ctx<'_>, account: &Account) -> Option<Waiting> {
-    let from = format!("person:{}", ctx.caller);
-    let change = View::new(account, ctx.now).waiting_program(&from, ctx.client)?;
-    let (program, edits) = change.program_over(&account.program)?;
-    Some(Waiting {
-        id: change.id.clone(),
-        program,
-        edits: (!edits.is_empty()).then(|| edits.to_vec()),
-    })
 }

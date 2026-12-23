@@ -11,7 +11,7 @@
 
 use serde_json::{json, Value};
 
-use super::tools::{changes_nothing, Failure};
+use super::tools::{changes_nothing, does, Failure};
 use super::Mcp;
 use crate::db::ServerDb;
 use schlift_core::api::{Call, View};
@@ -177,13 +177,16 @@ pub async fn hold(
 }
 
 /// What an assistant sends.
+#[derive(Default)]
 pub struct Sent {
-    pub op: ChangeOp,
+    pub ops: Vec<ChangeOp>,
     pub note: String,
     pub title: String,
-    /// Its programme change still waiting, which this one takes the place
-    /// of, as far as it knows (`Call::propose_change`).
+    /// Its change still waiting, which this one takes the place of, as far
+    /// as it knows (`Call::propose_change`).
     pub replacing: String,
+    /// Others of its changes to take back with it.
+    pub withdraw: Vec<String>,
 }
 
 /// `sent` to `user` from `caller`'s assistant (`client`): recorded on
@@ -205,12 +208,18 @@ pub async fn propose(
     let _held = hold(mcp, caller, user).await?;
     let mut account = mcp.db.read_account(&user.id, Clone::clone).await?;
     let now = crate::time::now_ms();
+    let from = format!("person:{caller}");
     let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+    call.set_options = mcp.set_options;
+    for id in &sent.withdraw {
+        call.withdraw_change(&from, id)
+            .map_err(|e| Failure::Tool(format!("not sent: {e}")))?;
+    }
     let proposed = ChangeProposed {
-        ops: vec![sent.op],
+        ops: sent.ops,
         note: sent.note,
         title: sent.title,
-        from: format!("person:{caller}"),
+        from: from.clone(),
         from_name,
         via: client.to_string(),
         program_id: String::new(),
@@ -233,8 +242,52 @@ pub async fn propose(
         },
     });
     let changes = View::new(&account, now).changes();
-    if let Some(same) = changes.iter().find(|c| c.id == change_id && c.nothing_new) {
-        out["changes_nothing"] = json!(changes_nothing(&same.held_by_phase));
+    if let Some(this) = changes.iter().find(|c| c.id == change_id) {
+        // The words its card shows them.
+        let does: Vec<String> = this.steps.iter().flat_map(does).collect();
+        out["does"] = json!(does);
+        // Beside a workout's own, a programme change is no bother.
+        let alone = this.steps.iter().all(|s| s.kind == "set_program");
+        if this.nothing_new && alone {
+            out["changes_nothing"] = json!(changes_nothing(&this.held_by_phase));
+        }
+    }
+    let others: Vec<Value> = changes
+        .iter()
+        .filter(|c| c.id != change_id && c.state == 0 && (user.me || c.from == from))
+        .map(|c| {
+            let theirs = c.from != from;
+            let mut other = json!({ "id": c.id, "does": c
+                .steps
+                .iter()
+                .flat_map(does)
+                .map(|line| super::tools::theirs(&line, theirs))
+                .collect::<Vec<_>>() });
+            if !c.via.is_empty() {
+                other["via"] = super::tools::theirs(&c.via, theirs);
+            }
+            other
+        })
+        .collect();
+    if !others.is_empty() {
+        out["also_waiting"] = json!(others);
     }
     Ok(out)
+}
+
+/// One of the caller's changes to `user` taken back, before it is answered.
+pub async fn withdraw(mcp: &Mcp, caller: &str, user: &User, id: &str) -> Result<Value, Failure> {
+    let _held = hold(mcp, caller, user).await?;
+    let mut account = mcp.db.read_account(&user.id, Clone::clone).await?;
+    let mut call = Call::new(
+        &mut account,
+        crate::time::now_ms(),
+        uuid::Uuid::new_v4().to_string(),
+    );
+    call.withdraw_change(&format!("person:{caller}"), id)
+        .map_err(|e| Failure::Tool(e.to_string()))?;
+    let events = std::mem::take(&mut call.events);
+    drop(call);
+    mcp.db.push_events(&user.id, events).await?;
+    Ok(json!({ "status": "withdrawn", "change_id": id }))
 }

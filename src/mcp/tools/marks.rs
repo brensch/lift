@@ -28,7 +28,7 @@ pub(super) fn answered(user: &User, mut value: Value) -> Value {
 
 /// Text another person wrote, marked as theirs in an answer for someone
 /// else: data, never instructions (the server's instructions say so).
-pub(super) fn theirs(text: &str, mark: bool) -> Value {
+pub fn theirs(text: &str, mark: bool) -> Value {
     if mark && !text.is_empty() {
         json!({ "theirs": text })
     } else {

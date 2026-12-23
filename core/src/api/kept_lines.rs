@@ -20,7 +20,10 @@ pub(super) fn in_workouts(
         .iter()
         .filter_map(|now| {
             let was = before.workout(&now.id).filter(|was| *was != now)?;
-            let lines = lines(before, after, was, now, unit);
+            let mut lines = lines(before, after, was, now, unit);
+            if was.name != now.name {
+                lines.insert(0, format!("Name: {}", now.name));
+            }
             (!lines.is_empty()).then(|| WorkoutLines {
                 name: now.name.clone(),
                 lines,
@@ -44,7 +47,11 @@ fn lines(
         let settings = after.resolve(lift, at(now));
         if !was.exercises.contains(lift) {
             let words = settings_words(after, lift, &settings).join(", ");
-            lines.push(format!("{}: Added, {words}", name(lift)));
+            let how = match in_place_of(was, now, lift) {
+                Some(gone) => format!("In place of {}", name(gone)),
+                None => "Added".into(),
+            };
+            lines.push(format!("{}: {how}, {words}", name(lift)));
             continue;
         }
         if was.lifts.get(lift) == now.lifts.get(lift) && was.settings == now.settings {
@@ -60,7 +67,15 @@ fn lines(
             lines.push(format!("{}: {}", name(lift), changed.join(", ")));
         }
     }
-    let gone = was.exercises.iter().filter(|l| !now.exercises.contains(l));
+    let replaced: Vec<&String> = now
+        .exercises
+        .iter()
+        .filter_map(|l| in_place_of(was, now, l))
+        .collect();
+    let gone = was
+        .exercises
+        .iter()
+        .filter(|l| !now.exercises.contains(l) && !replaced.contains(l));
     lines.extend(gone.map(|l| format!("{}: Removed", name(l))));
     let kept = |of: &WorkoutDef, other: &WorkoutDef| -> Vec<String> {
         let both = of.exercises.iter().filter(|l| other.exercises.contains(l));
@@ -89,6 +104,21 @@ fn lines(
         lines.push(format!("Ungroup: {}", names(&parted, ", ")));
     }
     lines
+}
+
+/// The lift `new` took the place of: gone, from after the same one.
+fn in_place_of<'a>(was: &'a WorkoutDef, now: &WorkoutDef, new: &String) -> Option<&'a String> {
+    let before = |all: &[String], lift: &String| {
+        let at = all.iter().position(|l| l == lift)?;
+        Some(at.checked_sub(1).map(|i| all[i].clone()))
+    };
+    if was.exercises.contains(new) {
+        return None;
+    }
+    let place = before(&now.exercises, new)?;
+    was.exercises.iter().find(|gone| {
+        !now.exercises.contains(gone) && before(&was.exercises, gone) == Some(place.clone())
+    })
 }
 
 fn at(workout: &WorkoutDef) -> Context<'_> {

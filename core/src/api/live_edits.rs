@@ -76,6 +76,16 @@ impl<'a> LiveEdits<'a> {
         })
     }
 
+    /// How many changes to the workout there are so far.
+    pub fn made(&self) -> usize {
+        self.mutations.len()
+    }
+
+    /// Whether every app reads the newer ways of doing a set.
+    pub fn set_options(&self) -> bool {
+        self.call.set_options
+    }
+
     pub fn account(&self) -> &Account {
         self.call.account
     }
