@@ -1380,3 +1380,109 @@ fn one_sets_weight_in_a_lighter_week_is_for_today() {
     assert_eq!(laid(&app, "squat")[2].0, 150.0);
     assert!(here(&app, "squat").is_none(), "nothing kept");
 }
+
+/// Whatever weight one set is kept at, taking it back takes it back.
+#[test]
+fn any_weight_kept_is_taken_back() {
+    for step in 0..40 {
+        let mut app = app_with(&[("squat", 200.0)], |p| progression(p, "squat", linear()));
+        begin(&mut app);
+        let before = app.account.program.clone();
+        let one = nth(&app, "squat", 2, weighing(120.0 + 5.0 * step as f32));
+        let said = edit(&mut app, true, one).unwrap();
+        if said.kept.is_empty() {
+            continue;
+        }
+        assert_ne!(app.account.program, before);
+        app.call()
+            .undo_kept(UndoKeptRequest { kept: said.kept })
+            .unwrap();
+        let (now, was) = (here(&app, "squat"), before.workouts[0].lifts.get("squat"));
+        assert_eq!(
+            now.and_then(|s| s.scheme.clone()),
+            was.and_then(|s| s.scheme.clone()),
+            "{step}"
+        );
+    }
+}
+
+/// The top set of each scheme that has one, for today: the lift goes on as
+/// if it hadn't been. Kept, the others go on as they were too.
+#[test]
+fn a_top_sets_weight_leaves_the_other_sets_where_they_were() {
+    let progressions = [linear(), double(), Progression::EstimatedMax];
+    for scheme in ["top_backoff", "pyramid", "plus_set"] {
+        for by in &progressions {
+            for (keep, change) in [(false, 1.1), (false, 0.9), (true, 1.1), (true, 0.9)] {
+                let case = format!("{scheme} {by:?} kept {keep} at {change}");
+                let start = || {
+                    let mut app = app_with(&[("squat", 200.0)], |p| {
+                        progression(p, "squat", by.clone());
+                        range(p, "squat", 5, 8);
+                        p.exercises
+                            .update("squat", |e| e.settings.scheme = Some(scheme.into()));
+                    });
+                    begin(&mut app);
+                    finish_and_plan(&mut app);
+                    app
+                };
+                let mut plain = start();
+                let expected = sessions(&mut plain, "squat", 3);
+                let mut app = start();
+                let now = laid(&app, "squat");
+                let top = (0..now.len())
+                    .max_by(|a, b| now[*a].0.total_cmp(&now[*b].0))
+                    .unwrap();
+                let to = (now[top].0 * change / 5.0).round() * 5.0;
+                let one = nth(&app, "squat", top, weighing(to));
+                edit(&mut app, keep, one).unwrap();
+                for (got, want) in sessions(&mut app, "squat", 3).iter().zip(&expected) {
+                    for (i, (g, w)) in got.iter().zip(want).enumerate() {
+                        let own = keep && i == top;
+                        let target = if own { w.0 * change } else { w.0 };
+                        // A heavy set done shows a stronger lifter.
+                        let shown = matches!(by, Progression::EstimatedMax) && change > 1.0;
+                        let (down, up) = (7.6, if shown { 20.0 } else { 7.6 });
+                        assert!(
+                            g.0 >= target - down && g.0 <= target + up,
+                            "{case}: {got:?}, not {want:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Every set moved, in one go or one after another, moves the lift: up a
+/// step a session from there, not twice.
+#[test]
+fn every_set_moved_moves_the_lift_once() {
+    let cases: [[f32; 3]; 5] = [
+        [230.0; 3],
+        [180.0; 3],
+        [240.0, 230.0, 220.0],
+        [190.0, 185.0, 180.0],
+        [220.0, 190.0, 180.0],
+    ];
+    for to in cases {
+        for at_once in [true, false] {
+            let mut app = app_with(&[("squat", 200.0)], |p| progression(p, "squat", linear()));
+            begin(&mut app);
+            if at_once {
+                edit(&mut app, true, each("squat", to.map(weighing).to_vec())).unwrap();
+            } else {
+                for (i, w) in to.iter().enumerate() {
+                    let one = nth(&app, "squat", i, weighing(*w));
+                    edit(&mut app, true, one).unwrap();
+                }
+            }
+            for (n, sets) in sessions(&mut app, "squat", 4).iter().enumerate() {
+                for (set, was) in sets.iter().zip(to) {
+                    let up = set.0 - was - 5.0 * (n as f32 + 1.0);
+                    assert!(up.abs() <= 5.0, "{to:?} at once {at_once}: {sets:?}");
+                }
+            }
+        }
+    }
+}

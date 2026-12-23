@@ -519,3 +519,56 @@ async fn a_phases_reach_is_said() {
         "{sent}"
     );
 }
+
+/// Every weight and pace a person can ask for is one that can be kept: a
+/// share or a pace that doesn't read back as written can't be recorded.
+#[tokio::test]
+async fn any_weight_and_pace_can_be_kept() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    for weight in (95..=235).step_by(5) {
+        let sent = tool(
+            &mcp,
+            "edit_workout",
+            json!({ "keep": true, "why": "A lighter last set", "changes": [
+                { "set": "bench_press:last", "weight_lb": weight }
+            ] }),
+        )
+        .await;
+        assert!(sent.is_ok(), "{weight}: {sent:?}");
+    }
+    for halves in 2..=40 {
+        let pace = f64::from(halves) / 2.0;
+        let sent = tool(
+            &mcp,
+            "edit_workout",
+            json!({ "keep": true, "why": "A pace", "changes": [
+                { "adjust": "squat", "rep_seconds": pace }
+            ] }),
+        )
+        .await;
+        assert!(sent.is_ok(), "{pace}: {sent:?}");
+    }
+}
+
+/// One lift new to them doesn't stop the whole workout's rests.
+#[tokio::test]
+async fn a_rest_for_every_lift_reaches_one_finding_its_weight() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let sent = accepted(
+        &mcp,
+        "edit_workout",
+        json!({ "keep": true, "why": "Two minutes", "changes": [
+            { "add": "deadlift" },
+            { "rest": "all", "rest_seconds": 125 }
+        ] }),
+    )
+    .await;
+    let account = read(&mcp).await;
+    let legs = account.program.workout("legs").unwrap();
+    for lift in ["squat", "bench_press", "deadlift"] {
+        let kept = legs.lifts.get(lift).and_then(|l| l.rest_seconds);
+        assert_eq!(kept, Some(125), "{lift}: {sent:?}");
+    }
+}

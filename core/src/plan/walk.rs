@@ -365,7 +365,7 @@ impl Walker<'_> {
             ..Default::default()
         });
         walk.max = Some(after);
-        walk.last_weight = session.lift_sets().map(|s| s.whole).reduce(f32::max);
+        walk.last_weight = session.lift_sets().map(|s| s.planned_from).reduce(f32::max);
         walk.last_at_ms = session.at_ms;
         walk.from_override = false;
         walk.points.push((session.workout_id.clone(), after));
@@ -382,7 +382,7 @@ pub(super) fn last_session(session: &SessionOutcome) -> Option<LastSession> {
         .lift_sets()
         .reduce(|best, s| if s.weight > best.weight { s } else { best })?;
     Some(LastSession {
-        weight: heaviest.whole,
+        weight: heaviest.planned_from,
         reps: session.rule_reps(heaviest),
         sets: session.planned_sets.max(session.sets.len() as i32),
         best_reps: session

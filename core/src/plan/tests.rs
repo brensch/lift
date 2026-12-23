@@ -89,6 +89,7 @@ fn set(weight: f32, reps: i32, hit: bool) -> SetDone {
     SetDone {
         set_id: format!("{weight}x{reps}"),
         weight,
+        planned_from: weight,
         own_weight: false,
         whole: weight,
         reps,

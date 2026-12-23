@@ -343,11 +343,14 @@ impl<'a> LiveEdits<'a> {
         self.plan(plans)
     }
 
-    /// A lift still finding its weight: the weight it tries next.
+    /// A lift still finding its weight: the weight it tries next, and the
+    /// rest it is given from now on.
     fn finding(&mut self, ask: &LiftAsk, all: &SetAsk, keep: bool) -> Result<(), CoreError> {
         let exercise = ask.exercise.as_str();
         let only = SetAsk {
             weight: all.weight,
+            // Today's sets aren't laid out yet to rest any other way.
+            rest_seconds: all.rest_seconds.filter(|_| keep),
             ..Default::default()
         };
         if ask.sets.is_some() || !ask.each.is_empty() || *all != only {
@@ -457,8 +460,10 @@ impl<'a> LiveEdits<'a> {
             .expect("the workout is there");
         let decision = record.decision(&ask.exercise).cloned().unwrap_or_default();
         let weight = record.planned_weight(&ask.exercise);
+        let sets = self.working(&ask.exercise);
+        let today: Vec<f32> = sets.iter().map(|w| w.set.target_weight).collect();
         self.keeper
-            .lift(self.call.account, ask, all, &decision, weight)
+            .lift(self.call.account, ask, all, &decision, weight, &today)
     }
 
     fn add(&mut self, add: &LiveAdd, keep: bool) -> Result<(), CoreError> {

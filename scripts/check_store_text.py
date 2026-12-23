@@ -47,8 +47,8 @@ def feature_text(item: dict) -> str:
     return f"{str(item.get('label', '')).strip()} - {str(item.get('text', '')).strip()}"
 
 
-def compose_description(listing: dict) -> str:
-    """The store description, built from the typed pieces in a fixed order:
+def compose_description(listing: dict, store: str) -> str:
+    """The description for `store` ("play" or "app_store"), built from the typed pieces in a fixed order:
     about, the testimonials under their heading, then other_features (the
     pictured ones, then `more`)."""
     parts = [str(listing.get("about", "")).strip()]
@@ -65,7 +65,8 @@ def compose_description(listing: dict) -> str:
             + [f"- {str(m).strip()}" for m in other.get("more") or []]
         )
         parts.append("\n".join(line for line in lines if line))
-    return "\n\n".join(p for p in parts if p)
+    names = listing.get("watch_names") or {}
+    return "\n\n".join(p for p in parts if p).replace("{watches}", str(names.get(store, "watch")))
 
 
 CAPTION_TITLE_LIMIT = 28
@@ -140,12 +141,17 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
             (ROOT / "store" / "art" / f"{item['art']}.{kind}").is_file() for kind in ("svg", "png")
         ):
             problems.append(f"other_features.items[{i}]: no store/art/{item['art']}.svg or .png")
-    description = compose_description(listing)
-    if len(description) > DESCRIPTION_LIMIT:
-        problems.append(
-            f"composed description: {len(description)} characters, "
-            f"the stores allow {DESCRIPTION_LIMIT}"
-        )
+    for store in ("play", "app_store"):
+        description = compose_description(listing, store)
+        if len(description) > DESCRIPTION_LIMIT:
+            problems.append(
+                f"composed description: {len(description)} characters, "
+                f"{store} allows {DESCRIPTION_LIMIT}"
+            )
+    if "Wear OS" not in compose_description(listing, "play"):
+        problems.append("composed description: Play wants Wear OS named for the watch app")
+    if "Wear OS" in compose_description(listing, "app_store"):
+        problems.append("composed description: Apple turns down a listing that names Wear OS")
     short = play_short_description(listing)
     if len(short) > PLAY_SHORT_LIMIT:
         problems.append(
@@ -259,7 +265,7 @@ def main() -> int:
         print(f"ok  Play one-liner: {len(play_short_description(listing))}/{PLAY_SHORT_LIMIT}")
         testimonials = listing.get("testimonials") or []
         other_items = (listing.get("other_features") or {}).get("items") or []
-        composed = compose_description(listing)
+        composed = compose_description(listing, "play")
         print(
             f"ok  composed description: {len(composed)}/{DESCRIPTION_LIMIT} "
             f"({len(testimonials)} testimonials, {len(other_items)} other features)"

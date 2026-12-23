@@ -6,8 +6,9 @@ use serde_json::{json, Value};
 
 use super::super::change_lines::weight_text;
 use super::*;
-use crate::pb::PlanReasonKind;
+use crate::exercise_progress::near_share;
 use crate::pb::{KeptEdit, KeptState};
+use crate::pb::{PlanReasonKind, PlannedSet};
 use crate::phase;
 use crate::program::{
     edit, Context, Progression, Reps, Resolved, Role, Scheme, Settings, Step, StepCount, Style,
@@ -216,6 +217,7 @@ impl Keeper {
 
     fn edit(&mut self, edits: Vec<Value>) -> Result<(), CoreError> {
         if !edits.is_empty() {
+            let edits: Vec<Value> = edits.into_iter().map(short).collect();
             self.program = program_edited(&self.program, &edits)?;
             self.edits.extend(edits);
         }
@@ -487,6 +489,7 @@ impl Keeper {
         all: &SetAsk,
         decision: &ExerciseDecision,
         weight: f32,
+        today: &[f32],
     ) -> Result<(), CoreError> {
         let ex = ask.exercise.as_str();
         let asked = asked_fields(ask, all);
@@ -551,6 +554,8 @@ impl Keeper {
             now: &self.settings(ex),
             planned_reps: all.reps.unwrap_or(decision.reps),
             weight: all.weight.unwrap_or(weight),
+            planned: &decision.scheme_sets,
+            today: if all.weight.is_some() { &[] } else { today },
             by_hand: self.by_hand(account, ex),
             sets_too: !by.gives_sets,
             reps_too: !by.gives_reps,
@@ -983,10 +988,14 @@ struct Layout<'a> {
     /// Its reps are the lift's to say, not its progression's.
     reps_too: bool,
     /// The next weight goes from what is lifted (or stays at it): with every
-    /// set made lighter, they are shares of the heaviest. Otherwise the
-    /// lift keeps its weight, which its other workouts go by too, and a
-    /// heavier set is more than all of it.
+    /// set changed, they are shares of the heaviest. Otherwise the lift
+    /// keeps its weight, which its other workouts go by too, and a heavier
+    /// set is more than all of it.
     whole_moves: bool,
+    /// Its sets as the workout planned them; none: straight.
+    planned: &'a [PlannedSet],
+    /// What each of its sets is to weigh today, as they stand.
+    today: &'a [f32],
 }
 
 /// What that comes to.
@@ -1151,6 +1160,27 @@ impl Layout<'_> {
     /// Each set as asked. What they are shares of, when their own weights
     /// make that another than the lift's.
     fn for_each(&self, steps: &mut [Step], each: &[SetAsk]) -> Result<Option<f32>, CoreError> {
+        let given = |i: usize| each.get(i).is_some_and(|one| one.weight.is_some());
+        let asked = (0..steps.len()).any(given);
+        // What the sets are shares of now: the lift's weight, unless none of
+        // today's is at its share of it. Then they were all moved before.
+        let mains: Vec<usize> = (0..steps.len())
+            .filter(|i| steps[*i].role.is_main())
+            .collect();
+        let shares = |i: &usize| {
+            let today = self.today.get(*i).copied()?;
+            Some((today, steps[*i].fraction)).filter(|(_, share)| *share > 0.0)
+        };
+        let stands = mains
+            .iter()
+            .filter_map(shares)
+            .any(|(today, share)| near_share(today, share, self.weight));
+        let base = mains
+            .iter()
+            .filter_map(shares)
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .filter(|_| self.whole_moves && !stands)
+            .map_or(self.weight, |(today, share)| today / share);
         // What each set weighs; a drop's share is multiplied through the
         // sets before it.
         let mut weighs: Vec<f32> = Vec::new();
@@ -1158,28 +1188,31 @@ impl Layout<'_> {
             let ask = each.get(i).copied().unwrap_or_default();
             self.own(step, &ask, true);
             let of = match step.role {
-                Role::Drop => weighs.last().copied().unwrap_or(self.weight),
-                _ => self.weight,
+                Role::Drop => weighs.last().copied().unwrap_or(base),
+                _ => base,
             };
             weighs.push(ask.weight.unwrap_or(of * step.fraction));
         }
-        let given = |i: usize| each.get(i).is_some_and(|one| one.weight.is_some());
-        if !(0..steps.len()).any(given) {
+        if !asked {
             return Ok(None);
         }
-        let heaviest = steps
-            .iter()
-            .zip(&weighs)
-            .filter(|(s, _)| s.role.is_main())
-            .map(|(_, w)| *w)
-            .fold(0.0, f32::max);
-        let moved = self.whole_moves && (self.weight <= 0.0 || heaviest < self.weight - 0.05);
+        // With no main set left where it was planned, it is the lift that has
+        // moved, and the next plan goes on from the heaviest: as
+        // `SetDone::own_weight` reads the session. Otherwise it stays, and
+        // those changed are more or less of it.
+        let all_moved = mains.iter().all(|i| {
+            let planned = self.planned.get(*i).map_or(1.0, |set| set.fraction);
+            !near_share(weighs[*i], planned, self.weight)
+        });
+        let heaviest = mains.iter().map(|i| weighs[*i]).fold(0.0, f32::max);
+        let moved = self.whole_moves && all_moved;
         let whole = if moved { heaviest } else { self.weight };
+        let stays = (whole - base).abs() <= 0.05;
         for i in 0..steps.len() {
             let drop = steps[i].role == Role::Drop;
             // A set told nothing keeps its share while the whole stays; a
             // drop's is of the set before it.
-            if !given(i) && (drop || !moved) {
+            if !given(i) && (drop || stays) {
                 continue;
             }
             let of = if drop && i > 0 { weighs[i - 1] } else { whole };
@@ -1197,7 +1230,7 @@ impl Layout<'_> {
             }
             steps[i].fraction = (share * 1000.0).round() / 1000.0;
         }
-        Ok(moved.then_some(whole))
+        Ok((!stays).then_some(whole))
     }
 }
 
@@ -1234,6 +1267,26 @@ fn compress(sets: &[Step]) -> Vec<Step> {
 
 /// A path of this is a lift's by-hand number of sets.
 const BY_HAND: &str = "by_hand.";
+
+/// `value` with each number as short as says it: 0.939, not the
+/// 0.9390000104904175 an f32 widens to. Long ones don't all read back as
+/// they were written, and a change that doesn't isn't recorded.
+fn short(value: Value) -> Value {
+    match value {
+        Value::Number(n) if n.is_f64() => {
+            let wide = n.as_f64().unwrap_or_default();
+            let narrow = wide as f32;
+            let said = f64::from(narrow);
+            if (said - wide).abs() > wide.abs() * 1e-12 {
+                return Value::Number(n);
+            }
+            json!(narrow.to_string().parse::<f64>().unwrap_or(wide))
+        }
+        Value::Array(all) => all.into_iter().map(short).collect(),
+        Value::Object(all) => all.into_iter().map(|(k, v)| (k, short(v))).collect(),
+        other => other,
+    }
+}
 
 fn text(value: Option<Value>) -> String {
     value.map(|v| v.to_string()).unwrap_or_default()
@@ -1318,7 +1371,7 @@ pub(super) fn undone(account: &Account, kept: &[KeptEdit]) -> Result<Kept, CoreE
     order.sort_by_key(|k| !k.path.ends_with(".exercises"));
     let now = program.clone();
     for k in order {
-        let (before, after) = (read(&k.before_json)?, read(&k.after_json)?);
+        let (before, after) = (read(&k.before_json)?, read(&k.after_json)?.map(short));
         if let Some(ex) = k.path.strip_prefix(BY_HAND) {
             let sets = before.and_then(|v| v.as_i64()).map(|n| n as i32);
             if account.overrides.get(ex).is_some_and(|o| o.sets.is_none()) {
@@ -1333,7 +1386,12 @@ pub(super) fn undone(account: &Account, kept: &[KeptEdit]) -> Result<Kept, CoreE
         }
         let edits = if k.path.ends_with(".exercises") {
             lifts_back(&program, &k.path, before, after)
-        } else if edit::part(&now, &k.path).ok().filter(|v| !v.is_null()) == after {
+        } else if edit::part(&now, &k.path)
+            .ok()
+            .filter(|v| !v.is_null())
+            .map(short)
+            == after
+        {
             vec![match before {
                 Some(value) => json!({"set": k.path, "value": value}),
                 None => json!({"unset": k.path}),

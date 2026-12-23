@@ -189,8 +189,8 @@ what the change says is kept, never what the workout has become.
   the first (`{}` leaves one as it is).
 - A set is `<lift>:<n>`, `<lift>:last`, or its id.
 - The answer says what was `kept`, what is `just_today` and why, and what
-  `carries_on` by itself (most progressions go on from the weight and reps
-  they do today, kept or not). `does` is what their card says.
+  `carries_on` by itself (most progressions go on from the weight they
+  lift today, kept or not, unless it was one set's alone). `does` is what their card says.
 - `edits` beside `changes` are programme edits, made first, all in the same
   Accept: for what a workout's change can't say.
 - One change of yours waits at a time: send another and it goes on from

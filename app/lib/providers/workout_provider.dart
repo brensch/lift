@@ -764,7 +764,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// The change to offer in the bar during a workout: waiting, still
   /// applying, to this workout, and to the programme with it where it is from
   /// now on; the newest when there are several. One of the person's own
-  /// assistant's to the programme alone is too ("make that from now on", with
+  /// assistant's is too, whatever it is to ("make that from now on", with
   /// today so already): they have just asked for it. Null when there's none.
   Change? get workoutChange {
     final id = _workout?.id;
