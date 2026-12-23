@@ -303,7 +303,7 @@ its sensor on. So the phone says what its account has, from both sides:
   ended (and gets the end command); with another under way it is sent
   that one's snapshot. Once per workout id.
 - While tracking, the Wear OS watch's foreground service asks for a
-  snapshot every 15 s while the face is lit, every 5 minutes while it is
+  snapshot every minute while the face is lit, every 5 minutes while it is
   dimmed, and as it lights; the Apple Watch's heart-rate watchdog asks
   every 10 s lit and 30 s dimmed. The answer, ended or another workout, stops the session and
   the sensor.
