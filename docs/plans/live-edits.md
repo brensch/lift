@@ -1,6 +1,6 @@
 # Changing a workout while it's under way
 
-**Status: design, under review.** Ships in 26.52.4.
+**Status: design, second version, after the first panel (storage, API, phone, training, timing).** Ships in 26.52.4.
 
 What the owner asked for, in their words: "everything should be able to be
 added in realtime to a workout"; "can't you propose multiple changes at
@@ -29,124 +29,176 @@ easy, by hand and through an assistant. Assistants' feedback is in §7.
 | Field | Means |
 |---|---|
 | `weight_lb` | the weight |
-| `reps` / `seconds` / `metres` | one of them: what the set counts, and its number |
-| `amrap` | as many as they can; the number is the least |
-| `rest_seconds` | after it |
-| `every_seconds` | the next set starts this long after this one started (10 to 600) |
-| `rep_seconds` | the pace: one rep every this many seconds (1 to 30, halves allowed); reps only |
+| `reps` / `seconds` / `metres` | exactly one: what the set counts and its number. For a whole lift `reps` may be `[8, 12]` |
+| `amrap` | as many (or as long) as they can; the number is the least |
+| `rest_seconds` | after it; not with `every_seconds` |
+| `every_seconds` | the next set starts this long after this one started (10 to 600), in place of rest |
+| `rep_seconds` | the pace: a rep every this many seconds (1 to 30, halves allowed); reps only. Refused if count-in + reps x pace don't fit in `every_seconds` |
 | `style` | `"pulse"` or `"one_and_quarter"`; left out: whole reps |
 
-The same words in `edit_workout`, in a programme's scheme `steps`, and (for
-`sets`, `reps`, `rest_seconds`, `rep_seconds`) in settings.
+`null` turns `every_seconds`, `rep_seconds` or `style` off. Ranges are checked
+when deciding as well as when folding.
 
 ### edit_workout
 
 ```jsonc
-{ "user": "me",
-  "keep": true,                       // from now on; default false: just today
+{ "user": "me", "keep": true, "why": "…",
   "changes": [
-    { "add": "push_up", "sets": 1, "reps": 10, "amrap": true },
-    { "adjust": "squat", "sets": 5, "reps": 5, "weight_lb": 225, "rep_seconds": 4 },
-    { "add": "plank", "sets": [ { "seconds": 30 }, { "seconds": 30, "amrap": true } ] },
-    { "set": "bench_press:last", "amrap": true } ],
-  "edits": [ ] }                      // programme edits, made first (a new lift, say)
+    { "add": "push_up", "sets": 1, "reps": 10, "amrap": true, "before": "curl" },
+    { "adjust": "squat", "sets": 5, "reps": 5, "rep_seconds": 4 },
+    { "swap": "barbell_row", "with": "cable_row" },
+    { "set": "bench_press:last", "seconds": 30 } ],
+  "edits": [ ], "replaces": "<change id>" }
 ```
 
-- `add` takes one key with the fields above, or the list of keys as today.
-  `sets` is a number (all alike) or a list, one object a set.
-- `adjust` takes the same fields, for the lift's working sets still to do.
-- `set` takes an id, or `<lift>:<n>` / `<lift>:last` (its nth working set,
-  counting done ones), which also names sets this same call adds.
-- `edits`: as `set_program`'s, so a lift that isn't in the programme yet can be
-  made and added in one call. `set_program` gains `weights`
-  (`[{"lift","weight_lb","reps","sets"}]`), sent in the same change: starting
-  weights for new lifts.
-- `keep` may also be given on one change, over the call's.
-- One `ChangeProposed`, one Accept. The card lists every line under two
-  headings: *This workout* and *From now on, in <workout>*.
+- `sets` is **always the whole lift, done sets included**, as today: a number
+  (1 to 20, else refused), or a list, one object a set from set 1. A list's
+  entries for done sets change nothing today and count for `keep`; shorter than
+  what's done is refused.
+- `swap`: the new lift takes the old one's place, group, sets, reps and rest;
+  its own weight and progression. An incompatible measure falls back to its own
+  settings. Sets already done stay with the old lift.
+- `edits` are programme edits, permanent whatever `keep` says, made first;
+  everything after is checked against the programme they leave.
+- `keep`, on the call or on one change (which wins). A call's applies to what
+  can be kept, and the answer lists `kept` and `just_today`; asked for on a
+  change that can't be, it is refused with why.
+- **Names:** `<lift>:<n>` / `<lift>:last`: the nth working set not taken out,
+  from one shared function that the card and `get_history` (`"name"`) use too.
+  Every kind that takes a set takes a name. An error lists the lift's sets.
+- **Nothing is ignored:** a field a kind doesn't take, or of the wrong type, is
+  refused, naming those it does. `tempo`: "gone: use rep_seconds".
+- **Several changes waiting:** a sender's next call for the same workout
+  carries the waiting one's programme edits *and* workout changes forward, or
+  withdraws it with `replaces`. Every answer lists `also_waiting`.
+- `set_program` gains `starting_weights`; `log_set`/`fix_set` take `seconds`
+  and `metres`; `get_history` shows unit, pace, interval and style.
+- **The card** says it all: "Push-Up: added, 1 x 10+"; "Squat: 5 x 5, 4 s a
+  rep"; "Bench Press set 3: 30 s". Two headings, rows never merged across them:
+  *This workout* and *From now on, in Legs*.
 
 ## 3. How it's stored: no new fact, no rewrite
 
-- `SetPlan`/`SetPlanned`/`ProposedSet`/`PlannedSet` gain `measure`,
-  `every_seconds` (where missing), `rep_seconds`, `style`. Additive.
-- An add with its own sets is recorded as today's two facts: `ExercisesAdded`
-  (the planner's decision with the given number of sets, weight and warmups;
-  a weight given means no ramp) then `SetsPlanned` for what is particular to
-  each set. An older app lays out the same sets with the same ids; it only
-  doesn't show a pace or a clock.
-- `adjust` is `ExerciseAdjusted` plus `SetsPlanned`.
-- A never-done loaded lift added without a weight ramps, and refuses per-set
-  fields with "give weight_lb".
-- **What history reads:** a set whose `measure` isn't its lift's own (a timed
-  squat), or is `pulse`, counts for volume, never for the max, the
-  progression, hits and misses, records or achievements.
-- `tempo`: gone from the app, the API, the guide and what is planned. Its
-  proto fields stay on the wire, unread and unwritten, so nothing stored
-  changes.
+- `SetPlan`, `SetPlanned`, `ProposedSet`, `PlannedSet` gain what they lack of
+  `measure`, `every_seconds`, `rep_seconds`, `style`.
+- **An add with its own sets is one fact:** they go in the decision's existing
+  `scheme_sets`. Differing exact weights need a `SetsPlanned` as well; that path
+  is `all_or_none`, and `append_workout_mutations` stops discarding an add's
+  error.
+- `tempo`: no longer shown, offered, set or planned. The programme's field and
+  the fold's copies stay, so stored documents open and re-encode as they were.
+- A regenerated warmup takes the lift's measure, not its first working set's.
+
+**What history reads.** A set is *off-measure* when its `measure` isn't the one
+in its workout's recorded decision (none recorded: the lift's own), or it is a
+pulse. Off-measure sets count as sets and toward muscles and recovery; never in
+weight x reps, total reps, top set, max, records, hits and misses,
+`on_miss`, "how was that", or achievements about weight or reps. A lift with
+only those keeps an outcome that "says nothing": its date moves on, as a
+deload's does. 1¼ and paced reps can raise a max, never lower it; pace is not
+part of a progression's track.
 
 ## 4. "From now on"
 
-One function in the core, `keep(workout, lifts)`, used by the phone and the
-API: it reads **the workout as the changes left it** and writes what differs
-into the programme, for the workout they're doing only.
+**It keeps what this change says, never what the workout has become.** One core
+function turns the lifts and fields *in this change or this Save* into named
+programme edits (`workouts[t].lifts.squat.sets`, never a whole list). An
+assistant's are worked out when it proposes, so the card is what happens; the
+phone's at the tap.
 
-- Added / removed / reordered / grouped lifts: `workouts[t].exercises`,
-  `groups`.
-- A lift's sets, reps, rest, pace: `workouts[t].lifts.<lift>`. Sets that aren't
-  all alike, or are AMRAP, timed or on an interval, become a scheme (an
-  identical one already there is reused, else `<lift>_<workout>`).
-- A weight they gave: the lift's weight set by hand (as the next-numbers sheet
-  does), which is the lift's everywhere; the card says so.
-- Never kept, because they are about today: logging, starting, undoing,
-  answering, notes, skipping, the rest running now, the end. Asked to keep
-  one of those: refused with why, in the API; not offered on the phone.
-- A workout started from no template (or one since deleted): nothing to keep
-  it in; the API says to make a workout first, the phone doesn't offer it.
-- A progression that gives its own sets or reps (`cycle`, `formula`) can't
-  keep them: refused, naming the progression.
-- If a phase is running, `workouts[t].lifts` still wins over it, by the
-  existing order of settings.
+| Changed | What is written, for the workout being done |
+|---|---|
+| Sets | that lift's `sets`; a by-hand number for the lift loses its own `sets`, which would win |
+| Reps inside its range | the range stays; the card says it keeps climbing |
+| Reps outside it | `double`, `estimated_max`: a range as wide from there; else the number |
+| Rest, interval, pace, style | that field |
+| Sets that differ, AMRAP, timed | a scheme: the main run as `count: "rest"` with reps left out where they are the rule's, weights as fractions; an identical one is reused |
+| Weight: `linear`, `double`, `estimated_max` | `kept` on the fact (below): the next session goes on from it. No by-hand override, which would reset the lift's max |
+| Weight: `fixed` | its `weight_lb`, here |
+| Weight: `percent_of_max`, `cycle`, a formula not reading `last.weight`, or in a deload | refused: "comes from your max" |
+| Added, taken out, swapped, reordered, grouped, warmups off | `workouts[t]`'s exercises and groups |
 
-On the phone: every page with Save (a lift, a set, adding lifts) has one
-two-way choice above the button, **Just today | From now on**, default just
-today. Removing, reordering and grouping apply today; the page that saves the
-workout at the end lists such changes with one switch, *Keep for next time*.
+`ExerciseAdjusted` gains `kept {weight_lb, reps, rep_low, rep_high, scheme}`:
+the outcome of this session is filed under the kept range and scheme, so the
+progression carries on rather than starting over.
 
-## 5. Pacing, on the phone and watches
+If a phase under way sets that field for the lift, the phase's own
+(`phases[p].lifts.<lift>`) is written instead and the card says "in Volume,
+every workout". Never kept: logging, notes, skipping, the rest running, the
+end; and anything in a workout with no template. If the workout ends before
+Accept, the whole change lapses, and the card and answer say so.
 
-- Start: a three-second count-in in the circle (3, 2, 1), then the circle
-  counts reps as each is done: rep *n* is done at `lead + n × rep_seconds`.
-- Each rep: a tick and a light buzz; the last: the rest-end cue. The band's
-  clock counts the whole set down and drains.
-- It stops at the target. An AMRAP keeps counting past it until tapped.
-- A tap before the end logs the reps done so far, as a timed set does now.
-- The watch gets `lifting_rep_seconds` and counts and buzzes by itself.
-- Ticks sound only with the app on screen; on the watch they buzz as long as
-  the workout session runs.
+## 5. Pacing
 
-## 6. The set's page
+- Start begins a 3 s count-in: outlined circle, "Get ready". Then it fills and
+  counts reps; rep *n* is due at `start + lead + n x pace`, always from those
+  absolute times: a late tick is skipped, never bunched.
+- Reps logged: `clamp(floor((tap - start - lead + pace/2) / pace), 0, target)`,
+  AMRAP not capped, whole ms; the phone's number wins; the same test vectors in
+  Dart, Kotlin and Swift. At the target it holds the number until tapped.
+- **A tap in the count-in takes the start back**: a `SetUndone` of the start
+  if the core has one, else an additive cancel on the start fact (decided in
+  build; stored compatibly either way).
+- The phone keeps its screen on from Start to the target. The app says ticks
+  need the screen on or a watch.
+- One device cues: a watch heard from in the last 15 s buzzes and the phone only
+  ticks; otherwise the phone buzzes too. Ticks are their own preloaded click,
+  don't duck or stop music, and follow the sound setting.
+- Wear OS: the ticks run in `WorkoutForegroundService` under a wakelock with a
+  timeout; the face may dim and shows the target. Apple Watch: a strict
+  `DispatchSourceTimer` in the workout session. The rest-end buzz uses it too.
+- Snapshot *and* `WearAfterTap` gain `lifting_rep_ms`, `lifting_lead_ms`,
+  `lifting_target_reps`, `lifting_open_ended`; `lifting_target_seconds` stays 0
+  for a paced set; `wire_version` stays 1.
+- A timed set's end is cued off screen and on the watch, and the Live Activity
+  and notification count timed and paced sets down.
 
-Weight as now. Then one row *Reps | Seconds* (metres only for a lift that
-counts them), its number, and rest. Below, three quiet rows that open in
-place: *As many as you can*, *Pace* (off, or seconds a rep), *Start every*
-(off, or seconds). A lift's page has the same, for all its sets to do.
+## 6. On the phone
+
+A lift's page, top to bottom: weight; *Sets* | *Reps ▾* (or Seconds); *Rest ▾*
+(or Start every); *As many as you can*: Off, Last set, Every set; *Pace*: Off,
+or 4 s a rep in half steps; *Change one set* (its circles, tap one); *Superset
+with…*; *Swap for…* (Easier and Harder first, then the picker); *Remove*. A
+set's page is the same without sets, one set, superset and swap.
+
+- **The two save buttons are the choice**, pinned at the bottom: **Just today**
+  and **From now on**. Unchanged: **Done**. No template, following a partner,
+  or a done set: **Save**. No switch at the end of the workout.
+- A weight alone, where the plan goes from what is lifted anyway: **Save**.
+- Removing asks "Remove Squat?" with the same two. A drag says "New order for
+  today." with **From now on**. Adding one lift shows "3 sets x 10", which
+  opens to its options.
+- After From now on: "Squat changed from now on." for 8 s (until dismissed with
+  a screen reader) with **Just today**, which takes back those programme edits
+  and leaves today alone. The lift's page offers it until the workout ends.
+- Following a partner, the question about leaving comes before anything is
+  written, and only for lifts, order, supersets and number of sets.
+- A circle reads "Set 2 of 5, 225 lb x 5, up next" to a screen reader, steppers
+  have names, reduced motion has no drain, large text stacks the buttons.
 
 ## 7. From assistants' feedback
 
 | Asked for | Doing |
 |---|---|
-| Starting weights with a new programme | `set_program`'s `weights`, one Accept (§2) |
-| The ramp stops near 95 lb; six rungs aren't enough | `calibration.five_plus_factor` (1.35; 1 where a programme or a stored workout lacks it): after "5+", the next rung is at least that much heavier. The simulated lifter answers rungs as its given max would |
-| Come back from recent weights, not the old peak | formula variables `recent.weight`, `recent.reps` (heaviest in the last 28 days) and `max_now` (the max after `time_off`); `linear`/`double` coming back to an old way are cut by `time_off` since that way was last done |
-| A set count for a workout, not per lift | `workouts[x].settings`: over every lift in it, under `workouts[x].lifts` |
-| Bands | `equipment: "band"`: no plates, steps by reps like bodyweight. An installed app can't read a new value here, so the server refuses it until `MIN_APP_VERSION` is 26.52.4 |
-| Link easier and harder versions of a lift | `exercises[x].easier` / `harder`: a key each. In a workout, the lift's page offers *Easier: Incline Push-Up* / *Harder: Decline Push-Up*, which swaps it (with the same just today / from now on) |
-| 1¼ reps, pulses | `style` on a set or step (§2) |
+| Starting weights with a programme | `starting_weights`, one Accept |
+| The ramp stops short for strong lifters | `five_plus_factor` 1.35 and `max_rungs` 8. Once a rung is short the factor is dropped and the next is a step under the lightest failure. Filled in when a workout is *started* from a programme whose calibration is untouched, so everyone gets it with no rewrite; stored workouts, and a start with no rules, read 1 and their own rungs |
+| Come back from recent weights | `recent.weight`: the heaviest main set in the 28 days up to the lift's *last session*, any way it was done, no deloads, rungs or off-measure; `recent.reps`: the most at it; both 0 only if never done. `max_now`: the max after `time_off`. A resumed `linear`/`double`: the greater of its last weight cut once for time off, and what the max gives now |
+| A set count for a workout | `workouts[x].settings`, above the lift's own and **below both phase levels** |
+| Bands | `equipment: "band"`, treated as bodyweight: no plates, no "+lb"; one lift a band, linked |
+| Easier and harder versions | `exercises[x].easier` / `harder`; no self-links or unknown keys |
+| 1¼ reps, pulses | `style` |
 
 ## 8. Getting it out
 
-Old app, new server: fine (all additive; `band` gated). New app, old server: a
-push with the new fields would be stored without them, so **the server goes
-first**. Then each store as soon as it approves. `MIN_APP_VERSION` goes to
-26.52.4 when both are live, because an older app that edits the programme
-writes it back without the fields it doesn't know.
+An app before 26.52.4 answers Accept itself and drops fields it doesn't know,
+and refuses a whole batch holding `band`. So a flag the server sends, as
+`FOOD_UNITS` was, holds everything new: the assistants' new words, "From now
+on", pace, seconds and intervals by hand, `band`. 26.52.4 *reads* all of it
+from the start.
+
+1. The server, flag off. 2. Each store as soon as it approves. 3. Both live:
+`MIN_APP_VERSION` 26.52.4. 4. The flag on.
+
+Tests to have: new events with the new fields stripped lay out the same set
+ids; keep then keep, keep then `set_program`, and the reverse; every row of §4;
+pacing vectors; a 26.52.3 core reading a flag-off server's events.
