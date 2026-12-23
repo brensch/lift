@@ -1512,13 +1512,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  /// The rest after every set still to do of [exercise], or of the whole
-  /// workout when it is null.
-  Future<void> setRest(int seconds, {String? exercise}) => planSets([
+  /// The rest after every set still to do of [exercise].
+  Future<void> setRest(int seconds, {required String exercise}) => planSets([
     for (final s in _proposed)
-      if (!s.cancelled &&
-          !isSetDone(s.id) &&
-          (exercise == null || s.exercise == exercise))
+      if (!s.cancelled && !isSetDone(s.id) && s.exercise == exercise)
         SetPlan()
           ..proposedSetId = s.id
           ..restSeconds = seconds,

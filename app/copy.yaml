@@ -1420,10 +1420,8 @@ adjust_weight:
   remove_body: This will remove its remaining sets. Sets you already did stay.
   remove_confirm: Remove
   remove_cancel: Cancel
-  # The rest after each of this lift's sets still to do, and a switch to
-  # give every lift in the workout that rest.
+  # The rest after each of this lift's sets still to do.
   rest: Rest
-  rest_every_lift: Every lift
   # Make this lift a superset with others in the workout, or take it out
   # of the one it's in. The picker's title names this lift.
   superset: Superset with…
