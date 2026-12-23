@@ -135,6 +135,9 @@ class LiveSetCircle extends StatelessWidget {
           : wp.tapDoneSet(done.id);
     }
     if (w.liftingSetId == set.id) {
+      if (tappedTooSoon(set, startedAtMs: w.liftingStartedAtMs, atMs: at)) {
+        return Future.value();
+      }
       return wp.completeSet(
         set.id,
         repsGot(set, startedAtMs: w.liftingStartedAtMs, atMs: at),

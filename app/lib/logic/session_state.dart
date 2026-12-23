@@ -12,6 +12,7 @@ import 'package:fixnum/fixnum.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/group.pb.dart';
+import 'set_labels.dart' show isAmrap;
 
 /// Whole seconds counted up over a span of [ms]: a second shows once it
 /// has passed.
@@ -104,6 +105,13 @@ const restEndCueWindowMs = 2000;
 bool restEndedJustNow(WorkoutStateSnapshot snapshot, int nowMs) =>
     nowMs - snapshot.restUntilMs.toInt() <= restEndCueWindowMs;
 
+/// Whether the seconds of the timed set being lifted ran out just now, as
+/// [restEndedJustNow] for a rest.
+bool timedSetEndedJustNow(WorkoutStateSnapshot snapshot, int nowMs) {
+  final end = timedSetEndMs(snapshot);
+  return end != null && nowMs >= end && nowMs - end <= restEndCueWindowMs;
+}
+
 /// A workout's stage as every status line says it (your bar, a partner's
 /// bar, the watch): its state on this clock ([stateAt]), the label, and the
 /// clock. Lifting counts up from Start (a timed set counts down from its
@@ -166,13 +174,24 @@ int? timedSetLeft(WorkoutStateSnapshot snapshot, int nowMs) {
 }
 
 /// What [set], started at [startedAtMs], has come to by [atMs]: a timed set's
-/// whole seconds so far, never more than it asks for, so with
-/// [timedSetLeft] they always make the whole set. Any other set is done
-/// with every rep.
+/// whole seconds so far, up to what it asks for, or past it when it is as
+/// long as they can. Any other set is done with every rep.
 int repsGot(ProposedSet set, {required int startedAtMs, required int atMs}) =>
     set.measure == Measure.MEASURE_SECONDS && startedAtMs > 0
-    ? min(secondsUp(atMs - startedAtMs), set.targetReps)
+    ? min(
+        secondsUp(atMs - startedAtMs),
+        isAmrap(set) ? 1 << 30 : set.targetReps,
+      )
     : set.targetReps;
+
+/// Whether a tap at [atMs] on the set being lifted, started at
+/// [startedAtMs], is the second of a double tap on Start: a timed set with
+/// not a second got isn't done, so the tap does nothing.
+bool tappedTooSoon(
+  ProposedSet set, {
+  required int startedAtMs,
+  required int atMs,
+}) => repsGot(set, startedAtMs: startedAtMs, atMs: atMs) == 0;
 
 /// How much of a timed set being lifted is still to go, 0..1, as
 /// [restLeftFraction] for a rest. Null for any other set.

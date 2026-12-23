@@ -70,6 +70,20 @@ void main() {
     for (var ms = 0; ms < 32000; ms += 333) {
       expect(got(plank, ms) + timedSetLeft(lifting, nowMs + ms)!, 30);
     }
+    // As long as they can: past what it asks for.
+    final most = plank.deepCopy()..role = SetRole.SET_ROLE_AMRAP;
+    expect(got(most, 12400), 12);
+    expect(got(most, 50900), 50);
+    // The second tap of a double tap on Start isn't a set of no seconds.
+    bool soon(ProposedSet set, int ms) =>
+        tappedTooSoon(set, startedAtMs: nowMs, atMs: nowMs + ms);
+    expect(soon(plank, 300), isTrue);
+    expect(soon(plank, 1000), isFalse);
+    expect(soon(ProposedSet(targetReps: 5), 300), isFalse);
+    // Its end rings as it comes, not on coming back long after.
+    expect(timedSetEndedJustNow(lifting, nowMs + 29999), isFalse);
+    expect(timedSetEndedJustNow(lifting, nowMs + 30000), isTrue);
+    expect(timedSetEndedJustNow(lifting, nowMs + 90000), isFalse);
     // Reps aren't timed: every one of them.
     expect(got(ProposedSet(targetReps: 5), 2000), 5);
   });

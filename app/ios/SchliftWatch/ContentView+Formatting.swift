@@ -67,11 +67,19 @@ func deriveLiftingTimer(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64
 }
 
 /// The seconds got of a timed set being lifted, as its circle counts them: up to its
-/// target as the clock counts down, and no further. Nil for any other set.
+/// target as the clock counts down, and past it when it is as long as they can. Nil for
+/// any other set.
 func timedSetGot(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> Int? {
     let target = Int(snapshot.liftingTargetSeconds)
     guard snapshot.liftingStartedAtMs > 0, target > 0 else { return nil }
-    return min(target, max(0, Int((nowMs - snapshot.liftingStartedAtMs) / 1000)))
+    let got = max(0, Int((nowMs - snapshot.liftingStartedAtMs) / 1000))
+    return snapshot.circles.contains { $0.state == .lifting && $0.countsUp } ? got : min(target, got)
+}
+
+/// Whether a tap at `atMs` is the second of a double tap on a timed set's Start: with not a
+/// second got, it does nothing.
+func tappedTooSoon(_ snapshot: Workout_V1_WearWorkoutSnapshot, atMs: Int64) -> Bool {
+    timedSetGot(snapshot, nowMs: atMs) == 0
 }
 
 /// What the circle of the timed set being lifted says: the seconds got. Nil for any other

@@ -104,8 +104,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// sooner doesn't take it away.
   static const liftQuestionWindow = Duration(seconds: 30);
 
-  /// The timed set whose end has been cued, so it rings once.
-  String? _timedSetCued;
+  /// When the timed set whose end has been cued was started, so it rings
+  /// once each time it is done.
+  int? _timedSetCued;
   ProposedSet? _nextUp;
   WorkoutStateSnapshot? _snapshot;
   GetHomeResponse? _home;
@@ -380,11 +381,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     // A timed set's seconds run out: the rest end's cue, once a set.
     if (stateAt(snapshot, _nowMs) == WorkoutState.WORKOUT_STATE_LIFTING &&
-        timedSetLeft(snapshot, _nowMs) == 0 &&
-        _timedSetCued != snapshot.displaySet.id &&
+        timedSetEndedJustNow(snapshot, _nowMs) &&
+        _timedSetCued != snapshot.liftingStartedAtMs.toInt() &&
         !_sandbox &&
         _onScreen) {
-      _timedSetCued = snapshot.displaySet.id;
+      _timedSetCued = snapshot.liftingStartedAtMs.toInt();
       _soundProvider?.playCurrentSound();
       unawaited(NotificationService.playRestCompletionHaptic());
     }

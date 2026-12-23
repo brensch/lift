@@ -6,7 +6,7 @@
 - The Apple Watch app uses less battery during a workout, and picks a workout back up if the app stops partway.
 - The Wear OS app has bigger numbers and text that follows your watch's text size, and it no longer gets stuck if you say no to its permissions.
 - You can send 5 bugs or feature requests an hour, up from 3.
-- Planks and mountain climbers are timed: the seconds count down, in place of a number of reps, and the set's circle counts up what you've got. Stop early and that's what is logged.
+- Planks and mountain climbers are timed: the seconds count down, in place of a number of reps, and the set's circle counts up what you've got. Stop early and that's what is logged; as long as you can, and it counts past the target.
 - Lifts done one side at a time, like lunges and one-arm rows, say "each side".
 - Changing a lift's rest in a workout no longer has an "Every lift" switch: it changes that lift.
 - In a workout together, "UP NEXT!" changes colour once a second, which uses less battery.

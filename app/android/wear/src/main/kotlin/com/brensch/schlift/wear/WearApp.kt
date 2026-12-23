@@ -156,7 +156,10 @@ private fun WorkoutScreens(
         }
     }
     val fire: (Wearable.WearAction) -> Unit = { action ->
-        take(confirmed.afterTap(action.setId, PhoneClock.nowMs())) { onAction(action) }
+        val atMs = PhoneClock.nowMs()
+        if (action.type != Wearable.WearActionType.WEAR_ACTION_TYPE_COMPLETE_SET || !tappedTooSoon(data, atMs)) {
+            take(confirmed.afterTap(action.setId, atMs)) { onAction(action) }
+        }
     }
     // A set just done: a tap on its circle is a rep, until its ring is over.
     val justDone = if (isAmbientMode) null else taps.justDone
@@ -171,6 +174,7 @@ private fun WorkoutScreens(
         when {
             circle.setId == justDone?.set?.setId -> tapRep(justDone)
             data.youCard.firstTime -> Unit
+            circle.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING && tappedTooSoon(data, PhoneClock.nowMs()) -> Unit
             else -> take(confirmed.afterTap(circle.setId, PhoneClock.nowMs())) { onTapSet(circle) }
         }
     }

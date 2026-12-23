@@ -9,6 +9,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import workout.v1.Wearable
+import workout.v1.Wearable.WearCircleState
 import workout.v1.WorkoutOuterClass
 import kotlin.coroutines.resume
 
@@ -53,8 +54,8 @@ internal fun deriveLiftingTimer(
 
 /**
  * The seconds got of a timed set being lifted, as its circle counts them:
- * up to its target as the clock counts down, and no further. Null for any
- * other set. At [nowMs] on the phone's clock.
+ * up to its target as the clock counts down, and past it when it is as long
+ * as they can. Null for any other set. At [nowMs] on the phone's clock.
  */
 internal fun timedSetGot(
     snapshot: Wearable.WearWorkoutSnapshot,
@@ -62,8 +63,16 @@ internal fun timedSetGot(
 ): Int? {
     val target = snapshot.liftingTargetSeconds
     if (snapshot.liftingStartedAtMs <= 0L || target <= 0) return null
-    return ((nowMs - snapshot.liftingStartedAtMs) / 1000L).coerceIn(0L, target.toLong()).toInt()
+    val got = ((nowMs - snapshot.liftingStartedAtMs) / 1000L).coerceAtLeast(0L).toInt()
+    val open = snapshot.circlesList.any { it.state == WearCircleState.WEAR_CIRCLE_STATE_LIFTING && it.countsUp }
+    return if (open) got else got.coerceAtMost(target)
 }
+
+/** Whether a tap at [atMs] is the second of a double tap on a timed set's Start: with not a second got, it does nothing. */
+internal fun tappedTooSoon(
+    snapshot: Wearable.WearWorkoutSnapshot,
+    atMs: Long,
+): Boolean = timedSetGot(snapshot, atMs) == 0
 
 /**
  * Counts down to the end of rest, then up from it until the next start.

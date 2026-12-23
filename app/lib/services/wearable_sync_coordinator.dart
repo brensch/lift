@@ -311,18 +311,19 @@ class WearableSyncCoordinator {
                         s.measure == Measure.MEASURE_SECONDS,
                   )
                   .firstOrNull;
-        await _workoutProvider.completeSet(
-          done.setId,
-          timed == null
-              ? done.reps
-              : repsGot(
-                  timed,
-                  startedAtMs: workout!.liftingStartedAtMs.toInt(),
-                  atMs: at ?? Clock.nowMs(),
-                ),
-          done.actualWeight,
-          completedAtMs: at,
-        );
+        final startedAtMs = workout?.liftingStartedAtMs.toInt() ?? 0;
+        final atMs = at ?? Clock.nowMs();
+        if (timed == null ||
+            !tappedTooSoon(timed, startedAtMs: startedAtMs, atMs: atMs)) {
+          await _workoutProvider.completeSet(
+            done.setId,
+            timed == null
+                ? done.reps
+                : repsGot(timed, startedAtMs: startedAtMs, atMs: atMs),
+            done.actualWeight,
+            completedAtMs: at,
+          );
+        }
       } else if (intent.hasTapSet() && intent.tapSet.workoutId == workoutId) {
         // A circle tapped on the watch: what a tap on the phone's does.
         final set = _workoutProvider.proposedSets
