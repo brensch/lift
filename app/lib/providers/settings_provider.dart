@@ -31,6 +31,7 @@ class SettingsProvider extends ChangeNotifier {
           10: Colors.green,
           5: const Color(0xFF616161),
           2.5: const Color(0xFFBDBDBD),
+          1.25: const Color(0xFFE0E0E0),
         };
 
   /// The colours the user recorded, keyed by plate (of whichever unit they

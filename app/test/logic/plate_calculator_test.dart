@@ -128,6 +128,18 @@ void main() {
     });
   });
 
+  test('what no plates make is the remainder of each side', () {
+    double left(double w) => plateRemainder(w, lb, bar: 45);
+    expect(left(135), 0);
+    expect(left(137.5), 0);
+    expect(left(136), 0.5);
+    expect(left(46), 0.5);
+    expect(left(43), 0, reason: 'a fixed barbell has no plates');
+    // 62.5 kg stored in pounds as a float32 is a hair off, not a remainder.
+    final stored = Float32List.fromList([poundsFromDisplayWeight(62.5, kg)])[0];
+    expect(plateRemainder(displayWeightFromPounds(stored, kg), kg, bar: 20), 0);
+  });
+
   test('steps go up from a bar of any weight, and under it are fixed', () {
     double snap(double w) => snapBarbell(w, lb, bar: 33, step: 5);
     expect(snap(35), 33);

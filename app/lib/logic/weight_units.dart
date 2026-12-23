@@ -16,13 +16,20 @@ double displayWeightFromPounds(double pounds, WeightUnit unit) =>
 double poundsFromDisplayWeight(double value, WeightUnit unit) =>
     isMetricUnit(unit) ? kilogramsToPounds(value) : value;
 
+/// A weight's digits: two decimals where it has exactly two (someone typed
+/// 187.25), else one. A stored weight is a float32, a hair off what was typed.
+String _shown(double weight) {
+  final hundredths = (weight * 100).roundToDouble() / 100;
+  if ((weight - hundredths).abs() < 5e-5) return plateLabel(hundredths);
+  return plateLabel(double.parse(weight.toStringAsFixed(1)));
+}
+
 String formatWeight(
   double pounds,
   WeightUnit unit, {
   bool includeUnit = false,
 }) {
-  final display = displayWeightFromPounds(pounds, unit);
-  final rounded = display.toStringAsFixed(display % 1 == 0 ? 0 : 1);
+  final rounded = _shown(displayWeightFromPounds(pounds, unit));
   if (!includeUnit) return rounded;
   return '$rounded ${weightUnitSuffix(unit)}';
 }
@@ -49,7 +56,7 @@ double standardBarWeight(WeightUnit unit) => isMetricUnit(unit) ? 20 : 45;
 
 List<double> standardPlates(WeightUnit unit) => isMetricUnit(unit)
     ? const [25, 20, 15, 10, 5, 2.5, 1.25]
-    : const [45, 35, 25, 10, 5, 2.5];
+    : const [45, 35, 25, 10, 5, 2.5, 1.25];
 
 /// A total lifted, short ([compactNumber]), in the user's unit, from
 /// stored pounds.

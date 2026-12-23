@@ -41,6 +41,10 @@ void main() {
     test('drops the decimal for whole numbers', () {
       expect(formatWeight(135, lb), '135');
       expect(formatWeight(137.5, lb), '137.5');
+      expect(formatWeight(187.25, lb), '187.25');
+      // Off by what a float32 loses, and one nobody typed.
+      expect(formatWeight(187.35000610351562, lb), '187.35');
+      expect(formatWeight(187.3333, lb), '187.3');
     });
 
     test('appends the unit only when asked', () {

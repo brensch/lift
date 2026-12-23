@@ -1,7 +1,7 @@
 /// Picking a weight: the steps, the lightest fixed barbell and the top, the
 /// unit, and
-/// a typed weight settled onto the step's grid at once, though shown as
-/// typed until the field is left.
+/// a typed weight kept as it was typed, with what no plates make of it
+/// said under them.
 library;
 
 import 'dart:async';
@@ -18,6 +18,7 @@ import 'package:schlift/services/local_core.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/widgets/common/weight_selector.dart';
+import 'package:schlift/widgets/plate_visualization.dart';
 
 class _NoAccount implements CoreSource {
   @override
@@ -170,15 +171,78 @@ void main() {
     ]);
   });
 
-  testWidgets('a typed weight settles onto the grid and into range when '
-      'the field is left', (tester) async {
+  testWidgets('2.5 is over 5, in either unit; dumbbells have their one step', (
+    tester,
+  ) async {
+    const kg = WeightUnit.WEIGHT_UNIT_KG;
+    for (final (unit, step) in [
+      (WeightUnit.WEIGHT_UNIT_LB, 5.0),
+      (kg, kilogramsToPounds(2.5)),
+    ]) {
+      await pump(tester, weightLb: 135, stepLb: step, unit: unit);
+      for (final sign in ['+', '−']) {
+        final small = tester.getCenter(find.text('${sign}2.5'));
+        final five = tester.getCenter(find.text('${sign}5'));
+        expect(small.dx, five.dx);
+        expect(small.dy, lessThan(five.dy));
+      }
+    }
+    final given = await pump(tester, weightLb: 135, stepLb: 5);
+    await tap(tester, '+2.5');
+    expect(given.last, 137.5);
+    expect(find.text('45'), findsOneWidget);
+    expect(find.text('1.25'), findsOneWidget);
+    expect(find.textContaining('custom'), findsNothing);
+
+    await pump(tester, weightLb: 20, stepLb: 2.5, barbell: false);
+    expect(find.text('+5'), findsNothing);
+  });
+
+  testWidgets('nothing moves as a decimal or a custom line comes and goes', (
+    tester,
+  ) async {
+    await pump(tester, weightLb: 185, stepLb: 5);
+    (Rect, double?, double) seen() => (
+      tester.getRect(find.text('lb')),
+      tester.widget<TextField>(find.byType(TextField)).style?.fontSize,
+      tester.getRect(find.byType(HalfBarbell)).top,
+    );
+    final before = seen();
+    await tap(tester, '+2.5');
+    expect(find.text('187.5'), findsOneWidget);
+    expect(seen(), before);
+    await tester.enterText(find.byType(TextField), '185.3');
+    await tester.pump();
+    expect(find.textContaining('(custom)'), findsOneWidget);
+    expect(seen(), before);
+  });
+
+  testWidgets('a small step under the bar is 2.5 too', (tester) async {
+    final given = await pump(tester, weightLb: 45, stepLb: 5);
+    await tap(tester, '−2.5');
+    await tap(tester, '−2.5');
+    await tap(tester, '+2.5');
+    await tap(tester, '+2.5');
+    expect(given, [42.5, 40, 42.5, 45]);
+  });
+
+  testWidgets('a typed weight stays as typed, and only its range is held', (
+    tester,
+  ) async {
     final given = await pump(tester, weightLb: 135, stepLb: 5);
     final field = find.byType(TextField);
 
-    await tester.enterText(field, '137');
+    await tester.enterText(field, '187.3');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump();
-    expect(given.last, 135);
+    expect(given.last, 187.3);
+    expect(find.text('187.3'), findsOneWidget);
+    // (187.3 − 45) / 2 is 71.15: 45, 25, and 1.15 no plate makes.
+    expect(find.text('1.15 (custom)'), findsOneWidget);
+    // A step from it is exactly that step.
+    await tap(tester, '+5');
+    expect(given.last, closeTo(192.3, 1e-9));
+    expect(find.text('192.3'), findsOneWidget);
 
     await tester.enterText(field, '4000');
     FocusManager.instance.primaryFocus?.unfocus();
@@ -187,7 +251,7 @@ void main() {
     expect(find.text('650'), findsOneWidget);
   });
 
-  testWidgets('a typed weight is given out settled while the field still '
+  testWidgets('a typed weight is given out in range while the field still '
       'has focus, as typed on screen', (tester) async {
     // A save tapped with the keyboard up never takes the field's focus.
     final given = await pump(tester, weightLb: 135, stepLb: 5);
@@ -204,7 +268,7 @@ void main() {
 
     await tester.enterText(field, '137');
     await tester.pump();
-    expect(given.last, 135);
+    expect(given.last, 137);
     expect(find.text('137'), findsOneWidget);
   });
 

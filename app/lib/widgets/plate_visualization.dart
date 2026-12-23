@@ -25,12 +25,21 @@ List<String> _platesCounted(List<double> plates) {
   return parts;
 }
 
+/// What the plates leave out of [weight] on each side, said: "0.65
+/// (custom)". Null when they make it. All in [unit].
+String? _custom(double weight, WeightUnit unit, {required double bar}) {
+  final left = plateRemainder(weight, unit, bar: bar);
+  if (left == 0) return null;
+  return copy.plates.custom.replaceAll('{weight}', plateLabel(left));
+}
+
 /// The load at [weightLb] (stored pounds) beside its weight: the end of the
 /// bar with its plates, then the plates for each side as a list, one size
 /// to a line, hard against the right. Its size never changes with the load
 /// (room for the bar's fullest end and [lines] lines of the list), so
 /// nothing around it moves as a slider runs through the weights. Under the
-/// bar it is a fixed barbell: its solid end, and "Fixed".
+/// bar it is a fixed barbell: its solid end, and "Fixed". What the plates
+/// don't make of a weight typed in is on the last line, "0.65 (custom)".
 class PlateSummary extends StatelessWidget {
   final double weightLb;
 
@@ -39,6 +48,8 @@ class PlateSummary extends StatelessWidget {
   static const lines = 4;
   static const double _lineHeight = 20;
   static const double height = lines * _lineHeight;
+  static const double _barWidth = 120, _gap = 12, _listWidth = 52;
+  static const double width = _barWidth + _gap + _listWidth;
 
   const PlateSummary({super.key, required this.weightLb});
 
@@ -54,10 +65,29 @@ class PlateSummary extends StatelessWidget {
         : plates.isEmpty
         ? [copy.workout.emptyBar]
         : _platesCounted(plates);
-    if (sizes.length > lines) {
-      sizes = [...sizes.take(lines - 1), sizes.skip(lines - 1).join(' · ')];
+    final custom = _custom(weight, unit, bar: bar);
+    final room = custom == null ? lines : lines - 1;
+    if (sizes.length > room) {
+      sizes = [...sizes.take(room - 1), sizes.skip(room - 1).join(' · ')];
     }
-    return SizedBox(
+    Widget line(String text) => SizedBox(
+      height: _lineHeight,
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.clip,
+        style: t.mono(
+          TextStyle(
+            fontSize: t.size.body,
+            fontWeight: t.weight.bold,
+            color: t.text,
+            height: 1.2,
+          ),
+        ),
+      ),
+    );
+    final load = SizedBox(
       height: height,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -65,44 +95,34 @@ class PlateSummary extends StatelessWidget {
           // The bar's end, in a slot as wide as its fullest: it grows
           // towards the list, not into the weight.
           SizedBox(
-            width: 120,
+            width: _barWidth,
             child: ClipRect(
               child: Align(
                 alignment: Alignment.centerRight,
-                child: HalfBarbell(weightLb: weightLb, height: 58),
+                // Clear of the last line, so it never moves for one.
+                child: HalfBarbell(weightLb: weightLb, height: 46),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: _gap),
           SizedBox(
-            width: 52,
+            width: _listWidth,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                for (final size in sizes)
-                  SizedBox(
-                    height: _lineHeight,
-                    child: Text(
-                      size,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.clip,
-                      style: t.mono(
-                        TextStyle(
-                          fontSize: t.size.body,
-                          fontWeight: t.weight.bold,
-                          color: t.text,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                  ),
+                for (final size in sizes) line(size),
+                if (custom != null) const SizedBox(height: _lineHeight),
               ],
             ),
           ),
         ],
       ),
+    );
+    if (custom == null) return load;
+    return Stack(
+      alignment: Alignment.bottomRight,
+      children: [load, line(custom)],
     );
   }
 }
@@ -162,7 +182,8 @@ class DumbbellSummary extends StatelessWidget {
 
 /// The plate calculator for [weightLb] (stored pounds): the whole bar as it
 /// is loaded, on the light backdrop from edge to edge, and under it the
-/// plates for each side in loading order. Under the bar, a fixed barbell.
+/// plates for each side in loading order, then what they don't make of a
+/// weight typed in. Under the bar, a fixed barbell.
 class PlateBand extends StatelessWidget {
   final double weightLb;
 
@@ -177,6 +198,23 @@ class PlateBand extends StatelessWidget {
     final weight = displayWeightFromPounds(weightLb, unit);
     final plates = calcPlatesPerSide(weight, unit, bar: bar);
     final fixed = isFixedBar(weight, bar: bar);
+    final custom = _custom(weight, unit, bar: bar);
+    // One line always, shrunk to fit.
+    Widget line(String text) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text.rich(
+        t.figuresIn(
+          text,
+          TextStyle(
+            fontSize: t.size.body,
+            fontWeight: t.weight.bold,
+            color: t.muted,
+          ),
+        ),
+        maxLines: 1,
+        softWrap: false,
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -202,26 +240,18 @@ class PlateBand extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          // One line always, shrunk to fit.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text.rich(
-              t.figuresIn(
+          child: Column(
+            children: [
+              line(
                 fixed
                     ? copy.plates.fixedBar
                     : plates.isEmpty
                     ? copy.workout.emptyBar
                     : '${plates.map(plateLabel).join(' · ')}  '
                           '${copy.plates.eachSide}',
-                TextStyle(
-                  fontSize: t.size.body,
-                  fontWeight: t.weight.bold,
-                  color: t.muted,
-                ),
               ),
-              maxLines: 1,
-              softWrap: false,
-            ),
+              if (custom != null) line(custom),
+            ],
           ),
         ),
       ],

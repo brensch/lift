@@ -30,6 +30,24 @@ List<double> calcPlatesPerSide(
   return plates;
 }
 
+/// What the plates each side leave out of [totalWeight], for each side: a
+/// weight typed in that no plates make. 0 when they make it, and for a
+/// fixed barbell, which has none. To two decimals, all in [unit].
+double plateRemainder(
+  double totalWeight,
+  WeightUnit unit, {
+  required double bar,
+}) {
+  if (totalWeight <= bar + _plateSlack) return 0;
+  final loaded = calcPlatesPerSide(
+    totalWeight,
+    unit,
+    bar: bar,
+  ).fold(0.0, (sum, plate) => sum + plate);
+  final left = (totalWeight - bar) / 2 - loaded;
+  return max(0, (left * 100).round() / 100);
+}
+
 /// A barbell lighter than the bar is a fixed barbell, its ends solid: 10,
 /// 15 … 40 lb, 5, 7.5 … 17.5 kg. [weight] and [bar] are in one unit.
 bool isFixedBar(double weight, {required double bar}) =>
