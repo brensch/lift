@@ -202,8 +202,7 @@ struct FaceScreen: View {
     }
 
     /// The phone's status band: the stage, up next when it's you, its clock. Through a
-    /// rest or a timed set the stage colour drains off it, leaving it washed toward the
-    /// panel.
+    /// rest or a timed set the stage colour drains off it, leaving it darkened.
     private func band(stage: WatchStage, height: CGFloat) -> some View {
         // Never touching: the label shrinks before it meets the clock.
         HStack(spacing: height * 0.15) {
@@ -236,7 +235,7 @@ struct FaceScreen: View {
         // Drawn on the screen's tick, a moment past the clock's second: now.
         let fill = bandFill(nowMs: connector.phoneNowMs())
         return ZStack(alignment: .leading) {
-            Rectangle().fill(colors.panel)
+            Rectangle().fill(colors.ground)
             Rectangle().fill(stage.color.opacity(fill < 1 ? 0.4 : 1))
             Rectangle().fill(stage.color).frame(width: width * fill)
         }
@@ -268,7 +267,6 @@ struct FaceScreen: View {
         }
         .padding(.horizontal, 10)
         .frame(height: height)
-        .background(colors.panel)
     }
 
     private var weightText: String {
@@ -312,7 +310,6 @@ struct FaceScreen: View {
         }
         .padding(.trailing, 10)
         .frame(height: height)
-        .background(colors.panel)
     }
 }
 
@@ -328,7 +325,7 @@ extension FaceScreen {
                 .foregroundColor(look.ink)
                 .watchAutoShrink(minScale: 0.4)
                 .frame(width: size * 0.86, height: size * 0.86)
-                .background(Circle().fill(look.fill == .clear ? colors.panel : look.fill))
+                .background(Circle().fill(look.fill == .clear ? colors.ground : look.fill))
                 .frame(width: size, height: size)
                 .background(Circle().fill(look.ring))
                 .overlay { held.map { WindowRing(held: $0, width: size * 0.08) } }
@@ -346,7 +343,6 @@ extension FaceScreen {
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: height)
-            .background(colors.panel)
     }
 
     /// Heart rate | workout length | the time.

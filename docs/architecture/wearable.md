@@ -140,12 +140,14 @@ the rest's minutes so the count turns over on time.
 
 Wear OS keeps to Google's quality rules for watch apps, which Play reviews
 ([wear-app-quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality)),
-so its face differs from the Apple Watch's: the background is black; every
+so its face differs from the Apple Watch's, which shares its colours (black
+behind, `WearPalette` and `WatchPalette` alike) but not its sizes: every
 target is at least 48dp, so three set circles show at once and the rest
 scroll; text is at least 12sp (10sp for the bottom line) and grows with the
 watch's text size, the clock or the drawn bar giving way when there is no
-room; and the question's answers and the rep circle take everything under the
-band. Permissions are asked for once each time the app is opened, never on a
+room. The question's answers are the exception: they sit in the weight row, as
+they always have, so on the smallest round face each is 48dp tall but
+narrower than 48dp. Permissions are asked for once each time the app is opened, never on a
 resume: a refusal for good comes straight back, and asking again would loop.
 Check a change to it on a 192dp and a 227dp round emulator, at text size 1.0
 and 1.24.

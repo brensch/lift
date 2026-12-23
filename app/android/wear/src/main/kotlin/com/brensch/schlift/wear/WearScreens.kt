@@ -136,8 +136,8 @@ private val RULE = 1.dp
 
 /**
  * The face: the set circles, the band (who, the stage, its clock), the
- * exercise, the weight × reps, then heart rate | workout length | time; asked
- * how a set went, its answers and the rep circle under the band. A tap
+ * exercise, the weight × reps (asked how a set went, its answers × reps), then
+ * heart rate | workout length | time. A tap
  * on a circle runs [onTapSet] with its set; on the rep circle, [onRep]; on the
  * weight, with plates to show, [onWeight]. On a first-time set the weight row
  * says to open the phone and no circle can be tapped. Rows sit from the top
@@ -194,10 +194,6 @@ private fun Face(
             Rule(c.hairline)
             Band(face = face, d = d, height = rows.bandHeight, inset = textInset(rows.bandTop, rows.bandHeight, (d * 0.107f).asText()))
             Rule(c.hairline)
-            if (face.answers.isNotEmpty()) {
-                Question(face, d, round, rows.lineTop, enabled, onRep, onAnswer)
-                return@Column
-            }
             ExerciseLine(
                 face = face,
                 d = d,
@@ -205,7 +201,18 @@ private fun Face(
                 inset = maxOf(textInset(rows.lineTop, rows.lineHeight, MIN_SP.sp), d * 0.045f),
             )
             Rule(c.hairline)
-            if (face.firstTimeText.isNotEmpty()) {
+            if (face.answers.isNotEmpty()) {
+                QuestionRow(
+                    face = face,
+                    d = d,
+                    height = rows.weightHeight,
+                    inset = roundInset(d, round, rows.weightTop + ANSWER_PAD, rows.weightTop + rows.weightHeight - ANSWER_PAD, 2.dp),
+                    end = circleInset(d, round, rows.weightTop + rows.weightHeight / 2),
+                    enabled = enabled,
+                    onRep = onRep,
+                    onAnswer = onAnswer,
+                )
+            } else if (face.firstTimeText.isNotEmpty()) {
                 FirstTimeRow(
                     text = face.firstTimeText,
                     d = d,
@@ -545,36 +552,38 @@ private fun FirstTimeRow(
     }
 }
 
+private val ANSWER_PAD = 5.dp
+
 /**
- * Asking how the set went: Easy, Perfect and Hard across the face, each a
- * finger wide and tall, then the rep circle (a tap is a rep off), from [top].
+ * Asking how the set went: Easy, Perfect and Hard where the weight is, then
+ * the rep circle (a tap is a rep off). Each answer is tapped anywhere in its
+ * share of the row, the gaps round it too.
  */
 @Composable
-private fun Question(
+private fun QuestionRow(
     face: WearFace,
     d: Dp,
-    round: Boolean,
-    top: Dp,
+    height: Dp,
+    inset: Dp,
+    end: Dp,
     enabled: Boolean,
     onRep: () -> Unit,
     onAnswer: (Wearable.QuickAnswer) -> Unit,
 ) {
-    val gap = 3.dp
-    val inset = roundInset(d, round, top + gap, top + gap + TouchTarget, gap)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = inset, end = inset, top = gap).height(TouchTarget),
-        horizontalArrangement = Arrangement.spacedBy(gap),
+        modifier = Modifier.fillMaxWidth().height(height).padding(start = inset, end = end),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         for (answer in face.answers) {
             Box(
                 modifier =
                     Modifier
-                        // A longer word gets more of the row.
-                        .weight(maxOf(answer.label.length, 5).toFloat() + 1f)
+                        .weight(1f)
                         .fillMaxHeight()
+                        .clickable(enabled = enabled) { onAnswer(answer.answer) }
+                        .padding(horizontal = 1.5.dp, vertical = ANSWER_PAD)
                         .clip(RoundedCornerShape(d * 0.03f))
-                        .background(WearPalette.Ready)
-                        .clickable(enabled = enabled) { onAnswer(answer.answer) },
+                        .background(WearPalette.Ready),
                 contentAlignment = Alignment.Center,
             ) {
                 FitText(
@@ -586,8 +595,6 @@ private fun Question(
                 )
             }
         }
-    }
-    Box(modifier = Modifier.fillMaxWidth().padding(top = 1.dp), contentAlignment = Alignment.Center) {
         RepCircle(face, d, enabled, onRep)
     }
 }

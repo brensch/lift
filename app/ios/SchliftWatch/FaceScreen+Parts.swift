@@ -12,7 +12,6 @@ struct WatchStage {
 /// drawn as grey lines and text on black with nothing filled.
 struct FaceColors {
     let ground: Color
-    let panel: Color
     let hairline: Color
     let rule: Color
     let text: Color
@@ -20,11 +19,11 @@ struct FaceColors {
     let dim: Bool
 
     static let lit = FaceColors(
-        ground: WatchPalette.ground, panel: WatchPalette.panel, hairline: WatchPalette.hairline,
+        ground: WatchPalette.ground, hairline: WatchPalette.hairline,
         rule: WatchPalette.rule, text: WatchPalette.text, muted: WatchPalette.muted, dim: false
     )
     static let dimmed = FaceColors(
-        ground: .black, panel: .black, hairline: WatchPalette.ambientLine,
+        ground: WatchPalette.ground, hairline: WatchPalette.ambientLine,
         rule: WatchPalette.ambientLine, text: WatchPalette.ambientText, muted: WatchPalette.ambientText,
         dim: true
     )
@@ -52,13 +51,15 @@ func circleLook(_ state: Workout_V1_WearCircleState, stage: Color, colors: FaceC
     }
     switch state {
     case .next:
-        return CircleLook(fill: .clear, ring: stage, ink: stage)
+        // The resting blue is lifted to read on black.
+        let ink = stage == WatchPalette.resting ? WatchPalette.restingInk : stage
+        return CircleLook(fill: .clear, ring: ink, ink: ink)
     case .lifting:
-        return CircleLook(fill: WatchPalette.lifting, ring: WatchPalette.lifting, ink: WatchPalette.text)
+        return CircleLook(fill: WatchPalette.lifting, ring: WatchPalette.lifting, ink: WatchPalette.ink)
     case .full:
         return CircleLook(fill: WatchPalette.text, ring: WatchPalette.text, ink: WatchPalette.ground)
     case .short:
-        return CircleLook(fill: WatchPalette.effort, ring: WatchPalette.effort, ink: WatchPalette.text)
+        return CircleLook(fill: WatchPalette.effort, ring: WatchPalette.effort, ink: WatchPalette.ink)
     case .zero:
         return CircleLook(fill: .clear, ring: WatchPalette.effort, ink: WatchPalette.effort)
     case .skipped:
@@ -132,7 +133,7 @@ func watchHalfBar(plates: [Workout_V1_WearPlate], height: CGFloat, lead: CGFloat
         Rectangle().fill(WatchPalette.muted).frame(width: lead, height: steel)
         ForEach(Array(plates.enumerated()), id: \.offset) { _, plate in
             Rectangle()
-                .fill(Color(hex: plate.colorHex))
+                .fill(onBlack(plate.colorHex))
                 .frame(
                     width: height * (0.07 + 0.09 * CGFloat(plate.size)) * squeeze,
                     height: height * (0.45 + 0.55 * CGFloat(plate.size))
@@ -140,6 +141,15 @@ func watchHalfBar(plates: [Workout_V1_WearPlate], height: CGFloat, lead: CGFloat
         }
         Rectangle().fill(WatchPalette.muted).frame(width: height * 0.14, height: steel)
     }
+}
+
+/// A plate's colour from "#RRGGBB"; one too dark to see on black, in grey.
+private func onBlack(_ hex: String) -> Color {
+    let rgb = UInt32(hex.hasPrefix("#") ? String(hex.dropFirst()) : hex, radix: 16) ?? 0
+    let light = [(16, 0.2126), (8, 0.7152), (0, 0.0722)].reduce(0.0) { sum, part in
+        sum + pow(Double((rgb >> UInt32(part.0)) & 0xFF) / 255, 2.2) * part.1
+    }
+    return light < 0.04 ? WatchPalette.rule : Color(hex: hex)
 }
 
 /// The banner's question after a set that asks how it went: the phone's words, easy /

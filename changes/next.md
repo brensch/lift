@@ -1,1 +1,2 @@
-- The Wear OS app is black, with bigger buttons and text that follows your watch's text size, and it no longer gets stuck if you say no to its permissions.
+- The Apple Watch and Wear OS apps are black.
+- The Wear OS app has bigger buttons and text that follows your watch's text size, and it no longer gets stuck if you say no to its permissions.

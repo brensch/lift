@@ -1,5 +1,5 @@
-// GENERATED FROM app/copy.yaml BY scripts/gen_copy.py — DO NOT EDIT.
-// Edit the YAML, then run `make copy`.
+/// GENERATED FROM app/copy.yaml BY scripts/gen_copy.py — DO NOT EDIT.
+/// Edit the YAML, then run `make copy`.
 enum WatchCopy {
     static let openPhone = "Open Schlift on your phone"
     static let updatePhone = "Update Schlift on your phone"
