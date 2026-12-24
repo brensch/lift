@@ -35,6 +35,7 @@ import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/gym_bro/spinning_plate.dart';
+import 'art.dart';
 import 'pages.dart';
 import 'year.dart';
 
@@ -140,7 +141,13 @@ class _HugedScreenState extends State<HugedScreen> {
   int _at = 0;
   bool _weights = false;
   bool _sharing = false;
-  final _card = GlobalKey();
+  bool _drawingPicture = false;
+
+  /// What of the page is shared.
+  final _shared = GlobalKey();
+
+  /// How long the page has been up.
+  final _turned = Stopwatch()..start();
   final _shareButton = GlobalKey();
 
   /// The plates of the plates' page, drawn while the pages before it are
@@ -182,35 +189,60 @@ class _HugedScreenState extends State<HugedScreen> {
 
   void _go(int to) {
     if (to < 0 || to >= _pages.length) return;
+    // The page being drawn to share stays up until it is.
+    if (_drawingPicture) return;
+    _turned.reset();
     setState(() => _at = to);
   }
 
   void _back() => _go(_at - 1);
   void _next() => _go(_at + 1);
 
-  /// The card on its orange, as a story: 1080 × 1920.
-  Future<File> _picture(Color ground) async {
+  /// The page they are on as a story, 1080 × 1920: the summary's card on
+  /// its orange, any other page as it is, over the app's name.
+  Future<File> _picture(BuildContext context, HugedPage page) async {
     const story = Size(1080, 1920);
+    // The name's band at the foot; the card has it on it.
+    final foot = page == HugedPage.summary ? 0.0 : 150.0;
+    // Clear of what a story's app puts over the top of it.
+    final head = page == HugedPage.summary ? 0.0 : 120.0;
+    final margin = page == HugedPage.summary ? 132.0 : 0.0;
+    final t = context.tokens;
+    final ground = page.ground(widget.year, t.posters);
+    final name = t.wordmark(
+      TextStyle(fontSize: t.size.headlineLg, color: inkOn(context, ground)),
+    );
+    final animated = !MediaQuery.disableAnimationsOf(context);
+    final left = Rise.settled - _turned.elapsed;
+    // Not half way up the page.
+    if (animated && left > Duration.zero) await Future<void>.delayed(left);
     final boundary =
-        _card.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final card = boundary.size;
-    // Its sides as far from the story's as the page's are from the phone's.
+        _shared.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final size = boundary.size;
     final scale = math.min(
-      (story.width - 132) / card.width,
-      (story.height - 400) / card.height,
+      (story.width - margin) / size.width,
+      (story.height - head - foot - margin) / size.height,
     );
     final drawn = await boundary.toImage(pixelRatio: scale);
     final recorder = ui.PictureRecorder();
-    Canvas(recorder)
+    final canvas = Canvas(recorder)
       ..drawRect(Offset.zero & story, Paint()..color = ground)
       ..drawImage(
         drawn,
         Offset(
           (story.width - drawn.width) / 2,
-          (story.height - drawn.height) / 2,
+          head + (story.height - head - foot - drawn.height) / 2,
         ),
         Paint(),
       );
+    if (foot > 0) {
+      Jumbled.paint(
+        canvas,
+        copy.launch.name,
+        name,
+        Offset(story.width / 2, story.height - foot * 0.6),
+      );
+    }
     final picture = recorder.endRecording();
     final image = await picture.toImage(
       story.width.toInt(),
@@ -223,16 +255,23 @@ class _HugedScreenState extends State<HugedScreen> {
     final dir = Directory('${(await getTemporaryDirectory()).path}/share');
     await dir.create(recursive: true);
     return File(
-      '${dir.path}/schlift-huged-${widget.year.year}.png',
+      '${dir.path}/schlift-huged-${widget.year.year}-${page.name}.png',
     ).writeAsBytes(png!.buffer.asUint8List(), flush: true);
   }
 
-  Future<void> _share(Color ground) async {
+  /// Hand the page they are on to the phone's share sheet. [context] is
+  /// inside the page's look.
+  Future<void> _share(BuildContext context) async {
     if (_sharing) return;
     setState(() => _sharing = true);
     final won = context.read<AchievementsWon?>();
     try {
-      final file = await _picture(ground);
+      _drawingPicture = true;
+      final file = await _picture(
+        context,
+        _pages[_at],
+      ).whenComplete(() => _drawingPicture = false);
+      if (!mounted) return;
       final button =
           _shareButton.currentContext?.findRenderObject() as RenderBox?;
       final shared = await SharePlus.instance.share(
@@ -249,6 +288,8 @@ class _HugedScreenState extends State<HugedScreen> {
         won?.did(AppMoment.APP_MOMENT_SAVED_SHARE);
       }
     } catch (e) {
+      // Closed before its picture was drawn.
+      if (!mounted) return;
       debugPrint('Huged, share: $e');
       ErrorModalService.showError(copy.share.failed);
     } finally {
@@ -300,7 +341,7 @@ class _HugedScreenState extends State<HugedScreen> {
                     child: MediaQuery.withNoTextScaling(
                       child: DefaultTextStyle.merge(
                         style: TextStyle(color: ink),
-                        child: _content(context, page, ground, ink),
+                        child: _content(context, page, ink),
                       ),
                     ),
                   ),
@@ -313,17 +354,19 @@ class _HugedScreenState extends State<HugedScreen> {
     );
   }
 
-  Widget _content(
-    BuildContext context,
-    HugedPage page,
-    Color ground,
-    Color ink,
-  ) {
+  Widget _content(BuildContext context, HugedPage page, Color ink) {
     final c = copy.huged;
     final summary = page == HugedPage.summary;
     return Column(
       children: [
-        _Bar(at: _at, of: _pages.length, ink: ink),
+        _Bar(
+          at: _at,
+          of: _pages.length,
+          ink: ink,
+          shareButton: _shareButton,
+          // The summary's own, at its foot, is the larger.
+          onShare: summary ? null : () => _share(context),
+        ),
         Expanded(
           child: Semantics(
             // Read aloud, a page's tap is said for what it does.
@@ -332,16 +375,11 @@ class _HugedScreenState extends State<HugedScreen> {
               if (_at > 0) CustomSemanticsAction(label: c.back): _back,
               if (!summary) CustomSemanticsAction(label: c.next): _next,
             },
-            child: Padding(
+            child: KeyedSubtree(
               key: ValueKey(page),
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
               child: summary
-                  ? _summary(context, ground, ink)
-                  : HugedPageBody(
-                      page: page,
-                      year: widget.year,
-                      plates: _plates,
-                    ),
+                  ? Padding(padding: _room, child: _summary(context, ink))
+                  : _shareable(page),
             ),
           ),
         ),
@@ -349,7 +387,33 @@ class _HugedScreenState extends State<HugedScreen> {
     );
   }
 
-  Widget _summary(BuildContext context, Color ground, Color ink) {
+  static const _room = EdgeInsets.fromLTRB(24, 12, 24, 24);
+
+  /// [page], all of it in its picture but the cover's button.
+  Widget _shareable(HugedPage page) => Column(
+    children: [
+      Expanded(
+        child: RepaintBoundary(
+          key: _shared,
+          child: Padding(
+            padding: _room,
+            child: HugedPageBody(
+              page: page,
+              year: widget.year,
+              plates: _plates,
+            ),
+          ),
+        ),
+      ),
+      if (page == HugedPage.cover)
+        const Padding(
+          padding: EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: HugedGo(),
+        ),
+    ],
+  );
+
+  Widget _summary(BuildContext context, Color ink) {
     final t = context.tokens;
     final c = copy.huged;
     final words = t.buttonFont.style(
@@ -366,7 +430,7 @@ class _HugedScreenState extends State<HugedScreen> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: RepaintBoundary(
-                key: _card,
+                key: _shared,
                 child: SizedBox(
                   width: 342,
                   child: HugedCard(widget.year, weights: _weights),
@@ -399,7 +463,7 @@ class _HugedScreenState extends State<HugedScreen> {
             shape: shape,
             textStyle: words,
           ),
-          onPressed: _sharing ? null : () => _share(ground),
+          onPressed: _sharing ? null : () => _share(context),
           child: Text(copy.share.button),
         ),
         TextButton(
@@ -412,12 +476,21 @@ class _HugedScreenState extends State<HugedScreen> {
   }
 }
 
-/// How far through the pages they are, and the way out.
+/// How far through the pages they are, the page's share button, and the way
+/// out.
 class _Bar extends StatelessWidget {
   final int at;
   final int of;
   final Color ink;
-  const _Bar({required this.at, required this.of, required this.ink});
+  final Key shareButton;
+  final VoidCallback? onShare;
+  const _Bar({
+    required this.at,
+    required this.of,
+    required this.ink,
+    required this.shareButton,
+    required this.onShare,
+  });
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -434,6 +507,13 @@ class _Bar extends StatelessWidget {
                 borderRadius: context.tokens.brXs,
               ),
             ),
+          ),
+        if (onShare != null)
+          IconButton(
+            key: shareButton,
+            tooltip: copy.share.button,
+            onPressed: onShare,
+            icon: Icon(AppIcons.share, color: ink),
           ),
         IconButton(
           tooltip: copy.huged.close,
@@ -500,8 +580,7 @@ class HugedOnHome extends StatefulWidget {
   State<HugedOnHome> createState() => _HugedOnHomeState();
 }
 
-class _HugedOnHomeState extends State<HugedOnHome>
-    with ReloadOnAccountChange {
+class _HugedOnHomeState extends State<HugedOnHome> with ReloadOnAccountChange {
   /// The year read, and whether they trained in it.
   int? _read;
   bool _trained = false;
@@ -532,8 +611,7 @@ class _HugedOnHomeState extends State<HugedOnHome>
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _trained && hugedOnHome(Clock.now())
+  Widget build(BuildContext context) => _trained && hugedOnHome(Clock.now())
       ? HugedBand(_read!)
       : const SizedBox.shrink();
 }

@@ -3,7 +3,10 @@
 /// pictures under goldens/, to be looked at.
 library;
 
+import 'dart:io';
+
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -237,6 +240,55 @@ void main() {
       expect(find.text(copy.huged.coverGo), findsOneWidget);
     });
   }
+
+  testWidgets('any page is shared as a story', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final dir = Directory.systemTemp.createTempSync('huged');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final shared = <String>[];
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => dir.path,
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/share'),
+      (call) async {
+        final args = call.arguments as Map;
+        shared.add((args['paths'] as List).single as String);
+        return 'somewhere';
+      },
+    );
+    final year = _full();
+    await open(tester, year, const Size(412, 915));
+    for (final page in HugedPage.of(year)) {
+      await tester.tap(
+        page == HugedPage.summary
+            ? find.text(copy.share.button)
+            : find.byTooltip(copy.share.button),
+      );
+      // Drawing it takes real time, a step of it at a time.
+      for (var i = 0; i < 200 && shared.length <= page.index; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      await tester.pump();
+      expect(shared.last, endsWith('-${page.name}.png'));
+      // Its size, from the file's header.
+      final png = File(shared.last).readAsBytesSync();
+      final header = ByteData.sublistView(png, 16, 24);
+      expect((header.getUint32(0), header.getUint32(4)), (1080, 1920));
+      if (Platform.environment['HUGED_PICTURES'] case final keep?) {
+        File('$keep/${page.index}.png').writeAsBytesSync(png);
+      }
+      // Sharing a page doesn't turn it.
+      if (page != HugedPage.summary) {
+        await tester.tapAt(const Offset(300, 180));
+        await tester.pump();
+      }
+    }
+  });
 
   testWidgets('every thing is held up, in either unit', (tester) async {
     for (final thing in Thing.values) {

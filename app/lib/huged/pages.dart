@@ -339,26 +339,33 @@ class _Cover extends StatelessWidget {
             ],
           ),
         ),
-        Rise(
-          3,
-          child: Container(
-            height: 56,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: t.posters.black,
-              borderRadius: t.brLg,
-            ),
-            child: Text(
-              c.coverGo,
-              style: TextStyle(
-                color: t.onPrimary,
-                fontSize: t.size.subtitle,
-                fontWeight: t.weight.bold,
-              ),
-            ),
+      ],
+    );
+  }
+}
+
+/// The way on from the cover: any tap is, but this says so.
+class HugedGo extends StatelessWidget {
+  const HugedGo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Rise(
+      3,
+      child: Container(
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: t.posters.black, borderRadius: t.brLg),
+        child: Text(
+          copy.huged.coverGo,
+          style: TextStyle(
+            color: t.onPrimary,
+            fontSize: t.size.subtitle,
+            fontWeight: t.weight.bold,
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -402,10 +409,7 @@ class _Times extends StatelessWidget {
           children: [
             count(hours, hours == '1' || hours == '½' ? c.hoursOne : c.hours),
             const SizedBox(width: 16),
-            count(
-              grouped(y.sums.sets),
-              y.sums.sets == 1 ? c.setsOne : c.sets,
-            ),
+            count(grouped(y.sums.sets), y.sums.sets == 1 ? c.setsOne : c.sets),
           ],
         ),
       ],
@@ -648,11 +652,8 @@ class _TallyPainter extends CustomPainter {
     final dots = line(t.posters.black, 3);
     for (var i = 0; i < all; i++) {
       final at = Offset(i % across * 70 + 7, i ~/ across * 40 + 20);
-      void stroke(double x, double up, Paint paint) => canvas.drawLine(
-        at + Offset(x, -up),
-        at + Offset(x, up),
-        paint,
-      );
+      void stroke(double x, double up, Paint paint) =>
+          canvas.drawLine(at + Offset(x, -up), at + Offset(x, up), paint);
       if (i < n) {
         canvas.drawLine(at, at + const Offset(56, 0), bar);
         stroke(15, 12, big);
@@ -765,7 +766,9 @@ class _ClimbPainter extends CustomPainter {
     final most = weights.reduce(math.max);
     // The first about a third of the last: the climb is what is told.
     double top(double w) {
-      final up = most == least ? 1.0 : 0.36 + 0.64 * (w - least) / (most - least);
+      final up = most == least
+          ? 1.0
+          : 0.36 + 0.64 * (w - least) / (most - least);
       return size.height - (size.height - _room) * up;
     }
 
@@ -1069,8 +1072,7 @@ class _WeekPainter extends CustomPainter {
             Rect.fromLTWH(x, top, across - 8, tall),
             const Radius.circular(4),
           ),
-          Paint()
-            ..color = i == usual ? t.posters.orange : t.posters.black,
+          Paint()..color = i == usual ? t.posters.orange : t.posters.black,
         );
       }
       final middle = x + (across - 8) / 2;
@@ -1143,7 +1145,10 @@ class _Yapping extends StatelessWidget {
         _Line(c.yappedSub),
       ],
       art: const Center(
-        child: Rise(2, child: HugedArt(hugedYapper, Rect.fromLTRB(0, 6, 332, 270))),
+        child: Rise(
+          2,
+          child: HugedArt(hugedYapper, Rect.fromLTRB(0, 6, 332, 270)),
+        ),
       ),
       below: [
         split(c.lifting, lifting, t.posters.black),
@@ -1319,6 +1324,13 @@ class HugedCard extends StatelessWidget {
   final bool weights;
   const HugedCard(this.year, {super.key, required this.weights});
 
+  /// In from its sides, all but the lines, which run right across.
+  static const double _side = 20;
+  static Widget _inset(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: _side),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -1354,39 +1366,45 @@ class HugedCard extends StatelessWidget {
     final plate = shownPlates(y).firstOrNull;
     final title = c.title.replaceAll('{year}', '${y.year}');
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+      padding: const EdgeInsets.only(top: 18, bottom: 16),
       decoration: BoxDecoration(color: t.panel, borderRadius: t.brLg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    y.name.isEmpty
-                        ? title
-                        : '${c.whose.replaceAll('{name}', y.name)}\n$title',
-                    style: TextStyle(
-                      fontSize: t.size.headlineLg,
-                      fontWeight: t.weight.heavy,
-                      height: 1.05,
-                      letterSpacing: -0.9,
+          _inset(
+            Row(
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      y.name.isEmpty
+                          ? title
+                          : '${c.whose.replaceAll('{name}', y.name)}\n$title',
+                      style: TextStyle(
+                        fontSize: t.size.headlineLg,
+                        fontWeight: t.weight.heavy,
+                        height: 1.05,
+                        letterSpacing: -0.9,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              if (plate != null) AchievementPlate(plate, earned: true, size: 60),
-            ],
+                const SizedBox(width: 12),
+                if (plate != null)
+                  AchievementPlate(plate, earned: true, size: 60),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           for (final (of, figure) in rows)
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(
+                vertical: 8,
+                horizontal: _side,
+              ),
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: t.hairline)),
               ),
@@ -1416,9 +1434,11 @@ class HugedCard extends StatelessWidget {
             ),
           Container(height: 1, color: t.hairline),
           const SizedBox(height: 12),
-          Jumbled(
-            copy.launch.name,
-            style: t.wordmark(TextStyle(fontSize: t.size.body)),
+          _inset(
+            Jumbled(
+              copy.launch.name,
+              style: t.wordmark(TextStyle(fontSize: t.size.body)),
+            ),
           ),
         ],
       ),

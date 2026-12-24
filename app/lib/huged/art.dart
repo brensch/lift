@@ -25,7 +25,10 @@ class HugedArt extends StatelessWidget {
     label: label,
     image: label != null,
     child: FittedBox(
-      child: CustomPaint(size: box.size, painter: _ArtPainter(context, [svg], box)),
+      child: CustomPaint(
+        size: box.size,
+        painter: _ArtPainter(context, [svg], box),
+      ),
     ),
   );
 }
@@ -130,6 +133,9 @@ class _LifterState extends State<Lifter> with SingleTickerProviderStateMixin {
 
 /// [child] coming up into place, [order]th of what is on the page.
 class Rise extends StatefulWidget {
+  /// How long until all of any page is in its place.
+  static final Duration settled = _RiseState._takes + _RiseState._each * 7;
+
   final int order;
   final Widget child;
   const Rise(this.order, {super.key, required this.child});
@@ -195,11 +201,52 @@ class Jumbled extends StatelessWidget {
   final int seed;
   const Jumbled(this.text, {super.key, required this.style, this.seed = 3});
 
-  @override
-  Widget build(BuildContext context) {
+  /// Each letter of [text], how far down it hops (in its own size) and how
+  /// far round it is.
+  static Iterable<(String, double, double)> _thrown(String text, int seed) {
     final rng = math.Random(seed);
     double either(double least, double most) =>
         (rng.nextBool() ? 1 : -1) * (least + rng.nextDouble() * (most - least));
+    return [
+      for (final letter in text.split(''))
+        (letter, either(0.01, 0.05), either(2.5, 6.5) * math.pi / 180),
+    ];
+  }
+
+  /// The same drawn on [canvas], its middle at [at].
+  static void paint(
+    Canvas canvas,
+    String text,
+    TextStyle style,
+    Offset at, {
+    int seed = 3,
+  }) {
+    final letters = [
+      for (final (letter, hop, turn) in _thrown(text, seed))
+        (
+          TextPainter(
+            text: TextSpan(text: letter, style: style),
+            textDirection: TextDirection.ltr,
+          )..layout(),
+          hop * style.fontSize!,
+          turn,
+        ),
+    ];
+    var x = at.dx - letters.fold(0.0, (w, l) => w + l.$1.width) / 2;
+    for (final (letter, hop, turn) in letters) {
+      canvas
+        ..save()
+        ..translate(x + letter.width / 2, at.dy + hop)
+        ..rotate(turn);
+      letter.paint(canvas, Offset(-letter.width / 2, -letter.height / 2));
+      canvas.restore();
+      x += letter.width;
+      letter.dispose();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final size = style.fontSize!;
     return Semantics(
       label: text,
@@ -210,11 +257,11 @@ class Jumbled extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final letter in text.split(''))
+            for (final (letter, hop, turn) in _thrown(text, seed))
               Transform.translate(
-                offset: Offset(0, either(0.01, 0.05) * size),
+                offset: Offset(0, hop * size),
                 child: Transform.rotate(
-                  angle: either(2.5, 6.5) * math.pi / 180,
+                  angle: turn,
                   child: Text(letter, style: style),
                 ),
               ),
