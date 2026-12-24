@@ -21,6 +21,7 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/clock.dart';
 import 'package:schlift/tutorial/tutorial_seen.dart';
 import 'package:schlift/main.dart';
+import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/providers/sound_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/services/account_sync.dart';
@@ -490,6 +491,14 @@ class Scenario {
           setOffered,
       'the app past the login',
     );
+    // The workout's own walkthrough isn't under test: seen already.
+    final userId = Provider.of<AuthProvider>(
+      tester.element(find.byType(MaterialApp).first),
+      listen: false,
+    ).userId;
+    if (userId != null) {
+      await TutorialSeen.checkAndMark(userId, tutorial: Tutorial.workout);
+    }
   }
 
   /// Sign the app in as [username], already set up: the account is
@@ -500,6 +509,7 @@ class Scenario {
     final peer = await api.login(username);
     await peer.onboard();
     await TutorialSeen.checkAndMark(peer.userId);
+    await TutorialSeen.checkAndMark(peer.userId, tutorial: Tutorial.workout);
     await devLogin(username);
     await mustSee(homeStart, seconds: 15);
   }

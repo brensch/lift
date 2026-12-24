@@ -6,6 +6,7 @@ library;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../tutorial/sandbox_pages.dart';
 import 'error_modal_service.dart';
 
 /// The navigator of the shell: home and the pages over it. Dialogs and the
@@ -14,11 +15,16 @@ import 'error_modal_service.dart';
 final shellNavigatorKey = GlobalKey<NavigatorState>();
 
 /// A context to open pages and dialogs from, for [context]: itself under a
-/// navigator; the app's navigator's when it sits beside it.
-BuildContext pageContext(BuildContext context) =>
-    Navigator.maybeOf(context) != null
-    ? context
-    : ErrorModalService.rootNavigatorKey.currentContext ?? context;
+/// navigator; the app's navigator's when it sits beside it. In the workout
+/// tutorial, its own navigator's.
+BuildContext pageContext(BuildContext context) {
+  if (SandboxPages.maybeOf(context) case final sandbox?) {
+    return sandbox.navigator.currentContext ?? context;
+  }
+  return Navigator.maybeOf(context) != null
+      ? context
+      : ErrorModalService.rootNavigatorKey.currentContext ?? context;
+}
 
 /// Open something from the workout bar: [open] gets the context to open it
 /// from ([pageContext]). The bar can be tapped with a dialog or a page open
@@ -33,7 +39,7 @@ Future<void> fromBar(
   bool home = false,
 }) async {
   final page = pageContext(context);
-  if (!identical(page, context)) {
+  if (!identical(page, context) && SandboxPages.maybeOf(context) == null) {
     for (final navigator in [
       ErrorModalService.rootNavigatorKey.currentState,
       if (home) shellNavigatorKey.currentState,
@@ -73,6 +79,7 @@ Route<dynamic>? _topRoute(NavigatorState navigator) {
 /// the app's navigator, the one on top. Null outside the router (the
 /// tutorial's sandbox).
 String? routerPath(BuildContext context) {
+  if (SandboxPages.maybeOf(context) != null) return null;
   final page = pageContext(context);
   if (identical(page, ErrorModalService.rootNavigatorKey.currentContext)) {
     return GoRouter.maybeOf(page)?.state.uri.path;

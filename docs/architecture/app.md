@@ -553,3 +553,14 @@ words. Lists of maps
 The tutorial's pages are driven entirely by its YAML list. Rename nothing in
 the YAML; reword anything.
 
+The workout page has a walkthrough of its own
+(`screens/workout_tutorial_screen.dart`), shown over an account's first
+workout and again from Settings. It is the real page and bar on a pretend
+workout (`tutorial/workout_tutorial_account.dart`), and most of its steps wait
+for the real thing to be done: the set tapped, the clock opened, the note
+submitted. Its order and what each step points at (a `TutorialTarget`) are in
+the code; its words are `workout_tutorial` in the YAML. `SandboxPages` around
+it keeps its pages on a navigator of its own rather than the router, and
+anything of the person's real workout or phone out of it; a sandbox
+`WorkoutProvider` has its own timers for the same reason.
+

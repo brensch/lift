@@ -102,7 +102,7 @@ void main() {
     final c = copy.settings;
     for (final (group, row) in [
       (SettingsGroup.personalise, c.plateColours),
-      (SettingsGroup.learn, copy.learn.tutorial),
+      (SettingsGroup.learn, copy.learn.workoutTutorial),
       (SettingsGroup.account, c.passkeys),
       (SettingsGroup.behind, c.logs),
     ]) {

@@ -27,11 +27,14 @@ import '../../providers/workout_provider.dart';
 import '../../screens/workout/live_set_circle.dart';
 import '../../logic/workout_timers.dart';
 import '../../screens/workout/section_workout.dart';
+import '../../screens/workout/set_circle.dart';
 import '../../screens/workout/timer_row.dart';
 import '../../services/app_navigation.dart';
 import '../../screens/workout/workout_pages.dart';
 import '../../screens/workout/workout_panels.dart';
 import '../../theme/app_icons.dart';
+import '../../tutorial/sandbox_pages.dart';
+import '../../tutorial/tutorial_target.dart';
 import '../../theme/theme_spec.dart';
 import '../common/horizontal_shaker.dart';
 import '../../logic/motivation.dart';
@@ -69,16 +72,20 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
   final _stackKey = GlobalKey();
   double _stackHeight = 200;
 
+  /// Its workout's timers.
+  late final WorkoutTimers _timers;
+
   @override
   void initState() {
     super.initState();
+    _timers = context.read<WorkoutProvider>().timers;
     _open = AnimationController(
       vsync: this,
       value: 1,
       duration: const Duration(milliseconds: 220),
     );
-    WorkoutTimers.instance.roster.addListener(_timersChanged);
-    WorkoutTimers.instance.editing.addListener(_editingChanged);
+    _timers.roster.addListener(_timersChanged);
+    _timers.editing.addListener(_editingChanged);
   }
 
   /// A timer's length being typed: the bar rides up over the keyboard,
@@ -114,11 +121,19 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
 
   @override
   void dispose() {
-    WorkoutTimers.instance.roster.removeListener(_timersChanged);
-    WorkoutTimers.instance.editing.removeListener(_editingChanged);
+    _timers.roster.removeListener(_timersChanged);
+    _timers.editing.removeListener(_editingChanged);
     _open.dispose();
     super.dispose();
   }
+
+  /// The circle, for the tutorial to point at, its ring included.
+  static Widget _spotlit(Widget circle) => TutorialTarget(
+    id: 'workout_circle',
+    radius: const BorderRadius.all(Radius.circular(SetCircle.diameter)),
+    grow: SetCircle.outlineNext * 2,
+    child: circle,
+  );
 
   void _measure() {
     final box = _stackKey.currentContext?.findRenderObject() as RenderBox?;
@@ -251,7 +266,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
 
         final timers = workout == null
             ? const <WorkoutTimer>[]
-            : WorkoutTimers.instance.of(workout.id);
+            : _timers.of(workout.id);
         // Waiting for your yes; not over a set's how-did-it-go question. A
         // whole lift's can go unanswered, so it doesn't hide this.
         final change = wp.askingSetId.isEmpty || wp.asksLift
@@ -261,6 +276,8 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
         // What drags away: the partners' boxes, the timers under them, then
         // a change waiting for an answer.
         final drawer = others.isNotEmpty || timers.isNotEmpty || change != null;
+        // Not in the tutorial, which points at what is in it.
+        final draggable = drawer && SandboxPages.maybeOf(context) == null;
 
         final iAmNext = nextToLift != null && nextToLift == auth.userId;
         final justDoneId = ended ? '' : wp.askingSetId;
@@ -300,8 +317,8 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
             if (!onWorkoutPage) page.go('/');
             requestWorkoutFocus();
           }, home: true),
-          onVerticalDragUpdate: drawer ? _onDragUpdate : null,
-          onVerticalDragEnd: drawer ? _onDragEnd : null,
+          onVerticalDragUpdate: draggable ? _onDragUpdate : null,
+          onVerticalDragEnd: draggable ? _onDragEnd : null,
           child: _OverKeyboard(
             child: Container(
               decoration: BoxDecoration(
@@ -423,42 +440,22 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      OpenBox(
-                                        tooltip: copy.workoutPage.tabLog,
-                                        onTap: () =>
-                                            fromBar(context, openWorkoutLog),
-                                        children: [
-                                          Icon(
-                                            AppIcons.log,
-                                            size: t.size.bodyLg,
-                                            color: t.text,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            copy.workoutPage.tabLog,
-                                            style: TextStyle(
-                                              fontSize: t.size.bodyLg,
-                                              fontWeight: t.weight.bold,
-                                              color: t.text,
-                                              height: 1,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      if (workout != null) ...[
-                                        const SizedBox(width: _gap),
-                                        OpenBox(
-                                          tooltip: copy.motivation.title,
-                                          onTap: () => fromBar(
-                                            context,
-                                            (page) => showMotivationDialog(
-                                              page,
-                                              motivationFor(workout),
-                                            ),
-                                          ),
+                                      TutorialTarget(
+                                        id: 'workout_log_button',
+                                        radius: t.brMd,
+                                        child: OpenBox(
+                                          tooltip: copy.workoutPage.tabLog,
+                                          onTap: () =>
+                                              fromBar(context, openWorkoutLog),
                                           children: [
+                                            Icon(
+                                              AppIcons.log,
+                                              size: t.size.bodyLg,
+                                              color: t.text,
+                                            ),
+                                            const SizedBox(width: 6),
                                             Text(
-                                              copy.motivation.button,
+                                              copy.workoutPage.tabLog,
                                               style: TextStyle(
                                                 fontSize: t.size.bodyLg,
                                                 fontWeight: t.weight.bold,
@@ -467,6 +464,34 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                               ),
                                             ),
                                           ],
+                                        ),
+                                      ),
+                                      if (workout != null) ...[
+                                        const SizedBox(width: _gap),
+                                        TutorialTarget(
+                                          id: 'workout_motivation',
+                                          radius: t.brMd,
+                                          child: OpenBox(
+                                            tooltip: copy.motivation.title,
+                                            onTap: () => fromBar(
+                                              context,
+                                              (page) => showMotivationDialog(
+                                                page,
+                                                motivationFor(workout),
+                                              ),
+                                            ),
+                                            children: [
+                                              Text(
+                                                copy.motivation.button,
+                                                style: TextStyle(
+                                                  fontSize: t.size.bodyLg,
+                                                  fontWeight: t.weight.bold,
+                                                  color: t.text,
+                                                  height: 1,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ],
                                       const SizedBox(width: _gap),
@@ -502,30 +527,36 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                         ],
                                       ),
                                       const SizedBox(width: _gap),
-                                      OpenBox(
-                                        tooltip: copy.clockPage.title,
-                                        onTap: () =>
-                                            fromBar(context, openWorkoutClock),
-                                        children: [
-                                          Icon(
-                                            AppIcons.clock,
-                                            size: t.size.bodyLg,
-                                            color: t.muted,
+                                      TutorialTarget(
+                                        id: 'workout_clock_button',
+                                        radius: t.brMd,
+                                        child: OpenBox(
+                                          tooltip: copy.clockPage.title,
+                                          onTap: () => fromBar(
+                                            context,
+                                            openWorkoutClock,
                                           ),
-                                          const SizedBox(width: 6),
-                                          SecondsBuilder(
-                                            origins: [
-                                              if (startedAtMs != 0 && !ended)
-                                                startedAtMs,
-                                            ],
-                                            builder: (context, nowMs) => Text(
-                                              formatElapsedClock(
-                                                elapsedAt(nowMs),
-                                              ),
-                                              style: figure,
+                                          children: [
+                                            Icon(
+                                              AppIcons.clock,
+                                              size: t.size.bodyLg,
+                                              color: t.muted,
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(width: 6),
+                                            SecondsBuilder(
+                                              origins: [
+                                                if (startedAtMs != 0 && !ended)
+                                                  startedAtMs,
+                                              ],
+                                              builder: (context, nowMs) => Text(
+                                                formatElapsedClock(
+                                                  elapsedAt(nowMs),
+                                                ),
+                                                style: figure,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -593,81 +624,88 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                         ),
                         HorizontalShaker(
                           active: iAmNext,
-                          child: StatusBox(
-                            emoji: normalizedProfileEmoji(auth.profileEmoji),
-                            profileColor: profileColorFromHex(
-                              auth.profileColorHex,
-                            ),
-                            status: (nowMs) {
-                              final band = youAt(nowMs);
-                              // While the held set is being answered, the band
-                              // asks the question rather than showing the state.
-                              return asking || howMany
-                                  ? ParticipantVisualStatus(
-                                      stateLabel: asking
-                                          ? copy.workout.quickQuestion
-                                          : copy.workout.howMany,
-                                      stateColor: t.yapping,
-                                      timerText: band.timerText,
-                                      left: band.left,
-                                    )
-                                  : band;
-                            },
-                            clockOrigins: stageOrigins(snapshot),
-                            upNext: iAmNext,
-                            // A set just done stays a moment, its circle there to
-                            // tap reps off before the next set comes up; a set being
-                            // asked about anchors the row behind its question.
-                            set:
-                                justDone ??
-                                questioned ??
-                                toldSet ??
-                                you.proposedSet,
-                            barbell: barbell(
-                              justDone ??
+                          child: TutorialTarget(
+                            id: 'workout_status',
+                            radius: t.brMd,
+                            child: StatusBox(
+                              emoji: normalizedProfileEmoji(auth.profileEmoji),
+                              profileColor: profileColorFromHex(
+                                auth.profileColorHex,
+                              ),
+                              status: (nowMs) {
+                                final band = youAt(nowMs);
+                                // While the held set is being answered, the band
+                                // asks the question rather than showing the state.
+                                return asking || howMany
+                                    ? ParticipantVisualStatus(
+                                        stateLabel: asking
+                                            ? copy.workout.quickQuestion
+                                            : copy.workout.howMany,
+                                        stateColor: t.yapping,
+                                        timerText: band.timerText,
+                                        left: band.left,
+                                      )
+                                    : band;
+                              },
+                              clockOrigins: stageOrigins(snapshot),
+                              upNext: iAmNext,
+                              // A set just done stays a moment, its circle there to
+                              // tap reps off before the next set comes up; a set being
+                              // asked about anchors the row behind its question.
+                              set:
+                                  justDone ??
                                   questioned ??
                                   toldSet ??
                                   you.proposedSet,
+                              barbell: barbell(
+                                justDone ??
+                                    questioned ??
+                                    toldSet ??
+                                    you.proposedSet,
+                              ),
+                              plan: wp.proposedSets,
+                              circle: justDone != null
+                                  ? _spotlit(JustDoneCircle(setId: justDone.id))
+                                  : you.proposedSet == null
+                                  ? null
+                                  : _spotlit(
+                                      LiveSetCircle(
+                                        workout: SectionWorkout.mine(wp),
+                                        set: you.proposedSet!,
+                                      ),
+                                    ),
+                              onEdit: ended || editBlock == null
+                                  ? null
+                                  : () => fromBar(
+                                      context,
+                                      (page) =>
+                                          editExercise(page, wp, editBlock),
+                                    ),
+                              onBandTap:
+                                  ended ||
+                                      snapshot?.state !=
+                                          WorkoutState.WORKOUT_STATE_RESTING
+                                  ? null
+                                  : () => fromBar(
+                                      context,
+                                      (page) => editRestNow(page, wp),
+                                    ),
+                              // Not while a set is still held in the banner: the
+                              // first-time card waits until that set is behind you.
+                              firstTime:
+                                  !held &&
+                                  you.proposedSet != null &&
+                                  wp.firstTimeSetIds.contains(
+                                    you.proposedSet!.id,
+                                  ),
+                              question: asking
+                                  ? QuickQuestion(setId: wp.questionSetId)
+                                  : howMany
+                                  ? HowMany(setId: justDone.id)
+                                  : told == null
+                                  ? null
+                                  : ToldNextTime(next: told),
                             ),
-                            plan: wp.proposedSets,
-                            circle: justDone != null
-                                ? JustDoneCircle(setId: justDone.id)
-                                : you.proposedSet == null
-                                ? null
-                                : LiveSetCircle(
-                                    workout: SectionWorkout.mine(wp),
-                                    set: you.proposedSet!,
-                                  ),
-                            onEdit: ended || editBlock == null
-                                ? null
-                                : () => fromBar(
-                                    context,
-                                    (page) => editExercise(page, wp, editBlock),
-                                  ),
-                            onBandTap:
-                                ended ||
-                                    snapshot?.state !=
-                                        WorkoutState.WORKOUT_STATE_RESTING
-                                ? null
-                                : () => fromBar(
-                                    context,
-                                    (page) => editRestNow(page, wp),
-                                  ),
-                            // Not while a set is still held in the banner: the
-                            // first-time card waits until that set is behind you.
-                            firstTime:
-                                !held &&
-                                you.proposedSet != null &&
-                                wp.firstTimeSetIds.contains(
-                                  you.proposedSet!.id,
-                                ),
-                            question: asking
-                                ? QuickQuestion(setId: wp.questionSetId)
-                                : howMany
-                                ? HowMany(setId: justDone.id)
-                                : told == null
-                                ? null
-                                : ToldNextTime(next: told),
                           ),
                         ),
                         if (allDone && wp.workout?.endedAtMs == Int64.ZERO) ...[
@@ -841,7 +879,7 @@ class _OverKeyboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int?>(
-    valueListenable: WorkoutTimers.instance.editing,
+    valueListenable: context.read<WorkoutProvider>().timers.editing,
     child: child,
     builder: (context, editing, child) => Padding(
       padding: EdgeInsets.only(

@@ -129,6 +129,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// How long the banner keeps a set just done, from the last tap on it.
   static const oneLessWindow = Duration(milliseconds: 1250);
 
+  /// The workout tutorial's: a set just done is held for as long as it takes,
+  /// not [heldFor]'s moment. Its ring runs down over `window` and stops with
+  /// `stopsAt` of it left, until [releaseDone].
+  ({Duration window, double stopsAt})? doneHold;
+
   /// How long the banner says what an answer made next time.
   static const toldWindow = Duration(seconds: 5);
 
@@ -205,6 +210,12 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   final bool _sandbox;
+
+  /// The timers and stopwatches of this provider's workout: the app's, or a
+  /// sandbox's own, so its workout never touches the real one's.
+  late final WorkoutTimers timers = _sandbox
+      ? WorkoutTimers.sandbox()
+      : WorkoutTimers.instance;
   late final HealthSaves? _healthSaves;
 
   int get _nowMs => Clock.nowMs();
@@ -262,7 +273,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _resetWearHeartRateBufferIfWorkoutChanged(response.workout.id);
     _workout = response.workout;
     // The Time page's timers are the workout under way's, and go with it.
-    WorkoutTimers.instance.keepOnly(
+    timers.keepOnly(
       response.workout.endedAtMs == Int64.ZERO ? response.workout.id : null,
     );
     _proposed = List.of(response.proposedSets)
@@ -946,7 +957,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final w = _workout;
     final until = _askedUntil;
     if (_asked.isEmpty || w == null || until == null) return '';
-    if (w.liftingSetId.isNotEmpty || !Clock.now().isBefore(until)) return '';
+    if (w.liftingSetId.isNotEmpty) return '';
+    if (doneHold == null && !Clock.now().isBefore(until)) return '';
     return _asked;
   }
 
@@ -964,7 +976,13 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// How long the banner keeps [set] once it is done.
   Duration heldFor(ProposedSet set) =>
-      asksHowMany(set) ? howManyWindow : oneLessWindow;
+      doneHold?.window ?? (asksHowMany(set) ? howManyWindow : oneLessWindow);
+
+  /// The set just done let go: on to the next one ([doneHold]).
+  void releaseDone() {
+    _endAsking();
+    notifyListeners();
+  }
 
   /// The banner is asking how many the set just done came to.
   bool get _askingHowMany {
@@ -996,6 +1014,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final window = set == null ? oneLessWindow : heldFor(set);
     _askedUntil = Clock.now().add(window);
     _askedTimer?.cancel();
+    if (doneHold != null) return;
     _askedTimer = Timer(window, () {
       // A miss closed the lift's question: what the programme does then.
       final set = proposedSetById(_asked);
@@ -1220,7 +1239,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _clearWorkout() {
     _resetWearHeartRateBufferIfWorkoutChanged(null);
     _workout = null;
-    WorkoutTimers.instance.keepOnly(null);
+    timers.keepOnly(null);
     _proposed = [];
     _completed = [];
     _passedWarmups = {};
@@ -2253,6 +2272,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _stopMoments();
     _askedTimer?.cancel();
     _toldTimer?.cancel();
+    if (_sandbox) timers.keepOnly(null);
     _latestBeat.dispose();
     _onboarded.dispose();
     _started.dispose();

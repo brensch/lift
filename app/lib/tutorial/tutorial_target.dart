@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 
 class TutorialRegistry extends ChangeNotifier {
   final Map<String, BuildContext> _targets = {};
+  final Map<String, ModalRoute<Object?>?> _routes = {};
 
   /// The corners of [id]'s widget, so the highlight is its shape.
   BorderRadius radiusFor(String id) {
@@ -16,12 +17,22 @@ class TutorialRegistry extends ChangeNotifier {
     return widget is TutorialTarget ? widget.radius : BorderRadius.zero;
   }
 
+  /// How far past its box [id]'s highlight reaches.
+  double growFor(String id) {
+    final widget = contextFor(id)?.widget;
+    return widget is TutorialTarget ? widget.grow : 0;
+  }
+
+  /// The page [id]'s widget is on.
+  ModalRoute<Object?>? routeFor(String id) => _routes[id];
+
   BuildContext? contextFor(String id) {
     final ctx = _targets[id];
     return ctx != null && ctx.mounted ? ctx : null;
   }
 
-  void register(String id, BuildContext context) {
+  void register(String id, BuildContext context, ModalRoute<Object?>? route) {
+    _routes[id] = route;
     if (identical(_targets[id], context)) return;
     _targets[id] = context;
     // Measurement happens after layout; just tell listeners something moved.
@@ -31,7 +42,9 @@ class TutorialRegistry extends ChangeNotifier {
   }
 
   void unregister(String id, BuildContext context) {
-    if (identical(_targets[id], context)) _targets.remove(id);
+    if (!identical(_targets[id], context)) return;
+    _targets.remove(id);
+    _routes.remove(id);
   }
 }
 
@@ -59,11 +72,16 @@ class TutorialTarget extends StatefulWidget {
   /// The child's corners: the highlight cut to the same shape.
   final BorderRadius radius;
 
+  /// How far past the child the highlight reaches, where the child alone
+  /// would be a tight fit.
+  final double grow;
+
   const TutorialTarget({
     super.key,
     required this.id,
     required this.child,
     this.radius = BorderRadius.zero,
+    this.grow = 0,
   });
 
   @override
@@ -72,6 +90,7 @@ class TutorialTarget extends StatefulWidget {
 
 class _TutorialTargetState extends State<TutorialTarget> {
   TutorialRegistry? _registry;
+  ModalRoute<Object?>? _route;
 
   @override
   void didChangeDependencies() {
@@ -81,7 +100,8 @@ class _TutorialTargetState extends State<TutorialTarget> {
       _registry?.unregister(widget.id, context);
       _registry = registry;
     }
-    _registry?.register(widget.id, context);
+    _route = _registry == null ? null : ModalRoute.of(context);
+    _registry?.register(widget.id, context, _route);
   }
 
   @override
@@ -89,7 +109,7 @@ class _TutorialTargetState extends State<TutorialTarget> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
       _registry?.unregister(oldWidget.id, context);
-      _registry?.register(widget.id, context);
+      _registry?.register(widget.id, context, _route);
     }
   }
 

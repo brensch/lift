@@ -19,6 +19,9 @@ import 'section_workout.dart';
 import 'workout_note.dart';
 import 'workout_panels.dart';
 import '../../theme/theme_spec.dart';
+import '../../tutorial/sandbox_pages.dart';
+import '../../tutorial/tutorial_target.dart';
+import '../workout_tutorial_screen.dart';
 
 class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({super.key});
@@ -86,6 +89,22 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     });
   }
 
+  /// The tutorial has been asked about: once is enough.
+  bool _tutorialChecked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Only once this page is what's on show (a workout may start from the
+    // watch with another page open): then, and not over that page.
+    if (_tutorialChecked || SandboxPages.maybeOf(context) != null) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    _tutorialChecked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(maybeShowWorkoutTutorial(context));
+    });
+  }
+
   @override
   void dispose() {
     workoutFocusRequests.removeListener(_showFocus);
@@ -112,6 +131,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   @override
   Widget build(BuildContext context) {
     final wp = context.watch<WorkoutProvider>();
+    final sandbox = SandboxPages.maybeOf(context) != null;
 
     if (wp.workout == null) {
       return const Center(child: CircularProgressIndicator());
@@ -197,7 +217,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           valueColor: AlwaysStoppedAnimation(context.tokens.primary),
         ),
         // Notifications off: nothing on the lock screen, and why.
-        const NotificationsOffNotice(),
+        if (!sandbox) const NotificationsOffNotice(),
 
         // ── The workout: every exercise, full width ──
         Expanded(
@@ -206,7 +226,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             padding: EdgeInsets.zero,
             children: [
               // Whom it follows, when it follows a partner's.
-              const FollowingLine(),
+              if (!sandbox) const FollowingLine(),
               // With nothing in hand (every set done) the line has no
               // exercise to sit with: it heads the list.
               if (focusedBlock == null)
@@ -230,73 +250,82 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 ),
                 divider,
               ],
-              ReorderableListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                itemCount: unfinishedSections.length,
-                // onReorderItem hands back a newIndex already adjusted
-                // for the removed item, so no manual `newIndex -= 1`.
-                onReorderItem: (oldIndex, newIndex) {
-                  if (isEnded || unfinishedSections.length < 2) return;
-                  HapticFeedback.mediumImpact();
-                  final items = List<List<ExerciseBlock>>.from(
-                    unfinishedSections,
-                  );
-                  items.insert(newIndex, items.removeAt(oldIndex));
-                  unawaited(
-                    wp.reorderExercises([
-                      for (final s in [...completedSections, ...items])
-                        for (final b in s) b.exercise,
-                    ]),
-                  );
-                },
-                proxyDecorator: (child, index, animation) => AnimatedBuilder(
-                  animation: animation,
-                  builder: (context, child) => Material(
-                    elevation: lerpDouble(
-                      0,
-                      6,
-                      Curves.easeInOut.transform(animation.value),
-                    )!,
-                    color: context.tokens.background,
+              TutorialTarget(
+                id: 'workout_lifts',
+                child: ReorderableListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  itemCount: unfinishedSections.length,
+                  // onReorderItem hands back a newIndex already adjusted
+                  // for the removed item, so no manual `newIndex -= 1`.
+                  onReorderItem: (oldIndex, newIndex) {
+                    if (isEnded || unfinishedSections.length < 2) return;
+                    HapticFeedback.mediumImpact();
+                    final items = List<List<ExerciseBlock>>.from(
+                      unfinishedSections,
+                    );
+                    items.insert(newIndex, items.removeAt(oldIndex));
+                    unawaited(
+                      wp.reorderExercises([
+                        for (final s in [...completedSections, ...items])
+                          for (final b in s) b.exercise,
+                      ]),
+                    );
+                  },
+                  proxyDecorator: (child, index, animation) => AnimatedBuilder(
+                    animation: animation,
+                    builder: (context, child) => Material(
+                      elevation: lerpDouble(
+                        0,
+                        6,
+                        Curves.easeInOut.transform(animation.value),
+                      )!,
+                      color: context.tokens.background,
+                      child: child,
+                    ),
                     child: child,
                   ),
-                  child: child,
+                  itemBuilder: (context, idx) {
+                    final section = unfinishedSections[idx];
+                    final focused = isFocused(section);
+                    return Column(
+                      key: ValueKey('reorder-${idOf(section)}'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TutorialTarget(
+                          id: 'workout_section_$idx',
+                          child: ExerciseSection(
+                            key: _sectionKey(section),
+                            blocks: section,
+                            workout: sectionWorkout,
+                            focused: focused,
+                            finished: false,
+                            note: WorkoutNote(live: focused),
+                            dragIndex: isEnded || unfinishedSections.length < 2
+                                ? null
+                                : idx,
+                            onEdit: isEnded
+                                ? null
+                                : (block) => editExercise(context, wp, block),
+                          ),
+                        ),
+                        divider,
+                      ],
+                    );
+                  },
                 ),
-                itemBuilder: (context, idx) {
-                  final section = unfinishedSections[idx];
-                  final focused = isFocused(section);
-                  return Column(
-                    key: ValueKey('reorder-${idOf(section)}'),
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ExerciseSection(
-                        key: _sectionKey(section),
-                        blocks: section,
-                        workout: sectionWorkout,
-                        focused: focused,
-                        finished: false,
-                        note: WorkoutNote(live: focused),
-                        dragIndex: isEnded || unfinishedSections.length < 2
-                            ? null
-                            : idx,
-                        onEdit: isEnded
-                            ? null
-                            : (block) => editExercise(context, wp, block),
-                      ),
-                      divider,
-                    ],
-                  );
-                },
               ),
               if (!isEnded) ...[
-                AddExerciseRow(
-                  onTap: () async {
-                    // Following a partner: asked before the picker opens.
-                    if (!await wp.mayEditShape() || !context.mounted) return;
-                    _showAddExercise(context, wp);
-                  },
+                TutorialTarget(
+                  id: 'workout_add',
+                  child: AddExerciseRow(
+                    onTap: () async {
+                      // Following a partner: asked before the picker opens.
+                      if (!await wp.mayEditShape() || !context.mounted) return;
+                      _showAddExercise(context, wp);
+                    },
+                  ),
                 ),
                 divider,
                 if (wp.lastChange case final last?) ...[
@@ -310,9 +339,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               if (!isEnded)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                  child: QuietLink(
-                    label: copy.workout.endWorkout,
-                    onPressed: () => openSaveWorkout(context),
+                  child: TutorialTarget(
+                    id: 'workout_end',
+                    child: QuietLink(
+                      label: copy.workout.endWorkout,
+                      onPressed: () => openSaveWorkout(context),
+                    ),
                   ),
                 ),
             ],

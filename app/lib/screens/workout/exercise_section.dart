@@ -29,6 +29,8 @@ import '../../theme/app_icons.dart';
 import '../../providers/settings_provider.dart';
 import '../../logic/set_labels.dart';
 import '../../theme/theme_spec.dart';
+import '../../tutorial/sandbox_pages.dart';
+import '../../tutorial/tutorial_target.dart';
 import 'section_workout.dart';
 import 'live_set_circle.dart';
 import 'set_circle.dart';
@@ -250,8 +252,10 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       final about = handId == liftingId || handId == held
           ? handId
           : (done?.id ?? handId);
-      // Not in the tutorial's sandbox: no router there to open pages.
-      final canNote = GoRouter.maybeOf(context) != null;
+      // Somewhere to open its page: the router, or the tutorial's own pages.
+      final canNote =
+          SandboxPages.maybeOf(context) != null ||
+          GoRouter.maybeOf(context) != null;
       tools[handId] = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -262,18 +266,22 @@ class _ExerciseSectionState extends State<ExerciseSection> {
               onTap: () => wp.skipWarmup(openWarmup),
             ),
           if (canNote)
-            _ToolIcon(
-              icon: AppIcons.note,
-              tooltip: copy.workoutNotes.button,
-              // A draft left on that set opens to be finished, not a
-              // blank page beside it.
-              onTap: () => openNotePage(context, (
-                setId: about,
-                note: wp.workout?.notes
-                    .where((n) => n.draft && n.setId == about)
-                    .lastOrNull,
-                fromLog: false,
-              )),
+            TutorialTarget(
+              id: 'workout_note',
+              radius: t.brMd,
+              child: _ToolIcon(
+                icon: AppIcons.note,
+                tooltip: copy.workoutNotes.button,
+                // A draft left on that set opens to be finished, not a
+                // blank page beside it.
+                onTap: () => openNotePage(context, (
+                  setId: about,
+                  note: wp.workout?.notes
+                      .where((n) => n.draft && n.setId == about)
+                      .lastOrNull,
+                  fromLog: false,
+                )),
+              ),
             ),
         ],
       );
@@ -384,30 +392,48 @@ class _ExerciseSectionState extends State<ExerciseSection> {
               ),
               // The lift's info page, then the pencil, then the target
               // flush with the right margin.
-              if (!folded && hasLiftInfo(m.exercise))
-                IconButton(
-                  key: Key('lift-info-${m.exercise}'),
-                  tooltip: copy.liftInfo.open,
-                  onPressed: () => showLiftInfo(context, m.exercise),
-                  padding: EdgeInsets.zero,
-                  constraints: tight,
-                  style: IconButton.styleFrom(
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  icon: Icon(AppIcons.info, size: t.size.title, color: t.muted),
+              TutorialTarget(
+                id: 'workout_edit_${m.exercise}',
+                grow: 4,
+                radius: t.brMd,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!folded && hasLiftInfo(m.exercise))
+                      IconButton(
+                        key: Key('lift-info-${m.exercise}'),
+                        tooltip: copy.liftInfo.open,
+                        onPressed: () => showLiftInfo(context, m.exercise),
+                        padding: EdgeInsets.zero,
+                        constraints: tight,
+                        style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: Icon(
+                          AppIcons.info,
+                          size: t.size.title,
+                          color: t.muted,
+                        ),
+                      ),
+                    if (live && onEdit != null && !folded)
+                      IconButton(
+                        tooltip: copy.workoutPage.weightAndReps,
+                        onPressed: onEdit,
+                        padding: EdgeInsets.zero,
+                        constraints: tight,
+                        // No 48px tap box around it: that is what made the row tall.
+                        style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: Icon(
+                          AppIcons.edit,
+                          size: t.size.title,
+                          color: t.muted,
+                        ),
+                      ),
+                  ],
                 ),
-              if (live && onEdit != null && !folded)
-                IconButton(
-                  tooltip: copy.workoutPage.weightAndReps,
-                  onPressed: onEdit,
-                  padding: EdgeInsets.zero,
-                  constraints: tight,
-                  // No 48px tap box around it: that is what made the row tall.
-                  style: IconButton.styleFrom(
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  icon: Icon(AppIcons.edit, size: t.size.title, color: t.muted),
-                ),
+              ),
               if (targetSet != null)
                 Text(
                   finished
@@ -456,16 +482,24 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                   child: ReorderableDragStartListener(
                     index: dragIndex!,
                     enabled: first,
-                    child: Listener(
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 0, _padding, 0),
-                        child: SizedBox(
-                          height: 28,
-                          child: Icon(
-                            AppIcons.drag,
-                            size: t.size.title,
-                            color: t.muted,
+                    child: TutorialTarget(
+                      id: first ? 'workout_grip_$dragIndex' : '',
+                      child: Listener(
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            10,
+                            0,
+                            _padding,
+                            0,
+                          ),
+                          child: SizedBox(
+                            height: 28,
+                            child: Icon(
+                              AppIcons.drag,
+                              size: t.size.title,
+                              color: t.muted,
+                            ),
                           ),
                         ),
                       ),

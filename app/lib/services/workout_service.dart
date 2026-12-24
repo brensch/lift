@@ -72,9 +72,11 @@ class WorkoutServiceWrapper {
     List<String> exercises = const [],
     String motivation = '',
     String motivationBy = '',
+    int startedAtMs = 0,
   }) => _call(
     'StartWorkout',
     StartWorkoutRequest()
+      ..startedAtMs = Int64(startedAtMs)
       ..name = name
       ..motivation = motivation
       ..motivationBy = motivationBy

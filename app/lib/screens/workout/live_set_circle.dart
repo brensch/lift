@@ -20,6 +20,7 @@ import '../../logic/exercises.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/app_navigation.dart';
 import '../../theme/theme_spec.dart';
+import '../../tutorial/sandbox_pages.dart';
 import '../../widgets/common/weight_selector.dart';
 import '../../widgets/dialogs/set_edit_sheet.dart';
 import '../../widgets/seconds_builder.dart';
@@ -104,7 +105,10 @@ class LiveSetCircle extends StatelessWidget {
       small: set.warmup,
       onTap: onTap,
       // A long press opens the set's page: everything about it.
-      onLongPress: wp == null || this.onTap != null
+      onLongPress:
+          wp == null ||
+              this.onTap != null ||
+              SandboxPages.maybeOf(context) != null
           ? null
           : () => fromBar(context, (page) => editSet(page, wp, set)),
     );

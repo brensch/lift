@@ -12,7 +12,6 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../logic/exercises.dart';
 import '../../logic/set_labels.dart';
-import '../../logic/workout_timers.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
@@ -226,7 +225,7 @@ class _FullscreenTimerState extends State<FullscreenTimer>
       child: Scaffold(
         backgroundColor: t.background,
         body: ListenableBuilder(
-          listenable: Listenable.merge([wp, WorkoutTimers.instance]),
+          listenable: Listenable.merge([wp, wp.timers]),
           builder: (context, _) => SecondsBuilder(
             origins: workoutOrigins(wp),
             builder: (context, nowMs) {

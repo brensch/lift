@@ -15,7 +15,12 @@ import 'package:provider/provider.dart';
 
 import '../../providers/workout_provider.dart';
 import '../../screens/workout/fullscreen_timer.dart' show timerIsFullscreen;
+import '../../tutorial/sandbox_pages.dart';
 import 'workout_bottom_bar.dart';
+
+/// The app's own bar put away: the workout tutorial covers the whole screen,
+/// with a bar of its own.
+final workoutBarAway = ValueNotifier<bool>(false);
 
 /// [child] over the workout bar while a workout runs, and the whole
 /// screen when none does. [child] is told the bar is there: no inset at
@@ -52,11 +57,13 @@ class _WorkoutBarFrameState extends State<WorkoutBarFrame> {
   void initState() {
     super.initState();
     timerIsFullscreen.addListener(_rebuild);
+    workoutBarAway.addListener(_rebuild);
   }
 
   @override
   void dispose() {
     timerIsFullscreen.removeListener(_rebuild);
+    workoutBarAway.removeListener(_rebuild);
     super.dispose();
   }
 
@@ -68,7 +75,8 @@ class _WorkoutBarFrameState extends State<WorkoutBarFrame> {
     final active = wp.hasActiveWorkout;
     if (active) WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     final media = MediaQuery.of(context);
-    final shown = active && !timerIsFullscreen.value;
+    final away = workoutBarAway.value && SandboxPages.maybeOf(context) == null;
+    final shown = active && !away && !timerIsFullscreen.value;
     final below = shown ? _height : 0.0;
     final key = ValueKey(wp.workout?.id ?? 'none');
     // A new widget each time the route changes, so the bar builds again.

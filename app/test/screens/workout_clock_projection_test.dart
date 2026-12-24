@@ -153,5 +153,47 @@ void main() {
       expect(h.provider.left!.gapSeconds, greaterThan(0));
       expect(h.provider.workout!.plannedSeconds, planned);
     });
+
+    /// The figures under Lifting, Resting and Yapping, in seconds.
+    List<int> parts(WidgetTester tester) => [
+      for (final (_, seconds, _)
+          in tester.widget<SplitBar>(find.byType(SplitBar)).parts)
+        seconds,
+    ];
+
+    testWidgets('the rest running counts as it runs, not whole', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        h = await ProviderHarness.boot();
+        await h.seedHistory({'squat': (185, 5)});
+        await h.start(['squat']);
+        final first = h.working('squat').first;
+        final at = h.provider.workout!.startedAtMs.toInt();
+        await h.provider.startSet(first.id, startedAtMs: at);
+        await h.provider.completeSet(
+          first.id,
+          5,
+          first.targetWeight,
+          completedAtMs: at + 30000,
+        );
+        addTearDown(Clock.reset);
+        // Forty seconds into a rest of three minutes.
+        Clock.set(DateTime.fromMillisecondsSinceEpoch(at + 70500));
+        expect(h.provider.restNowSeconds, 180);
+      });
+      await page(tester);
+      expect(parts(tester), [30, 40, 0]);
+      // Cut short by the next set, it stays what it was.
+      await tester.runAsync(() async {
+        final second = h.working('squat')[1];
+        final at = h.provider.workout!.startedAtMs.toInt();
+        await h.provider.startSet(second.id, startedAtMs: at + 70000);
+        Clock.set(DateTime.fromMillisecondsSinceEpoch(at + 90500));
+      });
+      await tester.pumpWidget(const SizedBox());
+      await page(tester);
+      expect(parts(tester), [50, 40, 0]);
+    });
   });
 }

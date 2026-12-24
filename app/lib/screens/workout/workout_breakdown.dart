@@ -42,9 +42,10 @@ List<int> workoutOrigins(WorkoutProvider wp) {
 }
 
 /// Lifting, resting and yapping so far in ms: the summary's sums between
-/// sets done, and the stretch running now added to its own. [from] is when
-/// the running one would have started had it run all along: its shown
-/// seconds turn over on that moment's.
+/// sets done, and what has gone since the last one. The summary counts that
+/// set's rest whole, however little of it has run; here it is only as much
+/// as has. [from] is when the running one would have started had it run all
+/// along: its shown seconds turn over on that moment's.
 ({int lifting, int resting, int yapping, int? from}) _breakdown(
   WorkoutProvider wp,
   int nowMs,
@@ -53,26 +54,40 @@ List<int> workoutOrigins(WorkoutProvider wp) {
   var lifting = summary?.liftingMs.toInt() ?? 0;
   var resting = summary?.restingMs.toInt() ?? 0;
   var yapping = summary?.yappingMs.toInt() ?? 0;
+  if (wp.isWorkoutEnded) {
+    return (lifting: lifting, resting: resting, yapping: yapping, from: null);
+  }
   final snapshot = wp.stateSnapshot;
-  final mine = wp.completedSets.where((c) => c.workoutId == wp.workout?.id);
-  final lastEnded = mine.isEmpty
-      ? 0
-      : mine.map((c) => c.endedAtMs.toInt()).reduce(max);
-  final restEnd = snapshot?.restUntilMs.toInt() ?? 0;
+  final state = stateAt(snapshot, nowMs);
+  final started = state == WorkoutState.WORKOUT_STATE_LIFTING
+      ? snapshot!.liftingStartedAtMs.toInt()
+      : null;
   int? from;
-  switch (stateAt(snapshot, nowMs)) {
-    case WorkoutState.WORKOUT_STATE_LIFTING:
-      final start = snapshot!.liftingStartedAtMs.toInt();
-      from = start - lifting;
-      lifting += max(0, nowMs - start);
-    case WorkoutState.WORKOUT_STATE_RESTING when lastEnded > 0:
-      from = lastEnded - resting;
-      resting += max(0, nowMs - lastEnded);
-    case WorkoutState.WORKOUT_STATE_YAPPING when lastEnded > 0:
-      resting += max(0, restEnd - lastEnded);
-      from = restEnd - yapping;
-      yapping += max(0, nowMs - restEnd);
-    default:
+  final mine = wp.completedSets.where(
+    (c) => c.workoutId == wp.workout?.id && c.endedAtMs > 0,
+  );
+  if (mine.isNotEmpty) {
+    final last = mine.reduce((a, b) => b.endedAtMs >= a.endedAtMs ? b : a);
+    final ended = last.endedAtMs.toInt();
+    final restEnd = max(ended, last.restUntilMs.toInt());
+    // The rest or the yap ran until the set being lifted began.
+    final until = max(ended, started ?? nowMs);
+    resting -= restEnd - ended;
+    if (until < restEnd) {
+      from = ended - resting;
+      resting += until - ended;
+    } else {
+      resting += restEnd - ended;
+      // Nothing left to do: no set is being put off.
+      if (state != WorkoutState.WORKOUT_STATE_ALL_DONE) {
+        from = restEnd - yapping;
+        yapping += until - restEnd;
+      }
+    }
+  }
+  if (started != null) {
+    from = started - lifting;
+    lifting += max(0, nowMs - started);
   }
   return (lifting: lifting, resting: resting, yapping: yapping, from: from);
 }

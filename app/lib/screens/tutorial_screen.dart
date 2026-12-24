@@ -21,6 +21,7 @@ import '../theme/theme_spec.dart';
 import '../services/local_core.dart';
 import '../services/workout_service.dart';
 import '../tutorial/tutorial_account.dart';
+import '../tutorial/tutorial_card.dart';
 import '../tutorial/tutorial_target.dart';
 import '../widgets/main_layout.dart';
 import '../widgets/workout_bar/workout_bar_frame.dart';
@@ -216,7 +217,7 @@ class _TutorialScreenState extends State<TutorialScreen>
       setState(() => _placed = true);
       return;
     }
-    final below = _Popover.fitsBelow(
+    final below = TutorialCard.fitsBelow(
       rect,
       Offset.zero & stage.size,
       MediaQuery.paddingOf(context),
@@ -301,10 +302,12 @@ class _TutorialScreenState extends State<TutorialScreen>
                   if (_started) ...[
                     IgnorePointer(
                       child: CustomPaint(
-                        painter: _SpotlightPainter(
+                        painter: SpotlightPainter(
                           scrim: context.tokens.scrim,
-                          radius: _registry.radiusFor(step.target),
-                          target: _target,
+                          holes: [
+                            if (_target case final target?)
+                              _registry.radiusFor(step.target).toRRect(target),
+                          ],
                         ),
                       ),
                     ),
@@ -326,16 +329,29 @@ class _TutorialScreenState extends State<TutorialScreen>
                         duration: Duration(milliseconds: _placed ? 150 : 0),
                         child: Stack(
                           children: [
-                            _Popover(
-                              step: step,
-                              index: _step,
-                              count: _steps.length,
+                            TutorialCard(
+                              title: step.title,
+                              body: step.body,
                               target: _target,
                               bounds: Offset.zero & constraints.biggest,
-                              onPrevious: _step > 0 ? _previous : null,
-                              onNext: _next,
-                              onSkip: () => Navigator.pop(context),
                               below: _below,
+                              onSkip: _step == _steps.length - 1
+                                  ? null
+                                  : () => Navigator.pop(context),
+                              buttons: [
+                                OutlinedButton(
+                                  onPressed: _step > 0 ? _previous : null,
+                                  child: Text(copy.tutorial.previous),
+                                ),
+                                FilledButton(
+                                  onPressed: _next,
+                                  child: Text(
+                                    _step == _steps.length - 1
+                                        ? copy.tutorial.finish
+                                        : copy.tutorial.next,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -350,307 +366,6 @@ class _TutorialScreenState extends State<TutorialScreen>
       ),
     );
   }
-}
-
-/// The dim layer with a hole the shape of the target.
-class _SpotlightPainter extends CustomPainter {
-  final Rect? target;
-  final Color scrim;
-
-  /// The target's corners.
-  final BorderRadius radius;
-
-  _SpotlightPainter({
-    required this.target,
-    required this.scrim,
-    required this.radius,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final full = Path()..addRect(Offset.zero & size);
-    final shade = Paint()..color = scrim;
-    final t = target;
-    if (t == null) {
-      canvas.drawPath(full, shade);
-      return;
-    }
-    // The target exactly, its own shape: no margin.
-    final holePath = Path()..addRRect(radius.toRRect(t));
-    canvas.drawPath(
-      Path.combine(PathOperation.difference, full, holePath),
-      shade,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SpotlightPainter old) =>
-      old.target != target || old.scrim != scrim || old.radius != radius;
-}
-
-/// The explanation with the controls: placed below the target when there
-/// is room, otherwise above, never over it; centred when there is no
-/// target to point at.
-class _Popover extends StatelessWidget {
-  final CopyTutorialStepsItem step;
-  final int index;
-  final int count;
-  final Rect? target;
-  final Rect bounds;
-  final VoidCallback? onPrevious;
-  final VoidCallback onNext;
-  final VoidCallback onSkip;
-
-  /// The side the card sits on (the screen decides it once a step).
-  final bool below;
-
-  const _Popover({
-    required this.step,
-    required this.index,
-    required this.count,
-    required this.target,
-    required this.bounds,
-    required this.onPrevious,
-    required this.onNext,
-    required this.onSkip,
-    required this.below,
-  });
-
-  static const _margin = 12.0;
-  static const _gap = 16.0;
-  static const _needed = 210.0; // title, three lines, the buttons
-
-  bool get _last => index == count - 1;
-
-  /// Whether the card fits under [target]: below unless the room there is
-  /// short of what it needs and the room above is more.
-  static bool fitsBelow(Rect target, Rect bounds, EdgeInsets padding) {
-    final roomBelow =
-        bounds.bottom - padding.bottom - _margin - (target.bottom + _gap);
-    final roomAbove = target.top - _gap - padding.top - _margin;
-    return roomBelow >= _needed || roomBelow >= roomAbove;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final card = _card(context);
-    final t = target;
-    final topSafe = MediaQuery.paddingOf(context).top + _margin;
-    final bottomSafe = MediaQuery.paddingOf(context).bottom + _margin;
-    if (t == null) {
-      return Positioned(
-        left: _margin,
-        right: _margin,
-        top: bounds.height * 0.3,
-        child: card,
-      );
-    }
-    final roomBelow = bounds.bottom - bottomSafe - (t.bottom + _gap);
-    final roomAbove = t.top - _gap - topSafe;
-    // A tall target on a short screen can leave less than the card needs
-    // on either side; then the card creeps over the target's far edge by
-    // the shortfall rather than clipping its text.
-    final room = below ? roomBelow : roomAbove;
-    final overlap = (_needed - room).clamp(0.0, _needed);
-    return Positioned(
-      left: _margin,
-      right: _margin,
-      top: below ? t.bottom + _gap - overlap : null,
-      bottom: below ? null : bounds.height - (t.top - _gap) - overlap,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: (room + overlap).clamp(_needed, 460.0),
-        ),
-        // The arrow after the card either way, so it paints over the card's
-        // border where they meet; laid out upwards when it points up.
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          verticalDirection: below
-              ? VerticalDirection.up
-              : VerticalDirection.down,
-          children: [
-            Flexible(child: card),
-            _Arrow(up: below),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _card(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final t = copy.tutorial;
-    final muted = cs.onSurface.withValues(alpha: 0.55);
-    return Material(
-      color: context.tokens.panel,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: cs.outline),
-        borderRadius: context.tokens.brMd,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      step.title,
-                      style: TextStyle(
-                        fontSize: context.tokens.size.title,
-                        fontWeight: context.tokens.weight.heavy,
-                        height: 1.15,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      step.body,
-                      style: TextStyle(
-                        fontSize: context.tokens.size.bodyLg,
-                        height: 1.4,
-                        color: cs.onSurface.withValues(alpha: 0.75),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (!_last)
-                  TextButton(
-                    onPressed: onSkip,
-                    style: TextButton.styleFrom(
-                      foregroundColor: muted,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: const Size(0, 40),
-                    ),
-                    child: Text(
-                      t.skip,
-                      style: TextStyle(fontWeight: context.tokens.weight.heavy),
-                    ),
-                  ),
-                // The labels come from copy.yaml, so a long one wraps the
-                // buttons onto a second line rather than overflowing the card.
-                Expanded(
-                  child: Wrap(
-                    alignment: WrapAlignment.end,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      SizedBox(
-                        height: 40,
-                        child: OutlinedButton(
-                          onPressed: onPrevious,
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                          ),
-                          child: Text(
-                            t.previous,
-                            style: TextStyle(
-                              fontWeight: context.tokens.weight.heavy,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        height: 40,
-                        child: FilledButton(
-                          onPressed: onNext,
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
-                          ),
-                          child: Text(
-                            _last ? t.finish : t.next,
-                            style: TextStyle(
-                              fontWeight: context.tokens.weight.heavy,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Arrow extends StatelessWidget {
-  final bool up;
-  const _Arrow({required this.up});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    // The card's own colour and border, and a pixel over the card's edge so
-    // its base covers the border there: one shape, not a tab on a box.
-    return Transform.translate(
-      offset: Offset(0, up ? 1 : -1),
-      child: CustomPaint(
-        size: const Size(24, 12),
-        painter: _ArrowPainter(
-          fill: context.tokens.panel,
-          edge: cs.outline,
-          up: up,
-        ),
-      ),
-    );
-  }
-}
-
-/// The popover's pointer, outlined on its two exposed sides so it reads as
-/// part of the card.
-class _ArrowPainter extends CustomPainter {
-  final Color fill;
-  final Color edge;
-  final bool up;
-  _ArrowPainter({required this.fill, required this.edge, required this.up});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final tip = Offset(size.width / 2, up ? 0 : size.height);
-    final left = Offset(0, up ? size.height : 0);
-    final right = Offset(size.width, up ? size.height : 0);
-    // The fill runs past the base, over the card's border.
-    final past = up ? 2.0 : -2.0;
-    canvas.drawPath(
-      Path()
-        ..moveTo(left.dx, left.dy)
-        ..lineTo(tip.dx, tip.dy)
-        ..lineTo(right.dx, right.dy)
-        ..lineTo(right.dx, right.dy + past)
-        ..lineTo(left.dx, left.dy + past)
-        ..close(),
-      Paint()..color = fill,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(left.dx, left.dy)
-        ..lineTo(tip.dx, tip.dy)
-        ..lineTo(right.dx, right.dy),
-      Paint()
-        ..color = edge
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ArrowPainter old) =>
-      old.fill != fill || old.edge != edge || old.up != up;
 }
 
 /// The sample account as a [CoreSource], open once built.

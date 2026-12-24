@@ -149,6 +149,8 @@ fn a_miss_marked_later_rests_from_the_end_of_the_set() {
     assert_eq!(state.completed_sets[0].rest_until_ms, ended + 300_000);
     let snap = state.state_snapshot.unwrap();
     assert_eq!(snap.rest_until_ms, ended + 300_000, "4:00 left, not 5:00");
+    let gap = state.left.unwrap().gap_seconds;
+    assert_eq!(gap, 300, "the time left counts the miss's rest");
 }
 
 /// A miss rest under the set's usual one never shortens it.
