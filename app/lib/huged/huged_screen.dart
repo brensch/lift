@@ -8,7 +8,6 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
@@ -39,14 +38,15 @@ import 'art.dart';
 import 'pages.dart';
 import 'year.dart';
 
-/// The year there is to look back on at [now]: the last one that is over.
-/// A debug build has this one's from December, to work on.
+/// The year there is to look back on at [now]: this one from December 20,
+/// its numbers still moving, and the last one before that.
 int hugedYear(DateTime now) =>
-    kDebugMode && now.month == DateTime.december ? now.year : now.year - 1;
+    now.month == DateTime.december && now.day >= 20 ? now.year : now.year - 1;
 
-/// Whether Home shows it at [now]: through January.
+/// Whether Home shows it at [now]: December 20 to January 10.
 bool hugedOnHome(DateTime now) =>
-    now.month == DateTime.january || hugedYear(now) == now.year;
+    hugedYear(now) == now.year ||
+    now.month == DateTime.january && now.day <= 10;
 
 /// How long the server is waited for: without it, what is kept here does.
 const _patience = Duration(milliseconds: 900);

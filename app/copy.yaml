@@ -1888,7 +1888,7 @@ notifications:
   replies: Tickets and quotes
   replies_sub: When something you sent me has been judged
   year: Your year
-  year_sub: On January 1, when your year is ready to look back on
+  year_sub: On January 1, when your year is done and counted
 
 # The notification when a timer added on the Time page runs out, whether
 # the app is open or not.
@@ -2144,7 +2144,8 @@ huged:
   # Its name, and who it is of on the card that is shared.
   title: "{year} Huged"
   whose: "{name}'s"
-  # On Home through January, and on your own gym bro page after.
+  # On Home from December 20 to January 10, and on your own gym bro page
+  # until the next one.
   card_sub: You picked things up and put them down. We wrote it all down.
   close: Close
   back: Back
@@ -2289,7 +2290,7 @@ huged:
   weights_hide: Hide the weights
   again: Watch it again
   # The notification on January 1.
-  reminder_title: "{year} Huged is ready"
+  reminder_title: "{year} Huged is finished"
   reminder_body: Your whole year in the gym. Even the yapping.
 
 # A finished workout's summary.

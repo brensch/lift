@@ -143,6 +143,17 @@ void main() {
     expect(_year([]).streak, (weeks: 0, times: 0));
   });
 
+  test('on Home from December 20 to January 10', () {
+    expect(hugedOnHome(DateTime(2026, 12, 19, 23, 59)), isFalse);
+    expect(hugedOnHome(DateTime(2026, 12, 20)), isTrue);
+    expect(hugedYear(DateTime(2026, 12, 20)), 2026);
+    expect(hugedOnHome(DateTime(2027, 1, 10, 23, 59)), isTrue);
+    expect(hugedYear(DateTime(2027, 1, 10)), 2026);
+    expect(hugedOnHome(DateTime(2027, 1, 11)), isFalse);
+    // Still on their own page.
+    expect(hugedYear(DateTime(2027, 12, 19)), 2026);
+  });
+
   test('the day they joined, only in the year they did', () {
     expect(_full().joined, DateTime(2026, 11, 23));
     expect(_year([], joined: DateTime(2025, 12, 31, 23)).joined, isNull);
@@ -254,7 +265,7 @@ void main() {
   }
 
   testWidgets('a history imported with Home up shows the year', (tester) async {
-    // January: last year's is on Home.
+    // Early January: last year's is on Home.
     Clock.set(DateTime(2027, 1, 10, 12));
     addTearDown(Clock.reset);
     final h = (await tester.runAsync(ProviderHarness.boot))!;

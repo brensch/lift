@@ -1,6 +1,6 @@
-/// Books the notification that a year is ready to look back on: the
+/// Books the notification that a year is done and counted: the
 /// morning of January 1, for someone who trained in it. It opens the app,
-/// where the year is first on Home.
+/// where the year has been first on Home since December 20.
 library;
 
 import '../gen/copy.dart';

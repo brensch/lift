@@ -312,7 +312,7 @@ class NotificationService {
     body: body,
   );
 
-  /// That the year is ready to look back on, said once at [at].
+  /// That the year is done and counted, said once at [at].
   static Future<void> scheduleYear({
     required DateTime at,
     required String title,

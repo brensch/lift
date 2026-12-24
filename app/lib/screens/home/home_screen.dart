@@ -261,7 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
             bottom: MediaQuery.paddingOf(context).bottom,
           ),
           children: [
-            // January: the year they had.
+            // Around New Year: the year they had.
             const HugedOnHome(),
             // Each part of the page is a section the full width, a line
             // under it: no boxes.
