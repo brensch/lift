@@ -139,11 +139,10 @@ class _SetEditSheetState extends State<_SetEditSheet> {
     return UnsavedGuard(
       edited: _edits.isNotEmpty,
       child: FlatPage(
-        // A long lift's name is what is cut short, not which set it is.
         title: [
+          exerciseName(set.exercise),
           which,
           if (done != null) c.done,
-          exerciseName(set.exercise),
         ].join(' · '),
         footer: KeepButtons(
           provider: wp,
