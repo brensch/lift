@@ -87,9 +87,9 @@ other_features:
     - label: Import
       text: bring your history over from Hevy, Strong or StrongLifts
       apps: [Hevy, Strong, StrongLifts]
-    - label: 1 rep max
-      text: an estimated max for every lift, so you know how strong you are without having to find out the hard way
-      piece: one_rep_max.page
+    - label: Achievements
+      text: win a spinning plate for things like your first workout, squatting twice your bodyweight or failing a bench press. Share them with your friends
+      piece: achievements.reaper
     - label: Timers
       text: rest and workout timers, so you know how long you've been yapping
       piece: timers.clock
@@ -111,6 +111,7 @@ other_features:
     - Heartrate monitoring and an accompanying {watches} app that works really well (it was really hard to get that to work tbh so please use the watch app)
     - Save unlimited workouts (yes unlimited try me). Share them with friends.
     - History (the people yearn for progress charts)
+    - An estimated 1 rep max for every lift, so you know how strong you are without having to find out the hard way
     - Passkey auth, no more remembering passwords, plus it means i don't know anything about you like email etc. This is secure as bro.
     - Integrates with apple health or google health to allow you to close your rings/get caloric credit for your sweat
     - Huge range of countdown complete noises to get the exact right vibe.

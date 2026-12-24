@@ -32,3 +32,4 @@
 - Importing a file from another app no longer trips over a workout with an impossible length.
 - The website's pages now say what they say to search engines and AI assistants too, each with its own title, and a wrong address says there is nothing there.
 - The website calls the picture of your muscles recovering "Track recovery", since that is what it shows.
+- The website shows achievements among the features, and a bigger picture of the plate calculator.

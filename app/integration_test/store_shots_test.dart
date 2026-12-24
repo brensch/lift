@@ -30,7 +30,9 @@ import 'package:schlift/screens/tutorial_screen.dart';
 import 'package:schlift/screens/workout_tutorial_screen.dart';
 import 'package:schlift/theme/app_icons.dart';
 import 'package:yaml/yaml.dart';
-import 'package:schlift/widgets/common/weight_selector.dart';
+import 'package:schlift/share/spin_video.dart';
+import 'package:schlift/widgets/gym_bro/spinning_plate.dart';
+import 'package:schlift/widgets/plate_visualization.dart';
 import 'package:schlift/logic/motivation.dart';
 import 'package:schlift/widgets/dialogs/motivation_dialog.dart';
 import 'package:schlift/widgets/workout_bar/workout_bottom_bar.dart';
@@ -237,13 +239,34 @@ Future<void> waitOutShake(WidgetTester tester) async {
 /// signed-in account as the app builds them; [spec] is the piece's line in
 /// store/scenes.yaml.
 final Map<String, Widget Function(BuildContext, YamlMap)> pieceWidgets = {
-  // The weight sheet's weight picker at `weight_lb`: the weight, the end
-  // of the bar with its plates, each size listed beside it, and under
-  // them the steps and the slider.
-  'weight_selector': (context, spec) => WeightSelector(
-    weightLb: (spec['weight_lb'] as num).toDouble(),
-    stepLb: 5,
-    onChanged: (_) {},
+  // The plates for `weight_lb`: the end of the bar, `bar` points tall, and
+  // the weight sheet's list of them beside it.
+  'plates': (context, spec) {
+    final weight = (spec['weight_lb'] as num).toDouble();
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          HalfBarbell(
+            weightLb: weight,
+            height: (spec['bar'] as num).toDouble(),
+          ),
+          ClipRect(
+            child: Align(
+              alignment: Alignment.centerRight,
+              widthFactor: PlateSummary.listShare,
+              child: PlateSummary(weightLb: weight),
+            ),
+          ),
+        ],
+      ),
+    );
+  },
+  // An achievement's plate, stopped `turned` of the way round.
+  'achievement': (context, spec) => _StoppedPlate(
+    spec['achievement'] as String,
+    turned: (spec['turned'] as num).toDouble(),
   ),
   // The lift's page (its estimated max and the chart), for `exercise`.
   'exercise_detail': (context, spec) =>
@@ -257,6 +280,65 @@ final Map<String, Widget Function(BuildContext, YamlMap)> pieceWidgets = {
     quote: motivationFor(context.read<WorkoutProvider>().workout!),
   ),
 };
+
+/// [achievement]'s plate as it is [turned] of the way round.
+class _StoppedPlate extends StatefulWidget {
+  final String achievement;
+  final double turned;
+  const _StoppedPlate(this.achievement, {required this.turned});
+
+  @override
+  State<_StoppedPlate> createState() => _StoppedPlateState();
+}
+
+class _StoppedPlateState extends State<_StoppedPlate> {
+  LoadedPlate? _plate;
+  bool _asked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_asked) {
+      _asked = true;
+      unawaited(_load());
+    }
+  }
+
+  Future<void> _load() async {
+    final plate = await LoadedPlate.load(
+      context,
+      widget.achievement,
+      name: 'Schlift',
+    );
+    if (!mounted) return plate?.dispose();
+    setState(() => _plate = plate);
+  }
+
+  @override
+  void dispose() {
+    _plate?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final plate = _plate;
+      final size = box.maxWidth;
+      return CustomPaint(
+        size: Size.square(size),
+        painter: plate == null
+            ? null
+            // Four pixels to a point, as drawPiece saves it.
+            : PlatePainter(
+                plate,
+                turned: spinAt(widget.turned),
+                pixel: 1 / (size * 4),
+              ),
+      );
+    },
+  );
+}
 
 /// Draw one of [pieceWidgets] alone, `width` points wide (and `height`
 /// tall, for a page, scrolled to `scroll_to`; else as tall as it is), cut
@@ -306,6 +388,15 @@ Future<void> drawPiece(
     ),
   );
   // Its data (a page loads its own) and its first frames.
+  await quietApp(tester);
+  // An achievement's plate draws its faces first.
+  await until(
+    tester,
+    () => tester
+        .stateList<_StoppedPlateState>(find.byType(_StoppedPlate))
+        .every((s) => s._plate != null),
+    seconds: 20,
+  );
   await quietApp(tester);
   // `scroll_to`: a page scrolled to the first text that contains it.
   final scrollTo = spec['scroll_to'] as String?;
