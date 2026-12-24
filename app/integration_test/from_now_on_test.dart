@@ -7,7 +7,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:material_ui/material_ui.dart' show OutlinedButton, TextField;
+import 'package:material_ui/material_ui.dart' show TextField;
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/clock.dart';
@@ -16,7 +16,6 @@ import 'package:schlift/logic/set_form.dart';
 import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/widgets/change_card.dart';
 import 'package:schlift/widgets/dialogs/sheet_stepper.dart';
-import 'package:schlift/widgets/kept_row.dart';
 
 import 'support/assistant.dart';
 import 'support/scenario.dart';
@@ -112,27 +111,6 @@ void main() {
       await plannedOnceTrue(
         (w) => !(w['exercises'] as List).contains(first),
         'and in the programme',
-      );
-
-      // Taken back from the list: the programme as it was, today left alone.
-      await tester.ensureVisible(find.byType(KeptRow));
-      await s.tap(find.text(copy.keep.listTitle));
-      // The line at the foot has gone from over it.
-      final back = find.widgetWithText(OutlinedButton, copy.keep.today).last;
-      await s.until(
-        () => back.hitTestable().evaluate().isNotEmpty,
-        'the button to take it back',
-        seconds: 20,
-      );
-      await s.shot('What was changed from now on');
-      await s.tap(back);
-      await plannedOnceTrue(
-        (w) => (w['exercises'] as List).contains(first),
-        'the programme has it again',
-      );
-      expect(
-        s.workout.exerciseBlocks.every((b) => b.exercise != first),
-        isTrue,
       );
 
       // The assistant: today and the programme, one card, one Accept.

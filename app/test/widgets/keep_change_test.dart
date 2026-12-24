@@ -8,7 +8,6 @@ import 'package:schlift/services/toast.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/widgets/dialogs/sheet_stepper.dart';
 import 'package:schlift/widgets/dialogs/weight_adjust_sheet.dart';
-import 'package:schlift/widgets/kept_row.dart';
 
 import '../support/provider_harness.dart';
 
@@ -70,7 +69,6 @@ void main() {
                     onPressed: () => addLifts(context, h.provider, ['chin_up']),
                     child: const Text('add'),
                   ),
-                  const KeptRow(),
                 ],
               ),
             ),
@@ -144,7 +142,6 @@ void main() {
     await tap(tester, find.byType(SnackBarAction));
     expect((await kept(tester, h))['lifts']?['squat'], isNull);
     expect(squats(h).every((s) => s.repMs == 4000), isTrue);
-    expect(h.provider.kept, isEmpty);
   });
 
   testWidgets('just today leaves the programme alone', (tester) async {
@@ -211,7 +208,6 @@ void main() {
       'barbell_row',
       'chin_up',
     ]);
-    expect(h.provider.kept.length, 2);
   });
 
   testWidgets('a workout of no template, or an older server, has only Save', (

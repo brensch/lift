@@ -45,41 +45,6 @@ import '../logic/workout_timers.dart';
 /// says they are. Every action is one call into the core (see
 /// [WorkoutServiceWrapper]) and the answer is the new state — there is no
 /// copy of the rules here, and nothing waits on the network.
-/// Something changed from now on during this workout: what is said of it, and
-/// the programme's values before and after.
-class KeptChange {
-  final String words;
-  final List<KeptEdit> kept;
-
-  const KeptChange({required this.words, required this.kept});
-
-  /// This one with [before], which changed some of the same things, as one:
-  /// back is to how each was before the first of them.
-  KeptChange after(KeptChange before) => KeptChange(
-    words: before.words == words ? words : '${before.words} $words',
-    kept: [
-      for (final edit in before.kept)
-        KeptEdit(
-          path: edit.path,
-          beforeJson: edit.beforeJson,
-          afterJson:
-              kept.where((k) => k.path == edit.path).firstOrNull?.afterJson ??
-              edit.afterJson,
-        ),
-      for (final edit in kept)
-        if (!before.kept.any((k) => k.path == edit.path)) edit,
-    ],
-  );
-
-  /// Whether both changed the same thing. A workout's list of lifts isn't
-  /// one: each lift added or taken out is taken back by itself.
-  bool touches(KeptChange other) => kept.any(
-    (k) =>
-        !k.path.endsWith('.exercises') &&
-        other.kept.any((o) => o.path == k.path),
-  );
-}
-
 class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   static const int _maxWearHeartRateSamplesInMemory = 50000;
 
@@ -285,7 +250,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _applyWorkoutResponse(GetWorkoutResponse response) {
     ExerciseCatalog.learn(response.exercises.map(CatalogExercise.from));
     _resetWearHeartRateBufferIfWorkoutChanged(response.workout.id);
-    if (_workout?.id != response.workout.id) _kept.clear();
     _workout = response.workout;
     // The Time page's timers are the workout under way's, and go with it.
     WorkoutTimers.instance.keepOnly(
@@ -1713,33 +1677,18 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final made = await _service.editLive(_workoutId, edits, keep: keep);
       if (made.hasWorkoutState()) _applyWorkoutResponse(made.workoutState);
-      var kept = made.kept.isEmpty
-          ? null
-          : KeptChange(
-              words:
-                  words?.call({
-                    for (final f in made.fields)
-                      if (f.state == KeptState.KEPT_STATE_JUST_TODAY) f.field_2,
-                  }) ??
-                  '',
-              kept: made.kept,
-            );
-      if (kept != null) {
-        // Changes to the same thing are taken back together: apart, the
-        // first would put back nothing and the second only the first.
-        for (final earlier in _kept.reversed.where(kept.touches).toList()) {
-          kept = kept!.after(earlier);
-          _kept.remove(earlier);
-        }
-        _kept.add(kept!);
-      }
       notifyListeners();
-      if (kept != null) {
+      if (made.kept.isNotEmpty) {
         showToast(
-          msg: kept.words,
-          duration: const Duration(seconds: 8),
+          msg:
+              words?.call({
+                for (final f in made.fields)
+                  if (f.state == KeptState.KEPT_STATE_JUST_TODAY) f.field_2,
+              }) ??
+              '',
+          duration: const Duration(seconds: 4),
           action: copy.keep.today,
-          onAction: () => unawaited(undoKept(kept!)),
+          onAction: () => unawaited(_undoKept(made.kept)),
         );
         unawaited(refreshHome());
       }
@@ -1751,19 +1700,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// What this workout has changed in the programme, oldest first, each to
-  /// be made just today's after all.
-  List<KeptChange> get kept => List.unmodifiable(_kept);
-  final List<KeptChange> _kept = [];
-
-  /// [change] just today's after all: the programme as it was before it,
-  /// this workout left as it is.
-  Future<void> undoKept(KeptChange change) async {
-    if (!_kept.contains(change)) return;
+  /// What was just [kept] is only for today after all: the programme as it
+  /// was before it, this workout left as it is.
+  Future<void> _undoKept(List<KeptEdit> kept) async {
     try {
-      await _service.undoKept(change.kept);
-      _kept.remove(change);
-      notifyListeners();
+      await _service.undoKept(kept);
       unawaited(refreshHome());
     } catch (e) {
       _handleError(e);

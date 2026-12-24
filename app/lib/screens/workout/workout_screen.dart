@@ -13,7 +13,6 @@ import 'save_workout_page.dart';
 import '../../widgets/dialogs/weight_adjust_sheet.dart';
 import '../../services/toast.dart';
 import '../../widgets/exercise_picker.dart';
-import '../../widgets/kept_row.dart';
 import '../../widgets/following_line.dart';
 import '../../widgets/notifications_off_notice.dart';
 import '../../widgets/workout_bar/workout_focus.dart';
@@ -303,9 +302,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 ),
                 divider,
               ],
-
-              // What was changed from now on, to be only today's after all.
-              if (!isEnded && wp.kept.isNotEmpty) const KeptRow(),
 
               // Ending: a quiet link to the save page, which saves it,
               // throws it away or goes back to it.

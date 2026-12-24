@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/set_form.dart';
-import 'package:schlift/providers/workout_provider.dart' show KeptChange;
 
 ProposedSet _set(
   String id,
@@ -126,26 +125,6 @@ void main() {
     final form = SetForm(weight: 0, count: 10, rest: 0, every: 40, repMs: 4000);
     expect(form.tooLong, isTrue);
     expect((form..count = 9).tooLong, isFalse);
-  });
-
-  test('two changes to the same thing are taken back as one', () {
-    KeptEdit edit(String path, String before, String after) =>
-        KeptEdit(path: path, beforeJson: before, afterJson: after);
-    final first = KeptChange(
-      words: 'Squat changed.',
-      kept: [edit('sets', '3', '4'), edit('rest', '', '90')],
-    );
-    final second = KeptChange(
-      words: 'Squat changed.',
-      kept: [edit('sets', '4', '5')],
-    );
-    expect(second.touches(first), isTrue);
-    final both = second.after(first);
-    expect(both.words, 'Squat changed.');
-    expect(
-      [for (final k in both.kept) (k.path, k.beforeJson, k.afterJson)],
-      [('sets', '3', '5'), ('rest', '', '90')],
-    );
   });
 
   test('a pace goes by whole seconds, from a half to the next', () {

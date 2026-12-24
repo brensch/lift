@@ -1712,8 +1712,8 @@ set_form:
   more: "{what}, more"
 
 # A change to the workout under way, for today or in the programme too: the
-# two buttons, what is said once it is kept (with "Just today" beside it,
-# to take that back), and the list of what this workout has kept.
+# two buttons, and what is said once it is kept (with "Just today" beside
+# it, to take that back).
 keep:
   today: Just today
   always: From now on
@@ -1744,7 +1744,6 @@ keep:
   swapped: "{to} replaces {from} from now on."
   order: New order from now on.
   order_today: New order for today.
-  list_title: Changed from now on
 
 # One set's sheet, from a long press on its circle mid-workout: its weight,
 # reps and the rest after it, as many as you can, and skipping or removing

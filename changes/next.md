@@ -6,3 +6,4 @@
 - Tap any number on a lift's or a set's page during a workout to type it in: sets, reps, rest and pace, as well as the weight.
 - Sets for as many reps as you can sit in the Working row with the rest, not in a row of their own.
 - The bar at the bottom of a workout keeps its words readable when a set asks for a lot, such as a pace.
+- After changing a lift from now on, only a short message says so: there is no list of those changes at the end of the workout any more.
