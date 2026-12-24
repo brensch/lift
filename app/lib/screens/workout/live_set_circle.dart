@@ -23,6 +23,7 @@ import '../../theme/theme_spec.dart';
 import '../../widgets/common/weight_selector.dart';
 import '../../widgets/dialogs/set_edit_sheet.dart';
 import '../../widgets/seconds_builder.dart';
+import 'rep_fill.dart';
 import 'section_workout.dart';
 import 'set_circle.dart';
 import '../../logic/clock.dart';
@@ -80,40 +81,51 @@ class LiveSetCircle extends StatelessWidget {
         tapSet(wp, w, set);
       };
     }
-    SetCircle circle(int reps, {required bool got, bool ready = false}) =>
-        SetCircle(
-          number: reps,
-          state: state,
-          outlined: ready,
-          line: circleLine(w, set, state, unit),
-          // Nothing known yet about a first-ever exercise; otherwise its number
-          // as it counts ("8+", "30s").
-          text: ready
-              ? '$reps'
-              : done == null && w.isFirstTime(set)
-              ? '?'
-              : needsLabel(set)
-              ? repsLabel(set, reps, done: got)
-              : null,
-          nextColor: nextColor,
-          small: set.warmup,
-          onTap: onTap,
-          // A long press opens the set's page: everything about it.
-          onLongPress: wp == null || this.onTap != null
-              ? null
-              : () => fromBar(context, (page) => editSet(page, wp, set)),
-        );
+    SetCircle circle(
+      int reps, {
+      required bool got,
+      bool ready = false,
+      bool outlined = false,
+    }) => SetCircle(
+      number: reps,
+      state: state,
+      outlined: outlined,
+      line: circleLine(w, set, state, unit),
+      // Nothing known yet about a first-ever exercise; otherwise its number
+      // as it counts ("8+", "30s").
+      text: ready
+          ? '$reps'
+          : done == null && w.isFirstTime(set)
+          ? '?'
+          : needsLabel(set)
+          ? repsLabel(set, reps, done: got)
+          : null,
+      nextColor: nextColor,
+      small: set.warmup,
+      onTap: onTap,
+      // A long press opens the set's page: everything about it.
+      onLongPress: wp == null || this.onTap != null
+          ? null
+          : () => fromBar(context, (page) => editSet(page, wp, set)),
+    );
 
-    // A paced one: the count-in, outlined, then its reps as they come due.
+    // A paced one: the count-in, outlined, then its reps as they come due, the
+    // circle filling through each, a step a second.
     final pace = state == SetCircleState.lifting
         ? Pace.of(set, w.liftingStartedAtMs)
         : null;
     if (pace != null) {
       return PaceBuilder(
         pace: pace,
-        builder: (_, nowMs) => pace.countingIn(nowMs)
-            ? circle(pace.countIn(nowMs), got: true, ready: true)
-            : circle(pace.repsDue(nowMs), got: true),
+        builder: (_, nowMs) {
+          final ready = pace.countingIn(nowMs);
+          final n = ready ? pace.countIn(nowMs) : pace.repsDue(nowMs);
+          return RepFill(
+            fill: pace.fill(nowMs),
+            empty: circle(n, got: true, ready: ready, outlined: true),
+            full: circle(n, got: true, ready: ready),
+          );
+        },
       );
     }
     // A timed set being lifted: the seconds got so far, counting up to its

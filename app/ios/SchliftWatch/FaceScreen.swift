@@ -188,17 +188,18 @@ struct FaceScreen: View {
     }
 
     private func setCircle(_ circle: Workout_V1_WearSetCircle, stage: WatchStage, size: CGFloat) -> some View {
-        let look = circleLook(circle.state, stage: stage.color, colors: colors)
-        return Button {
+        Button {
             tapSet(circle)
         } label: {
-            Text(circle.state == .lifting ? gotText ?? circle.text : circle.text)
-                .font(monoFontName(size: size * 0.5))
-                .foregroundColor(look.ink)
-                .watchAutoShrink(minScale: 0.5)
-                .frame(width: size, height: size)
-                .background(Circle().fill(look.fill))
-                .overlay(Circle().strokeBorder(look.ring, lineWidth: circle.state == .next ? 2.5 : 1.5))
+            RepFill(state: circle.state, fill: Pace(snapshot)?.fill(nowMs), stage: stage, colors: colors) { look in
+                Text(circle.state == .lifting ? gotText ?? circle.text : circle.text)
+                    .font(monoFontName(size: size * 0.5))
+                    .foregroundColor(look.ink)
+                    .watchAutoShrink(minScale: 0.5)
+                    .frame(width: size, height: size)
+                    .background(Circle().fill(look.fill))
+                    .overlay(Circle().strokeBorder(look.ring, lineWidth: circle.state == .next ? 2.5 : 1.5))
+            }
         }
         .buttonStyle(.plain)
         // The set just done takes its reps while its Done is on its way.
@@ -327,15 +328,17 @@ extension FaceScreen {
         return Button {
             tapRep()
         } label: {
-            Text(held?.reps ?? gotText ?? card.repsText)
-                .font(monoFontName(size: size * 0.5))
-                .foregroundColor(look.ink)
-                .watchAutoShrink(minScale: 0.4)
-                .frame(width: size * 0.86, height: size * 0.86)
-                .background(Circle().fill(look.fill == .clear ? colors.ground : look.fill))
-                .frame(width: size, height: size)
-                .background(Circle().fill(look.ring))
-                .overlay { held.map { WindowRing(held: $0, width: size * 0.08) } }
+            RepFill(state: state, fill: Pace(snapshot)?.fill(nowMs), stage: stage, colors: colors) { look in
+                Text(held?.reps ?? gotText ?? card.repsText)
+                    .font(monoFontName(size: size * 0.5))
+                    .foregroundColor(look.ink)
+                    .watchAutoShrink(minScale: 0.4)
+                    .frame(width: size * 0.86, height: size * 0.86)
+                    .background(Circle().fill(look.fill == .clear ? colors.ground : look.fill))
+            }
+            .frame(width: size, height: size)
+            .background(Circle().fill(look.ring))
+            .overlay { held.map { WindowRing(held: $0, width: size * 0.08) } }
         }
         .buttonStyle(.plain)
         .disabled(connector.isActionPending && held == nil)

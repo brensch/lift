@@ -40,6 +40,32 @@ class PaceTest {
     }
 
     @Test
+    fun `the circle fills through each rep`() {
+        val pace = Pace.of(lifting())!!
+        listOf(
+            0 to 0f,
+            2999 to 0f,
+            3000 to 0.25f,
+            3999 to 0.25f,
+            4000 to 0.5f,
+            6000 to 1f,
+            7000 to 0.25f,
+            21_999 to 0.75f,
+            22_000 to 1f,
+            23_000 to 1f,
+            60_000 to 1f,
+        ).forEach { (ms, fill) -> assertEquals("$ms", fill, pace.fill(start + ms), 0f) }
+        // As many as they can: on past the ones asked for.
+        assertEquals(0.75f, Pace.of(lifting(open = true))!!.fill(start + 25_000), 0f)
+        // A rep of a part of a second: on the clock's seconds, and at each rep.
+        val part = Pace.of(lifting().toBuilder().setLiftingRepMs(2500).build())!!
+        assertEquals(
+            listOf(0.4f, 0.8f, 1f, 0.2f, 0.6f, 1f),
+            listOf(3000, 4000, 5000, 5500, 6000, 7000).map { part.fill(start + it) },
+        )
+    }
+
+    @Test
     fun `buzzes, not at Start, nor over the end's`() {
         fun buzzes(pace: Pace) = generateSequence(pace.nextMs(start - 1)) { pace.nextMs(it) }.filter(pace::cues).map { it - start }
 
