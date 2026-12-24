@@ -243,7 +243,7 @@ screenshots:
     title: Track workouts
     fit: whole
   - file: store_home.png
-    title: "Track\nrest"
+    title: "Track\nrecovery"
   - file: store_progress.png
     title: Track progress
   - file: store_workouts.png
