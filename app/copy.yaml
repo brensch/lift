@@ -605,6 +605,11 @@ workout:
   # In your own status box, where there is little room: {count} is
   # "2 of 3".
   warm_short: "Warm {count}"
+  count_short: "{n} of {m}"
+  # After that, for a set of as many as you can: of reps, or of seconds or
+  # metres.
+  max_reps: max reps
+  max_short: max
   warmup_label: Warmup
   working_label: Working
   # Set types (docs/plans/set-types.md).
@@ -614,11 +619,7 @@ workout:
   backoff_line: Back-off {n} of {m}
   drop_line: Drop {n} of {m}
   mini_line: Mini {n} of {m}
-  # An as-many-as-you-can set: its row's label, down its left edge; what it
-  # wants, beside its circle ({least} the fewest reps to get); and its line
-  # in the bar, alone or one of several.
-  amrap_label: Max
-  amrap_how: "As many as you can, at least {least}"
+  # An as-many-as-you-can set's line, alone or one of several.
   amrap_line: As many as you can
   amrap_line_many: "As many as you can, {n} of {m}"
   each_side: each side

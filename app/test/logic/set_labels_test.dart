@@ -55,8 +55,10 @@ void main() {
       set('m1', 5, role: SetRole.SET_ROLE_MINI, repMs: 3500),
       set('p', 6, role: SetRole.SET_ROLE_AMRAP),
     ];
-    String line(String id, {bool short = false}) =>
-        setLineFor(plan.firstWhere((s) => s.id == id), plan, short: short);
+    String line(String id) =>
+        setLineFor(plan.firstWhere((s) => s.id == id), plan);
+    ({String place, String asks}) short(String id) =>
+        shortSetLine(plan.firstWhere((s) => s.id == id), plan);
     expect(line('t'), w.topLine);
     expect(
       line('b1'),
@@ -72,10 +74,26 @@ void main() {
       '${w.paceLine.replaceAll('{seconds}', '3.5')}',
     );
     expect(line('p'), w.amrapLine);
-    // Under the lift's name: "Warm 1 of 1"; a drop keeps its name.
-    expect(line('p', short: true), w.amrapLine);
-    expect(line('w', short: true), w.warmShort.replaceAll('{count}', '1 of 1'));
-    expect(line('d1', short: true), line('d1'));
+    // Under the lift's name: "Warm 1 of 1"; a drop keeps its name; what else
+    // is asked is apart.
+    expect(short('p'), (place: '1 of 1 · ${w.maxReps}', asks: ''));
+    expect(short('w').place, w.warmShort.replaceAll('{count}', '1 of 1'));
+    expect(short('d1'), (place: line('d1'), asks: ''));
+    expect(short('m1').asks, w.paceLine.replaceAll('{seconds}', '3.5'));
+  });
+
+  test('a set of as many as you can is counted with the plain ones', () {
+    final plan = [
+      set('a', 0),
+      set('b', 1),
+      set('c', 2, role: SetRole.SET_ROLE_AMRAP),
+    ];
+    expect(shortSetLine(plan[1], plan).place, '2 of 3');
+    expect(shortSetLine(plan[2], plan).place, '3 of 3 · ${w.maxReps}');
+    expect(
+      setLineFor(plan[2], plan),
+      w.amrapLineMany.replaceAll('{n}', '3').replaceAll('{m}', '3'),
+    );
   });
 
   test('a set with no weight says only its number', () {

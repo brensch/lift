@@ -46,32 +46,49 @@ String styleText(SetStyle style) => switch (style) {
   _ => '',
 };
 
-/// The set's line: its position among its exercise's sets of the same
-/// kind (warmups, ramp sets, plain sets, top sets, back-offs, drops,
-/// minis, as many as you can), then what else it asks: each side, its pace, how
-/// often one starts, and its style.
-/// [short] is the banner's, under the lift's name: a plain set says only
-/// "2 of 3" and a warmup "Warm 2 of 3"; any other kind keeps its name.
-String setLineFor(
-  ProposedSet set,
-  Iterable<ProposedSet> proposedSets, {
-  bool short = false,
-}) {
+/// Whether two sets are counted together in "2 of 3": a set for as many as
+/// they can is one of the plain ones, as it is in their row of circles.
+bool _alike(ProposedSet a, ProposedSet b) {
+  SetRole kind(ProposedSet s) =>
+      isAmrap(s) ? SetRole.SET_ROLE_UNSPECIFIED : s.role;
+  return a.calibration == b.calibration &&
+      a.warmup == b.warmup &&
+      (a.warmup || a.calibration || kind(a) == kind(b));
+}
+
+/// The set's place among its exercise's sets of the same kind, from 1, and
+/// how many there are.
+(int, int) _place(ProposedSet set, Iterable<ProposedSet> proposedSets) {
   final peers =
       proposedSets
           .where(
-            (s) =>
-                !s.cancelled &&
-                s.exercise == set.exercise &&
-                s.calibration == set.calibration &&
-                s.warmup == set.warmup &&
-                (s.warmup || s.calibration || s.role == set.role),
+            (s) => !s.cancelled && s.exercise == set.exercise && _alike(s, set),
           )
           .toList()
         ..sort((a, b) => a.workoutOrder.compareTo(b.workoutOrder));
   final index = peers.indexWhere((s) => s.id == set.id);
-  final n = index < 0 ? 1 : index + 1;
-  final m = index < 0 ? 1 : peers.length;
+  return index < 0 ? (1, 1) : (index + 1, peers.length);
+}
+
+/// What else a set asks: each side, its pace, how often one starts, and its
+/// style.
+String _asks(ProposedSet set) => [
+  if (set.perSide) copy.workout.eachSide,
+  if (set.repMs > 0)
+    copy.workout.paceLine.replaceAll('{seconds}', paceText(set.repMs)),
+  if (set.everySeconds > 0)
+    copy.workout.everyLine.replaceAll(
+      '{time}',
+      formatRestClock(set.everySeconds),
+    ),
+  if (styleText(set.style) case final style when style.isNotEmpty) style,
+].join(' · ');
+
+/// The set's line: its position among its exercise's sets of the same
+/// kind (warmups, ramp sets, working sets, top sets, back-offs, drops,
+/// minis), then what else it asks.
+String setLineFor(ProposedSet set, Iterable<ProposedSet> proposedSets) {
+  final (n, m) = _place(set, proposedSets);
   final w = copy.workout;
   final template = set.warmup
       ? w.warmupLine
@@ -86,21 +103,37 @@ String setLineFor(
           SetRole.SET_ROLE_MINI => w.miniLine,
           _ => w.setLine,
         };
-  var line = template.replaceAll('{n}', '$n').replaceAll('{m}', '$m');
-  if (short && (template == w.setLine || template == w.warmupLine)) {
-    // "Set 2 of 3" without its kind: "2 of 3".
-    final cut = line.indexOf(' ');
-    final count = cut < 0 ? line : line.substring(cut + 1);
-    line = set.warmup ? w.warmShort.replaceAll('{count}', count) : count;
-  }
-  return [
-    line,
-    if (set.perSide) w.eachSide,
-    if (set.repMs > 0) w.paceLine.replaceAll('{seconds}', paceText(set.repMs)),
-    if (set.everySeconds > 0)
-      w.everyLine.replaceAll('{time}', formatRestClock(set.everySeconds)),
-    if (styleText(set.style) case final style when style.isNotEmpty) style,
-  ].join(' · ');
+  final line = template.replaceAll('{n}', '$n').replaceAll('{m}', '$m');
+  final asks = _asks(set);
+  return asks.isEmpty ? line : '$line · $asks';
+}
+
+/// [setLineFor] for the banner, under the lift's name, where there is little
+/// room: a working set says only "2 of 3", with "max reps" after it for as
+/// many as they can, and a warmup "Warm 2 of 3"; any other kind keeps its
+/// name. What else it asks is apart, '' for nothing.
+({String place, String asks}) shortSetLine(
+  ProposedSet set,
+  Iterable<ProposedSet> proposedSets,
+) {
+  final (n, m) = _place(set, proposedSets);
+  final w = copy.workout;
+  final count = w.countShort.replaceAll('{n}', '$n').replaceAll('{m}', '$m');
+  final named = switch (set.role) {
+    SetRole.SET_ROLE_TOP when m == 1 => w.topLine,
+    SetRole.SET_ROLE_BACKOFF => w.backoffLine,
+    SetRole.SET_ROLE_DROP => w.dropLine,
+    SetRole.SET_ROLE_MINI => w.miniLine,
+    _ => null,
+  };
+  final place = set.warmup
+      ? w.warmShort.replaceAll('{count}', count)
+      : set.calibration
+      ? count
+      : isAmrap(set)
+      ? '$count · ${set.measure == Measure.MEASURE_UNSPECIFIED ? w.maxReps : w.maxShort}'
+      : named?.replaceAll('{n}', '$n').replaceAll('{m}', '$m') ?? count;
+  return (place: place, asks: _asks(set));
 }
 
 /// Which of its lift's circles [set] is, from 1: warmups are counted apart,

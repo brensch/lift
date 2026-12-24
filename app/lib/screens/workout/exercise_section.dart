@@ -124,11 +124,8 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     // of their own. A
     // group's are one row, in the order they're done.
     final working = sets
-        .where((s) => !s.warmup && (grouped || !(isPartial(s) || isAmrap(s))))
+        .where((s) => !s.warmup && (grouped || !isPartial(s)))
         .toList();
-    final amraps = grouped
-        ? const <ProposedSet>[]
-        : sets.where((s) => !s.warmup && isAmrap(s)).toList();
     final drops = grouped
         ? const <ProposedSet>[]
         : sets
@@ -552,7 +549,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       after: tools,
                       children: [for (final s in warmups) circle(s)],
                     ),
-                  // None of them plain (one max set, say): no row for them.
                   if (working.isNotEmpty)
                     _CircleRow(
                       label: grouped
@@ -565,18 +561,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       after: tools,
                       trailing: answersIn(working),
                       children: captioned(working),
-                    ),
-                  if (amraps.isNotEmpty)
-                    _CircleRow(
-                      label: copy.workout.amrapLabel,
-                      follow: followIn(amraps),
-                      ids: [for (final s in amraps) s.id],
-                      after: tools,
-                      // What the number means: the least, not the target.
-                      trailing: amraps.every((s) => w.isDone(s.id))
-                          ? null
-                          : _AmrapWords(amraps.first),
-                      children: captioned(amraps),
                     ),
                   if (drops.isNotEmpty)
                     _CircleRow(
@@ -636,8 +620,7 @@ class _CircleRow extends StatefulWidget {
   /// The set to keep at the left, if it's in this row.
   final String? follow;
 
-  /// After the circles (the Easy/Perfect/Hard answer, or what an
-  /// as-many-as-you-can set wants).
+  /// After the circles: the Easy/Perfect/Hard answer.
   final Widget? trailing;
 
   /// At the end of the row, by the id of the set they belong to (one of
@@ -836,36 +819,6 @@ class _ToolIcon extends StatelessWidget {
           width: 40,
           height: SetCircle.diameter,
           child: Icon(icon, size: t.size.titleLg, color: t.muted),
-        ),
-      ),
-    );
-  }
-}
-
-/// What an as-many-as-you-can set wants, beside its circles: "As many as
-/// you can, at least 5".
-class _AmrapWords extends StatelessWidget {
-  final ProposedSet set;
-
-  const _AmrapWords(this.set);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return SizedBox(
-      height: SetCircle.diameter,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          copy.workout.amrapHow.replaceAll(
-            '{least}',
-            repsLabel(set, set.targetReps, done: true),
-          ),
-          style: TextStyle(
-            fontSize: t.size.body,
-            fontWeight: t.weight.medium,
-            color: t.text,
-          ),
         ),
       ),
     );

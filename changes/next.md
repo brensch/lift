@@ -4,3 +4,5 @@
 - Someone asking to train with you shows as an orange banner with their emoji and colour, and a tick and a cross to answer.
 - The pace of a set, "Rep every", goes up and down a whole second at a time.
 - Tap any number on a lift's or a set's page during a workout to type it in: sets, reps, rest and pace, as well as the weight.
+- Sets for as many reps as you can sit in the Working row with the rest, not in a row of their own.
+- The bar at the bottom of a workout keeps its words readable when a set asks for a lot, such as a pace.
