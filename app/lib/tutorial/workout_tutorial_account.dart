@@ -52,7 +52,7 @@ Future<LocalCore> createWorkoutTutorialAccount(WeightUnit unit) async {
     ),
   );
   final wrong = program.problems.where((p) => p.error);
-  if (wrong.isNotEmpty) throw StateError('The tutorial programme: $wrong');
+  if (wrong.isNotEmpty) throw StateError('$wrong');
   // Begun as long ago as its warmups take, and they are done: the squat's
   // first real set is up, with nothing left to rest.
   final began = now - 270000;
