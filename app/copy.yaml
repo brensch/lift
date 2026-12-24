@@ -45,7 +45,7 @@ workout_tutorial:
   # The words written on that first page, each beside what it names.
   labels:
     advice: Advice/feedback
-    done: Filled = done
+    circles: "Circle = set\nNumber = reps\nFilled = done"
     info: Form guide
     edit: Edit set
     drag: Rearrange sets

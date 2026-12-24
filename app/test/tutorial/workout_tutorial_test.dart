@@ -173,7 +173,7 @@ void main() {
       await tester.pump();
       for (final words in [
         c.labels.advice,
-        c.labels.done,
+        c.labels.circles,
         c.labels.info,
         c.labels.edit,
         c.labels.drag,

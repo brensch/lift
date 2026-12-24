@@ -112,10 +112,10 @@ class WorkoutLabels extends StatelessWidget {
           );
 
           /// Beside [target], to its right.
-          void beside(String text, Rect? target, {bool boxed = true}) {
+          void beside(String text, Rect? target) {
             if (target == null) return;
             final round = target.inflate(3);
-            if (boxed) boxes.add(round);
+            boxes.add(round);
             final y = round.center.dy;
             lines.add((Offset(round.right, y), Offset(round.right + 8, y)));
             write(
@@ -161,7 +161,23 @@ class WorkoutLabels extends StatelessWidget {
             );
           }
           beside(c.advice, at[WorkoutLabelTargets.hint]);
-          beside(c.done, _union(targets.done), boxed: false);
+          // How to read a circle, a line each, in the room beside the done.
+          if (_union(targets.done) case final done?) {
+            const height = 3 * _row;
+            words.add(
+              Positioned(
+                left: done.right + 12,
+                right: _edge,
+                top: done.center.dy - height / 2,
+                height: height,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(c.circles, maxLines: 3, style: style),
+                ),
+              ),
+            );
+          }
           if ((gapBetween, _union(targets.names)) case (
             final gap?,
             final names?,
