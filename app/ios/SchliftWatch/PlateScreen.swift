@@ -4,7 +4,7 @@ import SwiftUI
 /// end of the bar drawn loaded, the bar coming in from the screen's
 /// edge, and beside it each plate size on a row of its own with how many
 /// ("45×3"). All as big as this load leaves room for, so nothing scrolls or is
-/// cut. Shown in a sheet when the weight is tapped.
+/// cut. Shown over the face when the weight is tapped.
 struct PlateScreen: View {
     let card: Workout_V1_WearStatusCard
 
@@ -28,7 +28,6 @@ struct PlateScreen: View {
                     }
                 }
                 .frame(width: geo.size.width, height: panel)
-                Rectangle().fill(WatchPalette.hairline).frame(height: 1)
             }
         }
         // The lines run to the screen's sides.
@@ -75,6 +74,23 @@ struct PlateScreen: View {
             index += count
         }
         return lines
+    }
+}
+
+extension View {
+    /// The plates over this face, not in a sheet: they are there at once, and a tap
+    /// anywhere closes them. Dimmed, the face shows.
+    func plates(of card: Workout_V1_WearStatusCard, shown: Binding<Bool>, dim: Bool) -> some View {
+        let isUp = shown.wrappedValue && !dim
+        return ZStack {
+            accessibilityHidden(isUp)
+            if isUp {
+                PlateScreen(card: card)
+                    .contentShape(Rectangle())
+                    .onTapGesture { shown.wrappedValue = false }
+                    .accessibilityAction(named: Text(WatchCopy.closePlates)) { shown.wrappedValue = false }
+            }
+        }
     }
 }
 
