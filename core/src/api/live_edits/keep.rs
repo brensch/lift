@@ -68,6 +68,7 @@ const ABOUT_THIS_LIFT: u8 = 1;
 const MAX_LINES: usize = 2;
 
 /// Gathers what is kept, change by change.
+#[derive(Clone)]
 pub(super) struct Keeper {
     /// The programme's workout this one came from; None: nothing is kept.
     workout: Option<String>,
@@ -125,6 +126,11 @@ impl Keeper {
             strict: false,
             from: 0,
         }
+    }
+
+    /// The workout is one of the programme's.
+    pub(super) fn can_keep(&self) -> bool {
+        self.workout.is_some()
     }
 
     pub(super) fn begin(&mut self, strict: bool) {
@@ -472,6 +478,14 @@ impl Keeper {
     pub(super) fn gives(&self, exercise: &str) -> (bool, bool, bool) {
         let rule = Rule::of(&self.settings(exercise).progression);
         (rule.gives_sets, rule.gives_reps, rule.gives_rest)
+    }
+
+    /// Whether a lift stays at a weight the programme names.
+    pub(super) fn fixed(&self, exercise: &str) -> bool {
+        matches!(
+            self.settings(exercise).progression,
+            Progression::Fixed { .. }
+        )
     }
 
     fn settings(&self, exercise: &str) -> Resolved {

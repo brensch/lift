@@ -91,7 +91,7 @@ void main() {
     expect(find.text(copy.unsaved.title), findsOneWidget);
     await tester.tap(find.text(copy.unsaved.stay));
     await tester.pumpAndSettle();
-    expect(find.text(copy.keep.save), findsOneWidget);
+    expect(find.text(copy.liveEdit.save), findsOneWidget);
 
     await tester.tap(find.text('−5'));
     await tester.pump();
@@ -125,7 +125,7 @@ void main() {
     await tester.enterText(field(c.rest), '95');
     await tester.pump();
     expect(shown(c.rest), '95');
-    expect(find.text(copy.keep.save), findsOneWidget);
+    expect(find.text(copy.liveEdit.save), findsOneWidget);
     // Left, it is a time again, and the others kept what was typed.
     FocusManager.instance.primaryFocus!.unfocus();
     await tester.pumpAndSettle();

@@ -3,7 +3,6 @@
 /// as the core takes it.
 library;
 
-import '../gen/copy.dart' as gen show copy;
 import '../gen/workout/v1/workout.pb.dart';
 import 'exercise_blocks.dart' show isWorkingSet;
 import 'set_labels.dart' show isAmrap, isPartial;
@@ -88,38 +87,6 @@ class SetForm {
           ? AmrapSets.last
           : AmrapSets.none;
   }
-
-  /// What is changed since [from], in words: "reps and rest". What the core
-  /// kept [today] only (its fields' names) is left out.
-  String changedFrom(SetForm from, {Set<String> today = const {}}) {
-    final c = gen.copy.keep;
-    bool of(String field) => !today.contains(field);
-    return listed([
-      if ((weight - from.weight).abs() > 0.01 && of('weight_lb')) c.whatWeight,
-      if (sets != from.sets && of('sets')) c.whatSets,
-      if ((count != from.count || measure != from.measure) && of('reps'))
-        switch (measure) {
-          Measure.MEASURE_SECONDS => c.whatSeconds,
-          Measure.MEASURE_METRES => c.whatMetres,
-          _ => c.whatReps,
-        },
-      if (every != from.every && of('every_seconds'))
-        every > 0 ? c.whatEvery : c.whatRest
-      else if (every == 0 && rest != from.rest && of('rest_seconds'))
-        c.whatRest,
-      if (repMs != from.repMs && of('rep_seconds'))
-        repMs > 0 ? c.whatPace : c.whatNoPace,
-      if (amrap != from.amrap && of('amrap'))
-        amrap == AmrapSets.none ? c.whatNoAmrap : c.whatAmrap,
-    ]);
-  }
-
-  /// "sets, reps and rest".
-  static String listed(List<String> what) => what.length < 2
-      ? what.join()
-      : gen.copy.keep.whatAnd
-            .replaceAll('{some}', what.sublist(0, what.length - 1).join(', '))
-            .replaceAll('{last}', what.last);
 
   /// Its reps at that pace, with the count-in, take longer than there is
   /// before the next set starts: the core refuses it.

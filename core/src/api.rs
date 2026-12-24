@@ -75,6 +75,7 @@ mod home;
 mod imports;
 mod kept_lines;
 mod lapsed;
+mod last_change;
 mod live_edits;
 mod new_sets;
 mod program_diff;
@@ -383,6 +384,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "AppendWorkoutMutations" => append_workout_mutations,
             "EditLive" => edit_live,
             "RevertChange" => revert_change,
+            "MatchProgram" => match_program,
             "SaveTemplate" => save_template,
             "DeleteTemplate" => delete_template,
             "ReorderTemplates" => reorder_templates,

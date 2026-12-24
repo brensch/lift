@@ -5,13 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
-import '../../gen/workout/v1/workout.pb.dart' show LiftNames, LiveEdit;
 import '../../logic/exercise_blocks.dart';
 import '../../providers/workout_provider.dart';
 import '../../widgets/common/quiet_link.dart';
 import 'save_workout_page.dart';
 import '../../widgets/dialogs/weight_adjust_sheet.dart';
-import '../../services/toast.dart';
 import '../../widgets/exercise_picker.dart';
 import '../../widgets/following_line.dart';
 import '../../widgets/notifications_off_notice.dart';
@@ -247,7 +245,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   );
                   items.insert(newIndex, items.removeAt(oldIndex));
                   unawaited(
-                    _reorder(wp, [
+                    wp.reorderExercises([
                       for (final s in [...completedSections, ...items])
                         for (final b in s) b.exercise,
                     ]),
@@ -301,6 +299,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   },
                 ),
                 divider,
+                if (wp.lastChange case final last?) ...[
+                  UndoRow(last, onTap: () => unawaited(wp.undoLastChange())),
+                  divider,
+                ],
               ],
 
               // Ending: a quiet link to the save page, which saves it,
@@ -354,27 +356,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           (block) => block!.exercise == focusedSet.exercise,
           orElse: () => null,
         );
-  }
-
-  /// The lifts in a new order, today's; and from now on with a tap, where it
-  /// can be.
-  static Future<void> _reorder(WorkoutProvider wp, List<String> order) async {
-    final made = await wp.reorderExercises(order);
-    if (made.isEmpty) return;
-    if (!wp.mayKeep) return wp.sayUndo(copy.keep.orderToday, made);
-    showToast(
-      msg: copy.keep.orderToday,
-      duration: const Duration(seconds: 8),
-      action: copy.keep.orderApply,
-      onAction: () => unawaited(
-        wp.saveLive(
-          [LiveEdit(order: LiftNames(exercises: order))],
-          keep: true,
-          words: (_, kept) => kept ? copy.keep.order : copy.keep.orderToday,
-          after: made,
-        ),
-      ),
-    );
   }
 
   /// The same page as the workout editor's. Only lifts are picked: the core

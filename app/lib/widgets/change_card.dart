@@ -83,42 +83,13 @@ class _ChangeCardState extends State<ChangeCard> {
     final change = widget.change;
     final stale = change.problem.isNotEmpty;
     final mine = context.read<WorkoutProvider>().isMine(change);
-    final unit = context.select<SettingsProvider, WeightUnit>(
-      (s) => s.weightUnit,
-    );
     final text = TextStyle(
       fontSize: t.size.bodyLg,
       color: stale ? t.muted : t.text,
     );
     final muted = text.copyWith(color: t.muted);
     final rule = Divider(height: 1, thickness: 1, color: t.hairline);
-    final all = changeRows(change, unit);
-    final rows = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, row) in all.indexed) ...[
-          if (row.heading.isNotEmpty &&
-              (i == 0 || all[i - 1].heading != row.heading)) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  row.heading,
-                  style: text.copyWith(
-                    fontWeight: t.weight.bold,
-                    color: stale ? t.muted : t.primary,
-                  ),
-                ),
-              ),
-            ),
-            rule,
-          ],
-          _ChangeRow(row, text),
-          rule,
-        ],
-      ],
-    );
+    final rows = ChangeRows(change, muted: stale);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.panel,
@@ -208,6 +179,56 @@ class _ChangeCardState extends State<ChangeCard> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// What a change does, a row for each thing, under its headings.
+class ChangeRows extends StatelessWidget {
+  final Change change;
+
+  /// It can't be made any more.
+  final bool muted;
+
+  const ChangeRows(this.change, {super.key, this.muted = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final unit = context.select<SettingsProvider, WeightUnit>(
+      (s) => s.weightUnit,
+    );
+    final text = TextStyle(
+      fontSize: t.size.bodyLg,
+      color: muted ? t.muted : t.text,
+    );
+    final rule = Divider(height: 1, thickness: 1, color: t.hairline);
+    final all = changeRows(change, unit);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, row) in all.indexed) ...[
+          if (row.heading.isNotEmpty &&
+              (i == 0 || all[i - 1].heading != row.heading)) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  row.heading,
+                  style: text.copyWith(
+                    fontWeight: t.weight.bold,
+                    color: muted ? t.muted : t.primary,
+                  ),
+                ),
+              ),
+            ),
+            rule,
+          ],
+          _ChangeRow(row, text),
+          rule,
+        ],
+      ],
     );
   }
 }

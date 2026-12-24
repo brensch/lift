@@ -3208,6 +3208,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     TemplateOffer? templateOffer,
     $core.Iterable<NextTime>? nextTimes,
     $core.String? liftQuestion,
+    LastChange? lastChange,
   }) {
     final result = create();
     if (workout != null) result.workout = workout;
@@ -3228,6 +3229,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     if (templateOffer != null) result.templateOffer = templateOffer;
     if (nextTimes != null) result.nextTimes.addAll(nextTimes);
     if (liftQuestion != null) result.liftQuestion = liftQuestion;
+    if (lastChange != null) result.lastChange = lastChange;
     return result;
   }
 
@@ -3275,6 +3277,8 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     ..pPM<NextTime>(22, _omitFieldNames ? '' : 'nextTimes',
         subBuilder: NextTime.create)
     ..aOS(23, _omitFieldNames ? '' : 'liftQuestion')
+    ..aOM<LastChange>(24, _omitFieldNames ? '' : 'lastChange',
+        subBuilder: LastChange.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3444,6 +3448,111 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
   $core.bool hasLiftQuestion() => $_has(17);
   @$pb.TagNumber(23)
   void clearLiftQuestion() => $_clearField(23);
+
+  /// While it runs: the last change the person made to it, when it can still
+  /// be taken back whole (RevertChange).
+  @$pb.TagNumber(24)
+  LastChange get lastChange => $_getN(18);
+  @$pb.TagNumber(24)
+  set lastChange(LastChange value) => $_setField(24, value);
+  @$pb.TagNumber(24)
+  $core.bool hasLastChange() => $_has(18);
+  @$pb.TagNumber(24)
+  void clearLastChange() => $_clearField(24);
+  @$pb.TagNumber(24)
+  LastChange ensureLastChange() => $_ensure(18);
+}
+
+class LastChange extends $pb.GeneratedMessage {
+  factory LastChange({
+    $core.Iterable<$core.String>? eventIds,
+    LastChangeKind? kind,
+    $core.String? exercise,
+    $core.String? insteadOf,
+    $core.Iterable<$core.String>? fields,
+  }) {
+    final result = create();
+    if (eventIds != null) result.eventIds.addAll(eventIds);
+    if (kind != null) result.kind = kind;
+    if (exercise != null) result.exercise = exercise;
+    if (insteadOf != null) result.insteadOf = insteadOf;
+    if (fields != null) result.fields.addAll(fields);
+    return result;
+  }
+
+  LastChange._();
+
+  factory LastChange.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory LastChange.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'LastChange',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPS(1, _omitFieldNames ? '' : 'eventIds')
+    ..aE<LastChangeKind>(2, _omitFieldNames ? '' : 'kind',
+        enumValues: LastChangeKind.values)
+    ..aOS(3, _omitFieldNames ? '' : 'exercise')
+    ..aOS(4, _omitFieldNames ? '' : 'insteadOf')
+    ..pPS(5, _omitFieldNames ? '' : 'fields')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LastChange clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LastChange copyWith(void Function(LastChange) updates) =>
+      super.copyWith((message) => updates(message as LastChange)) as LastChange;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static LastChange create() => LastChange._();
+  @$core.override
+  LastChange createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static LastChange getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<LastChange>(create);
+  static LastChange? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get eventIds => $_getList(0);
+
+  @$pb.TagNumber(2)
+  LastChangeKind get kind => $_getN(1);
+  @$pb.TagNumber(2)
+  set kind(LastChangeKind value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasKind() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearKind() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get exercise => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set exercise($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasExercise() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearExercise() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get insteadOf => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set insteadOf($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasInsteadOf() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearInsteadOf() => $_clearField(4);
+
+  /// "weight", "reps", "sets", "rest_seconds", "every_seconds", "rep_ms",
+  /// "amrap".
+  @$pb.TagNumber(5)
+  $pb.PbList<$core.String> get fields => $_getList(4);
 }
 
 /// The time a workout under way still needs, counted as the planner counts
@@ -5719,6 +5828,155 @@ class RevertChangeResponse extends $pb.GeneratedMessage {
   void clearWorkoutState() => $_clearField(1);
   @$pb.TagNumber(1)
   GetWorkoutResponse ensureWorkoutState() => $_ensure(0);
+}
+
+/// The programme's workout made to match the one under way, as the person
+/// changed it: asked before it is saved. Without `apply` it only says what
+/// would change. Lifts nothing was done of are left out, and so is the weight
+/// of one set alone.
+class MatchProgramRequest extends $pb.GeneratedMessage {
+  factory MatchProgramRequest({
+    $core.String? workoutId,
+    $core.bool? apply,
+  }) {
+    final result = create();
+    if (workoutId != null) result.workoutId = workoutId;
+    if (apply != null) result.apply = apply;
+    return result;
+  }
+
+  MatchProgramRequest._();
+
+  factory MatchProgramRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory MatchProgramRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'MatchProgramRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'workoutId')
+    ..aOB(2, _omitFieldNames ? '' : 'apply')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MatchProgramRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MatchProgramRequest copyWith(void Function(MatchProgramRequest) updates) =>
+      super.copyWith((message) => updates(message as MatchProgramRequest))
+          as MatchProgramRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static MatchProgramRequest create() => MatchProgramRequest._();
+  @$core.override
+  MatchProgramRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static MatchProgramRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<MatchProgramRequest>(create);
+  static MatchProgramRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get workoutId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set workoutId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get apply => $_getBF(1);
+  @$pb.TagNumber(2)
+  set apply($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasApply() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearApply() => $_clearField(2);
+}
+
+class MatchProgramResponse extends $pb.GeneratedMessage {
+  factory MatchProgramResponse({
+    ChangeStep? step,
+    $core.String? workoutName,
+    $core.Iterable<$core.String>? lines,
+  }) {
+    final result = create();
+    if (step != null) result.step = step;
+    if (workoutName != null) result.workoutName = workoutName;
+    if (lines != null) result.lines.addAll(lines);
+    return result;
+  }
+
+  MatchProgramResponse._();
+
+  factory MatchProgramResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory MatchProgramResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'MatchProgramResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOM<ChangeStep>(1, _omitFieldNames ? '' : 'step',
+        subBuilder: ChangeStep.create)
+    ..aOS(2, _omitFieldNames ? '' : 'workoutName')
+    ..pPS(3, _omitFieldNames ? '' : 'lines')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MatchProgramResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MatchProgramResponse copyWith(void Function(MatchProgramResponse) updates) =>
+      super.copyWith((message) => updates(message as MatchProgramResponse))
+          as MatchProgramResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static MatchProgramResponse create() => MatchProgramResponse._();
+  @$core.override
+  MatchProgramResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static MatchProgramResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<MatchProgramResponse>(create);
+  static MatchProgramResponse? _defaultInstance;
+
+  /// What changes in the programme, as a set_program says it; unset: nothing
+  /// would, or the workout isn't one of the programme's.
+  @$pb.TagNumber(1)
+  ChangeStep get step => $_getN(0);
+  @$pb.TagNumber(1)
+  set step(ChangeStep value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasStep() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearStep() => $_clearField(1);
+  @$pb.TagNumber(1)
+  ChangeStep ensureStep() => $_ensure(0);
+
+  /// The workout's name in the programme.
+  @$pb.TagNumber(2)
+  $core.String get workoutName => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set workoutName($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasWorkoutName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearWorkoutName() => $_clearField(2);
+
+  /// What else to know first: that a phase or other workouts change with it.
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get lines => $_getList(2);
 }
 
 /// What the server says every app reads (GetUserResponse.set_options), kept in

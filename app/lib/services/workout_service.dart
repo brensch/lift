@@ -206,34 +206,38 @@ class WorkoutServiceWrapper {
     AppendWorkoutMutationsResponse.fromBuffer,
   );
 
-  /// Changes to the workout under way as they were asked for, today only or
-  /// kept in the programme too; [check] works them out without making them.
+  /// Changes to the workout under way as they were asked for, all or none;
+  /// [check] works them out without making them.
   Future<EditLiveResponse> editLive(
     String workoutId,
     List<LiveEdit> edits, {
-    bool keep = false,
     bool check = false,
   }) => _call(
     'EditLive',
-    EditLiveRequest(
-      workoutId: workoutId,
-      edits: edits,
-      keep: keep,
-      check_4: check,
-    ),
+    EditLiveRequest(workoutId: workoutId, edits: edits, check_4: check),
     EditLiveResponse.fromBuffer,
   );
 
-  /// Take a change to the workout under way back, all of it: the events it
-  /// was recorded as, and what it [kept] in the programme.
+  /// Take a change to the workout under way back whole, by the events it
+  /// was recorded as.
   Future<RevertChangeResponse> revertChange(
-    String workoutId, {
-    required List<String> eventIds,
-    List<KeptEdit> kept = const [],
-  }) => _call(
+    String workoutId,
+    List<String> eventIds,
+  ) => _call(
     'RevertChange',
-    RevertChangeRequest(workoutId: workoutId, eventIds: eventIds, kept: kept),
+    RevertChangeRequest(workoutId: workoutId, eventIds: eventIds),
     RevertChangeResponse.fromBuffer,
+  );
+
+  /// What the programme would change to match the workout under way, and
+  /// with [apply] that change made.
+  Future<MatchProgramResponse> matchProgram(
+    String workoutId, {
+    bool apply = false,
+  }) => _call(
+    'MatchProgram',
+    MatchProgramRequest(workoutId: workoutId, apply: apply),
+    MatchProgramResponse.fromBuffer,
   );
 
   /// What every app reads, as the server last told this phone: the newer

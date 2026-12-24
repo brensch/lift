@@ -57,6 +57,7 @@ impl<'a> View<'a> {
         if record.workout.ended_at_ms == 0 {
             response.left = Some(self.workout_left(record));
             response.next_times = self.next_times(record);
+            response.last_change = self.last_change(record);
         }
         if let Some(summary) = response.summary.as_mut() {
             summary.kcal = crate::progress::workout_kcal(

@@ -22,7 +22,7 @@ import '../../theme/app_icons.dart';
 import '../common/flat.dart';
 import '../common/unsaved_guard.dart';
 import '../common/weight_selector.dart';
-import 'keep_buttons.dart';
+import 'save_change.dart';
 import 'set_form_fields.dart';
 import 'sheet_stepper.dart';
 import 'workout_page.dart';
@@ -84,33 +84,22 @@ class _SetEditSheetState extends State<_SetEditSheet> {
 
   List<LiveEdit> get _edits => [?_form.editSet(set.id, _from)];
 
-  Future<void> _save(bool keep) async {
+  Future<void> _save() async {
     final wp = context.read<WorkoutProvider>();
     if (_done case final done?) {
-      final made = <String>[];
       if ((_from.weight - _form.weight).abs() > 0.01 ||
           _from.count != _form.count) {
-        made.addAll(await wp.editDoneSet(done.id, _form.count, _form.weight));
+        await wp.editDoneSet(done.id, _form.count, _form.weight);
       }
       if (_from.rest != _form.rest) {
-        made.addAll(
-          await wp.planSets([
-            SetPlan(proposedSetId: set.id, restSeconds: _form.rest),
-          ]),
-        );
+        await wp.planSets([
+          SetPlan(proposedSetId: set.id, restSeconds: _form.rest),
+        ]);
       }
-      wp.sayUndo(copy.keep.setCorrected, made);
       if (mounted) Navigator.pop(context);
       return;
     }
-    final saved = await wp.saveLive(
-      _edits,
-      keep: keep,
-      words: (today, kept) =>
-          (kept ? copy.keep.changed : copy.keep.changedToday)
-              .replaceAll('{exercise}', exerciseName(set.exercise))
-              .replaceAll('{what}', _form.changedFrom(_from, today: today)),
-    );
+    final saved = await wp.saveLive(_edits);
     if (saved && mounted) Navigator.pop(context);
   }
 
@@ -122,16 +111,7 @@ class _SetEditSheetState extends State<_SetEditSheet> {
     if (plan.cancelled && isWorkingSet(set) && !await wp.mayEditShape()) return;
     if (!mounted) return;
     Navigator.pop(context);
-    final made = await wp.planSets([plan..proposedSetId = set.id]);
-    final k = copy.keep;
-    wp.sayUndo(
-      plan.cancelled
-          ? k.setRemoved
-          : plan.skipped
-          ? k.setSkipped
-          : k.setUnskipped,
-      made,
-    );
+    await wp.planSets([plan..proposedSetId = set.id]);
   }
 
   Future<void> _undo() async {
@@ -158,13 +138,12 @@ class _SetEditSheetState extends State<_SetEditSheet> {
           which,
           if (done != null) c.done,
         ].join(' · '),
-        footer: KeepButtons(
+        footer: SaveChange(
           provider: wp,
           edits: _edits,
           onSave: _save,
           doneLabel: c.close,
           onDone: () => Navigator.pop(context),
-          plain: !_ofTheLift,
           unchecked: done != null,
           tooLong: _form.tooLong,
         ),

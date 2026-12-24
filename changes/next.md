@@ -6,5 +6,7 @@
 - Tap any number on a lift's or a set's page during a workout to type it in: sets, reps, rest and pace, as well as the weight.
 - Sets for as many reps as you can sit in the Working row with the rest, not in a row of their own.
 - The bar at the bottom of a workout keeps its words readable when a set asks for a lot, such as a pace.
-- Every change you make during a workout can be undone for a few seconds: Undo puts today and your programme back exactly as they were.
-- The short messages at the bottom come straight up out of the workout bar, with a clear button when there is something to do.
+- Changes you make during a workout are now for that workout only, with one Save button and no choice to make between sets.
+- "Undo" under Add exercise takes back the last change you made to the workout, for as long as it can be taken back whole.
+- Saving a workout you changed asks once whether to update your programme to match, and lists what would change. An assistant can still change today and your programme together.
+- The short messages at the bottom come straight up out of the workout bar.

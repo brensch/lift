@@ -28,7 +28,6 @@ import '../providers/settings_provider.dart';
 import '../services/live_status.dart';
 import '../services/local_core.dart' show CoreException;
 import '../services/pace_cues.dart';
-import '../services/toast.dart';
 import '../services/workout_service.dart';
 import '../providers/sound_provider.dart';
 import '../services/notification_service.dart';
@@ -279,6 +278,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _liftQuestion = response.liftQuestion;
     _nextTimes = List.of(response.nextTimes);
     _restIfDoneMs = response.restIfDoneMs.toInt();
+    _lastChange = response.hasLastChange() ? response.lastChange : null;
     _nextUp = response.hasNextUpSet() ? response.nextUpSet : null;
     _applyStateSnapshot(
       response.hasStateSnapshot() ? response.stateSnapshot : null,
@@ -394,9 +394,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Apply one change to the workout on screen.
-  /// Make [mutation]; what it was recorded as, to take it back ([sayUndo]).
-  Future<List<String>> _mutate(WorkoutMutation mutation) async {
-    if (_workout == null) return const [];
+  Future<void> _mutate(WorkoutMutation mutation) async {
+    if (_workout == null) return;
     try {
       final response = await _service.appendWorkoutMutations([mutation]);
       if (response.hasWorkoutState()) {
@@ -405,10 +404,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       // A change on offer goes once the set it changes is done.
       if (workoutChange != null) unawaited(refreshChanges());
-      return response.eventIds;
     } catch (e) {
       _handleError(e);
-      return const [];
     }
   }
 
@@ -1624,14 +1621,13 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Skip one warmup (the warmup row's "Skip"): the next one is up.
   Future<void> skipWarmup(ProposedSet set) async {
     if (_workout == null) return;
-    final made = await _mutate(
+    await _mutate(
       WorkoutMutation()
         ..skipWarmups = (SkipWarmupsRequest()
           ..workoutId = _workoutId
           ..exercise = set.exercise
           ..proposedSetId = set.id),
     );
-    sayUndo(copy.keep.warmupSkipped, made);
   }
 
   /// Asked before the person changes the workout's shape (which lifts it
@@ -1650,28 +1646,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   // ── Changes as they are asked for, today or from now on ──
 
-  /// Whether a change to this workout can be kept in the programme: it is
-  /// one of the programme's, every app reads what is kept, and it isn't
-  /// following a partner's.
-  bool get mayKeep =>
-      _setOptions &&
-      beforeShapeEdit == null &&
-      (_workout?.templateId.isNotEmpty ?? false);
-
-  /// What [edits] would come to, without making them; null when they can't
-  /// be made.
-  Future<EditLiveResponse?> checkLive(
-    List<LiveEdit> edits, {
-    bool keep = false,
-  }) async {
+  /// Whether [edits] can be made as they stand.
+  Future<EditLiveResponse?> checkLive(List<LiveEdit> edits) async {
     if (_workout == null) return null;
     try {
-      return await _service.editLive(
-        _workoutId,
-        edits,
-        keep: keep,
-        check: true,
-      );
+      return await _service.editLive(_workoutId, edits, check: true);
     } on CoreException {
       return null;
     }
@@ -1685,34 +1664,15 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _ => true,
   };
 
-  /// Make [edits], for today or, with [keep], from now on; [words] says what
-  /// changed, told the fields that were only for today and whether anything
-  /// was kept. Undo takes it back, with [after], what was made just before as
-  /// part of it. Whether they were made.
-  Future<bool> saveLive(
-    List<LiveEdit> edits, {
-    required bool keep,
-    required String Function(Set<String> today, bool kept) words,
-    List<String> after = const [],
-  }) async {
+  /// Make [edits], to this workout only. Whether they were made.
+  Future<bool> saveLive(List<LiveEdit> edits) async {
     if (_workout == null || edits.isEmpty) return false;
     if (edits.any(_changesShape) && !await mayEditShape()) return false;
     if (_workout == null) return false;
     try {
-      final made = await _service.editLive(_workoutId, edits, keep: keep);
+      final made = await _service.editLive(_workoutId, edits);
       if (made.hasWorkoutState()) _applyWorkoutResponse(made.workoutState);
       notifyListeners();
-      final kept = made.kept.isNotEmpty;
-      sayUndo(
-        words({
-          if (kept)
-            for (final f in made.fields)
-              if (f.state == KeptState.KEPT_STATE_JUST_TODAY) f.field_2,
-        }, kept),
-        [...after, ...made.eventIds],
-        kept: made.kept,
-      );
-      if (kept) unawaited(refreshHome());
       if (workoutChange != null) unawaited(refreshChanges());
       return true;
     } catch (e) {
@@ -1721,41 +1681,51 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Say what was just changed, [msg], with Undo beside it: the change's
-  /// events and what it [kept] in the programme, taken back. Nothing is said
-  /// of a change that recorded nothing.
-  void sayUndo(
-    String msg,
-    List<String> eventIds, {
-    List<KeptEdit> kept = const [],
-  }) {
-    final workoutId = _workout?.id;
-    if (workoutId == null || (eventIds.isEmpty && kept.isEmpty)) return;
-    showToast(
-      msg: msg,
-      duration: const Duration(seconds: 4),
-      action: _revertChanges ? copy.keep.undo : null,
-      onAction: () => unawaited(_revert(workoutId, eventIds, kept)),
-    );
+  /// What the programme's workout would change to match this one, to ask
+  /// about before it is saved; null when that is nothing.
+  Future<MatchProgramResponse?> programMatch() async {
+    if (_workout == null || !_setOptions) return null;
+    try {
+      final match = await _service.matchProgram(_workoutId);
+      return match.hasStep() ? match : null;
+    } on CoreException catch (e) {
+      // Saving the workout never waits on this.
+      AppLogger.instance.error('Workout', 'no programme match', {
+        'error': e.toString(),
+      });
+      return null;
+    }
   }
 
-  Future<void> _revert(
-    String workoutId,
-    List<String> eventIds,
-    List<KeptEdit> kept,
-  ) async {
+  /// Make the programme's workout match this one: [programMatch], done.
+  Future<void> matchProgram() async {
+    if (_workout == null) return;
     try {
-      final now = await _service.revertChange(
-        workoutId,
-        eventIds: eventIds,
-        kept: kept,
-      );
-      if (_workout?.id == workoutId) _applyWorkoutResponse(now.workoutState);
+      await _service.matchProgram(_workoutId, apply: true);
+    } catch (e) {
+      _handleError(e);
+    }
+  }
+
+  /// The last change made to the workout, while it can be taken back whole
+  /// and every app reads that; the core says which, after everything done.
+  LastChange? get lastChange => _revertChanges ? _lastChange : null;
+  LastChange? _lastChange;
+
+  /// Take [lastChange] back: the workout as if it was never made. The one
+  /// before it is then the last.
+  Future<void> undoLastChange() async {
+    final last = lastChange;
+    if (_workout == null || last == null) return;
+    // Gone at the tap: a second one isn't for the same change.
+    _lastChange = null;
+    notifyListeners();
+    final id = _workoutId;
+    try {
+      final now = await _service.revertChange(id, last.eventIds);
+      if (_workout?.id == id) _applyWorkoutResponse(now.workoutState);
       notifyListeners();
-      if (kept.isNotEmpty) unawaited(refreshHome());
-    } on CoreException {
-      // Something since rests on it, or the workout is over.
-      showToast(msg: copy.keep.undoRefused);
+      if (workoutChange != null) unawaited(refreshChanges());
     } catch (e) {
       _handleError(e);
     }
@@ -1834,9 +1804,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Sets changed one by one: each [SetPlan] names a set and gives only
   /// what changes. A rest for a done set is the rest after it.
-  Future<List<String>> planSets(List<SetPlan> plans) async {
-    if (_workout == null || plans.isEmpty) return const [];
-    return _mutate(
+  Future<void> planSets(List<SetPlan> plans) async {
+    if (_workout == null || plans.isEmpty) return;
+    await _mutate(
       WorkoutMutation()
         ..planSets = (PlanSetsRequest()
           ..workoutId = _workoutId
@@ -1922,13 +1892,13 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// A done set's record corrected to [reps] at [weightLb].
-  Future<List<String>> editDoneSet(
+  Future<void> editDoneSet(
     String completedSetId,
     int reps,
     double weightLb,
   ) async {
-    if (_workout == null) return const [];
-    return _mutate(
+    if (_workout == null) return;
+    await _mutate(
       WorkoutMutation()
         ..editCompletedSet = (EditCompletedSetRequest()
           ..workoutId = _workoutId
@@ -1976,13 +1946,13 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   String? _sessionRecording;
 
-  Future<List<String>> reorderExercises(
+  Future<void> reorderExercises(
     List<String> exercises, {
     bool mirrored = false,
   }) async {
-    if (_workout == null) return const [];
+    if (_workout == null) return;
     if (!_shapeFree(mirrored) && (!await mayEditShape() || _workout == null)) {
-      return const [];
+      return;
     }
     // Show the new order now. The core answers a beat later, and until then
     // the list would draw the old order again, so names would flash back.
@@ -1995,7 +1965,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       ..clear()
       ..addAll(moved);
     notifyListeners();
-    return _mutate(
+    await _mutate(
       WorkoutMutation()
         ..reorderExercises = (ReorderExercisesRequest()
           ..workoutId = _workoutId

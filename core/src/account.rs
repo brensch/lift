@@ -631,26 +631,41 @@ impl Account {
         Ok(())
     }
 
-    /// A change to the workout under way taken back: the workout worked out
-    /// again from its start by every other event. Nothing changes when one
-    /// of the change's isn't there, or a later one rests on it: a set it
-    /// added was started, done or changed since, or a lift it added was.
+    /// A change to the workout under way taken back ([`Account::without`]).
     fn revert(&mut self, reverted: &ChangeReverted) -> Result<(), CoreError> {
+        let (mut record, since) = self.without(&reverted.workout_id, &reverted.event_ids)?;
+        let now = self.workout_mut(&reverted.workout_id)?;
+        record.heart_rate = std::mem::take(&mut now.heart_rate);
+        *now = record;
+        if let Some(under) = &mut self.under_way {
+            under.since = since;
+        }
+        Ok(())
+    }
+
+    /// The workout under way as if the events `ids` never were, without its
+    /// heart rate: worked out again from its start by every other, which
+    /// come with it. An error when one of them isn't there, or a later one
+    /// rests on them: a set they added was started, done or changed since,
+    /// or a lift they added was.
+    pub fn without(
+        &self,
+        workout_id: &str,
+        ids: &[String],
+    ) -> Result<(WorkoutRecord, Vec<Event>), CoreError> {
         let under = self
             .under_way
             .as_ref()
-            .filter(|u| u.start.workout.id == reverted.workout_id)
+            .filter(|u| u.start.workout.id == workout_id)
             .ok_or_else(|| CoreError::FailedPrecondition("That workout is over".into()))?;
-        let taken = |e: &Event| reverted.event_ids.contains(&e.id);
-        if reverted.event_ids.is_empty()
-            || under.since.iter().filter(|e| taken(e)).count() != reverted.event_ids.len()
-        {
+        let taken = |e: &Event| ids.contains(&e.id);
+        if ids.is_empty() || under.since.iter().filter(|e| taken(e)).count() != ids.len() {
             return Err(CoreError::NotFound("No such change".into()));
         }
         let since: Vec<Event> = under.since.iter().filter(|e| !taken(e)).cloned().collect();
         let mut again = Account {
             workouts: vec![under.start.clone()],
-            active_workout_id: reverted.workout_id.clone(),
+            active_workout_id: workout_id.to_string(),
             ..Self::default()
         };
         let rests_on_it =
@@ -660,8 +675,10 @@ impl Account {
                 .change_workout(event, &mut Ids::new(&event.id))
                 .map_err(|_| rests_on_it())?;
         }
-        let mut record = (*again.workouts.remove(0)).clone();
-        let now = self.workout_mut(&reverted.workout_id)?;
+        let record = (*again.workouts.remove(0)).clone();
+        let now = self
+            .workout(workout_id)
+            .ok_or_else(|| CoreError::NotFound("Workout not found".into()))?;
         let lift_gone = |lift: &str| {
             now.proposed_sets.iter().any(|s| s.exercise == lift)
                 && !record.proposed_sets.iter().any(|s| s.exercise == lift)
@@ -681,12 +698,42 @@ impl Account {
         }) {
             return Err(rests_on_it());
         }
-        record.heart_rate = std::mem::take(&mut now.heart_rate);
-        *now = record;
-        if let Some(under) = &mut self.under_way {
-            under.since = since;
+        Ok((record, since))
+    }
+
+    /// The workout under way from its start, event by event: `each` is given
+    /// every one with the workout before and after it.
+    pub fn each_change(
+        &self,
+        workout_id: &str,
+        mut each: impl FnMut(&Event, &WorkoutRecord, &WorkoutRecord),
+    ) -> Result<(), CoreError> {
+        let Some(under) = self
+            .under_way
+            .as_ref()
+            .filter(|u| u.start.workout.id == workout_id)
+        else {
+            return Ok(());
+        };
+        let mut again = Account {
+            workouts: vec![under.start.clone()],
+            active_workout_id: workout_id.to_string(),
+            ..Self::default()
+        };
+        for event in &under.since {
+            let before = again.workouts[0].clone();
+            again.change_workout(event, &mut Ids::new(&event.id))?;
+            each(event, &before, &again.workouts[0]);
         }
         Ok(())
+    }
+
+    /// This account with `record` in place of its workout of that id.
+    pub fn with_workout(&self, record: WorkoutRecord) -> Result<Account, CoreError> {
+        let mut copy = self.clone();
+        let id = record.workout.id.clone();
+        *copy.workout_mut(&id)? = record;
+        Ok(copy)
     }
 
     /// One change to a workout, through the reducer. The workout is changed

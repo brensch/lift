@@ -934,6 +934,15 @@ save_workout:
   save: Save
   discard: Discard
 
+# Asked on Save when the workout was changed on the way: whether the
+# programme's own is to be like it. What would change is listed under it.
+match_program:
+  # {workout}: its name, "Legs".
+  title: "Update {workout} to match?"
+  body: You changed it today. This is how it would be from now on.
+  "no": Just today
+  "yes": Update it
+
 # The exercise picker: the full-height sheet for adding lifts to a workout
 # or a template.
 exercise_picker:
@@ -1654,6 +1663,7 @@ adjust_weight:
   remove_title: "Remove {exercise}?"
   remove_body: Sets you already did stay.
   remove_confirm: Remove
+  remove_cancel: Cancel
   # The rest after each of this lift's sets still to do.
   rest: Rest
   # How many of its sets are for as many as you can: none, its last, or
@@ -1665,30 +1675,23 @@ adjust_weight:
   # Its sets as circles: a tap opens that one alone.
   one_set: Change one set
   # Another lift in its place, picked from the list with the easier and the
-  # harder way of doing this one first. Then the prompt before it is done.
+  # harder way of doing this one first.
   swap: Swap for…
   swap_title: "Swap {exercise} for"
-  swap_ask: "{to} in place of {from}?"
-  swap_done: "Sets you already did stay with {exercise}."
-  swap_confirm: Swap
   easier: Easier
   harder: Harder
   # Make this lift a superset with others in the workout, or take it out
   # of the one it's in. The picker's title names this lift.
   superset: Superset with…
   superset_leave: Take out of superset
-  superset_leave_title: "Take {exercise} out of its superset?"
-  superset_leave_confirm: Take out
   superset_pick_title: "Superset {exercise} with"
   superset_pick_confirm: Superset
-  superset_title: "Superset {exercises}?"
   # Adding a lift to the workout under way: its page, before it is in.
   # add_finding is for one never done, which starts with sets that find its
   # weight.
   add_title: "Add {exercise}"
   add_confirm: Add
   add_finding: You haven't done this one yet, so it starts by finding your weight.
-  add_many_title: "Add {n} exercises?"
 
 # The rows a lift's page and a set's page share. Tapping "Reps" turns it to
 # seconds and back, "Rest" to starting a set every so often; the to_ lines
@@ -1711,53 +1714,35 @@ set_form:
   less: "{what}, less"
   more: "{what}, more"
 
-# A change to the workout under way, for today or in the programme too: the
-# two buttons, and what is said once a workout is changed, from now on or
-# only today, with Undo beside it: that takes all of it back.
-keep:
-  today: Just today
-  always: From now on
+# Changing the workout under way: the button on a lift's or a set's page, and
+# the row under Add exercise that takes the last change back.
+live_edit:
   save: Save
-  cancel: Cancel
   # Why it can't be saved: the reps at their pace take longer than there is
   # before the next set; or anything else the app won't do.
   refused_pace: Those reps don't fit in the time before the next set starts.
   refused: That can't be changed that way now.
+  # {what}: one of the lines under it.
+  undo: "Undo: {what}"
   # {what}: some of the words under it, as "sets, reps and rest".
-  changed: "{exercise}: {what}, from now on."
+  sets: "{exercise} {what}"
   what_weight: weight
   what_reps: reps
-  what_seconds: seconds
-  what_metres: metres
   what_sets: sets
   what_rest: rest
-  what_every: a set every so often
-  what_pace: a set pace
-  what_no_pace: no set pace
-  what_amrap: as many as you can
-  what_no_amrap: a fixed number of reps
-  what_superset: superset
-  what_no_superset: out of its superset
+  what_every: timing
+  what_pace: pace
+  what_amrap: max reps
   what_and: "{some} and {last}"
-  changed_today: "{exercise}: {what}, just today."
-  added: "{exercise} added from now on."
-  added_today: "{exercise} added."
-  removed: "{exercise} removed from now on."
-  removed_today: "{exercise} removed."
-  swapped: "{to} replaces {from} from now on."
-  swapped_today: "{to} replaces {from}."
-  order: New order from now on.
-  # A lift dragged to another place, and its button: the same from now on.
-  order_today: Order changed
-  order_apply: Apply to programme
-  set_removed: Set removed.
-  set_skipped: Set skipped.
-  set_unskipped: Set back in.
-  set_corrected: Set corrected.
-  warmup_skipped: Warmup skipped.
-  undo: Undo
-  # Something was done since that rests on the change (a set it added).
-  undo_refused: Too late to undo that. Something since depends on it.
+  # A change to its sets that is none of those.
+  changed: "{exercise} changed"
+  added: "{exercise} added"
+  removed: "{exercise} removed"
+  swapped: "{to} for {from}"
+  order: new order
+  superset: "{exercise} superset"
+  no_superset: "{exercise} out of its superset"
+  warmups_skipped: "{exercise} warmup skipped"
 
 # One set's sheet, from a long press on its circle mid-workout: its weight,
 # reps and the rest after it, as many as you can, and skipping or removing

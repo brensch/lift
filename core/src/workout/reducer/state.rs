@@ -151,6 +151,7 @@ pub fn get_workout_response_from_active(active: &WorkoutRecord, now_ms: i64) -> 
         past_notes: Vec::new(),
         records: Vec::new(),
         template_offer: None,
+        last_change: None,
         left: None,
         rest_if_done_ms: rest_if_done_ms(active, now_ms),
         next_times: Vec::new(),

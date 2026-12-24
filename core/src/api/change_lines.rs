@@ -104,7 +104,7 @@ impl<'a> View<'a> {
     }
 
     /// One op as the app shows it: its facts, and a few lines in words.
-    fn change_step(&self, op: &ChangeOp) -> ChangeStep {
+    pub(super) fn change_step(&self, op: &ChangeOp) -> ChangeStep {
         let unit = self.account.unit();
         let weight = |lb: f32| weight_text(lb, unit);
         let lift = |key: &str| {

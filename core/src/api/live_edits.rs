@@ -18,6 +18,7 @@ use crate::pb::{
 use crate::workout::planning::{EVERY_SECONDS, MAX_WORKING_SETS, REP_MS};
 
 mod keep;
+mod matched;
 
 use keep::Keeper;
 pub use keep::Kept;

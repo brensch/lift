@@ -75,21 +75,6 @@ void main() {
     expect(at([top, _set('4', 5, weight: 90)], done: {'1'}), 90);
   });
 
-  test('what changed is said', () {
-    final from = SetForm.lift([_set('1', 5), _set('2', 5)], (_) => false);
-    final form = from.copy()
-      ..stepCount(1)
-      ..stepRest(1);
-    expect(form.changedFrom(from), 'reps and rest');
-    form.stepSets(1, least: 0);
-    expect(form.changedFrom(from), 'sets, reps and rest');
-    expect((from.copy()..repMs = 4000).changedFrom(from), 'a set pace');
-    // What was only for today isn't said, and off is said as off.
-    expect(form.changedFrom(from, today: {'reps', 'sets'}), 'rest');
-    final asMany = from.copy()..amrap = AmrapSets.last;
-    expect(from.changedFrom(asMany), 'a fixed number of reps');
-  });
-
   test('numbers stop where the core does', () {
     SetForm of(int count, Measure measure) =>
         SetForm(weight: 0, count: count, rest: 1800, measure: measure);

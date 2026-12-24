@@ -3,15 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/last_change.dart';
 import 'package:schlift/logic/set_form.dart';
+import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/screens/workout/workout_panels.dart';
 import 'package:schlift/services/toast.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/dialogs/match_program_dialog.dart';
 import 'package:schlift/widgets/dialogs/sheet_stepper.dart';
 import 'package:schlift/widgets/dialogs/weight_adjust_sheet.dart';
 
 import '../support/provider_harness.dart';
 
-/// A lift changed mid-workout, today or from now on, against the real core.
+/// A workout changed as it is lifted: today's only, the last change undone
+/// from its row, and the programme matched to it as it is saved, against the
+/// real core.
 void main() {
   Future<ProviderHarness> boot(
     WidgetTester tester, {
@@ -69,6 +75,22 @@ void main() {
                     onPressed: () => addLifts(context, h.provider, ['chin_up']),
                     child: const Text('add'),
                   ),
+                  TextButton(
+                    onPressed: () async {
+                      final match = await h.provider.programMatch();
+                      if (match == null || !context.mounted) return;
+                      if (await askMatchProgram(context, match) ?? false) {
+                        await h.provider.matchProgram();
+                      }
+                    },
+                    child: const Text('match'),
+                  ),
+                  Consumer<WorkoutProvider>(
+                    builder: (_, wp, _) => switch (wp.lastChange) {
+                      final last? => UndoRow(last, onTap: wp.undoLastChange),
+                      null => const Text('nothing to undo'),
+                    },
+                  ),
                 ],
               ),
             ),
@@ -95,17 +117,28 @@ void main() {
     await settle(tester);
   }
 
-  /// Undo, once the page has gone from over it.
-  Future<void> undo(WidgetTester tester) async {
-    for (
-      var i = 0;
-      i < 20 && find.text(copy.keep.undo).hitTestable().evaluate().isEmpty;
-      i++
-    ) {
-      await settle(tester);
-    }
-    await tap(tester, find.text(copy.keep.undo));
-  }
+  /// What the Undo row offers; null when it isn't there.
+  String? offered(ProviderHarness h) => switch (h.provider.lastChange) {
+    final last? => lastChangeWords(last),
+    null => null,
+  };
+
+  Future<void> undo(WidgetTester tester) => tap(tester, find.byType(UndoRow));
+
+  Future<void> save(WidgetTester tester) =>
+      tap(tester, find.text(copy.liveEdit.save));
+
+  /// Every set still to do, done as planned.
+  Future<void> doAll(WidgetTester tester, ProviderHarness h) =>
+      tester.runAsync(() async {
+        for (final s in [...h.provider.proposedSets]) {
+          if (s.warmup ||
+              h.provider.completedSets.any((c) => c.proposedSetId == s.id)) {
+            continue;
+          }
+          await h.provider.completeSet(s.id, s.targetReps, s.targetWeight);
+        }
+      });
 
   Finder plus(String label) => find.descendant(
     of: find.ancestor(
@@ -123,52 +156,51 @@ void main() {
     ProviderHarness h,
   ) async => (await tester.runAsync(() => legsOf(h)))!;
 
-  testWidgets('a pace kept changes today and the programme, and comes back', (
+  testWidgets('a change is for this workout, and is undone whole', (
     tester,
   ) async {
     final h = await boot(tester);
+    final before = await kept(tester, h);
+    final sets = squats(h).length;
+    expect(find.text('nothing to undo'), findsOneWidget);
     await tap(tester, find.text('open'));
     expect(find.text(copy.adjustWeight.done), findsOneWidget);
     await tap(tester, plus(copy.setForm.pace).last);
-    expect(find.text(copy.keep.today), findsOneWidget);
-    expect(find.text(copy.keep.always), findsOneWidget);
-    await tap(tester, find.text(copy.keep.always));
-    expect(squats(h).every((s) => s.repMs == 4000), isTrue);
-    expect((await kept(tester, h))['lifts']['squat']['rep_seconds'], 4);
-    expect(
-      find.text(
-        copy.keep.changed
-            .replaceAll('{exercise}', 'Squat')
-            .replaceAll('{what}', copy.keep.whatPace),
-      ),
-      findsWidgets,
-    );
-    // Undone: the programme and today, as they were.
-    await undo(tester);
-    expect((await kept(tester, h))['lifts']?['squat'], isNull);
-    expect(squats(h).every((s) => s.repMs == 0), isTrue);
-  });
-
-  testWidgets('just today leaves the programme alone', (tester) async {
-    final h = await boot(tester);
-    final before = await kept(tester, h);
-    await tap(tester, find.text('open'));
     await tap(tester, plus(copy.adjustWeight.sets).last);
-    final sets = squats(h).length;
-    await tap(tester, find.text(copy.keep.today));
+    await save(tester);
+    expect(squats(h).every((s) => s.repMs == 4000), isTrue);
     expect(squats(h).length, sets + 1);
     expect(await kept(tester, h), before);
-    // And comes back whole.
+    expect(offered(h), 'Squat sets and pace');
+
     await undo(tester);
     expect(squats(h).length, sets);
+    expect(squats(h).every((s) => s.repMs == 0), isTrue);
+    expect(find.text('nothing to undo'), findsOneWidget);
   });
 
-  testWidgets('a change a set was done on since is not undone', (tester) async {
+  testWidgets('undone, the change before it is next', (tester) async {
     final h = await boot(tester);
-    final sets = squats(h).length;
+    await tap(tester, find.text('add'));
+    await tap(tester, find.text(copy.adjustWeight.addConfirm));
+    expect(offered(h), 'Chin-Up added');
+    await tap(tester, find.text('open'));
+    await tap(tester, find.text(copy.adjustWeight.remove));
+    await tap(tester, find.text(copy.adjustWeight.removeConfirm).last);
+    expect(offered(h), 'Squat removed');
+    await undo(tester);
+    expect(squats(h), isNotEmpty);
+    expect(offered(h), 'Chin-Up added');
+    await undo(tester);
+    expect(offered(h), isNull);
+  });
+
+  testWidgets('Undo goes once a set the change added is done', (tester) async {
+    final h = await boot(tester);
     await tap(tester, find.text('open'));
     await tap(tester, plus(copy.adjustWeight.sets).last);
-    await tap(tester, find.text(copy.keep.today));
+    await save(tester);
+    expect(offered(h), 'Squat sets');
     final added = squats(h).last;
     await tester.runAsync(
       () => h.provider.completeSet(
@@ -177,19 +209,8 @@ void main() {
         added.targetWeight,
       ),
     );
-    await undo(tester);
-    expect(squats(h).length, sets + 1);
-    expect(find.text(copy.keep.undoRefused), findsOneWidget);
-  });
-
-  testWidgets('a weight that carries on by itself has one Save', (
-    tester,
-  ) async {
-    await boot(tester);
-    await tap(tester, find.text('open'));
-    await tap(tester, find.text('+5'));
-    expect(find.text(copy.keep.save), findsOneWidget);
-    expect(find.text(copy.keep.always), findsNothing);
+    await settle(tester);
+    expect(find.text('nothing to undo'), findsOneWidget);
   });
 
   testWidgets('reps turn to seconds, and the last set to as many as they can', (
@@ -198,7 +219,7 @@ void main() {
     final h = await boot(tester);
     await tap(tester, find.text('open'));
     await tap(tester, find.text(copy.adjustWeight.amrapLast));
-    await tap(tester, find.text(copy.keep.always));
+    await save(tester);
     expect(squats(h).map((s) => s.role == SetRole.SET_ROLE_AMRAP).toList(), [
       for (final (i, _) in squats(h).indexed) i == squats(h).length - 1,
     ]);
@@ -207,52 +228,61 @@ void main() {
     expect(find.text(copy.setForm.seconds), findsOneWidget);
     expect(find.text('30'), findsOneWidget);
     expect(find.text(copy.setForm.pace), findsNothing);
-    await tap(tester, find.text(copy.keep.today));
+    await save(tester);
     expect(
       squats(h).every((s) => s.measure == Measure.MEASURE_SECONDS),
       isTrue,
     );
   });
 
-  testWidgets('a lift is added, and taken out, from now on', (tester) async {
+  testWidgets('the programme is matched only when they say so', (tester) async {
     final h = await boot(tester);
+    final before = await kept(tester, h);
+    await tap(tester, find.text('match'));
+    expect(find.text(copy.matchProgram.yes), findsNothing);
+
+    await tap(tester, find.text('open'));
+    await tap(tester, plus(copy.setForm.pace).last);
+    await save(tester);
     await tap(tester, find.text('add'));
+    await tap(tester, find.text(copy.adjustWeight.addConfirm));
+    await doAll(tester, h);
+
+    await tap(tester, find.text('match'));
     expect(
-      find.text(copy.adjustWeight.addTitle.replaceAll('{exercise}', 'Chin-Up')),
+      find.text(copy.matchProgram.title.replaceAll('{workout}', 'Legs')),
       findsOneWidget,
     );
-    await tap(tester, find.text(copy.keep.always));
-    expect((await kept(tester, h))['exercises'], contains('chin_up'));
-    expect(
-      h.provider.exerciseBlocks.map((b) => b.exercise),
-      contains('chin_up'),
-    );
-    await tap(tester, find.text('open'));
-    await tap(tester, find.text(copy.adjustWeight.remove));
-    await tap(tester, find.text(copy.keep.always).last);
-    expect((await kept(tester, h))['exercises'], [
-      'bench_press',
-      'barbell_row',
-      'chin_up',
-    ]);
+    expect(find.text('Squat'), findsOneWidget);
+    await tap(tester, find.text(copy.matchProgram.no));
+    expect(await kept(tester, h), before);
+
+    await tap(tester, find.text('match'));
+    await tap(tester, find.text(copy.matchProgram.yes));
+    final now = await kept(tester, h);
+    expect(now['lifts']['squat']['rep_seconds'], 4);
+    expect(now['exercises'], contains('chin_up'));
   });
 
-  testWidgets('a workout of no template, or an older server, has only Save', (
-    tester,
-  ) async {
-    for (final (options, template) in [(true, false), (false, true)]) {
-      await boot(tester, options: options, template: template);
-      await tap(tester, find.text('open'));
-      expect(
-        find.text(copy.setForm.pace),
-        options ? findsOneWidget : findsNothing,
-      );
-      await tap(tester, plus(copy.adjustWeight.sets).last);
-      expect(find.text(copy.keep.save), findsOneWidget);
-      expect(find.text(copy.keep.always), findsNothing);
-      await tap(tester, find.text(copy.keep.save));
-      await tester.pumpWidget(const SizedBox());
-    }
+  testWidgets('a workout of no template has nothing to match', (tester) async {
+    final h = await boot(tester, template: false);
+    await tap(tester, find.text('open'));
+    await tap(tester, plus(copy.adjustWeight.sets).last);
+    await save(tester);
+    await doAll(tester, h);
+    await tap(tester, find.text('match'));
+    expect(find.text(copy.matchProgram.yes), findsNothing);
+  });
+
+  testWidgets('an older server has Save, and no Undo', (tester) async {
+    final h = await boot(tester, options: false);
+    await tap(tester, find.text('open'));
+    expect(find.text(copy.setForm.pace), findsNothing);
+    final sets = squats(h).length;
+    await tap(tester, plus(copy.adjustWeight.sets).last);
+    await save(tester);
+    expect(squats(h).length, sets + 1);
+    expect(find.text('nothing to undo'), findsOneWidget);
   });
 
   testWidgets('a paced set tapped before a rep is not started after all', (

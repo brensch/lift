@@ -621,6 +621,33 @@ message GetWorkoutResponse {
   // The lift just finished that asks how it went and has no answer, while
   // nothing has been started since; "" when none.
   string lift_question = 23;
+  // While it runs: the last change the person made to it, when it can still
+  // be taken back whole (RevertChange).
+  LastChange last_change = 24;
+}
+
+enum LastChangeKind {
+  LAST_CHANGE_KIND_UNSPECIFIED = 0;
+  // `exercise`'s sets: `fields` says what of them.
+  LAST_CHANGE_KIND_SETS = 1;
+  LAST_CHANGE_KIND_ADDED = 2;
+  LAST_CHANGE_KIND_REMOVED = 3;
+  // `exercise` took the place of `instead_of`.
+  LAST_CHANGE_KIND_SWAPPED = 4;
+  LAST_CHANGE_KIND_ORDER = 5;
+  LAST_CHANGE_KIND_GROUPED = 6;
+  LAST_CHANGE_KIND_UNGROUPED = 7;
+  LAST_CHANGE_KIND_WARMUPS_SKIPPED = 8;
+}
+
+message LastChange {
+  repeated string event_ids = 1;
+  LastChangeKind kind = 2;
+  string exercise = 3;
+  string instead_of = 4;
+  // "weight", "reps", "sets", "rest_seconds", "every_seconds", "rep_ms",
+  // "amrap".
+  repeated string fields = 5;
 }
 
 // The time a workout under way still needs, counted as the planner counts
@@ -882,6 +909,25 @@ message RevertChangeRequest {
 
 message RevertChangeResponse {
   GetWorkoutResponse workout_state = 1;
+}
+
+// The programme's workout made to match the one under way, as the person
+// changed it: asked before it is saved. Without `apply` it only says what
+// would change. Lifts nothing was done of are left out, and so is the weight
+// of one set alone.
+message MatchProgramRequest {
+  string workout_id = 1;
+  bool apply = 2;
+}
+
+message MatchProgramResponse {
+  // What changes in the programme, as a set_program says it; unset: nothing
+  // would, or the workout isn't one of the programme's.
+  ChangeStep step = 1;
+  // The workout's name in the programme.
+  string workout_name = 2;
+  // What else to know first: that a phase or other workouts change with it.
+  repeated string lines = 3;
 }
 
 // What the server says every app reads (GetUserResponse.set_options), kept in
