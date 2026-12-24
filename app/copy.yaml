@@ -54,7 +54,7 @@ workout_tutorial:
   finish: "Such a great tap. Good job. You would lift now if this were a real workout.\n\nTap again to show that you're finished lifting."
   missed: "Great tapping skills, but bad squatting. You missed two reps.\n\nTap to record a missed rep."
   missed_again: You can also record a missed rep here. It's not a big deal, but tap again to record your second missed rep.
-  clock: "It's really not a problem, but because you missed those reps you will rest more.\n\nClick the clock to check in on all things time."
+  clock: "It's really not a problem, but because you missed those reps you will rest more.\n\nClick the clock to check in with Father Time."
   clocks: Due to you missing those reps your workout will now take longer since we're resting more.
   clocks_button: I get it, you don't have to be mean about me missing the rep
   stopwatch: You can also add timers and stopwatches. Add a stopwatch now.
