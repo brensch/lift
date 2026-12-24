@@ -15,34 +15,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material.Icon
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.wear.compose.foundation.BasicSwipeToDismissBox
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.dialog.Dialog
 import workout.v1.Wearable
 
 /**
- * The plates for the set's weight, as a Wear dialog over the face: the weight,
+ * The plates for the set's weight, in a window over the face: the weight,
  * the end of the bar drawn loaded, coming in from the screen's edge, and
  * beside it each plate size on a row of its own with how many ("45×3"). All
  * as big as this load leaves room for ([PlateSizes]), so nothing scrolls. A
- * tap anywhere closes it, as swiping it away does.
+ * tap anywhere closes it, as swiping it away does. Not Wear's own `Dialog`,
+ * which fades the face out and then its page in on every opening.
  */
 @Composable
 internal fun PlateDialog(
@@ -50,78 +52,84 @@ internal fun PlateDialog(
     show: Boolean,
     onDismiss: () -> Unit,
 ) {
-    Dialog(showDialog = show, onDismissRequest = onDismiss) {
-        val round = LocalConfiguration.current.isScreenRound
-        BoxWithConstraints(
+    if (!show) return
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // The system would fade the window in and out besides.
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setWindowAnimations(0) }
+        BasicSwipeToDismissBox(onDismissed = onDismiss) { isBackground ->
+            if (!isBackground) PlatePage(card = card, onDismiss = onDismiss)
+        }
+    }
+}
+
+@Composable
+private fun PlatePage(
+    card: Wearable.WearStatusCard,
+    onDismiss: () -> Unit,
+) {
+    val round = LocalConfiguration.current.isScreenRound
+    BoxWithConstraints(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(WearPalette.Ground)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = WearCopy.CLOSE_PLATES,
+                    onClick = onDismiss,
+                ),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        val d = minOf(maxWidth, maxHeight)
+        // An empty bar has no plates to count: it says so.
+        val lines = plateCounts(card.platesList).ifEmpty { listOf(card.platesText) }
+        val sizes = remember(card.platesList, lines, d, round) { PlateSizes(d, round, card.platesList, lines) }
+        Box(
+            modifier = Modifier.padding(top = d * WEIGHT_TOP).size(sizes.weightWidth, d * (PANEL_TOP - WEIGHT_TOP)),
+            contentAlignment = Alignment.Center,
+        ) {
+            FitText(text = "${card.weightText} ${card.unitText}", size = (d * 0.155f).asText(), align = TextAlign.Center)
+        }
+        Row(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .background(WearPalette.Ground)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClickLabel = WearCopy.CLOSE_PLATES,
-                        onClick = onDismiss,
-                    ),
-            contentAlignment = Alignment.TopCenter,
+                    .padding(top = d * PANEL_TOP)
+                    .fillMaxWidth()
+                    .height(d * (PANEL_BOTTOM - PANEL_TOP))
+                    .drawBehind {
+                        drawRect(WearPalette.Hairline, size = Size(size.width, 1.dp.toPx()))
+                    },
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val d = minOf(maxWidth, maxHeight)
-            // An empty bar has no plates to count: it says so.
-            val lines = plateCounts(card.platesList).ifEmpty { listOf(card.platesText) }
-            val sizes = remember(card.platesList, lines, d, round) { PlateSizes(d, round, card.platesList, lines) }
-            Box(
-                modifier = Modifier.padding(top = d * WEIGHT_TOP).size(sizes.weightWidth, d * (PANEL_TOP - WEIGHT_TOP)),
-                contentAlignment = Alignment.Center,
-            ) {
-                FitText(text = "${card.weightText} ${card.unitText}", size = (d * 0.155f).asText(), align = TextAlign.Center)
-            }
-            Row(
-                modifier =
-                    Modifier
-                        .padding(top = d * PANEL_TOP)
-                        .fillMaxWidth()
-                        .height(d * (PANEL_BOTTOM - PANEL_TOP))
-                        .drawBehind {
-                            val line = 1.dp.toPx()
-                            drawRect(WearPalette.Hairline, size = Size(size.width, line))
-                            drawRect(WearPalette.Hairline, topLeft = Offset(0f, size.height - line), size = Size(size.width, line))
-                        },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                HalfBar(plates = card.platesList, height = sizes.bar, lead = sizes.lead)
-                Spacer(modifier = Modifier.weight(1f))
-                Column(modifier = Modifier.padding(end = sizes.end), horizontalAlignment = Alignment.End) {
-                    lines.forEach { line ->
-                        Box(modifier = Modifier.height(sizes.text * LINE_PITCH), contentAlignment = Alignment.CenterEnd) {
-                            Text(
-                                text = line,
-                                modifier = Modifier.wrapContentHeight(unbounded = true),
-                                color = WearPalette.Text,
-                                fontSize = sizes.text.asText(),
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = WearMonoFontFamily,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
+            HalfBar(plates = card.platesList, height = sizes.bar, lead = sizes.lead)
+            Spacer(modifier = Modifier.weight(1f))
+            Column(modifier = Modifier.padding(end = sizes.end), horizontalAlignment = Alignment.End) {
+                lines.forEach { line ->
+                    Box(modifier = Modifier.height(sizes.text * LINE_PITCH), contentAlignment = Alignment.CenterEnd) {
+                        Text(
+                            text = line,
+                            modifier = Modifier.wrapContentHeight(unbounded = true),
+                            color = WearPalette.Text,
+                            fontSize = sizes.text.asText(),
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = WearMonoFontFamily,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
                     }
                 }
             }
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = null,
-                tint = WearPalette.Muted,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = d * 0.035f).size(d * 0.11f),
-            )
         }
     }
 }
 
 // Where the page's parts are, of the face: the weight, then the panel with the
-// bar in it, then the cross.
-private const val WEIGHT_TOP = 0.06f
-private const val PANEL_TOP = 0.27f
-private const val PANEL_BOTTOM = 0.84f
+// bar in it.
+private const val WEIGHT_TOP = 0.07f
+private const val PANEL_TOP = 0.28f
+private const val PANEL_BOTTOM = 0.89f
 
 /** A row of the plates' numbers, of its text's size: digits have no tails. */
 internal const val LINE_PITCH = 1.05f

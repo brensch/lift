@@ -39,8 +39,8 @@ class PlateSizesTest {
                     val name = "$lines on $d"
                     val across: Dp = s.lead + halfBarWidth(plates, s.bar) + s.text * MONO_ADVANCE * lines.maxOf { it.length } + s.end
                     assertTrue("$name: $across", across <= d)
-                    assertTrue("$name is ${s.text * LINE_PITCH * lines.size} tall", s.text * LINE_PITCH * lines.size <= d * 0.57f)
-                    assertTrue("$name bar ${s.bar}", s.bar <= d * 0.57f)
+                    assertTrue("$name is ${s.text * LINE_PITCH * lines.size} tall", s.text * LINE_PITCH * lines.size <= d * 0.61f)
+                    assertTrue("$name bar ${s.bar}", s.bar <= d * 0.61f)
                     // Never smaller than it was on the fixed page.
                     assertTrue("$name text ${s.text / d}", s.text >= d * 0.045f)
                 }

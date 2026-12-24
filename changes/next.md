@@ -25,4 +25,4 @@
 - A change that stops an exercise part way says so, and what you did stays.
 - In a set with a tempo, the circle fills from the bottom through each rep, a step every second, on your phone and your watch.
 - When your watch has dimmed, the first tap only wakes it.
-- The watch's plate page fills the screen: the weight, the bar and the plate numbers are as big as the load leaves room for. On Wear OS a tap anywhere closes it.
+- The watch's plate page fills the screen: the weight, the bar and the plate numbers are as big as the load leaves room for. On Wear OS it opens at once, and a tap anywhere closes it.
