@@ -56,16 +56,16 @@ workout_tutorial:
   missed_again: You can also record a missed rep here. It's not a big deal, but tap again to record your second missed rep.
   clock: "It's really not a problem, but because you missed those reps you will rest more.\n\nClick the clock to check in with Father Time."
   clocks: Due to you missing those reps your workout will now take longer since we're resting more.
-  clocks_button: I get it, you don't have to be mean about me missing the rep
+  clocks_button: I get it, you don't have to be mean about me missing those reps
   stopwatch: You can also add timers and stopwatches. Add a stopwatch now.
   delete: "You can use timers or stopwatches as you see fit, I'm not going to tell you what to do.\n\nDelete it."
-  note: Make a note about how sad you are that you missed the squat rep.
+  note: Make a note about how sad you are that you missed the squat reps.
   # Written into the note for them.
-  note_text: I am sad that I missed the squat rep
-  submit: Submit your note. It's ok that you missed that rep.
+  note_text: I am sad that I missed the squat reps
+  submit: Submit your note. It's ok that you missed those reps.
   log: Check the history of what has happened during the workout here, including notes.
-  logged: Here you can see evidence of the time that you missed that rep on the squat.
-  logged_button: It's really not that big a deal that I missed that rep
+  logged: Here you can see evidence of the time that you missed those reps on the squat.
+  logged_button: It's really not that big a deal that I missed those reps
   motivation: It might have helped you not miss those reps if you'd read some motivation beforehand.
   motivation_button: I'd rather we stopped talking about it
   multiplayer: Having friends with you through this troubling time could also help. Add friends here.
