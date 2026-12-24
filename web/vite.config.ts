@@ -16,9 +16,8 @@ function listingHtml() {
       const esc = (s: string) =>
         String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
       return html
-        .replace(/%NAME%/g, esc(c.name))
-        .replace(/%TAGLINE%/g, esc(c.tagline))
-        .replace(/%PROMO%/g, esc(c.promotionalText));
+        .replace(/%TITLE%/g, () => esc(c.pages["/"].title))
+        .replace(/%DESCRIPTION%/g, () => esc(c.pages["/"].description));
     },
   };
 }

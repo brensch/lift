@@ -1,1 +1,2 @@
 - Importing a file from another app no longer trips over a workout with an impossible length.
+- The website's pages now say what they say to search engines and AI assistants too, each with its own title, and a wrong address says there is nothing there.

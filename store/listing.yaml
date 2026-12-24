@@ -21,7 +21,7 @@ tagline: AI Gym Workout Log
 tagline_apple: Hugeness guaranteed
 
 # The byline on Play's feature graphic, under the wordmark (30, no price).
-feature_byline: Gym Workout Log
+feature_byline: AI Gym Workout Log
 
 # both — App Store promotional text above the description (170) and Play's
 # one-liner (80). The website's line under the tagline.
@@ -157,8 +157,50 @@ website:
   # The bot section's words are the app's: onboarding.bot in app/copy.yaml.
   # This paragraph goes under them, on the website only.
   bot_more: This even works with free plans from Claude so you can literally have an entirely AI powered workout assistant setup for $0. This will save you hundreds of AUD dollars probably, i dunno. I just want people to be healthy and huge.
+  # An address that isn't a page.
+  not_found_heading: Nothing here
+  not_found_text: There's no page at this address. It may have moved, or the link may have a typo in it.
+  not_found_button: Go to the home page
   cta_heading: Ready to schlift?
   cta_text: Download Schlift and start your first session in under a minute (I timed it).
+
+# website only — each page's title and description, as a search result or a
+# shared link shows them. `private` pages ask search engines to leave them
+# out. The home page's title is `name`.
+website_pages:
+  /:
+    description: A free gym workout log for iPhone, Android and your watch. Get Claude or another AI to write your workouts, then go and lift. No ads and nothing behind a paywall.
+  /changes:
+    title: Every change to Schlift
+    description: What changed in each version of Schlift, the free gym workout log, newest first.
+  /privacy:
+    title: Privacy policy - Schlift
+    description: What Schlift keeps about you and your training, who can see it, and how to delete it.
+  /delete-account:
+    title: Delete your account - Schlift
+    description: How to delete your Schlift account and everything kept with it.
+  /demo:
+    title: Sample dashboard - Schlift
+    description: What your workout history looks like on the Schlift website, with made-up training to click around in.
+  /login:
+    title: Sign in - Schlift
+    private: true
+  /recover:
+    title: Get back into your account - Schlift
+    private: true
+  /dashboard:
+    title: Your dashboard - Schlift
+    private: true
+  /admin:
+    title: Stats - Schlift
+    private: true
+  /connect:
+    title: Connect your AI - Schlift
+    private: true
+  # Any address that isn't a page.
+  "*":
+    title: No such page - Schlift
+    private: true
 
 # The mock chat on the home page's bot section: a person asks their bot for
 # a programme and it builds one with Schlift's tools. `you` and `bot` are

@@ -160,7 +160,7 @@ graph LR
 
     caddy -->|"POST /workout.v1.*<br/>h2c"| binary
     caddy -->|"/api/* (incl. /api/mcp), /.well-known/*<br/>/apple-app-site-association"| binary
-    caddy -->|"everything else"| static["/opt/schlift/web<br/>SPA fallback"]
+    caddy -->|"everything else"| static["/opt/schlift/web<br/>a file per page"]
 
     subgraph unit["systemd: schlift.service"]
         binary["schlift binary<br/>127.0.0.1:50051"]

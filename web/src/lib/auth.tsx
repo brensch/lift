@@ -8,6 +8,8 @@ const TOKEN_KEY = "schlift_session_token";
 const USER_KEY = "schlift_user";
 
 function loadSession(): User | null {
+  // The build, writing the page out: nobody is signed in.
+  if (typeof window === "undefined") return null;
   const token = localStorage.getItem(TOKEN_KEY);
   const raw = localStorage.getItem(USER_KEY);
   if (!token || !raw) return null;

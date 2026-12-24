@@ -1,8 +1,10 @@
 import { lazy, Suspense, useState, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { AuthContext, type AuthContextValue } from "@/lib/auth-context";
 import { Layout } from "@/components/layout";
 import { HomePage } from "@/pages/home";
+import { NotFoundPage } from "@/pages/not-found";
+import { hasStored } from "@/lib/stored";
 
 // The landing page is all a first visitor downloads. Every other page, and
 // signing in with the API client it needs, is fetched when it is opened.
@@ -31,20 +33,10 @@ const SIGNED_OUT: AuthContextValue = {
   logout: () => Promise.resolve(),
 };
 
-/** Whether this browser has stored anything at all: a session is one such
- *  thing, and lib/auth.tsx is who reads it. */
-function hasStored(): boolean {
-  try {
-    return localStorage.length > 0;
-  } catch {
-    return false;
-  }
-}
-
 /** Who is signed in. Once a page has needed the real answer it stays. */
 function Session({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const [needed, setNeeded] = useState(hasStored);
+  const [needed, setNeeded] = useState(() => hasStored() || !READING_PAGES.has(pathname));
   if (!needed && !READING_PAGES.has(pathname)) setNeeded(true);
   return needed ? (
     <AuthProvider>{children}</AuthProvider>
@@ -53,9 +45,11 @@ function Session({ children }: { children: ReactNode }) {
   );
 }
 
+/** The site, inside whichever router: the browser's (main.tsx), or the
+ *  build's, which writes pages out ahead of time (prerender.tsx). */
 export default function App() {
   return (
-    <BrowserRouter>
+    <>
       {/* One boundary, always there: following a link keeps the page you're
           on until the next one has arrived whole. */}
       <Suspense fallback={null}>
@@ -74,10 +68,11 @@ export default function App() {
               <Route path="/connect" element={<ConnectPage />} />
               {/* Once a page of its own, now the home page's. */}
               <Route path="/bot" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
         </Session>
       </Suspense>
-    </BrowserRouter>
+    </>
   );
 }
