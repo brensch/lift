@@ -66,9 +66,12 @@ workout_tutorial:
   log: Check the history of what has happened in the workout in the log, including notes.
   logged: Here you can see evidence of the time that you missed that rep on the squat.
   logged_button: It's really not that big a deal that I missed that rep
-  motivation: In case you need it, there's some motivation here.
-  multiplayer: Add friends and werkout with them here. Thus concludes the tutorial. Go forth and enhugen.
-  multiplayer_button: Huge!
+  motivation: It might have helped you not miss those reps if you'd read some motivation beforehand.
+  motivation_button: I'd rather we stopped talking about it
+  multiplayer: Having friends with you through this troubling time could also help. Add friends here.
+  multiplayer_button: This has gone too far
+  yapping: Once your allocated rest time is over, you are considered to be yapping until you start lifting. Yapping is almost as bad as missing reps.
+  yapping_button: I didn't even miss the reps for real, that was just a demo
 
 # The template library: templates/library.yaml, offered during setup and
 # from the Manage chip on the home screen.

@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../logic/clock.dart';
 import '../logic/weight_units.dart';
 import '../providers/auth_provider.dart';
 import '../providers/multiplayer_provider.dart';
@@ -190,6 +191,14 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
 
   void _home() => _navigator.currentState?.popUntil((r) => r.isFirst);
 
+  /// The rest under way over now, so the yapping starts from nothing.
+  void _restOver() {
+    final ended = _wp.lastDoneSet?.endedAtMs.toInt();
+    if (ended == null) return;
+    final rested = (Clock.nowMs() - ended) ~/ 1000;
+    if (rested < _wp.restNowSeconds) unawaited(_wp.setRestNow(rested));
+  }
+
   late final List<_Step> _steps = _script(copy.workoutTutorial);
 
   List<_Step> _script(CopyWorkoutTutorial c) => [
@@ -267,12 +276,18 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
       const ['workout_motivation'],
       c.motivation,
       begin: _home,
-      button: copy.tutorial.next,
+      button: c.motivationButton,
     ),
     _Step(
       const ['workout_multiplayer'],
       c.multiplayer,
       button: c.multiplayerButton,
+    ),
+    _Step(
+      const ['workout_status'],
+      c.yapping,
+      begin: _restOver,
+      button: c.yappingButton,
     ),
   ];
 
@@ -333,10 +348,13 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
     }
     final first = _registry.contextFor(step.targets.first);
     if (first != null && first.mounted) {
-      // Near the top, so the card has room under it.
+      // Near the top, so the card has room under it; one taller than its
+      // page from its start.
+      final view = Scrollable.maybeOf(first)?.context.size?.height;
+      final tall = view != null && (first.size?.height ?? 0) > view;
       await Scrollable.ensureVisible(
         first,
-        alignment: 0.1,
+        alignment: tall ? 0 : 0.1,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );

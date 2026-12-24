@@ -19,6 +19,7 @@ import '../../services/app_navigation.dart';
 import '../../services/error_modal_service.dart';
 import '../../services/wearable_bridge_service.dart';
 import '../../theme/app_icons.dart';
+import '../../tutorial/sandbox_pages.dart';
 import '../../tutorial/tutorial_target.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/heart_rate/heart_rate_chart.dart';
@@ -160,6 +161,7 @@ class WorkoutLogPage extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final workout = wp.workout;
 
+    final sandbox = SandboxPages.maybeOf(context) != null;
     final proposed = <ProposedSet>[...wp.proposedSets];
     final completed = <CompletedSet>[...wp.completedSets];
     final ownerEmojis = <String, String>{
@@ -182,8 +184,8 @@ class WorkoutLogPage extends StatelessWidget {
       appBar: AppBar(title: PageTitle(copy.workoutPage.tabLog)),
       body: SafeArea(
         top: false,
-        child: TutorialTarget(
-          id: 'log_list',
+        child: _LogRoom(
+          sandbox: sandbox,
           child: SetLog(
             proposedSets: proposed,
             completedSets: completed,
@@ -208,12 +210,28 @@ class WorkoutLogPage extends StatelessWidget {
                 ? null
                 : (note) =>
                       wp.writeNote('', noteId: note.id, setId: note.setId),
-            scrolls: true,
+            scrolls: !sandbox,
           ),
         ),
       ),
     );
   }
+}
+
+/// The log as it is, or in the tutorial only as tall as its rows, for just
+/// them to be lit.
+class _LogRoom extends StatelessWidget {
+  final bool sandbox;
+  final Widget child;
+
+  const _LogRoom({required this.sandbox, required this.child});
+
+  @override
+  Widget build(BuildContext context) => sandbox
+      ? SingleChildScrollView(
+          child: TutorialTarget(id: 'log_list', child: child),
+        )
+      : child;
 }
 
 /// Heart rate over the workout, or how to get one when nothing sends it.

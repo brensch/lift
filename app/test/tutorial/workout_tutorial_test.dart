@@ -152,10 +152,7 @@ void main() {
               b.workingSets.first.targetWeight,
             ),
         ],
-        [
-          ('squat', 5, 5, 405.0),
-          ('deadlift', 5, 5, 495.0),
-        ],
+        [('squat', 5, 5, 405.0), ('deadlift', 5, 5, 495.0)],
       );
       expect(wp.proposedSets.where((s) => s.warmup), isNotEmpty);
       expect(find.textContaining(c.squatNote), findsOneWidget);
@@ -261,14 +258,29 @@ void main() {
       await says(tester, c.logged);
       expect(find.byType(WorkoutLogPage), findsOneWidget);
       expect(find.text(c.noteText), findsOneWidget);
+      expect(
+        tester.getSize(target('log_list')).height,
+        lessThan(size.height * 0.6),
+        reason: 'only the rows are lit',
+      );
       await tester.tap(find.text(c.loggedButton));
 
       await says(tester, c.motivation);
       expect(find.byType(WorkoutLogPage), findsNothing);
-      await tester.tap(find.text(copy.tutorial.next));
+      await tester.tap(find.text(c.motivationButton));
       await says(tester, c.multiplayer);
-      expect(find.text(copy.tutorial.skip), findsNothing);
+      expect(
+        stateAt(wp.stateSnapshot, Clock.nowMs()),
+        WorkoutState.WORKOUT_STATE_RESTING,
+      );
       await tester.tap(find.text(c.multiplayerButton));
+      await says(tester, c.yapping);
+      expect(
+        stateAt(wp.stateSnapshot, Clock.nowMs()),
+        WorkoutState.WORKOUT_STATE_YAPPING,
+      );
+      expect(find.text(copy.tutorial.skip), findsNothing);
+      await tester.tap(find.text(c.yappingButton));
       await until(
         tester,
         () => find.byType(WorkoutTutorialScreen).evaluate().isEmpty,
