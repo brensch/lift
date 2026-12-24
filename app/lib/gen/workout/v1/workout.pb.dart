@@ -3470,6 +3470,7 @@ class LastChange extends $pb.GeneratedMessage {
     $core.String? exercise,
     $core.String? insteadOf,
     $core.Iterable<$core.String>? fields,
+    $core.String? programId,
   }) {
     final result = create();
     if (eventIds != null) result.eventIds.addAll(eventIds);
@@ -3477,6 +3478,7 @@ class LastChange extends $pb.GeneratedMessage {
     if (exercise != null) result.exercise = exercise;
     if (insteadOf != null) result.insteadOf = insteadOf;
     if (fields != null) result.fields.addAll(fields);
+    if (programId != null) result.programId = programId;
     return result;
   }
 
@@ -3499,6 +3501,7 @@ class LastChange extends $pb.GeneratedMessage {
     ..aOS(3, _omitFieldNames ? '' : 'exercise')
     ..aOS(4, _omitFieldNames ? '' : 'insteadOf')
     ..pPS(5, _omitFieldNames ? '' : 'fields')
+    ..aOS(6, _omitFieldNames ? '' : 'programId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3553,6 +3556,17 @@ class LastChange extends $pb.GeneratedMessage {
   /// "amrap".
   @$pb.TagNumber(5)
   $pb.PbList<$core.String> get fields => $_getList(4);
+
+  /// An accepted change that set the programme too: the programme it made,
+  /// taken back with the rest (RevertChangeRequest).
+  @$pb.TagNumber(6)
+  $core.String get programId => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set programId($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasProgramId() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearProgramId() => $_clearField(6);
 }
 
 /// The time a workout under way still needs, counted as the planner counts
@@ -5710,11 +5724,13 @@ class RevertChangeRequest extends $pb.GeneratedMessage {
     $core.Iterable<KeptEdit>? kept,
     $core.String? workoutId,
     $core.Iterable<$core.String>? eventIds,
+    $core.String? programId,
   }) {
     final result = create();
     if (kept != null) result.kept.addAll(kept);
     if (workoutId != null) result.workoutId = workoutId;
     if (eventIds != null) result.eventIds.addAll(eventIds);
+    if (programId != null) result.programId = programId;
     return result;
   }
 
@@ -5735,6 +5751,7 @@ class RevertChangeRequest extends $pb.GeneratedMessage {
         subBuilder: KeptEdit.create)
     ..aOS(2, _omitFieldNames ? '' : 'workoutId')
     ..pPS(3, _omitFieldNames ? '' : 'eventIds')
+    ..aOS(4, _omitFieldNames ? '' : 'programId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5771,6 +5788,17 @@ class RevertChangeRequest extends $pb.GeneratedMessage {
   /// EditLiveResponse's, or AppendWorkoutMutationsResponse's.
   @$pb.TagNumber(3)
   $pb.PbList<$core.String> get eventIds => $_getList(2);
+
+  /// LastChange's: the programme before that one is set again. Refused when
+  /// another was set since.
+  @$pb.TagNumber(4)
+  $core.String get programId => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set programId($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasProgramId() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearProgramId() => $_clearField(4);
 }
 
 class RevertChangeResponse extends $pb.GeneratedMessage {

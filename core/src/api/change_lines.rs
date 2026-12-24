@@ -310,6 +310,7 @@ impl View<'_> {
                         said.extend(lines.into_iter().map(|line| Said {
                             about: about.clone(),
                             line,
+                            place: "Added".into(),
                             rest,
                         }));
                     }
@@ -374,7 +375,15 @@ fn parts(
             })
             .collect(),
         M::PlanSets(r) => {
+            // The rest under way is no lift's sets to come.
+            let done = |id: &String| {
+                let mut done = record.into_iter().flat_map(|r| &r.completed_sets);
+                done.any(|c| c.proposed_set_id == *id)
+            };
             let lift_of = |plan: &SetPlan| {
+                if done(&plan.proposed_set_id) {
+                    return None;
+                }
                 let sets = record.into_iter().flat_map(|r| &r.proposed_sets);
                 let mut sets = sets.filter(|s| s.id == plan.proposed_set_id);
                 sets.next().map(|s| s.exercise.clone())
@@ -557,6 +566,16 @@ fn mutation_lines(
                 .map(|name| format!("{name}: Rest {rest} s"))
                 .collect();
         }
+        M::PlanSets(PlanSetsRequest { sets, .. })
+            if sets.len() == 1
+                && sets[0].rest_seconds.is_some()
+                && record.is_some_and(|r| {
+                    let mut done = r.completed_sets.iter();
+                    done.any(|c| c.proposed_set_id == sets[0].proposed_set_id)
+                }) =>
+        {
+            format!("This rest: {} s", sets[0].rest_seconds.unwrap_or_default())
+        }
         M::PlanSets(r) => return plan_lines(&r.sets, record, lift, weight),
         M::GroupExercises(r) => format!(
             "{}: {}",
@@ -672,6 +691,7 @@ fn placed(
             let said = Said {
                 about: About::Lift(added.clone(), Some(taken.clone())),
                 line: format!("{name}: In place of {}{how}", lift(taken)),
+                place: format!("In place of {}", lift(taken)),
                 rest: false,
             };
             return Some((said, 2));
@@ -681,6 +701,7 @@ fn placed(
     let said = Said {
         about: About::Lift(added.clone(), None),
         line: format!("{name}: Added before {}{how}", lift(before)),
+        place: format!("Added before {}", lift(before)),
         rest: asks_rest(m),
     };
     Some((said, 1))
@@ -721,7 +742,10 @@ pub(super) fn layout_words(
         if set.every_seconds > 0 {
             said.push_str(&format!(", {}", every_words(set.every_seconds)));
         } else if rests_differ {
-            said.push_str(&format!(", rest {} s", set.rest_seconds));
+            said.push_str(&match set.rest_seconds {
+                0 => ", no rest".to_string(),
+                rest => format!(", rest {rest} s"),
+            });
         }
         if let Some(ms) = set.rep_ms {
             said.push_str(&format!(", {}", pace_words(ms)));
@@ -741,13 +765,19 @@ fn added_words(plan: &LiftPlan, measure: i32, weight: &dyn Fn(f32) -> String) ->
         (None, Some(reps)) => parts.push(count_words(reps, measure, false)),
         (None, None) => {}
     }
-    if let Some(w) = plan.weight.filter(|w| *w > 0.0) {
+    // What each set says of itself isn't said of the lift again.
+    let weighed = plan.each.iter().any(|s| s.weight > 0.0);
+    let rested = plan
+        .each
+        .iter()
+        .any(|s| s.every_seconds > 0 || s.rest_seconds != plan.each[0].rest_seconds);
+    if let Some(w) = plan.weight.filter(|w| *w > 0.0 && !weighed) {
         parts.push(weight(w));
     }
     if let Some(ms) = plan.rep_ms.filter(|ms| *ms > 0) {
         parts.push(pace_words(ms));
     }
-    if let Some(rest) = plan.rest_seconds {
+    if let Some(rest) = plan.rest_seconds.filter(|_| !rested) {
         parts.push(format!("rest {rest} s"));
     }
     if plan.warmups == Some(false) {

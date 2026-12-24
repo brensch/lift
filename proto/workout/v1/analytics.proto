@@ -205,9 +205,10 @@ message ListAssistantFeedbackResponse {
 message AssistantFeedback {
   string client_name = 1; // as the assistant registered ("Claude")
   string tool = 2; // the tool it is about, or ""
-  string text = 3; // at most 144 characters
+  string text = 3; // at most 400 characters
   int64 created_at = 4; // Unix seconds
   string username = 5; // whose assistant sent it
+  bool trouble = 6; // something went wrong, rather than how it went
 }
 
 message GetAssistantStatsRequest {

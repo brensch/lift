@@ -347,6 +347,17 @@ fn live(
             notes.push(format!("changes[{i}] is so already in today's workout"));
         }
     }
+    let finds_weight: Vec<String> = edits
+        .to_test()
+        .into_iter()
+        .map(|(lift, sets, reps)| {
+            format!(
+                "{lift} was never done here, so it starts with a test set to find its weight, \
+                 then {sets} × {reps}. Tell them so; or, if they know what they lift, send \
+                 {{\"adjust\": \"{lift}\", \"weight_lb\": …}} and it is {sets} plain sets"
+            )
+        })
+        .collect();
     let change = edits.finish().map_err(|e| Failure::Tool(e.to_string()))?;
     let kept = change.kept;
     if let Some(program) = kept.program {
@@ -399,6 +410,9 @@ fn live(
     // What the person is told before they save the same on the phone.
     if !kept.lines.is_empty() {
         said["from_now_on"] = json!(kept.lines);
+    }
+    if !finds_weight.is_empty() {
+        said["finds_weight_first"] = json!(finds_weight);
     }
     if !notes.is_empty() {
         said["notes"] = json!(notes);
@@ -519,7 +533,16 @@ fn one_change(
                 .into_iter()
                 .flat_map(|w| &w.proposed_sets)
                 .any(|s| s.exercise == exercise && s.is_working() && s.measure != measure as i32);
-            ask(edits, Kind::Adjust(asked.lift(&exercise, measure, mixed)?))
+            let mut lift = asked.lift(&exercise, measure, mixed)?;
+            // Told its weight, a lift not yet tested has nothing to test: it
+            // is its sets at that weight.
+            let weighed = lift.all.as_ref().is_some_and(|all| all.weight.is_some());
+            if weighed && lift.sets.is_none() && lift.each.is_empty() {
+                lift.sets = edits
+                    .sets_after_test(&exercise)
+                    .filter(|_| edits.set_options());
+            }
+            ask(edits, Kind::Adjust(lift))
         }
         "remove" => ask(edits, Kind::Remove(asked.named()?)),
         "skip_warmups" => ask(edits, Kind::WarmupsOff(asked.named()?)),
@@ -535,13 +558,33 @@ fn one_change(
                 exercises: asked.lifts()?,
             }),
         ),
-        "group" => ask(
-            edits,
-            Kind::Group(LiveGroup {
-                exercises: asked.lifts()?,
-                rest_seconds: asked.int("rest_seconds")?.unwrap_or(0),
-            }),
-        ),
+        "group" => {
+            let exercises = asked.lifts()?;
+            let round = asked.int("rest_seconds")?;
+            // No rest at all is none on the way to the next lift either.
+            let between = asked
+                .int("between_seconds")?
+                .or(round.filter(|rest| *rest == 0));
+            ask(
+                edits,
+                Kind::Group(LiveGroup {
+                    exercises: exercises.clone(),
+                    rest_seconds: round.unwrap_or(0),
+                }),
+            )?;
+            let none = round.filter(|rest| *rest == 0);
+            edits
+                .rest_in_group(&exercises, between, none)
+                .map_err(said)?;
+            if own.unwrap_or(keep) && (between.is_some() || none.is_some()) {
+                notes.push(
+                    "the superset is kept, but not a rest of none after a round or the rest \
+                     between its lifts: those are for today"
+                        .into(),
+                );
+            }
+            Ok(())
+        }
         "set" => one_set(edits, workout_id, asked, (own, keep), notes, &mut ask),
         "rest" => rests(
             edits,

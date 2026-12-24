@@ -168,7 +168,7 @@ async fn feedback_is_kept_short_and_capped() {
     assert!(tool(&mcp, "send_feedback", json!({ "text": too_long }))
         .await
         .unwrap_err()
-        .contains("1 to 144"));
+        .contains("1 to 400"));
     assert!(tool(&mcp, "send_feedback", json!({ "text": "  " }))
         .await
         .is_err());
@@ -188,7 +188,12 @@ async fn feedback_is_kept_short_and_capped() {
             .await
             .unwrap();
     }
-    assert_eq!(mcp.db.assistant_feedback(100).await.unwrap().len(), 20);
+    assert_eq!(mcp.db.assistant_feedback(100).await.unwrap().len(), 10);
+    // What went wrong is kept still.
+    let trouble = json!({ "text": "Had to guess.", "trouble": true });
+    tool(&mcp, "send_feedback", trouble).await.unwrap();
+    let kept = mcp.db.assistant_feedback(100).await.unwrap();
+    assert_eq!((kept.len(), kept[0].trouble, kept[1].trouble), (11, true, false));
 }
 
 /// Settings where they belong: the squat's own step is bigger than the

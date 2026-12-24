@@ -2095,6 +2095,7 @@ class AssistantFeedback extends $pb.GeneratedMessage {
     $core.String? text,
     $fixnum.Int64? createdAt,
     $core.String? username,
+    $core.bool? trouble,
   }) {
     final result = create();
     if (clientName != null) result.clientName = clientName;
@@ -2102,6 +2103,7 @@ class AssistantFeedback extends $pb.GeneratedMessage {
     if (text != null) result.text = text;
     if (createdAt != null) result.createdAt = createdAt;
     if (username != null) result.username = username;
+    if (trouble != null) result.trouble = trouble;
     return result;
   }
 
@@ -2123,6 +2125,7 @@ class AssistantFeedback extends $pb.GeneratedMessage {
     ..aOS(3, _omitFieldNames ? '' : 'text')
     ..aInt64(4, _omitFieldNames ? '' : 'createdAt')
     ..aOS(5, _omitFieldNames ? '' : 'username')
+    ..aOB(6, _omitFieldNames ? '' : 'trouble')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2188,6 +2191,15 @@ class AssistantFeedback extends $pb.GeneratedMessage {
   $core.bool hasUsername() => $_has(4);
   @$pb.TagNumber(5)
   void clearUsername() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get trouble => $_getBF(5);
+  @$pb.TagNumber(6)
+  set trouble($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasTrouble() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearTrouble() => $_clearField(6);
 }
 
 class GetAssistantStatsRequest extends $pb.GeneratedMessage {

@@ -827,7 +827,7 @@ mod tests {
         };
         db.issue_assistant_code(&consent).await.unwrap();
         db.grant_assistant(&consent).await.unwrap();
-        db.record_assistant_feedback(u, "Claude", "", "Edits were easy.")
+        db.record_assistant_feedback(u, "Claude", "", "Edits were easy.", false)
             .await
             .unwrap();
         db.record_tool_call(&crate::db::ToolCall {

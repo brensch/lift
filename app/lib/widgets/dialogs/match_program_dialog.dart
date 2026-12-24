@@ -74,7 +74,8 @@ Future<bool?> askMatchProgram(
                 Expanded(
                   child: SizedBox(
                     height: 48,
-                    child: FilledButton(
+                    // As quiet as the other: neither is the one to tap.
+                    child: OutlinedButton(
                       onPressed: () => Navigator.pop(dialog, true),
                       child: label(c.yes),
                     ),

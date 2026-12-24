@@ -146,7 +146,7 @@ class _ChangeCardState extends State<ChangeCard> {
           if (widget.rowsMaxHeight case final tallest?)
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: tallest),
-              child: SingleChildScrollView(child: rows),
+              child: _Scrolls(child: rows),
             )
           else
             rows,
@@ -275,4 +275,31 @@ class _ChangeRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Rows that may be taller than their room: a bar says there are more.
+class _Scrolls extends StatefulWidget {
+  final Widget child;
+
+  const _Scrolls({required this.child});
+
+  @override
+  State<_Scrolls> createState() => _ScrollsState();
+}
+
+class _ScrollsState extends State<_Scrolls> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scrollbar(
+    controller: _controller,
+    thumbVisibility: true,
+    child: SingleChildScrollView(controller: _controller, child: widget.child),
+  );
 }

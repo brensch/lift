@@ -650,6 +650,9 @@ message LastChange {
   // "weight", "reps", "sets", "rest_seconds", "every_seconds", "rep_ms",
   // "amrap".
   repeated string fields = 5;
+  // An accepted change that set the programme too: the programme it made,
+  // taken back with the rest (RevertChangeRequest).
+  string program_id = 6;
 }
 
 // The time a workout under way still needs, counted as the planner counts
@@ -907,6 +910,9 @@ message RevertChangeRequest {
   string workout_id = 2;
   // EditLiveResponse's, or AppendWorkoutMutationsResponse's.
   repeated string event_ids = 3;
+  // LastChange's: the programme before that one is set again. Refused when
+  // another was set since.
+  string program_id = 4;
 }
 
 message RevertChangeResponse {

@@ -1431,7 +1431,7 @@ fn each_setting(
     }
 }
 
-fn changed_since() -> CoreError {
+pub(super) fn changed_since() -> CoreError {
     refused("The programme has changed since")
 }
 

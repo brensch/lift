@@ -435,7 +435,10 @@ async fn a_set_another_change_adds_can_be_changed_with_it() {
         .unwrap();
     let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
     let does = profile["changes"][0]["does"].as_array().unwrap();
-    for line in ["Barbell Row: Added", "Barbell Row: Rest 150 s"] {
+    for line in [
+        "Barbell Row: Added, finds your weight first, then 3 × 5",
+        "Barbell Row: Rest 150 s",
+    ] {
         assert!(does.contains(&json!(line)), "{does:?}");
     }
     assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");

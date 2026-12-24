@@ -89,7 +89,8 @@ impl<'a> View<'a> {
     }
 
     /// Each lift of a workout under way with every set done, and what it
-    /// would be given next time in the same workout if this one ended now.
+    /// would be given next time in the same workout if this one ended now. A
+    /// lift done just today, in none of the programme's workouts, has none.
     fn next_times(&self, record: &WorkoutRecord) -> Vec<NextTime> {
         let mut lifts: Vec<String> = Vec::new();
         for set in &record.proposed_sets {
@@ -99,6 +100,10 @@ impl<'a> View<'a> {
             {
                 lifts.push(set.exercise.clone());
             }
+        }
+        let workouts = &self.program().workouts;
+        if workouts.iter().any(|w| w.id == record.workout.template_id) {
+            lifts.retain(|lift| workouts.iter().any(|w| w.exercises.contains(lift)));
         }
         if lifts.is_empty() {
             return Vec::new();

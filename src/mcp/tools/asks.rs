@@ -29,7 +29,7 @@ const KINDS: &[(&str, &[&str], bool)] = &[
     ("set", &["skipped", "cancel", "tempo", "keep"], true),
     ("rest", &["rest_seconds", "keep"], false),
     ("rest_now", &[], false),
-    ("group", &["rest_seconds", "keep"], false),
+    ("group", &["rest_seconds", "between_seconds", "keep"], false),
     ("ungroup", &["keep"], false),
     ("skip_warmups", &["keep"], false),
     (

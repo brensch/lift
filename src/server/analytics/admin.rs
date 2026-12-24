@@ -206,6 +206,7 @@ impl AdminService for ServerAdminService {
                 client_name: f.client_name,
                 tool: f.tool,
                 text: f.text,
+                trouble: f.trouble,
                 created_at: f.created_at,
             })
             .collect();

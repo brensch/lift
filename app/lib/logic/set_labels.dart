@@ -161,6 +161,27 @@ String setTextFor(ProposedSet set, WeightUnit unit) {
   return '$weight ${weightUnitSuffix(unit)} × $reps';
 }
 
+/// What was done of a lift, its sets in order: "3 × 180 lb × 5", and where
+/// they weren't the same "140–180 lb × 5, 5, 3".
+String doneText(List<(ProposedSet, CompletedSet)> sets, WeightUnit unit) {
+  if (sets.isEmpty) return '';
+  final reps = [
+    for (final (set, done) in sets) repsLabel(set, done.actualReps, done: true),
+  ];
+  final same = reps.toSet().length == 1;
+  final weights = [for (final (_, done) in sets) done.actualWeight.toDouble()]
+    ..sort();
+  final (least, most) = (
+    formatWeight(weights.first, unit),
+    formatWeight(weights.last, unit),
+  );
+  final weight = weights.last <= 0
+      ? ''
+      : '${least == most ? most : '$least–$most'} ${weightUnitSuffix(unit)} × ';
+  return '${same ? '${sets.length} × ' : ''}$weight'
+      '${same ? reps.first : reps.join(', ')}';
+}
+
 /// Small, under a set's circle: its weight where it isn't the card's
 /// ([card]: a back-off, a drop, a pyramid step). Null when it needs none.
 String? circleCaption(ProposedSet set, ProposedSet? card, WeightUnit unit) {

@@ -2,6 +2,7 @@
 //! offer to take back: none once it can't be whole.
 
 use super::*;
+use crate::account::{Account, ProgramVersion};
 use crate::ids::derived_id;
 use crate::pb::{LastChange, LastChangeKind as Kind, ProposedSet, SetRole};
 
@@ -37,6 +38,17 @@ pub(super) fn calls(since: &[Event]) -> Vec<&[Event]> {
     calls
 }
 
+impl Account {
+    /// The programme set at `at_ms`, and the one before it: none once
+    /// another has been set since, or where it was the first.
+    pub(super) fn program_to_undo(&self, at_ms: i64) -> Option<(&ProgramVersion, &ProgramVersion)> {
+        let [.., before, last] = self.programs.as_slice() else {
+            return None;
+        };
+        (last.at_ms == at_ms).then_some((last, before))
+    }
+}
+
 impl View<'_> {
     pub(super) fn last_change(&self, now: &WorkoutRecord) -> Option<LastChange> {
         let under = self.account.under_way.as_ref()?;
@@ -48,10 +60,17 @@ impl View<'_> {
                 continue;
             }
             let accepted = self.accepted_at(call[0].at_ms);
-            // One that changed the programme as well would be taken back
-            // only by half.
-            if accepted && self.beyond_the_workout(call[0].at_ms) {
-                return None;
+            let mut program_id = String::new();
+            if accepted {
+                let at_ms = call[0].at_ms;
+                // A phase or a lift's next weight set with it isn't put
+                // back: it would be taken back only by half.
+                if self.beyond_the_workout(at_ms) {
+                    return None;
+                }
+                if self.account.programs.iter().any(|p| p.at_ms == at_ms) {
+                    program_id = self.account.program_to_undo(at_ms)?.0.id.clone();
+                }
             }
             let ids: Vec<String> = call.iter().map(|e| e.id.clone()).collect();
             let (before, _) = self.account.without(&now.workout.id, &ids).ok()?;
@@ -68,6 +87,7 @@ impl View<'_> {
             };
             return Some(LastChange {
                 event_ids: ids,
+                program_id,
                 ..what
             });
         }
@@ -105,11 +125,10 @@ impl View<'_> {
         changes.iter().any(|c| c.answer == Some((Accepted, at_ms)))
     }
 
-    /// Whether the programme, a phase or a lift's next weight was set then.
+    /// Whether a phase or a lift's next weight was set then.
     fn beyond_the_workout(&self, at_ms: i64) -> bool {
         let account = self.account;
-        account.programs.iter().any(|p| p.at_ms == at_ms)
-            || account.overrides.values().any(|o| o.at_ms == at_ms)
+        account.overrides.values().any(|o| o.at_ms == at_ms)
             || account
                 .phase_start
                 .as_ref()

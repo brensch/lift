@@ -32,6 +32,25 @@ void main() {
     repMs: repMs,
   );
 
+  test('a finished lift says what was done, not what was asked', () {
+    String did(List<(double, int)> sets, {SetRole? role}) => doneText([
+      for (final (i, (weight, reps)) in sets.indexed)
+        (
+          set('$i', i, role: role ?? SetRole.SET_ROLE_UNSPECIFIED),
+          CompletedSet(actualWeight: weight, actualReps: reps),
+        ),
+    ], lb);
+    expect(did([(180, 5), (180, 5), (180, 5)]), '3 × 180 lb × 5');
+    expect(did([(95, 5), (130, 5), (125, 5)]), '3 × 95–130 lb × 5');
+    expect(did([(140, 5), (180, 5), (180, 3)]), '140–180 lb × 5, 5, 3');
+    expect(did([(0, 10), (0, 8)]), '10, 8');
+    expect(
+      did([(50, 14), (40, 6)], role: SetRole.SET_ROLE_AMRAP),
+      '40–50 lb × 14, 6',
+    );
+    expect(did([]), '');
+  });
+
   test('a circle shows reps, a plus while it is open, seconds or metres', () {
     expect(repsLabel(set('a', 0), 8), '8');
     expect(repsLabel(set('a', 0, role: SetRole.SET_ROLE_AMRAP), 8), '8+');

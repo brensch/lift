@@ -595,3 +595,65 @@ async fn an_answer_says_what_to_do_next() {
     assert!(why.contains(change_id(&sent)), "{why}");
     assert!(why.contains("replaces"), "{why}");
 }
+
+/// A lift never done says it starts with a test, and how not to have one.
+#[tokio::test]
+async fn a_lift_never_done_says_it_starts_with_a_test() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let swap = json!({ "changes": [{ "swap": "squat", "with": "leg_press", "sets": 3 }] });
+    let sent = tool(&mcp, "edit_workout", swap).await.unwrap();
+    assert!(
+        lines(&sent)[0].contains("finds your weight first"),
+        "{sent}"
+    );
+    let said = sent["finds_weight_first"][0].as_str().unwrap();
+    assert!(
+        said.contains("weight_lb") && said.contains("test"),
+        "{sent}"
+    );
+    // Just the weight, on top of the one waiting: plain sets, all of it.
+    let weight = json!({ "changes": [{ "adjust": "leg_press", "weight_lb": 140 }] });
+    let sent = tool(&mcp, "edit_workout", weight).await.unwrap();
+    assert!(sent.get("finds_weight_first").is_none(), "{sent}");
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let account = read(&mcp).await;
+    let laid = working(&account, "leg_press");
+    assert_eq!(laid.len(), 3);
+    assert!(laid.iter().all(|s| s.target_weight == 140.0));
+    assert!(working(&account, "squat").is_empty());
+}
+
+/// "No rest" in a superset is none, and the card says the rests there are.
+#[tokio::test]
+async fn a_superset_rests_as_it_was_asked_to() {
+    for (asked, said, rests) in [
+        (json!({ "rest_seconds": 0 }), "no rest", (0, 0)),
+        (
+            json!({ "rest_seconds": 90 }),
+            "15 s between, 90 s after each round",
+            (15, 90),
+        ),
+        (
+            json!({ "rest_seconds": 90, "between_seconds": 0 }),
+            "no rest between, 90 s after each round",
+            (0, 90),
+        ),
+    ] {
+        let mcp = mcp().await;
+        legs(&mcp).await;
+        let mut group = asked;
+        group["group"] = json!(["bench_press", "barbell_row"]);
+        let sent = tool(&mcp, "edit_workout", json!({ "changes": [group] }))
+            .await
+            .unwrap();
+        let line = format!("Superset: Bench Press + Barbell Row, {said}");
+        assert_eq!(lines(&sent), [line.as_str()], "{sent}");
+        assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+        let account = read(&mcp).await;
+        for (lift, rest) in [("bench_press", rests.0), ("barbell_row", rests.1)] {
+            let sets = working(&account, lift);
+            assert!(sets.iter().all(|s| s.rest_seconds == rest), "{lift}");
+        }
+    }
+}

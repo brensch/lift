@@ -218,14 +218,18 @@ class WorkoutServiceWrapper {
     EditLiveResponse.fromBuffer,
   );
 
-  /// Take a change to the workout under way back whole, by the events it
-  /// was recorded as.
+  /// Take a change to the workout under way back whole, with the programme
+  /// it set.
   Future<RevertChangeResponse> revertChange(
     String workoutId,
-    List<String> eventIds,
+    LastChange last,
   ) => _call(
     'RevertChange',
-    RevertChangeRequest(workoutId: workoutId, eventIds: eventIds),
+    RevertChangeRequest(
+      workoutId: workoutId,
+      eventIds: last.eventIds,
+      programId: last.programId,
+    ),
     RevertChangeResponse.fromBuffer,
   );
 

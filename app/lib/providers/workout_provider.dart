@@ -1052,12 +1052,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     return set?.after ?? log?.decision.weight ?? 0;
   }
 
-  ExerciseLog? logFor(String exercise) {
-    for (final log in _logs) {
-      if (log.decision.exercise == exercise) return log;
-    }
-    return null;
-  }
+  /// The plan [exercise] has now: one taken out and put back in, as a change
+  /// of its sets may do, has the plans from before too.
+  ExerciseLog? logFor(String exercise) =>
+      _logs.where((log) => log.decision.exercise == exercise).lastOrNull;
 
   /// The account this provider works on; the Add sheet reads the template
   /// library through it so the tutorial's provider stays in its sandbox.
@@ -1722,7 +1720,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     final id = _workoutId;
     try {
-      final now = await _service.revertChange(id, last.eventIds);
+      final now = await _service.revertChange(id, last);
       if (_workout?.id == id) _applyWorkoutResponse(now.workoutState);
       notifyListeners();
       if (workoutChange != null) unawaited(refreshChanges());

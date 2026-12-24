@@ -184,7 +184,7 @@ fn a_change_to_the_lifts_says_what_becomes_of_each() {
                 exercises: keys(&["overhead_press", "barbell_row"]),
                 lifts: Vec::new(),
             }),
-            &["Overhead Press: Added", "Barbell Row: Added"],
+            &["Overhead Press: Added, finds your weight first, then 3 × 5", "Barbell Row: Added, finds your weight first, then 3 × 5"],
         ),
         (
             Mutation::RemoveExercise(RemoveExerciseRequest {
@@ -202,11 +202,11 @@ fn a_change_to_the_lifts_says_what_becomes_of_each() {
         ),
         (
             group(&["bench_press", "deadlift"]),
-            &["Superset: Bench Press + Deadlift"],
+            &["Superset: Bench Press + Deadlift, 15 s between, 60 s after each round"],
         ),
         (
             group(&["squat", "bench_press", "deadlift"]),
-            &["Circuit: Squat + Bench Press + Deadlift"],
+            &["Circuit: Squat + Bench Press + Deadlift, 15 s between, 60 s after each round"],
         ),
         (
             Mutation::SkipWarmups(SkipWarmupsRequest {

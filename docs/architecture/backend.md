@@ -277,7 +277,7 @@ The tools (`mcp/tools.rs`, `mcp/tools/`):
 | `simulate_program` | A draft over the recorded history and forward (`SimulateProgram`): the rotation's suggestion, a workout, or the lifts named; with no workout, the last one's lifts. `maxes` makes the scripted lifter's ramp settle where a lifter of that max would; `summary` gives each set as done and each workout's minutes (`simulate_detailed`). `sessions: 0` only checks it. A clean draft is kept as a `draft` id |
 | `set_program` | The draft sent to be the program, with the assistant's note: it waits for the person's yes (below) |
 | `edit_workout`, `start_phase`, `discard_workout`, `set_weight`, `record_body_weight`, `sort_lift` | What the phone can do: the workout under way (or a finished one's done sets), a phase or deload now, a finished workout thrown away, a lift's next numbers, body weight, an import's lift sorted |
-| `send_feedback` | One line on the tools |
+| `send_feedback` | How the tools went, or with `trouble` what went wrong; each has its own daily allowance, and every refusal and every change's answer asks for it |
 
 Limits, each answered as a tool error that says how long to wait or what
 fits: 300 calls a person at once, then two a second (`Mcp::calls`); 30

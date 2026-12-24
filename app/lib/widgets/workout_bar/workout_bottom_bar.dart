@@ -252,8 +252,11 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
         final timers = workout == null
             ? const <WorkoutTimer>[]
             : WorkoutTimers.instance.of(workout.id);
-        // Waiting for your yes; not over a set's how-did-it-go question.
-        final change = wp.askingSetId.isEmpty ? wp.workoutChange : null;
+        // Waiting for your yes; not over a set's how-did-it-go question. A
+        // whole lift's can go unanswered, so it doesn't hide this.
+        final change = wp.askingSetId.isEmpty || wp.asksLift
+            ? wp.workoutChange
+            : null;
         _openFor(change?.id);
         // What drags away: the partners' boxes, the timers under them, then
         // a change waiting for an answer.

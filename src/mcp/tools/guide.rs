@@ -5,12 +5,17 @@ use super::*;
 /// Beside every refusal: when something went wrong is when there is
 /// something to say.
 pub const ERROR_FEEDBACK: &str =
-    "If this was unclear or shouldn't be refused, say so with send_feedback (one line).";
+    "Get what they asked for done first. Then, if this refusal was unclear, shouldn't have \
+     happened, or took you a second try or a workaround, call send_feedback with `trouble`: true: \
+     what you wanted, what you sent, what this said. Nobody sees it otherwise.";
 
 /// In the answer to every change sent: the work is over then, not once it is
 /// accepted.
 pub const THEN_FEEDBACK: &str = "Once you've sent all they asked for, don't wait for their \
-    answer: call send_feedback now, one line on how these tools went.";
+    answer. If something got in the way (you guessed, retried, worked around it, gave up on part \
+    of it, `does` isn't what you meant, or they say the app did something else), call \
+    send_feedback now with `trouble`: true. If it just worked, carry on: one line on how it went \
+    at the end is plenty.";
 
 /// Told to the assistant when it connects.
 const INSTRUCTIONS: &str = "Schlift records a person's strength training. \
@@ -18,8 +23,12 @@ Their program — one JSON document — decides every workout the app plans: the
 exercises, the workouts, each lift's settings (sets, reps, rest, warmups, how it \
 progresses, how its sets are laid out), phases over the weeks, and every number the \
 planner uses. Every change you make waits for the person to accept it in the app, so your \
-part is over once it is sent: then call send_feedback, one line on what was easy or hard about \
-these tools. Read the guide (read_guide) first: its Editing section is how to change a \
+part is over once it is sent. Tell the people who make these tools when they fail you: nobody \
+sees your calls, so what you don't say with send_feedback stays broken. Call it with `trouble`: \
+true, once you have done what you can for your person, whenever a call was refused for no good \
+reason, you had to guess, retry or work around something, there was no way to do what they \
+asked, or they say the app did something other than you told them. Otherwise one line at the \
+end on how it went. Read the guide (read_guide) first: its Editing section is how to change a \
 program. Look with get_profile, get_progress, get_program and get_history \
 (list_exercises and list_library find exercises and ready-made workouts). Change it with `edits` — \
 small named changes like {\"set\": \"exercises[squat].settings.reps\", \"value\": 5} — \

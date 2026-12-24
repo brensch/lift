@@ -411,7 +411,11 @@ class _ExerciseSectionState extends State<ExerciseSection> {
               if (targetSet != null)
                 Text(
                   finished
-                      ? '${mainOf(m).length} × ${setTextFor(targetSet, unit)}'
+                      ? doneText([
+                          for (final s in sets)
+                            if (s.exercise == m.exercise && !s.warmup)
+                              if (w.doneFor(s.id) case final done?) (s, done),
+                        ], unit)
                       : setTextFor(targetSet, unit),
                   style: t.mono(
                     TextStyle(

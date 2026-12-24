@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 33;
+const LATEST: i64 = 34;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -146,6 +146,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
         let mut tx = pool.begin().await?;
         sqlx::raw_sql(V33).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 33")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 34 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V34).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 34")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -338,6 +346,9 @@ SELECT user_id, 'quote_accepted',
 FROM quotes
 WHERE status = 2 GROUP BY user_id;
 "#;
+
+/// Whether an assistant's feedback is that something went wrong.
+const V34: &str = "ALTER TABLE assistant_feedback ADD COLUMN trouble INTEGER NOT NULL DEFAULT 0;";
 
 /// Each call an assistant made to a tool (`tool_calls`).
 const V32: &str = r#"
@@ -561,7 +572,9 @@ CREATE TABLE assistant_feedback (
     -- The tool it is about, or ''.
     tool TEXT NOT NULL DEFAULT '',
     text TEXT NOT NULL,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    -- Something went wrong, rather than how it went.
+    trouble INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX assistant_feedback_user ON assistant_feedback(user_id, created_at);
 
@@ -764,7 +777,7 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
 ";
 
     /// The schema at 21 (and 20; 21 only marked a rewrite): the baseline
-    /// without the column 22 adds, the indexes 23 does and the tables 29,
+    /// without the columns 22 and 34 add, the indexes 23 does and the tables 29,
     /// 31 and 32 do, and with the tables 29 drops.
     fn v21_schema() -> String {
         let column = "created_ip TEXT,\n    -- 1: made before passkeys were asked to be discoverable, and not\n    -- synced, so a sign-in that names no passkey may never find it (V22).\n    undiscoverable INTEGER NOT NULL DEFAULT 0\n";
@@ -778,6 +791,9 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
             assert!(schema.contains(step.trim()));
             schema = schema.replace(step.trim(), "");
         }
+        let column = "created_at INTEGER NOT NULL,\n    -- Something went wrong, rather than how it went.\n    trouble INTEGER NOT NULL DEFAULT 0\n";
+        assert!(schema.contains(column));
+        schema = schema.replace(column, "created_at INTEGER NOT NULL\n");
         assert!(schema.contains(super::FRIENDSHIPS.trim()));
         schema.replace(super::FRIENDSHIPS.trim(), "") + DROPPED_IN_29
     }

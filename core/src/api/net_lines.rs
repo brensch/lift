@@ -3,7 +3,7 @@
 //! at all.
 
 use super::change_lines::{layout_words, weight_text};
-use super::set_words::pace_words;
+use super::set_words::{pace_words, sets_words};
 use super::*;
 use crate::pb::{PlannedSet, ProposedSet};
 use crate::weight_units::AppWeightUnit;
@@ -12,6 +12,8 @@ use crate::weight_units::AppWeightUnit;
 pub(super) struct Said {
     pub about: About,
     pub line: String,
+    /// How a lift comes in: "Added", "In place of Squat"; "" for one there.
+    pub place: String,
     /// Whether it asks for a rest: one a new lift merely comes with isn't
     /// said.
     pub rest: bool,
@@ -41,12 +43,23 @@ pub(super) fn together(
 ) -> Vec<String> {
     let (had, has) = (lifts(before), lifts(after));
     let gone = |key: &String| !has.contains(key);
+    // A new superset's line has the rests in it.
+    let in_new_group = |key: &String| {
+        said.iter().any(|s| match &s.about {
+            About::Groups(keys) => keys.contains(key) && grouped_now(after, keys, lift).is_some(),
+            _ => false,
+        })
+    };
+    let only_rests = |s: &Said| {
+        let its = |key| s.line.starts_with(&format!("{}: Rest ", lift(key)));
+        s.rest && matches!(&s.about, About::Lift(key, _) if its(key) && in_new_group(key))
+    };
     let times = |key: &String| {
         let of_it = |s: &&Said| match &s.about {
             About::Lift(k, _) | About::Removed(k) => k == key,
             _ => false,
         };
-        said.iter().filter(of_it).count()
+        said.iter().filter(of_it).filter(|s| !only_rests(s)).count()
     };
     // In the place of one they never had: just added.
     let for_new =
@@ -69,6 +82,7 @@ pub(super) fn together(
     let (mut orders_seen, mut groups_said) = (0, false);
     for s in &said {
         match &s.about {
+            _ if only_rests(s) => {}
             About::Lift(key, _) | About::Removed(key) if told.contains(key) => {}
             About::Lift(key, _) | About::Removed(key) if gone(key) => {
                 told.push(key.clone());
@@ -78,6 +92,31 @@ pub(super) fn together(
                 if had.contains(key) && !replaced {
                     lines.push(format!("{}: Removed", lift(key)));
                 }
+            }
+            // Laid out only once its weight is found: what it starts with is
+            // a test, whatever sets were asked for.
+            About::Lift(key, from) if !had.contains(key) && finding(after, key) => {
+                told.push(key.clone());
+                let place = match from {
+                    Some(from) if !had.contains(from) => "Added",
+                    _ => s.place.as_str(),
+                };
+                let then = after.decision(key).map(|d| {
+                    let sets = sets_words(d.sets, &d.reps.to_string(), d.measure);
+                    let rest = s.rest.then(|| format!(", rest {} s", d.rest_seconds));
+                    format!(", then {sets}{}", rest.unwrap_or_default())
+                });
+                let then = then.unwrap_or_default();
+                lines.push(format!(
+                    "{}: {place}, finds your weight first{then}",
+                    lift(key)
+                ));
+                // Its rest changed since, which its test has too.
+                let rests = said.iter().filter(|other| {
+                    let its = matches!(&other.about, About::Lift(k, _) if k == key);
+                    its && other.rest && !std::ptr::eq(*other, s)
+                });
+                lines.extend(rests.map(|s| s.line.clone()));
             }
             About::Lift(key, _) | About::Removed(key) if times(key) > 1 || for_new(&s.about) => {
                 told.push(key.clone());
@@ -93,9 +132,9 @@ pub(super) fn together(
                     _ if new => vec!["Added".to_string()],
                     _ => Vec::new(),
                 };
-                let rest = said
-                    .iter()
-                    .any(|s| s.rest && matches!(&s.about, About::Lift(k, _) if k == key));
+                let rest = said.iter().any(|s| {
+                    s.rest && !only_rests(s) && matches!(&s.about, About::Lift(k, _) if k == key)
+                });
                 match sets_now(before, after, key, rest, unit) {
                     Some((words, from)) => {
                         let all: Vec<String> = how.into_iter().chain(words).collect();
@@ -133,6 +172,9 @@ pub(super) fn together(
                     lines.extend(group_lines(before, after, lift));
                 }
             }
+            About::Groups(keys) => {
+                lines.push(grouped_now(after, keys, lift).unwrap_or_else(|| s.line.clone()))
+            }
             _ => lines.push(s.line.clone()),
         }
     }
@@ -147,6 +189,18 @@ pub(super) fn together(
         }
     }
     lines
+}
+
+/// Whether a lift is still to find its weight in `record`.
+pub(super) fn finding(record: &WorkoutRecord, key: &str) -> bool {
+    let its = |s: &&ProposedSet| s.exercise == key && !s.cancelled;
+    let mut sets = record.proposed_sets.iter().filter(its);
+    sets.any(|s| s.calibration)
+        && !record
+            .proposed_sets
+            .iter()
+            .filter(its)
+            .any(|s| s.is_working())
 }
 
 /// The lifts in a workout, in order.
@@ -245,6 +299,48 @@ fn one_of<T: PartialEq>(sets: &[ProposedSet], of: impl Fn(&ProposedSet) -> T) ->
     sets.iter().all(|s| of(s) == first).then_some(first)
 }
 
+/// A superset as it is now, with the rests in it: from one lift to the next,
+/// and after a round. None where these lifts aren't one.
+fn grouped_now(
+    record: &WorkoutRecord,
+    keys: &[String],
+    lift: &dyn Fn(&str) -> String,
+) -> Option<String> {
+    let done = crate::history::done_set_ids(&record.completed_sets);
+    let of = |key: &String| -> Vec<ProposedSet> {
+        let sets = record.proposed_sets.iter();
+        let its = sets.filter(|s| s.exercise == *key && s.is_working() && !s.cancelled);
+        its.filter(|s| !done.contains(s.id.as_str()))
+            .cloned()
+            .collect()
+    };
+    let (between, last) = keys.split_at(keys.len().checked_sub(1)?);
+    let (between, round): (Vec<_>, _) = (between.iter().flat_map(of).collect(), of(last.first()?));
+    let group = one_of(&round, |s| s.group.clone()).filter(|g| !g.is_empty())?;
+    if one_of(&between, |s| s.group.clone()) != Some(group) {
+        return None;
+    }
+    let names: Vec<String> = keys.iter().map(|k| lift(k)).collect();
+    let kind = if keys.len() > 2 {
+        "Circuit"
+    } else {
+        "Superset"
+    };
+    let rest = |s: i32| match s {
+        0 => "no rest".to_string(),
+        s => format!("{s} s"),
+    };
+    let rests = match (
+        one_of(&between, |s| s.rest_seconds),
+        one_of(&round, |s| s.rest_seconds),
+    ) {
+        (Some(0), Some(0)) => ", no rest".to_string(),
+        (Some(b), Some(r)) => format!(", {} between, {} after each round", rest(b), rest(r)),
+        _ => String::new(),
+    };
+    Some(format!("{kind}: {}{rests}", names.join(" + ")))
+}
+
 /// The supersets there are now and weren't, and the lifts out of one.
 fn group_lines(
     before: &WorkoutRecord,
@@ -272,10 +368,7 @@ fn group_lines(
     let mut lines: Vec<String> = now
         .iter()
         .filter(|g| !was.contains(g))
-        .map(|g| {
-            let kind = if g.len() > 2 { "Circuit" } else { "Superset" };
-            format!("{kind}: {}", names(g, " + "))
-        })
+        .map(|g| grouped_now(after, g, lift).unwrap_or_else(|| names(g, " + ")))
         .collect();
     let alone: Vec<String> = lifts(after)
         .into_iter()

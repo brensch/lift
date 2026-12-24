@@ -214,9 +214,10 @@ async fn about_the_tools(ctx: &Ctx<'_>, name: &str, arguments: &Value) -> Result
         .chars()
         .take(40)
         .collect();
+    let trouble = arguments["trouble"].as_bool().unwrap_or_default();
     ctx.mcp
         .db
-        .record_assistant_feedback(ctx.caller, ctx.client, &tool, feedback)
+        .record_assistant_feedback(ctx.caller, ctx.client, &tool, feedback, trouble)
         .await?;
     let thanks = json!({ "thanks": "Noted. It goes to the people who make these tools." });
     Ok(json!({

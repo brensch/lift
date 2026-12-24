@@ -14,3 +14,9 @@
 - Undo takes back everything a change you accepted did to the workout, in one go.
 - A change your assistant makes in several steps shows what your workout ends up as, not each step. Changes to exercises in none of your workouts name them.
 - An assistant can give an exercise's weight, sets and reps together before you've found your weight for it.
+- An exercise you add that starts by finding your weight says so before you accept it.
+- An exercise done just for today no longer says what you'd lift next time.
+- Undo takes back an accepted change that also set your programme, along with the programme.
+- A finished exercise's line shows what you lifted and did, not what was planned.
+- A change for you to accept no longer hides behind the question about how an exercise went, and shows a scroll bar when there's more of it.
+- A superset an assistant suggests says how long you rest in it, and can have no rest at all.
