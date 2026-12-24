@@ -2727,3 +2727,70 @@ fn an_accepted_swap_is_matched_as_one() {
         "{lines:?}"
     );
 }
+
+/// A superset with a lift still finding its weight goes on as one once it
+/// has: the sets alternate and rest as asked. Ungrouped before that, they
+/// don't. An app older than that lays them out as it always did.
+#[test]
+fn sets_after_a_test_are_in_its_superset() {
+    let laid = |knows: bool, ungrouped: bool| {
+        let mut app = three_lifts();
+        let add = Kind::Add(LiveAdd {
+            lift: Some(lift("overhead_press")),
+            before: "squat".into(),
+        });
+        edit(&mut app, false, add).unwrap();
+        let workout_id = app.account.active_workout_id.clone();
+        let exercises = vec!["overhead_press".to_string(), "leg_curl".to_string()];
+        let mut call = app.call();
+        call.revert_changes = knows;
+        let mut edits = vec![Kind::Group(LiveGroup {
+            exercises: exercises.clone(),
+            between_seconds: Some(45),
+            rest_seconds: 90,
+        })];
+        if ungrouped {
+            edits.push(Kind::Ungroup(LiftNames { exercises }));
+        }
+        call.edit_live(EditLiveRequest {
+            workout_id,
+            edits: edits
+                .into_iter()
+                .map(|kind| LiveEdit {
+                    kind: Some(kind),
+                    keep: None,
+                })
+                .collect(),
+            keep: false,
+            check: false,
+        })
+        .unwrap();
+        drop(call);
+        let rung = test_set(&app, "overhead_press");
+        complete(&mut app, &rung, 60_000);
+        let right = mutation(Mutation::AnswerRung(AnswerRungRequest {
+            workout_id: rung.workout_id.clone(),
+            proposed_set_id: rung.id.clone(),
+            reps_left: RepsLeft::JustRight as i32,
+            jump_lb: 0.0,
+        }));
+        batch(&mut app, vec![right]);
+        let record = app.account.active_workout().unwrap();
+        record
+            .proposed_sets
+            .iter()
+            .filter(|s| s.is_working() && !s.cancelled)
+            .filter(|s| ["overhead_press", "leg_curl"].contains(&s.exercise.as_str()))
+            .map(|s| (s.exercise.clone(), s.rest_seconds, !s.group.is_empty()))
+            .collect::<Vec<_>>()
+    };
+    let (press, curl) = ("overhead_press".to_string(), "leg_curl".to_string());
+    let round = [(press.clone(), 45, true), (curl.clone(), 90, true)];
+    assert_eq!(laid(true, false)[..6], [&round[..]; 3].concat());
+    let apart = laid(true, true);
+    assert!(apart.iter().all(|s| !s.2), "{apart:?}");
+    let curls = |s: &[(String, i32, bool)]| s.iter().filter(|s| s.0 == curl).count();
+    assert!([0, 3].contains(&curls(&apart[..3])), "{apart:?}");
+    let before = laid(false, false);
+    assert!(before.iter().all(|s| s.2 == (s.0 == curl)), "{before:?}");
+}

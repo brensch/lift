@@ -174,7 +174,14 @@ impl<'a> Call<'a> {
                     let _ = self.write_workout_note(note);
                 }
                 other => {
-                    let fact = workout_fact(other, self.now_ms);
+                    let mut fact = workout_fact(other, self.now_ms);
+                    // Written once every app reads it, as a change taken
+                    // back is: both are of the same release.
+                    match &mut fact {
+                        Fact::ExercisesGrouped(f) => f.sets_to_come = self.revert_changes,
+                        Fact::ExercisesUngrouped(f) => f.sets_to_come = self.revert_changes,
+                        _ => {}
+                    }
                     workout_id
                         .get_or_insert_with(|| fact.workout_id().unwrap_or_default().to_string());
                     self.check(&fact)?;
@@ -468,10 +475,12 @@ pub(super) fn workout_fact(mutation: workout_mutation::Mutation, now_ms: i64) ->
             workout_id: r.workout_id,
             exercises: r.exercises,
             rest_seconds: r.rest_seconds,
+            sets_to_come: false,
         }),
         M::UngroupExercises(r) => Fact::ExercisesUngrouped(ExercisesUngrouped {
             workout_id: r.workout_id,
             exercises: r.exercises,
+            sets_to_come: false,
         }),
         M::SetSession(r) => Fact::SessionSet(SessionSet {
             workout_id: r.workout_id,

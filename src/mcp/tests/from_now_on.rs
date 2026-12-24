@@ -704,3 +704,29 @@ async fn fewer_sets_for_today_say_what_they_do_next_time() {
     let note = fewer["notes"][0].as_str().unwrap();
     assert!(note.contains("next time"), "{fewer}");
 }
+
+/// A lift there already, not tested yet, put in a superset with a new one:
+/// neither is said to take the other's place.
+#[tokio::test]
+async fn a_superset_with_one_still_to_test_is_no_swap() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let press = json!({ "changes": [{ "add": "overhead_press", "before": "bench_press" }] });
+    let sent = tool(&mcp, "edit_workout", press).await.unwrap();
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let changes = json!([
+        { "add": "dumbbell_row", "weight_lb": 25, "sets": 3, "reps": 10, "before": "bench_press" },
+        { "group": ["overhead_press", "dumbbell_row"], "between_seconds": 45, "rest_seconds": 90 },
+    ]);
+    let sent = tool(&mcp, "edit_workout", json!({ "changes": changes }))
+        .await
+        .unwrap();
+    assert_eq!(
+        lines(&sent),
+        [
+            "Dumbbell Row: Added, 25 lb, 3 × 10",
+            "Superset: Overhead Press + Dumbbell Row, 45 s between, 90 s after each round"
+        ],
+        "{sent}"
+    );
+}

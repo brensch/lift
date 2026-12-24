@@ -61,6 +61,14 @@ pub(super) fn together(
         };
         said.iter().filter(of_it).filter(|s| !only_rests(s)).count()
     };
+    // Put in again in the course of these.
+    let back = |key: &String| {
+        said.iter().any(|s| match &s.about {
+            About::Removed(k) => k == key,
+            About::Lift(k, _) => k == key && s.place != "Added",
+            _ => false,
+        })
+    };
     // In the place of one they never had: just added.
     let for_new =
         |about: &About| matches!(about, About::Lift(_, Some(from)) if !had.contains(from));
@@ -98,7 +106,7 @@ pub(super) fn together(
             About::Lift(key, from) if !had.contains(key) && finding(after, key) => {
                 told.push(key.clone());
                 let place = match from {
-                    Some(from) if !had.contains(from) => "Added",
+                    Some(from) if !had.contains(from) || !gone(from) => "Added",
                     _ => s.place.as_str(),
                 };
                 let then = after.decision(key).map(|d| {
@@ -118,8 +126,32 @@ pub(super) fn together(
                 });
                 lines.extend(rests.map(|s| s.line.clone()));
             }
+            // One there all along, taken out and put back to change it, still
+            // to be tested.
+            About::Lift(key, _) if had.contains(key) && finding(after, key) && back(key) => {
+                told.push(key.clone());
+                let of = |record: &WorkoutRecord| {
+                    let d = record.decision(key)?;
+                    Some((d.sets, d.reps, d.measure, d.rest_seconds))
+                };
+                let (was, now) = (of(before), of(after));
+                let Some((sets, reps, measure, rest)) = now else {
+                    continue;
+                };
+                let same = was.is_some_and(|(s, r, m, _)| (s, r, m) == (sets, reps, measure));
+                let rest_asked = s.rest && !in_new_group(key);
+                if !same || rest_asked {
+                    let rest = rest_asked.then(|| format!(", rest {rest} s"));
+                    lines.push(format!(
+                        "{}: finds your weight first, then {}{}",
+                        lift(key),
+                        sets_words(sets, &reps.to_string(), measure),
+                        rest.unwrap_or_default()
+                    ));
+                }
+            }
             About::Lift(key, _) | About::Removed(key)
-                if times(key) > 1 || for_new(&s.about) || !had.contains(key) =>
+                if times(key) > 1 || for_new(&s.about) || !had.contains(key) || back(key) =>
             {
                 told.push(key.clone());
                 let new = !had.contains(key);
@@ -128,7 +160,7 @@ pub(super) fn together(
                     _ => None,
                 });
                 let how = match in_place_of {
-                    Some(from) if new && had.contains(from) => {
+                    Some(from) if new && had.contains(from) && gone(from) => {
                         vec![format!("In place of {}", lift(from))]
                     }
                     None if new && !s.place.is_empty() => vec![s.place.clone()],

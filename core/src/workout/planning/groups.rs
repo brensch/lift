@@ -39,6 +39,18 @@ fn gather(workout_ref: &mut WorkoutRecord, exercises: &[String], done: &FastSet<
     workout_ref.proposed_sets = kept;
 }
 
+/// The group the lifts' sets not laid out yet will be in: the ones that
+/// follow a ramp take it from the lift's decision.
+fn decide_group(workout_ref: &mut WorkoutRecord, exercises: &[String], group: &str) {
+    for log in &mut workout_ref.exercise_logs {
+        if let Some(decision) = &mut log.decision {
+            if exercises.contains(&decision.exercise) {
+                decision.group = group.to_string();
+            }
+        }
+    }
+}
+
 /// The given lifts made one group: their undone sets alternate, round by
 /// round, where the first of them is. Each lift's round ends on the
 /// program's transition rest, the last lift's on the group's rest (or its
@@ -81,6 +93,7 @@ pub fn apply_group_exercises(
         &ExercisesUngrouped {
             workout_id: req.workout_id.clone(),
             exercises: exercises.clone(),
+            sets_to_come: req.sets_to_come,
         },
     )?;
     let used: FastSet<String> = workout_ref
@@ -92,6 +105,9 @@ pub fn apply_group_exercises(
         .map(|n| format!("g{n}"))
         .find(|g| !used.contains(g))
         .unwrap_or_default();
+    if req.sets_to_come {
+        decide_group(workout_ref, &exercises, &id);
+    }
     let transition = workout_ref.program.transition_seconds;
     gather(workout_ref, &exercises, &done);
     for (m, exercise) in exercises.iter().enumerate() {
@@ -180,6 +196,9 @@ pub fn apply_ungroup_exercises(
         if let Some(own) = own.filter(|_| round_end && !set.rest_fixed) {
             set.rest_seconds = own;
         }
+    }
+    if req.sets_to_come {
+        decide_group(workout_ref, &lifts, "");
     }
     // Back in blocks, in the order the lifts come.
     let mut order: Vec<String> = Vec::new();
