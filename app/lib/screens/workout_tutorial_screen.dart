@@ -220,7 +220,7 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
       done: () => _reps != null,
     ),
     _Step(
-      const ['workout_circle'],
+      const ['workout_status'],
       c.missed,
       tap: 'workout_circle',
       done: () => (_reps ?? 5) <= 4,
