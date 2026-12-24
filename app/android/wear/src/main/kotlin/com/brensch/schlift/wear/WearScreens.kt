@@ -129,7 +129,7 @@ private const val WEIGHT_ROW = 0.28f
 private const val DIGITS_REACH = 0.79f
 
 /** Kept between what is drawn and a round face's rim. */
-private val RIM = 3.dp
+internal val RIM = 3.dp
 
 /**
  * Where each row starts and how tall it is, on a face [d] across: [sets]
@@ -189,7 +189,7 @@ private class FaceRows(
 }
 
 /** How far from the middle of a circle of [radius] its edge is, [aside] from the middle. */
-private fun chord(
+internal fun chord(
     radius: Dp,
     aside: Dp,
 ): Dp = sqrt((radius.value * radius.value - aside.value * aside.value).coerceAtLeast(0f)).dp
@@ -683,7 +683,7 @@ private fun ExerciseLine(
 
 // How wide a letter is, in text sizes: DM Sans's on average, DM Mono's each.
 private const val BODY_ADVANCE = 0.48f
-private const val MONO_ADVANCE = 0.6f
+internal const val MONO_ADVANCE = 0.6f
 
 // A lift's name keeps this many letters beside which set it is.
 private const val NAME_LETTERS = 9
