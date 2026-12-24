@@ -1,2 +1,3 @@
 - The website says it shorter about the form guides and the achievements.
 - Importing a file with an odd character beside a time no longer stops the import.
+- A little tidying in how your progress and gym stats are worked out. The numbers are the same.
