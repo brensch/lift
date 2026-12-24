@@ -79,7 +79,7 @@ other_features:
   # sharply: form_guide is the drawing the bench press's guide was made from). At most 8: the slide's grid.
   items:
     - label: Form guides
-      text: 235 built in exercises with steps for each, animated guides for the big ones, plus 22 ready made workouts to steal. You can add your own exercises too
+      text: 200+ built in exercises with form guides. You can add your own too.
       art: form_guide
     - label: Plate calculator
       text: works out what goes on each side of the bar so you don't have to do maths between sets
@@ -88,7 +88,7 @@ other_features:
       text: bring your history over from Hevy, Strong or StrongLifts
       apps: [Hevy, Strong, StrongLifts]
     - label: Achievements
-      text: win a spinning plate for things like your first workout, squatting twice your bodyweight or failing a bench press. Share them with your friends
+      text: unlock dopamine by unlocking achievements
       piece: achievements.reaper
     - label: Timers
       text: rest and workout timers, so you know how long you've been yapping

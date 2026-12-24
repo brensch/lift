@@ -1,0 +1,1 @@
+- The website says it shorter about the form guides and the achievements.
