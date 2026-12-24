@@ -57,6 +57,9 @@ fn times_as_the_exports_write_them() {
     assert_eq!(local_time("2024-03-04T19:00:00+01:00", 0), Some(at));
     assert_eq!(local_time("04 Mar 2024, 18:00", 0), Some(at));
     assert_eq!(local_time("Mar 4, 2024, 6:00 PM", 0), Some(at));
+    // A no-break space before the time, as some phones write it.
+    assert_eq!(local_time("Mar 4, 2024,\u{a0}18:00", 0), Some(at));
+    assert_eq!(local_time("4 Mar 2024 \u{610}18:00", 0), None);
     // Local times east of UTC are earlier in UTC.
     assert_eq!(local_time("2024-03-04 18:00:00", 3600), Some(at - 3600));
     assert_eq!(local_time("yesterday", 0), None);
