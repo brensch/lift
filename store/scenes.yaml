@@ -125,18 +125,6 @@ shots:
   - name: progress
     account: demo-progress
     route: /exercise/squat
-  - name: one_rep_max
-    account: demo-progress
-    route: /exercise/squat
-    scroll_to: estimated 1 rep max
-    pieces:
-      page:
-        widget: exercise_detail
-        exercise: squat
-        width: 412
-        height: 492
-        # The max at the top: the page's title bar cut off.
-        below: {widget: AppBar}
   - name: history
     account: demo
     route: /history
@@ -150,8 +138,14 @@ shots:
     account: demo-solo
     open: plates
     pieces:
-      # The weight and its plates: the picker's top line, over its steps.
-      plates: {widget: weight_selector, weight_lb: 255, width: 338, above: "−45", trim: 2}
+      # The end of the bar and what is on it.
+      plates: {widget: plates, weight_lb: 255, bar: 92, width: 188}
+  - name: achievements
+    account: demo-solo
+    route: /
+    pieces:
+      # The reaper on the bench, part way round.
+      reaper: {widget: achievement, achievement: grim_spotter, turned: 0.12, width: 300}
   - name: motivation
     account: demo-solo
     route: /

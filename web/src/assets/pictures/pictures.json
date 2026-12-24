@@ -52,7 +52,7 @@
     ]
   },
   "store/screenshots/raw/wear_01_active_set.png": {
-    "sha256": "c49e912610db24200b139b9ff757dbccb44978933b35280fc36f55872ece79f6",
+    "sha256": "0d516e61223200794d812d1106b25f7829b1f64b98c9286408e0964c9745494f",
     "files": [
       {
         "file": "wear_01_active_set-454.webp",
@@ -61,7 +61,7 @@
     ]
   },
   "store/screenshots/raw/apple_watch_01_active_set.png": {
-    "sha256": "94badc5406646b908b7efdeb0de91dd0d37a5a8dbeca9a3debfcdfe030a669e9",
+    "sha256": "c64c6a5f7c4c6916036a62e412c1b934f50e2aaccf3eb0c36d640682c4c74fa2",
     "files": [
       {
         "file": "apple_watch_01_active_set-396.webp",
@@ -69,15 +69,15 @@
       }
     ]
   },
-  "store/screenshots/features/1_rep_max.png": {
-    "sha256": "9d4aeaaf8ca089074aecf1d6e60ce34a014f4b9ed362f180faaaa91b0b93ef85",
+  "store/screenshots/features/achievements.png": {
+    "sha256": "ae3d30cd6fa47e0d1464a4dc5723104479386e3162d3913bfb7c5d5e611f4d5c",
     "files": [
       {
-        "file": "1_rep_max-480.webp",
+        "file": "achievements-480.webp",
         "width": 480
       },
       {
-        "file": "1_rep_max-960.webp",
+        "file": "achievements-960.webp",
         "width": 960
       }
     ]
@@ -148,7 +148,7 @@
     ]
   },
   "store/screenshots/features/plate_calculator.png": {
-    "sha256": "859c6c0453fba640cc858fc0b3efe7150fbfefc1f0ecead7019fcf3b8619dbb6",
+    "sha256": "c04893eec99835e7f70f1911655ae414d09a6c552e2ae718857fc78088acc930",
     "files": [
       {
         "file": "plate_calculator-480.webp",
