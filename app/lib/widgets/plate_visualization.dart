@@ -51,6 +51,9 @@ class PlateSummary extends StatelessWidget {
   static const double _barWidth = 120, _gap = 12, _listWidth = 52;
   static const double width = _barWidth + _gap + _listWidth;
 
+  /// How much of its width, from the right, is the list and the gap by it.
+  static const double listShare = (_gap + _listWidth) / width;
+
   const PlateSummary({super.key, required this.weightLb});
 
   @override
