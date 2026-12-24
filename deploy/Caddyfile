@@ -95,6 +95,12 @@
     }
 }
 
+# One address for the site.
+www.schlift.com {
+    import tls13
+    redir https://schlift.com{uri} permanent
+}
+
 schlift.com {
     import tls13
     encode zstd gzip

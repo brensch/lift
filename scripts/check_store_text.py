@@ -158,6 +158,9 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
             f"promotional_text: {len(short)} characters; Play's one-liner allows {PLAY_SHORT_LIMIT}"
         )
 
+    demo = listing.get("bot_demo") or {}
+    if not demo.get("title") or not demo.get("messages"):
+        problems.append("bot_demo: needs a title and messages (the website and the chat slide)")
     slides = listing.get("screenshots") or []
     if not 2 <= len(slides) <= 8:
         problems.append(
@@ -219,14 +222,12 @@ DRAWN_LAYOUTS = ("words", "chat", "features")
 
 
 def drawn_problems(slide: dict, raw_dir: Path) -> list[str]:
-    """What a drawn slide is missing: its words, its chat, or for a grid of
+    """What a drawn slide is missing: its words, or for a grid of
     features each tile's capture (`file`, or the shot a `region` names and
     the regions measured beside it)."""
     layout = slide["layout"]
     if layout == "words":
         return [] if slide.get("words") else ["needs words"]
-    if layout == "chat":
-        return [] if slide.get("chat") else ["needs a chat"]
     problems = []
     for j, item in enumerate(slide.get("features") or []):
         where = f"features[{j}]"
