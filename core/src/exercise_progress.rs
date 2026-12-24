@@ -381,7 +381,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
                 1.0
             };
             outcome.percent = (decision.progression_kind == "percent_of_max" && decision.max > 0.0)
-                .then(|| decision.weight / decision.max);
+                .then_some(decision.weight / decision.max);
             outcome.answer = match log.answer() {
                 LiftAnswer::Unspecified => LiftAnswer::Perfect,
                 said => said,

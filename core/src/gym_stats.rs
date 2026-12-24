@@ -550,7 +550,7 @@ impl Rests {
 
     /// How long they ran against what was prescribed; None without any.
     fn ratio(self) -> Option<f64> {
-        (self.prescribed_ms > 0).then(|| self.rested_ms as f64 / self.prescribed_ms as f64)
+        (self.prescribed_ms > 0).then_some(self.rested_ms as f64 / self.prescribed_ms as f64)
     }
 }
 

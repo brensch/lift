@@ -91,7 +91,7 @@ impl Training<'_> {
                 .rest_ratio(workouts)
                 .map_or(0, |ratio| (planned * ratio).round() as i32),
             reps_done_percent: (planned_reps > 0)
-                .then(|| (done_reps as f64 / planned_reps as f64 * 100.0) as f32),
+                .then_some((done_reps as f64 / planned_reps as f64 * 100.0) as f32),
             sets: sets as f32 / count,
             records_in_ten: set as f32 / count * 10.0,
         }
