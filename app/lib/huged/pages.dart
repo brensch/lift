@@ -431,7 +431,7 @@ class _Times extends StatelessWidget {
 }
 
 /// The whole year, a small calendar to a month: the days trained on in
-/// orange, and the longest away pale.
+/// orange, the longest away pale, and the day they joined ringed.
 class _Calendar extends StatelessWidget {
   final HugedYear year;
   const _Calendar(this.year);
@@ -464,13 +464,14 @@ class _CalendarPainter extends CustomPainter {
         m % _across * step,
         m ~/ _across * (_month.height + 10),
       );
+      final here = year.joined?.month == m + 1;
       final name = TextPainter(
         text: TextSpan(
-          text: _months[m].substring(0, 3),
+          text: here ? copy.huged.joined : _months[m].substring(0, 3),
           style: t.bodyFont.style(
             fontSize: t.size.caption,
-            fontWeight: t.weight.medium,
-            color: t.muted,
+            fontWeight: here ? t.weight.bold : t.weight.medium,
+            color: here ? t.posters.black : t.muted,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -479,6 +480,7 @@ class _CalendarPainter extends CustomPainter {
       name.dispose();
       final before = DateTime(year.year, m + 1).weekday - 1;
       final days = DateTime(year.year, m + 2, 0).day;
+      RRect? ring;
       for (var d = 1; d <= days; d++) {
         final day = DateTime(year.year, m + 1, d);
         final at = before + d - 1;
@@ -487,13 +489,22 @@ class _CalendarPainter extends CustomPainter {
             : off != null && day.isAfter(off.from) && day.isBefore(off.to)
             ? t.panel
             : t.surfaceHigh;
+        final square = RRect.fromRectAndRadius(
+          corner + Offset(at % 7 * _cell, _label + at ~/ 7 * _cell) &
+              const Size.square(_cell - 1.5),
+          const Radius.circular(2),
+        );
+        canvas.drawRRect(square, paint);
+        if (day == year.joined) ring = square.inflate(1);
+      }
+      // Over the days beside it.
+      if (ring != null) {
         canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            corner + Offset(at % 7 * _cell, _label + at ~/ 7 * _cell) &
-                const Size.square(_cell - 1.5),
-            const Radius.circular(2),
-          ),
-          paint,
+          ring,
+          Paint()
+            ..color = t.posters.black
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
         );
       }
     }

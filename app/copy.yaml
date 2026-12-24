@@ -2161,6 +2161,9 @@ huged:
   # Under it: off for a month or more, or else the days there were.
   gap: Then {n} days of nothing. We don't need to talk about it. You came back, that's the main thing.
   days: That's {n} days of the year. What you did with the other {rest} is your business.
+  # On its calendar, in place of the name of the month they made their
+  # account in (there is room for one of the two). The day is ringed.
+  joined: You joined
   # What all of it weighed: "That's a cow." and what is said of it.
   weight: All up, you lifted
   thing: That's {thing}. {joke}

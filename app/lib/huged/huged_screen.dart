@@ -103,6 +103,7 @@ Future<HugedYear> _read(BuildContext context, int year) async {
           : await service.keptSessionRosters(sums.sessionIds),
     ),
     achievements: achievements,
+    joinedAtMs: auth.createdAtMs,
   );
 }
 

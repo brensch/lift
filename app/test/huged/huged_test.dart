@@ -39,7 +39,9 @@ HugedYear _year(
   List<YearBro> bros = const [],
   List<String> achievements = const [],
   WeightUnit unit = WeightUnit.WEIGHT_UNIT_LB,
+  DateTime? joined,
 }) => HugedYear(
+  joinedAtMs: joined?.millisecondsSinceEpoch ?? 0,
   year: 2026,
   name: 'sam',
   unit: unit,
@@ -79,6 +81,7 @@ HugedYear _full({
   ];
   return _year(
     starts,
+    joined: DateTime(2026, 11, 23, 12, 4),
     unit: unit,
     bros: const [(name: 'Alex', workouts: 5), (name: 'Jo', workouts: 5)],
     achievements: const [
@@ -138,6 +141,12 @@ void main() {
     final spring = _year([DateTime(2026, 3, 8, 0, 30), DateTime(2026, 3, 9)]);
     expect(spring.streak.weeks, 2);
     expect(_year([]).streak, (weeks: 0, times: 0));
+  });
+
+  test('the day they joined, only in the year they did', () {
+    expect(_full().joined, DateTime(2026, 11, 23));
+    expect(_year([], joined: DateTime(2025, 12, 31, 23)).joined, isNull);
+    expect(_year([]).joined, isNull);
   });
 
   test('gym bros are counted by who they are, most first', () {

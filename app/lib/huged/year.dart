@@ -25,6 +25,10 @@ class HugedYear {
   /// The achievements earned in it, latest first.
   final List<String> achievements;
 
+  /// The day they made their account, when that was in this year: after
+  /// their first workouts, for one who brought their history with them.
+  final DateTime? joined;
+
   /// When each workout started, oldest first.
   final List<DateTime> starts;
 
@@ -35,12 +39,22 @@ class HugedYear {
     required this.sums,
     this.bros = const [],
     List<String>? achievements,
-  }) : achievements =
+    int joinedAtMs = 0,
+  }) : joined = _dayIn(year, joinedAtMs),
+       achievements =
            achievements ?? [for (final a in sums.achievements) a.key],
        starts = [
          for (final ms in sums.startedAtMs)
            DateTime.fromMillisecondsSinceEpoch(ms.toInt()),
        ];
+
+  /// The day [ms] was, if in [year]; null for 0, not known.
+  static DateTime? _dayIn(int year, int ms) {
+    final at = DateTime.fromMillisecondsSinceEpoch(ms);
+    return ms > 0 && at.year == year
+        ? DateTime(at.year, at.month, at.day)
+        : null;
+  }
 
   /// Who [rosters] say was there, by how many of the sessions.
   static List<YearBro> brosOf(Iterable<SessionRoster> rosters) {
