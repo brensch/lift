@@ -490,6 +490,9 @@ class _LiftPageState extends State<_LiftPage> {
                 sets: SheetStepper(
                   label: c.sets,
                   value: '${_form.sets}',
+                  number: _form.sets,
+                  onType: (n) =>
+                      setState(() => _form.typeSets(n, least: _doneSets)),
                   onDown: () =>
                       setState(() => _form.stepSets(-1, least: _doneSets)),
                   onUp: () =>

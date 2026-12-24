@@ -1705,6 +1705,8 @@ set_form:
   to_reps: Count reps instead
   to_every: Start a set every so often instead
   to_rest: Rest between sets instead
+  # After a number of seconds being typed in.
+  typed_seconds: " s"
   less: "{what}, less"
   more: "{what}, more"
 

@@ -249,6 +249,21 @@ class SetForm {
     repMs = next < 1000 ? 0 : next.clamp(1000, 30000);
   }
 
+  // ── Typed in: any whole number the core takes ──
+
+  void typeSets(int n, {int least = 1}) =>
+      sets = n.clamp(least < 1 ? 1 : least, maxSets);
+
+  void typeCount(int n, {int least = 1}) => count = n.clamp(least, _most);
+
+  /// The rest, or how often a set starts, in seconds.
+  void typeRest(int seconds) => every > 0
+      ? every = seconds.clamp(10, 600)
+      : rest = seconds.clamp(0, 1800);
+
+  /// 0 is no pace.
+  void typePace(int seconds) => repMs = seconds.clamp(0, 30) * 1000;
+
   /// Reps counted as seconds, or back.
   void turnMeasure(SetForm from) {
     if (measure == Measure.MEASURE_UNSPECIFIED) {
