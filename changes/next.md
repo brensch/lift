@@ -10,3 +10,4 @@
 - "Undo" under Add exercise takes back the last change you made to the workout, for as long as it can be taken back whole.
 - Saving a workout you changed asks once whether to update your programme to match, and lists what would change. An assistant can still change today and your programme together.
 - The short messages at the bottom come straight up out of the workout bar.
+- Sharing a record from a finished workout opens on that record, even when the workout won achievements too.
