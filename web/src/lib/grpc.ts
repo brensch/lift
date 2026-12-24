@@ -7,7 +7,8 @@ import { SettingsService } from "@/gen/workout/v1/settings_pb";
 import { WorkoutService } from "@/gen/workout/v1/workout_pb";
 
 const transport = createGrpcWebTransport({
-  baseUrl: window.location.origin,
+  // The build, writing pages out, calls nothing.
+  baseUrl: typeof window === "undefined" ? "" : window.location.origin,
   // An analytics label only: lets the server split sign-in attempts by platform.
   interceptors: [
     (next) => (req) => {

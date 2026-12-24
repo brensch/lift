@@ -126,6 +126,16 @@ const content = {
     bot_other: bot.other_ai,
     bot_other_note: bot.other_ai_note,
   },
+  pages: Object.fromEntries(
+    Object.entries(listing.website_pages).map(([path, page]) => [
+      path,
+      {
+        title: String(page.title ?? listing.name),
+        description: String(page.description ?? ""),
+        private: page.private === true,
+      },
+    ]),
+  ),
   botDemo: {
     title: String(listing.bot_demo?.title ?? ""),
     messages: (listing.bot_demo?.messages ?? []).map((m) =>

@@ -300,7 +300,8 @@ file exists.
 ### Icon and feature graphic
 
 `make brand` renders the app icon master (`marketing/icon.png`, 1024×1024)
-and the Play feature graphic (`marketing/feature_graphic.png`, 1024×500)
+the Play feature graphic (`marketing/feature_graphic.png`, 1024×500) and the
+YouTube channel's banner (`marketing/youtube_banner.png`, 2560×1440)
 from `scripts/render_brand.py`: SVG in the app's own palette and faces, so a
 change to a shape or a colour is a diff, not a design-tool export.
 

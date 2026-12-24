@@ -5,6 +5,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/use-auth";
 import { useIsAdmin } from "@/lib/use-is-admin";
+import { usePageHead } from "@/lib/use-page-head";
 import { waitingRecovery } from "@/lib/recovery";
 
 const publicNavItems = [
@@ -15,6 +16,7 @@ const publicNavItems = [
 
 export function Layout() {
   const location = useLocation();
+  usePageHead(location.pathname);
   const [menuOpen, setMenuOpen] = useState(false);
   const { user } = useAuth();
   const isAdmin = useIsAdmin();
@@ -33,9 +35,9 @@ export function Layout() {
       <header className="border-b border-border/50 backdrop-blur-sm sticky top-0 z-50 bg-background/80">
         <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
           <Link to="/" className="no-underline">
-            <h1 className="font-wordmark text-2xl font-bold tracking-[-0.02em] leading-none m-0">
+            <div className="font-wordmark text-2xl font-bold tracking-[-0.02em] leading-none m-0">
               <WobblyText text="SCHLIFT" seed={42} />
-            </h1>
+            </div>
           </Link>
 
           {/* Desktop nav */}

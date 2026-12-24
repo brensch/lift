@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import shutil
 import sys
 import time
@@ -28,6 +29,7 @@ from pathlib import Path
 
 import yaml
 from playwright.sync_api import sync_playwright
+from render_brand import WOBBLE_DEG, WOBBLE_DY
 
 ROOT = Path(__file__).resolve().parent.parent
 LISTING = ROOT / "store" / "listing.yaml"
@@ -281,6 +283,11 @@ def words_html(target: Target, slide: dict) -> str:
     lines = "".join(word(i, x) for i, x in enumerate(words))
     subtitle = slide.get("subtitle", "")
     mark_px = int(band_h * 0.42)
+    # Jumbled as the wordmark is everywhere else.
+    mark = "".join(
+        f'<span style="transform:translateY({dy}em) rotate({turn}deg)">{letter}</span>'
+        for letter, turn, dy in zip("SCHLIFT", WOBBLE_DEG, WOBBLE_DY, strict=True)
+    )
     css = f"""
 .band {{
   position: absolute; left: 0; right: 0; bottom: 0; height: {band_h}px; background: {SIGNAL};
@@ -306,6 +313,7 @@ def words_html(target: Target, slide: dict) -> str:
   font-family: 'Space Mono', monospace; font-weight: 700; font-size: {mark_px}px;
   letter-spacing: 0.04em; color: {GROUND};
 }}
+.mark span {{ display: inline-block; }}
 .sub {{
   position: absolute; left: {gutter}px; right: {gutter}px; bottom: 0; height: {band_h}px;
   display: flex; align-items: center; font-size: {sub_px}px; line-height: 1.3; color: {TEXT};
@@ -316,7 +324,7 @@ def words_html(target: Target, slide: dict) -> str:
         + (
             f'<div class="sub">{_esc(subtitle)}</div>'
             if subtitle
-            else f'<div class="mark">{_esc(slide.get("mark", "SCHLIFT"))}</div>'
+            else f'<div class="mark">{mark}</div>'
         )
         + "</body></html>"
     )
@@ -336,17 +344,21 @@ def _phone_box(w: int, h: int, top: int, aspect: float) -> tuple[int, int, int, 
 
 def _chat_md(text: str) -> str:
     """A reply's text: paragraphs at blank lines, a line each at single
-    newlines, **bold**."""
-    import re
+    newlines, what a line opens with ("Day 1, Thick back:") in bold."""
 
     out = []
     for para in text.strip().split("\n\n"):
-        lines = [re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", _esc(x)) for x in para.split("\n")]
+        lines = [re.sub(r"^(Day \d[^:]*:)", r"<b>\1</b>", _esc(x)) for x in para.split("\n")]
         out.append("<p>" + "<br>".join(lines) + "</p>")
     return "".join(out)
 
 
-def chat_html(target: Target, slide: dict) -> str:
+# Whether the chat's last line runs under the box you'd type in.
+CHAT_SPILLS = """() => document.querySelector(".msgs").getBoundingClientRect().bottom
+  > document.querySelector(".input").getBoundingClientRect().top"""
+
+
+def chat_html(target: Target, slide: dict, chat: dict) -> str:
     """An assistant's chat in a phone, drawn in the plain style of the big
     chat apps: white, the name at the top, the person's messages in grey
     bubbles on the right, the assistant's replies as text across the page,
@@ -356,14 +368,14 @@ def chat_html(target: Target, slide: dict) -> str:
     phone_w, phone_h, radius, shadow = _phone_box(w, h, room, 2265 / 1080)
     # Drawn at a phone's 1080 wide, the type a size up from an app's, so it
     # reads at the store's thumbnail size.
-    k = phone_w / 1080 * 1.3
-    name = _esc(slide.get("chat_title", "Assistant"))
+    k = phone_w / 1080 * 1.22
+    name = _esc(chat["title"])
     msgs = []
-    for m in slide.get("chat") or []:
+    for m in chat["messages"]:
         if "you" in m:
             msgs.append(f'<div class="you">{_esc(m["you"])}</div>')
         elif "tool" in m:
-            msgs.append(f'<div class="tool">{_esc(m["tool"])} &#8250;</div>')
+            msgs.append(f'<div class="tool">Schlift &#183; {_esc(m["text"])} &#8250;</div>')
         else:
             msgs.append(f'<div class="bot">{_chat_md(m["bot"])}</div>')
     sans = "-apple-system, 'Helvetica Neue', 'Liberation Sans', Arial, sans-serif"
@@ -580,14 +592,14 @@ def features_html(target: Target, slide: dict, items: list[dict]) -> str:
     )
 
 
-def slide_html(target: Target, slide: dict, features: list[dict]) -> str:
+def slide_html(target: Target, slide: dict, features: list[dict], chat: dict) -> str:
     """The page for one slide, by its layout: a framed capture (the
     default), the watch, words, a chat, or a grid of features."""
     layout = slide.get("layout") or ("watch" if slide.get("device") == "watch" else "phone")
     if layout == "words":
         return words_html(target, slide)
     if layout == "chat":
-        return chat_html(target, slide)
+        return chat_html(target, slide, chat)
     if layout == "features":
         return features_html(target, slide, features)
     raw = RAW / slide["file"]
@@ -624,8 +636,10 @@ def render_all() -> list[Path]:
                 viewport={"width": target.width, "height": target.height}, device_scale_factor=1
             )
             for i, slide in enumerate(slides):
-                page.set_content(slide_html(target, slide, features))
+                page.set_content(slide_html(target, slide, features, listing["bot_demo"]))
                 page.wait_for_load_state("networkidle")
+                if slide.get("layout") == "chat" and page.evaluate(CHAT_SPILLS):
+                    raise SystemExit("bot_demo is too long for the phone on the chat slide")
                 out = OUT / target.store / target.kind / f"{i:02d}.png"
                 page.screenshot(path=str(out), full_page=False)
                 written.append(out)

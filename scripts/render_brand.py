@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Render the brand masters: the app icon and the Play feature graphic.
+"""Render the brand masters: the app icon, the Play feature graphic and the
+YouTube channel's banner.
 
-Both are SVG built here in the app's own palette and faces (the wordmark's
+All are SVG built here in the app's own palette and faces (the wordmark's
 Space Mono Bold, DM Sans; see app/lib/theme/schlift_spec.dart) and rendered
 pixel-exact by headless Chromium, so a change to a shape or a colour is a
 diff, not a design-tool export.
@@ -11,6 +12,7 @@ diff, not a design-tool export.
 Outputs:
     marketing/icon.png              1024 x 1024, full bleed
     marketing/feature_graphic.png   1024 x 500
+    marketing/youtube_banner.png    2560 x 1440
 
 The icon goes onto every platform with `make icons`.
 The feature graphic is pushed to Play by store-assets.yml.
@@ -32,6 +34,7 @@ FONTS = ROOT / "app" / "assets" / "google_fonts"
 WORDMARK = ROOT / "marketing" / "fonts" / "SpaceMono-Bold.ttf"
 ICON = ROOT / "marketing" / "icon.png"
 FEATURE = ROOT / "marketing" / "feature_graphic.png"
+BANNER = ROOT / "marketing" / "youtube_banner.png"
 LISTING = ROOT / "store" / "listing.yaml"
 # The workout screen the feature graphic shows: the store's "Track workouts" shot.
 PHONE_SHOT = ROOT / "store" / "screenshots" / "raw" / "store_solo_w340.png"
@@ -202,11 +205,46 @@ def feature_graphic(screen: str) -> str:
  viewBox="0 38 1080 90">{STATUS_BAR}</svg>"""
 
 
+# YouTube shows the whole banner on a TV, the middle 423 px of it on a
+# computer, and only this box in the middle on a phone.
+BANNER_W, BANNER_H = 2560, 1440
+BANNER_SAFE_W, BANNER_SAFE_H = 1546, 423
+
+
+def youtube_banner() -> str:
+    """The name, the byline and the promotional text on the left; on the right
+    the icon's loaded bar, running off the edge."""
+    listing = yaml.safe_load(LISTING.read_text(encoding="utf-8"))
+    left = (BANNER_W - BANNER_SAFE_W) / 2 + 20
+    middle = BANNER_H / 2
+    unit = 5.5  # of the icon's 100 grid; its tallest plate is 70
+    bar_x = 1520
+    plates = "".join(
+        f'<rect x="{x:g}" y="{-height / 2:g}" width="{width:g}" height="{height:g}" '
+        f'rx="1.5" fill="{fill}"/>'
+        for x, width, height, fill in ICON_PLATES
+    )
+    return f"""<rect width="{BANNER_W}" height="{BANNER_H}" fill="{GROUND}"/>
+{wordmark(left, middle - 30, 196, INK)}
+<text x="{left}" y="{middle + 66}" style="{SANS};font-size:76px;font-weight:700"
+ fill="{INK}">{escape(listing["feature_byline"])}</text>
+<text x="{left}" y="{middle + 150}" style="{SANS};font-size:50px;font-weight:700"
+ fill="{SIGNAL}">{escape(listing["promotional_text"])}</text>
+<g transform="translate({bar_x - 14 * unit} {middle}) scale({unit})">
+<rect x="14" y="-3" width="52" height="6" rx="1" fill="{INK}"/>
+<rect x="60" y="-2" width="{BANNER_W / unit:g}" height="4" fill="{INK}"/>
+{plates}</g>"""
+
+
 def render() -> list[Path]:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         screen = f"data:image/png;base64,{base64.b64encode(PHONE_SHOT.read_bytes()).decode()}"
-        jobs = [(ICON, 1024, 1024, icon()), (FEATURE, 1024, 500, feature_graphic(screen))]
+        jobs = [
+            (ICON, 1024, 1024, icon()),
+            (FEATURE, 1024, 500, feature_graphic(screen)),
+            (BANNER, BANNER_W, BANNER_H, youtube_banner()),
+        ]
         for out, width, height, body in jobs:
             pg = browser.new_page(
                 viewport={"width": width, "height": height}, device_scale_factor=1
@@ -218,7 +256,7 @@ def render() -> list[Path]:
             pg.close()
             print(f"wrote {out.relative_to(ROOT)}")
         browser.close()
-    return [ICON, FEATURE]
+    return [ICON, FEATURE, BANNER]
 
 
 if __name__ == "__main__":

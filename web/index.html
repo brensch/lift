@@ -3,12 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Schlift - %TAGLINE%</title>
-    <meta name="description" content="%PROMO%" />
+    <title>%TITLE%</title>
+    <meta name="description" content="%DESCRIPTION%" />
+    <link rel="canonical" href="https://schlift.com/" />
     <link rel="icon" type="image/svg+xml" href="/generated/favicon.svg" />
     <link rel="apple-touch-icon" href="/generated/icon-512.png" />
-    <meta property="og:title" content="Schlift - %TAGLINE%" />
-    <meta property="og:description" content="%PROMO%" />
+    <meta property="og:title" content="%TITLE%" />
+    <meta property="og:description" content="%DESCRIPTION%" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://schlift.com/" />
     <meta property="og:image" content="https://schlift.com/generated/og.png" />
@@ -19,6 +20,16 @@
       content="The Schlift wordmark beside a phone showing a workout in the app: squat, bench press and deadlift, with each set to tick off."
     />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- What scrolls into view waits for the script to see it: without one,
+         it is all there. -->
+    <noscript>
+      <style>
+        [data-reveal] {
+          opacity: 1 !important;
+          translate: none !important;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <div id="root"></div>

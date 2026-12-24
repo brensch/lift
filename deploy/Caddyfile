@@ -59,13 +59,29 @@
         }
     }
 
-    # Everything else, with the SPA fallback. A browser keeps it but asks
-    # each time whether it changed (a 304 if not), so a deploy is seen at
-    # once.
+    # A page by its one address: /privacy, not /privacy/.
+    @slash path_regexp slash ^(/[a-z-]+)/$
+    redir @slash {re.slash.1} permanent
+
+    # Everything else: each page is a file of its own (/privacy is
+    # privacy.html, / is index.html: web/scripts/prerender.mjs). A browser
+    # keeps it but asks each time whether it changed (a 304 if not), so a
+    # deploy is seen at once.
+    @page file {path} {path}.html {path}index.html
+    handle @page {
+        header Cache-Control "no-cache"
+        rewrite {file_match.relative}
+        file_server {
+            precompressed br gzip
+        }
+    }
+
+    # And an address that isn't one says so.
     handle {
         header Cache-Control "no-cache"
-        try_files {path} /index.html
+        rewrite /404.html
         file_server {
+            status 404
             precompressed br gzip
         }
     }
@@ -77,6 +93,12 @@
     tls {
         protocols tls1.3
     }
+}
+
+# One address for the site.
+www.schlift.com {
+    import tls13
+    redir https://schlift.com{uri} permanent
 }
 
 schlift.com {
@@ -120,8 +142,9 @@ schlift.com {
 
     # Redirect old paths
     redir /forget /delete-account permanent
+    redir /bot / permanent
 
-    # Everything else → static site with SPA fallback
+    # Everything else → static site
     handle {
         import website /opt/schlift/web
     }
@@ -182,6 +205,8 @@ dev.schlift.com {
         import update_required
     }
 
+    redir /bot / permanent
+
     # The website built from the commit the dev backend runs
     # (deploy/puller/release.sh), so its pages talk to an API that has
     # their RPCs.
@@ -190,6 +215,8 @@ dev.schlift.com {
     }
 
     header {
+        # The real one is schlift.com.
+        X-Robots-Tag "noindex"
         Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
         X-Content-Type-Options "nosniff"
         X-Frame-Options "DENY"

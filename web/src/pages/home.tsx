@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { WobblyText } from "@/components/wobbly-text";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, ChevronDown } from "lucide-react";
+import { useInBrowser } from "@/lib/use-in-browser";
 import { useReveal } from "@/lib/useReveal";
 import { formatReleaseDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -27,18 +28,18 @@ const PLAY_STORE = {
   label: site("play_store_button"),
 };
 
-const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-const isIOS =
-  /iPhone|iPad|iPod/i.test(ua) ||
-  // iPadOS 13+ reports as a Mac, so disambiguate with touch support.
-  (typeof navigator !== "undefined" &&
-    navigator.platform === "MacIntel" &&
-    navigator.maxTouchPoints > 1);
-const isAndroid = /Android/i.test(ua);
+type Phone = "ios" | "android" | "none";
 
-// Show the user's store if we can tell what they're on; otherwise show both.
-const onPhone = isIOS || isAndroid;
-const stores = isIOS ? [APP_STORE] : isAndroid ? [PLAY_STORE] : [APP_STORE, PLAY_STORE];
+function readPhone(): Phone {
+  const ua = navigator.userAgent;
+  // iPadOS 13+ reports as a Mac, so disambiguate with touch support.
+  const iPad = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  if (/iPhone|iPad|iPod/i.test(ua) || iPad) return "ios";
+  return /Android/i.test(ua) ? "android" : "none";
+}
+
+// The user's store if we can tell what they're on; otherwise both.
+const STORES = { ios: [APP_STORE], android: [PLAY_STORE], none: [APP_STORE, PLAY_STORE] };
 
 function Reveal({
   children,
@@ -53,6 +54,7 @@ function Reveal({
   return (
     <div
       ref={ref}
+      data-reveal
       className={cn(
         visible ? "animate-reveal-up motion-reduce:animate-none" : "opacity-0 translate-y-12",
         className,
@@ -65,16 +67,17 @@ function Reveal({
 }
 
 function StoreButtons({ size = "lg" }: { size?: "lg" | "default" }) {
+  const phone = useInBrowser<Phone>(readPhone, "none");
   return (
     <div className="flex gap-3 flex-wrap justify-center">
-      {stores.map((store) => (
+      {STORES[phone].map((store) => (
         <a
           key={store.url}
           href={store.url}
           // On a phone the link hands over to the store's app. Not in a new
           // tab there: the browsers inside Instagram, TikTok and Facebook have
           // no tabs, and some do nothing when asked for one.
-          target={onPhone ? undefined : "_blank"}
+          target={phone === "none" ? "_blank" : undefined}
           rel="noopener noreferrer"
           className="no-underline"
         >
@@ -209,6 +212,7 @@ export function HomePage() {
                           className="block w-full h-auto mt-[-3.5185%]"
                         />
                         <img
+                          loading="lazy"
                           src={STATUS_BAR}
                           alt=""
                           className="absolute inset-x-0 top-0 block w-full h-auto"
