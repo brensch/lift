@@ -584,6 +584,22 @@ fn changes_on_changes_are_said_as_they_end_up() {
         ]),
         ["Bench Press: 200 → 150 lb, 4 × 6"]
     );
+    // Added, then swapped for another: they never had the first.
+    let order = Mutation::ReorderExercises(ReorderExercisesRequest {
+        workout_id: id.clone(),
+        exercises: ["squat", "bench_press", "deadlift", "plank", "push_up"]
+            .map(String::from)
+            .to_vec(),
+    });
+    assert_eq!(
+        said(vec![
+            add("plank", 2, 20),
+            add("push_up", 3, 10),
+            order,
+            remove("plank")
+        ]),
+        ["Push-Up: Added, 3 × 10"]
+    );
     assert_eq!(
         said(vec![adjust("deadlift", 150.0, 3), remove("deadlift")]),
         ["Deadlift: Removed"]

@@ -48,6 +48,9 @@ pub(super) fn together(
         };
         said.iter().filter(of_it).count()
     };
+    // In the place of one they never had: just added.
+    let for_new =
+        |about: &About| matches!(about, About::Lift(_, Some(from)) if !had.contains(from));
     let orders = said
         .iter()
         .filter(|s| matches!(s.about, About::Order(_)))
@@ -76,7 +79,7 @@ pub(super) fn together(
                     lines.push(format!("{}: Removed", lift(key)));
                 }
             }
-            About::Lift(key, _) | About::Removed(key) if times(key) > 1 => {
+            About::Lift(key, _) | About::Removed(key) if times(key) > 1 || for_new(&s.about) => {
                 told.push(key.clone());
                 let new = !had.contains(key);
                 let in_place_of = said.iter().find_map(|s| match &s.about {
