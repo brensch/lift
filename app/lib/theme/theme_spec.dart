@@ -43,6 +43,7 @@ class TypeScale {
     required this.display,
     required this.displayLg,
     required this.giant,
+    required this.poster,
   });
 
   /// Tags, axis labels, the smallest print.
@@ -68,6 +69,9 @@ class TypeScale {
   final double display;
   final double displayLg;
   final double giant;
+
+  /// The one number a whole page is about.
+  final double poster;
 }
 
 /// The four weights the app uses, by role.
@@ -86,6 +90,29 @@ class FontWeights {
 
   /// Emphasis: titles, numbers, buttons.
   final FontWeight heavy;
+}
+
+/// Flat colours a whole page is drawn on: black words on the pale ones and
+/// the orange, white on the deep ones.
+@immutable
+class Posters {
+  const Posters({
+    required this.orange,
+    required this.paper,
+    required this.yellow,
+    required this.sky,
+    required this.pink,
+    required this.blue,
+    required this.green,
+    required this.violet,
+    required this.black,
+  });
+
+  final Color orange, paper, yellow, sky, pink;
+  final Color blue, green, violet, black;
+
+  bool deep(Color ground) =>
+      ground == blue || ground == green || ground == violet || ground == black;
 }
 
 @immutable
@@ -128,6 +155,7 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     required this.menuShadow,
     required this.series,
     required this.pride,
+    required this.posters,
     required this.bodyFont,
     required this.headingFont,
     required this.buttonFont,
@@ -247,6 +275,9 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   /// The rainbow flag's six stripes, top to bottom: blended down the Pride
   /// app icon's coloured plate.
   final List<Color> pride;
+
+  /// The grounds of a year's pages (2026 Huged), each a whole screen.
+  final Posters posters;
 
   // ─── Type (Google Fonts faces) ─────────────────────────────────────
   final Face bodyFont;
@@ -414,6 +445,7 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     Color? menuShadow,
     List<Color>? series,
     List<Color>? pride,
+    Posters? posters,
   }) => ThemeSpec(
     background: background ?? this.background,
     panel: panel ?? this.panel,
@@ -452,6 +484,7 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     menuShadow: menuShadow ?? this.menuShadow,
     series: series ?? this.series,
     pride: pride ?? this.pride,
+    posters: posters ?? this.posters,
     bodyFont: bodyFont,
     headingFont: headingFont,
     buttonFont: buttonFont,

@@ -3,6 +3,7 @@
 use super::*;
 use crate::gym_stats::{Known, Training};
 use crate::pb::{GetAchievementsWonRequest, GetAchievementsWonResponse};
+use crate::pb::{GetYearRequest, GetYearResponse};
 
 impl<'a> View<'a> {
     /// A finished workout's lifts to save as a template: the ones with a
@@ -472,6 +473,12 @@ impl<'a> View<'a> {
         Ok(GetAchievementsWonResponse {
             achievements: training.won_in(&req.workout_id, &Known::default()),
         })
+    }
+
+    /// A stretch of the account's training, to look back on.
+    pub fn get_year(&self, req: GetYearRequest) -> Result<GetYearResponse, CoreError> {
+        let training = Training::new(self.account, self.now_ms, req.utc_offset_seconds);
+        Ok(training.year(req.from_ms..req.to_ms))
     }
 
     pub fn get_workout_file(

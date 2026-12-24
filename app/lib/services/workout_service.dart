@@ -191,6 +191,17 @@ class WorkoutServiceWrapper {
         GetAchievementsWonResponse.fromBuffer,
       )).achievements;
 
+  /// The training of the calendar [year], on this phone's clock.
+  Future<GetYearResponse> getYear(int year) => _call(
+    'GetYear',
+    GetYearRequest(
+      fromMs: Int64(DateTime(year).millisecondsSinceEpoch),
+      toMs: Int64(DateTime(year + 1).millisecondsSinceEpoch),
+      utcOffsetSeconds: Clock.now().timeZoneOffset.inSeconds,
+    ),
+    GetYearResponse.fromBuffer,
+  );
+
   /// A finished workout as a TCX file other training apps import.
   Future<GetWorkoutFileResponse> getWorkoutFile(String workoutId) => _call(
     'GetWorkoutFile',

@@ -2598,6 +2598,567 @@ class GetAchievementsWonResponse extends $pb.GeneratedMessage {
   $pb.PbList<Achievement> get achievements => $_getList(0);
 }
 
+/// A person's year (or any stretch) of training, for the pages that look back
+/// on it. Asked of the phone's own core: no server call has it.
+class GetYearRequest extends $pb.GeneratedMessage {
+  factory GetYearRequest({
+    $fixnum.Int64? fromMs,
+    $fixnum.Int64? toMs,
+    $core.int? utcOffsetSeconds,
+  }) {
+    final result = create();
+    if (fromMs != null) result.fromMs = fromMs;
+    if (toMs != null) result.toMs = toMs;
+    if (utcOffsetSeconds != null) result.utcOffsetSeconds = utcOffsetSeconds;
+    return result;
+  }
+
+  GetYearRequest._();
+
+  factory GetYearRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetYearRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetYearRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'fromMs')
+    ..aInt64(2, _omitFieldNames ? '' : 'toMs')
+    ..aI(3, _omitFieldNames ? '' : 'utcOffsetSeconds')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetYearRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetYearRequest copyWith(void Function(GetYearRequest) updates) =>
+      super.copyWith((message) => updates(message as GetYearRequest))
+          as GetYearRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetYearRequest create() => GetYearRequest._();
+  @$core.override
+  GetYearRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetYearRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetYearRequest>(create);
+  static GetYearRequest? _defaultInstance;
+
+  /// The workouts started from `from_ms` until before `to_ms` (unix ms).
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get fromMs => $_getI64(0);
+  @$pb.TagNumber(1)
+  set fromMs($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasFromMs() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearFromMs() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get toMs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set toMs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasToMs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearToMs() => $_clearField(2);
+
+  /// The caller's clock, seconds east of UTC, for achievements' weeks.
+  @$pb.TagNumber(3)
+  $core.int get utcOffsetSeconds => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set utcOffsetSeconds($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUtcOffsetSeconds() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUtcOffsetSeconds() => $_clearField(3);
+}
+
+/// Weights are pounds. What there was too little training to say is unset, 0
+/// or empty.
+class GetYearResponse extends $pb.GeneratedMessage {
+  factory GetYearResponse({
+    $core.Iterable<$fixnum.Int64>? startedAtMs,
+    $core.int? sets,
+    $core.double? volume,
+    $fixnum.Int64? gymMs,
+    $fixnum.Int64? liftingMs,
+    $fixnum.Int64? yappedMs,
+    $fixnum.Int64? longestRestMs,
+    $fixnum.Int64? longestRestAtMs,
+    YearLift? mostDone,
+    YearGrowth? grew,
+    $core.Iterable<YearSet>? bests,
+    $core.Iterable<$core.String>? sessionIds,
+    $core.Iterable<Achievement>? achievements,
+  }) {
+    final result = create();
+    if (startedAtMs != null) result.startedAtMs.addAll(startedAtMs);
+    if (sets != null) result.sets = sets;
+    if (volume != null) result.volume = volume;
+    if (gymMs != null) result.gymMs = gymMs;
+    if (liftingMs != null) result.liftingMs = liftingMs;
+    if (yappedMs != null) result.yappedMs = yappedMs;
+    if (longestRestMs != null) result.longestRestMs = longestRestMs;
+    if (longestRestAtMs != null) result.longestRestAtMs = longestRestAtMs;
+    if (mostDone != null) result.mostDone = mostDone;
+    if (grew != null) result.grew = grew;
+    if (bests != null) result.bests.addAll(bests);
+    if (sessionIds != null) result.sessionIds.addAll(sessionIds);
+    if (achievements != null) result.achievements.addAll(achievements);
+    return result;
+  }
+
+  GetYearResponse._();
+
+  factory GetYearResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetYearResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetYearResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..p<$fixnum.Int64>(
+        1, _omitFieldNames ? '' : 'startedAtMs', $pb.PbFieldType.K6)
+    ..aI(2, _omitFieldNames ? '' : 'sets')
+    ..aD(3, _omitFieldNames ? '' : 'volume')
+    ..aInt64(4, _omitFieldNames ? '' : 'gymMs')
+    ..aInt64(5, _omitFieldNames ? '' : 'liftingMs')
+    ..aInt64(6, _omitFieldNames ? '' : 'yappedMs')
+    ..aInt64(7, _omitFieldNames ? '' : 'longestRestMs')
+    ..aInt64(8, _omitFieldNames ? '' : 'longestRestAtMs')
+    ..aOM<YearLift>(9, _omitFieldNames ? '' : 'mostDone',
+        subBuilder: YearLift.create)
+    ..aOM<YearGrowth>(10, _omitFieldNames ? '' : 'grew',
+        subBuilder: YearGrowth.create)
+    ..pPM<YearSet>(11, _omitFieldNames ? '' : 'bests',
+        subBuilder: YearSet.create)
+    ..pPS(12, _omitFieldNames ? '' : 'sessionIds')
+    ..pPM<Achievement>(13, _omitFieldNames ? '' : 'achievements',
+        subBuilder: Achievement.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetYearResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetYearResponse copyWith(void Function(GetYearResponse) updates) =>
+      super.copyWith((message) => updates(message as GetYearResponse))
+          as GetYearResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetYearResponse create() => GetYearResponse._();
+  @$core.override
+  GetYearResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetYearResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetYearResponse>(create);
+  static GetYearResponse? _defaultInstance;
+
+  /// When each finished workout with a set done started, oldest first.
+  @$pb.TagNumber(1)
+  $pb.PbList<$fixnum.Int64> get startedAtMs => $_getList(0);
+
+  /// Every set done, warmups too, and what they weighed in all.
+  @$pb.TagNumber(2)
+  $core.int get sets => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set sets($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasSets() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearSets() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.double get volume => $_getN(2);
+  @$pb.TagNumber(3)
+  set volume($core.double value) => $_setDouble(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasVolume() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearVolume() => $_clearField(3);
+
+  /// From each workout's first set to its last, leaving out any gap of an
+  /// hour or more (they went home), and how much of it was lifting.
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get gymMs => $_getI64(3);
+  @$pb.TagNumber(4)
+  set gymMs($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasGymMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearGymMs() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get liftingMs => $_getI64(4);
+  @$pb.TagNumber(5)
+  set liftingMs($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasLiftingMs() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearLiftingMs() => $_clearField(5);
+
+  /// Rest past what was prescribed, and the longest one rest ran (all of
+  /// it), with when it began.
+  @$pb.TagNumber(6)
+  $fixnum.Int64 get yappedMs => $_getI64(5);
+  @$pb.TagNumber(6)
+  set yappedMs($fixnum.Int64 value) => $_setInt64(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasYappedMs() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearYappedMs() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get longestRestMs => $_getI64(6);
+  @$pb.TagNumber(7)
+  set longestRestMs($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasLongestRestMs() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearLongestRestMs() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $fixnum.Int64 get longestRestAtMs => $_getI64(7);
+  @$pb.TagNumber(8)
+  set longestRestAtMs($fixnum.Int64 value) => $_setInt64(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasLongestRestAtMs() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearLongestRestAtMs() => $_clearField(8);
+
+  /// The lift done in the most workouts, and in how many.
+  @$pb.TagNumber(9)
+  YearLift get mostDone => $_getN(8);
+  @$pb.TagNumber(9)
+  set mostDone(YearLift value) => $_setField(9, value);
+  @$pb.TagNumber(9)
+  $core.bool hasMostDone() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearMostDone() => $_clearField(9);
+  @$pb.TagNumber(9)
+  YearLift ensureMostDone() => $_ensure(8);
+
+  /// The lift with a weight whose estimated max grew the most.
+  @$pb.TagNumber(10)
+  YearGrowth get grew => $_getN(9);
+  @$pb.TagNumber(10)
+  set grew(YearGrowth value) => $_setField(10, value);
+  @$pb.TagNumber(10)
+  $core.bool hasGrew() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearGrew() => $_clearField(10);
+  @$pb.TagNumber(10)
+  YearGrowth ensureGrew() => $_ensure(9);
+
+  /// The heaviest set of each lift with a weight, most done first.
+  @$pb.TagNumber(11)
+  $pb.PbList<YearSet> get bests => $_getList(10);
+
+  /// The sessions their workouts were in, each once.
+  @$pb.TagNumber(12)
+  $pb.PbList<$core.String> get sessionIds => $_getList(11);
+
+  /// Achievements earned then, latest first, as far as the phone knows (not
+  /// what takes others or a release).
+  @$pb.TagNumber(13)
+  $pb.PbList<Achievement> get achievements => $_getList(12);
+}
+
+class YearLift extends $pb.GeneratedMessage {
+  factory YearLift({
+    $core.String? exercise,
+    $core.String? name,
+    $core.int? workouts,
+  }) {
+    final result = create();
+    if (exercise != null) result.exercise = exercise;
+    if (name != null) result.name = name;
+    if (workouts != null) result.workouts = workouts;
+    return result;
+  }
+
+  YearLift._();
+
+  factory YearLift.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory YearLift.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'YearLift',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'exercise')
+    ..aOS(2, _omitFieldNames ? '' : 'name')
+    ..aI(3, _omitFieldNames ? '' : 'workouts')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  YearLift clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  YearLift copyWith(void Function(YearLift) updates) =>
+      super.copyWith((message) => updates(message as YearLift)) as YearLift;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static YearLift create() => YearLift._();
+  @$core.override
+  YearLift createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static YearLift getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<YearLift>(create);
+  static YearLift? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get exercise => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set exercise($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasExercise() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearExercise() => $_clearField(1);
+
+  /// As their programme names it.
+  @$pb.TagNumber(2)
+  $core.String get name => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set name($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get workouts => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set workouts($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasWorkouts() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearWorkouts() => $_clearField(3);
+}
+
+class YearSet extends $pb.GeneratedMessage {
+  factory YearSet({
+    $core.String? exercise,
+    $core.String? name,
+    $core.double? weight,
+    $core.int? reps,
+    $fixnum.Int64? atMs,
+  }) {
+    final result = create();
+    if (exercise != null) result.exercise = exercise;
+    if (name != null) result.name = name;
+    if (weight != null) result.weight = weight;
+    if (reps != null) result.reps = reps;
+    if (atMs != null) result.atMs = atMs;
+    return result;
+  }
+
+  YearSet._();
+
+  factory YearSet.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory YearSet.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'YearSet',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'exercise')
+    ..aOS(2, _omitFieldNames ? '' : 'name')
+    ..aD(3, _omitFieldNames ? '' : 'weight')
+    ..aI(4, _omitFieldNames ? '' : 'reps')
+    ..aInt64(5, _omitFieldNames ? '' : 'atMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  YearSet clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  YearSet copyWith(void Function(YearSet) updates) =>
+      super.copyWith((message) => updates(message as YearSet)) as YearSet;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static YearSet create() => YearSet._();
+  @$core.override
+  YearSet createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static YearSet getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<YearSet>(create);
+  static YearSet? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get exercise => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set exercise($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasExercise() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearExercise() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get name => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set name($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.double get weight => $_getN(2);
+  @$pb.TagNumber(3)
+  set weight($core.double value) => $_setDouble(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasWeight() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearWeight() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get reps => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set reps($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasReps() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearReps() => $_clearField(4);
+
+  /// When its workout started.
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get atMs => $_getI64(4);
+  @$pb.TagNumber(5)
+  set atMs($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasAtMs() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearAtMs() => $_clearField(5);
+}
+
+class YearGrowth extends $pb.GeneratedMessage {
+  factory YearGrowth({
+    $core.double? percent,
+    YearSet? from,
+    YearSet? to,
+    $core.Iterable<$core.double>? weights,
+    $core.int? newBests,
+  }) {
+    final result = create();
+    if (percent != null) result.percent = percent;
+    if (from != null) result.from = from;
+    if (to != null) result.to = to;
+    if (weights != null) result.weights.addAll(weights);
+    if (newBests != null) result.newBests = newBests;
+    return result;
+  }
+
+  YearGrowth._();
+
+  factory YearGrowth.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory YearGrowth.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'YearGrowth',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aD(1, _omitFieldNames ? '' : 'percent', fieldType: $pb.PbFieldType.OF)
+    ..aOM<YearSet>(2, _omitFieldNames ? '' : 'from', subBuilder: YearSet.create)
+    ..aOM<YearSet>(3, _omitFieldNames ? '' : 'to', subBuilder: YearSet.create)
+    ..p<$core.double>(4, _omitFieldNames ? '' : 'weights', $pb.PbFieldType.KD)
+    ..aI(5, _omitFieldNames ? '' : 'newBests')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  YearGrowth clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  YearGrowth copyWith(void Function(YearGrowth) updates) =>
+      super.copyWith((message) => updates(message as YearGrowth)) as YearGrowth;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static YearGrowth create() => YearGrowth._();
+  @$core.override
+  YearGrowth createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static YearGrowth getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<YearGrowth>(create);
+  static YearGrowth? _defaultInstance;
+
+  /// The estimated max's change, and the top set of the session at each end.
+  @$pb.TagNumber(1)
+  $core.double get percent => $_getN(0);
+  @$pb.TagNumber(1)
+  set percent($core.double value) => $_setFloat(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPercent() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPercent() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  YearSet get from => $_getN(1);
+  @$pb.TagNumber(2)
+  set from(YearSet value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasFrom() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearFrom() => $_clearField(2);
+  @$pb.TagNumber(2)
+  YearSet ensureFrom() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  YearSet get to => $_getN(2);
+  @$pb.TagNumber(3)
+  set to(YearSet value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTo() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTo() => $_clearField(3);
+  @$pb.TagNumber(3)
+  YearSet ensureTo() => $_ensure(2);
+
+  /// The top set's weight in each session from the one to the other.
+  @$pb.TagNumber(4)
+  $pb.PbList<$core.double> get weights => $_getList(3);
+
+  /// How many times it set a new best on the way.
+  @$pb.TagNumber(5)
+  $core.int get newBests => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set newBests($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasNewBests() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearNewBests() => $_clearField(5);
+}
+
 /// How much huger one lift got: its estimated one-rep max's change.
 class LiftGain extends $pb.GeneratedMessage {
   factory LiftGain({

@@ -13,6 +13,8 @@ import 'package:provider/provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
 import '../gen/workout/v1/workout.pb.dart' show User, WorkoutTemplate;
+import '../huged/huged_screen.dart';
+import '../logic/clock.dart';
 import '../logic/history_filter.dart';
 import '../logic/utils.dart' show monthYear;
 import '../providers/auth_provider.dart';
@@ -241,6 +243,8 @@ class _GymBroScreenState extends State<GymBroScreen> {
                       ),
                     ),
                   ),
+                if (_own && since > 0 && since < _hugedBy)
+                  HugedBand(hugedYear(Clock.now())),
                 if (stats != null && stats.training)
                   TrainingStrip(
                     workout: stats.workoutName,
@@ -286,6 +290,10 @@ class _GymBroScreenState extends State<GymBroScreen> {
       ),
     );
   }
+
+  /// The end of the year there is to look back on.
+  static int get _hugedBy =>
+      DateTime(hugedYear(Clock.now()) + 1).millisecondsSinceEpoch;
 
   Widget _bell(TrainingPartner partner) {
     final told = MultiplayerProvider.toldOfStart(partner);

@@ -1113,3 +1113,89 @@ fn every_achievement_has_its_words_and_its_plate_in_the_app() {
         );
     }
 }
+
+/// The year 2026, UTC.
+const YEAR: std::ops::Range<i64> = 1_767_225_600_000..1_798_761_600_000;
+
+fn year(account: &Account) -> crate::pb::GetYearResponse {
+    Training::new(account, YEAR.end + DAY_MS, 0).year(YEAR)
+}
+
+#[test]
+fn a_year_is_the_workouts_started_in_it() {
+    let first = bench(YEAR.start, 100.0);
+    let last = bench(YEAR.end - 1, 100.0);
+    let mut open = bench(YEAR.start + DAY_MS, 100.0);
+    open.workout.ended_at_ms = 0;
+    let before = bench(YEAR.start - 1, 100.0);
+    let after = bench(YEAR.end, 100.0);
+    let y = year(&account(vec![before, first, open, last, after]));
+    assert_eq!(y.started_at_ms, [YEAR.start, YEAR.end - 1]);
+    assert_eq!((y.sets, y.volume), (6, 6.0 * 800.0));
+    let most = y.most_done.unwrap();
+    assert_eq!((most.exercise.as_str(), most.workouts), ("bench_press", 2));
+}
+
+#[test]
+fn a_year_without_training_says_nothing() {
+    assert_eq!(year(&Account::default()), Default::default());
+    // Bodyweight alone weighs nothing, and has no best set.
+    let y = year(&account(vec![workout(
+        YEAR.start,
+        &[("pull_up", 0.0, 9)],
+        60,
+        60,
+    )]));
+    assert_eq!((y.volume, y.bests.len(), y.grew), (0.0, 0, None));
+}
+
+#[test]
+fn a_years_time_leaves_out_going_home() {
+    // Four sets half a minute long: rested 2 minutes, then 5, then left.
+    let mut w = workout(YEAR.start, &[("bench_press", 100.0, 5); 4], 120, 120);
+    for (set, late) in [(2, 3), (3, 93)] {
+        w.completed_sets[set].started_at_ms += late * 60_000;
+        w.completed_sets[set].ended_at_ms += late * 60_000;
+    }
+    let second = w.completed_sets[1].ended_at_ms;
+    let y = year(&account(vec![w]));
+    let minutes = |m: f64| (m * 60_000.0) as i64;
+    assert_eq!(y.lifting_ms, minutes(2.0));
+    assert_eq!(y.gym_ms, minutes(9.0));
+    assert_eq!(y.yapped_ms, minutes(3.0));
+    assert_eq!(y.longest_rest_ms, minutes(5.0));
+    assert_eq!(y.longest_rest_at_ms, second);
+}
+
+#[test]
+fn a_years_growth_is_from_its_first_sessions_to_its_best() {
+    let at = |week: i64| YEAR.start + week * WEEK;
+    let weights = [100.0, 100.0, 105.0, 110.0, 120.0, 90.0];
+    let sessions = weights.iter().zip(0..).map(|(&w, i)| bench(at(i), w));
+    let y = year(&account(sessions.collect()));
+    let grew = y.grew.unwrap();
+    let (from, to) = (grew.from.unwrap(), grew.to.unwrap());
+    assert_eq!((from.weight, from.at_ms), (100.0, at(0)));
+    assert_eq!((to.weight, to.at_ms), (120.0, at(4)));
+    assert_eq!(grew.weights, [100.0, 100.0, 105.0, 110.0, 120.0]);
+    assert_eq!(grew.new_bests, 3);
+    assert!((grew.percent - 20.0).abs() < 0.5, "{}", grew.percent);
+    let best = &y.bests[0];
+    assert_eq!((best.weight, best.reps), (120.0, 8));
+
+    // Four sessions are too few to say.
+    let few = (0..4).map(|i| bench(at(i), 100.0 + 5.0 * i as f32));
+    assert_eq!(year(&account(few.collect())).grew, None);
+    // Nor is getting weaker growth.
+    let down = (0..6).map(|i| bench(at(i), 100.0 - 5.0 * i as f32));
+    assert_eq!(year(&account(down.collect())).grew, None);
+}
+
+#[test]
+fn a_years_achievements_are_those_earned_in_it() {
+    let (early, late) = (YEAR.start - WEEK, YEAR.start + 5 * WEEK);
+    let y = year(&account(vec![bench(early, 100.0), bench(late, 100.0)]));
+    let keys: Vec<&str> = y.achievements.iter().map(|a| a.key.as_str()).collect();
+    assert!(!keys.contains(&"n00b"), "earned the year before: {keys:?}");
+    assert!(keys.contains(&"prodigal_bro"), "{keys:?}");
+}

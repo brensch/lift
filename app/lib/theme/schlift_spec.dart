@@ -76,6 +76,17 @@ const schliftSpec = ThemeSpec(
     Color(0xFF004DFF), // blue
     Color(0xFF750787), // violet
   ],
+  posters: Posters(
+    orange: Color(0xFFFF4F00),
+    paper: Color(0xFFDBDAD2),
+    yellow: Color(0xFFFFC83D),
+    sky: Color(0xFF9ED3F0),
+    pink: Color(0xFFEE86B4),
+    blue: Color(0xFF3C5FB0),
+    green: Color(0xFF1E7A3C),
+    violet: Color(0xFF5B2DB8),
+    black: Color(0xFF111111),
+  ),
   bodyFont: _dmSans,
   headingFont: _dmSans,
   buttonFont: _dmSans,
@@ -110,6 +121,7 @@ const schliftSpec = ThemeSpec(
     display: 40,
     displayLg: 48,
     giant: 64,
+    poster: 112,
   ),
   weight: FontWeights(
     regular: FontWeight.w400,

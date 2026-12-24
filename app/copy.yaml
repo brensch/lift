@@ -1887,6 +1887,8 @@ notifications:
   changes_sub: When a friend or your AI sends you changes, or uses yours
   replies: Tickets and quotes
   replies_sub: When something you sent me has been judged
+  year: Your year
+  year_sub: On January 1, when your year is done and counted
 
 # The notification when a timer added on the Time page runs out, whether
 # the app is open or not.
@@ -2134,6 +2136,162 @@ startup:
   exit_confirm: Exit
   failed: Could not finish startup
   retry: Retry
+
+# {year} Huged: someone's year of training as pages tapped through, one
+# number or joke to each. {n} is a number, {lift} a lift ("squat"), {lifts}
+# more than one of it ("squats"), {name} a gym bro.
+huged:
+  # Its name, and who it is of on the card that is shared.
+  title: "{year} Huged"
+  whose: "{name}'s"
+  # On Home from December 20 to January 10, and on your own gym bro page
+  # until the next one.
+  card_sub: You picked things up and put them down. We wrote it all down.
+  close: Close
+  back: Back
+  next: Next
+  cover: You picked things up and put them down. We wrote it all down.
+  cover_go: Go on then
+  # The year, day by day.
+  times: You went to the gym {n} times.
+  times_one: You went to the gym once.
+  hours: hours there
+  hours_one: hour there
+  sets: sets
+  sets_one: set
+  # Under it: off for a month or more, or else the days there were.
+  gap: Then {n} days of nothing. We don't need to talk about it. You came back, that's the main thing.
+  days: That's {n} days of the year. What you did with the other {rest} is your business.
+  # On its calendar, in place of the name of the month they made their
+  # account in (there is room for one of the two). The day is ringed.
+  joined: You joined
+  # What all of it weighed: "That's a cow." and what is said of it.
+  weight: All up, you lifted
+  thing: That's {thing}. {joke}
+  things:
+    piano:
+      name: "a grand piano"
+      joke: "You can't play it, but you can put it somewhere else."
+    cow:
+      name: "a cow"
+      joke: "The cow would like to know what the plan is from here."
+    hot_tub:
+      name: "a hot tub with six people in it"
+      joke: "Nobody offered to get out."
+    elephant:
+      name: "an elephant"
+      joke: "They never forget, so this is between you two now."
+    fish_finger:
+      name: "a fish finger the size of a garage"
+      joke: "You'd need so much sauce."
+    moai:
+      name: "an Easter Island head"
+      joke: "He's not impressed, but he always looks like that."
+    stonehenge:
+      name: "one of the big Stonehenge rocks"
+      joke: "It took them hundreds of people. Show-offs."
+    truck:
+      name: "a full semi truck"
+      joke: "It was full of smaller trucks."
+    shuttle:
+      name: "a space shuttle"
+      joke: "They stopped making them, so please be careful."
+    blue_whale:
+      name: "a blue whale"
+      joke: "The biggest animal ever, and it did zero reps."
+    jumbo_jet:
+      name: "a jumbo jet"
+      joke: "It was empty, so it barely counts."
+    space_station:
+      name: "the space station"
+      joke: "It already floats, so this was a bit unnecessary."
+    hundred_elephants:
+      name: "a hundred elephants"
+      joke: "I drew ten. You get the idea."
+    tree:
+      name: "the biggest tree on Earth"
+      joke: "It's over 2,000 years old and this is its worst day."
+    pool:
+      name: "an Olympic swimming pool"
+      joke: "There's a guy in it. He says carry on."
+    chickens:
+      name: "{n} rotisserie chickens"
+      joke: "Your protein is probably fine."
+  # The lift done in the most workouts.
+  favourite: Your favourite was {lifts}.
+  favourite_most: They turned up to nearly everything.
+  favourite_some: You did them in {n} of your {all} workouts.
+  favourite_all: Every single time. Are you ok?
+  favourite_one: We have questions about the other one.
+  favourite_few: We have questions about the other {n}.
+  favourite_rest: The other {n} were for variety.
+  # The lift that grew the most.
+  grew: Your {lift} got huge.
+  grew_little: Your {lift} got bigger.
+  grew_from_to: "{from_reps} at {from} on {from_day}. {to_reps} at {to} by {to_day}."
+  reps: "{n} reps"
+  reps_one: "{n} rep"
+  bests: New best {n} times. {joke}
+  bests_one: New best once. {joke}
+  bests_legs: Your pants never stood a chance.
+  bests_rest: Your shirts never stood a chance.
+  # The heaviest set of each lift.
+  heaviest: The heaviest you got.
+  heaviest_sub: Your best set of each, in {unit}.
+  heaviest_least: The {lift} is trying its best.
+  # The day and hour they start most, and their streaks. {day} is a weekday.
+  when: "{day}, {hour}. That's your time."
+  when_hour: "{hour}-ish {half}"
+  when_hour_24: "{hour}-ish"
+  when_of: "{n} of your {all} workouts started between {from} and {to}."
+  streak: "Longest streak: {n} weeks in a row."
+  streak_twice: You did it twice.
+  streak_times: You did it {n} times.
+  day_once: One {day} all year.
+  day_never: Not one {day} all year.
+  # Rest after the rest was over.
+  yapped: You yapped for
+  yapped_sub: That's only the resting you did after your rest was over.
+  lifting: Lifting
+  not_lifting: Not lifting
+  yap_lunch: "Longest: {n} minutes, {day}. That's not a rest, that's lunch."
+  yap_longest: "Longest: {n} minutes, {day}. Good chat, was it?"
+  # Who they trained with the most, alone at it or level with others.
+  bro: Your main gym bro is {name}.
+  bro_tie: Your main gym bro is a tie. Awkward.
+  bro_sub: You trained together {n} times. Nobody else comes close.
+  bro_sub_close: You trained together {n} times. {name} is right behind them.
+  bro_sub_one: You trained together once. It's a start.
+  bro_tie_both: "{names} both trained with you {n} times."
+  bro_tie_both_one: "{names} both trained with you once."
+  bro_tie_all: "{names} all trained with you {n} times."
+  bro_tie_all_one: "{names} all trained with you once."
+  bro_text: Somebody needs to text you first in January.
+  workouts: "{n} workouts"
+  workouts_one: 1 workout
+  # Achievements won in the year, as their plates.
+  plates: You earned some plates.
+  plates_one: You earned a plate.
+  plates_sub: Can't load them on a bar, but still.
+  plates_more: Can't load them on a bar, but still. There are {n} more on your page.
+  # The card that is shared: what each line of it is.
+  row_workouts: Workouts
+  row_hours: Hours there
+  row_favourite: Favourite
+  row_grew: "{lift} got bigger by"
+  row_streak: Longest streak
+  row_yapped: Yapped for
+  row_bros: Gym bros
+  row_bro: Gym bro
+  row_best: Best {lift}
+  row_weight: Lifted, all up
+  weeks: "{n} weeks"
+  weights_show: Show the weights too
+  weights_hide: Hide the weights
+  again: Watch it again
+  # The notification on January 1.
+  reminder_title: "{year} Huged is finished"
+  reminder_body: Your whole year in the gym. Even the yapping.
 
 # A finished workout's summary.
 # Sharing a finished workout: the page of cards it opens (the Share button

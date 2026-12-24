@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart'
     show ValueListenable, visibleForTesting;
 import 'package:material_ui/material_ui.dart';
 import 'package:fixnum/fixnum.dart';
+import '../huged/reminder.dart';
 import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../logic/motivation.dart';
@@ -814,6 +815,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _onboarded.value = home?.onboarded;
     // The reminder follows what's due: a workout done, the program changed.
     if (!_sandbox) unawaited(DueReminder.sync(home));
+    if (!_sandbox && home != null) unawaited(HugedReminder.sync(_service));
   }
 
   List<WorkoutTemplate> get templates => _home?.templates ?? const [];

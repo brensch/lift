@@ -19,6 +19,7 @@ import '../../tutorial/tutorial_target.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
+import '../../huged/huged_screen.dart';
 import '../../gen/workout/v1/group.pb.dart';
 import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../../gen/workout/v1/workout.pb.dart';
@@ -260,6 +261,8 @@ class _HomeScreenState extends State<HomeScreen> {
             bottom: MediaQuery.paddingOf(context).bottom,
           ),
           children: [
+            // Around New Year: the year they had.
+            const HugedOnHome(),
             // Each part of the page is a section the full width, a line
             // under it: no boxes.
             // When the next workout is due, and this week's days.
