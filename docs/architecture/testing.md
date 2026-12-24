@@ -193,6 +193,9 @@ confirm it trips.
   start of `stored_events.json`.
 - `make fuzz-decode` — random and damaged bytes through every reader of
   events: nothing panics, and what reads writes the same bytes again.
+- `make fuzz-inputs` — the same idea steered by coverage, over events, imported
+  files, programme edits and formulas (`fuzz/`). It runs every night, not on
+  pull requests: see [security.md](../security.md).
 - `testkit/tests/golden.rs` — twelve weeks of a seeded lifter's training, as
   stored (`testkit/tests/testdata/golden_events.json.zst`), still fold to
   the same account, read as the app reads it (home, workouts, progress,

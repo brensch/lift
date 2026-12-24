@@ -77,7 +77,8 @@ same tools with Homebrew; `scripts/lint.sh` falls back to `PATH`.
 
 The website's packages are checked for known security holes every Monday by
 `.github/workflows/web-audit.yml` (`bun audit`), since Dependabot can't read
-`bun.lock`. A failed run means one was found: update the package.
+`bun.lock`. A failed run means one was found: update the package. The other
+security scans are in [security.md](security.md).
 
 ## Gotchas
 

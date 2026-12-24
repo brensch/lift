@@ -2,7 +2,7 @@
 # Split from the top-level Makefile; variables live there.
 
 .PHONY: run-backend run-backend-release run-backend-scratch seed-workouts ask partner agent-backend-start agent-backend-stop \
-	fuzz-api fuzz-api-ci fuzz-decode fuzz-decode-ci bench-core progression-explorer check
+	fuzz-api fuzz-api-ci fuzz-decode fuzz-decode-ci fuzz-inputs security bench-core progression-explorer check
 
 STOP_LOCAL_BACKENDS = pkill -f "[t]arget/(debug|release)/schlift" || true
 
@@ -130,6 +130,16 @@ fuzz-decode:
 fuzz-decode-ci:
 	cargo run --release -p schlift-core --example fuzz_decode -- \
 		--iterations 100000 --seed 20261221
+
+# Coverage-guided fuzzing of what the core reads from outside (fuzz/,
+# docs/security.md): FUZZ_TARGET=event for one target, FUZZ_SECONDS for longer.
+fuzz-inputs:
+	scripts/install_tools.sh cargo-fuzz
+	python3 scripts/fuzz.py --seconds $(or $(FUZZ_SECONDS),60) $(FUZZ_TARGET)
+
+# Everything GitHub's security scans have open.
+security:
+	@scripts/security_alerts.sh
 
 # What the planning rules tell scripted lifters: rewrite the snapshot
 # (testdata/progression_scenarios.json) from the core and build the page

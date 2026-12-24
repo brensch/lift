@@ -1,0 +1,175 @@
+name: Security
+
+# Scans that look for holes in the background: on main and every night, never
+# on a pull request or a release, and nothing waits for them. What they find
+# goes to the repo's Security tab, which only its maintainers can read: these
+# logs are public, so a finding is never printed here. `make security` lists
+# what is open. See docs/security.md.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - security-scans
+  schedule:
+    - cron: "41 9 * * *"
+
+permissions:
+  contents: read
+
+# A newer main is what's worth scanning. The nightly run is left to finish.
+concurrency:
+  group: security-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  # Keep equal to FLUTTER_VERSION in .github/workflows/tests.yml.
+  FLUTTER_VERSION: "3.50.4"
+
+jobs:
+  # Our own code, read for injection, leaked data and unsafe handling. Dart is
+  # the one language here it doesn't know.
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python, rust]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # It runs the build scripts, which read the protos.
+      - name: Install Protoc
+        if: matrix.language == 'rust'
+        uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Start CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - name: Analyse
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  # Kotlin is read as it compiles, so the watch app is built: nightly only.
+  codeql-kotlin:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Install Flutter dependencies
+        working-directory: app
+        run: flutter pub get
+      - name: Start CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+          queries: security-extended
+      - name: Build the watch app
+        working-directory: app/android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          echo "sdk.dir=$ANDROID_HOME" >local.properties
+          echo "flutter.sdk=$(dirname "$(dirname "$(command -v flutter)")")" >>local.properties
+          ./gradlew --no-daemon --no-build-cache :wear:compileDebugKotlin
+      - name: Analyse
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: /language:java-kotlin
+
+  # Packages with known holes in every lockfile, Rust packages withdrawn,
+  # abandoned or from elsewhere, and secrets anywhere in the history.
+  packages-and-secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install the scanners (pinned, checked by their sha256)
+        run: scripts/install_tools.sh osv-scanner cargo-deny gitleaks
+      - name: Scan
+        run: scripts/security_scan.sh "$RUNNER_TEMP/scans"
+      - name: Send what was found to the Security tab
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: ${{ runner.temp }}/scans
+
+  # Inputs nobody would think of, steered by which code each one reaches
+  # (fuzz/). Each night goes on from the inputs the last one kept.
+  fuzz:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      SECONDS_EACH: ${{ github.event_name == 'push' && '60' || '1200' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Install Protoc
+        uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install cargo-fuzz (pinned, checked by its sha256)
+        run: scripts/install_tools.sh cargo-fuzz
+      - name: Restore the inputs found so far
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: Fuzz
+        run: python3 scripts/fuzz.py --seconds "$SECONDS_EACH" --sarif "$RUNNER_TEMP/fuzz.sarif"
+      - name: Keep the inputs
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+      # Only when something crashed: an empty upload would close the alerts of
+      # a crash this run didn't happen on again.
+      - name: Whether anything crashed
+        id: found
+        run: if [ -f "$RUNNER_TEMP/fuzz.sarif" ]; then echo "any=true" >>"$GITHUB_OUTPUT"; fi
+      - name: Send what was found to the Security tab
+        if: steps.found.outputs.any == 'true'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: ${{ runner.temp }}/fuzz.sarif
+          category: fuzz
