@@ -24,7 +24,7 @@ import '../logic/clock.dart';
 import '../providers/auth_provider.dart';
 import '../providers/multiplayer_provider.dart';
 import '../providers/settings_provider.dart';
-import '../screens/reload_on_account_change.dart';
+import '../providers/workout_provider.dart';
 import '../services/account_sync.dart';
 import '../services/achievements_won.dart';
 import '../services/error_modal_service.dart';
@@ -580,19 +580,13 @@ class HugedOnHome extends StatefulWidget {
   State<HugedOnHome> createState() => _HugedOnHomeState();
 }
 
-class _HugedOnHomeState extends State<HugedOnHome> with ReloadOnAccountChange {
+class _HugedOnHomeState extends State<HugedOnHome> {
   /// The year read, and whether they trained in it.
   int? _read;
   bool _trained = false;
 
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_look());
-  }
-
-  @override
-  void reload() => unawaited(_look());
+  /// The Home it was read beside.
+  Object? _home;
 
   Future<void> _look() async {
     final now = Clock.now();
@@ -611,7 +605,17 @@ class _HugedOnHomeState extends State<HugedOnHome> with ReloadOnAccountChange {
   }
 
   @override
-  Widget build(BuildContext context) => _trained && hugedOnHome(Clock.now())
-      ? HugedBand(_read!)
-      : const SizedBox.shrink();
+  Widget build(BuildContext context) {
+    // Home is read again whenever the account changes, on this phone (a
+    // workout done, a history imported) or another: so is this.
+    final home = context.select<WorkoutProvider, Object?>((wp) => wp.home);
+    if (home != null && !identical(home, _home)) {
+      _home = home;
+      unawaited(_look());
+    }
+    final year = _read;
+    return _trained && year != null && hugedOnHome(Clock.now())
+        ? HugedBand(year)
+        : const SizedBox.shrink();
+  }
 }

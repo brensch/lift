@@ -20,10 +20,13 @@ import 'package:schlift/huged/pages.dart';
 import 'package:schlift/huged/pictures.dart';
 import 'package:schlift/huged/things.dart';
 import 'package:schlift/huged/year.dart';
+import 'package:schlift/logic/clock.dart';
 import 'package:schlift/providers/settings_provider.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/provider_harness.dart';
 
 class _NoAccount implements CoreSource {
   @override
@@ -240,6 +243,46 @@ void main() {
       expect(find.text(copy.huged.coverGo), findsOneWidget);
     });
   }
+
+  testWidgets('a history imported with Home up shows the year', (tester) async {
+    // January: last year's is on Home.
+    Clock.set(DateTime(2027, 1, 10, 12));
+    addTearDown(Clock.reset);
+    final h = (await tester.runAsync(ProviderHarness.boot))!;
+    addTearDown(h.dispose);
+    await tester.runAsync(h.provider.refreshHome);
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: h.provider,
+        child: Provider.value(
+          value: h.service,
+          child: MaterialApp(
+            theme: AppTheme.theme,
+            home: const Scaffold(body: HugedOnHome()),
+          ),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    }
+
+    await settle();
+    expect(find.byType(HugedBand), findsNothing);
+    final ago = DateTime.now().difference(DateTime(2026, 12, 20)).inDays;
+    await tester.runAsync(() async {
+      await h.seedHistory({'squat': (185, 5)}, daysAgo: ago);
+      await h.provider.refreshHome();
+    });
+    await settle();
+    expect(find.byType(HugedBand), findsOneWidget);
+    expect(find.text('2026 Huged'), findsOneWidget);
+  });
 
   testWidgets('any page is shared as a story', (tester) async {
     final messenger = tester.binding.defaultBinaryMessenger;
