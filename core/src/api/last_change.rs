@@ -23,7 +23,7 @@ fn plans(fact: &Fact) -> bool {
 
 /// The events of one call, first to last: the ids after the first derive
 /// from it.
-pub(super) fn calls(since: &[Event]) -> Vec<&[Event]> {
+fn calls(since: &[Event]) -> Vec<&[Event]> {
     let mut calls = Vec::new();
     let mut from = 0;
     for at in 1..=since.len() {
@@ -95,7 +95,7 @@ impl View<'_> {
     }
 
     /// [`calls`], all an accepted change did being one.
-    fn asked<'e>(&self, since: &'e [Event]) -> Vec<&'e [Event]> {
+    pub(super) fn asked<'e>(&self, since: &'e [Event]) -> Vec<&'e [Event]> {
         let mut asked = Vec::new();
         let mut rest = since;
         while let Some(first) = rest.first() {

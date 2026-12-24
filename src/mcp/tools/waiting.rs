@@ -91,12 +91,13 @@ impl Before {
         before
     }
 
-    /// The two notes, each once.
+    /// `note`, which speaks for all the card does; without one, the note
+    /// it had.
     pub fn with_note(&self, note: &str) -> String {
-        match (self.note.as_str(), note) {
-            ("", n) | (n, "") => n.to_string(),
-            (a, b) if a.lines().any(|l| l == b) => a.to_string(),
-            (a, b) => format!("{a}\n{b}"),
+        if note.is_empty() {
+            self.note.clone()
+        } else {
+            note.to_string()
         }
     }
 

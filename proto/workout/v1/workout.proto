@@ -824,6 +824,8 @@ message LiftNames {
 message LiveGroup {
   repeated string exercises = 1;
   int32 rest_seconds = 2; // after each round; 0: the last lift's own
+  // From one lift to the next; left out, the programme's transition.
+  optional int32 between_seconds = 3;
 }
 
 // What a set is asked to be. Left out: as it is.

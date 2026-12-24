@@ -542,7 +542,16 @@ fn one_change(
                     .sets_after_test(&exercise)
                     .filter(|_| edits.set_options());
             }
-            ask(edits, Kind::Adjust(lift))
+            let fewer = lift.sets.is_some() || !lift.each.is_empty();
+            let was_cut = edits.cut_short(&exercise);
+            ask(edits, Kind::Adjust(lift))?;
+            if fewer && !was_cut && !own.unwrap_or(keep) && edits.cut_short(&exercise) {
+                notes.push(format!(
+                    "{exercise} has fewer sets than planned, which counts as stopping early: its \
+                     weight stays the same next time however they go. Tell them if they would mind"
+                ));
+            }
+            Ok(())
         }
         "remove" => ask(edits, Kind::Remove(asked.named()?)),
         "skip_warmups" => ask(edits, Kind::WarmupsOff(asked.named()?)),
@@ -570,12 +579,11 @@ fn one_change(
                 Kind::Group(LiveGroup {
                     exercises: exercises.clone(),
                     rest_seconds: round.unwrap_or(0),
+                    between_seconds: between,
                 }),
             )?;
             let none = round.filter(|rest| *rest == 0);
-            edits
-                .rest_in_group(&exercises, between, none)
-                .map_err(said)?;
+            edits.rest_in_group(&exercises, None, none).map_err(said)?;
             if own.unwrap_or(keep) && (between.is_some() || none.is_some()) {
                 notes.push(
                     "the superset is kept, but not a rest of none after a round or the rest \

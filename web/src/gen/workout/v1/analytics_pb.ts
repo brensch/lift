@@ -875,7 +875,7 @@ export type AssistantFeedback = Message<"workout.v1.AssistantFeedback"> & {
   tool: string;
 
   /**
-   * at most 400 characters
+   * at most 600 characters
    *
    * @generated from field: string text = 3;
    */

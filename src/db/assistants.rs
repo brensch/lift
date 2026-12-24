@@ -39,7 +39,7 @@ const USED_WITHIN_SECONDS: i64 = 5 * 60;
 pub const MAX_FEEDBACK_PER_DAY: i64 = 10;
 pub const MAX_TROUBLE_PER_DAY: i64 = 40;
 /// The longest feedback: what was wanted, sent and answered, in a few lines.
-pub const MAX_FEEDBACK_CHARS: usize = 400;
+pub const MAX_FEEDBACK_CHARS: usize = 600;
 
 /// One piece of an assistant's feedback, as the admin page reads it.
 #[derive(Clone, Debug, PartialEq)]

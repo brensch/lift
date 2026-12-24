@@ -20,3 +20,4 @@
 - A finished exercise's line shows what you lifted and did, not what was planned.
 - A change for you to accept no longer hides behind the question about how an exercise went, and shows a scroll bar when there's more of it.
 - A superset an assistant suggests says how long you rest in it, and can have no rest at all.
+- When you save a workout an assistant changed, the changes offered for your programme are the ones you made: a swap is a swap, and a superset's rests stay out of the exercise's own.

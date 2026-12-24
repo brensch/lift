@@ -210,6 +210,15 @@ impl<'a> LiveEdits<'a> {
         self.keeper.end()
     }
 
+    /// Whether sets of a lift still in the workout were taken out: it then
+    /// counts as stopped early, and stays at its weight next time.
+    pub fn cut_short(&self, lift: &str) -> bool {
+        let sets = &self.record().proposed_sets;
+        let its = |s: &&ProposedSet| s.exercise == lift && s.is_judged();
+        sets.iter().filter(its).any(|s| s.cancelled)
+            && sets.iter().filter(its).any(|s| !s.cancelled)
+    }
+
     /// How many sets a lift is done as once its weight is found, while
     /// nothing of finding it is done.
     pub fn sets_after_test(&self, lift: &str) -> Option<i32> {
@@ -857,6 +866,51 @@ impl<'a> LiveEdits<'a> {
         }))
     }
 
+    /// The sets a lift of the group will have once its weight is found rest
+    /// as the group's do: they aren't there yet to be told so with it.
+    fn rest_after_tests(&mut self, group: &LiveGroup) -> Result<(), CoreError> {
+        let Some((last, _)) = group.exercises.split_last() else {
+            return Ok(());
+        };
+        let transition = self.call.account.program.transition_seconds;
+        let between = group.between_seconds.unwrap_or(transition);
+        for exercise in &group.exercises {
+            let rest = if exercise == last {
+                Some(group.rest_seconds).filter(|rest| *rest > 0)
+            } else {
+                Some(between)
+            };
+            let decided = self.record().decision(exercise).map(|d| d.rest_seconds);
+            let its = |s: &&ProposedSet| s.exercise == *exercise && !s.group.is_empty();
+            let grouped = self.record().proposed_sets.iter().any(|s| its(&s));
+            let testing = self.sets_after_test(exercise);
+            if rest.is_none() || rest == decided || grouped || !self.call.set_options {
+                continue;
+            }
+            if testing.is_some() {
+                // The rest of it as it was asked for.
+                let decided = self.record().decision(exercise).cloned();
+                let decided = decided.unwrap_or_default();
+                let straight = decided.scheme_sets.is_empty();
+                let one_number = straight && decided.rep_low == decided.rep_high;
+                let all = SetAsk {
+                    rest_seconds: rest,
+                    reps: one_number.then_some(decided.reps),
+                    rep_ms: Some(decided.rep_ms).filter(|ms| *ms > 0),
+                    ..Default::default()
+                };
+                let ask = LiftAsk {
+                    exercise: exercise.clone(),
+                    sets: straight.then_some(decided.sets),
+                    all: Some(all.clone()),
+                    ..Default::default()
+                };
+                self.finding(&ask, &all, false)?;
+            }
+        }
+        Ok(())
+    }
+
     fn group(&mut self, group: &LiveGroup, keep: bool) -> Result<(), CoreError> {
         for exercise in &group.exercises {
             self.in_workout(exercise)?;
@@ -864,6 +918,7 @@ impl<'a> LiveEdits<'a> {
         if group.exercises.len() < 2 {
             return Err(refused("a group is two lifts or more"));
         }
+        self.rest_after_tests(group)?;
         self.mutation(workout_mutation::Mutation::GroupExercises(
             GroupExercisesRequest {
                 workout_id: self.workout_id.clone(),
@@ -871,6 +926,7 @@ impl<'a> LiveEdits<'a> {
                 rest_seconds: group.rest_seconds,
             },
         ))?;
+        self.rest_in_group(&group.exercises, group.between_seconds, None)?;
         if keep {
             self.keeper.group(&group.exercises, group.rest_seconds)?;
         }

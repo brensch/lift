@@ -749,7 +749,7 @@ plan:
     held_rushed: "Held at {max}: you missed a set you didn't rest for."
     held_stopped_early: "Held at {max}: you stopped early."
     time_off: "{days} days off. Max cut to {max}."
-    first_time: "First time. The ramp finds your max."
+    first_time: "First time. A test set or two finds your weight."
     first_time_bodyweight: "First time. Bottom of the range."
     # The lift's weight and reps were typed in with the pencil on {date},
     # so the plan uses them as they are.

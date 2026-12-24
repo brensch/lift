@@ -523,11 +523,20 @@ fn mutation_lines(
                 }
                 _ => weight(r.working_weight),
             }];
+            // Counted with the ones done.
+            let in_all = if next.is_some_and(|(n, _)| n > 0) {
+                " in all"
+            } else {
+                ""
+            };
             match (r.sets, r.target_reps) {
                 (0, 0) => {}
                 (0, reps) => parts.push(count_words(reps, measure, false)),
-                (sets, 0) => parts.push(format!("{sets} sets")),
-                (sets, reps) => parts.push(sets_words(sets, &reps.to_string(), measure)),
+                (sets, 0) => parts.push(format!("{sets} sets{in_all}")),
+                (sets, reps) => {
+                    let sets = sets_words(sets, &reps.to_string(), measure);
+                    parts.push(format!("{sets}{in_all}"));
+                }
             }
             // A weight it stays at isn't news beside what changes.
             if same && parts.len() > 1 {

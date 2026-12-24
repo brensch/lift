@@ -4950,10 +4950,12 @@ class LiveGroup extends $pb.GeneratedMessage {
   factory LiveGroup({
     $core.Iterable<$core.String>? exercises,
     $core.int? restSeconds,
+    $core.int? betweenSeconds,
   }) {
     final result = create();
     if (exercises != null) result.exercises.addAll(exercises);
     if (restSeconds != null) result.restSeconds = restSeconds;
+    if (betweenSeconds != null) result.betweenSeconds = betweenSeconds;
     return result;
   }
 
@@ -4972,6 +4974,7 @@ class LiveGroup extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..pPS(1, _omitFieldNames ? '' : 'exercises')
     ..aI(2, _omitFieldNames ? '' : 'restSeconds')
+    ..aI(3, _omitFieldNames ? '' : 'betweenSeconds')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5003,6 +5006,16 @@ class LiveGroup extends $pb.GeneratedMessage {
   $core.bool hasRestSeconds() => $_has(1);
   @$pb.TagNumber(2)
   void clearRestSeconds() => $_clearField(2);
+
+  /// From one lift to the next; left out, the programme's transition.
+  @$pb.TagNumber(3)
+  $core.int get betweenSeconds => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set betweenSeconds($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasBetweenSeconds() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearBetweenSeconds() => $_clearField(3);
 }
 
 /// What a set is asked to be. Left out: as it is.

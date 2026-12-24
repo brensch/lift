@@ -5,7 +5,6 @@
 //! no change to the programme.
 
 use super::*;
-use crate::api::last_change::calls;
 use crate::events::{ChangeOp, Event};
 use crate::pb::{MatchProgramRequest, MatchProgramResponse};
 use std::collections::BTreeMap;
@@ -303,24 +302,28 @@ impl LiveEdits<'_> {
                 },
             );
         }
-        let calls: Vec<Vec<&str>> = calls(&under.since)
+        // The call each event is of: ones taken back since aren't gone
+        // through below, so counting them off would lose the place.
+        let calls: BTreeMap<&str, usize> = self
+            .call
+            .view()
+            .asked(&under.since)
             .into_iter()
-            .map(|call| call.iter().map(|e| e.id.as_str()).collect())
+            .enumerate()
+            .flat_map(|(at, call)| call.iter().map(move |e| (e.id.as_str(), at)))
             .collect();
-        let mut at = 0;
-        let mut left = calls.first().map_or(0, Vec::len);
+        let mut at = None;
         // The lift the call in hand added, and the one it took out.
         let mut added: Option<String> = None;
         let mut swaps = false;
         let mut failed = None;
         account.each_change(&self.workout_id, |event, before, after| {
-            if left == 0 {
-                at += 1;
-                left = calls.get(at).map_or(0, Vec::len);
+            let call = calls.get(event.id.as_str());
+            if call != at {
+                at = call;
                 added = None;
                 swaps = false;
             }
-            left = left.saturating_sub(1);
             if let Err(e) = self.change(&mut out, event, before, after, &mut added, &mut swaps) {
                 failed.get_or_insert(e);
             }
@@ -355,7 +358,13 @@ impl LiveEdits<'_> {
                         .contains(&f.exercise)
                         .then(|| f.exercise.clone()),
                 };
-                if let Some(to) = added.take() {
+                // Put right after it to take its place; one only added in the
+                // same change is no swap.
+                let order = lifts_in(before);
+                let at = |lift: &String| order.iter().position(|l| l == lift);
+                let next = at(&f.exercise).map(|i| i + 1);
+                let in_its_place = |to: &String| at(to).is_some() && at(to) == next;
+                if let Some(to) = added.take_if(|to| in_its_place(to)) {
                     *swaps = true;
                     if let Some(asked) = out.lifts.get_mut(&to) {
                         asked.done_before = mains(before, &f.exercise)
@@ -415,10 +424,12 @@ impl LiveEdits<'_> {
                         .iter()
                         .find(|s| s.id == id)
                         .map_or("", |s| s.exercise.as_str());
-                    by_lift
-                        .entry(lift)
-                        .or_default()
-                        .push((id.to_string(), asked_of(&from, &to)));
+                    let mut ask = asked_of(&from, &to);
+                    // In a superset its rest is the superset's, not its own.
+                    if !to.group.is_empty() {
+                        ask.rest_seconds = None;
+                    }
+                    by_lift.entry(lift).or_default().push((id.to_string(), ask));
                 }
                 for (lift, sets) in by_lift {
                     let of = mains(before, lift).count();

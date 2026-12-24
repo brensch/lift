@@ -136,7 +136,9 @@ pub(super) fn together(
                     _ => Vec::new(),
                 };
                 let rest = said.iter().any(|s| {
-                    s.rest && !only_rests(s) && matches!(&s.about, About::Lift(k, _) if k == key)
+                    s.rest
+                        && !in_new_group(key)
+                        && matches!(&s.about, About::Lift(k, _) if k == key)
                 });
                 match sets_now(before, after, key, rest, unit) {
                     Some((words, from)) => {
@@ -288,6 +290,16 @@ fn sets_now(
     if let Some(rest) = rest.filter(|r| rest_asked && had_rest != Some(*r)) {
         words.push(format!("rest {rest} s"));
     }
+    // Some done already: how many there are in all, not how many are left.
+    if whole.len() > now.len() {
+        if let Some((reps, measure)) = one_of(&now, |s| (s.target_reps.to_string(), s.measure)) {
+            let left = sets_words(now.len() as i32, &reps, measure);
+            for word in words.iter_mut().filter(|w| **w == left) {
+                let all = sets_words(whole.len() as i32, &reps, measure);
+                *word = format!("{all} in all");
+            }
+        }
+    }
     let from = match whole.len() - now.len() {
         0 => String::new(),
         _ if words.is_empty() => String::new(),
@@ -310,19 +322,28 @@ fn grouped_now(
     lift: &dyn Fn(&str) -> String,
 ) -> Option<String> {
     let done = crate::history::done_set_ids(&record.completed_sets);
-    let of = |key: &String| -> Vec<ProposedSet> {
+    // Its superset, and its rest where all its sets have the same: a lift
+    // still finding its weight rests as its sets will.
+    let of = |key: &String| -> Option<(String, Option<i32>)> {
         let sets = record.proposed_sets.iter();
-        let its = sets.filter(|s| s.exercise == *key && s.is_working() && !s.cancelled);
-        its.filter(|s| !done.contains(s.id.as_str()))
-            .cloned()
-            .collect()
+        let its = sets.filter(|s| s.exercise == *key && !s.warmup && !s.cancelled);
+        let its = its.filter(|s| !done.contains(s.id.as_str()));
+        let left: Vec<ProposedSet> = its.cloned().collect();
+        let group = one_of(&left, |s| s.group.clone()).filter(|g| !g.is_empty())?;
+        let rest = if finding(record, key) {
+            record.decision(key).map(|d| d.rest_seconds)
+        } else {
+            one_of(&left, |s| s.rest_seconds)
+        };
+        Some((group, rest))
     };
-    let (between, last) = keys.split_at(keys.len().checked_sub(1)?);
-    let (between, round): (Vec<_>, _) = (between.iter().flat_map(of).collect(), of(last.first()?));
-    let group = one_of(&round, |s| s.group.clone()).filter(|g| !g.is_empty())?;
-    if one_of(&between, |s| s.group.clone()) != Some(group) {
+    let lifts: Vec<(String, Option<i32>)> = keys.iter().map(of).collect::<Option<_>>()?;
+    let ((group, round), between) = lifts.split_last()?;
+    if between.iter().any(|(g, _)| g != group) {
         return None;
     }
+    let first = between.first()?.1;
+    let between = first.filter(|_| between.iter().all(|(_, rest)| *rest == first));
     let names: Vec<String> = keys.iter().map(|k| lift(k)).collect();
     let kind = if keys.len() > 2 {
         "Circuit"
@@ -333,10 +354,7 @@ fn grouped_now(
         0 => "no rest".to_string(),
         s => format!("{s} s"),
     };
-    let rests = match (
-        one_of(&between, |s| s.rest_seconds),
-        one_of(&round, |s| s.rest_seconds),
-    ) {
+    let rests = match (between, *round) {
         (Some(0), Some(0)) => ", no rest".to_string(),
         (Some(b), Some(r)) => format!(", {} between, {} after each round", rest(b), rest(r)),
         _ => String::new(),

@@ -69,7 +69,7 @@ async fn one_accept_changes_today_and_every_time_after() {
     let does = lines(&sent);
     for line in [
         "Push-Up: Added, 1 × 10+",
-        "Seated Cable Row: In place of Barbell Row, 3 × 8, 100 lb, rest 180 s",
+        "Seated Cable Row: In place of Barbell Row, 100 lb, 3 × 8",
     ] {
         assert!(does.contains(&line), "{line}: {does:?}");
     }
@@ -142,7 +142,7 @@ async fn a_second_change_goes_on_from_the_first() {
     let changes = read_changes(&mcp, "u1").await;
     let waiting: Vec<_> = changes.iter().filter(|c| c.answer.is_none()).collect();
     assert_eq!(waiting.len(), 1);
-    assert_eq!(waiting[0].proposed.note, "A finisher\nTo failure");
+    assert_eq!(waiting[0].proposed.note, "To failure");
     // The programme too, going on from both.
     let third = tool(
         &mcp,
@@ -656,4 +656,51 @@ async fn a_superset_rests_as_it_was_asked_to() {
             assert!(sets.iter().all(|s| s.rest_seconds == rest), "{lift}");
         }
     }
+}
+
+/// A lift still to find its weight rests as its superset does once it has,
+/// and the card says so before that.
+#[tokio::test]
+async fn a_supersets_rests_outlast_a_test() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let changes = json!([
+        { "add": "overhead_press", "sets": 3, "reps": 8 },
+        { "group": ["overhead_press", "barbell_row"], "between_seconds": 45, "rest_seconds": 90 },
+    ]);
+    let sent = tool(&mcp, "edit_workout", json!({ "changes": changes }))
+        .await
+        .unwrap();
+    assert!(
+        lines(&sent).contains(
+            &"Superset: Overhead Press + Barbell Row, 45 s between, 90 s after each round"
+        ),
+        "{sent}"
+    );
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let account = read(&mcp).await;
+    let record = account.active_workout().unwrap();
+    let decided = record.decision("overhead_press").unwrap();
+    assert!(decided.calibration);
+    assert_eq!(
+        (decided.sets, decided.reps, decided.rest_seconds),
+        (3, 8, 45)
+    );
+    let row = working(&account, "barbell_row");
+    assert!(row.iter().all(|s| s.rest_seconds == 90));
+}
+
+/// Fewer sets for today leave a lift where it was next time: it says so.
+#[tokio::test]
+async fn fewer_sets_for_today_say_what_they_do_next_time() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let sets = |n: i32| json!({ "changes": [{ "adjust": "squat", "sets": n }] });
+    let more = tool(&mcp, "edit_workout", sets(6)).await.unwrap();
+    assert!(more.get("notes").is_none(), "{more}");
+    let mut fewer = sets(2);
+    fewer["replaces"] = json!(change_id(&more));
+    let fewer = tool(&mcp, "edit_workout", fewer).await.unwrap();
+    let note = fewer["notes"][0].as_str().unwrap();
+    assert!(note.contains("next time"), "{fewer}");
 }

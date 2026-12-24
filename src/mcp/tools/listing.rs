@@ -316,7 +316,7 @@ fn equipment(set_options: bool) -> &'static [&'static str] {
 fn edit_workout_schema(set_options: bool) -> Value {
     let mut properties = json!({
         "workout_id": { "type": "string", "description": "A finished workout's id (get_history), to correct its done sets with fix_set; left out, the workout under way" },
-        "why": { "type": "string", "maxLength": 300, "description": "One line, to the person, on why: their card shows it" },
+        "why": { "type": "string", "maxLength": 300, "description": "One line, to the person, on why: their card shows it, for all the card does; gone on from a waiting change, it takes the place of that one's" },
         "replaces": { "type": "string", "description": "Only to undo a waiting change of yours (its change_id): this one starts again without what it did; with no `changes`, it is only taken back. To alter one number of it or add to it, leave this out and send just that" },
         "changes": {
             "type": "array",

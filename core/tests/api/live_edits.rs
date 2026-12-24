@@ -1886,6 +1886,7 @@ fn any_change_taken_back_is_as_if_it_was_never_made() {
             Kind::Remove("leg_curl".into()),
             Kind::Order(names(&["calf_raise", "leg_curl", "squat"])),
             Kind::Group(LiveGroup {
+                between_seconds: None,
                 exercises: vec!["leg_curl".into(), "calf_raise".into()],
                 rest_seconds: 75,
             }),
@@ -2265,6 +2266,7 @@ fn a_lift_finding_its_weight_takes_its_sets_with_a_weight() {
 fn a_group_kept_leaves_nothing_to_match() {
     let mut app = three_lifts();
     let group = Kind::Group(LiveGroup {
+        between_seconds: None,
         exercises: vec!["calf_raise".into(), "leg_curl".into()],
         ..Default::default()
     });
@@ -2442,6 +2444,7 @@ fn matched_at_the_end_is_as_if_each_change_was_kept() {
             "a superset",
             Box::new(|_| {
                 Kind::Group(LiveGroup {
+                    between_seconds: None,
                     exercises: vec!["leg_curl".into(), "calf_raise".into()],
                     rest_seconds: 90,
                 })
@@ -2648,4 +2651,79 @@ fn a_test_leads_to_the_sets_asked_for() {
         .map(|s| (s.target_reps, s.rest_seconds))
         .collect();
     assert_eq!(laid, [(3, 210); 2]);
+}
+
+/// One accepted change with a swap and another lift added, after a change
+/// taken back: each is matched as what it was, and a superset's rests are no
+/// lift's own.
+#[test]
+fn an_accepted_swap_is_matched_as_one() {
+    let mut app = three_lifts();
+    let taken_back = edit(&mut app, false, counted("squat", 5)).unwrap();
+    revert(&mut app, &taken_back).unwrap();
+    app.now_ms += 1000;
+    let id = app.account.active_workout_id.clone();
+    let add = |lift: &str| {
+        mutation(Mutation::AddExercises(AddExercisesRequest {
+            workout_id: id.clone(),
+            exercises: vec![lift.into()],
+            lifts: vec![LiftPlan {
+                exercise: lift.into(),
+                weight: Some(50.0),
+                ..Default::default()
+            }],
+        }))
+    };
+    let order: Vec<String> = ["squat", "leg_curl", "dumbbell_row", "calf_raise"]
+        .map(String::from)
+        .to_vec();
+    let today = ChangeOp::Workout {
+        workout_id: id.clone(),
+        mutations: vec![
+            add("dumbbell_row"),
+            mutation(Mutation::ReorderExercises(ReorderExercisesRequest {
+                workout_id: id.clone(),
+                exercises: order,
+            })),
+            mutation(Mutation::RemoveExercise(RemoveExerciseRequest {
+                workout_id: id.clone(),
+                exercise: "leg_curl".into(),
+            })),
+            add("hammer_curl"),
+        ],
+    };
+    accept(&mut app, vec![today]);
+    app.now_ms += 1000;
+    let group = Kind::Group(LiveGroup {
+        exercises: vec!["calf_raise".into(), "hammer_curl".into()],
+        between_seconds: Some(0),
+        rest_seconds: 120,
+    });
+    edit(&mut app, false, group).unwrap();
+    for lift in ["squat", "calf_raise", "dumbbell_row", "hammer_curl"] {
+        for set in sets_now(&app, lift) {
+            if !set.cancelled {
+                complete(&mut app, &set, 200_000);
+            }
+        }
+    }
+    let asked = app.call().match_program(MatchProgramRequest {
+        workout_id: id,
+        apply: false,
+    });
+    let step = asked.unwrap().step.unwrap();
+    let lines = &step.in_workouts[0].lines;
+    let of = |lift: &str| -> Vec<&String> {
+        let its = format!("{lift}: ");
+        lines.iter().filter(|l| l.starts_with(&its)).collect()
+    };
+    assert!(
+        of("Dumbbell Row")[0].contains("In place of Leg Curl"),
+        "{lines:?}"
+    );
+    assert!(of("Hammer Curl")[0].contains("Added"), "{lines:?}");
+    assert!(
+        of("Calf Raise").iter().all(|l| !l.contains("rest")),
+        "{lines:?}"
+    );
 }

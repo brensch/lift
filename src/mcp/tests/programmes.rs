@@ -168,7 +168,7 @@ async fn feedback_is_kept_short_and_capped() {
     assert!(tool(&mcp, "send_feedback", json!({ "text": too_long }))
         .await
         .unwrap_err()
-        .contains("1 to 400"));
+        .contains("1 to 600"));
     assert!(tool(&mcp, "send_feedback", json!({ "text": "  " }))
         .await
         .is_err());
