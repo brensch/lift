@@ -29,6 +29,7 @@ from pathlib import Path
 
 import yaml
 from playwright.sync_api import sync_playwright
+from render_brand import WOBBLE_DEG, WOBBLE_DY
 
 ROOT = Path(__file__).resolve().parent.parent
 LISTING = ROOT / "store" / "listing.yaml"
@@ -282,6 +283,11 @@ def words_html(target: Target, slide: dict) -> str:
     lines = "".join(word(i, x) for i, x in enumerate(words))
     subtitle = slide.get("subtitle", "")
     mark_px = int(band_h * 0.42)
+    # Jumbled as the wordmark is everywhere else.
+    mark = "".join(
+        f'<span style="transform:translateY({dy}em) rotate({turn}deg)">{letter}</span>'
+        for letter, turn, dy in zip("SCHLIFT", WOBBLE_DEG, WOBBLE_DY, strict=True)
+    )
     css = f"""
 .band {{
   position: absolute; left: 0; right: 0; bottom: 0; height: {band_h}px; background: {SIGNAL};
@@ -307,6 +313,7 @@ def words_html(target: Target, slide: dict) -> str:
   font-family: 'Space Mono', monospace; font-weight: 700; font-size: {mark_px}px;
   letter-spacing: 0.04em; color: {GROUND};
 }}
+.mark span {{ display: inline-block; }}
 .sub {{
   position: absolute; left: {gutter}px; right: {gutter}px; bottom: 0; height: {band_h}px;
   display: flex; align-items: center; font-size: {sub_px}px; line-height: 1.3; color: {TEXT};
@@ -317,7 +324,7 @@ def words_html(target: Target, slide: dict) -> str:
         + (
             f'<div class="sub">{_esc(subtitle)}</div>'
             if subtitle
-            else f'<div class="mark">{_esc(slide.get("mark", "SCHLIFT"))}</div>'
+            else f'<div class="mark">{mark}</div>'
         )
         + "</body></html>"
     )
