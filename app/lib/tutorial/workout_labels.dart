@@ -1,0 +1,269 @@
+/// The orange words written on the workout tutorial's first page: a line
+/// round each part of a lift, and what it is called beside it.
+library;
+
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../gen/copy.dart';
+import '../theme/theme_spec.dart';
+
+/// What the words are about, by the ids of their targets.
+class WorkoutLabelTargets {
+  /// The lift the words are on, and the two of the superset.
+  final String lift;
+  final List<String> group;
+
+  /// Its sets done, and the superset's first of each lift.
+  final List<String> doneSets;
+  final List<String> codeSets;
+
+  const WorkoutLabelTargets({
+    required this.lift,
+    required this.group,
+    required this.doneSets,
+    required this.codeSets,
+  });
+
+  String get name => 'workout_name_$lift';
+  String get info => 'workout_info_$lift';
+  String get pencil => 'workout_pencil_$lift';
+  static const hint = 'workout_hint';
+  static const grip = 'workout_grip_0';
+  static const gaps = ['workout_gap_0', 'workout_gap_1', 'workout_gap_end'];
+  List<String> get done => [for (final s in doneSets) 'workout_set_$s'];
+  List<String> get names => [for (final l in group) 'workout_name_$l'];
+  List<String> get codes => [for (final s in codeSets) 'workout_caption_$s'];
+
+  List<String> get all => [
+    name,
+    info,
+    pencil,
+    hint,
+    grip,
+    ...gaps,
+    ...done,
+    ...names,
+    ...codes,
+  ];
+}
+
+class WorkoutLabels extends StatelessWidget {
+  final WorkoutLabelTargets targets;
+
+  /// Where each of [targets] is on screen; one out of sight isn't here, and
+  /// has no words.
+  final Map<String, Rect> at;
+
+  const WorkoutLabels({super.key, required this.targets, required this.at});
+
+  static const _row = 20.0;
+  static const _edge = 10.0;
+
+  Rect? _union(List<String> ids) {
+    Rect? all;
+    for (final id in ids) {
+      final rect = at[id];
+      if (rect == null) return null;
+      all = all?.expandToInclude(rect) ?? rect;
+    }
+    return all;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = copy.workoutTutorial.labels;
+    final base = Theme.of(context).textTheme.bodyMedium ?? const TextStyle();
+    final style = base.copyWith(
+      fontSize: t.size.body,
+      fontWeight: t.weight.heavy,
+      color: t.primary,
+      height: 1.2,
+    );
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final width = box.maxWidth;
+          final boxes = <Rect>[];
+          final lines = <(Offset, Offset)>[];
+          final words = <Widget>[];
+
+          /// [text] in the room from [left] to [right], against [align].
+          void write(
+            String text,
+            double left,
+            double right,
+            double top,
+            Alignment align,
+          ) => words.add(
+            Positioned(
+              left: left,
+              top: top,
+              width: max(0, right - left),
+              height: _row,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: align,
+                child: Text(text, maxLines: 1, style: style),
+              ),
+            ),
+          );
+
+          /// Beside [target], to its right.
+          void beside(String text, Rect? target) {
+            if (target == null) return;
+            final round = target.inflate(3);
+            boxes.add(round);
+            final y = round.center.dy;
+            lines.add((Offset(round.right, y), Offset(round.right + 8, y)));
+            write(
+              text,
+              round.right + 12,
+              width - _edge,
+              y - _row / 2,
+              Alignment.centerLeft,
+            );
+          }
+
+          final [gapOver, gapBetween, gapUnder] = [
+            for (final id in WorkoutLabelTargets.gaps) at[id],
+          ];
+
+          // Over the lift, in two rows, so the four don't meet.
+          if (gapOver != null && gapOver.height > 2 * _row) {
+            final high = gapOver.top + 4;
+            final low = gapOver.bottom - _row - 4;
+            void over(
+              String text,
+              Rect? target,
+              double top,
+              (double, double, Alignment) Function(Rect round) room,
+            ) {
+              if (target == null) return;
+              // The buttons stand side by side: their boxes don't meet.
+              final round = target.deflate(1);
+              boxes.add(round);
+              final (left, right, align) = room(round);
+              write(text, left, right, top, align);
+              final x = align == Alignment.centerLeft
+                  ? round.left + min(12, round.width / 2)
+                  : round.center.dx;
+              lines.add((Offset(x, top + _row), Offset(x, round.top)));
+            }
+
+            final info = at[targets.info];
+            over(
+              c.name,
+              at[targets.name],
+              low,
+              (r) => (r.left, (info?.left ?? width) - 6, Alignment.centerLeft),
+            );
+            over(
+              c.info,
+              info,
+              high,
+              (r) => (r.center.dx - 60, r.center.dx + 60, Alignment.center),
+            );
+            over(
+              c.edit,
+              at[targets.pencil],
+              low,
+              (r) => (r.left, width - _edge, Alignment.centerLeft),
+            );
+            over(
+              c.drag,
+              at[WorkoutLabelTargets.grip],
+              high,
+              (r) => (r.center.dx - 60, width - _edge, Alignment.centerRight),
+            );
+          }
+          beside(c.advice, at[WorkoutLabelTargets.hint]);
+          beside(c.done, _union(targets.done));
+          if ((gapBetween, _union(targets.names)) case (
+            final gap?,
+            final names?,
+          ) when gap.height > _row) {
+            final round = names.inflate(3);
+            final top = gap.top + (gap.height - _row) / 2;
+            boxes.add(round);
+            write(
+              c.superset,
+              round.left,
+              width - _edge,
+              top,
+              Alignment.centerLeft,
+            );
+            final x = round.left + 12;
+            lines.add((Offset(x, top + _row), Offset(x, round.top)));
+          }
+          if ((gapUnder, _union(targets.codes)) case (
+            final gap?,
+            final codes?,
+          ) when gap.height > _row) {
+            final round = codes.inflate(3);
+            final top = gap.top + (gap.height - _row) / 2;
+            boxes.add(round);
+            write(
+              c.codes,
+              round.left,
+              width - _edge,
+              top,
+              Alignment.centerLeft,
+            );
+            final x = round.left + 12;
+            lines.add((Offset(x, round.bottom), Offset(x, top)));
+          }
+
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _Lines(
+                    color: t.primary,
+                    radius: t.brSm,
+                    boxes: boxes,
+                    lines: lines,
+                  ),
+                ),
+              ),
+              ...words,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Lines extends CustomPainter {
+  final Color color;
+  final BorderRadius radius;
+  final List<Rect> boxes;
+  final List<(Offset, Offset)> lines;
+
+  const _Lines({
+    required this.color,
+    required this.radius,
+    required this.boxes,
+    required this.lines,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final box in boxes) {
+      canvas.drawRRect(radius.toRRect(box), pen);
+    }
+    for (final (from, to) in lines) {
+      canvas.drawLine(from, to, pen);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Lines old) => true;
+}

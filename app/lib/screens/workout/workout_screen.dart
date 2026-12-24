@@ -293,39 +293,40 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       key: ValueKey('reorder-${idOf(section)}'),
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        TutorialTarget(
-                          id: 'workout_section_$idx',
-                          child: ExerciseSection(
-                            key: _sectionKey(section),
-                            blocks: section,
-                            workout: sectionWorkout,
-                            focused: focused,
-                            finished: false,
-                            note: WorkoutNote(live: focused),
-                            dragIndex: isEnded || unfinishedSections.length < 2
-                                ? null
-                                : idx,
-                            onEdit: isEnded
-                                ? null
-                                : (block) => editExercise(context, wp, block),
+                        if (sandbox)
+                          LabelGap(
+                            id: 'workout_gap_$idx',
+                            height: idx == 0 ? 50 : 32,
                           ),
+                        ExerciseSection(
+                          key: _sectionKey(section),
+                          blocks: section,
+                          workout: sectionWorkout,
+                          focused: focused,
+                          finished: false,
+                          note: WorkoutNote(live: focused),
+                          dragIndex: isEnded || unfinishedSections.length < 2
+                              ? null
+                              : idx,
+                          onEdit: isEnded
+                              ? null
+                              : (block) => editExercise(context, wp, block),
                         ),
                         divider,
+                        if (sandbox && idx == unfinishedSections.length - 1)
+                          const LabelGap(id: 'workout_gap_end', height: 32),
                       ],
                     );
                   },
                 ),
               ),
               if (!isEnded) ...[
-                TutorialTarget(
-                  id: 'workout_add',
-                  child: AddExerciseRow(
-                    onTap: () async {
-                      // Following a partner: asked before the picker opens.
-                      if (!await wp.mayEditShape() || !context.mounted) return;
-                      _showAddExercise(context, wp);
-                    },
-                  ),
+                AddExerciseRow(
+                  onTap: () async {
+                    // Following a partner: asked before the picker opens.
+                    if (!await wp.mayEditShape() || !context.mounted) return;
+                    _showAddExercise(context, wp);
+                  },
                 ),
                 divider,
                 if (wp.lastChange case final last?) ...[
@@ -339,12 +340,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               if (!isEnded)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                  child: TutorialTarget(
-                    id: 'workout_end',
-                    child: QuietLink(
-                      label: copy.workout.endWorkout,
-                      onPressed: () => openSaveWorkout(context),
-                    ),
+                  child: QuietLink(
+                    label: copy.workout.endWorkout,
+                    onPressed: () => openSaveWorkout(context),
                   ),
                 ),
             ],

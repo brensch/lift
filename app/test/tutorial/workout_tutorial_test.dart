@@ -17,10 +17,10 @@ import 'package:schlift/screens/workout/workout_pages.dart';
 import 'package:schlift/screens/workout_tutorial_screen.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
-import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/tutorial/tutorial_card.dart';
 import 'package:schlift/tutorial/tutorial_target.dart';
+import 'package:schlift/tutorial/workout_labels.dart';
 import 'package:schlift/widgets/workout_bar/workout_bar_frame.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -154,8 +154,6 @@ void main() {
         ],
         [
           ('squat', 5, 5, 405.0),
-          ('bench_press', 5, 5, 225.0),
-          ('deadlift', 5, 5, 450.0),
           ('dumbbell_curl', 5, 5, 15.0),
           ('tricep_kickback', 5, 5, 15.0),
         ],
@@ -171,11 +169,24 @@ void main() {
       expect(set.warmup, isFalse);
 
       // Nothing but the card is touched while it only explains.
-      await tester.tapAt(tester.getCenter(target('workout_edit_squat')));
+      await tester.tapAt(tester.getCenter(target('workout_pencil_squat')));
       await tester.pump();
-      await tester.tap(find.text(copy.tutorial.next));
+      for (final words in [
+        c.labels.name,
+        c.labels.advice,
+        c.labels.done,
+        c.labels.info,
+        c.labels.edit,
+        c.labels.drag,
+        c.labels.superset,
+      ]) {
+        expect(find.text(words), findsOneWidget, reason: words);
+      }
+      expect(find.byType(WorkoutLabels), findsOneWidget);
+      await tester.tap(find.text(c.todayButton));
 
-      await says(tester, c.start);
+      await says(tester, c.start.replaceAll('{weight}', '405'));
+      expect(find.byType(WorkoutLabels), findsNothing);
       expect(wp.workout!.liftingSetId, isEmpty);
       await tester.tapAt(tester.getCenter(target('workout_circle')));
       await says(tester, c.finish);
@@ -192,8 +203,9 @@ void main() {
       );
       expect(ring.value, closeTo(0.12, 0.001));
       await tester.tapAt(tester.getCenter(target('workout_circle')));
-      await until(tester, () => wp.askingReps == 4, what: 'four reps');
-      await tester.tapAt(tester.getCenter(target('workout_circle')));
+      await says(tester, c.missedAgain);
+      expect(wp.askingReps, 4);
+      await tester.tapAt(tester.getCenter(target('workout_set_${set.id}')));
 
       // The longer rest is the programme's, and the clock says so.
       await says(tester, c.clock);
@@ -254,15 +266,8 @@ void main() {
       expect(find.text(c.noteText), findsOneWidget);
       await tester.tap(find.text(c.loggedButton));
 
-      await says(tester, c.edit);
-      expect(find.byType(WorkoutLogPage), findsNothing);
-      await tester.tap(find.text(c.editButton));
-      await says(tester, c.superset);
-      await tester.tap(find.text(c.supersetButton));
-      await says(tester, c.manage);
-      expect(find.byIcon(AppIcons.drag), findsWidgets);
-      await tester.tap(find.text(c.manageButton));
       await says(tester, c.motivation);
+      expect(find.byType(WorkoutLogPage), findsNothing);
       await tester.tap(find.text(copy.tutorial.next));
       await says(tester, c.multiplayer);
       expect(find.text(copy.tutorial.skip), findsNothing);

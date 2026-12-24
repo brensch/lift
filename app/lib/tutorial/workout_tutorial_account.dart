@@ -1,7 +1,6 @@
 /// The workout tutorial's sandbox: an in-memory account run by the same core
 /// as the user's, part way through a workout. Squat with its warmups done and
-/// a note under it, bench, deadlift, and curls and kickbacks as a
-/// superset, each five by five. Its programme rests longer after a missed
+/// a note under it, and curls and kickbacks as a superset, each five by five. Its programme rests longer after a missed
 /// set, so missing one there does what the tutorial says it does.
 library;
 
@@ -22,8 +21,6 @@ import '../services/workout_service.dart';
 /// loads on their plates, not 183.7.
 const _lifts = {
   'squat': (lb: 405.0, kg: 180.0),
-  'bench_press': (lb: 225.0, kg: 100.0),
-  'deadlift': (lb: 450.0, kg: 200.0),
   'dumbbell_curl': (lb: 15.0, kg: 8.0),
   'tricep_kickback': (lb: 15.0, kg: 8.0),
 };

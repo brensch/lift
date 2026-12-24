@@ -153,10 +153,15 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     // this exercise's, its row carries the inline answer buttons.
     final askingId = w.questionSetId;
 
-    Widget circle(ProposedSet set) => LiveSetCircle(
-      key: ValueKey('set-circle-${set.id}'),
-      workout: w,
-      set: set,
+    Widget circle(ProposedSet set) => TutorialTarget(
+      id: 'workout_set_${set.id}',
+      radius: const BorderRadius.all(Radius.circular(SetCircle.diameter)),
+      grow: 4,
+      child: LiveSetCircle(
+        key: ValueKey('set-circle-${set.id}'),
+        workout: w,
+        set: set,
+      ),
     );
 
     // The set a row follows: the one being lifted or up next, if it is in
@@ -218,11 +223,14 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                   height: t.size.caption * 1.3,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      captions[i] ?? '',
-                      maxLines: 1,
-                      style: t.mono(
-                        TextStyle(fontSize: t.size.caption, color: t.muted),
+                    child: TutorialTarget(
+                      id: 'workout_caption_${row[i].id}',
+                      child: Text(
+                        captions[i] ?? '',
+                        maxLines: 1,
+                        style: t.mono(
+                          TextStyle(fontSize: t.size.caption, color: t.muted),
+                        ),
                       ),
                     ),
                   ),
@@ -368,13 +376,16 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       Flexible(
                         // Too long for the row: the lift in hand scrolls
                         // through its name now and then.
-                        child: MarqueeText(
-                          exerciseName(m.exercise),
-                          active: widget.focused && !finished,
-                          style: TextStyle(
-                            fontSize: t.size.subtitle,
-                            fontWeight: t.weight.bold,
-                            color: finished ? t.muted : t.text,
+                        child: TutorialTarget(
+                          id: 'workout_name_${m.exercise}',
+                          child: MarqueeText(
+                            exerciseName(m.exercise),
+                            active: widget.focused && !finished,
+                            style: TextStyle(
+                              fontSize: t.size.subtitle,
+                              fontWeight: t.weight.bold,
+                              color: finished ? t.muted : t.text,
+                            ),
                           ),
                         ),
                       ),
@@ -392,15 +403,13 @@ class _ExerciseSectionState extends State<ExerciseSection> {
               ),
               // The lift's info page, then the pencil, then the target
               // flush with the right margin.
-              TutorialTarget(
-                id: 'workout_edit_${m.exercise}',
-                grow: 4,
-                radius: t.brMd,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!folded && hasLiftInfo(m.exercise))
-                      IconButton(
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!folded && hasLiftInfo(m.exercise))
+                    TutorialTarget(
+                      id: 'workout_info_${m.exercise}',
+                      child: IconButton(
                         key: Key('lift-info-${m.exercise}'),
                         tooltip: copy.liftInfo.open,
                         onPressed: () => showLiftInfo(context, m.exercise),
@@ -415,8 +424,11 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                           color: t.muted,
                         ),
                       ),
-                    if (live && onEdit != null && !folded)
-                      IconButton(
+                    ),
+                  if (live && onEdit != null && !folded)
+                    TutorialTarget(
+                      id: 'workout_pencil_${m.exercise}',
+                      child: IconButton(
                         tooltip: copy.workoutPage.weightAndReps,
                         onPressed: onEdit,
                         padding: EdgeInsets.zero,
@@ -431,8 +443,8 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                           color: t.muted,
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
               if (targetSet != null)
                 Text(
@@ -482,19 +494,14 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                   child: ReorderableDragStartListener(
                     index: dragIndex!,
                     enabled: first,
-                    child: TutorialTarget(
-                      id: first ? 'workout_grip_$dragIndex' : '',
-                      child: Listener(
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            10,
-                            0,
-                            _padding,
-                            0,
-                          ),
-                          child: SizedBox(
-                            height: 28,
+                    child: Listener(
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 0, _padding, 0),
+                        child: SizedBox(
+                          height: 28,
+                          child: TutorialTarget(
+                            id: first ? 'workout_grip_$dragIndex' : '',
                             child: Icon(
                               AppIcons.drag,
                               size: t.size.title,
@@ -527,12 +534,15 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                 open: widget.focused && !finished,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(_padding, 0, _padding, 4),
-                  child: Text(
-                    hint,
-                    style: TextStyle(
-                      fontSize: t.size.body,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
+                  child: TutorialTarget(
+                    id: 'workout_hint',
+                    child: Text(
+                      hint,
+                      style: TextStyle(
+                        fontSize: t.size.body,
+                        fontWeight: t.weight.bold,
+                        color: t.text,
+                      ),
                     ),
                   ),
                 ),

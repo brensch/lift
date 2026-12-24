@@ -38,17 +38,30 @@ tutorial:
 # the others wait for what they ask to be done.
 workout_tutorial:
   # The pretend workout's name, and the note under its squat.
-  workout: Leg, chest and back day
+  workout: Leg and arm day
   squat_note: You have gotten huge as bro.
-  today: Here's what's on for today. Each circle is a set and the number inside is how many reps. You work through them top to bottom.
-  start: This tracks the current set. Tap the circle to start lifting (don't lift, this is just a demo).
-  finish: Such a great tap. Good job. You would lift now if this were a real workout. When you're done you'd tap again to show you're finished.
-  missed: Again, excellent tapping skills. Let's pretend you only got three of the five reps your programme asked for. Tap again twice before the orange circle runs out to decrease the number of reps recorded.
-  clock: Good job. You missed a set so you'll rest for longer according to your programme. Click the clock to see more details on the breakdown of your workout.
-  clocks: This is where we keep all the clocks, like that room in Mario 64. You can see by missing a rep our workout will go slightly longer than planned since we're resting more.
+  today: This shows your whole workout. What a nice UI!
+  today_button: I agree it's great
+  # The words written on that first page, each beside what it names.
+  labels:
+    name: Exercise name
+    advice: Bot advice/feedback
+    done: Done
+    info: Form guide
+    edit: Edit set
+    drag: Rearrange sets
+    superset: This is what a superset looks like
+    codes: DC = dumbbell curl, TK = tricep kickback
+  # {weight} is the squat's, in their unit.
+  start: "This tracks the current set. Tap the circle to start lifting.\n\nDon't actually squat {weight}, this is just a demo."
+  finish: "Such a great tap. Good job. You would lift now if this were a real workout.\n\nTap again to show that you're finished lifting."
+  missed: "Great tapping skills, but bad squatting. You missed two reps.\n\nTap to record a missed rep."
+  missed_again: You can also record a missed rep here. It's not a big deal, but tap again to record your second missed rep.
+  clock: "It's really not a problem, but because you missed those reps you will rest more.\n\nClick the clock to check in on all things time."
+  clocks: Due to you missing those reps your workout will now take longer since we're resting more.
   clocks_button: I get it, you don't have to be mean about me missing the rep
   stopwatch: You can also add timers and stopwatches. Add a stopwatch now.
-  delete: You can use this to track other stuff if this is easier, although most of the time the timer for the exercise you're doing should suffice. I don't judge how people want to schlift. Delete it.
+  delete: "You can use timers or stopwatches as you see fit, I'm not going to tell you what to do.\n\nDelete it."
   note: Make a note about how sad you are that you missed the squat rep.
   # Written into the note for them.
   note_text: I am sad that I missed the squat rep
@@ -56,12 +69,6 @@ workout_tutorial:
   log: Check the history of what has happened in the workout in the log, including notes.
   logged: Here you can see evidence of the time that you missed that rep on the squat.
   logged_button: It's really not that big a deal that I missed that rep
-  edit: Info shows the form guide on the exercise, the pencil lets you edit. You can play with those on your own time, I sense you're getting bored.
-  edit_button: I'm a little bored, yes
-  superset: This is what a superset looks like.
-  superset_button: I either know what a superset is or will look it up on my own time
-  manage: The add exercise button adds an exercise. The end workout button ends your workout. The drag icon can be used to drag exercises around.
-  manage_button: Insightful
   motivation: In case you need it, there's some motivation here.
   multiplayer: Add friends and werkout with them here. Thus concludes the tutorial. Go forth and enhugen.
   multiplayer_button: Huge!

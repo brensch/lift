@@ -9,10 +9,12 @@ library;
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../logic/weight_units.dart';
 import '../providers/auth_provider.dart';
 import '../providers/multiplayer_provider.dart';
 import '../providers/settings_provider.dart';
@@ -27,6 +29,7 @@ import '../tutorial/sandbox_pages.dart';
 import '../tutorial/tutorial_card.dart';
 import '../tutorial/tutorial_seen.dart';
 import '../tutorial/tutorial_target.dart';
+import '../tutorial/workout_labels.dart';
 import '../tutorial/workout_tutorial_account.dart';
 import '../widgets/main_layout.dart';
 import '../widgets/workout_bar/workout_bar_frame.dart';
@@ -98,9 +101,6 @@ class _Step {
   /// What it is about: what is lit, and what the card sits beside.
   final List<String> targets;
 
-  /// Lit up as well, wherever they are on screen.
-  final List<String> also;
-
   final String body;
 
   /// Goes on, for a step that is only read.
@@ -117,7 +117,6 @@ class _Step {
   const _Step(
     this.targets,
     this.body, {
-    this.also = const [],
     this.button,
     this.tap,
     this.done,
@@ -168,6 +167,22 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
   List<RRect> _holes = const [];
   Rect? _through;
 
+  /// The first page has its parts named on it, and where they are.
+  final _labelled = ValueNotifier<bool>(true);
+  Map<String, Rect> _labelsAt = const {};
+  late final _labels = WorkoutLabelTargets(
+    lift: 'squat',
+    group: const ['dumbbell_curl', 'tricep_kickback'],
+    doneSets: [
+      for (final s in _wp.proposedSets)
+        if (s.warmup) s.id,
+    ],
+    codeSets: [
+      for (final s in _wp.proposedSets.where((s) => s.group.isNotEmpty).take(2))
+        s.id,
+    ],
+  );
+
   /// The squat's first working set: the one lifted here.
   late final String _setId = _wp.doneTargetSet!.id;
 
@@ -183,11 +198,15 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
   late final List<_Step> _steps = _script(copy.workoutTutorial);
 
   List<_Step> _script(CopyWorkoutTutorial c) => [
-    _Step(const ['workout_lifts'], c.today, button: copy.tutorial.next),
+    _Step(const ['workout_lifts'], c.today, button: c.todayButton),
     _Step(
       const ['workout_status'],
-      c.start,
+      c.start.replaceAll(
+        '{weight}',
+        formatWeight(_wp.proposedSetById(_setId)!.targetWeight, _wp.weightUnit),
+      ),
       tap: 'workout_circle',
+      begin: () => _labelled.value = false,
       done: () => _wp.workout!.liftingSetId == _setId,
     ),
     _Step(
@@ -200,6 +219,13 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
       const ['workout_circle'],
       c.missed,
       tap: 'workout_circle',
+      done: () => (_reps ?? 5) <= 4,
+    ),
+    // The same set, in the list.
+    _Step(
+      ['workout_set_$_setId'],
+      c.missedAgain,
+      tap: 'workout_set_$_setId',
       done: () => (_reps ?? 5) <= 3,
     ),
     _Step(
@@ -230,7 +256,7 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
       done: () => _pages.top == '/workout/note',
     ),
     _Step(
-      const ['note_submit'],
+      const ['note_page'],
       c.submit,
       tap: 'note_submit',
       done: () => _wp.workout!.notes.isNotEmpty,
@@ -243,21 +269,9 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
     ),
     _Step(const ['log_list'], c.logged, button: c.loggedButton),
     _Step(
-      const ['workout_edit_squat'],
-      c.edit,
-      button: c.editButton,
-      begin: _home,
-    ),
-    _Step(const ['workout_section_3'], c.superset, button: c.supersetButton),
-    _Step(
-      const ['workout_add', 'workout_end'],
-      c.manage,
-      also: [for (var i = 0; i < 4; i++) 'workout_grip_$i'],
-      button: c.manageButton,
-    ),
-    _Step(
       const ['workout_motivation'],
       c.motivation,
+      begin: _home,
       button: copy.tutorial.next,
     ),
     _Step(
@@ -285,6 +299,7 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
     unawaited(widget.sandbox.core.close());
     _multiplayer.dispose();
     _registry.dispose();
+    _labelled.dispose();
     super.dispose();
   }
 
@@ -360,7 +375,7 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
 
   /// [id] is on the page on show, and that page has stopped moving.
   bool _settled(String id) {
-    if (_registry.contextFor(id) == null) return false;
+    if (_registry.contextFor(id) == null || _pages.closing) return false;
     final route = _registry.routeFor(id);
     return route == null ||
         route.isCurrent &&
@@ -401,10 +416,7 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
     final step = _steps[_at];
     final own = [for (final id in step.targets) (id, _rectOf(id))];
     final holes = [
-      for (final (id, rect) in [
-        ...own,
-        for (final id in step.also) (id, _rectOf(id)),
-      ])
+      for (final (id, rect) in own)
         if (rect != null) _registry.radiusFor(id).toRRect(rect),
     ];
     Rect? target;
@@ -413,7 +425,12 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
       target = target?.expandToInclude(rect) ?? rect;
     }
     final through = step.tap == null ? null : _rectOf(step.tap!);
-    if (target == _target &&
+    final labels = {
+      if (_labelled.value)
+        for (final id in _labels.all) id: ?_rectOf(id),
+    };
+    if (mapEquals(labels, _labelsAt) &&
+        target == _target &&
         through == _through &&
         holes.length == _holes.length &&
         Iterable<int>.generate(
@@ -425,6 +442,7 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
       _target = target;
       _holes = holes;
       _through = through;
+      _labelsAt = labels;
     });
   }
 
@@ -441,6 +459,7 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
         child: SandboxPages(
           navigator: _navigator,
           note: copy.workoutTutorial.noteText,
+          labelled: _labelled,
           // The system's back button leaves: a step can't be undone.
           child: PopScope(
             canPop: false,
@@ -471,6 +490,10 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
                       ],
                     ),
                   ),
+                  if (_labelsAt.isNotEmpty)
+                    Positioned.fill(
+                      child: WorkoutLabels(targets: _labels, at: _labelsAt),
+                    ),
                   Positioned.fill(
                     child: IgnorePointer(
                       ignoring: _moving,
@@ -521,6 +544,14 @@ class _PageWatch extends NavigatorObserver {
 
   String? top;
 
+  /// The page last closed, which may still be sliding away.
+  Route<dynamic>? _closed;
+
+  bool get closing => switch (_closed) {
+    final ModalRoute<dynamic> route => !(route.animation?.isDismissed ?? true),
+    _ => false,
+  };
+
   void _on(Route<dynamic>? route) {
     top = route?.settings.name;
     changed();
@@ -531,6 +562,8 @@ class _PageWatch extends NavigatorObserver {
       _on(route);
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _on(previousRoute);
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _closed = route;
+    _on(previousRoute);
+  }
 }

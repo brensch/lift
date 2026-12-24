@@ -195,88 +195,91 @@ class _NotePageState extends State<NotePage> {
       ),
       body: SafeArea(
         top: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // A new note on a set can be about the whole workout instead.
-            if (set != null && note == null)
-              FlatTabs(
-                labels: [exerciseName(set.exercise), c.aboutWorkout],
-                selected: _aboutSet ? 0 : 1,
-                onSelect: (i) => setState(() => _aboutSet = i == 0),
-              ),
-            // What it is about.
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              decoration: BoxDecoration(
-                color: t.panel,
-                border: RowLines(t.hairline),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    aboutSet
-                        ? exerciseName(set.exercise)
-                        : (wp.workout?.name.isNotEmpty ?? false)
-                        ? wp.workout!.name
-                        : c.workoutNote,
-                    style: TextStyle(
-                      fontSize: t.size.subtitle,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
+        child: TutorialTarget(
+          id: 'note_page',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // A new note on a set can be about the whole workout instead.
+              if (set != null && note == null)
+                FlatTabs(
+                  labels: [exerciseName(set.exercise), c.aboutWorkout],
+                  selected: _aboutSet ? 0 : 1,
+                  onSelect: (i) => setState(() => _aboutSet = i == 0),
+                ),
+              // What it is about.
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                decoration: BoxDecoration(
+                  color: t.panel,
+                  border: RowLines(t.hairline),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      aboutSet
+                          ? exerciseName(set.exercise)
+                          : (wp.workout?.name.isNotEmpty ?? false)
+                          ? wp.workout!.name
+                          : c.workoutNote,
+                      style: TextStyle(
+                        fontSize: t.size.subtitle,
+                        fontWeight: t.weight.bold,
+                        color: t.text,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text.rich(
-                    t.figuresIn(
-                      aboutSet ? setLine(set) : c.workoutNote,
-                      TextStyle(fontSize: t.size.body, color: t.muted),
+                    const SizedBox(height: 4),
+                    Text.rich(
+                      t.figuresIn(
+                        aboutSet ? setLine(set) : c.workoutNote,
+                        TextStyle(fontSize: t.size.body, color: t.muted),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: TextField(
-                  controller: _text,
-                  autofocus: widget.writes == null,
-                  readOnly: widget.writes != null,
-                  expands: true,
-                  maxLines: null,
-                  maxLength: 2000,
-                  textAlignVertical: TextAlignVertical.top,
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: (_) => setState(() {}),
-                  style: TextStyle(fontSize: t.size.bodyLg, color: t.text),
-                  decoration: InputDecoration(
-                    hintText: c.hint,
-                    counterText: '',
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: TextField(
+                    controller: _text,
+                    autofocus: widget.writes == null,
+                    readOnly: widget.writes != null,
+                    expands: true,
+                    maxLines: null,
+                    maxLength: 2000,
+                    textAlignVertical: TextAlignVertical.top,
+                    textCapitalization: TextCapitalization.sentences,
+                    onChanged: (_) => setState(() {}),
+                    style: TextStyle(fontSize: t.size.bodyLg, color: t.text),
+                    decoration: InputDecoration(
+                      hintText: c.hint,
+                      counterText: '',
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: TutorialTarget(
-                id: 'note_submit',
-                radius: t.brMd,
-                grow: 4,
-                child: FilledButton(
-                  onPressed: _text.text.trim().isEmpty || _writing
-                      ? null
-                      : _submit,
-                  child: Text(c.submit),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: TutorialTarget(
+                  id: 'note_submit',
+                  radius: t.brMd,
+                  grow: 4,
+                  child: FilledButton(
+                    onPressed: _text.text.trim().isEmpty || _writing
+                        ? null
+                        : _submit,
+                    child: Text(c.submit),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
