@@ -43,7 +43,9 @@ watch_names:
 
 # stores only — the opening paragraphs. Blank lines separate paragraphs.
 about: |
-  Track your workouts through this extremely nice app. A simple UI to track your workouts, see your history, and watch your numbers go up.
+  Schlift is actually the perfect gym log, you just don't know it yet. It gives you an excellent interface for recording your workouts as you lift, but is fully customisable by agents. So you can chat with your fav chatbot and work together to craft the perfect workout for you.
+
+  It also comes with a bunch of built in exercises, and you can store as many custom ones as you want.
   
   Set up a programme to focus on whatever your goals are and the app will keep you on track.
   
@@ -239,23 +241,6 @@ screenshots:
     title: Schlift
     # ~word~: struck through.
     words: [Lifting., Tracking., Hugeness., ~Yapping.~]
-  - file: store_solo.png
-    title: Track workouts
-    fit: whole
-  - file: store_home.png
-    title: "Track\nrest"
-  - file: store_progress.png
-    title: Track progress
-  - file: store_workouts.png
-    title: Unlimited custom routines
-    subtitle: yes unlimited, try me
-  - file: wear_01_active_set.png
-    apple_file: apple_watch_01_active_set.png
-    device: watch
-    title: Watch app
-    subtitle: (sweet)
-    # The website shows both watches, one over the other, under this.
-    site_title: Watch apps
   # An assistant's chat in a phone: `you` and `bot` are messages, `tool` a
   # call to one of Schlift's tools, drawn as a chip.
   - layout: chat
@@ -282,6 +267,23 @@ screenshots:
           **Day 3:** Squats, Sumo Deadlifts
 
           It's on your phone now. 🏋️
+  - file: store_solo.png
+    title: Track workouts
+    fit: whole
+  - file: store_home.png
+    title: "Track\nrest"
+  - file: store_progress.png
+    title: Track progress
+  - file: store_workouts.png
+    title: Unlimited custom routines
+    subtitle: yes unlimited, try me
+  - file: wear_01_active_set.png
+    apple_file: apple_watch_01_active_set.png
+    device: watch
+    title: Watch app
+    subtitle: (sweet)
+    # The website shows both watches, one over the other, under this.
+    site_title: Watch apps
   # A grid of features, each a part of a capture: `region`, one the capture
   # measured (store/scenes.yaml's `regions`), or `crop` (left, top, right,
   # bottom as shares of the capture), fitted whole into its tile.
