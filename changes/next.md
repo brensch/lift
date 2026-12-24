@@ -2,3 +2,4 @@
 - The achievement for working out with 10 other people at once is now called Viral Marketing.
 - Holding a set's circle to change it now says which set it is, such as "Set 4", at the top of the page.
 - Someone asking to train with you shows as an orange banner with their emoji and colour, and a tick and a cross to answer.
+- The pace of a set, "Rep every", goes up and down a whole second at a time.

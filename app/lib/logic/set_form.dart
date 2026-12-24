@@ -236,13 +236,16 @@ class SetForm {
       ? every = (every + by * restStep).clamp(15, 600)
       : rest = (rest + by * restStep).clamp(0, 1800);
 
-  /// A pace starts at 4 s a rep, by halves; under a second there is none.
+  /// A pace starts at 4 s a rep, and goes by whole seconds (3.5, which an
+  /// assistant can set, to 4 or 3); under a second there is none.
   void stepPace(int by) {
     if (repMs == 0) {
       if (by > 0) repMs = 4000;
       return;
     }
-    final next = repMs + by * 500;
+    final next = by > 0
+        ? (repMs ~/ 1000 + 1) * 1000
+        : ((repMs + 999) ~/ 1000 - 1) * 1000;
     repMs = next < 1000 ? 0 : next.clamp(1000, 30000);
   }
 

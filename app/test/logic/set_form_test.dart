@@ -147,4 +147,18 @@ void main() {
       [('sets', '3', '5'), ('rest', '', '90')],
     );
   });
+
+  test('a pace goes by whole seconds, from a half to the next', () {
+    final form = SetForm.of(ProposedSet());
+    int step(int by) {
+      form.stepPace(by);
+      return form.repMs;
+    }
+
+    expect([step(1), step(1), step(-1), step(-1)], [4000, 5000, 4000, 3000]);
+    form.repMs = 3500;
+    expect(step(1), 4000);
+    form.repMs = 3500;
+    expect([step(-1), step(-1), step(-1), step(-1)], [3000, 2000, 1000, 0]);
+  });
 }
