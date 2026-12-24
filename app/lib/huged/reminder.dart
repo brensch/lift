@@ -10,17 +10,14 @@ import '../services/notification_service.dart';
 import '../services/workout_service.dart';
 
 class HugedReminder {
-  /// The year booked: once a run of the app is enough.
-  static int? _booked;
-
   static Future<void> sync(WorkoutServiceWrapper service) async {
     final year = Clock.now().year;
-    if (_booked == year) return;
+    final at = DateTime(year + 1, 1, 1, 10);
+    if (NotificationService.yearBooked == at) return;
     try {
       if ((await service.getYear(year)).startedAtMs.isEmpty) return;
-      _booked = year;
       await NotificationService.scheduleYear(
-        at: DateTime(year + 1, 1, 1, 10),
+        at: at,
         title: copy.huged.reminderTitle.replaceAll('{year}', '$year'),
         body: copy.huged.reminderBody,
       );

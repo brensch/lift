@@ -1140,7 +1140,12 @@ fn a_year_is_the_workouts_started_in_it() {
 fn a_year_without_training_says_nothing() {
     assert_eq!(year(&Account::default()), Default::default());
     // Bodyweight alone weighs nothing, and has no best set.
-    let y = year(&account(vec![workout(YEAR.start, &[("pull_up", 0.0, 9)], 60, 60)]));
+    let y = year(&account(vec![workout(
+        YEAR.start,
+        &[("pull_up", 0.0, 9)],
+        60,
+        60,
+    )]));
     assert_eq!((y.volume, y.bests.len(), y.grew), (0.0, 0, None));
 }
 

@@ -312,18 +312,25 @@ class NotificationService {
     body: body,
   );
 
+  /// When the year's notification is booked for; null when it isn't, or
+  /// was taken back with the rest ([cancelAll]).
+  static DateTime? yearBooked;
+
   /// That the year is done and counted, said once at [at].
   static Future<void> scheduleYear({
     required DateTime at,
     required String title,
     required String body,
-  }) => _remind(
-    _yearNotificationId,
-    NotificationKind.year,
-    at: at,
-    title: title,
-    body: body,
-  );
+  }) {
+    yearBooked = at;
+    return _remind(
+      _yearNotificationId,
+      NotificationKind.year,
+      at: at,
+      title: title,
+      body: body,
+    );
+  }
 
   static Future<void> _remind(
     int id,
@@ -405,6 +412,7 @@ class NotificationService {
 
   /// Comprehensive cleanup of all notifications.
   static Future<void> cancelAll() async {
+    yearBooked = null;
     await LiveStatus.cancel();
     await _bestEffort('cancelAll', () async => (await _plugin).cancelAll());
   }
