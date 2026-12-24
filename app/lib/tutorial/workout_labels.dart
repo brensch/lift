@@ -30,7 +30,9 @@ class WorkoutLabelTargets {
   String get info => 'workout_info_$lift';
   String get pencil => 'workout_pencil_$lift';
   static const hint = 'workout_hint';
-  static const grip = 'workout_grip_0';
+
+  /// The superset's: the page's second section.
+  static const grip = 'workout_grip_1';
   static const gaps = ['workout_gap_0', 'workout_gap_1', 'workout_gap_end'];
   List<String> get done => [for (final s in doneSets) 'workout_set_$s'];
   List<String> get names => [for (final l in group) 'workout_name_$l'];
@@ -131,7 +133,7 @@ class WorkoutLabels extends StatelessWidget {
             for (final id in WorkoutLabelTargets.gaps) at[id],
           ];
 
-          // Over the lift, in two rows, so the four don't meet.
+          // Over the lift, in two rows, so the three don't meet.
           if (gapOver != null && gapOver.height > 2 * _row) {
             final high = gapOver.top + 4;
             final low = gapOver.bottom - _row - 4;
@@ -172,12 +174,6 @@ class WorkoutLabels extends StatelessWidget {
               low,
               (r) => (r.left, width - _edge, Alignment.centerLeft),
             );
-            over(
-              c.drag,
-              at[WorkoutLabelTargets.grip],
-              high,
-              (r) => (r.center.dx - 60, width - _edge, Alignment.centerRight),
-            );
           }
           beside(c.advice, at[WorkoutLabelTargets.hint]);
           beside(c.done, _union(targets.done), boxed: false);
@@ -188,10 +184,26 @@ class WorkoutLabels extends StatelessWidget {
             final round = names.inflate(3);
             final top = gap.top + (gap.height - _row) / 2;
             boxes.add(round);
+            // At the far end of the same row, over the superset's grip.
+            const dragWidth = 104.0;
+            final dragLeft = width - _edge - dragWidth;
+            if (at[WorkoutLabelTargets.grip] case final grip?) {
+              final box = grip.deflate(1);
+              boxes.add(box);
+              write(
+                c.drag,
+                dragLeft,
+                width - _edge,
+                top,
+                Alignment.centerRight,
+              );
+              final x = box.center.dx;
+              lines.add((Offset(x, top + _row), Offset(x, box.top)));
+            }
             write(
               c.superset,
               round.left,
-              width - _edge,
+              dragLeft - 8,
               top,
               Alignment.centerLeft,
             );
