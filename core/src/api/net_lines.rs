@@ -101,6 +101,13 @@ pub(super) fn together(
                     lines.push(format!("{}: Removed", lift(key)));
                 }
             }
+            // Some done, and the rest of it taken out.
+            About::Removed(key)
+                if had.contains(key) && to_do(before, key) && !to_do(after, key) =>
+            {
+                told.push(key.clone());
+                lines.push(format!("{}: Stops here, what's done stays", lift(key)));
+            }
             // Laid out only once its weight is found: what it starts with is
             // a test, whatever sets were asked for.
             About::Lift(key, from) if !had.contains(key) && finding(after, key) => {
@@ -111,7 +118,8 @@ pub(super) fn together(
                 };
                 let then = after.decision(key).map(|d| {
                     let sets = sets_words(d.sets, &d.reps.to_string(), d.measure);
-                    let rest = s.rest.then(|| format!(", rest {} s", d.rest_seconds));
+                    let asked = s.rest && !in_new_group(key);
+                    let rest = asked.then(|| format!(", rest {} s", d.rest_seconds));
                     format!(", then {sets}{}", rest.unwrap_or_default())
                 });
                 let then = then.unwrap_or_default();
@@ -122,7 +130,8 @@ pub(super) fn together(
                 // Its rest changed since, which its test has too.
                 let rests = said.iter().filter(|other| {
                     let its = matches!(&other.about, About::Lift(k, _) if k == key);
-                    its && other.rest && !std::ptr::eq(*other, s)
+                    let only_it = other.line.starts_with(&format!("{}: Rest ", lift(key)));
+                    its && only_it && !in_new_group(key) && !std::ptr::eq(*other, s)
                 });
                 lines.extend(rests.map(|s| s.line.clone()));
             }
@@ -226,6 +235,14 @@ pub(super) fn together(
         }
     }
     lines
+}
+
+/// Whether a lift has sets left to do, its warmups aside.
+fn to_do(record: &WorkoutRecord, key: &str) -> bool {
+    let done = crate::history::done_set_ids(&record.completed_sets);
+    let its = |s: &&ProposedSet| s.exercise == key && !s.warmup && !s.cancelled;
+    let mut sets = record.proposed_sets.iter().filter(its);
+    sets.any(|s| !done.contains(s.id.as_str()))
 }
 
 /// Whether a lift is still to find its weight in `record`.

@@ -22,3 +22,4 @@
 - A superset an assistant suggests says how long you rest in it, and can have no rest at all.
 - When you save a workout an assistant changed, the changes offered for your programme are the ones you made: a swap is a swap, and a superset's rests stay out of the exercise's own.
 - An exercise you put in a superset before you've found its weight takes turns with the others once you have.
+- A change that stops an exercise part way says so, and what you did stays.

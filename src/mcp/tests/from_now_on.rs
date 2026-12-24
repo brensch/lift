@@ -730,3 +730,33 @@ async fn a_superset_with_one_still_to_test_is_no_swap() {
         "{sent}"
     );
 }
+
+/// A lift stopped part way says so, and two new ones in a superset are said
+/// once each.
+#[tokio::test]
+async fn a_lift_stopped_part_way_says_so() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let log = json!({ "changes": [{ "log_set": "squat:1" }] });
+    let sent = tool(&mcp, "edit_workout", log).await.unwrap();
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let changes = json!([
+        { "remove": "squat" },
+        { "add": "incline_dumbbell_press", "sets": 3, "reps": 10 },
+        { "add": "lateral_raise", "sets": 3, "reps": 12 },
+        { "group": ["incline_dumbbell_press", "lateral_raise"], "between_seconds": 45, "rest_seconds": 90 },
+    ]);
+    let sent = tool(&mcp, "edit_workout", json!({ "changes": changes }))
+        .await
+        .unwrap();
+    assert_eq!(
+        lines(&sent),
+        [
+            "Squat: Stops here, what's done stays",
+            "Incline Dumbbell Press: Added, finds your weight first, then 3 × 10",
+            "Lateral Raise: Added, finds your weight first, then 3 × 12",
+            "Superset: Incline Dumbbell Press + Lateral Raise, 45 s between, 90 s after each round"
+        ],
+        "{sent}"
+    );
+}
