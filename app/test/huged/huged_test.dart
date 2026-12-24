@@ -1,0 +1,257 @@
+/// 2026 Huged: what is worked out from a year's workouts, and every page of
+/// it at phone sizes. Run with --update-goldens to write the pages as
+/// pictures under goldens/, to be looked at.
+library;
+
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:schlift/gen/copy.dart';
+import 'package:schlift/gen/workout/v1/group.pb.dart';
+import 'package:schlift/gen/workout/v1/settings.pb.dart';
+import 'package:schlift/gen/workout/v1/workout.pb.dart' show User;
+import 'package:schlift/huged/huged_screen.dart';
+import 'package:schlift/huged/pages.dart';
+import 'package:schlift/huged/pictures.dart';
+import 'package:schlift/huged/things.dart';
+import 'package:schlift/huged/year.dart';
+import 'package:schlift/providers/settings_provider.dart';
+import 'package:schlift/services/workout_service.dart';
+import 'package:schlift/theme/app_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _NoAccount implements CoreSource {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw StateError('no account');
+}
+
+HugedYear _year(
+  List<DateTime> starts, {
+  GetYearResponse? sums,
+  List<YearBro> bros = const [],
+  List<String> achievements = const [],
+  WeightUnit unit = WeightUnit.WEIGHT_UNIT_LB,
+}) => HugedYear(
+  year: 2026,
+  name: 'sam',
+  unit: unit,
+  sums: (sums ?? GetYearResponse())
+    ..startedAtMs.addAll([
+      for (final at in starts) Int64(at.millisecondsSinceEpoch),
+    ]),
+  bros: bros,
+  achievements: achievements,
+);
+
+/// A year with something on every page: two runs of six weeks, 88 days off
+/// between them.
+HugedYear _full({
+  double volume = 409160,
+  WeightUnit unit = WeightUnit.WEIGHT_UNIT_LB,
+}) {
+  YearSet set(String key, String name, double lb, int reps, DateTime at) =>
+      YearSet(
+        exercise: key,
+        name: name,
+        weight: lb,
+        reps: reps,
+        atMs: Int64(at.millisecondsSinceEpoch),
+      );
+  final starts = [
+    for (final monday in [DateTime(2026, 7, 20), DateTime(2026, 11, 16)])
+      for (var w = 0; w < 6; w++)
+        for (final day in [1, if (w.isEven) 3, 5])
+          DateTime(
+            monday.year,
+            monday.month,
+            monday.day + w * 7 + day,
+            day == 1 ? 18 : 11,
+            20,
+          ),
+  ];
+  return _year(
+    starts,
+    unit: unit,
+    bros: const [(name: 'Alex', workouts: 5), (name: 'Jo', workouts: 5)],
+    achievements: const [
+      'gainz',
+      'streaker',
+      'yapfessional',
+      'gymmas',
+      'squad_goals',
+    ],
+    sums: GetYearResponse(
+      sets: 673,
+      volume: volume,
+      gymMs: Int64(117000000),
+      liftingMs: Int64(27360000),
+      yappedMs: Int64(16800000),
+      longestRestMs: Int64(1500000),
+      longestRestAtMs: Int64(DateTime(2026, 8, 23).millisecondsSinceEpoch),
+      mostDone: YearLift(
+        exercise: 'squat',
+        name: 'Squat',
+        workouts: starts.length - 2,
+      ),
+      grew: YearGrowth(
+        percent: 62.4,
+        from: set('squat', 'Squat', 185, 5, DateTime(2026, 6)),
+        to: set('squat', 'Squat', 300, 5, DateTime(2026, 8, 25)),
+        weights: [185, 195, 205, 215, 225, 220, 235, 245, 255, 265, 280, 300],
+        newBests: 12,
+      ),
+      bests: [
+        set('squat', 'Squat', 300, 5, DateTime(2026, 8, 25)),
+        set('deadlift', 'Deadlift', 275, 5, DateTime(2026, 8, 25)),
+        set('bench_press', 'Bench Press', 175, 5, DateTime(2026, 8, 25)),
+        set('barbell_row', 'Barbell Row', 155, 5, DateTime(2026, 8, 25)),
+        set('overhead_press', 'Overhead Press', 95, 5, DateTime(2026, 8, 25)),
+      ],
+    ),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+
+  setUpAll(loadFonts);
+
+  test('the year: the time away, the usual day and hour, the streaks', () {
+    final y = _full();
+    expect(y.away!.days, 80);
+    expect(y.usualDay, DateTime.tuesday - 1);
+    expect(y.usualHour, 11);
+    expect(y.streak, (weeks: 6, times: 2));
+    expect(y.length, 365);
+    expect(_year([DateTime(2026, 1, 5), DateTime(2026, 1, 25)]).away, isNull);
+    // Sunday and the Monday after it are two weeks; clocks going forward
+    // between two weeks don't part them.
+    final spring = _year([DateTime(2026, 3, 8, 0, 30), DateTime(2026, 3, 9)]);
+    expect(spring.streak.weeks, 2);
+    expect(_year([]).streak, (weeks: 0, times: 0));
+  });
+
+  test('gym bros are counted by who they are, most first', () {
+    final a = User(id: 'a', name: 'Alex');
+    final b = User(id: 'b', name: 'Jo');
+    final bros = HugedYear.brosOf([
+      SessionRoster(partners: [b]),
+      SessionRoster(partners: [a, b]),
+      SessionRoster(partners: [User(id: 'c')]),
+    ]);
+    expect(bros, [(name: 'Jo', workouts: 2), (name: 'Alex', workouts: 1)]);
+  });
+
+  test('a lift in the middle of a sentence, and more than one of it', () {
+    expect(liftInWords('Bench Press'), 'bench press');
+    expect(liftInWords('T-Bar Row'), 't-bar row');
+    expect(liftsInWords('Bench Press'), 'bench presses');
+    expect(liftsInWords('Squat'), 'squats');
+    expect(liftsInWords('Cable Fly'), 'cable flies');
+    expect(liftsInWords('Kettlebell Swings'), 'kettlebell swings');
+  });
+
+  test('the heaviest thing a year is enough for, each with a picture', () {
+    expect(Thing.of(0), isNull);
+    expect(Thing.of(999), Thing.chickens);
+    expect(Thing.of(999)!.said(999), startsWith("That's 333 rotisserie"));
+    expect(Thing.of(1000), Thing.piano);
+    expect(Thing.of(409160), Thing.jumboJet);
+    expect(Thing.of(1e9), Thing.pool);
+    for (final thing in Thing.values) {
+      expect(hugedThings, contains(thing.name));
+    }
+  });
+
+  test('one workout has the short of it', () {
+    expect(HugedPage.of(_year([DateTime(2026, 5)])), [
+      HugedPage.cover,
+      HugedPage.times,
+      HugedPage.summary,
+    ]);
+  });
+
+  Future<void> open(WidgetTester tester, HugedYear year, Size size) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = size * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => SettingsProvider(WorkoutServiceWrapper(_NoAccount())),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.theme,
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: size,
+              disableAnimations: true,
+              padding: const EdgeInsets.only(top: 40, bottom: 20),
+            ),
+            child: HugedScreen(year, key: UniqueKey()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  Future<void> shoot(WidgetTester tester, String name) async {
+    if (!autoUpdateGoldenFiles) return;
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  for (final (name, size) in const [
+    ('phone', Size(412, 915)),
+    ('small', Size(360, 640)),
+    ('tablet', Size(1024, 768)),
+  ]) {
+    testWidgets('every page fits, on a $name', (tester) async {
+      final year = _full();
+      await open(tester, year, size);
+      final pages = HugedPage.of(year);
+      expect(pages, HugedPage.values);
+      for (final page in pages) {
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: page.name);
+        await shoot(tester, '${name}_${page.index}_${page.name}');
+        if (page != HugedPage.summary) {
+          await tester.tapAt(Offset(size.width * 0.7, size.height * 0.2));
+          await tester.pump();
+        }
+      }
+      // Its weights only when asked for.
+      expect(find.text(copy.huged.rowWeight), findsNothing);
+      await tester.tap(find.text(copy.huged.weightsShow));
+      await tester.pump();
+      expect(find.text(copy.huged.rowWeight), findsOneWidget);
+      await shoot(tester, '${name}_weights');
+      await tester.tap(find.text(copy.huged.again));
+      await tester.pump();
+      expect(find.text(copy.huged.coverGo), findsOneWidget);
+    });
+  }
+
+  testWidgets('every thing is held up, in either unit', (tester) async {
+    for (final thing in Thing.values) {
+      final pounds = thing == Thing.chickens ? 900.0 : thing.pounds + 1;
+      await open(
+        tester,
+        _full(volume: pounds, unit: WeightUnit.WEIGHT_UNIT_KG),
+        const Size(412, 915),
+      );
+      for (var i = 0; i < 2; i++) {
+        await tester.tapAt(const Offset(300, 180));
+        await tester.pump();
+      }
+      expect(find.text(thing.said(pounds)), findsOneWidget);
+      await shoot(tester, 'thing_${thing.name}');
+    }
+  });
+}

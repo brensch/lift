@@ -30,7 +30,8 @@ const _fastest = 25.0;
 /// Its radius, of its width.
 const _radius = 0.47;
 
-/// How many pixels across what is on its faces is drawn.
+/// How many pixels across what is on its faces is drawn, on a page of its
+/// own.
 const _detail = 1200;
 
 const _white = Color(0xFFF4F5F6);
@@ -61,11 +62,13 @@ class LoadedPlate {
   );
 
   /// [achievement]'s plate with [name], whose it is, on the back; null if
-  /// this phone can't draw it, and its flat picture has to do.
+  /// this phone can't draw it, and its flat picture has to do. Its faces are
+  /// drawn [detail] pixels across: fewer for a small one among several.
   static Future<LoadedPlate?> load(
     BuildContext context,
     String achievement, {
     required String name,
+    int detail = _detail,
   }) async {
     final t = context.tokens;
     // The theme's own: over a page's Scaffold there is no text style.
@@ -87,10 +90,10 @@ class LoadedPlate {
       final (program, faces) = await (
         ui.FragmentProgram.fromAsset('shaders/plate.frag'),
         Future.wait([
-          _drawn(front.paint),
-          _drawn(letters(ink).paint, on: rubber),
+          _drawn(front.paint, detail),
+          _drawn(letters(ink).paint, detail, on: rubber),
           // Softened, so the letters' edges slope.
-          _drawn(letters(_white).paint, on: Colors.black, soft: 0.28),
+          _drawn(letters(_white).paint, detail, on: Colors.black, soft: 0.28),
         ]),
       ).wait;
       final shader = program.fragmentShader();
@@ -107,12 +110,13 @@ class LoadedPlate {
   /// What [paint] draws a hundred across, [on] a colour. It never leaves the
   /// graphics card: the shader reads what was drawn there.
   static Future<ui.Image> _drawn(
-    void Function(Canvas, Size) paint, {
+    void Function(Canvas, Size) paint,
+    int detail, {
     Color? on,
     double soft = 0,
   }) async {
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(_detail / 100);
+    final canvas = Canvas(recorder)..scale(detail / 100);
     const whole = Rect.fromLTWH(0, 0, 100, 100);
     if (on != null) canvas.drawRect(whole, Paint()..color = on);
     canvas.saveLayer(
@@ -126,7 +130,7 @@ class LoadedPlate {
     canvas.restore();
     final picture = recorder.endRecording();
     try {
-      return await picture.toImage(_detail, _detail);
+      return await picture.toImage(detail, detail);
     } finally {
       picture.dispose();
     }

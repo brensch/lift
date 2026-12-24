@@ -413,6 +413,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetWorkoutHeartRate" => get_workout_heart_rate,
             "GetWorkoutFile" => get_workout_file,
             "GetAchievementsWon" => get_achievements_won,
+            "GetYear" => get_year,
             "GetHome" => get_home,
             "GetTemplatePlan" => get_template_plan,
             "GetProgramVersion" => get_program_version,

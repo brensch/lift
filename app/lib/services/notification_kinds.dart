@@ -48,7 +48,8 @@ enum NotificationKind {
   friends('friends', NotificationGroup.people, Importance.high),
   requests('requests', NotificationGroup.people, Importance.high),
   changes('changes', NotificationGroup.people, Importance.high),
-  replies('replies', NotificationGroup.schlift, Importance.defaultImportance);
+  replies('replies', NotificationGroup.schlift, Importance.defaultImportance),
+  year('year', NotificationGroup.schlift, Importance.defaultImportance);
 
   final String _id;
   final NotificationGroup group;
@@ -81,6 +82,7 @@ enum NotificationKind {
       requests => c.requests,
       changes => c.changes,
       replies => c.replies,
+      year => c.year,
     };
   }
 
@@ -95,6 +97,7 @@ enum NotificationKind {
       requests => c.requestsSub,
       changes => c.changesSub,
       replies => c.repliesSub,
+      year => c.yearSub,
     };
   }
 }

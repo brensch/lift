@@ -6,6 +6,7 @@ use super::training::{training_stats, Training};
 use super::*;
 use crate::db::{moments, AccountRow, Approval, Recovery, MAX_STATS_WINDOW_DAYS};
 use futures_util::StreamExt;
+use schlift_core::gym_stats::training_now;
 
 const TRAIL_LIMIT: i64 = 500;
 /// The workouts shown of the account a recovery asks for.
@@ -149,7 +150,7 @@ impl AdminService for ServerAdminService {
                     .db
                     .read_account(&row.user_id, move |account| Training {
                         workouts: View::new(account, now).list_workout_summaries().workouts,
-                        lifting_now: account.active_workout().is_some(),
+                        lifting_now: training_now(account, now).is_some(),
                     })
                     .await;
                 // One account that won't fold is shown without its
@@ -394,7 +395,7 @@ impl AdminService for ServerAdminService {
             .read_account(&user_id, move |account| {
                 let training = Training {
                     workouts: View::new(account, now).list_workout_summaries().workouts,
-                    lifting_now: account.active_workout().is_some(),
+                    lifting_now: training_now(account, now).is_some(),
                 };
                 let templates = account
                     .program

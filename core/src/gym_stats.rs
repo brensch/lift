@@ -1,7 +1,8 @@
 //! A person's training in a few numbers, for their gym bros' pages and the
 //! leaderboard: streaks, days trained, how much huger they got and how
 //! long they yap, what two people do with each other there
-//! (`together`) and what they earned (`achievements`). What is ranked is
+//! (`together`), what they earned (`achievements`) and how a year of it
+//! went (`year`). What is ranked is
 //! against the person's own past, never one person's weights to another's.
 //!
 //! Weeks are calendar weeks, Monday first, and months calendar months, on
@@ -12,6 +13,7 @@
 
 mod achievements;
 mod together;
+mod year;
 
 pub use achievements::Known;
 
@@ -366,11 +368,16 @@ fn middle_max(points: &[MaxPoint]) -> f64 {
     median(points.iter().map(|p| f64::from(p.max)).collect())
 }
 
-/// The maxes at `points`, at most [`TREND_POINTS`] of them, evenly spread
-/// and the last always there: a line a few dozen pixels wide.
+/// The maxes at `points`, as few as a line a few dozen pixels wide needs.
 fn thinned(points: &[MaxPoint]) -> Vec<f32> {
-    let step = points.len().div_ceil(TREND_POINTS).max(1);
-    let mut trend: Vec<f32> = points.iter().rev().step_by(step).map(|p| p.max).collect();
+    thinned_by(points, TREND_POINTS, |p| p.max)
+}
+
+/// What `of` says of `points`, at most `most` of them, evenly spread and
+/// the last always there.
+fn thinned_by<P, T>(points: &[P], most: usize, of: impl Fn(&P) -> T) -> Vec<T> {
+    let step = points.len().div_ceil(most).max(1);
+    let mut trend: Vec<T> = points.iter().rev().step_by(step).map(of).collect();
     trend.reverse();
     trend
 }

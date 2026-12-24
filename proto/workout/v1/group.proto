@@ -375,6 +375,73 @@ message GetAchievementsWonResponse {
   repeated Achievement achievements = 1;
 }
 
+// A person's year (or any stretch) of training, for the pages that look back
+// on it. Asked of the phone's own core: no server call has it.
+message GetYearRequest {
+  // The workouts started from `from_ms` until before `to_ms` (unix ms).
+  int64 from_ms = 1;
+  int64 to_ms = 2;
+  // The caller's clock, seconds east of UTC, for achievements' weeks.
+  int32 utc_offset_seconds = 3;
+}
+
+// Weights are pounds. What there was too little training to say is unset, 0
+// or empty.
+message GetYearResponse {
+  // When each finished workout with a set done started, oldest first.
+  repeated int64 started_at_ms = 1;
+  // Every set done, warmups too, and what they weighed in all.
+  int32 sets = 2;
+  double volume = 3;
+  // From each workout's first set to its last, leaving out any gap of an
+  // hour or more (they went home), and how much of it was lifting.
+  int64 gym_ms = 4;
+  int64 lifting_ms = 5;
+  // Rest past what was prescribed, and the longest one rest ran (all of
+  // it), with when it began.
+  int64 yapped_ms = 6;
+  int64 longest_rest_ms = 7;
+  int64 longest_rest_at_ms = 8;
+  // The lift done in the most workouts, and in how many.
+  YearLift most_done = 9;
+  // The lift with a weight whose estimated max grew the most.
+  YearGrowth grew = 10;
+  // The heaviest set of each lift with a weight, most done first.
+  repeated YearSet bests = 11;
+  // The sessions their workouts were in, each once.
+  repeated string session_ids = 12;
+  // Achievements earned then, latest first, as far as the phone knows (not
+  // what takes others or a release).
+  repeated Achievement achievements = 13;
+}
+
+message YearLift {
+  string exercise = 1;
+  // As their programme names it.
+  string name = 2;
+  int32 workouts = 3;
+}
+
+message YearSet {
+  string exercise = 1;
+  string name = 2;
+  double weight = 3;
+  int32 reps = 4;
+  // When its workout started.
+  int64 at_ms = 5;
+}
+
+message YearGrowth {
+  // The estimated max's change, and the top set of the session at each end.
+  float percent = 1;
+  YearSet from = 2;
+  YearSet to = 3;
+  // The top set's weight in each session from the one to the other.
+  repeated double weights = 4;
+  // How many times it set a new best on the way.
+  int32 new_bests = 5;
+}
+
 // How much huger one lift got: its estimated one-rep max's change.
 message LiftGain {
   string exercise = 1;

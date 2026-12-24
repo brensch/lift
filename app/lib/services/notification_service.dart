@@ -29,6 +29,7 @@ class NotificationService {
 
   static const _restNotificationId = 1;
   static const _dueNotificationId = 2;
+  static const _yearNotificationId = 3;
 
   /// A Time page timer's notification: this plus the timer's id.
   static const _timerNotificationIds = 1000;
@@ -303,9 +304,36 @@ class NotificationService {
     required DateTime at,
     required String title,
     required String body,
-  }) => _bestEffort('scheduleDue', () async {
+  }) => _remind(
+    _dueNotificationId,
+    NotificationKind.due,
+    at: at,
+    title: title,
+    body: body,
+  );
+
+  /// That the year is ready to look back on, said once at [at].
+  static Future<void> scheduleYear({
+    required DateTime at,
+    required String title,
+    required String body,
+  }) => _remind(
+    _yearNotificationId,
+    NotificationKind.year,
+    at: at,
+    title: title,
+    body: body,
+  );
+
+  static Future<void> _remind(
+    int id,
+    NotificationKind kind, {
+    required DateTime at,
+    required String title,
+    required String body,
+  }) => _bestEffort('remind ${kind.name}', () async {
     _knowZones();
-    await cancelDue();
+    await (await _plugin).cancel(id: id);
     final when = tz.TZDateTime.fromMillisecondsSinceEpoch(
       tz.local,
       at.millisecondsSinceEpoch,
@@ -313,9 +341,9 @@ class NotificationService {
     if (when.isBefore(tz.TZDateTime.now(tz.local))) return;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
-        NotificationKind.due.channel(''),
-        NotificationKind.due.label,
-        channelDescription: NotificationKind.due.description,
+        kind.channel(''),
+        kind.label,
+        channelDescription: kind.description,
         importance: Importance.defaultImportance,
         priority: Priority.defaultPriority,
         category: AndroidNotificationCategory.reminder,
@@ -325,7 +353,7 @@ class NotificationService {
     );
     // A reminder needn't be to the second: no exact alarm asked for.
     await (await _plugin).zonedSchedule(
-      id: _dueNotificationId,
+      id: id,
       title: title,
       body: body,
       scheduledDate: when,
