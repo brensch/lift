@@ -554,8 +554,9 @@ The tutorial's pages are driven entirely by its YAML list. Rename nothing in
 the YAML; reword anything.
 
 The workout page has a walkthrough of its own
-(`screens/workout_tutorial_screen.dart`), shown over an account's first
-workout and again from Settings. It is the real page and bar on a pretend
+(`screens/workout_tutorial_screen.dart`), shown the first time an
+account opens a workout on a device (`TutorialSeen`, as home's is) and again
+from Settings. It is the real page and bar on a pretend
 workout (`tutorial/workout_tutorial_account.dart`), and most of its steps wait
 for the real thing to be done: the set tapped, the clock opened, the note
 submitted. Its order and what each step points at (a `TutorialTarget`) are in

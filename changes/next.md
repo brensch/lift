@@ -26,6 +26,6 @@
 - In a set with a tempo, the circle fills from the bottom through each rep, a step every second, on your phone and your watch.
 - When your watch has dimmed, the first tap only wakes it.
 - The watch's plate page fills the screen: the weight, the bar and the plate numbers are as big as the load leaves room for. It opens at once, and a tap anywhere closes it.
-- Your first workout opens with a tutorial of the workout page, on a pretend workout you tap your way through. It's in Settings under How it works too.
+- The next workout you open starts with a tutorial of the workout page, on a pretend workout you tap your way through. It's in Settings under How it works too.
 - The Time page counts the rest you're in as it runs, not the whole of it at once.
 - After a missed set with a longer rest, the Time page's finish time and time left allow for it.

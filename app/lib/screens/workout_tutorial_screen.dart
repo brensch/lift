@@ -17,7 +17,6 @@ import '../providers/auth_provider.dart';
 import '../providers/multiplayer_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
-import '../services/first_workout.dart';
 import '../services/grpc_client.dart';
 import '../services/local_core.dart';
 import '../services/multiplayer_service.dart';
@@ -33,12 +32,12 @@ import '../widgets/main_layout.dart';
 import '../widgets/workout_bar/workout_bar_frame.dart';
 import 'workout_tab.dart';
 
-/// Show the walkthrough over the workout just opened, if it is this account's
-/// first: once, and not to someone who has finished a workout here already.
+/// Show the walkthrough over the workout just opened, unless this account has
+/// had it on this device ([TutorialSeen], as home's is). Someone who was
+/// lifting here before there was one gets it too.
 Future<void> maybeShowWorkoutTutorial(BuildContext context) async {
   final userId = context.read<AuthProvider?>()?.userId;
   if (userId == null || userId.isEmpty) return;
-  if (await FirstWorkout.isDone(userId)) return;
   if (await TutorialSeen.checkAndMark(userId, tutorial: Tutorial.workout)) {
     return;
   }

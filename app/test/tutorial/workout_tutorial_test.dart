@@ -291,7 +291,9 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   });
 
-  testWidgets("shown on an account's first workout here, once", (tester) async {
+  testWidgets("shown the first time an account opens a workout here, once", (
+    tester,
+  ) async {
     Future<bool> opens(Map<String, Object> prefs) async {
       SharedPreferences.setMockInitialValues({
         'liftSessionToken': 'token',
@@ -343,7 +345,8 @@ void main() {
     }
 
     expect(await opens({}), isTrue);
-    // Someone who has finished a workout here knows the page already.
-    expect(await opens({'first_workout_done_v1.user-1': true}), isFalse);
+    // Someone who had the app before the tutorial gets it too.
+    expect(await opens({'first_workout_done_v1.user-1': true}), isTrue);
+    expect(await opens({'workout_tutorial_seen_v1.user-1': true}), isFalse);
   });
 }
