@@ -1,0 +1,1 @@
+- Importing a file from another app no longer trips over a workout with an impossible length.

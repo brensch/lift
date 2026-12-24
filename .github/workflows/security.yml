@@ -11,7 +11,6 @@ on:
   push:
     branches:
       - main
-      - security-scans
   schedule:
     - cron: "41 9 * * *"
 
@@ -64,7 +63,7 @@ jobs:
 
   # Kotlin is read as it compiles, so the watch app is built: nightly only.
   codeql-kotlin:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -128,14 +127,12 @@ jobs:
   # Inputs nobody would think of, steered by which code each one reaches
   # (fuzz/). Each night goes on from the inputs the last one kept.
   fuzz:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: read
       security-events: write
-    env:
-      SECONDS_EACH: ${{ github.event_name == 'push' && '60' || '1200' }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -156,7 +153,7 @@ jobs:
           key: fuzz-corpus-${{ github.run_id }}
           restore-keys: fuzz-corpus-
       - name: Fuzz
-        run: python3 scripts/fuzz.py --seconds "$SECONDS_EACH" --sarif "$RUNNER_TEMP/fuzz.sarif"
+        run: python3 scripts/fuzz.py --seconds 1200 --sarif "$RUNNER_TEMP/fuzz.sarif"
       - name: Keep the inputs
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
