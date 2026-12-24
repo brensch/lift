@@ -161,6 +161,7 @@ class JustDoneCircle extends StatelessWidget {
     return _Countdown(
       until: wp.askingUntil,
       window: wp.heldFor(set),
+      stopsAt: wp.doneHold?.stopsAt ?? 0,
       child: circle,
     );
   }
@@ -208,10 +209,14 @@ class _Countdown extends StatelessWidget {
   /// How long it runs for when full.
   final Duration window;
 
+  /// How much of it is left when it stops: none, but in the tutorial.
+  final double stopsAt;
+
   const _Countdown({
     required this.until,
     required this.window,
     required this.child,
+    this.stopsAt = 0,
   });
 
   @override
@@ -219,7 +224,8 @@ class _Countdown extends StatelessWidget {
     final end = until;
     if (end == null) return child;
     final total = window.inMilliseconds;
-    final left = end.difference(Clock.now()).inMilliseconds.clamp(0, total);
+    final stop = (total * stopsAt).round();
+    final left = end.difference(Clock.now()).inMilliseconds.clamp(stop, total);
     // Just outside the circle's edge, as thick as the up-next ring: drawn
     // over its surroundings, so it takes no room and nothing moves.
     const width = SetCircle.outlineNext;
@@ -235,8 +241,8 @@ class _Countdown extends StatelessWidget {
           child: IgnorePointer(
             child: TweenAnimationBuilder<double>(
               key: ValueKey(end),
-              tween: Tween(begin: left / total, end: 0),
-              duration: Duration(milliseconds: left),
+              tween: Tween(begin: left / total, end: stopsAt),
+              duration: Duration(milliseconds: left - stop),
               builder: (context, value, _) => CircularProgressIndicator(
                 value: value,
                 strokeWidth: width,

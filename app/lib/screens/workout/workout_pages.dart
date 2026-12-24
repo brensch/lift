@@ -19,6 +19,8 @@ import '../../services/app_navigation.dart';
 import '../../services/error_modal_service.dart';
 import '../../services/wearable_bridge_service.dart';
 import '../../theme/app_icons.dart';
+import '../../tutorial/sandbox_pages.dart';
+import '../../tutorial/tutorial_target.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/heart_rate/heart_rate_chart.dart';
 import '../../widgets/set_log.dart';
@@ -37,7 +39,12 @@ import 'workout_panels.dart';
 void _open(BuildContext context, String path, Widget page) {
   final current = routerPath(context);
   if (current == null) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: path),
+        builder: (_) => page,
+      ),
+    );
     return;
   }
   if (current == path) return;
@@ -154,6 +161,7 @@ class WorkoutLogPage extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final workout = wp.workout;
 
+    final sandbox = SandboxPages.maybeOf(context) != null;
     final proposed = <ProposedSet>[...wp.proposedSets];
     final completed = <CompletedSet>[...wp.completedSets];
     final ownerEmojis = <String, String>{
@@ -176,34 +184,54 @@ class WorkoutLogPage extends StatelessWidget {
       appBar: AppBar(title: PageTitle(copy.workoutPage.tabLog)),
       body: SafeArea(
         top: false,
-        child: SetLog(
-          proposedSets: proposed,
-          completedSets: completed,
-          // The workout gone (ended from the watch while this was open):
-          // nothing left to delete from.
-          onDelete: workout == null || wp.isWorkoutEnded
-              ? null
-              : (id) => wp.deleteCompletedSet(id),
-          deletableWorkoutId: workout?.id,
-          workoutOwnerEmojis: ownerEmojis,
-          notes: workout?.notes ?? const [],
-          // On the note page, about the set swiped (or the workout), or
-          // the note tapped to change; back here once submitted.
-          onWriteNote: workout == null || wp.isWorkoutEnded
-              ? null
-              : (note, setId) => openNotePage(context, (
-                  setId: setId,
-                  note: note,
-                  fromLog: true,
-                )),
-          onDeleteNote: workout == null || wp.isWorkoutEnded
-              ? null
-              : (note) => wp.writeNote('', noteId: note.id, setId: note.setId),
-          scrolls: true,
+        child: _LogRoom(
+          sandbox: sandbox,
+          child: SetLog(
+            proposedSets: proposed,
+            completedSets: completed,
+            // The workout gone (ended from the watch while this was open):
+            // nothing left to delete from.
+            onDelete: workout == null || wp.isWorkoutEnded
+                ? null
+                : (id) => wp.deleteCompletedSet(id),
+            deletableWorkoutId: workout?.id,
+            workoutOwnerEmojis: ownerEmojis,
+            notes: workout?.notes ?? const [],
+            // On the note page, about the set swiped (or the workout), or
+            // the note tapped to change; back here once submitted.
+            onWriteNote: workout == null || wp.isWorkoutEnded
+                ? null
+                : (note, setId) => openNotePage(context, (
+                    setId: setId,
+                    note: note,
+                    fromLog: true,
+                  )),
+            onDeleteNote: workout == null || wp.isWorkoutEnded
+                ? null
+                : (note) =>
+                      wp.writeNote('', noteId: note.id, setId: note.setId),
+            scrolls: !sandbox,
+          ),
         ),
       ),
     );
   }
+}
+
+/// The log as it is, or in the tutorial only as tall as its rows, for just
+/// them to be lit.
+class _LogRoom extends StatelessWidget {
+  final bool sandbox;
+  final Widget child;
+
+  const _LogRoom({required this.sandbox, required this.child});
+
+  @override
+  Widget build(BuildContext context) => sandbox
+      ? SingleChildScrollView(
+          child: TutorialTarget(id: 'log_list', child: child),
+        )
+      : child;
 }
 
 /// Heart rate over the workout, or how to get one when nothing sends it.

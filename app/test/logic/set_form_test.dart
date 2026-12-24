@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/set_form.dart';
-import 'package:schlift/providers/workout_provider.dart' show KeptChange;
 
 ProposedSet _set(
   String id,
@@ -76,21 +75,6 @@ void main() {
     expect(at([top, _set('4', 5, weight: 90)], done: {'1'}), 90);
   });
 
-  test('what changed is said', () {
-    final from = SetForm.lift([_set('1', 5), _set('2', 5)], (_) => false);
-    final form = from.copy()
-      ..stepCount(1)
-      ..stepRest(1);
-    expect(form.changedFrom(from), 'reps and rest');
-    form.stepSets(1, least: 0);
-    expect(form.changedFrom(from), 'sets, reps and rest');
-    expect((from.copy()..repMs = 4000).changedFrom(from), 'a set pace');
-    // What was only for today isn't said, and off is said as off.
-    expect(form.changedFrom(from, today: {'reps', 'sets'}), 'rest');
-    final asMany = from.copy()..amrap = AmrapSets.last;
-    expect(from.changedFrom(asMany), 'a fixed number of reps');
-  });
-
   test('numbers stop where the core does', () {
     SetForm of(int count, Measure measure) =>
         SetForm(weight: 0, count: count, rest: 1800, measure: measure);
@@ -128,23 +112,17 @@ void main() {
     expect((form..count = 9).tooLong, isFalse);
   });
 
-  test('two changes to the same thing are taken back as one', () {
-    KeptEdit edit(String path, String before, String after) =>
-        KeptEdit(path: path, beforeJson: before, afterJson: after);
-    final first = KeptChange(
-      words: 'Squat changed.',
-      kept: [edit('sets', '3', '4'), edit('rest', '', '90')],
-    );
-    final second = KeptChange(
-      words: 'Squat changed.',
-      kept: [edit('sets', '4', '5')],
-    );
-    expect(second.touches(first), isTrue);
-    final both = second.after(first);
-    expect(both.words, 'Squat changed.');
-    expect(
-      [for (final k in both.kept) (k.path, k.beforeJson, k.afterJson)],
-      [('sets', '3', '5'), ('rest', '', '90')],
-    );
+  test('a pace goes by whole seconds, from a half to the next', () {
+    final form = SetForm.of(ProposedSet());
+    int step(int by) {
+      form.stepPace(by);
+      return form.repMs;
+    }
+
+    expect([step(1), step(1), step(-1), step(-1)], [4000, 5000, 4000, 3000]);
+    form.repMs = 3500;
+    expect(step(1), 4000);
+    form.repMs = 3500;
+    expect([step(-1), step(-1), step(-1), step(-1)], [3000, 2000, 1000, 0]);
   });
 }

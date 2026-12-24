@@ -40,6 +40,8 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     $core.Iterable<SnapshotChange>? changes,
     $2.PhaseStarted? phaseStarted,
     $fixnum.Int64? phaseStartedAtMs,
+    SnapshotWorkout? underWayStart,
+    $core.Iterable<$2.Event>? underWaySince,
   }) {
     final result = create();
     if (fold != null) result.fold = fold;
@@ -59,6 +61,8 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     if (changes != null) result.changes.addAll(changes);
     if (phaseStarted != null) result.phaseStarted = phaseStarted;
     if (phaseStartedAtMs != null) result.phaseStartedAtMs = phaseStartedAtMs;
+    if (underWayStart != null) result.underWayStart = underWayStart;
+    if (underWaySince != null) result.underWaySince.addAll(underWaySince);
     return result;
   }
 
@@ -101,6 +105,10 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     ..aOM<$2.PhaseStarted>(18, _omitFieldNames ? '' : 'phaseStarted',
         subBuilder: $2.PhaseStarted.create)
     ..aInt64(19, _omitFieldNames ? '' : 'phaseStartedAtMs')
+    ..aOM<SnapshotWorkout>(20, _omitFieldNames ? '' : 'underWayStart',
+        subBuilder: SnapshotWorkout.create)
+    ..pPM<$2.Event>(21, _omitFieldNames ? '' : 'underWaySince',
+        subBuilder: $2.Event.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -230,6 +238,22 @@ class AccountSnapshot extends $pb.GeneratedMessage {
   $core.bool hasPhaseStartedAtMs() => $_has(16);
   @$pb.TagNumber(19)
   void clearPhaseStartedAtMs() => $_clearField(19);
+
+  /// The workout under way as it started, and each event that changed it
+  /// since: what a ChangeReverted works it out again from.
+  @$pb.TagNumber(20)
+  SnapshotWorkout get underWayStart => $_getN(17);
+  @$pb.TagNumber(20)
+  set underWayStart(SnapshotWorkout value) => $_setField(20, value);
+  @$pb.TagNumber(20)
+  $core.bool hasUnderWayStart() => $_has(17);
+  @$pb.TagNumber(20)
+  void clearUnderWayStart() => $_clearField(20);
+  @$pb.TagNumber(20)
+  SnapshotWorkout ensureUnderWayStart() => $_ensure(17);
+
+  @$pb.TagNumber(21)
+  $pb.PbList<$2.Event> get underWaySince => $_getList(18);
 }
 
 class SnapshotProgramVersion extends $pb.GeneratedMessage {

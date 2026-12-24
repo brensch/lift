@@ -236,10 +236,11 @@ pub async fn propose(
         "status": WAITING,
         "change_id": change_id,
         "tell_your_person": if user.me {
-            "It's waiting on your phone: tap Accept or Deny. Nothing changes until you do.".to_string()
+            "It's waiting in Schlift, on the workout you're doing or on Home: tap Accept or Deny. Nothing changes until you do.".to_string()
         } else {
             format!("Sent to {}; nothing changes until they say yes.", user.name)
         },
+        "then": super::tools::THEN_FEEDBACK,
     });
     let changes = View::new(&account, now).changes();
     if let Some(this) = changes.iter().find(|c| c.id == change_id) {

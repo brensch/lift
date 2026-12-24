@@ -251,3 +251,9 @@ lEevery-field-new-9èµ–Ã±4"NŠK
 new-waysò
 new-ways
 squat  9CIts own weight"person:someone
+CFevery-field-revertedàü›Ã±4""²
+every-field-workoutonetwo
+PGevery-field-grouped€Š¢Ã±4"0’-
+every-field-workoutsquatbench_pressZ 
+PHevery-field-ungrouped€Š¢Ã±4".š+
+every-field-workoutsquatbench_press

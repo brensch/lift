@@ -324,23 +324,40 @@ fn live(
     // Sent before and waiting on its own: not in the workout these are
     // read against.
     let beside = !goes_on && has_workout_change(ctx, account, &workout_id);
+    // What the workout is read as, where it isn't as they see it.
+    let goes_on_from = if beside {
+        " (changes you sent to it are still waiting for their yes, and aren't in it until then)"
+            .to_string()
+    } else if edits.made() > 0 {
+        format!(
+            " (this is read after your change still waiting, {id}; to start again without that \
+             one, send `replaces`: \"{id}\")",
+            id = before.id
+        )
+    } else {
+        String::new()
+    };
     let mut notes = Vec::new();
     for (i, change) in changes.iter().enumerate() {
         let made = edits.made();
         Asked::read(change, set_options)
             .and_then(|asked| one_change(&mut edits, &workout_id, &asked, keep, &mut notes))
-            .map_err(|why| {
-                let more = if beside {
-                    " (changes you sent to it are still waiting for their yes, and aren't in it until then)"
-                } else {
-                    ""
-                };
-                refused(i, &format!("{why}{more}"))
-            })?;
+            .map_err(|why| refused(i, &format!("{why}{goes_on_from}")))?;
         if edits.made() == made {
             notes.push(format!("changes[{i}] is so already in today's workout"));
         }
     }
+    let finds_weight: Vec<String> = edits
+        .to_test()
+        .into_iter()
+        .map(|(lift, sets, reps)| {
+            format!(
+                "{lift} was never done here, so it starts with a test set to find its weight, \
+                 then {sets} × {reps}. Tell them so; or, if they know what they lift, send \
+                 {{\"adjust\": \"{lift}\", \"weight_lb\": …}} and it is {sets} plain sets"
+            )
+        })
+        .collect();
     let change = edits.finish().map_err(|e| Failure::Tool(e.to_string()))?;
     let kept = change.kept;
     if let Some(program) = kept.program {
@@ -351,6 +368,9 @@ fn live(
         programmed = true;
     }
 
+    let own = account
+        .workout(&workout_id)
+        .is_some_and(|w| account.program.workout(&w.workout.template_id).is_some());
     if programmed {
         // Too many together go as the programme they make.
         let chain = chain.filter(|all| all.len() <= edit::MAX_EDITS);
@@ -391,6 +411,9 @@ fn live(
     if !kept.lines.is_empty() {
         said["from_now_on"] = json!(kept.lines);
     }
+    if !finds_weight.is_empty() {
+        said["finds_weight_first"] = json!(finds_weight);
+    }
     if !notes.is_empty() {
         said["notes"] = json!(notes);
     }
@@ -410,12 +433,22 @@ fn live(
             })
             .collect()
     };
+    if !own && !kept.fields.is_empty() {
+        said["just_today"] = json!([
+            "all of it: this workout isn't one of their programme's (a friend's, or made up \
+             today). To change what their own workouts do from now on, use set_program"
+        ]);
+    }
     for (name, state) in [
         ("kept", KeptState::Kept),
         ("just_today", KeptState::JustToday),
         ("carries_on", KeptState::CarriesOn),
     ] {
-        let fields = of(state);
+        if !own {
+            continue;
+        }
+        let mut fields = of(state);
+        fields.dedup();
         if !fields.is_empty() {
             said[name] = json!(fields);
         }
@@ -500,7 +533,25 @@ fn one_change(
                 .into_iter()
                 .flat_map(|w| &w.proposed_sets)
                 .any(|s| s.exercise == exercise && s.is_working() && s.measure != measure as i32);
-            ask(edits, Kind::Adjust(asked.lift(&exercise, measure, mixed)?))
+            let mut lift = asked.lift(&exercise, measure, mixed)?;
+            // Told its weight, a lift not yet tested has nothing to test: it
+            // is its sets at that weight.
+            let weighed = lift.all.as_ref().is_some_and(|all| all.weight.is_some());
+            if weighed && lift.sets.is_none() && lift.each.is_empty() {
+                lift.sets = edits
+                    .sets_after_test(&exercise)
+                    .filter(|_| edits.set_options());
+            }
+            let fewer = lift.sets.is_some() || !lift.each.is_empty();
+            let was_cut = edits.cut_short(&exercise);
+            ask(edits, Kind::Adjust(lift))?;
+            if fewer && !was_cut && !own.unwrap_or(keep) && edits.cut_short(&exercise) {
+                notes.push(format!(
+                    "{exercise} has fewer sets than planned, which counts as stopping early: its \
+                     weight stays the same next time however they go. Tell them if they would mind"
+                ));
+            }
+            Ok(())
         }
         "remove" => ask(edits, Kind::Remove(asked.named()?)),
         "skip_warmups" => ask(edits, Kind::WarmupsOff(asked.named()?)),
@@ -516,13 +567,32 @@ fn one_change(
                 exercises: asked.lifts()?,
             }),
         ),
-        "group" => ask(
-            edits,
-            Kind::Group(LiveGroup {
-                exercises: asked.lifts()?,
-                rest_seconds: asked.int("rest_seconds")?.unwrap_or(0),
-            }),
-        ),
+        "group" => {
+            let exercises = asked.lifts()?;
+            let round = asked.int("rest_seconds")?;
+            // No rest at all is none on the way to the next lift either.
+            let between = asked
+                .int("between_seconds")?
+                .or(round.filter(|rest| *rest == 0));
+            ask(
+                edits,
+                Kind::Group(LiveGroup {
+                    exercises: exercises.clone(),
+                    rest_seconds: round.unwrap_or(0),
+                    between_seconds: between,
+                }),
+            )?;
+            let none = round.filter(|rest| *rest == 0);
+            edits.rest_in_group(&exercises, None, none).map_err(said)?;
+            if own.unwrap_or(keep) && (between.is_some() || none.is_some()) {
+                notes.push(
+                    "the superset is kept, but not a rest of none after a round or the rest \
+                     between its lifts: those are for today"
+                        .into(),
+                );
+            }
+            Ok(())
+        }
         "set" => one_set(edits, workout_id, asked, (own, keep), notes, &mut ask),
         "rest" => rests(
             edits,

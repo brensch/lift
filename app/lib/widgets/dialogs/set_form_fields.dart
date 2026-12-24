@@ -76,6 +76,8 @@ class SetFormFields extends StatelessWidget {
                   _ => c.reps,
                 },
                 value: '${form.count}',
+                number: form.count,
+                onType: (n) => change(() => form.typeCount(n, least: least)),
                 onTurn: options
                     ? () => change(() => form.turnMeasure(from))
                     : null,
@@ -91,6 +93,9 @@ class SetFormFields extends StatelessWidget {
             SheetStepper(
               label: form.every > 0 ? c.every : restLabel,
               value: formatRestClock(form.every > 0 ? form.every : form.rest),
+              number: form.every > 0 ? form.every : form.rest,
+              onType: _rests ? (n) => change(() => form.typeRest(n)) : null,
+              typedUnit: c.typedSeconds,
               onTurn: options && counted
                   ? () => change(() => form.turnRest(from))
                   : null,
@@ -105,6 +110,9 @@ class SetFormFields extends StatelessWidget {
                 value: form.repMs == 0
                     ? c.paceOff
                     : c.paceValue.replaceAll('{seconds}', paceText(form.repMs)),
+                number: form.repMs ~/ 1000,
+                onType: (n) => change(() => form.typePace(n)),
+                typedUnit: c.typedSeconds,
                 onDown: () => change(() => form.stepPace(-1)),
                 onUp: () => change(() => form.stepPace(1)),
                 last: true,

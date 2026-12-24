@@ -9,9 +9,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../gen/workout/v1/group.pbenum.dart' show AppMoment;
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/say_error.dart';
 import '../logic/utils.dart';
+import '../services/achievements_won.dart';
 import '../services/grpc_client.dart';
 import '../services/toast.dart';
 import '../services/user_service.dart';
@@ -24,8 +26,17 @@ import 'open_loaded.dart';
 /// The longest the server takes.
 const quoteChars = 200;
 
-Future<List<Quote>> _read(BuildContext context) =>
-    UserServiceWrapper(context.read<GrpcClient>()).myQuotes();
+/// Seeing that one was accepted wins an achievement.
+Future<List<Quote>> _read(BuildContext context) async {
+  final won = context.read<AchievementsWon?>();
+  final quotes = await UserServiceWrapper(
+    context.read<GrpcClient>(),
+  ).myQuotes();
+  if (quotes.any((q) => q.status == QuoteStatus.QUOTE_STATUS_ACCEPTED)) {
+    won?.did(AppMoment.APP_MOMENT_SAW_QUOTE_ACCEPTED);
+  }
+  return quotes;
+}
 
 /// Open the quotes loaded ([openLoaded]); a slow server opens the page
 /// reading them, as New needs none of them.

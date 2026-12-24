@@ -72,9 +72,11 @@ class WorkoutServiceWrapper {
     List<String> exercises = const [],
     String motivation = '',
     String motivationBy = '',
+    int startedAtMs = 0,
   }) => _call(
     'StartWorkout',
     StartWorkoutRequest()
+      ..startedAtMs = Int64(startedAtMs)
       ..name = name
       ..motivation = motivation
       ..motivationBy = motivationBy
@@ -206,39 +208,55 @@ class WorkoutServiceWrapper {
     AppendWorkoutMutationsResponse.fromBuffer,
   );
 
-  /// Changes to the workout under way as they were asked for, today only or
-  /// kept in the programme too; [check] works them out without making them.
+  /// Changes to the workout under way as they were asked for, all or none;
+  /// [check] works them out without making them.
   Future<EditLiveResponse> editLive(
     String workoutId,
     List<LiveEdit> edits, {
-    bool keep = false,
     bool check = false,
   }) => _call(
     'EditLive',
-    EditLiveRequest(
-      workoutId: workoutId,
-      edits: edits,
-      keep: keep,
-      check_4: check,
-    ),
+    EditLiveRequest(workoutId: workoutId, edits: edits, check_4: check),
     EditLiveResponse.fromBuffer,
   );
 
-  /// Take back what a change kept in the programme; today's workout stays
-  /// as it is.
-  Future<void> undoKept(List<KeptEdit> kept) => _call(
-    'UndoKept',
-    UndoKeptRequest(kept: kept),
-    UndoKeptResponse.fromBuffer,
+  /// Take a change to the workout under way back whole, with the programme
+  /// it set.
+  Future<RevertChangeResponse> revertChange(
+    String workoutId,
+    LastChange last,
+  ) => _call(
+    'RevertChange',
+    RevertChangeRequest(
+      workoutId: workoutId,
+      eventIds: last.eventIds,
+      programId: last.programId,
+    ),
+    RevertChangeResponse.fromBuffer,
   );
 
-  /// Whether every app reads the newer ways of doing a set, as the server
-  /// last told this phone; [setOptions] is what it says now.
-  Future<bool> phoneOptions({bool? setOptions}) async => (await _call(
+  /// What the programme would change to match the workout under way, and
+  /// with [apply] that change made.
+  Future<MatchProgramResponse> matchProgram(
+    String workoutId, {
+    bool apply = false,
+  }) => _call(
+    'MatchProgram',
+    MatchProgramRequest(workoutId: workoutId, apply: apply),
+    MatchProgramResponse.fromBuffer,
+  );
+
+  /// What every app reads, as the server last told this phone: the newer
+  /// ways of doing a set, and a change taken back. Given, they are what it
+  /// says now.
+  Future<PhoneOptionsResponse> phoneOptions({
+    bool? setOptions,
+    bool? revertChanges,
+  }) => _call(
     'PhoneOptions',
-    PhoneOptionsRequest(setOptions: setOptions),
+    PhoneOptionsRequest(setOptions: setOptions, revertChanges: revertChanges),
     PhoneOptionsResponse.fromBuffer,
-  )).setOptions;
+  );
 
   /// Ends the workout at [endedAtMs], with how it went (0 to 4; null not
   /// said).

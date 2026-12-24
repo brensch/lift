@@ -3,6 +3,7 @@
 
 use super::*;
 use live_edit::Kind;
+use schlift_core::events::{ChangeOp, ChangeProposed};
 use schlift_core::program::{
     GroupDef, Phase, Program, Progression, Reps, Role, Settings, WorkoutDef,
 };
@@ -125,11 +126,29 @@ fn edit(app: &mut App, keep: bool, kind: Kind) -> Result<EditLiveResponse, CoreE
     })
 }
 
+/// What `said` answered for, taken back.
+fn revert(app: &mut App, said: &EditLiveResponse) -> Result<RevertChangeResponse, CoreError> {
+    let workout_id = app.account.active_workout_id.clone();
+    app.call().revert_change(RevertChangeRequest {
+        program_id: String::new(),
+        workout_id,
+        event_ids: said.event_ids.clone(),
+        kept: said.kept.clone(),
+    })
+}
+
 fn sets_now(app: &App, exercise: &str) -> Vec<ProposedSet> {
     working(
         &app.account.active_workout().unwrap().proposed_sets,
         exercise,
     )
+}
+
+/// The set a lift is finding its weight with.
+fn test_set(app: &App, exercise: &str) -> ProposedSet {
+    let sets = &app.account.active_workout().unwrap().proposed_sets;
+    let mut its = sets.iter().filter(|s| s.exercise == exercise);
+    its.find(|s| s.calibration && !s.cancelled).unwrap().clone()
 }
 
 fn here<'a>(app: &'a App, lift: &str) -> Option<&'a Settings> {
@@ -606,12 +625,10 @@ fn a_by_hand_number_of_sets_gives_way_and_comes_back() {
         said.lines,
         ["From now on changes Squat's sets in every workout."]
     );
-    app.call()
-        .undo_kept(UndoKeptRequest { kept: said.kept })
-        .unwrap();
+    revert(&mut app, &said).unwrap();
     assert_eq!(app.account.overrides["squat"].sets, Some(2));
     assert!(here(&app, "squat").is_none());
-    assert_eq!(sets_now(&app, "squat").len(), 4, "today stays");
+    assert_eq!(sets_now(&app, "squat").len(), 2, "and today is as it was");
 }
 
 #[test]
@@ -643,18 +660,14 @@ fn taking_it_back_puts_only_that_back() {
         ),
     )
     .unwrap();
-    app.call()
-        .undo_kept(UndoKeptRequest { kept: removed.kept })
-        .unwrap();
+    revert(&mut app, &removed).unwrap();
     assert_eq!(
         app.account.program.workouts[0].exercises,
         before.workouts[0].exercises
     );
     assert_eq!(here(&app, "leg_curl").unwrap().rest_seconds, Some(45));
     assert_eq!(here(&app, "squat").unwrap().rep_seconds, Some(3.5));
-    app.call()
-        .undo_kept(UndoKeptRequest { kept: paced.kept })
-        .unwrap();
+    revert(&mut app, &paced).unwrap();
     assert_eq!(current(&app), before);
 }
 
@@ -1111,7 +1124,7 @@ fn reps_of_a_cycle_leave_its_scheme_alone() {
 }
 
 #[test]
-fn a_lift_finding_its_weight_takes_a_weight_alone() {
+fn a_lift_finding_its_weight_takes_what_its_sets_will_be() {
     let mut app = App::new();
     let mut p = (*Program::builtin()).clone();
     p.workouts = vec![serde_json::from_value(json!({
@@ -1124,18 +1137,22 @@ fn a_lift_finding_its_weight_takes_a_weight_alone() {
     begin(&mut app);
     let rests = |app: &App| -> Vec<i32> {
         let record = app.account.workout(&app.account.active_workout_id).unwrap();
-        let sets = record.proposed_sets.iter().filter(|s| s.calibration);
-        sets.map(|s| s.rest_seconds).collect()
+        let sets = record.proposed_sets.iter();
+        let tests = sets.filter(|s| s.calibration && !s.cancelled);
+        tests.map(|s| s.rest_seconds).collect()
     };
     let before = rests(&app);
     assert_eq!(before.len(), 1);
-    // Its next rung, and its sets after, would rest as they did.
     let rest = SetAsk {
         rest_seconds: Some(210),
         ..Default::default()
     };
-    assert!(edit(&mut app, false, adjust("squat", rest)).is_err());
-    assert!(edit(&mut app, false, adjust("squat", reps(3))).is_err());
+    // Its test is as it was; the sets after it are as asked.
+    let asked = SetAsk {
+        reps: Some(3),
+        ..rest
+    };
+    edit(&mut app, false, adjust("squat", asked)).unwrap();
     assert_eq!(rests(&app), before);
     let heavier = SetAsk {
         weight: Some(95.0),
@@ -1200,9 +1217,7 @@ fn a_by_hand_number_of_sets_comes_back_with_its_date() {
         })
         .unwrap();
     assert_eq!(here(&app, "squat").unwrap().sets, Some(5));
-    app.call()
-        .undo_kept(UndoKeptRequest { kept: said.kept })
-        .unwrap();
+    revert(&mut app, &said).unwrap();
     assert_eq!(app.account.overrides["squat"], over);
     assert_eq!(plan(&app, "squat").weight, before);
 }
@@ -1218,9 +1233,7 @@ fn a_layout_replaced_comes_back() {
     let first = current(&app);
     let set = nth(&app, "squat", 1, amrap());
     let second = edit(&mut app, true, set).unwrap();
-    app.call()
-        .undo_kept(UndoKeptRequest { kept: second.kept })
-        .unwrap();
+    revert(&mut app, &second).unwrap();
     let now = current(&app);
     assert_eq!(now.workouts, first.workouts);
     let made = first.schemes.iter().filter(|(_, s)| !s.like.is_empty());
@@ -1394,9 +1407,7 @@ fn any_weight_kept_is_taken_back() {
             continue;
         }
         assert_ne!(app.account.program, before);
-        app.call()
-            .undo_kept(UndoKeptRequest { kept: said.kept })
-            .unwrap();
+        revert(&mut app, &said).unwrap();
         let (now, was) = (here(&app, "squat"), before.workouts[0].lifts.get("squat"));
         assert_eq!(
             now.and_then(|s| s.scheme.clone()),
@@ -1796,4 +1807,981 @@ fn a_top_set_backed_off_doesnt_send_the_lift_up() {
         edit(&mut app, false, lighter).unwrap();
         assert_eq!(sessions(&mut app, "squat", 1)[0], was, "{scheme}");
     }
+}
+
+fn lift(exercise: &str) -> LiftAsk {
+    LiftAsk {
+        exercise: exercise.into(),
+        ..Default::default()
+    }
+}
+
+fn names(lifts: &[&str]) -> LiftNames {
+    LiftNames {
+        exercises: lifts.iter().map(|l| l.to_string()).collect(),
+    }
+}
+
+fn three_lifts() -> App {
+    let mut app = app_with(
+        &[("squat", 200.0), ("leg_curl", 80.0), ("calf_raise", 90.0)],
+        |_| {},
+    );
+    import_session(&mut app, "bench_press", 120.0, 5, &[5, 5, 5], NOW - 2 * DAY);
+    begin(&mut app);
+    app
+}
+
+/// The first set of `exercise` still to do, done as planned.
+fn do_next(app: &mut App, exercise: &str) {
+    let record = app.account.active_workout().unwrap();
+    let set = record
+        .proposed_sets
+        .iter()
+        .find(|s| {
+            s.exercise == exercise
+                && !s.cancelled
+                && !record
+                    .completed_sets
+                    .iter()
+                    .any(|c| c.proposed_set_id == s.id)
+        })
+        .unwrap()
+        .clone();
+    app.now_ms += 60_000;
+    let done = complete_set(&set, set.target_reps, set.target_weight, app.now_ms);
+    app.call()
+        .append_workout_mutations(AppendWorkoutMutationsRequest {
+            mutations: vec![done],
+        })
+        .unwrap();
+}
+
+/// Every kind of change, for today and from now on, taken back with sets
+/// done before it and after: the workout is as the log without it makes it,
+/// and the programme as it was.
+#[test]
+fn any_change_taken_back_is_as_if_it_was_never_made() {
+    let kinds = |app: &App| -> Vec<Kind> {
+        let paced = SetAsk {
+            weight: Some(150.0),
+            reps: Some(8),
+            rest_seconds: Some(200),
+            rep_ms: Some(4000),
+            ..Default::default()
+        };
+        vec![
+            adjust("leg_curl", paced),
+            counted("leg_curl", 6),
+            counted("leg_curl", 1),
+            nth(app, "leg_curl", 2, amrap()),
+            Kind::Add(LiveAdd {
+                lift: Some(lift("bench_press")),
+                before: "leg_curl".into(),
+            }),
+            Kind::Swap(LiveSwap {
+                exercise: "leg_curl".into(),
+                lift: Some(lift("bench_press")),
+            }),
+            Kind::Remove("leg_curl".into()),
+            Kind::Order(names(&["calf_raise", "leg_curl", "squat"])),
+            Kind::Group(LiveGroup {
+                between_seconds: None,
+                exercises: vec!["leg_curl".into(), "calf_raise".into()],
+                rest_seconds: 75,
+            }),
+            Kind::WarmupsOff("squat".into()),
+        ]
+    };
+    for at in 0..kinds(&three_lifts()).len() {
+        for keep in [false, true] {
+            let mut app = three_lifts();
+            do_next(&mut app, "squat");
+            let kind = kinds(&app).remove(at);
+            let told = format!("{kind:?}, keep {keep}");
+            let program = app.account.program.clone();
+            let before = app.account.active_workout().unwrap().clone();
+            let said = edit(&mut app, keep, kind).unwrap();
+            assert_ne!(*app.account.active_workout().unwrap(), before, "{told}");
+            do_next(&mut app, "calf_raise");
+            revert(&mut app, &said).unwrap_or_else(|e| panic!("{told}: {e}"));
+            let without: Vec<Event> = app
+                .log
+                .iter()
+                .filter(|e| !said.event_ids.contains(&e.id))
+                .filter(|e| !matches!(e.fact, Fact::ChangeReverted(_)))
+                .cloned()
+                .collect();
+            let never = Account::fold(&without);
+            assert_eq!(
+                app.account.active_workout(),
+                never.active_workout(),
+                "{told}"
+            );
+            assert_eq!(
+                serde_json::from_str::<serde_json::Value>(&app.account.program.to_json()).unwrap(),
+                serde_json::from_str::<serde_json::Value>(&program.to_json()).unwrap(),
+                "{told}"
+            );
+            assert_eq!(
+                app.account.active_workout().unwrap().completed_sets.len(),
+                2
+            );
+            assert!(revert(&mut app, &said).is_err(), "{told}: once");
+        }
+    }
+}
+
+/// What was done or changed since on what the change made: it isn't taken
+/// back, and nothing of it is.
+#[test]
+fn a_change_something_rests_on_is_not_taken_back() {
+    type Then = fn(&mut App);
+    let since: [Then; 5] = [
+        |app| do_next(app, "bench_press"),
+        |app| {
+            let set = sets_now(app, "bench_press")[0].clone();
+            let start = mutation(Mutation::StartSet(StartSetRequest {
+                workout_id: set.workout_id,
+                proposed_set_id: set.id,
+                ..Default::default()
+            }));
+            app.call()
+                .append_workout_mutations(AppendWorkoutMutationsRequest {
+                    mutations: vec![start],
+                })
+                .unwrap();
+        },
+        |app| {
+            edit(app, false, adjust("bench_press", weighing(95.0))).unwrap();
+        },
+        |app| {
+            edit(app, false, Kind::Remove("bench_press".into())).unwrap();
+        },
+        |app| {
+            let rest = SetAsk {
+                rest_seconds: Some(45),
+                ..Default::default()
+            };
+            edit(app, false, adjust("bench_press", rest)).unwrap();
+        },
+    ];
+    for (i, then) in since.into_iter().enumerate() {
+        for keep in [false, true] {
+            let mut app = three_lifts();
+            let add = Kind::Add(LiveAdd {
+                lift: Some(lift("bench_press")),
+                before: String::new(),
+            });
+            let said = edit(&mut app, keep, add).unwrap();
+            then(&mut app);
+            let before = app.account.clone();
+            assert!(revert(&mut app, &said).is_err(), "{i}, keep {keep}");
+            assert_eq!(app.account, before, "{i}, keep {keep}: nothing changed");
+        }
+    }
+}
+
+/// A new order names every lift: one the change added is left out of it.
+#[test]
+fn lifts_moved_since_stay_moved() {
+    let mut app = three_lifts();
+    let add = Kind::Add(LiveAdd {
+        lift: Some(lift("bench_press")),
+        before: String::new(),
+    });
+    let said = edit(&mut app, false, add).unwrap();
+    let order = names(&["calf_raise", "squat", "bench_press", "leg_curl"]);
+    edit(&mut app, false, Kind::Order(order)).unwrap();
+    revert(&mut app, &said).unwrap();
+    let mut lifts: Vec<String> = Vec::new();
+    for set in &app.account.active_workout().unwrap().proposed_sets {
+        if !lifts.contains(&set.exercise) {
+            lifts.push(set.exercise.clone());
+        }
+    }
+    assert_eq!(lifts, ["calf_raise", "squat", "leg_curl"]);
+}
+
+/// A value kept and then changed again is the newer change's: the older one
+/// isn't taken back, in the workout either.
+#[test]
+fn a_kept_value_changed_again_is_not_put_back() {
+    let mut app = three_lifts();
+    let first = edit(&mut app, true, counted("squat", 4)).unwrap();
+    edit(&mut app, true, counted("squat", 5)).unwrap();
+    let before = app.account.clone();
+    assert!(revert(&mut app, &first).is_err());
+    assert_eq!(app.account, before);
+}
+
+/// No change is taken back until every app reads that, or once the workout
+/// is over.
+#[test]
+fn a_change_is_taken_back_only_when_it_can_be() {
+    let mut app = three_lifts();
+    let said = edit(&mut app, false, counted("squat", 4)).unwrap();
+    let request = RevertChangeRequest {
+        program_id: String::new(),
+        workout_id: app.account.active_workout_id.clone(),
+        event_ids: said.event_ids.clone(),
+        kept: Vec::new(),
+    };
+    {
+        let mut call = app.call();
+        call.revert_changes = false;
+        assert!(call.revert_change(request.clone()).is_err());
+    }
+    finish(&mut app, 0);
+    assert!(app.account.under_way.is_none());
+    assert!(app.call().revert_change(request).is_err());
+}
+
+/// A snapshot holds what a change is taken back from.
+#[test]
+fn a_change_is_taken_back_after_a_snapshot() {
+    let mut app = three_lifts();
+    let said = edit(&mut app, false, counted("squat", 5)).unwrap();
+    let bytes = schlift_core::snapshot::snapshot(&app.account, 9);
+    let (mut restored, _) = schlift_core::snapshot::restore(&bytes).unwrap();
+    assert_eq!(restored, app.account);
+    revert(&mut app, &said).unwrap();
+    restored.replay(app.log.last().unwrap());
+    assert_eq!(restored, app.account);
+}
+
+fn last(app: &App) -> Option<LastChange> {
+    let id = &app.account.active_workout_id;
+    app.view().workout_response(id).unwrap().last_change
+}
+
+/// The last change is offered back while nothing rests on it, then the one
+/// before it; what isn't a change is passed over.
+#[test]
+fn the_last_change_is_offered_while_it_can_be_taken_back() {
+    let mut app = three_lifts();
+    assert_eq!(last(&app), None);
+    let swap = |from: &str, to: &str| {
+        Kind::Swap(LiveSwap {
+            exercise: from.into(),
+            lift: Some(lift(to)),
+        })
+    };
+    edit(&mut app, false, counted("squat", 5)).unwrap();
+    edit(&mut app, false, swap("leg_curl", "bench_press")).unwrap();
+    let swapped = last(&app).unwrap();
+    assert_eq!(swapped.kind(), LastChangeKind::Swapped);
+    assert_eq!(
+        (swapped.exercise.as_str(), swapped.instead_of.as_str()),
+        ("bench_press", "leg_curl")
+    );
+    // A set done elsewhere, and the rest after it made longer, change
+    // nothing of that.
+    do_next(&mut app, "calf_raise");
+    let done = app.account.active_workout().unwrap().completed_sets[0].clone();
+    app.call()
+        .append_workout_mutations(AppendWorkoutMutationsRequest {
+            mutations: vec![mutation(Mutation::PlanSets(PlanSetsRequest {
+                workout_id: done.workout_id.clone(),
+                sets: vec![SetPlan {
+                    proposed_set_id: done.proposed_set_id.clone(),
+                    rest_seconds: Some(300),
+                    ..Default::default()
+                }],
+                lifts: Vec::new(),
+            }))],
+        })
+        .unwrap();
+    assert_eq!(last(&app), Some(swapped.clone()));
+    // Taken back, the one before it is next.
+    let workout_id = app.account.active_workout_id.clone();
+    app.call()
+        .revert_change(RevertChangeRequest {
+            program_id: String::new(),
+            workout_id,
+            event_ids: swapped.event_ids,
+            kept: Vec::new(),
+        })
+        .unwrap();
+    let sets = last(&app).unwrap();
+    assert_eq!(sets.kind(), LastChangeKind::Sets);
+    assert_eq!(
+        (sets.exercise.as_str(), sets.fields),
+        ("squat", vec!["sets".to_string()])
+    );
+    // A set of the lift swapped in done, it can't be.
+    edit(&mut app, false, swap("leg_curl", "bench_press")).unwrap();
+    do_next(&mut app, "bench_press");
+    assert_eq!(last(&app), None);
+    finish(&mut app, 0);
+    let id = app.account.workouts.last().unwrap().workout.id.clone();
+    assert_eq!(app.view().workout_response(&id).unwrap().last_change, None);
+}
+
+/// A change of `ops` sent and accepted.
+fn accept(app: &mut App, ops: Vec<ChangeOp>) {
+    let proposed = ChangeProposed {
+        ops,
+        from: "person:Sam".into(),
+        from_name: "Sam".into(),
+        via: "Claude".into(),
+        ..Default::default()
+    };
+    let change_id = app.call().propose_change(proposed, "").unwrap();
+    app.call()
+        .answer_change(AnswerChangeRequest {
+            change_id,
+            accept: true,
+            ..Default::default()
+        })
+        .unwrap();
+}
+
+/// All a change they accepted did is taken back at once, whatever it did; one
+/// that set the programme too isn't offered, as only half of it would go.
+#[test]
+fn an_accepted_change_is_taken_back_whole() {
+    let mut app = three_lifts();
+    app.now_ms += 1000;
+    let id = app.account.active_workout_id.clone();
+    let before = app.account.active_workout().unwrap().proposed_sets.clone();
+    let remove = |lift: &str| {
+        mutation(Mutation::RemoveExercise(RemoveExerciseRequest {
+            workout_id: id.clone(),
+            exercise: lift.into(),
+        }))
+    };
+    let today = ChangeOp::Workout {
+        workout_id: id.clone(),
+        mutations: vec![remove("leg_curl"), remove("calf_raise")],
+    };
+    accept(&mut app, vec![today.clone()]);
+    let said = last(&app).unwrap();
+    assert_eq!(said.kind(), LastChangeKind::Accepted);
+    assert_eq!(said.event_ids.len(), 2);
+    let taken_back = RevertChangeRequest {
+        program_id: String::new(),
+        workout_id: id.clone(),
+        event_ids: said.event_ids,
+        kept: Vec::new(),
+    };
+    app.call().revert_change(taken_back).unwrap();
+    let after = &app.account.active_workout().unwrap().proposed_sets;
+    assert_eq!(*after, before);
+    app.now_ms += 1000;
+    let weight = ChangeOp::SetWeight(OverrideSet {
+        exercise: "squat".into(),
+        weight: 100.0,
+        reps: 5,
+        ..Default::default()
+    });
+    let programme = |app: &App, sets| {
+        let mut p = current(app);
+        p.defaults.sets = sets;
+        ChangeOp::SetProgram {
+            program: schlift_core::program::ProgramRef::new(p),
+            edits: Vec::new(),
+            note: String::new(),
+        }
+    };
+    // The programme it set goes back with it, unless another was set since.
+    let was = current(&app);
+    let both = vec![programme(&app, 7), today.clone()];
+    accept(&mut app, both);
+    assert_eq!(current(&app).defaults.sets, 7);
+    let said = last(&app).unwrap();
+    assert_ne!(said.program_id, "");
+    let taken_back = RevertChangeRequest {
+        program_id: said.program_id,
+        workout_id: id.clone(),
+        event_ids: said.event_ids,
+        kept: Vec::new(),
+    };
+    app.now_ms += 1000;
+    app.call().revert_change(taken_back.clone()).unwrap();
+    assert_eq!(current(&app), was);
+    assert_eq!(app.account.active_workout().unwrap().proposed_sets, before);
+    assert!(app.call().revert_change(taken_back).is_err());
+    app.now_ms += 1000;
+    let both = vec![programme(&app, 8), today.clone()];
+    accept(&mut app, both);
+    app.now_ms += 1000;
+    let mut p = current(&app);
+    p.defaults.sets = 4;
+    set_program(&mut app, &p);
+    assert_eq!(last(&app), None);
+    app.now_ms += 1000;
+    accept(&mut app, vec![weight]);
+    assert_eq!(last(&app), None);
+}
+
+/// Told its weight and its sets, a lift has nothing left to find.
+#[test]
+fn a_lift_finding_its_weight_takes_its_sets_with_a_weight() {
+    let mut app = three_lifts();
+    let sets = |weight| {
+        Kind::Adjust(LiftAsk {
+            exercise: "romanian_deadlift".into(),
+            sets: Some(3),
+            all: Some(SetAsk {
+                weight,
+                reps: Some(8),
+                ..Default::default()
+            }),
+            ..Default::default()
+        })
+    };
+    let add = Kind::Add(LiveAdd {
+        lift: Some(lift("romanian_deadlift")),
+        before: "leg_curl".into(),
+    });
+    edit(&mut app, false, add).unwrap();
+    let order = |app: &App| {
+        let mut lifts: Vec<String> = Vec::new();
+        for s in &app.account.active_workout().unwrap().proposed_sets {
+            if !s.cancelled && !lifts.contains(&s.exercise) {
+                lifts.push(s.exercise.clone());
+            }
+        }
+        lifts
+    };
+    let was = order(&app);
+    edit(&mut app, false, sets(None)).unwrap();
+    test_set(&app, "romanian_deadlift");
+    edit(&mut app, false, sets(Some(95.0))).unwrap();
+    let record = app.account.active_workout().unwrap();
+    let laid: Vec<_> = record
+        .proposed_sets
+        .iter()
+        .filter(|s| s.exercise == "romanian_deadlift" && s.is_working() && !s.cancelled)
+        .map(|s| (s.target_weight, s.target_reps))
+        .collect();
+    assert_eq!(laid, [(95.0, 8); 3]);
+    assert_eq!(order(&app), was);
+}
+
+/// Lifts grouped from now on are in the programme in the order they are done
+/// in, so saving the workout has nothing left to ask.
+#[test]
+fn a_group_kept_leaves_nothing_to_match() {
+    let mut app = three_lifts();
+    let group = Kind::Group(LiveGroup {
+        between_seconds: None,
+        exercises: vec!["calf_raise".into(), "leg_curl".into()],
+        ..Default::default()
+    });
+    edit(&mut app, true, group).unwrap();
+    let today = app.account.active_workout().unwrap();
+    let mut order: Vec<&str> = Vec::new();
+    for s in &today.proposed_sets {
+        if !s.cancelled && !order.contains(&s.exercise.as_str()) {
+            order.push(&s.exercise);
+        }
+    }
+    assert_eq!(app.account.program.workouts[0].exercises, order);
+    let workout_id = app.account.active_workout_id.clone();
+    let asked = app
+        .call()
+        .match_program(MatchProgramRequest {
+            workout_id,
+            apply: false,
+        })
+        .unwrap();
+    assert_eq!(asked.step, None);
+}
+
+/// A long workout, much done and much changed, still has its last change.
+#[test]
+fn a_long_workout_has_its_last_change() {
+    let mut app = three_lifts();
+    edit(&mut app, false, counted("squat", 20)).unwrap();
+    for _ in 0..20 {
+        do_next(&mut app, "squat");
+    }
+    for reps in 1..=60 {
+        let ask = SetAsk {
+            reps: Some(reps % 7 + 3),
+            ..Default::default()
+        };
+        edit(&mut app, false, adjust("leg_curl", ask)).unwrap();
+    }
+    assert!(last(&app).is_some());
+}
+
+fn matching(app: &mut App, apply: bool) -> MatchProgramResponse {
+    let workout_id = app.account.active_workout_id.clone();
+    app.call()
+        .match_program(MatchProgramRequest { workout_id, apply })
+        .unwrap()
+}
+
+/// The programme's workout this one came from.
+fn planned(app: &App) -> serde_json::Value {
+    let id = &app.account.active_workout().unwrap().workout.template_id;
+    serde_json::to_value(app.account.program.workout(id).unwrap()).unwrap()
+}
+
+/// Every working set left done as planned, the workout still under way.
+fn do_all(app: &mut App) {
+    loop {
+        let record = app.account.active_workout().unwrap();
+        let done: Vec<&str> = record
+            .completed_sets
+            .iter()
+            .map(|c| c.proposed_set_id.as_str())
+            .collect();
+        let next = record
+            .proposed_sets
+            .iter()
+            .find(|s| !s.cancelled && !done.contains(&s.id.as_str()))
+            .map(|s| s.exercise.clone());
+        match next {
+            Some(lift) => do_next(app, &lift),
+            None => return,
+        }
+    }
+}
+
+/// Nothing changed by the person, there is nothing to match: not a set left
+/// undone, a skipped rest nor a weight that goes on by itself.
+#[test]
+fn a_workout_done_as_planned_has_nothing_to_match() {
+    let mut app = three_lifts();
+    do_next(&mut app, "squat");
+    assert_eq!(matching(&mut app, false), MatchProgramResponse::default());
+    edit(
+        &mut app,
+        false,
+        adjust(
+            "squat",
+            SetAsk {
+                weight: Some(150.0),
+                ..Default::default()
+            },
+        ),
+    )
+    .unwrap();
+    do_next(&mut app, "squat");
+    assert_eq!(matching(&mut app, true), MatchProgramResponse::default());
+}
+
+/// Matched at the end, the programme is what keeping each change as it was
+/// made would have left it.
+#[test]
+fn matched_at_the_end_is_as_if_each_change_was_kept() {
+    let one = |app: &App, lift: &str, at: usize, ask: SetAsk| {
+        let set = &sets_now(app, lift)[at];
+        Kind::Set(SetAskOne {
+            proposed_set_id: set.id.clone(),
+            ask: Some(ask),
+        })
+    };
+    let pace = SetAsk {
+        rep_ms: Some(4000),
+        ..Default::default()
+    };
+    let rest = SetAsk {
+        rest_seconds: Some(200),
+        ..Default::default()
+    };
+    let amrap = SetAsk {
+        amrap: Some(true),
+        ..Default::default()
+    };
+    let reps = |n| SetAsk {
+        reps: Some(n),
+        ..Default::default()
+    };
+    type Edits<'a> = Vec<(&'a str, Box<dyn Fn(&App) -> Kind + 'a>)>;
+    let cases: Vec<Edits> = vec![
+        vec![("a pace", Box::new(|_| adjust("squat", pace)))],
+        vec![("a rest", Box::new(|_| adjust("squat", rest)))],
+        vec![("reps", Box::new(|_| adjust("leg_curl", reps(12))))],
+        vec![(
+            "reps past its range",
+            Box::new(|_| adjust("leg_curl", reps(20))),
+        )],
+        vec![("a set more", Box::new(|_| counted("squat", 5)))],
+        vec![("a set fewer", Box::new(|_| counted("squat", 2)))],
+        vec![("the last set", Box::new(|app| one(app, "squat", 2, amrap)))],
+        vec![(
+            "the first set",
+            Box::new(|app| one(app, "squat", 0, reps(9))),
+        )],
+        vec![("taken out", Box::new(|_| Kind::Remove("leg_curl".into())))],
+        vec![(
+            "added",
+            Box::new(|_| {
+                Kind::Add(LiveAdd {
+                    lift: Some(lift("bench_press")),
+                    before: String::new(),
+                })
+            }),
+        )],
+        vec![(
+            "swapped",
+            Box::new(|_| {
+                Kind::Swap(LiveSwap {
+                    exercise: "leg_curl".into(),
+                    lift: Some(lift("bench_press")),
+                })
+            }),
+        )],
+        vec![(
+            "order",
+            Box::new(|_| Kind::Order(names(&["calf_raise", "squat", "leg_curl"]))),
+        )],
+        vec![(
+            "a superset",
+            Box::new(|_| {
+                Kind::Group(LiveGroup {
+                    between_seconds: None,
+                    exercises: vec!["leg_curl".into(), "calf_raise".into()],
+                    rest_seconds: 90,
+                })
+            }),
+        )],
+        vec![
+            ("a set more", Box::new(|_| counted("squat", 5))),
+            ("then a pace", Box::new(|_| adjust("squat", pace))),
+            ("then its last", Box::new(|app| one(app, "squat", 4, amrap))),
+        ],
+    ];
+    for edits in cases {
+        let what: Vec<&str> = edits.iter().map(|(what, _)| *what).collect();
+        let (mut kept, mut matched) = (three_lifts(), three_lifts());
+        for (_, kind) in &edits {
+            let k = kind(&kept);
+            edit(&mut kept, true, k).unwrap();
+            let k = kind(&matched);
+            edit(&mut matched, false, k).unwrap();
+        }
+        do_all(&mut matched);
+        let before = planned(&matched);
+        let offer = matching(&mut matched, false);
+        // Reps in the lift's own range climb from there by themselves.
+        assert_eq!(offer.step.is_some(), planned(&kept) != before, "{what:?}");
+        assert_eq!(planned(&matched), before, "{what:?}: only asked");
+        assert_eq!(matching(&mut matched, true), offer, "{what:?}");
+        assert_eq!(planned(&matched), planned(&kept), "{what:?}");
+        // It matches now: nothing more to ask.
+        assert_eq!(matching(&mut matched, false).step, None, "{what:?}");
+    }
+}
+
+/// A change taken back, one put back by hand, a lift added and not done, and
+/// what the planner changed by itself are none of them asked about.
+#[test]
+fn what_came_to_nothing_is_not_matched() {
+    let mut app = three_lifts();
+    let made = edit(&mut app, false, counted("squat", 5)).unwrap();
+    revert(&mut app, &made).unwrap();
+    let was = sets_now(&app, "leg_curl")[0].rest_seconds;
+    for rest in [was + 60, was] {
+        let ask = SetAsk {
+            rest_seconds: Some(rest),
+            ..Default::default()
+        };
+        edit(&mut app, false, adjust("leg_curl", ask)).unwrap();
+    }
+    do_all(&mut app);
+    edit(
+        &mut app,
+        false,
+        Kind::Add(LiveAdd {
+            lift: Some(lift("bench_press")),
+            before: String::new(),
+        }),
+    )
+    .unwrap();
+    assert_eq!(matching(&mut app, false), MatchProgramResponse::default());
+}
+
+/// A pace given halfway through a lift is the lift's, sets done before it or
+/// not; and a lift swapped after a set of it has all its sets.
+#[test]
+fn a_change_halfway_through_a_lift_is_the_lifts() {
+    let mut app = three_lifts();
+    while !app
+        .account
+        .active_workout()
+        .unwrap()
+        .completed_sets
+        .iter()
+        .any(|c| sets_now(&app, "squat")[0].id == c.proposed_set_id)
+    {
+        do_next(&mut app, "squat");
+    }
+    let pace = SetAsk {
+        rep_ms: Some(4000),
+        ..Default::default()
+    };
+    edit(&mut app, false, adjust("squat", pace)).unwrap();
+    do_all(&mut app);
+    matching(&mut app, true);
+    let workout = planned(&app);
+    assert_eq!(workout["lifts"]["squat"]["rep_seconds"], 4.0);
+    assert!(
+        workout["lifts"]["squat"].get("scheme").is_none(),
+        "{workout}"
+    );
+
+    // Swapped after a set of it, the new one has all its sets.
+    let (mut kept, mut matched) = (three_lifts(), three_lifts());
+    for (app, keep) in [(&mut kept, true), (&mut matched, false)] {
+        for lift in ["squat", "leg_curl"] {
+            let first = sets_now(app, lift)[0].id.clone();
+            let done = |app: &App| {
+                let record = app.account.active_workout().unwrap();
+                record
+                    .completed_sets
+                    .iter()
+                    .any(|c| c.proposed_set_id == first)
+            };
+            while !done(app) {
+                do_next(app, lift);
+            }
+        }
+        let swap = LiveSwap {
+            exercise: "leg_curl".into(),
+            lift: Some(lift("bench_press")),
+        };
+        edit(app, keep, Kind::Swap(swap)).unwrap();
+        do_all(app);
+    }
+    matching(&mut matched, true);
+    assert_eq!(planned(&matched), planned(&kept));
+}
+
+/// A drop set of a lift never done needs no weight beside its sets' own.
+#[test]
+fn sets_with_their_own_weights_need_no_other() {
+    let mut app = three_lifts();
+    let set = |weight, reps| SetAsk {
+        weight: Some(weight),
+        reps: Some(reps),
+        amrap: Some(true),
+        rest_seconds: Some(0),
+        ..Default::default()
+    };
+    let add = Kind::Add(LiveAdd {
+        lift: Some(LiftAsk {
+            each: vec![set(50.0, 10), set(40.0, 6), set(30.0, 6)],
+            ..lift("romanian_deadlift")
+        }),
+        before: String::new(),
+    });
+    edit(&mut app, false, add).unwrap();
+    let laid: Vec<f32> = sets_now(&app, "romanian_deadlift")
+        .iter()
+        .filter(|s| s.is_working() && !s.cancelled)
+        .map(|s| s.target_weight)
+        .collect();
+    assert_eq!(laid, [50.0, 40.0, 30.0]);
+}
+
+/// A lift in none of the programme's workouts, done today, has no next time.
+#[test]
+fn a_lift_just_for_today_has_no_next_time() {
+    let mut app = three_lifts();
+    let add = Kind::Add(LiveAdd {
+        lift: Some(LiftAsk {
+            all: Some(weighing(95.0)),
+            sets: Some(1),
+            ..lift("romanian_deadlift")
+        }),
+        before: String::new(),
+    });
+    edit(&mut app, false, add).unwrap();
+    let next = |app: &mut App, lift: &str| {
+        for set in sets_now(app, lift).iter().filter(|s| !s.cancelled) {
+            complete(app, set, 200_000);
+        }
+        let id = app.account.active_workout_id.clone();
+        let state = app
+            .view()
+            .get_workout(GetWorkoutRequest { workout_id: id })
+            .unwrap();
+        state.next_times.iter().any(|n| n.exercise == lift)
+    };
+    assert!(!next(&mut app, "romanian_deadlift"));
+    assert!(next(&mut app, "leg_curl"));
+}
+
+/// Sets asked for before a weight is found are what follows the test.
+#[test]
+fn a_test_leads_to_the_sets_asked_for() {
+    let mut app = three_lifts();
+    let add = Kind::Add(LiveAdd {
+        lift: Some(lift("romanian_deadlift")),
+        before: "squat".into(),
+    });
+    edit(&mut app, false, add).unwrap();
+    let asked = Kind::Adjust(LiftAsk {
+        sets: Some(2),
+        all: Some(SetAsk {
+            reps: Some(3),
+            rest_seconds: Some(210),
+            ..Default::default()
+        }),
+        ..lift("romanian_deadlift")
+    });
+    edit(&mut app, false, asked).unwrap();
+    let rung = test_set(&app, "romanian_deadlift");
+    complete(&mut app, &rung, 60_000);
+    let right = mutation(Mutation::AnswerRung(AnswerRungRequest {
+        workout_id: rung.workout_id.clone(),
+        proposed_set_id: rung.id.clone(),
+        reps_left: RepsLeft::JustRight as i32,
+        jump_lb: 0.0,
+    }));
+    batch(&mut app, vec![right]);
+    let laid: Vec<_> = sets_now(&app, "romanian_deadlift")
+        .iter()
+        .filter(|s| s.is_working() && !s.cancelled)
+        .map(|s| (s.target_reps, s.rest_seconds))
+        .collect();
+    assert_eq!(laid, [(3, 210); 2]);
+}
+
+/// One accepted change with a swap and another lift added, after a change
+/// taken back: each is matched as what it was, and a superset's rests are no
+/// lift's own.
+#[test]
+fn an_accepted_swap_is_matched_as_one() {
+    let mut app = three_lifts();
+    let taken_back = edit(&mut app, false, counted("squat", 5)).unwrap();
+    revert(&mut app, &taken_back).unwrap();
+    app.now_ms += 1000;
+    let id = app.account.active_workout_id.clone();
+    let add = |lift: &str| {
+        mutation(Mutation::AddExercises(AddExercisesRequest {
+            workout_id: id.clone(),
+            exercises: vec![lift.into()],
+            lifts: vec![LiftPlan {
+                exercise: lift.into(),
+                weight: Some(50.0),
+                ..Default::default()
+            }],
+        }))
+    };
+    let order: Vec<String> = ["squat", "leg_curl", "dumbbell_row", "calf_raise"]
+        .map(String::from)
+        .to_vec();
+    let today = ChangeOp::Workout {
+        workout_id: id.clone(),
+        mutations: vec![
+            add("dumbbell_row"),
+            mutation(Mutation::ReorderExercises(ReorderExercisesRequest {
+                workout_id: id.clone(),
+                exercises: order,
+            })),
+            mutation(Mutation::RemoveExercise(RemoveExerciseRequest {
+                workout_id: id.clone(),
+                exercise: "leg_curl".into(),
+            })),
+            add("hammer_curl"),
+        ],
+    };
+    accept(&mut app, vec![today]);
+    app.now_ms += 1000;
+    let group = Kind::Group(LiveGroup {
+        exercises: vec!["calf_raise".into(), "hammer_curl".into()],
+        between_seconds: Some(0),
+        rest_seconds: 120,
+    });
+    edit(&mut app, false, group).unwrap();
+    for lift in ["squat", "calf_raise", "dumbbell_row", "hammer_curl"] {
+        for set in sets_now(&app, lift) {
+            if !set.cancelled {
+                complete(&mut app, &set, 200_000);
+            }
+        }
+    }
+    let asked = app.call().match_program(MatchProgramRequest {
+        workout_id: id,
+        apply: false,
+    });
+    let step = asked.unwrap().step.unwrap();
+    let lines = &step.in_workouts[0].lines;
+    let of = |lift: &str| -> Vec<&String> {
+        let its = format!("{lift}: ");
+        lines.iter().filter(|l| l.starts_with(&its)).collect()
+    };
+    assert!(
+        of("Dumbbell Row")[0].contains("In place of Leg Curl"),
+        "{lines:?}"
+    );
+    assert!(of("Hammer Curl")[0].contains("Added"), "{lines:?}");
+    assert!(
+        of("Calf Raise").iter().all(|l| !l.contains("rest")),
+        "{lines:?}"
+    );
+}
+
+/// A superset with a lift still finding its weight goes on as one once it
+/// has: the sets alternate and rest as asked. Ungrouped before that, they
+/// don't. An app older than that lays them out as it always did.
+#[test]
+fn sets_after_a_test_are_in_its_superset() {
+    let laid = |knows: bool, ungrouped: bool| {
+        let mut app = three_lifts();
+        let add = Kind::Add(LiveAdd {
+            lift: Some(lift("overhead_press")),
+            before: "squat".into(),
+        });
+        edit(&mut app, false, add).unwrap();
+        let workout_id = app.account.active_workout_id.clone();
+        let exercises = vec!["overhead_press".to_string(), "leg_curl".to_string()];
+        let mut call = app.call();
+        call.revert_changes = knows;
+        let mut edits = vec![Kind::Group(LiveGroup {
+            exercises: exercises.clone(),
+            between_seconds: Some(45),
+            rest_seconds: 90,
+        })];
+        if ungrouped {
+            edits.push(Kind::Ungroup(LiftNames { exercises }));
+        }
+        call.edit_live(EditLiveRequest {
+            workout_id,
+            edits: edits
+                .into_iter()
+                .map(|kind| LiveEdit {
+                    kind: Some(kind),
+                    keep: None,
+                })
+                .collect(),
+            keep: false,
+            check: false,
+        })
+        .unwrap();
+        drop(call);
+        let rung = test_set(&app, "overhead_press");
+        complete(&mut app, &rung, 60_000);
+        let right = mutation(Mutation::AnswerRung(AnswerRungRequest {
+            workout_id: rung.workout_id.clone(),
+            proposed_set_id: rung.id.clone(),
+            reps_left: RepsLeft::JustRight as i32,
+            jump_lb: 0.0,
+        }));
+        batch(&mut app, vec![right]);
+        let record = app.account.active_workout().unwrap();
+        record
+            .proposed_sets
+            .iter()
+            .filter(|s| s.is_working() && !s.cancelled)
+            .filter(|s| ["overhead_press", "leg_curl"].contains(&s.exercise.as_str()))
+            .map(|s| (s.exercise.clone(), s.rest_seconds, !s.group.is_empty()))
+            .collect::<Vec<_>>()
+    };
+    let (press, curl) = ("overhead_press".to_string(), "leg_curl".to_string());
+    let round = [(press.clone(), 45, true), (curl.clone(), 90, true)];
+    assert_eq!(laid(true, false)[..6], [&round[..]; 3].concat());
+    let apart = laid(true, true);
+    assert!(apart.iter().all(|s| !s.2), "{apart:?}");
+    let curls = |s: &[(String, i32, bool)]| s.iter().filter(|s| s.0 == curl).count();
+    assert!([0, 3].contains(&curls(&apart[..3])), "{apart:?}");
+    let before = laid(false, false);
+    assert!(before.iter().all(|s| s.2 == (s.0 == curl)), "{before:?}");
 }

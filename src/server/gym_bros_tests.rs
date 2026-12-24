@@ -2,6 +2,7 @@
 //! `ServerDb` in a temp directory.
 
 use super::*;
+use crate::db::moments;
 use crate::db::{Change, Topic};
 
 fn authed<T>(token: &str, msg: T) -> Request<T> {
@@ -295,6 +296,9 @@ async fn what_is_done_outside_a_workout_wins_achievements() {
         ["motivational_tweaker"]
     );
     assert_eq!(won(&svc, &tok, "26.52.4", "", sent).await, none, "once");
+    let saved = AppMoment::SavedShare;
+    assert_eq!(won(&svc, &tok, "26.52.4", "", saved).await, ["clout"]);
+    assert_eq!(won(&svc, &tok, "26.52.4", "", saved).await, none, "once");
     for release in 1..=9 {
         let release = format!("26.52.{release}");
         assert_eq!(won(&svc, &tok, &release, "", AppMoment::Opened).await, none);
@@ -313,6 +317,28 @@ async fn what_is_done_outside_a_workout_wins_achievements() {
         tokio::time::sleep(std::time::Duration::from_millis(2)).await;
     }
     assert_eq!(picky, [vec![], vec![], vec!["picky".to_string()], vec![]]);
+}
+
+/// A quote accepted wins its achievement there and then; the app is told of
+/// it when they see so, once.
+#[tokio::test]
+async fn a_quote_accepted_wins_an_achievement() {
+    let svc = setup().await;
+    let (alice, tok) = user(&svc, "alice").await;
+    svc.db
+        .record_moment(&alice, moments::QUOTE_ACCEPTED, "", 1_000)
+        .await
+        .unwrap();
+    assert_eq!(svc.db.known(&alice).await.unwrap().quotes, [1_000]);
+    let saw = AppMoment::SawQuoteAccepted;
+    assert_eq!(
+        won(&svc, &tok, "26.52.5", "", saw).await,
+        ["no_llms_allowed"]
+    );
+    assert!(won(&svc, &tok, "26.52.5", "", saw).await.is_empty(), "once");
+    let (_, bob) = user(&svc, "bob").await;
+    let none = won(&svc, &bob, "26.52.5", "", saw).await;
+    assert!(none.is_empty(), "none of theirs was");
 }
 
 #[tokio::test]
@@ -378,7 +404,7 @@ async fn a_page_asked_for_by_id_has_more_than_the_leaderboard() {
     let (stats, together) = (page.stats.unwrap(), page.together.unwrap());
     assert!(stats.food.is_some());
     let named = stats.achievements.iter().filter(|a| !a.key.is_empty());
-    assert_eq!(named.count(), 39, "all but the secret ones");
+    assert_eq!(named.count(), 41, "all but the secret ones");
     assert!(together.mine.is_some() && together.theirs.is_some());
     // Asking for herself is her own page, and nobody else's.
     let own = ask(vec![alice_id.clone()]).await.unwrap().into_inner();

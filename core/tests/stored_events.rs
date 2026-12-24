@@ -47,6 +47,8 @@ fn moved(json: &str) -> Vec<Event> {
 fn since() -> Vec<Event> {
     let mut events = vec![barbell()];
     events.extend(set_options());
+    events.push(reverted());
+    events.extend(grouped());
     events
 }
 
@@ -62,6 +64,52 @@ fn barbell() -> Event {
                     kg: 15.0,
                 })),
             }),
+        }),
+    }
+}
+
+/// Lifts grouped and ungrouped, with the sets a test has yet to add.
+fn grouped() -> [Event; 2] {
+    use schlift_core::events::{ExercisesGrouped, ExercisesUngrouped};
+    let exercises = vec!["squat".to_string(), "bench_press".to_string()];
+    let event = |seq: i64, id: &str, fact: Fact| Event {
+        seq,
+        id: id.into(),
+        at_ms: 1_800_000_800_000,
+        fact,
+    };
+    [
+        event(
+            71,
+            "every-field-grouped",
+            Fact::ExercisesGrouped(ExercisesGrouped {
+                workout_id: "every-field-workout".into(),
+                exercises: exercises.clone(),
+                rest_seconds: 90,
+                sets_to_come: true,
+            }),
+        ),
+        event(
+            72,
+            "every-field-ungrouped",
+            Fact::ExercisesUngrouped(ExercisesUngrouped {
+                workout_id: "every-field-workout".into(),
+                exercises,
+                sets_to_come: true,
+            }),
+        ),
+    ]
+}
+
+/// A change to the workout under way taken back.
+fn reverted() -> Event {
+    Event {
+        seq: 70,
+        id: "every-field-reverted".into(),
+        at_ms: 1_800_000_700_000,
+        fact: Fact::ChangeReverted(schlift_core::pb::ChangeReverted {
+            workout_id: "every-field-workout".into(),
+            event_ids: vec!["one".into(), "two".into()],
         }),
     }
 }

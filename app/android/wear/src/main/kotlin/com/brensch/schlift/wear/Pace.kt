@@ -32,6 +32,22 @@ internal data class Pace(
     }
 
     /**
+     * How full the circle is at [nowMs], 0 to 1, by the rep being done: a step
+     * each second of the set's clock, full in the rep's last. Empty through the
+     * count-in, full once every rep is cued.
+     */
+    fun fill(nowMs: Long): Float {
+        if (nowMs < goMs) return 0f
+        if (nowMs >= lastMs) return 1f
+        val into = nowMs - goMs
+        val secondEnds = (into / 1000L + 1L) * 1000L
+        return ((secondEnds - into / repMs * repMs) / repMs.toFloat()).coerceAtMost(1f)
+    }
+
+    /** When it stops being cued. */
+    private val lastMs get() = if (openEnded) startMs + OPEN_ENDED_MS else endMs
+
+    /**
      * The next moment after [nowMs] that it shows or cues something: a second of
      * the count-in, the first rep's start, or a rep done. Null once there are
      * no more.
@@ -40,8 +56,7 @@ internal data class Pace(
         if (nowMs < startMs) return startMs
         if (nowMs < goMs) return goMs - (goMs - nowMs - 1L) / 1000L * 1000L
         val next = goMs + ((nowMs - goMs) / repMs + 1L) * repMs
-        val last = if (openEnded) startMs + OPEN_ENDED_MS else endMs
-        return next.takeIf { it <= last }
+        return next.takeIf { it <= lastMs }
     }
 
     /**

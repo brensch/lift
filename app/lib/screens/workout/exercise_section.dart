@@ -29,6 +29,8 @@ import '../../theme/app_icons.dart';
 import '../../providers/settings_provider.dart';
 import '../../logic/set_labels.dart';
 import '../../theme/theme_spec.dart';
+import '../../tutorial/sandbox_pages.dart';
+import '../../tutorial/tutorial_target.dart';
 import 'section_workout.dart';
 import 'live_set_circle.dart';
 import 'set_circle.dart';
@@ -124,11 +126,8 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     // of their own. A
     // group's are one row, in the order they're done.
     final working = sets
-        .where((s) => !s.warmup && (grouped || !(isPartial(s) || isAmrap(s))))
+        .where((s) => !s.warmup && (grouped || !isPartial(s)))
         .toList();
-    final amraps = grouped
-        ? const <ProposedSet>[]
-        : sets.where((s) => !s.warmup && isAmrap(s)).toList();
     final drops = grouped
         ? const <ProposedSet>[]
         : sets
@@ -154,10 +153,15 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     // this exercise's, its row carries the inline answer buttons.
     final askingId = w.questionSetId;
 
-    Widget circle(ProposedSet set) => LiveSetCircle(
-      key: ValueKey('set-circle-${set.id}'),
-      workout: w,
-      set: set,
+    Widget circle(ProposedSet set) => TutorialTarget(
+      id: 'workout_set_${set.id}',
+      radius: const BorderRadius.all(Radius.circular(SetCircle.diameter)),
+      grow: 4,
+      child: LiveSetCircle(
+        key: ValueKey('set-circle-${set.id}'),
+        workout: w,
+        set: set,
+      ),
     );
 
     // The set a row follows: the one being lifted or up next, if it is in
@@ -253,8 +257,10 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       final about = handId == liftingId || handId == held
           ? handId
           : (done?.id ?? handId);
-      // Not in the tutorial's sandbox: no router there to open pages.
-      final canNote = GoRouter.maybeOf(context) != null;
+      // Somewhere to open its page: the router, or the tutorial's own pages.
+      final canNote =
+          SandboxPages.maybeOf(context) != null ||
+          GoRouter.maybeOf(context) != null;
       tools[handId] = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -265,18 +271,22 @@ class _ExerciseSectionState extends State<ExerciseSection> {
               onTap: () => wp.skipWarmup(openWarmup),
             ),
           if (canNote)
-            _ToolIcon(
-              icon: AppIcons.note,
-              tooltip: copy.workoutNotes.button,
-              // A draft left on that set opens to be finished, not a
-              // blank page beside it.
-              onTap: () => openNotePage(context, (
-                setId: about,
-                note: wp.workout?.notes
-                    .where((n) => n.draft && n.setId == about)
-                    .lastOrNull,
-                fromLog: false,
-              )),
+            TutorialTarget(
+              id: 'workout_note',
+              radius: t.brMd,
+              child: _ToolIcon(
+                icon: AppIcons.note,
+                tooltip: copy.workoutNotes.button,
+                // A draft left on that set opens to be finished, not a
+                // blank page beside it.
+                onTap: () => openNotePage(context, (
+                  setId: about,
+                  note: wp.workout?.notes
+                      .where((n) => n.draft && n.setId == about)
+                      .lastOrNull,
+                  fromLog: false,
+                )),
+              ),
             ),
         ],
       );
@@ -387,34 +397,57 @@ class _ExerciseSectionState extends State<ExerciseSection> {
               ),
               // The lift's info page, then the pencil, then the target
               // flush with the right margin.
-              if (!folded && hasLiftInfo(m.exercise))
-                IconButton(
-                  key: Key('lift-info-${m.exercise}'),
-                  tooltip: copy.liftInfo.open,
-                  onPressed: () => showLiftInfo(context, m.exercise),
-                  padding: EdgeInsets.zero,
-                  constraints: tight,
-                  style: IconButton.styleFrom(
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  icon: Icon(AppIcons.info, size: t.size.title, color: t.muted),
-                ),
-              if (live && onEdit != null && !folded)
-                IconButton(
-                  tooltip: copy.workoutPage.weightAndReps,
-                  onPressed: onEdit,
-                  padding: EdgeInsets.zero,
-                  constraints: tight,
-                  // No 48px tap box around it: that is what made the row tall.
-                  style: IconButton.styleFrom(
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  icon: Icon(AppIcons.edit, size: t.size.title, color: t.muted),
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!folded && hasLiftInfo(m.exercise))
+                    TutorialTarget(
+                      id: 'workout_info_${m.exercise}',
+                      child: IconButton(
+                        key: Key('lift-info-${m.exercise}'),
+                        tooltip: copy.liftInfo.open,
+                        onPressed: () => showLiftInfo(context, m.exercise),
+                        padding: EdgeInsets.zero,
+                        constraints: tight,
+                        style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: Icon(
+                          AppIcons.info,
+                          size: t.size.title,
+                          color: t.muted,
+                        ),
+                      ),
+                    ),
+                  if (live && onEdit != null && !folded)
+                    TutorialTarget(
+                      id: 'workout_pencil_${m.exercise}',
+                      child: IconButton(
+                        tooltip: copy.workoutPage.weightAndReps,
+                        onPressed: onEdit,
+                        padding: EdgeInsets.zero,
+                        constraints: tight,
+                        // No 48px tap box around it: that is what made the row tall.
+                        style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: Icon(
+                          AppIcons.edit,
+                          size: t.size.title,
+                          color: t.muted,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
               if (targetSet != null)
                 Text(
                   finished
-                      ? '${mainOf(m).length} × ${setTextFor(targetSet, unit)}'
+                      ? doneText([
+                          for (final s in sets)
+                            if (s.exercise == m.exercise && !s.warmup)
+                              if (w.doneFor(s.id) case final done?) (s, done),
+                        ], unit)
                       : setTextFor(targetSet, unit),
                   style: t.mono(
                     TextStyle(
@@ -461,10 +494,13 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                         padding: const EdgeInsets.fromLTRB(10, 0, _padding, 0),
                         child: SizedBox(
                           height: 28,
-                          child: Icon(
-                            AppIcons.drag,
-                            size: t.size.title,
-                            color: t.muted,
+                          child: TutorialTarget(
+                            id: first ? 'workout_grip_$dragIndex' : '',
+                            child: Icon(
+                              AppIcons.drag,
+                              size: t.size.title,
+                              color: t.muted,
+                            ),
                           ),
                         ),
                       ),
@@ -492,12 +528,15 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                 open: widget.focused && !finished,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(_padding, 0, _padding, 4),
-                  child: Text(
-                    hint,
-                    style: TextStyle(
-                      fontSize: t.size.body,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
+                  child: TutorialTarget(
+                    id: 'workout_hint',
+                    child: Text(
+                      hint,
+                      style: TextStyle(
+                        fontSize: t.size.body,
+                        fontWeight: t.weight.bold,
+                        color: t.text,
+                      ),
                     ),
                   ),
                 ),
@@ -552,7 +591,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       after: tools,
                       children: [for (final s in warmups) circle(s)],
                     ),
-                  // None of them plain (one max set, say): no row for them.
                   if (working.isNotEmpty)
                     _CircleRow(
                       label: grouped
@@ -565,18 +603,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       after: tools,
                       trailing: answersIn(working),
                       children: captioned(working),
-                    ),
-                  if (amraps.isNotEmpty)
-                    _CircleRow(
-                      label: copy.workout.amrapLabel,
-                      follow: followIn(amraps),
-                      ids: [for (final s in amraps) s.id],
-                      after: tools,
-                      // What the number means: the least, not the target.
-                      trailing: amraps.every((s) => w.isDone(s.id))
-                          ? null
-                          : _AmrapWords(amraps.first),
-                      children: captioned(amraps),
                     ),
                   if (drops.isNotEmpty)
                     _CircleRow(
@@ -636,8 +662,7 @@ class _CircleRow extends StatefulWidget {
   /// The set to keep at the left, if it's in this row.
   final String? follow;
 
-  /// After the circles (the Easy/Perfect/Hard answer, or what an
-  /// as-many-as-you-can set wants).
+  /// After the circles: the Easy/Perfect/Hard answer.
   final Widget? trailing;
 
   /// At the end of the row, by the id of the set they belong to (one of
@@ -836,36 +861,6 @@ class _ToolIcon extends StatelessWidget {
           width: 40,
           height: SetCircle.diameter,
           child: Icon(icon, size: t.size.titleLg, color: t.muted),
-        ),
-      ),
-    );
-  }
-}
-
-/// What an as-many-as-you-can set wants, beside its circles: "As many as
-/// you can, at least 5".
-class _AmrapWords extends StatelessWidget {
-  final ProposedSet set;
-
-  const _AmrapWords(this.set);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return SizedBox(
-      height: SetCircle.diameter,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          copy.workout.amrapHow.replaceAll(
-            '{least}',
-            repsLabel(set, set.targetReps, done: true),
-          ),
-          style: TextStyle(
-            fontSize: t.size.body,
-            fontWeight: t.weight.medium,
-            color: t.text,
-          ),
         ),
       ),
     );

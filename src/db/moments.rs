@@ -1,6 +1,7 @@
 //! What people did in the app outside a workout that achievements count
 //! (`schlift_core::gym_stats::Known`): the releases they used, the release
-//! notes they opened, the changes of emoji, the first motivation sent, and which workouts were the
+//! notes they opened, the changes of emoji, the first motivation sent, the
+//! first quote accepted, the first share saved, and which workouts were the
 //! first anyone finished on a release.
 
 use schlift_core::gym_stats::Known;
@@ -17,6 +18,10 @@ pub const RELEASE: &str = "release";
 pub const RELEASE_NOTES: &str = "release_notes";
 pub const EMOJI: &str = "emoji";
 pub const MOTIVATION: &str = "motivation";
+pub const QUOTE_ACCEPTED: &str = "quote_accepted";
+/// They have been told of [`QUOTE_ACCEPTED`].
+pub const QUOTE_SEEN: &str = "quote_seen";
+pub const SHARE: &str = "share";
 const FIRST: &str = "first";
 
 impl ServerDb {
@@ -87,6 +92,8 @@ impl ServerDb {
                 RELEASE_NOTES => known.release_notes.push(at_ms),
                 EMOJI => known.emoji_changes.push(at_ms),
                 MOTIVATION => known.motivations.push(at_ms),
+                QUOTE_ACCEPTED => known.quotes.push(at_ms),
+                SHARE => known.shares.push(at_ms),
                 FIRST => known.firsts.push(row.get("workout_id")),
                 _ => {}
             }

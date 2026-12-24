@@ -25,7 +25,7 @@ import '../exercise_picker.dart';
 import '../common/unsaved_guard.dart';
 import '../common/weight_selector.dart';
 import 'confirm_dialog.dart';
-import 'keep_buttons.dart';
+import 'save_change.dart';
 import 'set_edit_sheet.dart';
 import 'set_form_fields.dart';
 import 'sheet_stepper.dart';
@@ -53,62 +53,41 @@ Future<void> showWeightAdjustSheet(
 );
 
 /// Add [picked] to the live workout: one lift on its own page, where its sets
-/// can be changed first; several with a yes. Where nothing can be kept they
-/// are simply added.
+/// can be changed first; several are simply added.
 Future<void> addLifts(
   BuildContext context,
   WorkoutProvider wp,
   List<String> picked,
 ) async {
   if (picked.isEmpty) return;
-  if (!wp.setOptions || (!wp.mayKeep && picked.length > 1)) {
+  if (!wp.setOptions || picked.length > 1) {
     return wp.addPrescribedExercises(picked);
   }
-  final edits = [
-    for (final lift in picked)
-      LiveEdit(
-        add: LiveAdd(lift: LiftAsk(exercise: lift)),
-      ),
-  ];
-  final after = await wp.checkLive(edits);
+  final lift = picked.single;
+  final after = await wp.checkLive([
+    LiveEdit(
+      add: LiveAdd(lift: LiftAsk(exercise: lift)),
+    ),
+  ]);
   if (!context.mounted) return;
   if (after == null || !after.hasWorkoutState()) {
     return wp.addPrescribedExercises(picked);
   }
-  if (picked.length == 1) {
-    final lift = picked.single;
-    return pushWorkoutPage(
-      context,
-      provider: wp,
-      page: _LiftPage(
-        exercise: lift,
-        adding: true,
-        sets: [
-          for (final s in after.workoutState.proposedSets)
-            if (s.exercise == lift && !s.cancelled) s,
-        ],
-        planned: after.workoutState.exerciseLogs
-            .where((l) => l.decision.exercise == lift)
-            .map((l) => l.decision)
-            .firstOrNull,
-      ),
-    );
-  }
-  final c = copy.adjustWeight;
-  final names = picked.map(exerciseName).join(', ');
-  final keep = await askKeep(
+  return pushWorkoutPage(
     context,
-    wp,
-    title: c.addManyTitle.replaceAll('{n}', '${picked.length}'),
-    body: names,
-    confirm: c.addConfirm,
-    edits: edits,
-  );
-  if (keep == null) return;
-  await wp.saveLive(
-    edits,
-    keep: keep,
-    words: (_) => copy.keep.added.replaceAll('{exercise}', names),
+    provider: wp,
+    page: _LiftPage(
+      exercise: lift,
+      adding: true,
+      sets: [
+        for (final s in after.workoutState.proposedSets)
+          if (s.exercise == lift && !s.cancelled) s,
+      ],
+      planned: after.workoutState.exerciseLogs
+          .where((l) => l.decision.exercise == lift)
+          .map((l) => l.decision)
+          .firstOrNull,
+    ),
   );
 }
 
@@ -232,96 +211,40 @@ class _LiftPageState extends State<_LiftPage> {
     return '';
   }
 
-  Future<void> _save(bool keep) async {
-    final wp = context.read<WorkoutProvider>();
-    final saved = await wp.saveLive(
-      _edits,
-      keep: keep,
-      words: widget.adding
-          ? (_) => copy.keep.added.replaceAll(
-              '{exercise}',
-              exerciseName(_exercise),
-            )
-          : _changed(),
-    );
+  Future<void> _save() => _make(_edits);
+
+  /// Make [edits]; made, the page closes.
+  Future<void> _make(List<LiveEdit> edits) async {
+    final saved = await context.read<WorkoutProvider>().saveLive(edits);
     if (saved && mounted) Navigator.pop(context);
   }
 
-  /// What is said of the changes on the page, and [also] this one.
-  String Function(Set<String> today) _changed([String? also]) => (today) {
-    final page = _dirty ? _form.changedFrom(_from, today: today) : '';
-    return copy.keep.changed
-        .replaceAll('{exercise}', exerciseName(_exercise))
-        .replaceAll(
-          '{what}',
-          SetForm.listed([if (page.isNotEmpty) page, ?also]),
-        );
-  };
-
-  /// Something else to do with the lift: [ask]ed, then made together with
-  /// whatever was changed on the page, which closes.
-  Future<void> _also(
-    LiveEdit edit, {
-    required String title,
-    String body = '',
-    required String confirm,
-    required String Function(Set<String> today) words,
-    bool withPage = true,
-    bool askAlways = true,
-  }) async {
-    final wp = context.read<WorkoutProvider>();
-    final edits = [if (withPage) ..._edits, edit];
-    // Said yes to already, with nothing to choose: done.
-    final keep = !askAlways && !wp.mayKeep
-        ? false
-        : await askKeep(
-            context,
-            wp,
-            title: title,
-            body: body,
-            confirm: confirm,
-            edits: edits,
-          );
-    if (keep == null || !mounted) return;
-    final saved = await wp.saveLive(edits, keep: keep, words: words);
-    if (saved && mounted) Navigator.pop(context);
-  }
-
+  /// In a superset or out of it, together with what was changed on the page.
   Future<void> _superset() async {
-    final wp = context.read<WorkoutProvider>();
-    final c = copy.adjustWeight;
-    final name = exerciseName(_exercise);
     if (_group.isNotEmpty) {
-      return _also(
+      return _make([
+        ..._edits,
         LiveEdit(ungroup: LiftNames(exercises: [_exercise])),
-        title: c.supersetLeaveTitle.replaceAll('{exercise}', name),
-        confirm: c.supersetLeaveConfirm,
-        words: _changed(copy.keep.whatNoSuperset),
-        askAlways: false,
-      );
+      ]);
     }
+    final wp = context.read<WorkoutProvider>();
     final picked = await pickSupersetLifts(context, wp, _exercise);
     if (picked == null || picked.isEmpty || !mounted) return;
-    await _also(
+    await _make([
+      ..._edits,
       LiveEdit(group: LiveGroup(exercises: [_exercise, ...picked])),
-      title: c.supersetTitle.replaceAll(
-        '{exercises}',
-        [_exercise, ...picked].map(exerciseName).join(' + '),
-      ),
-      confirm: c.supersetPickConfirm,
-      words: _changed(copy.keep.whatSuperset),
-      askAlways: false,
-    );
+    ]);
   }
 
+  /// Another lift in its place, with its own numbers to start from: what was
+  /// changed on this page was this one's.
   Future<void> _swap() async {
     final wp = context.read<WorkoutProvider>();
     final c = copy.adjustWeight;
-    final name = exerciseName(_exercise);
     final info = ExerciseCatalog.of(_exercise);
     final to = await pickExercise(
       context: context,
-      title: c.swapTitle.replaceAll('{exercise}', name),
+      title: c.swapTitle.replaceAll('{exercise}', exerciseName(_exercise)),
       already: {for (final b in wp.exerciseBlocks) b.exercise},
       first: {
         if (info != null && info.easier.isNotEmpty) info.easier: c.easier,
@@ -329,37 +252,27 @@ class _LiftPageState extends State<_LiftPage> {
       },
     );
     if (to == null || !mounted) return;
-    final other = exerciseName(to);
-    await _also(
+    await _make([
       LiveEdit(
         swap: LiveSwap(
           exercise: _exercise,
           lift: LiftAsk(exercise: to),
         ),
       ),
-      title: c.swapAsk.replaceAll('{to}', other).replaceAll('{from}', name),
-      body: _doneSets > 0 ? c.swapDone.replaceAll('{exercise}', name) : '',
-      confirm: c.swapConfirm,
-      words: (_) => copy.keep.swapped
-          .replaceAll('{to}', other)
-          .replaceAll('{from}', name),
-      // Its own numbers are the new lift's to start from: what was changed
-      // on this page was this one's.
-      withPage: false,
-    );
+    ]);
   }
 
-  Future<void> _remove() {
+  Future<void> _remove() async {
     final c = copy.adjustWeight;
-    final name = exerciseName(_exercise);
-    return _also(
-      LiveEdit(remove: _exercise),
-      title: c.removeTitle.replaceAll('{exercise}', name),
-      body: _doneSets > 0 ? c.removeBody : '',
+    final sure = await confirmDialog(
+      context,
+      title: c.removeTitle.replaceAll('{exercise}', exerciseName(_exercise)),
+      body: c.removeBody,
       confirm: c.removeConfirm,
-      words: (_) => copy.keep.removed.replaceAll('{exercise}', name),
-      withPage: false,
+      cancel: c.removeCancel,
+      destructive: true,
     );
+    if (sure && mounted) await _make([LiveEdit(remove: _exercise)]);
   }
 
   /// One of its sets, on its own page in this one's place. What was changed
@@ -407,7 +320,7 @@ class _LiftPageState extends State<_LiftPage> {
       edited: _dirty,
       child: FlatPage(
         title: widget.adding ? c.addTitle.replaceAll('{exercise}', name) : name,
-        footer: KeepButtons(
+        footer: SaveChange(
           provider: wp,
           edits: _edits,
           onSave: _save,
@@ -490,6 +403,9 @@ class _LiftPageState extends State<_LiftPage> {
                 sets: SheetStepper(
                   label: c.sets,
                   value: '${_form.sets}',
+                  number: _form.sets,
+                  onType: (n) =>
+                      setState(() => _form.typeSets(n, least: _doneSets)),
                   onDown: () =>
                       setState(() => _form.stepSets(-1, least: _doneSets)),
                   onUp: () =>

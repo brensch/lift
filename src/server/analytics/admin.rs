@@ -4,7 +4,7 @@
 use super::assistants::{assistant_stats, DAY_MS};
 use super::training::{training_stats, Training};
 use super::*;
-use crate::db::{AccountRow, Approval, Recovery, MAX_STATS_WINDOW_DAYS};
+use crate::db::{moments, AccountRow, Approval, Recovery, MAX_STATS_WINDOW_DAYS};
 use futures_util::StreamExt;
 
 const TRAIL_LIMIT: i64 = 500;
@@ -206,6 +206,7 @@ impl AdminService for ServerAdminService {
                 client_name: f.client_name,
                 tool: f.tool,
                 text: f.text,
+                trouble: f.trouble,
                 created_at: f.created_at,
             })
             .collect();
@@ -267,6 +268,12 @@ impl AdminService for ServerAdminService {
             .map_err(internal_error)?
             .ok_or_else(|| Status::not_found("no such quote"))?;
         if changed {
+            if accept {
+                self.db
+                    .record_moment(&user_id, moments::QUOTE_ACCEPTED, "", now_ms())
+                    .await
+                    .map_err(internal_error)?;
+            }
             crate::push::answered(
                 &self.db,
                 &user_id,

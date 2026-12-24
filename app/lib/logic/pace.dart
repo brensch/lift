@@ -81,6 +81,18 @@ class Pace {
     return openEnded || reps < target ? reps : target;
   }
 
+  /// How full the circle is at [nowMs], 0 to 1, by the rep being done: a step
+  /// each second of the set's clock, full in the rep's last. Empty through the
+  /// count-in, full once every rep is done.
+  double fill(int nowMs) {
+    if (nowMs < goMs) return 0;
+    if (nowMs >= _lastMs) return 1;
+    final into = nowMs - goMs;
+    final secondEnds = (into ~/ 1000 + 1) * 1000;
+    final fill = (secondEnds - into ~/ repMs * repMs) / repMs;
+    return fill < 1 ? fill : 1;
+  }
+
   /// When it stops ticking.
   int get _lastMs => openEnded ? startMs + _openEndedMs : endMs;
 

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/exercise_blocks.dart';
+import 'package:schlift/widgets/dialogs/sheet_stepper.dart';
 import 'package:schlift/widgets/dialogs/weight_adjust_sheet.dart';
 import 'package:schlift/theme/app_theme.dart';
 
@@ -90,12 +91,52 @@ void main() {
     expect(find.text(copy.unsaved.title), findsOneWidget);
     await tester.tap(find.text(copy.unsaved.stay));
     await tester.pumpAndSettle();
-    expect(find.text(copy.keep.save), findsOneWidget);
+    expect(find.text(copy.liveEdit.save), findsOneWidget);
 
     await tester.tap(find.text('−5'));
     await tester.pump();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('open'), findsOneWidget, reason: 'nothing to lose');
+  });
+
+  testWidgets('sets, reps and the rest are typed in', (tester) async {
+    await open(tester, history: true);
+    Finder field(String label) => find.descendant(
+      of: find.ancestor(
+        of: find.text(label.toUpperCase()).evaluate().isEmpty
+            ? find.text(label)
+            : find.text(label.toUpperCase()),
+        matching: find.byType(SheetStepper),
+      ),
+      matching: find.byType(TextField),
+    );
+    String shown(String label) =>
+        tester.widget<TextField>(field(label)).controller!.text;
+
+    final c = copy.adjustWeight;
+    await tester.enterText(field(c.sets), '7');
+    await tester.enterText(field(copy.setForm.reps), '12');
+    await tester.ensureVisible(field(c.rest));
+    await tester.pumpAndSettle();
+    await tester.tap(field(c.rest));
+    await tester.pump();
+    expect(shown(c.rest), isNot(contains(':')), reason: 'plain seconds');
+    await tester.enterText(field(c.rest), '95');
+    await tester.pump();
+    expect(shown(c.rest), '95');
+    expect(find.text(copy.liveEdit.save), findsOneWidget);
+    // Left, it is a time again, and the others kept what was typed.
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pumpAndSettle();
+    expect(shown(c.rest), '1:35');
+    expect((shown(c.sets), shown(copy.setForm.reps)), ('7', '12'));
+
+    // Out of range is brought in once left; nothing typed changes nothing.
+    await tester.enterText(field(c.sets), '99');
+    await tester.enterText(field(copy.setForm.reps), '');
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pumpAndSettle();
+    expect((shown(c.sets), shown(copy.setForm.reps)), ('20', '12'));
   });
 }

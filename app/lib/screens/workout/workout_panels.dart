@@ -3,6 +3,8 @@
 library;
 
 import '../../gen/copy.dart';
+import '../../gen/workout/v1/workout.pb.dart';
+import '../../logic/last_change.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../theme/theme_spec.dart';
 import '../../theme/app_icons.dart';
@@ -133,6 +135,41 @@ class AddExerciseRow extends StatelessWidget {
   const AddExerciseRow({super.key, required this.onTap});
 
   @override
+  Widget build(BuildContext context) => _QuietRow(
+    icon: AppIcons.add,
+    label: copy.workoutPage.addExercise,
+    onTap: onTap,
+  );
+}
+
+/// The last change made to the workout, to take back: "Undo: Squat sets and
+/// reps". Under Add exercise while it can be, whatever has been done since.
+class UndoRow extends StatelessWidget {
+  final LastChange change;
+  final VoidCallback onTap;
+
+  const UndoRow(this.change, {super.key, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => _QuietRow(
+    icon: AppIcons.undo,
+    label: copy.liveEdit.undo.replaceAll('{what}', lastChangeWords(change)),
+    onTap: onTap,
+  );
+}
+
+class _QuietRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _QuietRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return InkWell(
@@ -141,14 +178,16 @@ class AddExerciseRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Row(
           children: [
-            Icon(AppIcons.add, size: t.size.title, color: t.muted),
+            Icon(icon, size: t.size.title, color: t.muted),
             const SizedBox(width: 8),
-            Text(
-              copy.workoutPage.addExercise,
-              style: TextStyle(
-                fontSize: t.size.bodyLg,
-                fontWeight: t.weight.bold,
-                color: t.muted,
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: t.size.bodyLg,
+                  fontWeight: t.weight.bold,
+                  color: t.muted,
+                ),
               ),
             ),
           ],

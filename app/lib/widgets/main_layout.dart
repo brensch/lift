@@ -61,10 +61,7 @@ class MainLayout extends StatelessWidget {
           ? page
           : Column(
               children: [
-                SafeArea(
-                  bottom: false,
-                  child: JoinRequestBanner(request: mp.incomingRequests.first),
-                ),
+                JoinRequestBanner(request: mp.incomingRequests.first),
                 Expanded(
                   child: MediaQuery.removePadding(
                     context: context,

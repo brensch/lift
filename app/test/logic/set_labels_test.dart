@@ -32,6 +32,25 @@ void main() {
     repMs: repMs,
   );
 
+  test('a finished lift says what was done, not what was asked', () {
+    String did(List<(double, int)> sets, {SetRole? role}) => doneText([
+      for (final (i, (weight, reps)) in sets.indexed)
+        (
+          set('$i', i, role: role ?? SetRole.SET_ROLE_UNSPECIFIED),
+          CompletedSet(actualWeight: weight, actualReps: reps),
+        ),
+    ], lb);
+    expect(did([(180, 5), (180, 5), (180, 5)]), '3 × 180 lb × 5');
+    expect(did([(95, 5), (130, 5), (125, 5)]), '3 × 95–130 lb × 5');
+    expect(did([(140, 5), (180, 5), (180, 3)]), '140–180 lb × 5, 5, 3');
+    expect(did([(0, 10), (0, 8)]), '10, 8');
+    expect(
+      did([(50, 14), (40, 6)], role: SetRole.SET_ROLE_AMRAP),
+      '40–50 lb × 14, 6',
+    );
+    expect(did([]), '');
+  });
+
   test('a circle shows reps, a plus while it is open, seconds or metres', () {
     expect(repsLabel(set('a', 0), 8), '8');
     expect(repsLabel(set('a', 0, role: SetRole.SET_ROLE_AMRAP), 8), '8+');
@@ -55,8 +74,10 @@ void main() {
       set('m1', 5, role: SetRole.SET_ROLE_MINI, repMs: 3500),
       set('p', 6, role: SetRole.SET_ROLE_AMRAP),
     ];
-    String line(String id, {bool short = false}) =>
-        setLineFor(plan.firstWhere((s) => s.id == id), plan, short: short);
+    String line(String id) =>
+        setLineFor(plan.firstWhere((s) => s.id == id), plan);
+    ({String place, String asks}) short(String id) =>
+        shortSetLine(plan.firstWhere((s) => s.id == id), plan);
     expect(line('t'), w.topLine);
     expect(
       line('b1'),
@@ -72,10 +93,26 @@ void main() {
       '${w.paceLine.replaceAll('{seconds}', '3.5')}',
     );
     expect(line('p'), w.amrapLine);
-    // Under the lift's name: "Warm 1 of 1"; a drop keeps its name.
-    expect(line('p', short: true), w.amrapLine);
-    expect(line('w', short: true), w.warmShort.replaceAll('{count}', '1 of 1'));
-    expect(line('d1', short: true), line('d1'));
+    // Under the lift's name: "Warm 1 of 1"; a drop keeps its name; what else
+    // is asked is apart.
+    expect(short('p'), (place: '1 of 1 · ${w.maxReps}', asks: ''));
+    expect(short('w').place, w.warmShort.replaceAll('{count}', '1 of 1'));
+    expect(short('d1'), (place: line('d1'), asks: ''));
+    expect(short('m1').asks, w.paceLine.replaceAll('{seconds}', '3.5'));
+  });
+
+  test('a set of as many as you can is counted with the plain ones', () {
+    final plan = [
+      set('a', 0),
+      set('b', 1),
+      set('c', 2, role: SetRole.SET_ROLE_AMRAP),
+    ];
+    expect(shortSetLine(plan[1], plan).place, '2 of 3');
+    expect(shortSetLine(plan[2], plan).place, '3 of 3 · ${w.maxReps}');
+    expect(
+      setLineFor(plan[2], plan),
+      w.amrapLineMany.replaceAll('{n}', '3').replaceAll('{m}', '3'),
+    );
   });
 
   test('a set with no weight says only its number', () {

@@ -34,10 +34,12 @@ pub(super) const EVICT_CLIENTS: &str = "DELETE FROM assistant_clients WHERE clie
 /// write it at most this often, not each time.
 const USED_WITHIN_SECONDS: i64 = 5 * 60;
 /// The most feedback one person's assistants leave in a day; past this it is
-/// thanked for and dropped.
-pub const MAX_FEEDBACK_PER_DAY: i64 = 20;
-/// The longest feedback: one short line.
-pub const MAX_FEEDBACK_CHARS: usize = 144;
+/// thanked for and dropped. What went wrong has room of its own, so a day of
+/// "that was easy" never crowds it out.
+pub const MAX_FEEDBACK_PER_DAY: i64 = 10;
+pub const MAX_TROUBLE_PER_DAY: i64 = 40;
+/// The longest feedback: what was wanted, sent and answered, in a few lines.
+pub const MAX_FEEDBACK_CHARS: usize = 600;
 
 /// One piece of an assistant's feedback, as the admin page reads it.
 #[derive(Clone, Debug, PartialEq)]
@@ -47,6 +49,8 @@ pub struct Feedback {
     pub client_name: String,
     pub tool: String,
     pub text: String,
+    /// Something went wrong, rather than how it went.
+    pub trouble: bool,
     pub created_at: i64,
 }
 
@@ -401,7 +405,8 @@ impl ServerDb {
     }
 
     /// Feedback an assistant sent (`send_feedback`), kept unless the person's
-    /// assistants already sent [`MAX_FEEDBACK_PER_DAY`] in the last day.
+    /// assistants already sent [`MAX_FEEDBACK_PER_DAY`] in the last day, or
+    /// [`MAX_TROUBLE_PER_DAY`] of `trouble`.
     /// Whether it was kept.
     pub async fn record_assistant_feedback(
         &self,
@@ -409,26 +414,35 @@ impl ServerDb {
         client_name: &str,
         tool: &str,
         text: &str,
+        trouble: bool,
     ) -> DbResult<bool> {
         let now = now_unix();
         let recent: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM assistant_feedback WHERE user_id = ? AND created_at > ?",
+            "SELECT COUNT(*) FROM assistant_feedback
+             WHERE user_id = ? AND trouble = ? AND created_at > ?",
         )
         .bind(user_id)
+        .bind(trouble)
         .bind(now - 86_400)
         .fetch_one(&self.read_pool)
         .await?;
-        if recent >= MAX_FEEDBACK_PER_DAY {
+        let most = if trouble {
+            MAX_TROUBLE_PER_DAY
+        } else {
+            MAX_FEEDBACK_PER_DAY
+        };
+        if recent >= most {
             return Ok(false);
         }
         sqlx::query(
-            "INSERT INTO assistant_feedback (user_id, client_name, tool, text, created_at)
-             VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO assistant_feedback (user_id, client_name, tool, text, trouble, created_at)
+             VALUES (?, ?, ?, ?, ?, ?)",
         )
         .bind(user_id)
         .bind(client_name)
         .bind(tool)
         .bind(text)
+        .bind(trouble)
         .bind(now)
         .execute(&self.write_pool)
         .await?;
@@ -437,8 +451,8 @@ impl ServerDb {
 
     /// The newest feedback first, at most `limit`: for the admin page.
     pub async fn assistant_feedback(&self, limit: i64) -> DbResult<Vec<Feedback>> {
-        let rows: Vec<(String, String, String, String, i64)> = sqlx::query_as(
-            "SELECT u.username, f.client_name, f.tool, f.text, f.created_at
+        let rows: Vec<(String, String, String, String, bool, i64)> = sqlx::query_as(
+            "SELECT u.username, f.client_name, f.tool, f.text, f.trouble, f.created_at
              FROM assistant_feedback f JOIN users u ON u.id = f.user_id
              ORDER BY f.created_at DESC, f.id DESC LIMIT ?",
         )
@@ -447,13 +461,16 @@ impl ServerDb {
         .await?;
         Ok(rows
             .into_iter()
-            .map(|(username, client_name, tool, text, created_at)| Feedback {
-                username,
-                client_name,
-                tool,
-                text,
-                created_at,
-            })
+            .map(
+                |(username, client_name, tool, text, trouble, created_at)| Feedback {
+                    username,
+                    client_name,
+                    tool,
+                    text,
+                    trouble,
+                    created_at,
+                },
+            )
             .collect())
     }
 }

@@ -124,8 +124,8 @@ fn a_weight_change_says_only_what_it_changes() {
     );
     assert_eq!(
         adjusted(now, 4, 3),
-        [format!("{name}: {now} lb, 4 × 3")],
-        "the same weight is said once"
+        [format!("{name}: 4 × 3")],
+        "a weight it stays at isn't said"
     );
 }
 
@@ -184,7 +184,10 @@ fn a_change_to_the_lifts_says_what_becomes_of_each() {
                 exercises: keys(&["overhead_press", "barbell_row"]),
                 lifts: Vec::new(),
             }),
-            &["Overhead Press: Added", "Barbell Row: Added"],
+            &[
+                "Overhead Press: Added, finds your weight first, then 3 × 5",
+                "Barbell Row: Added, finds your weight first, then 3 × 5",
+            ],
         ),
         (
             Mutation::RemoveExercise(RemoveExerciseRequest {
@@ -202,11 +205,11 @@ fn a_change_to_the_lifts_says_what_becomes_of_each() {
         ),
         (
             group(&["bench_press", "deadlift"]),
-            &["Superset: Bench Press + Deadlift"],
+            &["Superset: Bench Press + Deadlift, 15 s between, 60 s after each round"],
         ),
         (
             group(&["squat", "bench_press", "deadlift"]),
-            &["Circuit: Squat + Bench Press + Deadlift"],
+            &["Circuit: Squat + Bench Press + Deadlift, 15 s between, 60 s after each round"],
         ),
         (
             Mutation::SkipWarmups(SkipWarmupsRequest {
@@ -492,6 +495,117 @@ fn a_programme_change_says_its_phases() {
             false
         ),
         ["Programme: Other details changed"]
+    );
+    // A lift in no workout is named all the same.
+    let curls = json!([
+        { "set": "exercises[hammer_curl].settings.reps", "value": 12 },
+        { "set": "exercises[squat].form", "value": "Chest up." }
+    ]);
+    let curls = lines(&mut app, curls, false);
+    assert_eq!(curls.len(), 2, "{curls:?}");
+    assert!(
+        curls
+            .iter()
+            .any(|l| l.starts_with("Hammer Curl: ") && l.contains("12")),
+        "{curls:?}"
+    );
+    assert!(
+        curls.contains(&"Squat: its form cues".to_string()),
+        "{curls:?}"
+    );
+}
+
+/// Several changes to one lift are said as what they come to; one added and
+/// taken out again isn't said at all.
+#[test]
+fn changes_on_changes_are_said_as_they_end_up() {
+    let mut app = App::new();
+    onboard(&mut app, WeightUnit::Lb);
+    let started = part_done(&mut app);
+    let id = started.id.clone();
+    let add = |lift: &str, sets, reps| {
+        Mutation::AddExercises(AddExercisesRequest {
+            workout_id: id.clone(),
+            exercises: vec![lift.into()],
+            lifts: vec![LiftPlan {
+                exercise: lift.into(),
+                sets: Some(sets),
+                reps: Some(reps),
+                ..Default::default()
+            }],
+        })
+    };
+    let remove = |lift: &str| {
+        Mutation::RemoveExercise(RemoveExerciseRequest {
+            workout_id: id.clone(),
+            exercise: lift.into(),
+        })
+    };
+    let adjust = |lift: &str, weight, sets| {
+        Mutation::AdjustExerciseWeight(AdjustExerciseWeightRequest {
+            workout_id: id.clone(),
+            exercise: lift.into(),
+            working_weight: weight,
+            target_reps: 0,
+            sets,
+        })
+    };
+    let amrap = |set: &str| {
+        Mutation::PlanSets(PlanSetsRequest {
+            workout_id: id.clone(),
+            sets: vec![SetPlan {
+                proposed_set_id: set.into(),
+                amrap: Some(true),
+                ..Default::default()
+            }],
+            lifts: Vec::new(),
+        })
+    };
+    let group = Mutation::GroupExercises(GroupExercisesRequest {
+        workout_id: id.clone(),
+        exercises: vec!["deadlift".into(), "push_up".into()],
+        ..Default::default()
+    });
+    let mut said = |changes| lines_of(&mut app, &id, changes);
+    assert_eq!(
+        said(vec![add("push_up", 3, 10), amrap("new.0.w2")]),
+        ["Push-Up: Added, 2 × 10, 1 × 10+"]
+    );
+    assert_eq!(
+        said(vec![
+            add("plank", 2, 20),
+            add("push_up", 3, 10),
+            group,
+            remove("push_up")
+        ]),
+        ["Plank: Added, 2 × 20 s"]
+    );
+    assert_eq!(
+        said(vec![
+            adjust("bench_press", 150.0, 3),
+            adjust("bench_press", 150.0, 4)
+        ]),
+        ["Bench Press: 200 → 150 lb, 4 × 6"]
+    );
+    // Added, then swapped for another: they never had the first.
+    let order = Mutation::ReorderExercises(ReorderExercisesRequest {
+        workout_id: id.clone(),
+        exercises: ["squat", "bench_press", "deadlift", "plank", "push_up"]
+            .map(String::from)
+            .to_vec(),
+    });
+    assert_eq!(
+        said(vec![
+            add("plank", 2, 20),
+            add("push_up", 3, 10),
+            order,
+            remove("plank")
+        ]),
+        ["Push-Up: Added, 3 × 10"]
+    );
+    assert_eq!(
+        said(vec![adjust("deadlift", 150.0, 3), remove("deadlift")]),
+        ["Deadlift: Removed"]
     );
 }
 

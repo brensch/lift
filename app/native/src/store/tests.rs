@@ -651,7 +651,11 @@ fn the_servers_word_on_set_options_is_kept() {
     use schlift_core::pb::{PhoneOptionsRequest, PhoneOptionsResponse};
     let path = temp("set-options");
     let ask = |store: &mut Store, set_options| {
-        let request = PhoneOptionsRequest { set_options }.encode_to_vec();
+        let request = PhoneOptionsRequest {
+            set_options,
+            ..Default::default()
+        }
+        .encode_to_vec();
         let answer = store
             .call("PhoneOptions", &request, 1_800_000_000_000)
             .unwrap();

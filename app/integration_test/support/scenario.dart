@@ -21,6 +21,7 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/clock.dart';
 import 'package:schlift/tutorial/tutorial_seen.dart';
 import 'package:schlift/main.dart';
+import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/providers/sound_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/services/account_sync.dart';
@@ -490,6 +491,14 @@ class Scenario {
           setOffered,
       'the app past the login',
     );
+    // The workout's own walkthrough isn't under test: seen already.
+    final userId = Provider.of<AuthProvider>(
+      tester.element(find.byType(MaterialApp).first),
+      listen: false,
+    ).userId;
+    if (userId != null) {
+      await TutorialSeen.checkAndMark(userId, tutorial: Tutorial.workout);
+    }
   }
 
   /// Sign the app in as [username], already set up: the account is
@@ -500,6 +509,7 @@ class Scenario {
     final peer = await api.login(username);
     await peer.onboard();
     await TutorialSeen.checkAndMark(peer.userId);
+    await TutorialSeen.checkAndMark(peer.userId, tutorial: Tutorial.workout);
     await devLogin(username);
     await mustSee(homeStart, seconds: 15);
   }
@@ -786,11 +796,22 @@ class Scenario {
   /// End the live workout through the save page and wait for the summary.
   /// "End workout" is the quiet link under the exercise list and, once
   /// every set is done, the bar's big button; either opens the page.
-  Future<void> endWorkoutAndWaitForSummary() async {
+  /// Changed on the way, Save asks about the programme first: [match] is the
+  /// answer.
+  Future<void> endWorkoutAndWaitForSummary({bool match = false}) async {
     await tapText(copy.workout.endWorkout);
     await mustSee(copy.saveWorkout.title, seconds: 6);
     await rateWorkout();
     await tap(find.text(copy.saveWorkout.save).last);
+    final asked = find.text(copy.matchProgram.yes);
+    await until(
+      () => asked.evaluate().isNotEmpty || isVisible(copy.summary.duration),
+      'the summary, or the programme asked about',
+    );
+    if (asked.evaluate().isNotEmpty) {
+      await shot('The programme, to match');
+      await tap(match ? asked : find.text(copy.matchProgram.no));
+    }
     // The summary's first section.
     await mustSee(copy.summary.duration, seconds: 15);
   }

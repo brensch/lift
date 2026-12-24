@@ -402,7 +402,12 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       _hadServerSession = hasServerSession;
       final setOptions = _authProvider.setOptions;
       if (userId != null && setOptions != null) {
-        unawaited(_workoutProvider.keepSetOptions(setOptions));
+        unawaited(
+          _workoutProvider.keepOptions(
+            setOptions: setOptions,
+            revertChanges: _authProvider.revertChanges ?? false,
+          ),
+        );
       }
     });
 

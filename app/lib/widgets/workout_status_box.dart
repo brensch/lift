@@ -154,7 +154,8 @@ class StatusBox extends StatelessWidget {
       // The plates to load, the weight, then × the reps: in the circle
       // (yours), or said after the weight (a partner's).
       final exercise = exerciseName(set.exercise);
-      final position = setLineFor(set, plan, short: true);
+      final words = shortSetLine(set, plan);
+      final three = words.asks.isNotEmpty;
       final small = TextStyle(
         fontSize: t.size.body,
         fontWeight: t.weight.medium,
@@ -163,12 +164,13 @@ class StatusBox extends StatelessWidget {
       );
       final line = Row(
         children: [
-          // What the set is, on two short rows at the left: the lift, then
-          // which one of how many (a warmup says so). They take the width
-          // their words need; the rest of the row has what is left.
-          // On a screen too narrow for them, the button and the circle,
-          // they are scaled down together to what is left once the button
-          // has its least: never cut short, never pushing the row over.
+          // What the set is, on short rows at the left: the lift, which one
+          // of how many (a warmup says so), and what else it asks, if it
+          // does. They take the width their words need; the rest of the row
+          // has what is left. One too long for what is left once the button
+          // has its least is scaled down alone: never cut short, never
+          // pushing the row over, and the others stay their size. Three are
+          // a little smaller, to be no taller than the circle.
           // A first time has them too, with its words where the button is.
           if (!compact) ...[
             ConstrainedBox(
@@ -176,25 +178,32 @@ class StatusBox extends StatelessWidget {
                 maxWidth: (MediaQuery.sizeOf(context).width - _rowFixedWidth)
                     .clamp(60.0, double.infinity),
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final text in [exercise, position])
-                      if (text.isNotEmpty)
-                        Text.rich(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (text, size) in [
+                    (exercise, three ? t.size.bodyLg : t.size.subtitle),
+                    (words.place, three ? t.size.bodyLg : t.size.subtitle),
+                    (words.asks, t.size.small),
+                  ])
+                    if (text.isNotEmpty)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text.rich(
                           t.figuresIn(
                             text,
-                            small.copyWith(fontSize: t.size.subtitle),
+                            small.copyWith(
+                              fontSize: size,
+                              height: three ? 1.1 : 1.2,
+                            ),
                           ),
                           maxLines: 1,
                           softWrap: false,
                         ),
-                  ],
-                ),
+                      ),
+                ],
               ),
             ),
             const SizedBox(width: 8),
@@ -278,7 +287,8 @@ class StatusBox extends StatelessWidget {
               child: Text(
                 [
                   exercise,
-                  position,
+                  words.place,
+                  words.asks,
                 ].where((text) => text.isNotEmpty).join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

@@ -1,22 +1,22 @@
-// A workout changed for good while it is under way: the last set made as many
-// as they can, a pace, a swap to an easier lift and a lift added, each kept
-// with "From now on" and seen in the programme; one taken back; and the
-// assistant's change to today and the programme, one card and one Accept.
+// A workout changed as it is lifted: the last set made as many as they can, a
+// pace and a swap, all for today only, the last of them undone and made again;
+// the assistant's change to today and the programme, one card and one Accept;
+// and on Save the programme made to match.
 
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:material_ui/material_ui.dart' show OutlinedButton, TextField;
+import 'package:material_ui/material_ui.dart' show TextField;
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/clock.dart';
 import 'package:schlift/logic/exercises.dart';
 import 'package:schlift/logic/set_form.dart';
+import 'package:schlift/screens/workout/workout_panels.dart' show UndoRow;
 import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/widgets/change_card.dart';
 import 'package:schlift/widgets/dialogs/sheet_stepper.dart';
-import 'package:schlift/widgets/kept_row.dart';
 
 import 'support/assistant.dart';
 import 'support/scenario.dart';
@@ -78,15 +78,16 @@ void main() {
       await s.shot('The lift');
       await s.tap(plusOf(copy.setForm.pace));
       await s.tap(find.text(copy.adjustWeight.amrapLast));
-      await s.shot('Changed: today, or from now on');
-      await s.tap(find.text(copy.keep.always));
-      await s.shot('Kept, and it can be just today');
+      await s.shot('Changed');
+      await s.tap(find.text(copy.liveEdit.save));
+      await s.shot('Saved, for today');
       final sets = workingSetsOf(s.workout.proposedSets, first);
       expect(sets.last.role, SetRole.SET_ROLE_AMRAP);
       expect(sets.every((x) => x.repMs == 4000), isTrue);
-      await plannedOnceTrue(
-        (w) => (w['lifts'] as Map?)?[first]?['rep_seconds'] == 4,
-        'the programme has the pace',
+      expect(
+        (await planned())['lifts']?[first]?['rep_seconds'],
+        isNull,
+        reason: 'the programme is as it was',
       );
 
       // One set alone, from the lift's page.
@@ -102,37 +103,35 @@ void main() {
       final other = exerciseName(to.isEmpty ? 'leg_press' : to);
       await tester.enterText(find.byType(TextField).last, other);
       await s.quiet();
+      bool swapped() =>
+          s.workout.exerciseBlocks.every((b) => b.exercise != first);
       await s.tap(find.text(other).last);
-      await s.shot('Swapped: today, or from now on');
-      await s.tap(find.text(copy.keep.always).last);
-      await s.until(
-        () => s.workout.exerciseBlocks.every((b) => b.exercise != first),
-        'it is swapped today',
-      );
-      await plannedOnceTrue(
-        (w) => !(w['exercises'] as List).contains(first),
-        'and in the programme',
-      );
-
-      // Taken back from the list: the programme as it was, today left alone.
-      await tester.ensureVisible(find.byType(KeptRow));
-      await s.tap(find.text(copy.keep.listTitle));
-      // The line at the foot has gone from over it.
-      final back = find.widgetWithText(OutlinedButton, copy.keep.today).last;
-      await s.until(
-        () => back.hitTestable().evaluate().isNotEmpty,
-        'the button to take it back',
-        seconds: 20,
-      );
-      await s.shot('What was changed from now on');
-      await s.tap(back);
-      await plannedOnceTrue(
-        (w) => (w['exercises'] as List).contains(first),
-        'the programme has it again',
-      );
+      await s.until(swapped, 'it is swapped today');
+      final undo = find.byType(UndoRow);
+      await tester.ensureVisible(undo);
+      await s.quiet();
+      await s.shot('Undo, under Add exercise');
+      await s.tap(undo);
+      await s.until(() => !swapped(), 'it is back');
       expect(
-        s.workout.exerciseBlocks.every((b) => b.exercise != first),
-        isTrue,
+        workingSetsOf(s.workout.proposedSets, first).last.repMs,
+        4000,
+        reason: 'the change before it stays',
+      );
+      await s.tap(undo);
+      await s.until(
+        () => workingSetsOf(
+          s.workout.proposedSets,
+          first,
+        ).every((x) => x.repMs == 0),
+        'then the one before it',
+      );
+      await tester.runAsync(
+        () => s.workout.saveLive([
+          LiveEdit(
+            adjust: LiftAsk(exercise: first, all: SetAsk(repMs: 4000)),
+          ),
+        ]),
       );
 
       // The assistant: today and the programme, one card, one Accept.
@@ -170,6 +169,15 @@ void main() {
       // The paced set in hand: counting in, then lifted.
       await s.revealNextSet();
       await s.shot('Back at the workout');
+
+      // Done, and saved: the programme asked about once, and matched.
+      await s.completeAllWorkingSetsInApp();
+      await s.quiet();
+      await s.endWorkoutAndWaitForSummary(match: true);
+      await plannedOnceTrue(
+        (w) => (w['lifts'] as Map?)?[first]?['rep_seconds'] == 4,
+        'the programme has the pace',
+      );
     });
   });
 }

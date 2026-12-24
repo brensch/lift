@@ -46,8 +46,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -97,6 +99,9 @@ internal data class WearFace(
     val repsAction: String,
     // How the rep circle looks: the set it stands for, as its circle does.
     val repState: Wearable.WearCircleState,
+    // A paced set's: how far up the circle of the set being lifted is full,
+    // through each rep; null for one just full.
+    val repFill: Float? = null,
     val bpm: Float?,
     val elapsed: String,
     val clock: String,
@@ -124,7 +129,7 @@ private const val WEIGHT_ROW = 0.28f
 private const val DIGITS_REACH = 0.79f
 
 /** Kept between what is drawn and a round face's rim. */
-private val RIM = 3.dp
+internal val RIM = 3.dp
 
 /**
  * Where each row starts and how tall it is, on a face [d] across: [sets]
@@ -184,7 +189,7 @@ private class FaceRows(
 }
 
 /** How far from the middle of a circle of [radius] its edge is, [aside] from the middle. */
-private fun chord(
+internal fun chord(
     radius: Dp,
     aside: Dp,
 ): Dp = sqrt((radius.value * radius.value - aside.value * aside.value).coerceAtLeast(0f)).dp
@@ -375,6 +380,40 @@ private data class CircleLook(
     val ink: Color,
 )
 
+/** How far a circle's fill goes under its ring. */
+private val SEAM = 1.dp
+
+/**
+ * What [content] draws of a circle, full in the look [full]; or, filling, in
+ * the look [empty] and over it [full] as far up as [fill] says.
+ */
+@Composable
+private fun Filling(
+    fill: Float?,
+    full: CircleLook,
+    empty: CircleLook,
+    content: @Composable (CircleLook) -> Unit,
+) {
+    if (fill == null) return content(full)
+    content(empty)
+    Box(
+        modifier =
+            Modifier.clearAndSetSemantics {}.drawWithContent {
+                val seam = SEAM.toPx()
+                clipRect(
+                    left = -seam,
+                    top = size.height * (1f - fill),
+                    right = size.width + seam,
+                    bottom = size.height + seam,
+                ) { this@drawWithContent.drawContent() }
+            },
+    ) { content(full) }
+}
+
+/** How full a circle in [state] is: only the one being lifted fills. */
+private fun WearFace.fillOf(state: Wearable.WearCircleState) =
+    repFill.takeIf { state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING }
+
 private fun circleLook(
     state: Wearable.WearCircleState,
     stage: Color,
@@ -389,6 +428,12 @@ private fun circleLook(
         Wearable.WearCircleState.WEAR_CIRCLE_STATE_SKIPPED -> CircleLook(Color.Transparent, c.hairline, c.muted)
         else -> CircleLook(Color.Transparent, c.rule, c.muted)
     }
+
+/** A circle with nothing in it but its number, in the [stage]'s colour. */
+private fun outlined(
+    stage: Color,
+    c: FaceColors,
+): CircleLook = circleLook(Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT, stage, c)
 
 /** A set circle's state, which the face shows by its colour, in words. */
 private fun saidState(state: Wearable.WearCircleState): String =
@@ -473,19 +518,21 @@ private fun SetRow(
                             .padding(bottom = d * 0.013f),
                     contentAlignment = Alignment.BottomCenter,
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(d * CIRCLE * if (circle.warmup) 0.87f else 1f)
-                                .background(look.fill, CircleShape)
-                                .border(
-                                    width = if (circle.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT) 2.5.dp else 1.5.dp,
-                                    color = look.ring,
-                                    shape = CircleShape,
-                                ).padding(horizontal = 2.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        FitText(text = circle.text, size = MIN_SP.sp, color = look.ink, align = TextAlign.Center, min = MIN_ASIDE_SP)
+                    Filling(face.fillOf(circle.state), full = look, empty = outlined(face.stageColor, c)) { shown ->
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(d * CIRCLE * if (circle.warmup) 0.87f else 1f)
+                                    .background(shown.fill, CircleShape)
+                                    .border(
+                                        width = if (circle.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT) 2.5.dp else 1.5.dp,
+                                        color = shown.ring,
+                                        shape = CircleShape,
+                                    ).padding(horizontal = 2.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            FitText(text = circle.text, size = MIN_SP.sp, color = shown.ink, align = TextAlign.Center, min = MIN_ASIDE_SP)
+                        }
                     }
                 }
             }
@@ -636,7 +683,7 @@ private fun ExerciseLine(
 
 // How wide a letter is, in text sizes: DM Sans's on average, DM Mono's each.
 private const val BODY_ADVANCE = 0.48f
-private const val MONO_ADVANCE = 0.6f
+internal const val MONO_ADVANCE = 0.6f
 
 // A lift's name keeps this many letters beside which set it is.
 private const val NAME_LETTERS = 9
@@ -755,7 +802,7 @@ private fun WeightRow(
                     .clickable(
                         interactionSource = press,
                         indication = null,
-                        enabled = face.hasPlates,
+                        enabled = face.hasPlates && !c.dim,
                         onClickLabel = WearCopy.SHOW_PLATES,
                         onClick = onWeight,
                     ).padding(start = if (showsBar) 0.dp else inset),
@@ -860,15 +907,21 @@ private fun RepCircle(
                     .background(look.ring),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(across * 0.86f)
-                        .clip(CircleShape)
-                        .background(if (look.fill == Color.Transparent) c.ground else look.fill),
-                contentAlignment = Alignment.Center,
-            ) {
-                FitText(text = face.reps, size = (across * 0.6f).asText(), color = look.ink, align = TextAlign.Center)
+            Filling(face.fillOf(face.repState), full = look, empty = outlined(face.stageColor, c)) { shown ->
+                Box(
+                    modifier =
+                        Modifier
+                            .size(across * 0.86f)
+                            .drawBehind {
+                                val filled = shown.fill != Color.Transparent
+                                // A little onto the ring, so no line shows between them.
+                                val over = if (filled) SEAM.toPx() else 0f
+                                drawCircle(if (filled) shown.fill else c.ground, radius = size.minDimension / 2 + over)
+                            },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    FitText(text = face.reps, size = (across * 0.6f).asText(), color = shown.ink, align = TextAlign.Center)
+                }
             }
         }
     }

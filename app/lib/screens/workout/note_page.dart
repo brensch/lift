@@ -22,6 +22,8 @@ import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
+import '../../tutorial/sandbox_pages.dart';
+import '../../tutorial/tutorial_target.dart';
 import '../../widgets/common/flat.dart';
 
 /// What the note page opens on: the set it is about ('' the whole
@@ -30,13 +32,28 @@ import '../../widgets/common/flat.dart';
 typedef NoteTarget = ({String setId, WorkoutNote? note, bool fromLog});
 
 /// Open the note page on [target].
-void openNotePage(BuildContext context, NoteTarget target) =>
+void openNotePage(BuildContext context, NoteTarget target) {
+  final sandbox = SandboxPages.maybeOf(context);
+  if (sandbox == null) {
     context.push('/workout/note', extra: target);
+    return;
+  }
+  sandbox.navigator.currentState?.push(
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: '/workout/note'),
+      builder: (_) => NotePage(target: target, writes: sandbox.note),
+    ),
+  );
+}
 
 class NotePage extends StatefulWidget {
   final NoteTarget target;
 
-  const NotePage({super.key, required this.target});
+  /// The tutorial's: what it writes for you, a letter at a time. Submitted
+  /// it only closes; the log is the next thing to open.
+  final String? writes;
+
+  const NotePage({super.key, required this.target, this.writes});
 
   @override
   State<NotePage> createState() => _NotePageState();
@@ -53,6 +70,11 @@ class _NotePageState extends State<NotePage> {
   /// note written stays on what it is about.
   late bool _aboutSet = widget.target.setId.isNotEmpty;
 
+  /// Writes [NotePage.writes].
+  Timer? _typist;
+  bool get _writing =>
+      widget.writes != null && _text.text.length < widget.writes!.length;
+
   /// Submitted or deleted: nothing left to keep on the way out.
   bool _done = false;
 
@@ -62,10 +84,17 @@ class _NotePageState extends State<NotePage> {
   void initState() {
     super.initState();
     _wp = context.read<WorkoutProvider>();
+    if (widget.writes case final words?) {
+      _typist = Timer.periodic(const Duration(milliseconds: 45), (timer) {
+        setState(() => _text.text = words.substring(0, _text.text.length + 1));
+        if (!_writing) timer.cancel();
+      });
+    }
   }
 
   @override
   void dispose() {
+    _typist?.cancel();
     _keep();
     _text.dispose();
     super.dispose();
@@ -76,7 +105,7 @@ class _NotePageState extends State<NotePage> {
   /// Left without submitting: what was written is kept, not lost. A new
   /// note or a draft as a draft; a submitted note changed as itself.
   void _keep() {
-    if (_done) return;
+    if (_done || widget.writes != null) return;
     final text = _text.text.trim();
     final note = _note;
     if (text.isEmpty || text == note?.text) return;
@@ -100,7 +129,9 @@ class _NotePageState extends State<NotePage> {
       setId: note?.setId ?? _setId,
     );
     if (!mounted) return;
-    if (widget.target.fromLog) {
+    if (widget.writes != null) {
+      Navigator.pop(context);
+    } else if (widget.target.fromLog) {
       context.pop();
     } else {
       context.pushReplacement('/workout/log');
@@ -164,80 +195,91 @@ class _NotePageState extends State<NotePage> {
       ),
       body: SafeArea(
         top: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // A new note on a set can be about the whole workout instead.
-            if (set != null && note == null)
-              FlatTabs(
-                labels: [exerciseName(set.exercise), c.aboutWorkout],
-                selected: _aboutSet ? 0 : 1,
-                onSelect: (i) => setState(() => _aboutSet = i == 0),
-              ),
-            // What it is about.
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              decoration: BoxDecoration(
-                color: t.panel,
-                border: RowLines(t.hairline),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    aboutSet
-                        ? exerciseName(set.exercise)
-                        : (wp.workout?.name.isNotEmpty ?? false)
-                        ? wp.workout!.name
-                        : c.workoutNote,
-                    style: TextStyle(
-                      fontSize: t.size.subtitle,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
+        child: TutorialTarget(
+          id: 'note_page',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // A new note on a set can be about the whole workout instead.
+              if (set != null && note == null)
+                FlatTabs(
+                  labels: [exerciseName(set.exercise), c.aboutWorkout],
+                  selected: _aboutSet ? 0 : 1,
+                  onSelect: (i) => setState(() => _aboutSet = i == 0),
+                ),
+              // What it is about.
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                decoration: BoxDecoration(
+                  color: t.panel,
+                  border: RowLines(t.hairline),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      aboutSet
+                          ? exerciseName(set.exercise)
+                          : (wp.workout?.name.isNotEmpty ?? false)
+                          ? wp.workout!.name
+                          : c.workoutNote,
+                      style: TextStyle(
+                        fontSize: t.size.subtitle,
+                        fontWeight: t.weight.bold,
+                        color: t.text,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text.rich(
-                    t.figuresIn(
-                      aboutSet ? setLine(set) : c.workoutNote,
-                      TextStyle(fontSize: t.size.body, color: t.muted),
+                    const SizedBox(height: 4),
+                    Text.rich(
+                      t.figuresIn(
+                        aboutSet ? setLine(set) : c.workoutNote,
+                        TextStyle(fontSize: t.size.body, color: t.muted),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: TextField(
-                  controller: _text,
-                  autofocus: true,
-                  expands: true,
-                  maxLines: null,
-                  maxLength: 2000,
-                  textAlignVertical: TextAlignVertical.top,
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: (_) => setState(() {}),
-                  style: TextStyle(fontSize: t.size.bodyLg, color: t.text),
-                  decoration: InputDecoration(
-                    hintText: c.hint,
-                    counterText: '',
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: TextField(
+                    controller: _text,
+                    autofocus: widget.writes == null,
+                    readOnly: widget.writes != null,
+                    expands: true,
+                    maxLines: null,
+                    maxLength: 2000,
+                    textAlignVertical: TextAlignVertical.top,
+                    textCapitalization: TextCapitalization.sentences,
+                    onChanged: (_) => setState(() {}),
+                    style: TextStyle(fontSize: t.size.bodyLg, color: t.text),
+                    decoration: InputDecoration(
+                      hintText: c.hint,
+                      counterText: '',
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: FilledButton(
-                onPressed: _text.text.trim().isEmpty ? null : _submit,
-                child: Text(c.submit),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: TutorialTarget(
+                  id: 'note_submit',
+                  radius: t.brMd,
+                  grow: 4,
+                  child: FilledButton(
+                    onPressed: _text.text.trim().isEmpty || _writing
+                        ? null
+                        : _submit,
+                    child: Text(c.submit),
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

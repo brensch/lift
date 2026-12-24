@@ -15,6 +15,7 @@ import '../../logic/session_state.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
+import '../../tutorial/sandbox_pages.dart';
 import '../../widgets/seconds_builder.dart';
 
 /// The first workout's coaching: what the stage on show wants of you.
@@ -65,8 +66,18 @@ String _afterMiss(WorkoutProvider wp, ProposedSet set, WeightUnit unit) {
 
 /// The line for the workout as it stands now; '' when there is nothing to
 /// say.
-String workoutNote(WorkoutProvider wp, int nowMs, WeightUnit unit) =>
-    wp.isFirstWorkout
+String workoutNote(
+  WorkoutProvider wp,
+  int nowMs,
+  WeightUnit unit, {
+  bool sandbox = false,
+}) => sandbox
+    // The tutorial's: only what its own missed set did.
+    ? switch (wp.doneTargetSet) {
+        final set? => _afterMiss(wp, set, unit),
+        null => '',
+      }
+    : wp.isFirstWorkout
     ? _hint(wp, nowMs)
     // A finished lift being asked about is the one in hand until then.
     : wp.asksLift
@@ -97,7 +108,14 @@ class _WorkoutNoteState extends State<WorkoutNote> {
     return MomentsBuilder(
       moments: [wp.stateSnapshot?.restUntilMs.toInt() ?? 0],
       builder: (context, nowMs) {
-        final note = widget.live ? workoutNote(wp, nowMs, unit) : _said;
+        final note = widget.live
+            ? workoutNote(
+                wp,
+                nowMs,
+                unit,
+                sandbox: SandboxPages.maybeOf(context) != null,
+              )
+            : _said;
         _said = note;
         if (note.isEmpty) return const SizedBox.shrink();
         return Padding(

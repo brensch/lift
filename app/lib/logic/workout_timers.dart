@@ -60,6 +60,9 @@ class WorkoutTimers extends ChangeNotifier {
 
   static final instance = WorkoutTimers._();
 
+  /// A sandbox workout's, apart from the app's.
+  WorkoutTimers.sandbox();
+
   /// Rings when a timer runs out; the Time page sets it.
   Future<void> Function()? ring;
 

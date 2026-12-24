@@ -21,9 +21,9 @@ use std::sync::Arc;
 
 use prost::Message;
 
-use crate::account::{Account, Change, ChangeAnswer, PhaseStart, ProgramVersion};
+use crate::account::{Account, Change, ChangeAnswer, PhaseStart, ProgramVersion, UnderWay};
 use crate::events::wire::AsMessage;
-use crate::events::ChangeProposed;
+use crate::events::{ChangeProposed, Event};
 use crate::history::WorkoutRecord;
 use crate::pb::{
     AccountSnapshot, SnapshotChange, SnapshotOverride, SnapshotProgramVersion,
@@ -67,6 +67,27 @@ impl Programs {
     }
 }
 
+fn write_workout(record: &WorkoutRecord, shared: &mut Programs) -> SnapshotWorkout {
+    let WorkoutRecord {
+        workout,
+        proposed_sets,
+        completed_sets,
+        heart_rate,
+        exercise_logs,
+        unit,
+        program,
+    } = record;
+    SnapshotWorkout {
+        workout: Some(workout.clone()),
+        proposed_sets: proposed_sets.clone(),
+        completed_sets: completed_sets.clone(),
+        exercise_logs: exercise_logs.clone(),
+        kg: *unit == AppWeightUnit::Kg,
+        program: shared.place(program),
+        heart_rate: heart_rate.clone(),
+    }
+}
+
 /// The account as folded up to `seq`, as a message.
 pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
     // Every field by name: one added to `Account` doesn't compile here until
@@ -85,6 +106,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         body_weights,
         measures,
         phase_start,
+        under_way,
     } = account;
     let mut shared = Programs::default();
     let versions = programs
@@ -109,27 +131,11 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
     let program = shared.place(program);
     let workouts = workouts
         .iter()
-        .map(|w| {
-            let WorkoutRecord {
-                workout,
-                proposed_sets,
-                completed_sets,
-                heart_rate,
-                exercise_logs,
-                unit,
-                program,
-            } = &**w;
-            SnapshotWorkout {
-                workout: Some(workout.clone()),
-                proposed_sets: proposed_sets.clone(),
-                completed_sets: completed_sets.clone(),
-                exercise_logs: exercise_logs.clone(),
-                kg: *unit == AppWeightUnit::Kg,
-                program: shared.place(program),
-                heart_rate: heart_rate.clone(),
-            }
-        })
+        .map(|w| write_workout(w, &mut shared))
         .collect();
+    let under_way_start = under_way
+        .as_ref()
+        .map(|u| write_workout(&u.start, &mut shared));
     AccountSnapshot {
         fold: crate::FOLD.to_string(),
         seq,
@@ -176,6 +182,12 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         measures: measures.clone(),
         phase_started: phase_start.as_ref().map(|p| p.started.clone()),
         phase_started_at_ms: phase_start.as_ref().map_or(0, |p| p.at_ms),
+        under_way_start,
+        under_way_since: under_way
+            .iter()
+            .flat_map(|u| &u.since)
+            .map(Event::to_message)
+            .collect(),
         changes: changes
             .iter()
             .map(|c| {
@@ -225,7 +237,34 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
             .cloned()
             .ok_or_else(|| format!("no program {place} in the snapshot"))
     };
+    let workout = |w: SnapshotWorkout| -> Result<Arc<WorkoutRecord>, String> {
+        Ok(Arc::new(WorkoutRecord {
+            workout: w.workout.unwrap_or_default(),
+            proposed_sets: w.proposed_sets,
+            completed_sets: w.completed_sets,
+            heart_rate: w.heart_rate,
+            exercise_logs: w.exercise_logs,
+            unit: if w.kg {
+                AppWeightUnit::Kg
+            } else {
+                AppWeightUnit::Lb
+            },
+            program: program(w.program)?,
+        }))
+    };
+    let under_way = match snapshot.under_way_start {
+        Some(start) => Some(UnderWay {
+            start: workout(start)?,
+            since: snapshot
+                .under_way_since
+                .into_iter()
+                .map(Event::from_message)
+                .collect::<Result<_, _>>()?,
+        }),
+        None => None,
+    };
     let account = Account {
+        under_way,
         settings: snapshot.settings,
         programs: snapshot
             .versions
@@ -264,21 +303,7 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
         workouts: snapshot
             .workouts
             .into_iter()
-            .map(|w| {
-                Ok(std::sync::Arc::new(WorkoutRecord {
-                    workout: w.workout.unwrap_or_default(),
-                    proposed_sets: w.proposed_sets,
-                    completed_sets: w.completed_sets,
-                    heart_rate: w.heart_rate,
-                    exercise_logs: w.exercise_logs,
-                    unit: if w.kg {
-                        AppWeightUnit::Kg
-                    } else {
-                        AppWeightUnit::Lb
-                    },
-                    program: program(w.program)?,
-                }))
-            })
+            .map(workout)
             .collect::<Result<_, String>>()?,
         changes: snapshot
             .changes

@@ -19,8 +19,8 @@ tutorial:
   # The walkthrough runs over the real screens with a sample account behind
   # them. Each step points at one `target` (an id the screens know: see
   # TutorialTarget in the code) on the home screen, with the explanation
-  # in a popover beside it. The tour ends at Start; the workout screen
-  # explains itself.
+  # in a popover beside it. The tour ends at Start; the workout has
+  # a walkthrough of its own (workout_tutorial).
   steps:
     - target: home_volume
       title: I'll tell you when and what to train
@@ -31,6 +31,47 @@ tutorial:
     - target: home_start
       title: Start
       body: Pressing Start is how you Start. Let's get schlifting!
+
+# The walkthrough of the workout page, over a pretend workout, the first time
+# someone opens one. In the order it goes: each is the words beside what is
+# lit up, and the button under them where there is one (named with _button);
+# the others wait for what they ask to be done.
+workout_tutorial:
+  # The pretend workout's name, and the note under its squat.
+  workout: Leg and back day
+  squat_note: You have gotten huge as bro.
+  today: This is the main screen for the workout.
+  today_button: Lots of labels but I get it
+  # The words written on that first page, each beside what it names.
+  labels:
+    advice: Advice/feedback
+    circles: "Circle = set\nNumber = reps\nFilled = done"
+    info: Form
+    edit: Edit
+    drag: Rearrange
+  # {weight} is the squat's, in their unit.
+  start: "This tracks the current set. Tap the circle to start lifting.\n\nDon't actually squat {weight}, this is just a demo."
+  finish: "Such a great tap. Good job. You would lift now if this were a real workout.\n\nTap again to show that you're finished lifting."
+  missed: "Great tapping skills, but bad squatting. You missed two reps.\n\nTap to record a missed rep."
+  missed_again: You can also record a missed rep here. It's not a big deal, but tap again to record your second missed rep.
+  clock: "It's really not a problem, but because you missed those reps you will rest more.\n\nClick the clock to check in with Father Time."
+  clocks: Due to you missing those reps your workout will now take longer since we're resting more.
+  clocks_button: I get it, you don't have to be mean about me missing those reps
+  stopwatch: You can also add timers and stopwatches. Add a stopwatch now.
+  delete: "You can use timers or stopwatches as you see fit, I'm not going to tell you what to do.\n\nDelete it."
+  note: Make a note about how sad you are that you missed the squat reps.
+  # Written into the note for them.
+  note_text: I am sad that I missed the squat reps
+  submit: Submit your note. It's ok that you missed those reps.
+  log: Check the history of what has happened during the workout here, including notes.
+  logged: Here you can see evidence of the time that you missed those reps on the squat.
+  logged_button: It's really not that big a deal that I missed those reps
+  motivation: It might have helped you not miss those reps if you'd read some motivation beforehand.
+  motivation_button: I'd rather we stopped talking about it
+  multiplayer: Having friends with you through this troubling time could also help. Add friends here.
+  multiplayer_button: This has gone too far
+  yapping: Once your allocated rest time is over, you are considered to be yapping until you start lifting. Yapping is almost as bad as missing reps.
+  yapping_button: I didn't even miss the reps for real, that was just a demo
 
 # The template library: templates/library.yaml, offered during setup and
 # from the Manage chip on the home screen.
@@ -605,6 +646,11 @@ workout:
   # In your own status box, where there is little room: {count} is
   # "2 of 3".
   warm_short: "Warm {count}"
+  count_short: "{n} of {m}"
+  # After that, for a set of as many as you can: of reps, or of seconds or
+  # metres.
+  max_reps: max reps
+  max_short: max
   warmup_label: Warmup
   working_label: Working
   # Set types (docs/plans/set-types.md).
@@ -614,11 +660,7 @@ workout:
   backoff_line: Back-off {n} of {m}
   drop_line: Drop {n} of {m}
   mini_line: Mini {n} of {m}
-  # An as-many-as-you-can set: its row's label, down its left edge; what it
-  # wants, beside its circle ({least} the fewest reps to get); and its line
-  # in the bar, alone or one of several.
-  amrap_label: Max
-  amrap_how: "As many as you can, at least {least}"
+  # An as-many-as-you-can set's line, alone or one of several.
   amrap_line: As many as you can
   amrap_line_many: "As many as you can, {n} of {m}"
   each_side: each side
@@ -748,7 +790,7 @@ plan:
     held_rushed: "Held at {max}: you missed a set you didn't rest for."
     held_stopped_early: "Held at {max}: you stopped early."
     time_off: "{days} days off. Max cut to {max}."
-    first_time: "First time. The ramp finds your max."
+    first_time: "First time. A test set or two finds your weight."
     first_time_bodyweight: "First time. Bottom of the range."
     # The lift's weight and reps were typed in with the pencil on {date},
     # so the plan uses them as they are.
@@ -933,6 +975,15 @@ save_workout:
   save: Save
   discard: Discard
 
+# Asked on Save when the workout was changed on the way: whether the
+# programme's own is to be like it. What would change is listed under it.
+match_program:
+  # {workout}: its name, "Legs".
+  title: "Update {workout} to match?"
+  body: You changed it today. This is how it would be from now on.
+  "no": Just today
+  "yes": Update it
+
 # The exercise picker: the full-height sheet for adding lifts to a workout
 # or a template.
 exercise_picker:
@@ -964,7 +1015,6 @@ heart_rate:
 # The banner at the top of the app when someone asks to train with you.
 # {name} is substituted.
 join_request:
-  icon: 🏋️
   wants: "{name} wants to train with you"
   # When the asker has no name.
   someone: A friend
@@ -1203,8 +1253,9 @@ achievements:
     name: "squad goals"
     body: "Work out with 4 other people at once"
     said: "Yapping guaranteed"
+  # The key is what the first app that had it called it.
   influencer:
-    name: "influencer"
+    name: "Viral Marketing"
     body: "Work out with 10 other people at once"
     said: "Not sure if the UI can handle this tbh. Lmk how it went."
   dat_ass:
@@ -1267,6 +1318,14 @@ achievements:
     name: "Motivational Tweaker"
     body: "Send a motivation"
     said: "Friends, countrymen, lend me your earwax"
+  no_llms_allowed:
+    name: "No LLMs Allowed"
+    body: "Submit a motivational quote and have it accepted"
+    said: "Give a motivation get a motivation."
+  clout:
+    name: "Influencer"
+    body: "Download a share artifact"
+    said: "Let me borrow your clout to spread the good word."
   many_releases:
     name: "Yes there are a lot of releases"
     body: "Use 10 releases of the app"
@@ -1645,6 +1704,7 @@ adjust_weight:
   remove_title: "Remove {exercise}?"
   remove_body: Sets you already did stay.
   remove_confirm: Remove
+  remove_cancel: Cancel
   # The rest after each of this lift's sets still to do.
   rest: Rest
   # How many of its sets are for as many as you can: none, its last, or
@@ -1656,30 +1716,23 @@ adjust_weight:
   # Its sets as circles: a tap opens that one alone.
   one_set: Change one set
   # Another lift in its place, picked from the list with the easier and the
-  # harder way of doing this one first. Then the prompt before it is done.
+  # harder way of doing this one first.
   swap: Swap for…
   swap_title: "Swap {exercise} for"
-  swap_ask: "{to} in place of {from}?"
-  swap_done: "Sets you already did stay with {exercise}."
-  swap_confirm: Swap
   easier: Easier
   harder: Harder
   # Make this lift a superset with others in the workout, or take it out
   # of the one it's in. The picker's title names this lift.
   superset: Superset with…
   superset_leave: Take out of superset
-  superset_leave_title: "Take {exercise} out of its superset?"
-  superset_leave_confirm: Take out
   superset_pick_title: "Superset {exercise} with"
   superset_pick_confirm: Superset
-  superset_title: "Superset {exercises}?"
   # Adding a lift to the workout under way: its page, before it is in.
   # add_finding is for one never done, which starts with sets that find its
   # weight.
   add_title: "Add {exercise}"
   add_confirm: Add
   add_finding: You haven't done this one yet, so it starts by finding your weight.
-  add_many_title: "Add {n} exercises?"
 
 # The rows a lift's page and a set's page share. Tapping "Reps" turns it to
 # seconds and back, "Rest" to starting a set every so often; the to_ lines
@@ -1697,50 +1750,50 @@ set_form:
   to_reps: Count reps instead
   to_every: Start a set every so often instead
   to_rest: Rest between sets instead
+  # After a number of seconds being typed in.
+  typed_seconds: " s"
   less: "{what}, less"
   more: "{what}, more"
 
-# A change to the workout under way, for today or in the programme too: the
-# two buttons, what is said once it is kept (with "Just today" beside it,
-# to take that back), and the list of what this workout has kept.
-keep:
-  today: Just today
-  always: From now on
+# Changing the workout under way: the button on a lift's or a set's page, and
+# the row under Add exercise that takes the last change back.
+live_edit:
   save: Save
-  cancel: Cancel
   # Why it can't be saved: the reps at their pace take longer than there is
   # before the next set; or anything else the app won't do.
   refused_pace: Those reps don't fit in the time before the next set starts.
   refused: That can't be changed that way now.
+  # {what}: one of the lines under it.
+  undo: "Undo: {what}"
   # {what}: some of the words under it, as "sets, reps and rest".
-  changed: "{exercise}: {what}, from now on."
+  sets: "{exercise} {what}"
   what_weight: weight
   what_reps: reps
-  what_seconds: seconds
-  what_metres: metres
   what_sets: sets
   what_rest: rest
-  what_every: a set every so often
-  what_pace: a set pace
-  what_no_pace: no set pace
-  what_amrap: as many as you can
-  what_no_amrap: a fixed number of reps
-  what_superset: superset
-  what_no_superset: out of its superset
+  what_every: timing
+  what_pace: pace
+  what_amrap: max reps
   what_and: "{some} and {last}"
-  added: "{exercise} added from now on."
-  removed: "{exercise} removed from now on."
-  swapped: "{to} replaces {from} from now on."
-  order: New order from now on.
-  order_today: New order for today.
-  list_title: Changed from now on
+  # A change to its sets that is none of those.
+  changed: "{exercise} changed"
+  added: "{exercise} added"
+  removed: "{exercise} removed"
+  swapped: "{to} for {from}"
+  order: new order
+  superset: "{exercise} superset"
+  no_superset: "{exercise} out of its superset"
+  warmups_skipped: "{exercise} warmup skipped"
+  # All that a change they accepted did.
+  accepted: what you accepted
 
 # One set's sheet, from a long press on its circle mid-workout: its weight,
 # reps and the rest after it, as many as you can, and skipping or removing
 # it; a done set's record, the rest after it, and undoing it.
 set_edit:
-  warmup: Warmup
-  working: Set
+  # Which of the lift's warmups, or of its other sets, in the page's title.
+  warmup: Warmup {n}
+  working: Set {n}
   done: Done
   rest_after: Rest after
   amrap: As many as you can
@@ -2404,6 +2457,8 @@ learn:
   heading: How it works
   tutorial: Tutorial
   tutorial_sub: The walkthrough again
+  workout_tutorial: Workout tutorial
+  workout_tutorial_sub: Tapping, missing and being sad about it
   maths: Calorie maths
   maths_sub: How burn is worked out
 

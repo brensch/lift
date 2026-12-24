@@ -44,6 +44,35 @@ void main() {
     expect(pace.nextMs(start + 10 * 60 * 1000), isNull);
   });
 
+  test('the circle fills through each rep', () {
+    final pace = Pace.of(set(), start)!;
+    const fills = {
+      0: 0.0,
+      2999: 0.0,
+      3000: 0.25,
+      3999: 0.25,
+      4000: 0.5,
+      6000: 1.0,
+      7000: 0.25,
+      21999: 0.75,
+      22000: 1.0,
+      23000: 1.0,
+      60000: 1.0,
+    };
+    fills.forEach(
+      (ms, fill) => expect(pace.fill(start + ms), fill, reason: '$ms'),
+    );
+    // As many as they can: on past the ones asked for.
+    final open = Pace.of(set(role: SetRole.SET_ROLE_AMRAP), start)!;
+    expect(open.fill(start + 25000), 0.75);
+    // A rep of a part of a second: on the clock's seconds, and at each rep.
+    final part = Pace.of(set()..repMs = 2500, start)!;
+    expect(
+      [3000, 4000, 5000, 5500, 6000, 7000].map((ms) => part.fill(start + ms)),
+      [0.4, 0.8, 1.0, 0.2, 0.6, 1.0],
+    );
+  });
+
   test('each moment is the next one due', () {
     final pace = Pace.of(set(), start)!;
     final moments = <int>[];

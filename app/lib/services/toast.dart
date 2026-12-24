@@ -19,8 +19,6 @@ void showToast({
   Color? backgroundColor,
   Color? textColor,
   Duration duration = const Duration(seconds: 3),
-  String? action,
-  VoidCallback? onAction,
 }) {
   final messenger = appMessengerKey.currentState;
   if (messenger == null) return;
@@ -31,18 +29,6 @@ void showToast({
         content: Text(msg, style: TextStyle(color: textColor)),
         backgroundColor: backgroundColor,
         duration: duration,
-        // With something to tap it stays until dismissed for someone using
-        // a screen reader, who needs the time to reach it.
-        persist:
-            action != null &&
-            MediaQuery.accessibleNavigationOf(messenger.context),
-        action: action == null
-            ? null
-            : SnackBarAction(
-                label: action,
-                textColor: textColor,
-                onPressed: onAction ?? () {},
-              ),
       ),
     );
 }

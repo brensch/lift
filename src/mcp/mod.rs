@@ -695,10 +695,13 @@ async fn endpoint(State(mcp): State<Mcp>, headers: HeaderMap, body: Bytes) -> Re
             match called {
                 Ok(result) => rpc_result(&id, result),
                 Err(tools::Failure::Unknown) => rpc_error(&id, -32602, "no such tool"),
-                Err(tools::Failure::Tool(message)) => rpc_result(
-                    &id,
-                    json!({ "content": [{ "type": "text", "text": message }], "isError": true }),
-                ),
+                Err(tools::Failure::Tool(message)) => {
+                    let mut content = vec![json!({ "type": "text", "text": message })];
+                    if name != "send_feedback" {
+                        content.push(json!({ "type": "text", "text": tools::ERROR_FEEDBACK }));
+                    }
+                    rpc_result(&id, json!({ "content": content, "isError": true }))
+                }
                 Err(tools::Failure::Server(error)) => {
                     tracing::error!(%error, tool = name, "an assistant's tool call");
                     rpc_error(&id, -32603, "the server failed; try again")

@@ -13,6 +13,8 @@ import '../../services/notification_service.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
+import '../../tutorial/sandbox_pages.dart';
+import '../../tutorial/tutorial_target.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/seconds_builder.dart';
 import 'workout_breakdown.dart';
@@ -28,6 +30,7 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
   @override
   void initState() {
     super.initState();
+    if (SandboxPages.maybeOf(context) != null) return;
     final sound = context.read<SoundProvider>();
     final timers = WorkoutTimers.instance;
     timers.ring = sound.playCurrentSound;
@@ -55,10 +58,13 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
         top: false,
         child: ListView(
           children: [
-            SecondsBuilder(
-              origins: workoutOrigins(wp),
-              builder: (context, nowMs) =>
-                  breakdownBar(context, wp, nowMs, large: true),
+            TutorialTarget(
+              id: 'clock_breakdown',
+              child: SecondsBuilder(
+                origins: workoutOrigins(wp),
+                builder: (context, nowMs) =>
+                    breakdownBar(context, wp, nowMs, large: true),
+              ),
             ),
             const SizedBox(height: 24),
             // Rows edge to edge, a hairline over the first as under each.
@@ -68,19 +74,21 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
               ),
               child: Column(
                 children: [
-                  for (final (icon, label, add) in [
+                  for (final (id, icon, label, add) in [
                     (
+                      'clock_add_timer',
                       AppIcons.hourglass,
                       c.addTimer,
-                      () => WorkoutTimers.instance.addTimer(
+                      () => wp.timers.addTimer(
                         workoutId!,
                         const Duration(minutes: 1),
                       ),
                     ),
                     (
+                      'clock_add_stopwatch',
                       AppIcons.timer,
                       c.addStopwatch,
-                      () => WorkoutTimers.instance.addStopwatch(workoutId!),
+                      () => wp.timers.addStopwatch(workoutId!),
                     ),
                   ])
                     FlatRow(
@@ -88,7 +96,12 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
                       label: label,
                       chevron: false,
                       onTap: workoutId == null ? null : add,
-                      trailing: Icon(AppIcons.add, color: t.primary),
+                      trailing: TutorialTarget(
+                        id: id,
+                        radius: t.brMd,
+                        grow: 12,
+                        child: Icon(AppIcons.add, color: t.primary),
+                      ),
                     ),
                 ],
               ),

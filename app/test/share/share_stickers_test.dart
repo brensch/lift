@@ -535,6 +535,31 @@ void main() {
       expect(on(recordName(_squatMax.kind)), findsNothing);
     });
 
+    testWidgets('opened on a record, it is at the records under any '
+        'achievements', (tester) async {
+      final workout = ShareWorkout.from(
+        response: _response(records: [_squatMax]),
+        unit: WeightUnit.WEIGHT_UNIT_LB,
+        achievements: const ['nice', 'dat_ass'],
+      );
+      final grid = find.byType(GridView);
+      await open(tester, workout: workout);
+      expect(
+        tester.getTopLeft(card(StickerKind.achievements)).dy,
+        greaterThanOrEqualTo(tester.getTopLeft(grid).dy),
+      );
+      await tester.pumpWidget(const SizedBox());
+
+      await open(tester, workout: workout, record: workout.records.single.key);
+      expect(picked(tester, StickerKind.records), isTrue);
+      final (page, records) = (
+        tester.getRect(grid),
+        tester.getRect(card(StickerKind.records)),
+      );
+      expect(records.top, closeTo(page.top + 4, 1));
+      expect(records.bottom, lessThanOrEqualTo(page.bottom));
+    });
+
     testWidgets('opened from an achievement, its card shows it alone', (
       tester,
     ) async {

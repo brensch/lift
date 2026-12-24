@@ -621,6 +621,38 @@ message GetWorkoutResponse {
   // The lift just finished that asks how it went and has no answer, while
   // nothing has been started since; "" when none.
   string lift_question = 23;
+  // While it runs: the last change the person made to it, when it can still
+  // be taken back whole (RevertChange).
+  LastChange last_change = 24;
+}
+
+enum LastChangeKind {
+  LAST_CHANGE_KIND_UNSPECIFIED = 0;
+  // `exercise`'s sets: `fields` says what of them.
+  LAST_CHANGE_KIND_SETS = 1;
+  LAST_CHANGE_KIND_ADDED = 2;
+  LAST_CHANGE_KIND_REMOVED = 3;
+  // `exercise` took the place of `instead_of`.
+  LAST_CHANGE_KIND_SWAPPED = 4;
+  LAST_CHANGE_KIND_ORDER = 5;
+  LAST_CHANGE_KIND_GROUPED = 6;
+  LAST_CHANGE_KIND_UNGROUPED = 7;
+  LAST_CHANGE_KIND_WARMUPS_SKIPPED = 8;
+  // All that a change they accepted did.
+  LAST_CHANGE_KIND_ACCEPTED = 9;
+}
+
+message LastChange {
+  repeated string event_ids = 1;
+  LastChangeKind kind = 2;
+  string exercise = 3;
+  string instead_of = 4;
+  // "weight", "reps", "sets", "rest_seconds", "every_seconds", "rep_ms",
+  // "amrap".
+  repeated string fields = 5;
+  // An accepted change that set the programme too: the programme it made,
+  // taken back with the rest (RevertChangeRequest).
+  string program_id = 6;
 }
 
 // The time a workout under way still needs, counted as the planner counts
@@ -792,6 +824,8 @@ message LiftNames {
 message LiveGroup {
   repeated string exercises = 1;
   int32 rest_seconds = 2; // after each round; 0: the last lift's own
+  // From one lift to the next; left out, the programme's transition.
+  optional int32 between_seconds = 3;
 }
 
 // What a set is asked to be. Left out: as it is.
@@ -861,29 +895,62 @@ message EditLiveResponse {
   repeated KeptField fields = 2;
   // What to say before it is saved, the most important first.
   repeated string lines = 3;
-  // What was written, to take back (UndoKept).
+  // What was written in the programme, to take back (RevertChange).
   repeated KeptEdit kept = 4;
   // The workout is one of the programme's: something could be kept at all.
   bool can_keep = 5;
+  // What was recorded of the workout, to take back (RevertChange).
+  repeated string event_ids = 6;
 }
 
-// What was kept, taken back: each value as it was, unless it has changed
-// since. Today's workout stays as it is.
-message UndoKeptRequest {
+// A change to the workout under way taken back, all of it: the workout as if
+// it was never made, and each value it kept in the programme as it was.
+// Refused, with nothing changed, when something done since rests on it (a set
+// it added was done or changed, a value it kept has changed again).
+message RevertChangeRequest {
   repeated KeptEdit kept = 1;
+  string workout_id = 2;
+  // EditLiveResponse's, or AppendWorkoutMutationsResponse's.
+  repeated string event_ids = 3;
+  // LastChange's: the programme before that one is set again. Refused when
+  // another was set since.
+  string program_id = 4;
 }
 
-message UndoKeptResponse {}
+message RevertChangeResponse {
+  GetWorkoutResponse workout_state = 1;
+}
+
+// The programme's workout made to match the one under way, as the person
+// changed it: asked before it is saved. Without `apply` it only says what
+// would change. Lifts nothing was done of are left out, and so is the weight
+// of one set alone.
+message MatchProgramRequest {
+  string workout_id = 1;
+  bool apply = 2;
+}
+
+message MatchProgramResponse {
+  // What changes in the programme, as a set_program says it; unset: nothing
+  // would, or the workout isn't one of the programme's.
+  ChangeStep step = 1;
+  // The workout's name in the programme.
+  string workout_name = 2;
+  // What else to know first: that a phase or other workouts change with it.
+  repeated string lines = 3;
+}
 
 // What the server says every app reads (GetUserResponse.set_options), kept in
 // this phone's own file so it holds offline too. Answered by the phone's
 // store, not the core: left out, it is only read.
 message PhoneOptionsRequest {
   optional bool set_options = 1;
+  optional bool revert_changes = 2;
 }
 
 message PhoneOptionsResponse {
   bool set_options = 1;
+  bool revert_changes = 2;
 }
 
 // Move an exercise's remaining working sets to a new weight, in place,
@@ -1645,6 +1712,8 @@ message AppendWorkoutMutationsRequest {
 
 message AppendWorkoutMutationsResponse {
   GetWorkoutResponse workout_state = 2;
+  // What was recorded, to take back (RevertChange).
+  repeated string event_ids = 3;
 }
 
 // ── The program ──
@@ -2076,6 +2145,9 @@ message GetUserResponse {
   // sets counted another way than their lift, bands, and a change kept from
   // now on: the app may write them (MIN_APP_VERSION from 26.52.4).
   bool set_options = 5;
+  // Every app this server lets in reads a change taken back (ChangeReverted):
+  // the app may write one (MIN_APP_VERSION from 26.52.5).
+  bool revert_changes = 6;
 }
 
 message UpdateMyProfileRequest {

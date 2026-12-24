@@ -68,13 +68,12 @@ async fn one_accept_changes_today_and_every_time_after() {
     .unwrap();
     let does = lines(&sent);
     for line in [
-        "Squat: 4 s a rep",
         "Push-Up: Added, 1 × 10+",
-        "Seated Cable Row: In place of Barbell Row, 3 × 8, 100 lb, rest 180 s",
+        "Seated Cable Row: In place of Barbell Row, 100 lb, 3 × 8",
     ] {
         assert!(does.contains(&line), "{line}: {does:?}");
     }
-    assert_eq!(does[0], "Squat: 225 lb, 5 sets", "today first");
+    assert_eq!(does[0], "Squat: 5 × 5, 4 s a rep", "today first");
     let kept: Vec<_> = does
         .iter()
         .filter_map(|l| l.strip_prefix("From now on, in Legs: "))
@@ -83,7 +82,7 @@ async fn one_accept_changes_today_and_every_time_after() {
     assert_eq!(kept[0], "Squat: 5 × 5–8, 4 s a rep");
     assert!(kept[1].starts_with("Seated Cable Row: In place of Barbell Row, 3 × "));
     assert!(kept[2].starts_with("Push-Up: Added, 1 × "));
-    assert_eq!(does.len(), 7, "{does:?}");
+    assert_eq!(does.len(), 6, "{does:?}");
     assert!(
         sent["kept"]
             .as_array()
@@ -143,7 +142,7 @@ async fn a_second_change_goes_on_from_the_first() {
     let changes = read_changes(&mcp, "u1").await;
     let waiting: Vec<_> = changes.iter().filter(|c| c.answer.is_none()).collect();
     assert_eq!(waiting.len(), 1);
-    assert_eq!(waiting[0].proposed.note, "A finisher\nTo failure");
+    assert_eq!(waiting[0].proposed.note, "To failure");
     // The programme too, going on from both.
     let third = tool(
         &mcp,
@@ -571,4 +570,193 @@ async fn a_rest_for_every_lift_reaches_one_finding_its_weight() {
         let kept = legs.lifts.get(lift).and_then(|l| l.rest_seconds);
         assert_eq!(kept, Some(125), "{lift}: {sent:?}");
     }
+}
+
+/// A workout that isn't the programme's keeps nothing, and the answer says
+/// what would; a refusal says what else is waiting and how to leave it out;
+/// every answer asks for a word on the tools.
+#[tokio::test]
+async fn an_answer_says_what_to_do_next() {
+    let mcp = mcp().await;
+    training_for(&mcp, "u1").await;
+    let sent = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "keep": true, "changes": [{ "adjust": "squat", "sets": 4 }] }),
+    )
+    .await
+    .unwrap();
+    let today = sent["just_today"].as_array().unwrap();
+    assert_eq!(today.len(), 1, "{sent}");
+    assert!(today[0].as_str().unwrap().contains("set_program"), "{sent}");
+    assert!(sent["then"].as_str().unwrap().contains("send_feedback"));
+    let typo = json!({ "changes": [{ "adjust": "bench", "sets": 4 }] });
+    let why = tool(&mcp, "edit_workout", typo).await.unwrap_err();
+    assert!(why.contains(change_id(&sent)), "{why}");
+    assert!(why.contains("replaces"), "{why}");
+}
+
+/// A lift never done says it starts with a test, and how not to have one.
+#[tokio::test]
+async fn a_lift_never_done_says_it_starts_with_a_test() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let swap = json!({ "changes": [{ "swap": "squat", "with": "leg_press", "sets": 3 }] });
+    let sent = tool(&mcp, "edit_workout", swap).await.unwrap();
+    assert!(
+        lines(&sent)[0].contains("finds your weight first"),
+        "{sent}"
+    );
+    let said = sent["finds_weight_first"][0].as_str().unwrap();
+    assert!(
+        said.contains("weight_lb") && said.contains("test"),
+        "{sent}"
+    );
+    // Just the weight, on top of the one waiting: plain sets, all of it.
+    let weight = json!({ "changes": [{ "adjust": "leg_press", "weight_lb": 140 }] });
+    let sent = tool(&mcp, "edit_workout", weight).await.unwrap();
+    assert!(sent.get("finds_weight_first").is_none(), "{sent}");
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let account = read(&mcp).await;
+    let laid = working(&account, "leg_press");
+    assert_eq!(laid.len(), 3);
+    assert!(laid.iter().all(|s| s.target_weight == 140.0));
+    assert!(working(&account, "squat").is_empty());
+}
+
+/// "No rest" in a superset is none, and the card says the rests there are.
+#[tokio::test]
+async fn a_superset_rests_as_it_was_asked_to() {
+    for (asked, said, rests) in [
+        (json!({ "rest_seconds": 0 }), "no rest", (0, 0)),
+        (
+            json!({ "rest_seconds": 90 }),
+            "15 s between, 90 s after each round",
+            (15, 90),
+        ),
+        (
+            json!({ "rest_seconds": 90, "between_seconds": 0 }),
+            "no rest between, 90 s after each round",
+            (0, 90),
+        ),
+    ] {
+        let mcp = mcp().await;
+        legs(&mcp).await;
+        let mut group = asked;
+        group["group"] = json!(["bench_press", "barbell_row"]);
+        let sent = tool(&mcp, "edit_workout", json!({ "changes": [group] }))
+            .await
+            .unwrap();
+        let line = format!("Superset: Bench Press + Barbell Row, {said}");
+        assert_eq!(lines(&sent), [line.as_str()], "{sent}");
+        assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+        let account = read(&mcp).await;
+        for (lift, rest) in [("bench_press", rests.0), ("barbell_row", rests.1)] {
+            let sets = working(&account, lift);
+            assert!(sets.iter().all(|s| s.rest_seconds == rest), "{lift}");
+        }
+    }
+}
+
+/// A lift still to find its weight rests as its superset does once it has,
+/// and the card says so before that.
+#[tokio::test]
+async fn a_supersets_rests_outlast_a_test() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let changes = json!([
+        { "add": "overhead_press", "sets": 3, "reps": 8 },
+        { "group": ["overhead_press", "barbell_row"], "between_seconds": 45, "rest_seconds": 90 },
+    ]);
+    let sent = tool(&mcp, "edit_workout", json!({ "changes": changes }))
+        .await
+        .unwrap();
+    assert!(
+        lines(&sent).contains(
+            &"Superset: Overhead Press + Barbell Row, 45 s between, 90 s after each round"
+        ),
+        "{sent}"
+    );
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let account = read(&mcp).await;
+    let record = account.active_workout().unwrap();
+    let decided = record.decision("overhead_press").unwrap();
+    assert!(decided.calibration);
+    assert_eq!(
+        (decided.sets, decided.reps, decided.rest_seconds),
+        (3, 8, 45)
+    );
+    let row = working(&account, "barbell_row");
+    assert!(row.iter().all(|s| s.rest_seconds == 90));
+}
+
+/// Fewer sets for today leave a lift where it was next time: it says so.
+#[tokio::test]
+async fn fewer_sets_for_today_say_what_they_do_next_time() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let sets = |n: i32| json!({ "changes": [{ "adjust": "squat", "sets": n }] });
+    let more = tool(&mcp, "edit_workout", sets(6)).await.unwrap();
+    assert!(more.get("notes").is_none(), "{more}");
+    let mut fewer = sets(2);
+    fewer["replaces"] = json!(change_id(&more));
+    let fewer = tool(&mcp, "edit_workout", fewer).await.unwrap();
+    let note = fewer["notes"][0].as_str().unwrap();
+    assert!(note.contains("next time"), "{fewer}");
+}
+
+/// A lift there already, not tested yet, put in a superset with a new one:
+/// neither is said to take the other's place.
+#[tokio::test]
+async fn a_superset_with_one_still_to_test_is_no_swap() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let press = json!({ "changes": [{ "add": "overhead_press", "before": "bench_press" }] });
+    let sent = tool(&mcp, "edit_workout", press).await.unwrap();
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let changes = json!([
+        { "add": "dumbbell_row", "weight_lb": 25, "sets": 3, "reps": 10, "before": "bench_press" },
+        { "group": ["overhead_press", "dumbbell_row"], "between_seconds": 45, "rest_seconds": 90 },
+    ]);
+    let sent = tool(&mcp, "edit_workout", json!({ "changes": changes }))
+        .await
+        .unwrap();
+    assert_eq!(
+        lines(&sent),
+        [
+            "Dumbbell Row: Added, 25 lb, 3 × 10",
+            "Superset: Overhead Press + Dumbbell Row, 45 s between, 90 s after each round"
+        ],
+        "{sent}"
+    );
+}
+
+/// A lift stopped part way says so, and two new ones in a superset are said
+/// once each.
+#[tokio::test]
+async fn a_lift_stopped_part_way_says_so() {
+    let mcp = mcp().await;
+    legs(&mcp).await;
+    let log = json!({ "changes": [{ "log_set": "squat:1" }] });
+    let sent = tool(&mcp, "edit_workout", log).await.unwrap();
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let changes = json!([
+        { "remove": "squat" },
+        { "add": "incline_dumbbell_press", "sets": 3, "reps": 10 },
+        { "add": "lateral_raise", "sets": 3, "reps": 12 },
+        { "group": ["incline_dumbbell_press", "lateral_raise"], "between_seconds": 45, "rest_seconds": 90 },
+    ]);
+    let sent = tool(&mcp, "edit_workout", json!({ "changes": changes }))
+        .await
+        .unwrap();
+    assert_eq!(
+        lines(&sent),
+        [
+            "Squat: Stops here, what's done stays",
+            "Incline Dumbbell Press: Added, finds your weight first, then 3 × 10",
+            "Lateral Raise: Added, finds your weight first, then 3 × 12",
+            "Superset: Incline Dumbbell Press + Lateral Raise, 45 s between, 90 s after each round"
+        ],
+        "{sent}"
+    );
 }

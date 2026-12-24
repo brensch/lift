@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../logic/session_state.dart';
@@ -13,6 +14,8 @@ import '../../logic/workout_timers.dart';
 import '../../services/app_navigation.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
+import '../../providers/workout_provider.dart';
+import '../../tutorial/tutorial_target.dart';
 import '../../logic/clock.dart';
 import 'fullscreen_timer.dart';
 
@@ -100,7 +103,7 @@ class _TimerRowState extends State<TimerRow> {
   Timer? _blink;
   bool _cursorOn = true;
 
-  WorkoutTimers get _timers => WorkoutTimers.instance;
+  late final WorkoutTimers _timers = context.read<WorkoutProvider>().timers;
   bool get _editing => _focus.hasFocus;
 
   @override
@@ -184,114 +187,125 @@ class _TimerRowState extends State<TimerRow> {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: w.isStopwatch ? () {} : _focus.requestFocus,
-          child: Container(
-            decoration: BoxDecoration(
-              color: t.panel,
-              borderRadius: t.brMd,
-              border: Border.all(color: t.outline.withValues(alpha: 0.5)),
-            ),
-            padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
-            child: Row(
-              children: [
-                Icon(
-                  w.isStopwatch ? AppIcons.timer : AppIcons.hourglass,
-                  size: t.size.bodyLg,
-                  color: r.color,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      // The box typed into is out of sight; what you see
-                      // is the typing in the timer's own figures.
-                      if (!w.isStopwatch)
-                        Positioned(
-                          left: 0,
-                          top: 0,
-                          width: 1,
-                          height: 1,
-                          child: Opacity(
-                            opacity: 0,
-                            child: TextField(
-                              controller: _text,
-                              focusNode: _focus,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.done,
-                              inputFormatters: [_MicrowaveFormatter()],
-                              enableInteractiveSelection: false,
-                              onSubmitted: (_) => _focus.unfocus(),
-                              decoration: const InputDecoration.collapsed(
-                                hintText: null,
+          child: TutorialTarget(
+            id: 'timer_row',
+            radius: t.brMd,
+            child: Container(
+              decoration: BoxDecoration(
+                color: t.panel,
+                borderRadius: t.brMd,
+                border: Border.all(color: t.outline.withValues(alpha: 0.5)),
+              ),
+              padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
+              child: Row(
+                children: [
+                  Icon(
+                    w.isStopwatch ? AppIcons.timer : AppIcons.hourglass,
+                    size: t.size.bodyLg,
+                    color: r.color,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        // The box typed into is out of sight; what you see
+                        // is the typing in the timer's own figures.
+                        if (!w.isStopwatch)
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            width: 1,
+                            height: 1,
+                            child: Opacity(
+                              opacity: 0,
+                              child: TextField(
+                                controller: _text,
+                                focusNode: _focus,
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.done,
+                                inputFormatters: [_MicrowaveFormatter()],
+                                enableInteractiveSelection: false,
+                                onSubmitted: (_) => _focus.unfocus(),
+                                decoration: const InputDecoration.collapsed(
+                                  hintText: null,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      // Smaller rather than into the buttons.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _editing
-                                  ? (_text.text.isEmpty ? '0:00' : _text.text)
-                                  : r.text,
-                              maxLines: 1,
-                              style: figures,
-                            ),
-                            if (_editing)
-                              Container(
-                                width: 3,
-                                height: t.size.headline,
-                                margin: const EdgeInsets.only(left: 2),
-                                color: t.primary.withValues(
-                                  alpha: _cursorOn ? 1 : 0,
-                                ),
+                        // Smaller rather than into the buttons.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _editing
+                                    ? (_text.text.isEmpty ? '0:00' : _text.text)
+                                    : r.text,
+                                maxLines: 1,
+                                style: figures,
                               ),
-                          ],
+                              if (_editing)
+                                Container(
+                                  width: 3,
+                                  height: t.size.headline,
+                                  margin: const EdgeInsets.only(left: 2),
+                                  color: t.primary.withValues(
+                                    alpha: _cursorOn ? 1 : 0,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                if (!w.isStopwatch)
+                  if (!w.isStopwatch)
+                    button(
+                      _editing ? c.done : c.edit,
+                      _editing ? AppIcons.check : AppIcons.edit,
+                      _edit,
+                    ),
                   button(
-                    _editing ? c.done : c.edit,
-                    _editing ? AppIcons.check : AppIcons.edit,
-                    _edit,
+                    w.running ? c.pause : c.start,
+                    w.running ? AppIcons.pause : AppIcons.play,
+                    () {
+                      _focus.unfocus();
+                      _timers.toggle(w);
+                    },
                   ),
-                button(
-                  w.running ? c.pause : c.start,
-                  w.running ? AppIcons.pause : AppIcons.play,
-                  () {
+                  button(c.reset, AppIcons.reset, () {
                     _focus.unfocus();
-                    _timers.toggle(w);
-                  },
-                ),
-                button(c.reset, AppIcons.reset, () {
-                  _focus.unfocus();
-                  _timers.reset(w);
-                }),
-                button(
-                  c.fullscreen,
-                  AppIcons.fullscreen,
-                  () => fromBar(
-                    context,
-                    (page) => openFullscreenTimer(
-                      page,
-                      (context, now) => _reading(context, w, now),
-                      controls: (context) => _Controls(
-                        running: w.running,
-                        onToggle: () => _timers.toggle(w),
-                        onReset: () => _timers.reset(w),
+                    _timers.reset(w);
+                  }),
+                  button(
+                    c.fullscreen,
+                    AppIcons.fullscreen,
+                    () => fromBar(
+                      context,
+                      (page) => openFullscreenTimer(
+                        page,
+                        (context, now) => _reading(context, w, now),
+                        controls: (context) => _Controls(
+                          running: w.running,
+                          onToggle: () => _timers.toggle(w),
+                          onReset: () => _timers.reset(w),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                button(c.remove, AppIcons.delete, () => _timers.remove(w)),
-              ],
+                  TutorialTarget(
+                    id: 'timer_delete',
+                    child: button(
+                      c.remove,
+                      AppIcons.delete,
+                      () => _timers.remove(w),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );

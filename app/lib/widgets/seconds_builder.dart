@@ -48,8 +48,8 @@ class MomentsBuilder extends _TimedBuilder {
   }
 }
 
-/// What a paced set shows: rebuilt at each second of its count-in and each
-/// rep.
+/// What a paced set shows: rebuilt at each second from its start and each
+/// rep, until the last.
 class PaceBuilder extends _TimedBuilder {
   final Pace pace;
 
@@ -58,7 +58,10 @@ class PaceBuilder extends _TimedBuilder {
   @override
   int? waitFrom(int nowMs) {
     final next = pace.nextMs(nowMs);
-    return next == null ? null : next - nowMs;
+    if (next == null) return null;
+    final second = msToNextSecond(nowMs, [pace.startMs]);
+    final rep = next - nowMs;
+    return second != null && second < rep ? second : rep;
   }
 }
 

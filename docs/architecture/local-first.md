@@ -229,7 +229,8 @@ history and forward N sessions; nothing is recorded) and `ListExercises`
 - `app/lib/services/local_core.dart` is the Dart doorway; `WorkoutServiceWrapper`
   makes the app's calls through it. Providers hold no rules: each action is one
   call, and what's on screen is the core's answer.
-- The tutorial runs on an in-memory account (`app/lib/tutorial/tutorial_account.dart`)
+- The tutorials run on in-memory accounts (`app/lib/tutorial/tutorial_account.dart`,
+  `workout_tutorial_account.dart`)
   built through the same API; the Dart tests run on in-memory accounts too,
   against the host build of `app/native`.
 

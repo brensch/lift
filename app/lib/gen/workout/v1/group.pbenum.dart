@@ -51,16 +51,26 @@ class AppMoment extends $pb.ProtobufEnum {
   static const AppMoment APP_MOMENT_SENT_MOTIVATION =
       AppMoment._(4, _omitEnumNames ? '' : 'APP_MOMENT_SENT_MOTIVATION');
 
+  /// They saw that a motivational quote of theirs was accepted.
+  static const AppMoment APP_MOMENT_SAW_QUOTE_ACCEPTED =
+      AppMoment._(5, _omitEnumNames ? '' : 'APP_MOMENT_SAW_QUOTE_ACCEPTED');
+
+  /// They saved something made to share: a sticker, or the video.
+  static const AppMoment APP_MOMENT_SAVED_SHARE =
+      AppMoment._(6, _omitEnumNames ? '' : 'APP_MOMENT_SAVED_SHARE');
+
   static const $core.List<AppMoment> values = <AppMoment>[
     APP_MOMENT_UNSPECIFIED,
     APP_MOMENT_OPENED,
     APP_MOMENT_READ_RELEASE_NOTES,
     APP_MOMENT_CHANGED_EMOJI,
     APP_MOMENT_SENT_MOTIVATION,
+    APP_MOMENT_SAW_QUOTE_ACCEPTED,
+    APP_MOMENT_SAVED_SHARE,
   ];
 
   static final $core.List<AppMoment?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 4);
+      $pb.ProtobufEnum.$_initByValueList(values, 6);
   static AppMoment? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

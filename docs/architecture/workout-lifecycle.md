@@ -430,16 +430,32 @@ the workout off ALL_DONE. Up next (`compute_next_up_set`) is the first open
 set in plan order: the order is the person's (they drag exercises into it),
 so whatever is on top is next.
 
-### Changing it: just today, or from now on
+### Changing it, undoing it, and matching the programme
 
 Every change to the workout under way is an `EditLive` request
 (`core/src/api/live_edits`): a list of `LiveEdit`s in one vocabulary, made
 together or not at all. The app's lift and set pages (`logic/set_form.dart`),
-and an assistant's `edit_workout`, send the same ones. With `keep`, the core
-also works out what they mean for the workout's template and records that as an
-ordinary programme edit; there is no fact of its own for either. `check`
-answers without writing: which changes can be kept (`KeptState`), and the lines
-that say so. `UndoKept` puts the programme back as it was, today left alone.
+and an assistant's `edit_workout`, send the same ones. `check` answers without
+writing.
+
+What a person changes as they lift is for that workout only. An assistant can
+ask for `keep` as well: the core then also works out what the changes mean for
+the workout's template (`keep.rs`) and records that as an ordinary programme
+edit, all of it under the one Accept.
+
+**Undo.** `GetWorkoutResponse.last_change` (`api/last_change.rs`) is the last
+change made in the app, by its events, for as long as the workout can be
+worked out again without them (`Account::without`); then it is unset, and the
+row under Add exercise goes. `RevertChange` records `ChangeReverted`, and the
+change before it is the next one offered. An accepted change from someone
+else is not offered, and neither is anything under it.
+
+**Matching.** Save workout asks once, with `MatchProgram`, whether the
+programme's workout is to be like this one. `live_edits/matched.rs` reads what
+the person changed from the workout's events, each once however often it
+moved, and puts it through the same keeper as `keep`. Not matched: what the
+planner moved by itself, lifts with nothing done, sets left undone, and one
+set's weight. A workout ended on the watch is not asked about.
 
 What is new since 26.52.4 (pace, seconds for one lift, other styles of rep, a
 template's own settings written from a workout) is behind `Call.set_options`:

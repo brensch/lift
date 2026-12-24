@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../gen/copy.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../tutorial/tutorial_target.dart';
 import 'menu_button.dart';
 
 /// Opens the page to invite, join or leave a training session.
@@ -25,16 +26,20 @@ class MultiplayerButton extends StatelessWidget {
       label: Text('$inSession'),
       backgroundColor: cs.onSurface,
       textColor: cs.surface,
-      child: IconButton.filled(
-        tooltip: copy.menu.multiplayer,
-        onPressed: () => showMultiplayerSheet(context),
-        visualDensity: VisualDensity.compact,
-        iconSize: context.tokens.size.title,
-        icon: const Icon(AppIcons.multiplayer),
-        style: IconButton.styleFrom(
-          backgroundColor: cs.primary,
-          foregroundColor: cs.onPrimary,
-          shape: RoundedRectangleBorder(borderRadius: context.tokens.brSm),
+      child: TutorialTarget(
+        id: 'workout_multiplayer',
+        radius: context.tokens.brSm,
+        child: IconButton.filled(
+          tooltip: copy.menu.multiplayer,
+          onPressed: () => showMultiplayerSheet(context),
+          visualDensity: VisualDensity.compact,
+          iconSize: context.tokens.size.title,
+          icon: const Icon(AppIcons.multiplayer),
+          style: IconButton.styleFrom(
+            backgroundColor: cs.primary,
+            foregroundColor: cs.onPrimary,
+            shape: RoundedRectangleBorder(borderRadius: context.tokens.brSm),
+          ),
         ),
       ),
     );

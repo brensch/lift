@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
@@ -38,7 +39,8 @@ void main() {
 
     // Bob asks Alice to train. Alice's app polls it and shows the request banner.
     await bob.requestJoinPartner(me.userId);
-    final sawBanner = await s.waitForText('Accept', seconds: 15);
+    final accept = find.byTooltip(copy.joinRequest.accept);
+    final sawBanner = await s.waitFor(accept, seconds: 15);
     await s.shot(
       'Incoming train-together request',
       note: sawBanner
@@ -52,7 +54,7 @@ void main() {
     );
 
     // Approve → both land in a session.
-    await s.tapText('Accept');
+    await s.tap(accept);
     final paired = await s.waitForSessionOf(2, seconds: 15);
     await s.shot(
       'Approved — now training together',

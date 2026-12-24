@@ -19,6 +19,8 @@ struct ContentView: View {
     @EnvironmentObject var connector: PhoneConnector
     /// The question put away here (skip); the phone closes it at the next set.
     @State private var skipped = ""
+    /// Whether a touch now may be the one that woke the dimmed screen.
+    @State private var waking = false
     /// What an answer made next time, tapped away here, by when it ends.
     @State private var toldAway: Int64 = 0
 
@@ -81,6 +83,19 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { newPhase in
             connector.setUIVisible(newPhase == .active)
+        }
+        // The tap that wakes a dimmed screen does only that. The screen may light before it
+        // hands the touch over, so none counts for a moment after either.
+        .allowsHitTesting(!isLuminanceReduced && !waking)
+        .task(id: isLuminanceReduced) {
+            if isLuminanceReduced {
+                waking = true
+            } else if waking {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                if !Task.isCancelled {
+                    waking = false
+                }
+            }
         }
         .onChange(of: isLuminanceReduced) { reduced in
             if !reduced {

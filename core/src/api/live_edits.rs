@@ -5,9 +5,10 @@
 //! See `docs/plans/live-edits.md`.
 
 use super::*;
+use crate::events::{ChangeReverted, Fact};
 use crate::pb::{
     live_edit, EditLiveRequest, EditLiveResponse, KeptField, LiftAsk, LiveAdd, LiveEdit, LiveGroup,
-    LiveSwap, SetAsk, SetAskOne, SetStyle, UndoKeptRequest, UndoKeptResponse,
+    LiveSwap, RevertChangeRequest, RevertChangeResponse, SetAsk, SetAskOne, SetStyle,
 };
 use crate::pb::{
     GroupExercisesRequest, LiftPlan, Measure, PlanSetsRequest, PlannedSet, ProposedSet,
@@ -17,6 +18,7 @@ use crate::pb::{
 use crate::workout::planning::{EVERY_SECONDS, MAX_WORKING_SETS, REP_MS};
 
 mod keep;
+mod matched;
 
 use keep::Keeper;
 pub use keep::Kept;
@@ -32,6 +34,8 @@ pub struct LiveEdits<'a> {
     names: NewSets,
     mutations: Vec<WorkoutMutation>,
     keeper: Keeper,
+    /// The lifts there were before any of these.
+    started_with: Vec<String>,
 }
 
 /// What a run of changes comes to: the workout's mutations, and what is
@@ -67,13 +71,16 @@ impl<'a> LiveEdits<'a> {
         }
         let names = NewSets::of(call.account, workout_id);
         let keeper = Keeper::new(call.account, &record.workout.template_id, call.now_ms);
-        Ok(Self {
+        let mut edits = Self {
             names,
             keeper,
             workout_id: workout_id.to_string(),
             mutations: Vec::new(),
             call,
-        })
+            started_with: Vec::new(),
+        };
+        edits.started_with = edits.lifts();
+        Ok(edits)
     }
 
     /// How many changes to the workout there are so far.
@@ -201,6 +208,42 @@ impl<'a> LiveEdits<'a> {
             }
         }
         self.keeper.end()
+    }
+
+    /// Whether sets of a lift still in the workout were taken out: it then
+    /// counts as stopped early, and stays at its weight next time.
+    pub fn cut_short(&self, lift: &str) -> bool {
+        let sets = &self.record().proposed_sets;
+        let its = |s: &&ProposedSet| s.exercise == lift && s.is_judged();
+        sets.iter().filter(its).any(|s| s.cancelled)
+            && sets.iter().filter(its).any(|s| !s.cancelled)
+    }
+
+    /// How many sets a lift is done as once its weight is found, while
+    /// nothing of finding it is done.
+    pub fn sets_after_test(&self, lift: &str) -> Option<i32> {
+        let record = self.record();
+        let done = crate::history::done_set_ids(&record.completed_sets);
+        let mut sets = record.proposed_sets.iter();
+        let begun = sets.any(|s| s.exercise == lift && done.contains(&s.id));
+        let finding = !begun && super::net_lines::finding(record, lift);
+        finding.then(|| record.decision(lift).map(|d| d.sets))?
+    }
+
+    /// The lifts these brought in that have no weight to go on: what each is
+    /// done as once a test of a few sets has found it.
+    pub fn to_test(&self) -> Vec<(String, i32, i32)> {
+        let new = |lift: &String| {
+            let start = &self.started_with;
+            !start.contains(lift) && super::net_lines::finding(self.record(), lift)
+        };
+        let lifts = self.lifts().into_iter().filter(new);
+        lifts
+            .filter_map(|lift| {
+                let decision = self.record().decision(&lift)?;
+                Some((lift, decision.sets, decision.reps))
+            })
+            .collect()
     }
 
     pub fn finish(self) -> Result<LiveChange, CoreError> {
@@ -344,9 +387,19 @@ impl<'a> LiveEdits<'a> {
     }
 
     /// A lift still finding its weight: the weight it tries next, and the
-    /// rest it is given from now on.
+    /// rest it is given from now on. Before any of it is done its sets change
+    /// too, as if added with them: told the weight as well, there is nothing
+    /// left to find.
     fn finding(&mut self, ask: &LiftAsk, all: &SetAsk, keep: bool) -> Result<(), CoreError> {
         let exercise = ask.exercise.as_str();
+        // Done warmups are all that stays of one taken out part way.
+        let finding = |s: &ProposedSet| s.exercise == exercise && s.calibration && !s.cancelled;
+        if !self.record().proposed_sets.iter().any(finding) {
+            return Err(refused(format!(
+                "{exercise}'s working sets were taken out of this workout: there is nothing left \
+                 of it to change"
+            )));
+        }
         let only = SetAsk {
             weight: all.weight,
             // Today's sets aren't laid out yet to rest any other way.
@@ -354,10 +407,31 @@ impl<'a> LiveEdits<'a> {
             ..Default::default()
         };
         if ask.sets.is_some() || !ask.each.is_empty() || *all != only {
-            return Err(refused(format!(
-                "{exercise} is finding its weight first: give `weight_lb` alone, or change its \
-                 sets and rest once it has found it"
-            )));
+            let record = self.record();
+            let done = crate::history::done_set_ids(&record.completed_sets);
+            let mut its = record
+                .proposed_sets
+                .iter()
+                .filter(|s| s.exercise == exercise);
+            let begun = its.any(|s| done.contains(&s.id) || !s.group.is_empty());
+            if begun || !self.call.set_options {
+                return Err(refused(format!(
+                    "{exercise} is finding its weight and has begun: give `weight_lb` alone, or \
+                     change its sets once it has found it"
+                )));
+            }
+            let order = self.lifts();
+            self.mutation(workout_mutation::Mutation::RemoveExercise(
+                RemoveExerciseRequest {
+                    workout_id: self.workout_id.clone(),
+                    exercise: exercise.to_string(),
+                },
+            ))?;
+            self.add_lift(ask)?;
+            if self.lifts() != order {
+                self.order(&order)?;
+            }
+            return if keep { self.keep_added(ask) } else { Ok(()) };
         }
         if keep {
             self.keep_lift(ask, all)?;
@@ -530,9 +604,16 @@ impl<'a> LiveEdits<'a> {
             || all.amrap.is_some()
             || all.every_seconds.is_some()
             || all.style.is_some();
+        // Every set given its weight, the heaviest is the lift's.
+        let listed_weight = ask
+            .each
+            .iter()
+            .map(|one| one.weight)
+            .collect::<Option<Vec<f32>>>()
+            .and_then(|weights| weights.into_iter().max_by(f32::total_cmp));
         let mut plan = LiftPlan {
             exercise: exercise.to_string(),
-            weight: all.weight,
+            weight: all.weight.or(listed_weight),
             sets: sets.map(|n| n as i32),
             reps: all.reps,
             rest_seconds: all.rest_seconds,
@@ -756,6 +837,80 @@ impl<'a> LiveEdits<'a> {
         ))
     }
 
+    /// The rests inside a superset set by hand: from one lift to the next,
+    /// and after each round. None leaves the one it has.
+    pub fn rest_in_group(
+        &mut self,
+        exercises: &[String],
+        between: Option<i32>,
+        round: Option<i32>,
+    ) -> Result<(), CoreError> {
+        let mut sets = Vec::new();
+        for (i, exercise) in exercises.iter().enumerate() {
+            let to = if i + 1 < exercises.len() {
+                between
+            } else {
+                round
+            };
+            if let Some(to) = to {
+                sets.extend(self.rests(exercise, to, ProposedSet::is_working));
+            }
+        }
+        if sets.is_empty() {
+            return Ok(());
+        }
+        self.mutation(workout_mutation::Mutation::PlanSets(PlanSetsRequest {
+            workout_id: self.workout_id.clone(),
+            sets,
+            lifts: Vec::new(),
+        }))
+    }
+
+    /// The sets a lift of the group will have once its weight is found rest
+    /// as the group's do: they aren't there yet to be told so with it.
+    fn rest_after_tests(&mut self, group: &LiveGroup) -> Result<(), CoreError> {
+        let Some((last, _)) = group.exercises.split_last() else {
+            return Ok(());
+        };
+        let transition = self.call.account.program.transition_seconds;
+        let between = group.between_seconds.unwrap_or(transition);
+        for exercise in &group.exercises {
+            let rest = if exercise == last {
+                Some(group.rest_seconds).filter(|rest| *rest > 0)
+            } else {
+                Some(between)
+            };
+            let decided = self.record().decision(exercise).map(|d| d.rest_seconds);
+            let its = |s: &&ProposedSet| s.exercise == *exercise && !s.group.is_empty();
+            let grouped = self.record().proposed_sets.iter().any(|s| its(&s));
+            let testing = self.sets_after_test(exercise);
+            if rest.is_none() || rest == decided || grouped || !self.call.set_options {
+                continue;
+            }
+            if testing.is_some() {
+                // The rest of it as it was asked for.
+                let decided = self.record().decision(exercise).cloned();
+                let decided = decided.unwrap_or_default();
+                let straight = decided.scheme_sets.is_empty();
+                let one_number = straight && decided.rep_low == decided.rep_high;
+                let all = SetAsk {
+                    rest_seconds: rest,
+                    reps: one_number.then_some(decided.reps),
+                    rep_ms: Some(decided.rep_ms).filter(|ms| *ms > 0),
+                    ..Default::default()
+                };
+                let ask = LiftAsk {
+                    exercise: exercise.clone(),
+                    sets: straight.then_some(decided.sets),
+                    all: Some(all),
+                    ..Default::default()
+                };
+                self.finding(&ask, &all, false)?;
+            }
+        }
+        Ok(())
+    }
+
     fn group(&mut self, group: &LiveGroup, keep: bool) -> Result<(), CoreError> {
         for exercise in &group.exercises {
             self.in_workout(exercise)?;
@@ -763,6 +918,7 @@ impl<'a> LiveEdits<'a> {
         if group.exercises.len() < 2 {
             return Err(refused("a group is two lifts or more"));
         }
+        self.rest_after_tests(group)?;
         self.mutation(workout_mutation::Mutation::GroupExercises(
             GroupExercisesRequest {
                 workout_id: self.workout_id.clone(),
@@ -770,6 +926,7 @@ impl<'a> LiveEdits<'a> {
                 rest_seconds: group.rest_seconds,
             },
         ))?;
+        self.rest_in_group(&group.exercises, group.between_seconds, None)?;
         if keep {
             self.keeper.group(&group.exercises, group.rest_seconds)?;
         }
@@ -997,15 +1154,51 @@ impl Call<'_> {
             lines: kept.lines,
             kept: kept.values,
             can_keep: kept.can_keep,
+            event_ids: self.workout_events(),
         })
     }
 
-    /// What a change kept, taken back.
-    pub fn undo_kept(&mut self, req: UndoKeptRequest) -> Result<UndoKeptResponse, CoreError> {
-        let kept = keep::undone(self.account, &req.kept)?;
-        if kept.changes_program() {
-            self.all_or_none(|call| call.keep(&kept))?;
+    /// The events of the workout this call has recorded: what takes the
+    /// change back.
+    pub(super) fn workout_events(&self) -> Vec<String> {
+        self.events
+            .iter()
+            .filter(|e| e.workout_id().is_some())
+            .map(|e| e.id.clone())
+            .collect()
+    }
+
+    /// A change to the workout under way taken back whole, today's workout
+    /// and what it kept in the programme, or refused with neither changed.
+    pub fn revert_change(
+        &mut self,
+        req: RevertChangeRequest,
+    ) -> Result<RevertChangeResponse, CoreError> {
+        if !self.revert_changes {
+            return Err(refused("Not every app reads a change taken back yet"));
         }
-        Ok(UndoKeptResponse {})
+        let mut kept = keep::undone(self.account, &req.kept)?;
+        if !req.program_id.is_empty() {
+            let programs = &self.account.programs;
+            let made = programs.iter().find(|p| p.id == req.program_id);
+            let before = made.and_then(|p| self.account.program_to_undo(p.at_ms));
+            let (_, before) = before.ok_or_else(keep::changed_since)?;
+            kept.program = Some((*before.program.0).clone());
+        }
+        self.all_or_none(|call| {
+            if kept.changes_program() {
+                call.keep(&kept)?;
+            }
+            if !req.event_ids.is_empty() {
+                call.record(Fact::ChangeReverted(ChangeReverted {
+                    workout_id: req.workout_id.clone(),
+                    event_ids: req.event_ids.clone(),
+                }))?;
+            }
+            Ok(())
+        })?;
+        Ok(RevertChangeResponse {
+            workout_state: Some(self.view().workout_response(&req.workout_id)?),
+        })
     }
 }

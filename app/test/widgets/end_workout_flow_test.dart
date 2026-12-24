@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/weight_units.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/providers/body_provider.dart';
@@ -125,6 +126,59 @@ void main() {
       expect(h.provider.workout!.endedAtMs.toInt(), at);
     },
   );
+
+  testWidgets('Save asks about the programme first, and back stays', (
+    tester,
+  ) async {
+    await boot(tester);
+    await tester.runAsync(() async {
+      await h.provider.keepOptions(setOptions: true, revertChanges: true);
+      final saved = await h.provider.saveTemplate(
+        WorkoutTemplate(name: 'Legs', exercises: [squat, raise]),
+      );
+      await h.provider.startWorkout('Legs', templateId: saved.id);
+      await h.provider.saveLive([
+        LiveEdit(
+          adjust: LiftAsk(exercise: squat, all: SetAsk(repMs: 4000)),
+        ),
+      ]);
+      final first = h.provider.proposedSets.firstWhere(
+        (s) => s.exercise == squat && !s.warmup,
+      );
+      await h.provider.completeSet(
+        first.id,
+        first.targetReps,
+        first.targetWeight,
+      );
+    });
+    h.provider.onWorkoutEnded = (_) async {};
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              SaveWorkoutPage(endedAtMs: DateTime.now().millisecondsSinceEpoch),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(copy.saveWorkout.rating4));
+    await tester.pump();
+    bool asked() => find.text(copy.matchProgram.yes).evaluate().isNotEmpty;
+
+    await tester.tap(find.text(copy.saveWorkout.save));
+    await until(tester, asked);
+    await tester.binding.handlePopRoute();
+    await until(tester, () => !asked());
+    expect(h.provider.isWorkoutEnded, isFalse);
+
+    await tester.tap(find.text(copy.saveWorkout.save));
+    await until(tester, asked);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(copy.matchProgram.yes));
+    await until(tester, () => h.provider.isWorkoutEnded);
+    final legs = await tester.runAsync(() => legsOf(h));
+    expect(legs!['lifts'][squat]['rep_seconds'], 4);
+  });
 
   testWidgets('the weight box holds the latest, and Save records a new one', (
     tester,

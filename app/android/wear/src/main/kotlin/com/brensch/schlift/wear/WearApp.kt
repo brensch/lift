@@ -296,6 +296,8 @@ private fun WorkoutScreens(
     val got = if (dim || !lifting) null else countText(data, now)
     // Not a rep yet: its circle is an outline until the first.
     val countingIn = !dim && pace != null && pace.countIn(now) > 0
+    // It fills through each rep, a step in the frame its clock turns.
+    val repFill = if (dim) null else pace?.fill(now)
     val face =
         WearFace(
             circles =
@@ -339,6 +341,7 @@ private fun WorkoutScreens(
                         ?.firstOrNull { it.answer == Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS }
                         ?.label ?: got ?: card.repsText,
             repsAction = primary?.label.orEmpty(),
+            repFill = repFill,
             // A set held for its reps is drawn as it was done: short of
             // them, in the effort colour.
             repState =

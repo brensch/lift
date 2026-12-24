@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -18,8 +19,10 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../gen/copy.dart';
+import '../gen/workout/v1/group.pbenum.dart' show AppMoment;
 import '../logic/achievements.dart';
 import '../services/error_modal_service.dart';
+import '../services/achievements_won.dart';
 import '../services/image_saver.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
@@ -204,6 +207,7 @@ class _ShareScreenState extends State<ShareScreen> {
   };
   final _pictures = <StickerKind, GlobalKey>{};
   final _moreButton = GlobalKey();
+  ScrollController? _scroll;
   bool _busy = false;
 
   /// The video, made as soon as the page is open so it is there to save, and
@@ -229,6 +233,7 @@ class _ShareScreenState extends State<ShareScreen> {
   void dispose() {
     _opening?.removeStatusListener(_opened);
     _filmed.dispose();
+    _scroll?.dispose();
     if (_plate != widget.plate) _plate?.dispose();
     super.dispose();
   }
@@ -356,6 +361,7 @@ class _ShareScreenState extends State<ShareScreen> {
       : (await _render(), 'image/png');
 
   Future<void> _save() => _run(() async {
+    final won = context.read<AchievementsWon?>();
     final spin = _picked == StickerKind.spin;
     final (file, type) = await _made();
     // Where the phone can't put it in its photos itself, the share sheet's
@@ -365,6 +371,7 @@ class _ShareScreenState extends State<ShareScreen> {
     } else if (mounted) {
       _said(spin ? copy.share.videoSaved : copy.share.saved);
     }
+    won?.did(AppMoment.APP_MOMENT_SAVED_SHARE);
   });
 
   Future<void> _copy() => _run(() async {
@@ -458,7 +465,15 @@ class _ShareScreenState extends State<ShareScreen> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, room) => GridView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                controller: _scroll ??= ScrollController(
+                  initialScrollOffset: _opensAt(room.biggest),
+                ),
+                padding: const EdgeInsets.fromLTRB(
+                  _side,
+                  _above,
+                  _side,
+                  _below,
+                ),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   mainAxisSpacing: _gap,
@@ -535,6 +550,20 @@ class _ShareScreenState extends State<ShareScreen> {
   }
 
   static const _gap = 12.0;
+  static const _side = 16.0;
+  static const _above = 4.0;
+  static const _below = 16.0;
+
+  /// How far down the cards it opens: opened on a record, at the records
+  /// card, which any achievements' cards come before.
+  double _opensAt(Size room) {
+    if (_record == null) return 0;
+    final card = (room.width - 2 * _side - _gap) / 2 / _shape(room);
+    final row = _kinds.indexOf(StickerKind.records) ~/ 2;
+    final rows = (_kinds.length + 1) ~/ 2;
+    final all = _above + rows * (card + _gap) - _gap + _below;
+    return math.min(row * (card + _gap), math.max(0, all - room.height));
+  }
 
   /// How wide a card is of its height: a story's shape, or for an
   /// achievement by itself, what shows all of its few in [room] at once,

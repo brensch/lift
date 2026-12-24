@@ -27,6 +27,7 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart'
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/screens/other_app_import_screen.dart';
 import 'package:schlift/screens/tutorial_screen.dart';
+import 'package:schlift/screens/workout_tutorial_screen.dart';
 import 'package:schlift/theme/app_icons.dart';
 import 'package:yaml/yaml.dart';
 import 'package:schlift/share/spin_video.dart';
@@ -555,6 +556,9 @@ Future<void> tapWhenStill(WidgetTester tester, Finder f) async {
   await tester.tap(f.first);
 }
 
+/// Either walkthrough, home's or the workout's.
+bool isIntro(Widget w) => w is TutorialScreen || w is WorkoutTutorialScreen;
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -609,10 +613,10 @@ void main() {
           await tester.tap(devLogin);
           // In: the tutorial first (skipped), then Home or the workout.
           // In: Home (or the workout under way). Home opens the intro over
-          // itself the first time an account lands there, a moment later;
-          // a workout under way never shows it.
+          // itself the first time an account lands there, a moment later,
+          // and a workout under way its own.
           final home = find.byIcon(AppIcons.menu);
-          final intro = find.byType(TutorialScreen);
+          final intro = find.byWidgetPredicate(isIntro);
           await until(tester, () => showing(home));
           mark('in');
           await until(tester, () => showing(intro), seconds: 2);
@@ -698,7 +702,7 @@ void main() {
           await s.quiet();
         }
         mark('ready');
-        if (showing(find.byType(TutorialScreen))) {
+        if (showing(find.byWidgetPredicate(isIntro))) {
           throw StateError('$name: the intro is over the shot');
         }
         await waitOutShake(tester);

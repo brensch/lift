@@ -3,7 +3,6 @@
 /// as the core takes it.
 library;
 
-import '../gen/copy.dart' as gen show copy;
 import '../gen/workout/v1/workout.pb.dart';
 import 'exercise_blocks.dart' show isWorkingSet;
 import 'set_labels.dart' show isAmrap, isPartial;
@@ -88,38 +87,6 @@ class SetForm {
           ? AmrapSets.last
           : AmrapSets.none;
   }
-
-  /// What is changed since [from], in words: "reps and rest". What the core
-  /// kept [today] only (its fields' names) is left out.
-  String changedFrom(SetForm from, {Set<String> today = const {}}) {
-    final c = gen.copy.keep;
-    bool of(String field) => !today.contains(field);
-    return listed([
-      if ((weight - from.weight).abs() > 0.01 && of('weight_lb')) c.whatWeight,
-      if (sets != from.sets && of('sets')) c.whatSets,
-      if ((count != from.count || measure != from.measure) && of('reps'))
-        switch (measure) {
-          Measure.MEASURE_SECONDS => c.whatSeconds,
-          Measure.MEASURE_METRES => c.whatMetres,
-          _ => c.whatReps,
-        },
-      if (every != from.every && of('every_seconds'))
-        every > 0 ? c.whatEvery : c.whatRest
-      else if (every == 0 && rest != from.rest && of('rest_seconds'))
-        c.whatRest,
-      if (repMs != from.repMs && of('rep_seconds'))
-        repMs > 0 ? c.whatPace : c.whatNoPace,
-      if (amrap != from.amrap && of('amrap'))
-        amrap == AmrapSets.none ? c.whatNoAmrap : c.whatAmrap,
-    ]);
-  }
-
-  /// "sets, reps and rest".
-  static String listed(List<String> what) => what.length < 2
-      ? what.join()
-      : gen.copy.keep.whatAnd
-            .replaceAll('{some}', what.sublist(0, what.length - 1).join(', '))
-            .replaceAll('{last}', what.last);
 
   /// Its reps at that pace, with the count-in, take longer than there is
   /// before the next set starts: the core refuses it.
@@ -236,15 +203,33 @@ class SetForm {
       ? every = (every + by * restStep).clamp(15, 600)
       : rest = (rest + by * restStep).clamp(0, 1800);
 
-  /// A pace starts at 4 s a rep, by halves; under a second there is none.
+  /// A pace starts at 4 s a rep, and goes by whole seconds (3.5, which an
+  /// assistant can set, to 4 or 3); under a second there is none.
   void stepPace(int by) {
     if (repMs == 0) {
       if (by > 0) repMs = 4000;
       return;
     }
-    final next = repMs + by * 500;
+    final next = by > 0
+        ? (repMs ~/ 1000 + 1) * 1000
+        : ((repMs + 999) ~/ 1000 - 1) * 1000;
     repMs = next < 1000 ? 0 : next.clamp(1000, 30000);
   }
+
+  // ── Typed in: any whole number the core takes ──
+
+  void typeSets(int n, {int least = 1}) =>
+      sets = n.clamp(least < 1 ? 1 : least, maxSets);
+
+  void typeCount(int n, {int least = 1}) => count = n.clamp(least, _most);
+
+  /// The rest, or how often a set starts, in seconds.
+  void typeRest(int seconds) => every > 0
+      ? every = seconds.clamp(10, 600)
+      : rest = seconds.clamp(0, 1800);
+
+  /// 0 is no pace.
+  void typePace(int seconds) => repMs = seconds.clamp(0, 30) * 1000;
 
   /// Reps counted as seconds, or back.
   void turnMeasure(SetForm from) {

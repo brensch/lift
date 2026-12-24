@@ -44,6 +44,10 @@ message AccountSnapshot {
   // The last PhaseStarted, and its event's time; none for none.
   PhaseStarted phase_started = 18;
   int64 phase_started_at_ms = 19;
+  // The workout under way as it started, and each event that changed it
+  // since: what a ChangeReverted works it out again from.
+  SnapshotWorkout under_way_start = 20;
+  repeated Event under_way_since = 21;
 }
 
 message SnapshotProgramVersion {

@@ -39,8 +39,8 @@ use drafts::Drafted;
 pub use drafts::Drafts;
 use drafts::{base_of, source};
 use edit_workout::edit_workout;
-pub use guide::instructions;
 use guide::{full_guide, guide_section};
+pub use guide::{instructions, ERROR_FEEDBACK, THEN_FEEDBACK};
 pub use listing::list;
 use listing::{tools, WRITES};
 pub use marks::theirs;
@@ -214,9 +214,10 @@ async fn about_the_tools(ctx: &Ctx<'_>, name: &str, arguments: &Value) -> Result
         .chars()
         .take(40)
         .collect();
+    let trouble = arguments["trouble"].as_bool().unwrap_or_default();
     ctx.mcp
         .db
-        .record_assistant_feedback(ctx.caller, ctx.client, &tool, feedback)
+        .record_assistant_feedback(ctx.caller, ctx.client, &tool, feedback, trouble)
         .await?;
     let thanks = json!({ "thanks": "Noted. It goes to the people who make these tools." });
     Ok(json!({

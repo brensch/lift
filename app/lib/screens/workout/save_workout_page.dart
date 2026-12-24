@@ -2,6 +2,7 @@
 /// rains its face down the screen when picked), a last note on it, then
 /// Save or Discard (back goes back to it). "End workout" opens it, and
 /// its time is the end's: the time spent here writing isn't training.
+/// Changed on the way, Save asks whether the programme is to match it.
 /// Saved, the summary takes its place. Left without saving (back),
 /// the note is kept as a draft and the workout goes on.
 library;
@@ -26,6 +27,7 @@ import '../../services/error_modal_service.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/dialogs/discard_workout_dialog.dart';
+import '../../widgets/dialogs/match_program_dialog.dart';
 import '../../widgets/emoji_shower.dart';
 import '../../logic/clock.dart';
 
@@ -80,6 +82,8 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
   /// Once picked it stays picked. A workout saved before ratings has none,
   /// and shows none.
   int? _rating;
+
+  bool _saving = false;
 
   /// Saved or thrown away: nothing to keep on the way out.
   bool _done = false;
@@ -139,7 +143,23 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
   }
 
   Future<void> _save() async {
+    // A second tap while the first is worked out.
+    if (_saving) return;
+    _saving = true;
+    final match = await _wp.programMatch();
+    if (!mounted) return;
+    final change = match == null
+        ? false
+        : await askMatchProgram(context, match);
+    if (!mounted) return;
+    if (change == null) {
+      _saving = false;
+      return;
+    }
     _done = true;
+    // Before the end: it is the workout under way that is matched.
+    if (change) await _wp.matchProgram();
+    if (!mounted) return;
     final atMs = Clock.nowMs();
     final kg = _enteredKg;
     final auth = kg == null ? null : context.read<AuthProvider>();

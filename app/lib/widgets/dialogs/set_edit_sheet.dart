@@ -16,12 +16,13 @@ import '../../logic/exercise_blocks.dart' show isWorkingSet;
 import '../../logic/exercises.dart';
 import '../../logic/session_state.dart' show formatRestClock;
 import '../../logic/set_form.dart';
+import '../../logic/set_labels.dart' show setNumber;
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../common/flat.dart';
 import '../common/unsaved_guard.dart';
 import '../common/weight_selector.dart';
-import 'keep_buttons.dart';
+import 'save_change.dart';
 import 'set_form_fields.dart';
 import 'sheet_stepper.dart';
 import 'workout_page.dart';
@@ -83,7 +84,7 @@ class _SetEditSheetState extends State<_SetEditSheet> {
 
   List<LiveEdit> get _edits => [?_form.editSet(set.id, _from)];
 
-  Future<void> _save(bool keep) async {
+  Future<void> _save() async {
     final wp = context.read<WorkoutProvider>();
     if (_done case final done?) {
       if ((_from.weight - _form.weight).abs() > 0.01 ||
@@ -98,13 +99,7 @@ class _SetEditSheetState extends State<_SetEditSheet> {
       if (mounted) Navigator.pop(context);
       return;
     }
-    final saved = await wp.saveLive(
-      _edits,
-      keep: keep,
-      words: (today) => copy.keep.changed
-          .replaceAll('{exercise}', exerciseName(set.exercise))
-          .replaceAll('{what}', _form.changedFrom(_from, today: today)),
-    );
+    final saved = await wp.saveLive(_edits);
     if (saved && mounted) Navigator.pop(context);
   }
 
@@ -131,22 +126,24 @@ class _SetEditSheetState extends State<_SetEditSheet> {
     final wp = context.read<WorkoutProvider>();
     final c = copy.setEdit;
     final done = _done;
-    final kind = done != null
-        ? c.done
-        : set.warmup
-        ? c.warmup
-        : c.working;
+    final which = (set.warmup ? c.warmup : c.working).replaceAll(
+      '{n}',
+      '${setNumber(set, wp.proposedSets)}',
+    );
     return UnsavedGuard(
       edited: _edits.isNotEmpty,
       child: FlatPage(
-        title: '${exerciseName(set.exercise)} · $kind',
-        footer: KeepButtons(
+        title: [
+          exerciseName(set.exercise),
+          which,
+          if (done != null) c.done,
+        ].join(' · '),
+        footer: SaveChange(
           provider: wp,
           edits: _edits,
           onSave: _save,
           doneLabel: c.close,
           onDone: () => Navigator.pop(context),
-          plain: !_ofTheLift,
           unchecked: done != null,
           tooLong: _form.tooLong,
         ),

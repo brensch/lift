@@ -342,14 +342,21 @@ pub fn workout_left(costs: &Costs, record: &WorkoutRecord) -> Left {
     if let (Some((c, last)), Some(next)) = (last, next) {
         left.last_ended_at_ms = c.ended_at_ms;
         let same_group = !last.group.is_empty() && last.group == next.group;
+        // A miss may rest longer than was planned (the program's on_miss).
+        let given = if c.actual_reps < last.target_reps {
+            ((c.rest_until_ms - c.ended_at_ms) / 1000).clamp(0, 3600) as i32
+        } else {
+            0
+        };
+        let rest_after = rest(last.rest_seconds.max(given));
         left.gap_seconds = if next.exercise == last.exercise {
             if lead(last) {
                 0.0
             } else {
-                rest(last.rest_seconds)
+                rest_after
             }
         } else if same_group {
-            rest(last.rest_seconds)
+            rest_after
         } else {
             costs.between_seconds
         };

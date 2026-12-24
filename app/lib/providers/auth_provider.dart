@@ -70,6 +70,7 @@ class AuthProvider extends ChangeNotifier {
   // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
   bool _needsNewPasskey = false;
   bool? _setOptions;
+  bool? _revertChanges;
 
   bool _isLoading = false;
   bool _sessionLoaded = false;
@@ -103,6 +104,9 @@ class AuthProvider extends ChangeNotifier {
   /// Whether every app reads the newer ways of doing a set, as the server
   /// says; null until it has.
   bool? get setOptions => _setOptions;
+
+  /// The same of a change taken back.
+  bool? get revertChanges => _revertChanges;
 
   /// As the server's answer would, for a test with no server.
   @visibleForTesting
@@ -250,6 +254,7 @@ class AuthProvider extends ChangeNotifier {
     _createdAtMs = 0;
     _needsNewPasskey = false;
     _setOptions = null;
+    _revertChanges = null;
     _grpcClient.setToken(null);
 
     final prefs = await SharedPreferences.getInstance();
@@ -307,6 +312,7 @@ class AuthProvider extends ChangeNotifier {
       final user = answer.user;
       _needsNewPasskey = answer.needsNewPasskey;
       _setOptions = answer.setOptions;
+      _revertChanges = answer.revertChanges;
       _profileEmoji = normalizedProfileEmoji(user.profileEmoji);
       _profileColorHex = normalizedProfileColorHex(user.profileColorHex);
       _bodyWeightKg = user.bodyWeightKg.toDouble();

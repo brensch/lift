@@ -8,8 +8,8 @@ use std::sync::Arc;
 
 use crate::events::{
     BodyMeasureAdded, BodyMeasureEdited, BodyMeasured, BodyWeightMeasured, ChangeAnswered,
-    ChangeProposed, Event, Fact, HistoryImported, OverrideSet, PhaseStarted, ProgramEdited,
-    ProgramSet, WorkoutStarted, WorkoutsEdit,
+    ChangeProposed, ChangeReverted, Event, Fact, HistoryImported, OverrideSet, PhaseStarted,
+    ProgramEdited, ProgramSet, WorkoutStarted, WorkoutsEdit,
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
@@ -178,6 +178,18 @@ pub struct Account {
     /// Heart-rate readings are left out: the server never reads them (the
     /// phone shows them), and they are most of what an account holds.
     pub without_heart_rate: bool,
+    /// How the workout under way came to be as it is; none with none.
+    pub under_way: Option<UnderWay>,
+}
+
+/// The workout under way as it started, and each event that changed it
+/// since, in order: what taking one back works it out again from
+/// ([`Account::revert`]). Heart rate is in neither.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UnderWay {
+    pub start: Arc<WorkoutRecord>,
+    /// Their `seq` left at 0: a phone's has none until the server gives one.
+    pub since: Vec<Event>,
 }
 
 impl Account {
@@ -357,6 +369,7 @@ impl Account {
                 self.workouts.remove(index);
                 if self.active_workout_id == discarded.workout_id {
                     self.active_workout_id.clear();
+                    self.under_way = None;
                 }
             }
             Fact::BodyWeightMeasured(measured) => self.measure_body_weight(measured)?,
@@ -371,7 +384,18 @@ impl Account {
             Fact::Unknown => return Err(invalid("a kind not known to this version")),
             // Kept so no seq moves; nothing reads it.
             Fact::Retired(_) => return Err(invalid("a kind no longer folded")),
-            workout_fact => self.change_workout(workout_fact, at, &mut ids)?,
+            Fact::ChangeReverted(reverted) => self.revert(reverted)?,
+            _ => {
+                self.change_workout(event, &mut ids)?;
+                if let Some(under) = &mut self.under_way {
+                    if event.workout_id() == Some(&under.start.workout.id) {
+                        under.since.push(Event {
+                            seq: 0,
+                            ..event.clone()
+                        });
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -597,16 +621,127 @@ impl Account {
             .map(|rules| ProgramRef::new(rules.program()))
             .unwrap_or_else(Program::builtin);
         reducer::apply_add_exercises(&mut record, &req.decisions, unit, ids)?;
-        self.workouts.push(Arc::new(record));
+        let record = Arc::new(record);
+        self.under_way = Some(UnderWay {
+            start: record.clone(),
+            since: Vec::new(),
+        });
+        self.workouts.push(record);
         self.active_workout_id = workout_id.to_string();
         Ok(())
+    }
+
+    /// A change to the workout under way taken back ([`Account::without`]).
+    fn revert(&mut self, reverted: &ChangeReverted) -> Result<(), CoreError> {
+        let (mut record, since) = self.without(&reverted.workout_id, &reverted.event_ids)?;
+        let now = self.workout_mut(&reverted.workout_id)?;
+        record.heart_rate = std::mem::take(&mut now.heart_rate);
+        *now = record;
+        if let Some(under) = &mut self.under_way {
+            under.since = since;
+        }
+        Ok(())
+    }
+
+    /// The workout under way as if the events `ids` never were, without its
+    /// heart rate: worked out again from its start by every other, which
+    /// come with it. An error when one of them isn't there, or a later one
+    /// rests on them: a set they added was started, done or changed since,
+    /// or a lift they added was.
+    pub fn without(
+        &self,
+        workout_id: &str,
+        ids: &[String],
+    ) -> Result<(WorkoutRecord, Vec<Event>), CoreError> {
+        let under = self
+            .under_way
+            .as_ref()
+            .filter(|u| u.start.workout.id == workout_id)
+            .ok_or_else(|| CoreError::FailedPrecondition("That workout is over".into()))?;
+        let taken = |e: &Event| ids.contains(&e.id);
+        if ids.is_empty() || under.since.iter().filter(|e| taken(e)).count() != ids.len() {
+            return Err(CoreError::NotFound("No such change".into()));
+        }
+        let since: Vec<Event> = under.since.iter().filter(|e| !taken(e)).cloned().collect();
+        let mut again = Account {
+            workouts: vec![under.start.clone()],
+            active_workout_id: workout_id.to_string(),
+            ..Self::default()
+        };
+        let rests_on_it =
+            || CoreError::FailedPrecondition("Something done since rests on that change".into());
+        for event in &since {
+            again
+                .change_workout(event, &mut Ids::new(&event.id))
+                .map_err(|_| rests_on_it())?;
+        }
+        let record = (*again.workouts.remove(0)).clone();
+        let now = self
+            .workout(workout_id)
+            .ok_or_else(|| CoreError::NotFound("Workout not found".into()))?;
+        let lift_gone = |lift: &str| {
+            now.proposed_sets.iter().any(|s| s.exercise == lift)
+                && !record.proposed_sets.iter().any(|s| s.exercise == lift)
+        };
+        let set_gone = |id: &str| {
+            now.proposed_sets.iter().any(|s| s.id == id)
+                && !record.proposed_sets.iter().any(|s| s.id == id)
+        };
+        // These change nothing, and say nothing, without what they are about.
+        if since.iter().any(|e| match &e.fact {
+            Fact::SetStarted(f) => set_gone(&f.proposed_set_id),
+            Fact::WarmupsSkipped(f) => set_gone(&f.proposed_set_id) || lift_gone(&f.exercise),
+            Fact::ExerciseAdjusted(f) => lift_gone(&f.exercise),
+            Fact::ExerciseRemoved(f) => lift_gone(&f.exercise),
+            Fact::ExercisesUngrouped(f) => f.exercises.iter().any(|e| lift_gone(e)),
+            _ => false,
+        }) {
+            return Err(rests_on_it());
+        }
+        Ok((record, since))
+    }
+
+    /// The workout under way from its start, event by event: `each` is given
+    /// every one with the workout before and after it.
+    pub fn each_change(
+        &self,
+        workout_id: &str,
+        mut each: impl FnMut(&Event, &WorkoutRecord, &WorkoutRecord),
+    ) -> Result<(), CoreError> {
+        let Some(under) = self
+            .under_way
+            .as_ref()
+            .filter(|u| u.start.workout.id == workout_id)
+        else {
+            return Ok(());
+        };
+        let mut again = Account {
+            workouts: vec![under.start.clone()],
+            active_workout_id: workout_id.to_string(),
+            ..Self::default()
+        };
+        for event in &under.since {
+            let before = again.workouts[0].clone();
+            again.change_workout(event, &mut Ids::new(&event.id))?;
+            each(event, &before, &again.workouts[0]);
+        }
+        Ok(())
+    }
+
+    /// This account with `record` in place of its workout of that id.
+    pub fn with_workout(&self, record: WorkoutRecord) -> Result<Account, CoreError> {
+        let mut copy = self.clone();
+        let id = record.workout.id.clone();
+        *copy.workout_mut(&id)? = record;
+        Ok(copy)
     }
 
     /// One change to a workout, through the reducer. The workout is changed
     /// on a copy (without its heart rate) and put back, heart rate moved
     /// over, only if the whole change applied. It rounds in the workout's
     /// own unit.
-    fn change_workout(&mut self, fact: &Fact, at: i64, ids: &mut Ids) -> Result<(), CoreError> {
+    fn change_workout(&mut self, event: &Event, ids: &mut Ids) -> Result<(), CoreError> {
+        let (fact, at) = (&event.fact, event.at_ms);
         let workout_id = fact
             .workout_id()
             .ok_or_else(|| invalid("not a fact about a workout"))?;
@@ -675,6 +810,7 @@ impl Account {
                 record.workout.rating = ended.rating;
                 if self.active_workout_id == record.workout.id {
                     self.active_workout_id.clear();
+                    self.under_way = None;
                 }
             }
             Fact::ExercisesAdded(added) => {

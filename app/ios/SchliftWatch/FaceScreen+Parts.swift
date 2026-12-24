@@ -229,3 +229,34 @@ struct ToldScreen: View {
         .background(WatchPalette.ground.ignoresSafeArea())
     }
 }
+
+/// A circle in `state` as `content` draws it in its look; the one being lifted at a pace,
+/// on a lit face, empty and over that full, up from the bottom through each rep, a step
+/// each second as its clock turns, as the phone's.
+struct RepFill<Content: View>: View {
+    let state: Workout_V1_WearCircleState
+    /// How far up the set being lifted is full; nil for one with no pace.
+    let fill: Double?
+    let stage: WatchStage
+    let colors: FaceColors
+    @ViewBuilder let content: (CircleLook) -> Content
+
+    var body: some View {
+        let full = circleLook(state, stage: stage.color, colors: colors)
+        if let fill, state == .lifting, !colors.dim {
+            content(circleLook(.next, stage: stage.color, colors: colors)).overlay {
+                content(full)
+                    .mask {
+                        GeometryReader { geo in
+                            Rectangle()
+                                .frame(height: geo.size.height * fill)
+                                .frame(maxHeight: .infinity, alignment: .bottom)
+                        }
+                    }
+                    .accessibilityHidden(true)
+            }
+        } else {
+            content(full)
+        }
+    }
+}

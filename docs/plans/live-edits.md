@@ -208,42 +208,16 @@ makes it *Start every*. *Pace* is Off, and + starts it at 4 s, by halves; on, it
 says "Ticks need this screen on, or a watch." A set's page is the same without
 sets, one set, superset and swap.
 
-- **The two save buttons are the choice**, pinned at the bottom: **Just today**
-  and **From now on**. Unchanged: **Done**. No template, following a partner, a
-  done set, or the flag (§8) off: **Save**. No switch at the end of the workout.
-- What today's lift carries on by itself (a weight on `linear` and the like, reps
-  inside the range): one **Save**. Nothing on the page can be kept: only **Just
-  today**. A refused button is never offered.
-- One line above the buttons, worked out before the tap, only when needed:
-
-| Case | Line |
-|---|---|
-| Weight, where the plan goes from what is lifted | "Next time's weight goes from what you lift today, either way." |
-| `percent_of_max`, `cycle`, a formula | "Next time's weight comes from your programme." With something else changed: "From now on keeps the pace. The weight is just for today." |
-| A deload | "This is a lighter week, so the weight is just for today." |
-| Reps inside the range | "Reps keep climbing from 10, up to 12." |
-| Reps outside it | "From now on: 5 to 9 reps." |
-| Reps inside it, `estimated_max` | "Next time's reps are picked from your max." |
-| Every set timed, or a pulse | "From now on the weight stays at 225 lb until you change it." (no weight: "it stays at 30 s") |
-| A by-hand number's sets cleared | "From now on changes its sets in every workout." |
-| Sets or reps a cycle or formula gives | "Next time's sets and reps come from your programme." |
-| A phase sets it | as §4 |
-
-At most two, the one about other workouts first. Several things kept beside one
-that isn't: "From now on keeps your other changes."
-
-
-- Removing asks "Remove Squat?" with the same two. A drag says "New order for
-  today." with **From now on**. Adding one lift shows "3 sets x 10", which
-  opens to its options; that page's own two buttons add it.
-- After From now on, for 8 s (until dismissed with a screen reader), clear of the
-  bar's circle: "Squat changed from now on.", "Squat removed from now on.",
-  "Cable Row replaces Barbell Row from now on.", "Push-Up added from now on.",
-  "New order from now on.", with **Just today**. It takes back everything kept:
-  the programme edits, by the opposite edits and never an old document,
-  leaving today alone. After
-  that, one row above End workout, only when something was kept: "Changed from
-  now on", listing each with **Just today** beside it.
+- **One button, Save**, pinned at the bottom: a change made here is for this
+  workout only. Unchanged: **Done**. (It was first built with **Just today** and
+  **From now on** on every page; that was too much to decide between sets.)
+- Under Add exercise, one row: "Undo: Squat sets and reps", the last change made,
+  there until it can't be taken back whole. Undone, the one before it is next.
+- **On Save workout**, changed on the way: "Update Legs to match?", what would
+  change listed as a change sent by an assistant is, **Just today** or **Update
+  it**. Asked once, and only when something would change. Assistants still send
+  changes for today and from now on together (`keep`).
+- Removing asks "Remove Squat?". Adding one lift opens its page first.
 - Paced sets say "Go" and the last rep to a screen reader, each rep only at 2 s
   or slower. "Tap feel: none" doesn't silence pace buzzes.
 - Following a partner, the question about leaving comes before anything is
@@ -292,3 +266,14 @@ only with it on; before that the next call waits beside the first, as now.
 Tests to have: new events with the new fields stripped lay out the same set
 ids; keep then keep, keep then `set_program`, and the reverse; every row of §4;
 pacing vectors; a 26.52.3 core reading a flag-off server's events.
+
+## 9. Changes on changes
+
+A later change in a call, or a later call while one waits, goes on from what
+the ones before it left: it can name a lift they added (`push_up:last`), change
+it again or take it out. Its card and `does` say what all of it comes to, a
+line a lift (`core/src/api/net_lines.rs`): a lift added then removed isn't
+there at all. A refusal names the waiting change it was read after, and
+`replaces` leaves that one out. Accepted, it is one thing to undo
+(`LAST_CHANGE_KIND_ACCEPTED`), unless it set the programme, a phase or a weight
+too: then only half could be taken back, so nothing is offered.

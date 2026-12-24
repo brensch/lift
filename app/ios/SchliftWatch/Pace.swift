@@ -39,6 +39,26 @@ struct Pace: Equatable {
         return openEnded ? reps : min(reps, target)
     }
 
+    /// How full the circle is at `nowMs`, 0 to 1, by the rep being done: a step each second
+    /// of the set's clock, full in the rep's last. Empty through the count-in, full once
+    /// every rep is cued.
+    func fill(_ nowMs: Int64) -> Double {
+        if nowMs < goMs {
+            return 0
+        }
+        if nowMs >= lastMs {
+            return 1
+        }
+        let into = nowMs - goMs
+        let secondEnds = (into / 1000 + 1) * 1000
+        return min(Double(secondEnds - into / repMs * repMs) / Double(repMs), 1)
+    }
+
+    /// When it stops being cued.
+    private var lastMs: Int64 {
+        openEnded ? startMs + Pace.openEndedMs : endMs
+    }
+
     /// The next moment after `nowMs` that it cues something: a second of the count-in, the
     /// first rep's start, or a rep done. Nil once there are no more.
     func nextMs(_ nowMs: Int64) -> Int64? {
@@ -49,8 +69,7 @@ struct Pace: Equatable {
             return goMs - (goMs - nowMs - 1) / 1000 * 1000
         }
         let next = goMs + ((nowMs - goMs) / repMs + 1) * repMs
-        let last = openEnded ? startMs + Pace.openEndedMs : endMs
-        return next <= last ? next : nil
+        return next <= lastMs ? next : nil
     }
 
     /// Whether a buzz is due at `atMs`, one of `nextMs`'s moments. Not at the tap on Start,

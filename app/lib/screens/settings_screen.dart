@@ -20,6 +20,7 @@ import '../widgets/common/flat.dart';
 import '../widgets/common/number_line.dart';
 import 'maths_screen.dart';
 import 'tutorial_screen.dart';
+import 'workout_tutorial_screen.dart';
 import '../theme/app_icons.dart';
 import 'app_icon_screen.dart';
 import 'build_info_screen.dart';
@@ -226,6 +227,12 @@ class SettingsGroupScreen extends StatelessWidget {
               label: copy.learn.tutorial,
               subtitle: copy.learn.tutorialSub,
               onTap: () => openTutorial(context),
+            ),
+            FlatRow(
+              icon: AppIcons.workout,
+              label: copy.learn.workoutTutorial,
+              subtitle: copy.learn.workoutTutorialSub,
+              onTap: () => openWorkoutTutorial(context),
             ),
             FlatRow(
               icon: AppIcons.maths,

@@ -28,7 +28,6 @@ import '../providers/settings_provider.dart';
 import '../services/live_status.dart';
 import '../services/local_core.dart' show CoreException;
 import '../services/pace_cues.dart';
-import '../services/toast.dart';
 import '../services/workout_service.dart';
 import '../providers/sound_provider.dart';
 import '../services/notification_service.dart';
@@ -45,41 +44,6 @@ import '../logic/workout_timers.dart';
 /// says they are. Every action is one call into the core (see
 /// [WorkoutServiceWrapper]) and the answer is the new state — there is no
 /// copy of the rules here, and nothing waits on the network.
-/// Something changed from now on during this workout: what is said of it, and
-/// the programme's values before and after.
-class KeptChange {
-  final String words;
-  final List<KeptEdit> kept;
-
-  const KeptChange({required this.words, required this.kept});
-
-  /// This one with [before], which changed some of the same things, as one:
-  /// back is to how each was before the first of them.
-  KeptChange after(KeptChange before) => KeptChange(
-    words: before.words == words ? words : '${before.words} $words',
-    kept: [
-      for (final edit in before.kept)
-        KeptEdit(
-          path: edit.path,
-          beforeJson: edit.beforeJson,
-          afterJson:
-              kept.where((k) => k.path == edit.path).firstOrNull?.afterJson ??
-              edit.afterJson,
-        ),
-      for (final edit in kept)
-        if (!before.kept.any((k) => k.path == edit.path)) edit,
-    ],
-  );
-
-  /// Whether both changed the same thing. A workout's list of lifts isn't
-  /// one: each lift added or taken out is taken back by itself.
-  bool touches(KeptChange other) => kept.any(
-    (k) =>
-        !k.path.endsWith('.exercises') &&
-        other.kept.any((o) => o.path == k.path),
-  );
-}
-
 class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   static const int _maxWearHeartRateSamplesInMemory = 50000;
 
@@ -101,11 +65,22 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get setOptions => _setOptions;
   bool _setOptions = false;
 
+  /// Whether every app reads a change taken back: only then is Undo offered.
+  bool _revertChanges = false;
+
   /// What the server says now, kept on this phone.
-  Future<void> keepSetOptions(bool on) async {
-    if (on == _setOptions) return;
+  Future<void> keepOptions({
+    required bool setOptions,
+    required bool revertChanges,
+  }) async {
+    if (setOptions == _setOptions && revertChanges == _revertChanges) return;
     try {
-      _setOptions = await _service.phoneOptions(setOptions: on);
+      _readOptions(
+        await _service.phoneOptions(
+          setOptions: setOptions,
+          revertChanges: revertChanges,
+        ),
+      );
       notifyListeners();
     } catch (e) {
       // Asked again the next time the app opens.
@@ -153,6 +128,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// How long the banner keeps a set just done, from the last tap on it.
   static const oneLessWindow = Duration(milliseconds: 1250);
+
+  /// The workout tutorial's: a set just done is held for as long as it takes,
+  /// not [heldFor]'s moment. Its ring runs down over `window` and stops with
+  /// `stopsAt` of it left, until [releaseDone].
+  ({Duration window, double stopsAt})? doneHold;
 
   /// How long the banner says what an answer made next time.
   static const toldWindow = Duration(seconds: 5);
@@ -230,6 +210,12 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   final bool _sandbox;
+
+  /// The timers and stopwatches of this provider's workout: the app's, or a
+  /// sandbox's own, so its workout never touches the real one's.
+  late final WorkoutTimers timers = _sandbox
+      ? WorkoutTimers.sandbox()
+      : WorkoutTimers.instance;
   late final HealthSaves? _healthSaves;
 
   int get _nowMs => Clock.nowMs();
@@ -285,10 +271,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _applyWorkoutResponse(GetWorkoutResponse response) {
     ExerciseCatalog.learn(response.exercises.map(CatalogExercise.from));
     _resetWearHeartRateBufferIfWorkoutChanged(response.workout.id);
-    if (_workout?.id != response.workout.id) _kept.clear();
     _workout = response.workout;
     // The Time page's timers are the workout under way's, and go with it.
-    WorkoutTimers.instance.keepOnly(
+    timers.keepOnly(
       response.workout.endedAtMs == Int64.ZERO ? response.workout.id : null,
     );
     _proposed = List.of(response.proposedSets)
@@ -304,6 +289,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _liftQuestion = response.liftQuestion;
     _nextTimes = List.of(response.nextTimes);
     _restIfDoneMs = response.restIfDoneMs.toInt();
+    _lastChange = response.hasLastChange() ? response.lastChange : null;
     _nextUp = response.hasNextUpSet() ? response.nextUpSet : null;
     _applyStateSnapshot(
       response.hasStateSnapshot() ? response.stateSnapshot : null,
@@ -971,7 +957,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final w = _workout;
     final until = _askedUntil;
     if (_asked.isEmpty || w == null || until == null) return '';
-    if (w.liftingSetId.isNotEmpty || !Clock.now().isBefore(until)) return '';
+    if (w.liftingSetId.isNotEmpty) return '';
+    if (doneHold == null && !Clock.now().isBefore(until)) return '';
     return _asked;
   }
 
@@ -989,7 +976,13 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// How long the banner keeps [set] once it is done.
   Duration heldFor(ProposedSet set) =>
-      asksHowMany(set) ? howManyWindow : oneLessWindow;
+      doneHold?.window ?? (asksHowMany(set) ? howManyWindow : oneLessWindow);
+
+  /// The set just done let go: on to the next one ([doneHold]).
+  void releaseDone() {
+    _endAsking();
+    notifyListeners();
+  }
 
   /// The banner is asking how many the set just done came to.
   bool get _askingHowMany {
@@ -1010,7 +1003,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     for (final c in _completed.reversed) {
       if (c.proposedSetId != setId || c.endedAtMs == Int64.ZERO) continue;
       _keepInBanner(setId);
-      return editDoneSet(c.id, reps, c.actualWeight);
+      await editDoneSet(c.id, reps, c.actualWeight);
+      return;
     }
   }
 
@@ -1020,6 +1014,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final window = set == null ? oneLessWindow : heldFor(set);
     _askedUntil = Clock.now().add(window);
     _askedTimer?.cancel();
+    if (doneHold != null) return;
     _askedTimer = Timer(window, () {
       // A miss closed the lift's question: what the programme does then.
       final set = proposedSetById(_asked);
@@ -1076,12 +1071,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     return set?.after ?? log?.decision.weight ?? 0;
   }
 
-  ExerciseLog? logFor(String exercise) {
-    for (final log in _logs) {
-      if (log.decision.exercise == exercise) return log;
-    }
-    return null;
-  }
+  /// The plan [exercise] has now: one taken out and put back in, as a change
+  /// of its sets may do, has the plans from before too.
+  ExerciseLog? logFor(String exercise) =>
+      _logs.where((log) => log.decision.exercise == exercise).lastOrNull;
 
   /// The account this provider works on; the Add sheet reads the template
   /// library through it so the tutorial's provider stays in its sandbox.
@@ -1179,6 +1172,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  void _readOptions(PhoneOptionsResponse options) {
+    _setOptions = options.setOptions;
+    _revertChanges = options.revertChanges;
+  }
+
   // ── Loading ──
 
   /// The workout under way (if any) and the home, for [userId].
@@ -1188,7 +1186,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _lastLoadError = null;
     notifyListeners();
     try {
-      _setOptions = await _service.phoneOptions();
+      _readOptions(await _service.phoneOptions());
       final was = _workout?.id;
       final active = await _service.getActiveWorkout();
       if (active != null) {
@@ -1241,7 +1239,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _clearWorkout() {
     _resetWearHeartRateBufferIfWorkoutChanged(null);
     _workout = null;
-    WorkoutTimers.instance.keepOnly(null);
+    timers.keepOnly(null);
     _proposed = [];
     _completed = [];
     _passedWarmups = {};
@@ -1665,28 +1663,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   // ── Changes as they are asked for, today or from now on ──
 
-  /// Whether a change to this workout can be kept in the programme: it is
-  /// one of the programme's, every app reads what is kept, and it isn't
-  /// following a partner's.
-  bool get mayKeep =>
-      _setOptions &&
-      beforeShapeEdit == null &&
-      (_workout?.templateId.isNotEmpty ?? false);
-
-  /// What [edits] would come to, without making them; null when they can't
-  /// be made.
-  Future<EditLiveResponse?> checkLive(
-    List<LiveEdit> edits, {
-    bool keep = false,
-  }) async {
+  /// Whether [edits] can be made as they stand.
+  Future<EditLiveResponse?> checkLive(List<LiveEdit> edits) async {
     if (_workout == null) return null;
     try {
-      return await _service.editLive(
-        _workoutId,
-        edits,
-        keep: keep,
-        check: true,
-      );
+      return await _service.editLive(_workoutId, edits, check: true);
     } on CoreException {
       return null;
     }
@@ -1700,49 +1681,15 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _ => true,
   };
 
-  /// Make [edits], for today or, with [keep], from now on; [words] says what
-  /// was kept, for taking it back, told the fields that were only for today. Whether they were made.
-  Future<bool> saveLive(
-    List<LiveEdit> edits, {
-    required bool keep,
-    String Function(Set<String> today)? words,
-  }) async {
+  /// Make [edits], to this workout only. Whether they were made.
+  Future<bool> saveLive(List<LiveEdit> edits) async {
     if (_workout == null || edits.isEmpty) return false;
     if (edits.any(_changesShape) && !await mayEditShape()) return false;
     if (_workout == null) return false;
     try {
-      final made = await _service.editLive(_workoutId, edits, keep: keep);
+      final made = await _service.editLive(_workoutId, edits);
       if (made.hasWorkoutState()) _applyWorkoutResponse(made.workoutState);
-      var kept = made.kept.isEmpty
-          ? null
-          : KeptChange(
-              words:
-                  words?.call({
-                    for (final f in made.fields)
-                      if (f.state == KeptState.KEPT_STATE_JUST_TODAY) f.field_2,
-                  }) ??
-                  '',
-              kept: made.kept,
-            );
-      if (kept != null) {
-        // Changes to the same thing are taken back together: apart, the
-        // first would put back nothing and the second only the first.
-        for (final earlier in _kept.reversed.where(kept.touches).toList()) {
-          kept = kept!.after(earlier);
-          _kept.remove(earlier);
-        }
-        _kept.add(kept!);
-      }
       notifyListeners();
-      if (kept != null) {
-        showToast(
-          msg: kept.words,
-          duration: const Duration(seconds: 8),
-          action: copy.keep.today,
-          onAction: () => unawaited(undoKept(kept!)),
-        );
-        unawaited(refreshHome());
-      }
       if (workoutChange != null) unawaited(refreshChanges());
       return true;
     } catch (e) {
@@ -1751,20 +1698,51 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// What this workout has changed in the programme, oldest first, each to
-  /// be made just today's after all.
-  List<KeptChange> get kept => List.unmodifiable(_kept);
-  final List<KeptChange> _kept = [];
-
-  /// [change] just today's after all: the programme as it was before it,
-  /// this workout left as it is.
-  Future<void> undoKept(KeptChange change) async {
-    if (!_kept.contains(change)) return;
+  /// What the programme's workout would change to match this one, to ask
+  /// about before it is saved; null when that is nothing.
+  Future<MatchProgramResponse?> programMatch() async {
+    if (_workout == null || !_setOptions) return null;
     try {
-      await _service.undoKept(change.kept);
-      _kept.remove(change);
+      final match = await _service.matchProgram(_workoutId);
+      return match.hasStep() ? match : null;
+    } on CoreException catch (e) {
+      // Saving the workout never waits on this.
+      AppLogger.instance.error('Workout', 'no programme match', {
+        'error': e.toString(),
+      });
+      return null;
+    }
+  }
+
+  /// Make the programme's workout match this one: [programMatch], done.
+  Future<void> matchProgram() async {
+    if (_workout == null) return;
+    try {
+      await _service.matchProgram(_workoutId, apply: true);
+    } catch (e) {
+      _handleError(e);
+    }
+  }
+
+  /// The last change made to the workout, while it can be taken back whole
+  /// and every app reads that; the core says which, after everything done.
+  LastChange? get lastChange => _revertChanges ? _lastChange : null;
+  LastChange? _lastChange;
+
+  /// Take [lastChange] back: the workout as if it was never made. The one
+  /// before it is then the last.
+  Future<void> undoLastChange() async {
+    final last = lastChange;
+    if (_workout == null || last == null) return;
+    // Gone at the tap: a second one isn't for the same change.
+    _lastChange = null;
+    notifyListeners();
+    final id = _workoutId;
+    try {
+      final now = await _service.revertChange(id, last);
+      if (_workout?.id == id) _applyWorkoutResponse(now.workoutState);
       notifyListeners();
-      unawaited(refreshHome());
+      if (workoutChange != null) unawaited(refreshChanges());
     } catch (e) {
       _handleError(e);
     }
@@ -2294,6 +2272,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _stopMoments();
     _askedTimer?.cancel();
     _toldTimer?.cancel();
+    if (_sandbox) timers.keepOnly(null);
     _latestBeat.dispose();
     _onboarded.dispose();
     _started.dispose();

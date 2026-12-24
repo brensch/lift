@@ -88,9 +88,16 @@ pub fn does(step: &ChangeStep) -> Vec<String> {
         };
         format!("{}: {verb}", w.name)
     }));
+    // One a workout's own lines say already is not said again.
+    let said = |name: &str| {
+        let its = format!("{name}: ");
+        let mut lines = step.in_workouts.iter().flat_map(|w| &w.lines);
+        lines.any(|line| line.starts_with(&its))
+    };
     lines.extend(
         diff.lifts
             .iter()
+            .filter(|l| !said(&l.name))
             .map(|l| format!("{}: Sets, rest or progression changed", l.name)),
     );
     lines.extend(

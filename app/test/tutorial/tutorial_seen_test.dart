@@ -14,5 +14,11 @@ void main() {
     // A second account on the same phone sees it too.
     expect(await TutorialSeen.checkAndMark('bob'), isFalse);
     expect(await TutorialSeen.checkAndMark('bob'), isTrue);
+
+    // The workout's is its own.
+    Future<bool> workout() =>
+        TutorialSeen.checkAndMark('bob', tutorial: Tutorial.workout);
+    expect(await workout(), isFalse);
+    expect(await workout(), isTrue);
   });
 }

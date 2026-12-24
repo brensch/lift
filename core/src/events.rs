@@ -34,11 +34,11 @@ mod workout;
 
 pub use crate::pb::{
     BodyMeasureAdded, BodyMeasureEdited, BodyMeasureRemoved, BodyMeasured, BodyMeasuredValue,
-    BodyWeightMeasured, EffortAnswered, ExerciseAdjusted, ExerciseRemoved, ExercisesGrouped,
-    ExercisesReordered, ExercisesUngrouped, HeartRateRecorded, HistoryImported, LiftAnswered,
-    OverrideSet, PhaseResume, PhaseStarted, Retired, RungAnswered, SessionSet, SetCompleted,
-    SetEdited, SetPlanned, SetStarted, SetUndone, SetsPlanned, SettingUpdated, WarmupsSkipped,
-    WorkoutDiscarded, WorkoutEndMoved, WorkoutEnded, WorkoutNoted,
+    BodyWeightMeasured, ChangeReverted, EffortAnswered, ExerciseAdjusted, ExerciseRemoved,
+    ExercisesGrouped, ExercisesReordered, ExercisesUngrouped, HeartRateRecorded, HistoryImported,
+    LiftAnswered, OverrideSet, PhaseResume, PhaseStarted, Retired, RungAnswered, SessionSet,
+    SetCompleted, SetEdited, SetPlanned, SetStarted, SetUndone, SetsPlanned, SettingUpdated,
+    WarmupsSkipped, WorkoutDiscarded, WorkoutEndMoved, WorkoutEnded, WorkoutNoted,
 };
 pub use change::{
     ChangeAnswered, ChangeOp, ChangeProposed, MAX_ANSWER_FACTS, MAX_CHANGE_MUTATIONS,
@@ -110,6 +110,7 @@ fn fact_is_sane(fact: &Fact) -> bool {
         Fact::SetsPlanned(planned) => planned.sets.len() <= 1000 && planned.lifts.len() <= 100,
         Fact::ExercisesGrouped(grouped) => grouped.exercises.len() <= 100,
         Fact::ExercisesUngrouped(ungrouped) => ungrouped.exercises.len() <= 100,
+        Fact::ChangeReverted(reverted) => reverted.event_ids.len() <= 1000,
         // A program is folded on every device: it must be one the core
         // would set.
         Fact::ProgramSet(set) => crate::program::check(&set.program).iter().all(|p| !p.error),
@@ -222,6 +223,7 @@ facts! {
     /// A kind no version writes or folds any more (what changes were
     /// first), kept so no seq moves.
     Retired(Retired),
+    ChangeReverted(ChangeReverted),
 }
 
 impl Fact {
@@ -249,6 +251,7 @@ impl Fact {
             Fact::SetsPlanned(f) => &f.workout_id,
             Fact::ExercisesGrouped(f) => &f.workout_id,
             Fact::ExercisesUngrouped(f) => &f.workout_id,
+            Fact::ChangeReverted(f) => &f.workout_id,
             _ => return None,
         })
     }
@@ -329,6 +332,7 @@ mod tests {
                 "Onboarded",
                 "HistoryImported",
                 "Retired",
+                "ChangeReverted",
             ]
         );
         // Each is its member of the oneof, numbered 1, 2, 3… in this order.

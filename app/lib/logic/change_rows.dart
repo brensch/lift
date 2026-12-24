@@ -112,7 +112,12 @@ List<ChangeRow> changeRows(Change change, WeightUnit unit) {
       addLine(heading, line);
     }
     if (step.hasDiff() && change.problem.isEmpty) {
-      _programRows(step.diff, unit, add);
+      // The sets and rest a workout's own lines say are not said again.
+      final said = {
+        for (final w in step.inWorkouts)
+          for (final line in w.lines) line.split(': ').first,
+      };
+      _programRows(step.diff, unit, add, said);
     }
   }
   return [
@@ -127,6 +132,7 @@ void _programRows(
   ProgramDiff diff,
   WeightUnit unit,
   void Function(String about, Iterable<String> what) add,
+  Set<String> said,
 ) {
   final c = copy.changes;
   final before = diff.rotationBefore.join(' · ');
@@ -156,13 +162,13 @@ void _programRows(
     final was = ruleText(l.before, unit);
     final (setsWas, setsNow) = (_sets(l.before), _sets(l.after));
     final moved = [
-      if (setsWas != setsNow)
+      if (setsWas != setsNow && !said.contains(l.name))
         c.numberLine
             .replaceAll('{before}', setsWas)
             .replaceAll('{after}', setsNow),
       // The rule when it moved (a rest alone says only the rest).
       if (was != now) ...[now, c.was.replaceAll('{before}', was)],
-      if (l.before.restSeconds != l.after.restSeconds)
+      if (l.before.restSeconds != l.after.restSeconds && !said.contains(l.name))
         c.ruleRest
             .replaceAll('{before}', formatRestClock(l.before.restSeconds))
             .replaceAll('{after}', formatRestClock(l.after.restSeconds)),
@@ -173,6 +179,7 @@ void _programRows(
             ? c.ruleHintGone
             : c.ruleHint.replaceAll('{hint}', l.after.hint),
     ];
+    if (moved.isEmpty && said.contains(l.name)) continue;
     add(l.name, moved.isEmpty ? [c.ruleOther] : moved);
   }
   for (final n in diff.numbers) {

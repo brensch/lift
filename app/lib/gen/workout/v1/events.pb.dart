@@ -154,6 +154,7 @@ enum Fact_Kind {
   onboarded,
   historyImported,
   retired,
+  changeReverted,
   notSet
 }
 
@@ -200,6 +201,7 @@ class Fact extends $pb.GeneratedMessage {
     Onboarded? onboarded,
     HistoryImported? historyImported,
     Retired? retired,
+    ChangeReverted? changeReverted,
   }) {
     final result = create();
     if (setCompleted != null) result.setCompleted = setCompleted;
@@ -243,6 +245,7 @@ class Fact extends $pb.GeneratedMessage {
     if (onboarded != null) result.onboarded = onboarded;
     if (historyImported != null) result.historyImported = historyImported;
     if (retired != null) result.retired = retired;
+    if (changeReverted != null) result.changeReverted = changeReverted;
     return result;
   }
 
@@ -293,6 +296,7 @@ class Fact extends $pb.GeneratedMessage {
     35: Fact_Kind.onboarded,
     36: Fact_Kind.historyImported,
     37: Fact_Kind.retired,
+    38: Fact_Kind.changeReverted,
     0: Fact_Kind.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
@@ -336,7 +340,8 @@ class Fact extends $pb.GeneratedMessage {
       34,
       35,
       36,
-      37
+      37,
+      38
     ])
     ..aOM<SetCompleted>(1, _omitFieldNames ? '' : 'setCompleted',
         subBuilder: SetCompleted.create)
@@ -412,6 +417,8 @@ class Fact extends $pb.GeneratedMessage {
         subBuilder: HistoryImported.create)
     ..aOM<Retired>(37, _omitFieldNames ? '' : 'retired',
         subBuilder: Retired.create)
+    ..aOM<ChangeReverted>(38, _omitFieldNames ? '' : 'changeReverted',
+        subBuilder: ChangeReverted.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -469,6 +476,7 @@ class Fact extends $pb.GeneratedMessage {
   @$pb.TagNumber(35)
   @$pb.TagNumber(36)
   @$pb.TagNumber(37)
+  @$pb.TagNumber(38)
   Fact_Kind whichKind() => _Fact_KindByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(1)
   @$pb.TagNumber(2)
@@ -507,6 +515,7 @@ class Fact extends $pb.GeneratedMessage {
   @$pb.TagNumber(35)
   @$pb.TagNumber(36)
   @$pb.TagNumber(37)
+  @$pb.TagNumber(38)
   void clearKind() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -915,6 +924,17 @@ class Fact extends $pb.GeneratedMessage {
   void clearRetired() => $_clearField(37);
   @$pb.TagNumber(37)
   Retired ensureRetired() => $_ensure(36);
+
+  @$pb.TagNumber(38)
+  ChangeReverted get changeReverted => $_getN(37);
+  @$pb.TagNumber(38)
+  set changeReverted(ChangeReverted value) => $_setField(38, value);
+  @$pb.TagNumber(38)
+  $core.bool hasChangeReverted() => $_has(37);
+  @$pb.TagNumber(38)
+  void clearChangeReverted() => $_clearField(38);
+  @$pb.TagNumber(38)
+  ChangeReverted ensureChangeReverted() => $_ensure(37);
 }
 
 /// Events as sync carries them (core/src/sync.rs), zstd-compressed.
@@ -2874,11 +2894,13 @@ class ExercisesGrouped extends $pb.GeneratedMessage {
     $core.String? workoutId,
     $core.Iterable<$core.String>? exercises,
     $core.int? restSeconds,
+    $core.bool? setsToCome,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (exercises != null) result.exercises.addAll(exercises);
     if (restSeconds != null) result.restSeconds = restSeconds;
+    if (setsToCome != null) result.setsToCome = setsToCome;
     return result;
   }
 
@@ -2898,6 +2920,7 @@ class ExercisesGrouped extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..pPS(2, _omitFieldNames ? '' : 'exercises')
     ..aI(3, _omitFieldNames ? '' : 'restSeconds')
+    ..aOB(4, _omitFieldNames ? '' : 'setsToCome')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2939,6 +2962,17 @@ class ExercisesGrouped extends $pb.GeneratedMessage {
   $core.bool hasRestSeconds() => $_has(2);
   @$pb.TagNumber(3)
   void clearRestSeconds() => $_clearField(3);
+
+  /// A lift still finding its weight has the sets that follow in the group
+  /// too. Unset by apps before 26.52.5: those sets came after the group's.
+  @$pb.TagNumber(4)
+  $core.bool get setsToCome => $_getBF(3);
+  @$pb.TagNumber(4)
+  set setsToCome($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSetsToCome() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSetsToCome() => $_clearField(4);
 }
 
 /// Lifts of a workout under way taken out of their groups.
@@ -2946,10 +2980,12 @@ class ExercisesUngrouped extends $pb.GeneratedMessage {
   factory ExercisesUngrouped({
     $core.String? workoutId,
     $core.Iterable<$core.String>? exercises,
+    $core.bool? setsToCome,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (exercises != null) result.exercises.addAll(exercises);
+    if (setsToCome != null) result.setsToCome = setsToCome;
     return result;
   }
 
@@ -2968,6 +3004,7 @@ class ExercisesUngrouped extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..pPS(2, _omitFieldNames ? '' : 'exercises')
+    ..aOB(3, _omitFieldNames ? '' : 'setsToCome')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3000,6 +3037,82 @@ class ExercisesUngrouped extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(2)
   $pb.PbList<$core.String> get exercises => $_getList(1);
+
+  /// As `ExercisesGrouped.sets_to_come`: out of it too.
+  @$pb.TagNumber(3)
+  $core.bool get setsToCome => $_getBF(2);
+  @$pb.TagNumber(3)
+  set setsToCome($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasSetsToCome() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearSetsToCome() => $_clearField(3);
+}
+
+/// A change to the workout under way taken back, whole: the workout is as its
+/// other events alone make it. When one of those no longer applies without it
+/// (a set it added was done or changed since), or it isn't among them, this
+/// changes nothing. What the change kept in the programme is put back by a
+/// ProgramSet beside this.
+class ChangeReverted extends $pb.GeneratedMessage {
+  factory ChangeReverted({
+    $core.String? workoutId,
+    $core.Iterable<$core.String>? eventIds,
+  }) {
+    final result = create();
+    if (workoutId != null) result.workoutId = workoutId;
+    if (eventIds != null) result.eventIds.addAll(eventIds);
+    return result;
+  }
+
+  ChangeReverted._();
+
+  factory ChangeReverted.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ChangeReverted.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ChangeReverted',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'workoutId')
+    ..pPS(2, _omitFieldNames ? '' : 'eventIds')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ChangeReverted clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ChangeReverted copyWith(void Function(ChangeReverted) updates) =>
+      super.copyWith((message) => updates(message as ChangeReverted))
+          as ChangeReverted;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ChangeReverted create() => ChangeReverted._();
+  @$core.override
+  ChangeReverted createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ChangeReverted getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ChangeReverted>(create);
+  static ChangeReverted? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get workoutId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set workoutId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutId() => $_clearField(1);
+
+  /// Every event the change was recorded as.
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get eventIds => $_getList(1);
 }
 
 /// The account's program, whole, as validated when it was set: every exercise,

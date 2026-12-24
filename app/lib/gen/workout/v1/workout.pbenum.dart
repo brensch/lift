@@ -413,6 +413,56 @@ class WeightChangeCause extends $pb.ProtobufEnum {
   const WeightChangeCause._(super.value, super.name);
 }
 
+class LastChangeKind extends $pb.ProtobufEnum {
+  static const LastChangeKind LAST_CHANGE_KIND_UNSPECIFIED =
+      LastChangeKind._(0, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_UNSPECIFIED');
+
+  /// `exercise`'s sets: `fields` says what of them.
+  static const LastChangeKind LAST_CHANGE_KIND_SETS =
+      LastChangeKind._(1, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_SETS');
+  static const LastChangeKind LAST_CHANGE_KIND_ADDED =
+      LastChangeKind._(2, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_ADDED');
+  static const LastChangeKind LAST_CHANGE_KIND_REMOVED =
+      LastChangeKind._(3, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_REMOVED');
+
+  /// `exercise` took the place of `instead_of`.
+  static const LastChangeKind LAST_CHANGE_KIND_SWAPPED =
+      LastChangeKind._(4, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_SWAPPED');
+  static const LastChangeKind LAST_CHANGE_KIND_ORDER =
+      LastChangeKind._(5, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_ORDER');
+  static const LastChangeKind LAST_CHANGE_KIND_GROUPED =
+      LastChangeKind._(6, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_GROUPED');
+  static const LastChangeKind LAST_CHANGE_KIND_UNGROUPED =
+      LastChangeKind._(7, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_UNGROUPED');
+  static const LastChangeKind LAST_CHANGE_KIND_WARMUPS_SKIPPED =
+      LastChangeKind._(
+          8, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_WARMUPS_SKIPPED');
+
+  /// All that a change they accepted did.
+  static const LastChangeKind LAST_CHANGE_KIND_ACCEPTED =
+      LastChangeKind._(9, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_ACCEPTED');
+
+  static const $core.List<LastChangeKind> values = <LastChangeKind>[
+    LAST_CHANGE_KIND_UNSPECIFIED,
+    LAST_CHANGE_KIND_SETS,
+    LAST_CHANGE_KIND_ADDED,
+    LAST_CHANGE_KIND_REMOVED,
+    LAST_CHANGE_KIND_SWAPPED,
+    LAST_CHANGE_KIND_ORDER,
+    LAST_CHANGE_KIND_GROUPED,
+    LAST_CHANGE_KIND_UNGROUPED,
+    LAST_CHANGE_KIND_WARMUPS_SKIPPED,
+    LAST_CHANGE_KIND_ACCEPTED,
+  ];
+
+  static final $core.List<LastChangeKind?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 9);
+  static LastChangeKind? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const LastChangeKind._(super.value, super.name);
+}
+
 class RecordKind extends $pb.ProtobufEnum {
   static const RecordKind RECORD_KIND_UNSPECIFIED =
       RecordKind._(0, _omitEnumNames ? '' : 'RECORD_KIND_UNSPECIFIED');

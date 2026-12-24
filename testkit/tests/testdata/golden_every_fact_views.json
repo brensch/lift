@@ -6291,7 +6291,8 @@
         }
       ],
       "recent_started_at_ms": [
-        1789237580000
+        1789237580000,
+        1789323980000
       ],
       "recovery": [
         {
@@ -6548,7 +6549,7 @@
             "target": 10
           }
         ],
-        "due_at_ms": 1789410380000,
+        "due_at_ms": 1789496780000,
         "score": 22.5
       },
       "template_plans": [
@@ -7652,7 +7653,7 @@
       ],
       "upcoming": [
         {
-          "due_at_ms": 1789410380000,
+          "due_at_ms": 1789496780000,
           "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
         },
         {
@@ -7943,7 +7944,7 @@
       ],
       "since_ms": 1787231600000,
       "total_volume": 16226.068,
-      "workout_count": 6
+      "workout_count": 7
     },
     "settings": {
       "settings": [
@@ -7972,6 +7973,20 @@
     },
     "workouts": {
       "workouts": [
+        {
+          "summary": {
+            "duration_ms": 600000,
+            "kcal": 51.0
+          },
+          "workout": {
+            "ended_at_ms": 1789324580000,
+            "id": "golden-reverted",
+            "name": "Workout",
+            "planned_seconds": 1780,
+            "rating": 3,
+            "started_at_ms": 1789323980000
+          }
+        },
         {
           "summary": {
             "duration_ms": 2860000,
@@ -24121,6 +24136,307 @@
           "planned_seconds": 720,
           "rating": 3,
           "started_at_ms": 1789237580000
+        }
+      }
+    },
+    {
+      "heart_rate": {},
+      "workout": {
+        "exercise_logs": [
+          {
+            "decision": {
+              "answers": {
+                "easy": 2,
+                "perfect": 1
+              },
+              "estimated_seconds": 720,
+              "exercise": "squat",
+              "max": 193.45563,
+              "progression_kind": "linear",
+              "reasons": [
+                {
+                  "after": 159.83514,
+                  "before": 148.81203,
+                  "cause": 7,
+                  "kind": 8,
+                  "reps_after": 5,
+                  "reps_before": 5,
+                  "sets_after": 3,
+                  "sets_before": 3
+                },
+                {
+                  "kind": 13,
+                  "rule": "linear"
+                }
+              ],
+              "rep_high": 5,
+              "rep_low": 5,
+              "reps": 5,
+              "rest_seconds": 180,
+              "scale": 1.0,
+              "sets": 3,
+              "warmups": true,
+              "weight": 159.83514
+            }
+          },
+          {
+            "decision": {
+              "answers": {
+                "easy": 2,
+                "perfect": 1
+              },
+              "estimated_seconds": 1060,
+              "exercise": "bench_press",
+              "max": 152.39453,
+              "progression_kind": "estimated_max",
+              "reasons": [
+                {
+                  "after": 115.74269,
+                  "before": 115.74269,
+                  "cause": 1,
+                  "kind": 10,
+                  "reps_after": 7,
+                  "reps_before": 6,
+                  "sets_after": 4,
+                  "sets_before": 4
+                },
+                {
+                  "after": 152.39453,
+                  "at_ms": 1787760920000,
+                  "before": 151.41666,
+                  "kind": 1,
+                  "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2"
+                }
+              ],
+              "rep_high": 8,
+              "rep_low": 5,
+              "reps": 7,
+              "rest_seconds": 180,
+              "scale": 1.0,
+              "sets": 4,
+              "warmups": true,
+              "weight": 115.74269
+            }
+          }
+        ],
+        "exercises": [
+          {
+            "builtin": true,
+            "equipment": 1,
+            "form": "Rest the bar on your upper back, hands just outside your shoulders, feet about shoulder-width with the toes turned out a little.\nTake a deep breath and brace your stomach.\nSit down between your heels, knees following your toes, until your hips are below your knees.\nKeep your back straight and the bar over the middle of your feet the whole way.\nDrive up through your whole foot until you're standing tall, then breathe out.",
+            "key": "squat",
+            "name": "Squat",
+            "short_name": "Squat",
+            "weights": [
+              {
+                "muscle": "quads",
+                "sets": 1.0
+              },
+              {
+                "muscle": "glutes",
+                "sets": 0.5
+              }
+            ]
+          },
+          {
+            "builtin": true,
+            "equipment": 1,
+            "form": "Lie with your eyes under the bar, feet flat on the floor, shoulder blades pulled back and down.\nGrip a little wider than your shoulders and hold the bar over them with straight arms.\nLower it under control to your lower chest, elbows about 45° from your body.\nTouch your chest without bouncing, forearms straight up and down.\nPress up and slightly back until the bar is over your shoulders again.",
+            "key": "bench_press",
+            "name": "Bench Press",
+            "short_name": "Bench",
+            "weights": [
+              {
+                "muscle": "chest",
+                "sets": 1.0
+              },
+              {
+                "muscle": "shoulders",
+                "sets": 0.5
+              },
+              {
+                "muscle": "triceps",
+                "sets": 0.5
+              }
+            ]
+          }
+        ],
+        "next_up_set": {
+          "exercise": "squat",
+          "id": "e376a328-be70-534c-b6bd-1b2712995982",
+          "rest_seconds": 30,
+          "target_reps": 5,
+          "target_weight": 44.092453,
+          "warmup": true,
+          "workout_id": "golden-reverted"
+        },
+        "proposed_sets": [
+          {
+            "exercise": "squat",
+            "id": "e376a328-be70-534c-b6bd-1b2712995982",
+            "rest_seconds": 30,
+            "target_reps": 5,
+            "target_weight": 44.092453,
+            "warmup": true,
+            "workout_id": "golden-reverted"
+          },
+          {
+            "exercise": "squat",
+            "id": "ac086930-9df4-5106-942f-d4fc77603056",
+            "rest_seconds": 30,
+            "target_reps": 5,
+            "target_weight": 88.184906,
+            "warmup": true,
+            "workout_id": "golden-reverted",
+            "workout_order": 1
+          },
+          {
+            "exercise": "squat",
+            "id": "7304f8e0-245e-5eb3-b9bf-498dc3925cdb",
+            "rest_seconds": 30,
+            "target_reps": 3,
+            "target_weight": 110.23113,
+            "warmup": true,
+            "workout_id": "golden-reverted",
+            "workout_order": 2
+          },
+          {
+            "exercise": "squat",
+            "id": "1d5103b4-6777-5aef-9152-1a49b9e81f05",
+            "rest_seconds": 180,
+            "target_reps": 2,
+            "target_weight": 132.27736,
+            "warmup": true,
+            "workout_id": "golden-reverted",
+            "workout_order": 3
+          },
+          {
+            "exercise": "squat",
+            "id": "2813ea92-9c9e-5d28-84e0-52f356b32b63",
+            "rest_seconds": 180,
+            "target_reps": 5,
+            "target_weight": 159.83514,
+            "workout_id": "golden-reverted",
+            "workout_order": 4
+          },
+          {
+            "exercise": "squat",
+            "id": "cc412ec9-21a7-5930-8d19-a95779af417b",
+            "rest_seconds": 180,
+            "target_reps": 5,
+            "target_weight": 159.83514,
+            "workout_id": "golden-reverted",
+            "workout_order": 5
+          },
+          {
+            "exercise": "squat",
+            "id": "c69fdf52-32bf-5675-bfb2-fe9e68ec8d6a",
+            "rest_seconds": 180,
+            "target_reps": 5,
+            "target_weight": 159.83514,
+            "workout_id": "golden-reverted",
+            "workout_order": 6
+          },
+          {
+            "exercise": "bench_press",
+            "id": "2b1708ca-217e-53c2-a154-ce63f20fdede",
+            "rest_seconds": 30,
+            "target_reps": 5,
+            "target_weight": 44.092453,
+            "warmup": true,
+            "workout_id": "golden-reverted",
+            "workout_order": 7
+          },
+          {
+            "exercise": "bench_press",
+            "id": "336e134c-d733-5290-a90f-475a7dd50436",
+            "rest_seconds": 30,
+            "target_reps": 5,
+            "target_weight": 66.13868,
+            "warmup": true,
+            "workout_id": "golden-reverted",
+            "workout_order": 8
+          },
+          {
+            "exercise": "bench_press",
+            "id": "ad9a9a4c-f080-5b08-b30b-3ac9bdd86dc0",
+            "rest_seconds": 30,
+            "target_reps": 3,
+            "target_weight": 88.184906,
+            "warmup": true,
+            "workout_id": "golden-reverted",
+            "workout_order": 9
+          },
+          {
+            "exercise": "bench_press",
+            "id": "e3427beb-fb74-5b2f-9ab5-a118685a03c3",
+            "rest_seconds": 180,
+            "target_reps": 2,
+            "target_weight": 99.20802,
+            "warmup": true,
+            "workout_id": "golden-reverted",
+            "workout_order": 10
+          },
+          {
+            "exercise": "bench_press",
+            "id": "454a3738-f471-55e6-b13c-f7b4df4c8f04",
+            "rest_seconds": 180,
+            "target_reps": 7,
+            "target_weight": 115.74269,
+            "workout_id": "golden-reverted",
+            "workout_order": 11
+          },
+          {
+            "exercise": "bench_press",
+            "id": "3fe97af4-d6ad-5b72-8906-20506ae98d6d",
+            "rest_seconds": 180,
+            "target_reps": 7,
+            "target_weight": 115.74269,
+            "workout_id": "golden-reverted",
+            "workout_order": 12
+          },
+          {
+            "exercise": "bench_press",
+            "id": "71862aba-fb87-58ef-8f6a-6df9aad7f151",
+            "rest_seconds": 180,
+            "target_reps": 7,
+            "target_weight": 115.74269,
+            "workout_id": "golden-reverted",
+            "workout_order": 13
+          },
+          {
+            "exercise": "bench_press",
+            "id": "51ab3034-94d4-5186-9020-9ffd82c9bc37",
+            "rest_seconds": 180,
+            "target_reps": 7,
+            "target_weight": 115.74269,
+            "workout_id": "golden-reverted",
+            "workout_order": 14
+          }
+        ],
+        "state_snapshot": {
+          "display_set": {
+            "exercise": "squat",
+            "id": "e376a328-be70-534c-b6bd-1b2712995982",
+            "rest_seconds": 30,
+            "target_reps": 5,
+            "target_weight": 44.092453,
+            "warmup": true,
+            "workout_id": "golden-reverted"
+          },
+          "state": 5
+        },
+        "summary": {
+          "duration_ms": 600000,
+          "kcal": 51.0
+        },
+        "workout": {
+          "ended_at_ms": 1789324580000,
+          "id": "golden-reverted",
+          "name": "Workout",
+          "planned_seconds": 1780,
+          "rating": 3,
+          "started_at_ms": 1789323980000
         }
       }
     }

@@ -25,7 +25,7 @@ export function AssistantFeedback({ token }: { token: string }) {
   return (
     <Card
       title="Assistant feedback"
-      subtitle="What assistants say about the MCP tools, one line each (send_feedback), newest first."
+      subtitle="What assistants say about the MCP tools, newest first (send_feedback). Trouble is something that went wrong."
     >
       {error ? (
         <p className="text-danger text-sm m-0">{error}</p>
@@ -33,8 +33,8 @@ export function AssistantFeedback({ token }: { token: string }) {
         <p className="text-sm text-muted m-0">Loading…</p>
       ) : (
         <DataTable
-          head={["When", "User", "Assistant", "Tool", "Feedback"]}
-          wrap={[4]}
+          head={["When", "User", "Assistant", "Tool", "Kind", "Feedback"]}
+          wrap={[5]}
           maxHeight="28rem"
           empty="No assistant has sent feedback yet."
           rows={feedback.map((f) => [
@@ -42,6 +42,7 @@ export function AssistantFeedback({ token }: { token: string }) {
             f.username,
             f.clientName,
             f.tool || "—",
+            f.trouble ? <span className="text-danger">Trouble</span> : "—",
             <span key="text" className="block min-w-60">
               {f.text}
             </span>,
