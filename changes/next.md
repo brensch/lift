@@ -24,3 +24,4 @@
 - An exercise you put in a superset before you've found its weight takes turns with the others once you have.
 - A change that stops an exercise part way says so, and what you did stays.
 - In a set with a tempo, the circle fills from the bottom through each rep, a step every second, on your phone and your watch.
+- When your watch has dimmed, the first tap only wakes it.

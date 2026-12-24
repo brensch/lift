@@ -7,8 +7,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -54,12 +56,14 @@ class MainActivity : ComponentActivity() {
             override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
                 logLifecycleEvent("ambient onEnter", "details=$ambientDetails")
                 isAmbientMode = true
+                wakingTouch.dimmed()
                 WearDataRepository.setLit(this@MainActivity, false)
             }
 
             override fun onExitAmbient() {
                 logLifecycleEvent("ambient onExit")
                 isAmbientMode = false
+                wakingTouch.lit(SystemClock.uptimeMillis())
                 WearDataRepository.setLit(this@MainActivity, true)
                 // The phone may have moved on while the watch was out of its
                 // reach. While tracking, the service's live check asks.
@@ -71,6 +75,7 @@ class MainActivity : ComponentActivity() {
                 ambientUpdates += 1
             }
         }
+    private val wakingTouch = WakingTouch()
     private val ambientObserver = AmbientLifecycleObserver(this, ambientCallback)
 
     @SuppressLint("InvalidFragmentVersionForActivityResult")
@@ -164,6 +169,10 @@ class MainActivity : ComponentActivity() {
             "flags=0x${intent.flags.toString(16)} action=${intent.action}",
         )
     }
+
+    /** A tap on the dimmed face wakes it, and does nothing else. */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean =
+        wakingTouch.takes(event.actionMasked, event.downTime) || super.dispatchTouchEvent(event)
 
     /**
      * Hardware keys never act on the face. A focused clickable (a set circle,

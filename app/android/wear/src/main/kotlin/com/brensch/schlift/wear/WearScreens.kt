@@ -802,7 +802,7 @@ private fun WeightRow(
                     .clickable(
                         interactionSource = press,
                         indication = null,
-                        enabled = face.hasPlates,
+                        enabled = face.hasPlates && !c.dim,
                         onClickLabel = WearCopy.SHOW_PLATES,
                         onClick = onWeight,
                     ).padding(start = if (showsBar) 0.dp else inset),

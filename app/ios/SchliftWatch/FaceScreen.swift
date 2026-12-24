@@ -51,6 +51,8 @@ struct FaceScreen: View {
 
     var body: some View {
         face
+            // A tap on the dimmed face wakes it, and does nothing else.
+            .allowsHitTesting(!isLuminanceReduced)
             // The system sheet: slides over the face, closes with its own button.
             .sheet(isPresented: $showPlates) {
                 PlateScreen(card: card)
