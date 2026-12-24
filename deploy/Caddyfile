@@ -64,10 +64,10 @@
     redir @slash {re.slash.1} permanent
 
     # Everything else: each page is a file of its own (/privacy is
-    # privacy.html, web/scripts/prerender.mjs). A browser keeps it but asks
-    # each time whether it changed (a 304 if not), so a deploy is seen at
-    # once.
-    @page file {path} {path}.html
+    # privacy.html, / is index.html: web/scripts/prerender.mjs). A browser
+    # keeps it but asks each time whether it changed (a 304 if not), so a
+    # deploy is seen at once.
+    @page file {path} {path}.html {path}index.html
     handle @page {
         header Cache-Control "no-cache"
         rewrite {file_match.relative}
