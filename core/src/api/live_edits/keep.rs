@@ -363,9 +363,18 @@ impl Keeper {
             exercises: exercises.to_vec(),
             rest_seconds: (rest > 0).then_some(rest),
         });
-        self.edit(vec![
-            json!({"set": format!("workouts[{id}].groups"), "value": groups}),
-        ])?;
+        let mut edits = vec![json!({"set": format!("workouts[{id}].groups"), "value": groups})];
+        // Done one after another, as today's are: a programme that lists
+        // them another way would look changed from what was done.
+        let first = has.iter().position(|l| exercises.contains(l));
+        let mut to: Vec<&String> = has.iter().filter(|l| !exercises.contains(l)).collect();
+        let at = first.unwrap_or(to.len()).min(to.len());
+        to.splice(at..at, exercises);
+        if to.iter().copied().ne(&has) {
+            let moves = to.into_iter();
+            edits.extend(moves.map(|l| json!({"move": format!("workouts[{id}].exercises[{l}]")})));
+        }
+        self.edit(edits)?;
         self.kept("", "group");
         Ok(())
     }

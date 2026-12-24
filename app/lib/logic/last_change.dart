@@ -16,6 +16,7 @@ String lastChangeWords(LastChange change) {
     LastChangeKind.LAST_CHANGE_KIND_GROUPED => c.superset,
     LastChangeKind.LAST_CHANGE_KIND_UNGROUPED => c.noSuperset,
     LastChangeKind.LAST_CHANGE_KIND_WARMUPS_SKIPPED => c.warmupsSkipped,
+    LastChangeKind.LAST_CHANGE_KIND_ACCEPTED => c.accepted,
     _ => change.fields.isEmpty ? c.changed : c.sets,
   };
   return template

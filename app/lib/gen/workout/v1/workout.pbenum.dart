@@ -438,6 +438,10 @@ class LastChangeKind extends $pb.ProtobufEnum {
       LastChangeKind._(
           8, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_WARMUPS_SKIPPED');
 
+  /// All that a change they accepted did.
+  static const LastChangeKind LAST_CHANGE_KIND_ACCEPTED =
+      LastChangeKind._(9, _omitEnumNames ? '' : 'LAST_CHANGE_KIND_ACCEPTED');
+
   static const $core.List<LastChangeKind> values = <LastChangeKind>[
     LAST_CHANGE_KIND_UNSPECIFIED,
     LAST_CHANGE_KIND_SETS,
@@ -448,10 +452,11 @@ class LastChangeKind extends $pb.ProtobufEnum {
     LAST_CHANGE_KIND_GROUPED,
     LAST_CHANGE_KIND_UNGROUPED,
     LAST_CHANGE_KIND_WARMUPS_SKIPPED,
+    LAST_CHANGE_KIND_ACCEPTED,
   ];
 
   static final $core.List<LastChangeKind?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 8);
+      $pb.ProtobufEnum.$_initByValueList(values, 9);
   static LastChangeKind? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

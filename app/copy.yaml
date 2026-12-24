@@ -1743,6 +1743,8 @@ live_edit:
   superset: "{exercise} superset"
   no_superset: "{exercise} out of its superset"
   warmups_skipped: "{exercise} warmup skipped"
+  # All that a change they accepted did.
+  accepted: what you accepted
 
 # One set's sheet, from a long press on its circle mid-workout: its weight,
 # reps and the rest after it, as many as you can, and skipping or removing

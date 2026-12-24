@@ -11,3 +11,6 @@
 - Saving a workout you changed asks once whether to update your programme to match, and lists what would change. An assistant can still change today and your programme together.
 - The short messages at the bottom come straight up out of the workout bar.
 - Sharing a record from a finished workout opens on that record, even when the workout won achievements too.
+- Undo takes back everything a change you accepted did to the workout, in one go.
+- A change your assistant makes in several steps shows what your workout ends up as, not each step. Changes to exercises in none of your workouts name them.
+- An assistant can give an exercise's weight, sets and reps together before you've found your weight for it.

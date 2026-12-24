@@ -324,19 +324,25 @@ fn live(
     // Sent before and waiting on its own: not in the workout these are
     // read against.
     let beside = !goes_on && has_workout_change(ctx, account, &workout_id);
+    // What the workout is read as, where it isn't as they see it.
+    let goes_on_from = if beside {
+        " (changes you sent to it are still waiting for their yes, and aren't in it until then)"
+            .to_string()
+    } else if edits.made() > 0 {
+        format!(
+            " (this is read after your change still waiting, {id}; to start again without that \
+             one, send `replaces`: \"{id}\")",
+            id = before.id
+        )
+    } else {
+        String::new()
+    };
     let mut notes = Vec::new();
     for (i, change) in changes.iter().enumerate() {
         let made = edits.made();
         Asked::read(change, set_options)
             .and_then(|asked| one_change(&mut edits, &workout_id, &asked, keep, &mut notes))
-            .map_err(|why| {
-                let more = if beside {
-                    " (changes you sent to it are still waiting for their yes, and aren't in it until then)"
-                } else {
-                    ""
-                };
-                refused(i, &format!("{why}{more}"))
-            })?;
+            .map_err(|why| refused(i, &format!("{why}{goes_on_from}")))?;
         if edits.made() == made {
             notes.push(format!("changes[{i}] is so already in today's workout"));
         }
@@ -351,6 +357,9 @@ fn live(
         programmed = true;
     }
 
+    let own = account
+        .workout(&workout_id)
+        .is_some_and(|w| account.program.workout(&w.workout.template_id).is_some());
     if programmed {
         // Too many together go as the programme they make.
         let chain = chain.filter(|all| all.len() <= edit::MAX_EDITS);
@@ -410,12 +419,22 @@ fn live(
             })
             .collect()
     };
+    if !own && !kept.fields.is_empty() {
+        said["just_today"] = json!([
+            "all of it: this workout isn't one of their programme's (a friend's, or made up \
+             today). To change what their own workouts do from now on, use set_program"
+        ]);
+    }
     for (name, state) in [
         ("kept", KeptState::Kept),
         ("just_today", KeptState::JustToday),
         ("carries_on", KeptState::CarriesOn),
     ] {
-        let fields = of(state);
+        if !own {
+            continue;
+        }
+        let mut fields = of(state);
+        fields.dedup();
         if !fields.is_empty() {
             said[name] = json!(fields);
         }

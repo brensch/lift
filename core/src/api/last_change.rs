@@ -43,13 +43,14 @@ impl View<'_> {
         if under.start.workout.id != now.workout.id {
             return None;
         }
-        for call in calls(&under.since).into_iter().rev() {
+        for call in self.asked(&under.since).into_iter().rev() {
             if !call.iter().any(|e| plans(&e.fact)) || only_rests_of_done(call, now) {
                 continue;
             }
-            // One an accepted change made (`Account::apply`) is the
-            // sender's, and may be in the programme too.
-            if call[0].id.contains('.') {
+            let accepted = self.accepted_at(call[0].at_ms);
+            // One that changed the programme as well would be taken back
+            // only by half.
+            if accepted && self.beyond_the_workout(call[0].at_ms) {
                 return None;
             }
             let ids: Vec<String> = call.iter().map(|e| e.id.clone()).collect();
@@ -57,12 +58,62 @@ impl View<'_> {
             if before.proposed_sets == now.proposed_sets {
                 continue;
             }
+            let what = if accepted {
+                LastChange {
+                    kind: Kind::Accepted as i32,
+                    ..Default::default()
+                }
+            } else {
+                said(call, &before, now)
+            };
             return Some(LastChange {
                 event_ids: ids,
-                ..said(call, &before, now)
+                ..what
             });
         }
         None
+    }
+
+    /// [`calls`], all an accepted change did being one.
+    fn asked<'e>(&self, since: &'e [Event]) -> Vec<&'e [Event]> {
+        let mut asked = Vec::new();
+        let mut rest = since;
+        while let Some(first) = rest.first() {
+            let accepted = self.accepted_at(first.at_ms);
+            let same = |e: &&Event| self.accepted_at(e.at_ms) == accepted;
+            let n = if accepted {
+                rest.iter().take_while(|e| e.at_ms == first.at_ms).count()
+            } else {
+                rest.iter().take_while(same).count()
+            };
+            let (run, after) = rest.split_at(n);
+            if accepted {
+                asked.push(run);
+            } else {
+                asked.extend(calls(run));
+            }
+            rest = after;
+        }
+        asked
+    }
+
+    /// Whether a change was accepted at `at_ms`: what it did to the workout
+    /// is recorded then too.
+    fn accepted_at(&self, at_ms: i64) -> bool {
+        use crate::account::ChangeAnswer::Accepted;
+        let changes = &self.account.changes;
+        changes.iter().any(|c| c.answer == Some((Accepted, at_ms)))
+    }
+
+    /// Whether the programme, a phase or a lift's next weight was set then.
+    fn beyond_the_workout(&self, at_ms: i64) -> bool {
+        let account = self.account;
+        account.programs.iter().any(|p| p.at_ms == at_ms)
+            || account.overrides.values().any(|o| o.at_ms == at_ms)
+            || account
+                .phase_start
+                .as_ref()
+                .is_some_and(|p| p.at_ms == at_ms)
     }
 }
 

@@ -346,9 +346,19 @@ impl<'a> LiveEdits<'a> {
     }
 
     /// A lift still finding its weight: the weight it tries next, and the
-    /// rest it is given from now on.
+    /// rest it is given from now on. Told the weight and its sets too, there
+    /// is nothing left to find: it is laid out at those, as if added with
+    /// them, unless some of it is done.
     fn finding(&mut self, ask: &LiftAsk, all: &SetAsk, keep: bool) -> Result<(), CoreError> {
         let exercise = ask.exercise.as_str();
+        // Done warmups are all that stays of one taken out part way.
+        let finding = |s: &ProposedSet| s.exercise == exercise && s.calibration && !s.cancelled;
+        if !self.record().proposed_sets.iter().any(finding) {
+            return Err(refused(format!(
+                "{exercise}'s working sets were taken out of this workout: there is nothing left \
+                 of it to change"
+            )));
+        }
         let only = SetAsk {
             weight: all.weight,
             // Today's sets aren't laid out yet to rest any other way.
@@ -356,10 +366,31 @@ impl<'a> LiveEdits<'a> {
             ..Default::default()
         };
         if ask.sets.is_some() || !ask.each.is_empty() || *all != only {
-            return Err(refused(format!(
-                "{exercise} is finding its weight first: give `weight_lb` alone, or change its \
-                 sets and rest once it has found it"
-            )));
+            let record = self.record();
+            let done = crate::history::done_set_ids(&record.completed_sets);
+            let mut its = record
+                .proposed_sets
+                .iter()
+                .filter(|s| s.exercise == exercise);
+            let begun = its.any(|s| done.contains(&s.id) || !s.group.is_empty());
+            if all.weight.is_none() || begun || !self.call.set_options {
+                return Err(refused(format!(
+                    "{exercise} is finding its weight first: say `weight_lb` with its sets before \
+                     any is done, or change them once it has found it"
+                )));
+            }
+            let order = self.lifts();
+            self.mutation(workout_mutation::Mutation::RemoveExercise(
+                RemoveExerciseRequest {
+                    workout_id: self.workout_id.clone(),
+                    exercise: exercise.to_string(),
+                },
+            ))?;
+            self.add_lift(ask)?;
+            if self.lifts() != order {
+                self.order(&order)?;
+            }
+            return if keep { self.keep_added(ask) } else { Ok(()) };
         }
         if keep {
             self.keep_lift(ask, all)?;

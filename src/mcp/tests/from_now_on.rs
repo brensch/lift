@@ -68,13 +68,12 @@ async fn one_accept_changes_today_and_every_time_after() {
     .unwrap();
     let does = lines(&sent);
     for line in [
-        "Squat: 4 s a rep",
         "Push-Up: Added, 1 × 10+",
         "Seated Cable Row: In place of Barbell Row, 3 × 8, 100 lb, rest 180 s",
     ] {
         assert!(does.contains(&line), "{line}: {does:?}");
     }
-    assert_eq!(does[0], "Squat: 225 lb, 5 sets", "today first");
+    assert_eq!(does[0], "Squat: 5 × 5, 4 s a rep", "today first");
     let kept: Vec<_> = does
         .iter()
         .filter_map(|l| l.strip_prefix("From now on, in Legs: "))
@@ -83,7 +82,7 @@ async fn one_accept_changes_today_and_every_time_after() {
     assert_eq!(kept[0], "Squat: 5 × 5–8, 4 s a rep");
     assert!(kept[1].starts_with("Seated Cable Row: In place of Barbell Row, 3 × "));
     assert!(kept[2].starts_with("Push-Up: Added, 1 × "));
-    assert_eq!(does.len(), 7, "{does:?}");
+    assert_eq!(does.len(), 6, "{does:?}");
     assert!(
         sent["kept"]
             .as_array()
@@ -571,4 +570,28 @@ async fn a_rest_for_every_lift_reaches_one_finding_its_weight() {
         let kept = legs.lifts.get(lift).and_then(|l| l.rest_seconds);
         assert_eq!(kept, Some(125), "{lift}: {sent:?}");
     }
+}
+
+/// A workout that isn't the programme's keeps nothing, and the answer says
+/// what would; a refusal says what else is waiting and how to leave it out;
+/// every answer asks for a word on the tools.
+#[tokio::test]
+async fn an_answer_says_what_to_do_next() {
+    let mcp = mcp().await;
+    training_for(&mcp, "u1").await;
+    let sent = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "keep": true, "changes": [{ "adjust": "squat", "sets": 4 }] }),
+    )
+    .await
+    .unwrap();
+    let today = sent["just_today"].as_array().unwrap();
+    assert_eq!(today.len(), 1, "{sent}");
+    assert!(today[0].as_str().unwrap().contains("set_program"), "{sent}");
+    assert!(sent["then"].as_str().unwrap().contains("send_feedback"));
+    let typo = json!({ "changes": [{ "adjust": "bench", "sets": 4 }] });
+    let why = tool(&mcp, "edit_workout", typo).await.unwrap_err();
+    assert!(why.contains(change_id(&sent)), "{why}");
+    assert!(why.contains("replaces"), "{why}");
 }

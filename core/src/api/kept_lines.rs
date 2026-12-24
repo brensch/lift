@@ -29,6 +29,45 @@ pub(super) fn in_workouts(
     workouts.chain(in_phases(before, after, unit)).collect()
 }
 
+/// What the workouts' own lines leave out, each lift by name: the sets of
+/// one in no workout, and any lift's cues and muscles.
+pub(super) fn elsewhere(before: &Program, after: &Program, unit: AppWeightUnit) -> Vec<String> {
+    let trained = |key: &String| {
+        let mut workouts = after.workouts.iter().chain(&before.workouts);
+        workouts.any(|w| w.exercises.contains(key))
+    };
+    after
+        .exercises
+        .iter()
+        .filter_map(|e| {
+            let was = before.exercise(&e.key).filter(|was| *was != e)?;
+            let trained = trained(&e.key);
+            let mut words = changed_words(
+                (before, &before.resolve(&e.key, Context::default())),
+                (after, &after.resolve(&e.key, Context::default())),
+                &e.key,
+                unit,
+            );
+            if trained || was.settings == e.settings {
+                words.clear();
+            }
+            if was.name != e.name {
+                words.insert(0, format!("was {}", was.name));
+            }
+            if was.form != e.form || was.description != e.description || was.tempo != e.tempo {
+                words.push("its form cues".into());
+            }
+            if was.weights != e.weights {
+                words.push("its muscles".into());
+            }
+            if words.is_empty() && !trained {
+                words.push("details changed".into());
+            }
+            (!words.is_empty()).then(|| format!("{}: {}", e.name, words.join(", ")))
+        })
+        .collect()
+}
+
 /// What each phase changes of its lifts, which is in every workout done
 /// while it runs.
 fn in_phases<'a>(

@@ -638,6 +638,8 @@ enum LastChangeKind {
   LAST_CHANGE_KIND_GROUPED = 6;
   LAST_CHANGE_KIND_UNGROUPED = 7;
   LAST_CHANGE_KIND_WARMUPS_SKIPPED = 8;
+  // All that a change they accepted did.
+  LAST_CHANGE_KIND_ACCEPTED = 9;
 }
 
 message LastChange {

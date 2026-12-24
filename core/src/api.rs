@@ -77,6 +77,7 @@ mod kept_lines;
 mod lapsed;
 mod last_change;
 mod live_edits;
+mod net_lines;
 mod new_sets;
 mod program_diff;
 mod program_views;

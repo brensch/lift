@@ -266,3 +266,14 @@ only with it on; before that the next call waits beside the first, as now.
 Tests to have: new events with the new fields stripped lay out the same set
 ids; keep then keep, keep then `set_program`, and the reverse; every row of §4;
 pacing vectors; a 26.52.3 core reading a flag-off server's events.
+
+## 9. Changes on changes
+
+A later change in a call, or a later call while one waits, goes on from what
+the ones before it left: it can name a lift they added (`push_up:last`), change
+it again or take it out. Its card and `does` say what all of it comes to, a
+line a lift (`core/src/api/net_lines.rs`): a lift added then removed isn't
+there at all. A refusal names the waiting change it was read after, and
+`replaces` leaves that one out. Accepted, it is one thing to undo
+(`LAST_CHANGE_KIND_ACCEPTED`), unless it set the programme, a phase or a weight
+too: then only half could be taken back, so nothing is offered.
