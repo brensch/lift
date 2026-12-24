@@ -29,3 +29,4 @@
 - The next workout you open starts with a tutorial of the workout page, on a pretend workout you tap your way through. It's in Settings under How it works too.
 - The Time page counts the rest you're in as it runs, not the whole of it at once.
 - After a missed set with a longer rest, the Time page's finish time and time left allow for it.
+- Importing a file from another app no longer trips over a workout with an impossible length.

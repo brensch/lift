@@ -222,30 +222,43 @@ pub(super) fn parse_time(time: &str) -> Option<i64> {
     Some(h * 3600 + m * 60 + s)
 }
 
+/// The longest a workout is taken to have been: a day.
+const LONGEST: i64 = 86_400;
+
 /// A workout's length as Strong writes it: `2h 38m`, `45m`, `1h`,
-/// `3600`, `01:02:00`. 0 when it can't be read.
+/// `3600`, `01:02:00`. 0 when it can't be read, or is over a day.
 pub(super) fn seconds_of(text: &str) -> i64 {
-    let text = text.trim();
+    let length = written_seconds(text.trim());
+    if (0..=LONGEST).contains(&length) {
+        length
+    } else {
+        0
+    }
+}
+
+/// The seconds `text` says, however many: more than fit are the most that do.
+fn written_seconds(text: &str) -> i64 {
     if let Ok(n) = text.parse::<f64>() {
         return n.max(0.0) as i64;
     }
     if text.contains(':') {
         return parse_time(text).unwrap_or(0);
     }
-    let mut total = 0;
+    let mut total: i64 = 0;
     let mut digits = String::new();
     for ch in text.chars() {
         if ch.is_ascii_digit() {
             digits.push(ch);
             continue;
         }
-        let n: i64 = digits.parse().unwrap_or(0);
-        match ch {
-            'h' => total += n * 3600,
-            'm' => total += n * 60,
-            's' => total += n,
+        let each = match ch {
+            'h' => 3600,
+            'm' => 60,
+            's' => 1,
             _ => continue,
-        }
+        };
+        let n: i64 = digits.parse().unwrap_or(0);
+        total = total.saturating_add(n.saturating_mul(each));
         digits.clear();
     }
     total

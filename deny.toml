@@ -1,0 +1,13 @@
+# cargo-deny: Rust packages that are withdrawn, or from somewhere other than
+# crates.io (docs/security.md). Nothing is ignored here: a finding
+# that doesn't matter is dismissed on GitHub, with the reason.
+
+[advisories]
+yanked = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+
+[bans]
+multiple-versions = "allow"

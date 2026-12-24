@@ -1,0 +1,6 @@
+title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe
+Upper,"01 Aug 2024, 18:23","01 Aug 2024, 19:30",,Bench Press (Barbell),,,0,warmup,40,8,,,
+Upper,"01 Aug 2024, 18:23","01 Aug 2024, 19:30",,Bench Press (Barbell),,,1,normal,100,5,,,
+Upper,"01 Aug 2024, 18:23","01 Aug 2024, 19:30",,Pull Up,,,0,normal,0,8,,,
+Upper,"01 Aug 2024, 18:23","01 Aug 2024, 19:30",,Pull Up (Assisted),,,0,normal,-20,8,,,
+Upper,"01 Aug 2024, 18:23","01 Aug 2024, 19:30",,Bicep Curl (Dumbbell),,,0,failure,15,10,,,
