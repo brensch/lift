@@ -1,1 +1,2 @@
 - The website says it shorter about the form guides and the achievements.
+- Importing a file with an odd character beside a time no longer stops the import.

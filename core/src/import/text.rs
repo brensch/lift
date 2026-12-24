@@ -165,8 +165,8 @@ pub(super) fn split_date_time(text: &str) -> Option<(String, String, Option<i64>
     // The time is the last part with a colon; the date is before it.
     let colon = text.find(':')?;
     let time_start = text[..colon]
-        .rfind(|c: char| !c.is_ascii_digit())
-        .map_or(0, |j| j + 1);
+        .trim_end_matches(|c: char| c.is_ascii_digit())
+        .len();
     let date = text[..time_start].trim().trim_end_matches(',').trim();
     let time = text[time_start..].trim();
     Some((date.to_string(), time.to_string(), None))
