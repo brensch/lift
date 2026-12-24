@@ -499,26 +499,80 @@ fn views_full(account: &Account) -> Value {
     })
 }
 
-fn every_fact_events(record: bool) -> Vec<Event> {
-    if record {
+/// A workout changed, the change undone, then ended.
+fn record_reverted(account: &mut Account, at_ms: i64) -> Vec<Event> {
+    use schlift_core::pb::{workout_mutation::Mutation, *};
+    let mut call = Call::new(account, at_ms, "golden-reverted");
+    let id = call
+        .start_workout(StartWorkoutRequest {
+            exercises: vec!["squat".into(), "bench_press".into()],
+            ..Default::default()
+        })
+        .unwrap()
+        .id;
+    let before = call.events.len();
+    let change = |mutation| AppendWorkoutMutationsRequest {
+        mutations: vec![WorkoutMutation {
+            mutation: Some(mutation),
+        }],
+    };
+    call.append_workout_mutations(change(Mutation::AddExercises(AddExercisesRequest {
+        workout_id: id.clone(),
+        exercises: vec!["barbell_row".into()],
+        lifts: Vec::new(),
+    })))
+    .unwrap();
+    let event_ids = call.events[before..].iter().map(|e| e.id.clone()).collect();
+    call.revert_change(RevertChangeRequest {
+        workout_id: id.clone(),
+        event_ids,
+        ..Default::default()
+    })
+    .unwrap();
+    call.append_workout_mutations(change(Mutation::EndWorkout(EndWorkoutRequest {
+        workout_id: id,
+        ended_at_ms: at_ms + 600_000,
+        rating: Some(3),
+    })))
+    .unwrap();
+    call.events
+}
+
+/// The history as recorded, then the kinds new since, in a file of their
+/// own: the first is JSON no version writes any more, and stays as it is.
+/// `GOLDEN=every_fact_since` records the second again after the first.
+fn every_fact_events(mode: &str) -> Vec<Event> {
+    if mode == "every_fact" {
         write_history(
             &testdata(""),
             "golden_every_fact_events",
             &record_every_fact(),
         );
     }
-    read_history(&testdata(""), "golden_every_fact_events")
+    let mut events = read_history(&testdata(""), "golden_every_fact_events");
+    if mode == "every_fact" || mode == "every_fact_since" {
+        let mut account = Account::fold(&events);
+        let last = events.last().unwrap();
+        let (seq, at_ms) = (last.seq, last.at_ms + DAY);
+        let mut since = record_reverted(&mut account, at_ms);
+        for (n, event) in since.iter_mut().enumerate() {
+            event.seq = seq + n as i64 + 1;
+        }
+        write_history(&testdata(""), "golden_every_fact_since", &since);
+    }
+    events.append(&mut read_history(&testdata(""), "golden_every_fact_since"));
+    events
 }
 
 #[test]
 fn the_every_fact_history_holds_every_fact() {
     // Every kind (core's stored_events.rs proves the list is complete).
-    let events = every_fact_events(false);
+    let events = every_fact_events("");
     let kinds: Vec<String> = events.iter().map(|e| e.fact.name().to_string()).collect();
     for name in Fact::NAMES {
         assert!(
             kinds.iter().any(|k| k == name),
-            "no {name} in testdata/golden_every_fact_events.json.zst"
+            "no {name} in testdata/golden_every_fact_events or _since"
         );
     }
     // Each folds: none is refused by the account it lands in, but the kinds
@@ -537,10 +591,10 @@ fn the_every_fact_history_holds_every_fact() {
 #[test]
 fn the_every_fact_history_folds_to_the_same_account() {
     let mode = std::env::var("GOLDEN").unwrap_or_default();
-    let account = Account::fold(&every_fact_events(mode == "every_fact"));
+    let account = Account::fold(&every_fact_events(&mode));
     let seen = views_full(&account);
     let views_path = testdata("golden_every_fact_views.json");
-    if mode == "every_fact" || mode == "every_fact_views" {
+    if mode.starts_with("every_fact") {
         std::fs::write(
             &views_path,
             serde_json::to_string_pretty(&seen).unwrap() + "\n",

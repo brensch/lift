@@ -461,14 +461,16 @@ impl ServerDb {
         .await?;
         Ok(rows
             .into_iter()
-            .map(|(username, client_name, tool, text, trouble, created_at)| Feedback {
-                username,
-                client_name,
-                tool,
-                text,
-                trouble,
-                created_at,
-            })
+            .map(
+                |(username, client_name, tool, text, trouble, created_at)| Feedback {
+                    username,
+                    client_name,
+                    tool,
+                    text,
+                    trouble,
+                    created_at,
+                },
+            )
             .collect())
     }
 }

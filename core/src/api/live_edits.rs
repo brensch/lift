@@ -902,7 +902,7 @@ impl<'a> LiveEdits<'a> {
                 let ask = LiftAsk {
                     exercise: exercise.clone(),
                     sets: straight.then_some(decided.sets),
-                    all: Some(all.clone()),
+                    all: Some(all),
                     ..Default::default()
                 };
                 self.finding(&ask, &all, false)?;

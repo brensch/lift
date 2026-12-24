@@ -193,7 +193,10 @@ async fn feedback_is_kept_short_and_capped() {
     let trouble = json!({ "text": "Had to guess.", "trouble": true });
     tool(&mcp, "send_feedback", trouble).await.unwrap();
     let kept = mcp.db.assistant_feedback(100).await.unwrap();
-    assert_eq!((kept.len(), kept[0].trouble, kept[1].trouble), (11, true, false));
+    assert_eq!(
+        (kept.len(), kept[0].trouble, kept[1].trouble),
+        (11, true, false)
+    );
 }
 
 /// Settings where they belong: the squat's own step is bigger than the
