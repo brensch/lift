@@ -97,6 +97,16 @@ pub fn set_options() -> bool {
         .map_or(true, |set| !version_below(least(&set), SET_OPTIONS_FROM))
 }
 
+/// The first app that reads a change taken back (`ChangeReverted`).
+const REVERT_CHANGES_FROM: &str = "26.52.5";
+
+/// Whether every app this server lets in reads a change taken back, so one
+/// may be written, as [`set_options`].
+pub fn revert_changes() -> bool {
+    std::env::var("MIN_APP_VERSION")
+        .map_or(true, |set| !version_below(least(&set), REVERT_CHANGES_FROM))
+}
+
 /// Whether the caller is an app older than `min`.
 fn too_old(metadata: &tonic::metadata::MetadataMap, min: &str) -> bool {
     let header = |name: &str| metadata.get(name).and_then(|v| v.to_str().ok());

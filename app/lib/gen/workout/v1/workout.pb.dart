@@ -5500,6 +5500,7 @@ class EditLiveResponse extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? lines,
     $core.Iterable<KeptEdit>? kept,
     $core.bool? canKeep,
+    $core.Iterable<$core.String>? eventIds,
   }) {
     final result = create();
     if (workoutState != null) result.workoutState = workoutState;
@@ -5507,6 +5508,7 @@ class EditLiveResponse extends $pb.GeneratedMessage {
     if (lines != null) result.lines.addAll(lines);
     if (kept != null) result.kept.addAll(kept);
     if (canKeep != null) result.canKeep = canKeep;
+    if (eventIds != null) result.eventIds.addAll(eventIds);
     return result;
   }
 
@@ -5531,6 +5533,7 @@ class EditLiveResponse extends $pb.GeneratedMessage {
     ..pPM<KeptEdit>(4, _omitFieldNames ? '' : 'kept',
         subBuilder: KeptEdit.create)
     ..aOB(5, _omitFieldNames ? '' : 'canKeep')
+    ..pPS(6, _omitFieldNames ? '' : 'eventIds')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5570,7 +5573,7 @@ class EditLiveResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   $pb.PbList<$core.String> get lines => $_getList(2);
 
-  /// What was written, to take back (UndoKept).
+  /// What was written in the programme, to take back (RevertChange).
   @$pb.TagNumber(4)
   $pb.PbList<KeptEdit> get kept => $_getList(3);
 
@@ -5583,95 +5586,139 @@ class EditLiveResponse extends $pb.GeneratedMessage {
   $core.bool hasCanKeep() => $_has(4);
   @$pb.TagNumber(5)
   void clearCanKeep() => $_clearField(5);
+
+  /// What was recorded of the workout, to take back (RevertChange).
+  @$pb.TagNumber(6)
+  $pb.PbList<$core.String> get eventIds => $_getList(5);
 }
 
-/// What was kept, taken back: each value as it was, unless it has changed
-/// since. Today's workout stays as it is.
-class UndoKeptRequest extends $pb.GeneratedMessage {
-  factory UndoKeptRequest({
+/// A change to the workout under way taken back, all of it: the workout as if
+/// it was never made, and each value it kept in the programme as it was.
+/// Refused, with nothing changed, when something done since rests on it (a set
+/// it added was done or changed, a value it kept has changed again).
+class RevertChangeRequest extends $pb.GeneratedMessage {
+  factory RevertChangeRequest({
     $core.Iterable<KeptEdit>? kept,
+    $core.String? workoutId,
+    $core.Iterable<$core.String>? eventIds,
   }) {
     final result = create();
     if (kept != null) result.kept.addAll(kept);
+    if (workoutId != null) result.workoutId = workoutId;
+    if (eventIds != null) result.eventIds.addAll(eventIds);
     return result;
   }
 
-  UndoKeptRequest._();
+  RevertChangeRequest._();
 
-  factory UndoKeptRequest.fromBuffer($core.List<$core.int> data,
+  factory RevertChangeRequest.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       create()..mergeFromBuffer(data, registry);
-  factory UndoKeptRequest.fromJson($core.String json,
+  factory RevertChangeRequest.fromJson($core.String json,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       create()..mergeFromJson(json, registry);
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'UndoKeptRequest',
+      _omitMessageNames ? '' : 'RevertChangeRequest',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..pPM<KeptEdit>(1, _omitFieldNames ? '' : 'kept',
         subBuilder: KeptEdit.create)
+    ..aOS(2, _omitFieldNames ? '' : 'workoutId')
+    ..pPS(3, _omitFieldNames ? '' : 'eventIds')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  UndoKeptRequest clone() => deepCopy();
+  RevertChangeRequest clone() => deepCopy();
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  UndoKeptRequest copyWith(void Function(UndoKeptRequest) updates) =>
-      super.copyWith((message) => updates(message as UndoKeptRequest))
-          as UndoKeptRequest;
+  RevertChangeRequest copyWith(void Function(RevertChangeRequest) updates) =>
+      super.copyWith((message) => updates(message as RevertChangeRequest))
+          as RevertChangeRequest;
 
   @$core.override
   $pb.BuilderInfo get info_ => _i;
 
   @$core.pragma('dart2js:noInline')
-  static UndoKeptRequest create() => UndoKeptRequest._();
+  static RevertChangeRequest create() => RevertChangeRequest._();
   @$core.override
-  UndoKeptRequest createEmptyInstance() => create();
+  RevertChangeRequest createEmptyInstance() => create();
   @$core.pragma('dart2js:noInline')
-  static UndoKeptRequest getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<UndoKeptRequest>(create);
-  static UndoKeptRequest? _defaultInstance;
+  static RevertChangeRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RevertChangeRequest>(create);
+  static RevertChangeRequest? _defaultInstance;
 
   @$pb.TagNumber(1)
   $pb.PbList<KeptEdit> get kept => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $core.String get workoutId => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set workoutId($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasWorkoutId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearWorkoutId() => $_clearField(2);
+
+  /// EditLiveResponse's, or AppendWorkoutMutationsResponse's.
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get eventIds => $_getList(2);
 }
 
-class UndoKeptResponse extends $pb.GeneratedMessage {
-  factory UndoKeptResponse() => create();
+class RevertChangeResponse extends $pb.GeneratedMessage {
+  factory RevertChangeResponse({
+    GetWorkoutResponse? workoutState,
+  }) {
+    final result = create();
+    if (workoutState != null) result.workoutState = workoutState;
+    return result;
+  }
 
-  UndoKeptResponse._();
+  RevertChangeResponse._();
 
-  factory UndoKeptResponse.fromBuffer($core.List<$core.int> data,
+  factory RevertChangeResponse.fromBuffer($core.List<$core.int> data,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       create()..mergeFromBuffer(data, registry);
-  factory UndoKeptResponse.fromJson($core.String json,
+  factory RevertChangeResponse.fromJson($core.String json,
           [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
       create()..mergeFromJson(json, registry);
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'UndoKeptResponse',
+      _omitMessageNames ? '' : 'RevertChangeResponse',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
+    ..aOM<GetWorkoutResponse>(1, _omitFieldNames ? '' : 'workoutState',
+        subBuilder: GetWorkoutResponse.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  UndoKeptResponse clone() => deepCopy();
+  RevertChangeResponse clone() => deepCopy();
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  UndoKeptResponse copyWith(void Function(UndoKeptResponse) updates) =>
-      super.copyWith((message) => updates(message as UndoKeptResponse))
-          as UndoKeptResponse;
+  RevertChangeResponse copyWith(void Function(RevertChangeResponse) updates) =>
+      super.copyWith((message) => updates(message as RevertChangeResponse))
+          as RevertChangeResponse;
 
   @$core.override
   $pb.BuilderInfo get info_ => _i;
 
   @$core.pragma('dart2js:noInline')
-  static UndoKeptResponse create() => UndoKeptResponse._();
+  static RevertChangeResponse create() => RevertChangeResponse._();
   @$core.override
-  UndoKeptResponse createEmptyInstance() => create();
+  RevertChangeResponse createEmptyInstance() => create();
   @$core.pragma('dart2js:noInline')
-  static UndoKeptResponse getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<UndoKeptResponse>(create);
-  static UndoKeptResponse? _defaultInstance;
+  static RevertChangeResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RevertChangeResponse>(create);
+  static RevertChangeResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  GetWorkoutResponse get workoutState => $_getN(0);
+  @$pb.TagNumber(1)
+  set workoutState(GetWorkoutResponse value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutState() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutState() => $_clearField(1);
+  @$pb.TagNumber(1)
+  GetWorkoutResponse ensureWorkoutState() => $_ensure(0);
 }
 
 /// What the server says every app reads (GetUserResponse.set_options), kept in
@@ -5680,9 +5727,11 @@ class UndoKeptResponse extends $pb.GeneratedMessage {
 class PhoneOptionsRequest extends $pb.GeneratedMessage {
   factory PhoneOptionsRequest({
     $core.bool? setOptions,
+    $core.bool? revertChanges,
   }) {
     final result = create();
     if (setOptions != null) result.setOptions = setOptions;
+    if (revertChanges != null) result.revertChanges = revertChanges;
     return result;
   }
 
@@ -5700,6 +5749,7 @@ class PhoneOptionsRequest extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOB(1, _omitFieldNames ? '' : 'setOptions')
+    ..aOB(2, _omitFieldNames ? '' : 'revertChanges')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5729,14 +5779,25 @@ class PhoneOptionsRequest extends $pb.GeneratedMessage {
   $core.bool hasSetOptions() => $_has(0);
   @$pb.TagNumber(1)
   void clearSetOptions() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get revertChanges => $_getBF(1);
+  @$pb.TagNumber(2)
+  set revertChanges($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasRevertChanges() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearRevertChanges() => $_clearField(2);
 }
 
 class PhoneOptionsResponse extends $pb.GeneratedMessage {
   factory PhoneOptionsResponse({
     $core.bool? setOptions,
+    $core.bool? revertChanges,
   }) {
     final result = create();
     if (setOptions != null) result.setOptions = setOptions;
+    if (revertChanges != null) result.revertChanges = revertChanges;
     return result;
   }
 
@@ -5754,6 +5815,7 @@ class PhoneOptionsResponse extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOB(1, _omitFieldNames ? '' : 'setOptions')
+    ..aOB(2, _omitFieldNames ? '' : 'revertChanges')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5783,6 +5845,15 @@ class PhoneOptionsResponse extends $pb.GeneratedMessage {
   $core.bool hasSetOptions() => $_has(0);
   @$pb.TagNumber(1)
   void clearSetOptions() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get revertChanges => $_getBF(1);
+  @$pb.TagNumber(2)
+  set revertChanges($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasRevertChanges() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearRevertChanges() => $_clearField(2);
 }
 
 /// Move an exercise's remaining working sets to a new weight, in place,
@@ -12879,9 +12950,11 @@ class AppendWorkoutMutationsRequest extends $pb.GeneratedMessage {
 class AppendWorkoutMutationsResponse extends $pb.GeneratedMessage {
   factory AppendWorkoutMutationsResponse({
     GetWorkoutResponse? workoutState,
+    $core.Iterable<$core.String>? eventIds,
   }) {
     final result = create();
     if (workoutState != null) result.workoutState = workoutState;
+    if (eventIds != null) result.eventIds.addAll(eventIds);
     return result;
   }
 
@@ -12900,6 +12973,7 @@ class AppendWorkoutMutationsResponse extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOM<GetWorkoutResponse>(2, _omitFieldNames ? '' : 'workoutState',
         subBuilder: GetWorkoutResponse.create)
+    ..pPS(3, _omitFieldNames ? '' : 'eventIds')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -12934,6 +13008,10 @@ class AppendWorkoutMutationsResponse extends $pb.GeneratedMessage {
   void clearWorkoutState() => $_clearField(2);
   @$pb.TagNumber(2)
   GetWorkoutResponse ensureWorkoutState() => $_ensure(0);
+
+  /// What was recorded, to take back (RevertChange).
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get eventIds => $_getList(1);
 }
 
 /// Which program, and who set it.
@@ -16222,6 +16300,7 @@ class GetUserResponse extends $pb.GeneratedMessage {
     $core.bool? needsNewPasskey,
     $core.bool? bodyFigure,
     $core.bool? setOptions,
+    $core.bool? revertChanges,
   }) {
     final result = create();
     if (user != null) result.user = user;
@@ -16229,6 +16308,7 @@ class GetUserResponse extends $pb.GeneratedMessage {
     if (needsNewPasskey != null) result.needsNewPasskey = needsNewPasskey;
     if (bodyFigure != null) result.bodyFigure = bodyFigure;
     if (setOptions != null) result.setOptions = setOptions;
+    if (revertChanges != null) result.revertChanges = revertChanges;
     return result;
   }
 
@@ -16250,6 +16330,7 @@ class GetUserResponse extends $pb.GeneratedMessage {
     ..aOB(3, _omitFieldNames ? '' : 'needsNewPasskey')
     ..aOB(4, _omitFieldNames ? '' : 'bodyFigure')
     ..aOB(5, _omitFieldNames ? '' : 'setOptions')
+    ..aOB(6, _omitFieldNames ? '' : 'revertChanges')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16331,6 +16412,17 @@ class GetUserResponse extends $pb.GeneratedMessage {
   $core.bool hasSetOptions() => $_has(4);
   @$pb.TagNumber(5)
   void clearSetOptions() => $_clearField(5);
+
+  /// Every app this server lets in reads a change taken back (ChangeReverted):
+  /// the app may write one (MIN_APP_VERSION from 26.52.5).
+  @$pb.TagNumber(6)
+  $core.bool get revertChanges => $_getBF(5);
+  @$pb.TagNumber(6)
+  set revertChanges($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasRevertChanges() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearRevertChanges() => $_clearField(6);
 }
 
 class UpdateMyProfileRequest extends $pb.GeneratedMessage {

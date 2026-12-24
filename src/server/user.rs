@@ -105,6 +105,7 @@ impl UserService for ServerUserService {
             // Every app MIN_APP_VERSION lets in reads the setting.
             body_figure: true,
             set_options: set_options(),
+            revert_changes: super::revert_changes(),
         }))
     }
 

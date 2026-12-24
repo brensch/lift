@@ -47,6 +47,7 @@ fn moved(json: &str) -> Vec<Event> {
 fn since() -> Vec<Event> {
     let mut events = vec![barbell()];
     events.extend(set_options());
+    events.push(reverted());
     events
 }
 
@@ -62,6 +63,19 @@ fn barbell() -> Event {
                     kg: 15.0,
                 })),
             }),
+        }),
+    }
+}
+
+/// A change to the workout under way taken back.
+fn reverted() -> Event {
+    Event {
+        seq: 70,
+        id: "every-field-reverted".into(),
+        at_ms: 1_800_000_700_000,
+        fact: Fact::ChangeReverted(schlift_core::pb::ChangeReverted {
+            workout_id: "every-field-workout".into(),
+            event_ids: vec!["one".into(), "two".into()],
         }),
     }
 }

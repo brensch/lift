@@ -661,6 +661,7 @@ fn text(fact: &Fact) -> Option<String> {
         Fact::ExercisesUngrouped(f) => {
             format!("Out of their superset: {}", f.exercises.join(", "))
         }
+        Fact::ChangeReverted(_) => "The last change to the workout undone".into(),
         Fact::Unknown | Fact::Retired(_) => return None,
     })
 }

@@ -359,8 +359,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   /// The lifts in a new order, today's; and from now on with a tap, where it
   /// can be.
   static Future<void> _reorder(WorkoutProvider wp, List<String> order) async {
-    await wp.reorderExercises(order);
-    if (!wp.mayKeep) return;
+    final made = await wp.reorderExercises(order);
+    if (made.isEmpty) return;
+    if (!wp.mayKeep) return wp.sayUndo(copy.keep.orderToday, made);
     showToast(
       msg: copy.keep.orderToday,
       duration: const Duration(seconds: 8),
@@ -369,7 +370,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         wp.saveLive(
           [LiveEdit(order: LiftNames(exercises: order))],
           keep: true,
-          words: (_) => copy.keep.order,
+          words: (_, kept) => kept ? copy.keep.order : copy.keep.orderToday,
+          after: made,
         ),
       ),
     );

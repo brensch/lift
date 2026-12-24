@@ -1712,8 +1712,8 @@ set_form:
   more: "{what}, more"
 
 # A change to the workout under way, for today or in the programme too: the
-# two buttons, and what is said once it is kept (with "Just today" beside
-# it, to take that back).
+# two buttons, and what is said once a workout is changed, from now on or
+# only today, with Undo beside it: that takes all of it back.
 keep:
   today: Just today
   always: From now on
@@ -1739,11 +1739,23 @@ keep:
   what_superset: superset
   what_no_superset: out of its superset
   what_and: "{some} and {last}"
+  changed_today: "{exercise}: {what}, just today."
   added: "{exercise} added from now on."
+  added_today: "{exercise} added."
   removed: "{exercise} removed from now on."
+  removed_today: "{exercise} removed."
   swapped: "{to} replaces {from} from now on."
+  swapped_today: "{to} replaces {from}."
   order: New order from now on.
   order_today: New order for today.
+  set_removed: Set removed.
+  set_skipped: Set skipped.
+  set_unskipped: Set back in.
+  set_corrected: Set corrected.
+  warmup_skipped: Warmup skipped.
+  undo: Undo
+  # Something was done since that rests on the change (a set it added).
+  undo_refused: Too late to undo that. Something since depends on it.
 
 # One set's sheet, from a long press on its circle mid-workout: its weight,
 # reps and the rest after it, as many as you can, and skipping or removing

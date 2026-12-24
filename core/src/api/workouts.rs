@@ -183,6 +183,7 @@ impl<'a> Call<'a> {
             }
         }
         Ok(AppendWorkoutMutationsResponse {
+            event_ids: self.workout_events(),
             workout_state: match workout_id {
                 Some(id) => self.view().workout_response(&id).ok(),
                 None => None,

@@ -19,6 +19,7 @@ impl<'a> Call<'a> {
         let mut account = self.account.clone();
         let mut trial = Call {
             set_options: self.set_options,
+            revert_changes: self.revert_changes,
             account: &mut account,
             now_ms: self.now_ms,
             utc_offset_seconds: self.utc_offset_seconds,
@@ -454,6 +455,7 @@ impl<'a> Call<'a> {
         let mut trial = Call {
             // Decided when it was sent: accepting it asks nothing more.
             set_options: true,
+            revert_changes: true,
             account: &mut copy,
             now_ms: self.now_ms,
             utc_offset_seconds: self.utc_offset_seconds,

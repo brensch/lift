@@ -82,6 +82,7 @@ message Fact {
     Onboarded onboarded = 35;
     HistoryImported history_imported = 36;
     Retired retired = 37;
+    ChangeReverted change_reverted = 38;
   }
 }
 
@@ -302,6 +303,17 @@ message ExercisesGrouped {
 message ExercisesUngrouped {
   string workout_id = 1;
   repeated string exercises = 2;
+}
+
+// A change to the workout under way taken back, whole: the workout is as its
+// other events alone make it. When one of those no longer applies without it
+// (a set it added was done or changed since), or it isn't among them, this
+// changes nothing. What the change kept in the programme is put back by a
+// ProgramSet beside this.
+message ChangeReverted {
+  string workout_id = 1;
+  // Every event the change was recorded as.
+  repeated string event_ids = 2;
 }
 
 // ─── The program ─────────────────────────────────────────────────────────────

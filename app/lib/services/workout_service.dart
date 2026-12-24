@@ -224,21 +224,29 @@ class WorkoutServiceWrapper {
     EditLiveResponse.fromBuffer,
   );
 
-  /// Take back what a change kept in the programme; today's workout stays
-  /// as it is.
-  Future<void> undoKept(List<KeptEdit> kept) => _call(
-    'UndoKept',
-    UndoKeptRequest(kept: kept),
-    UndoKeptResponse.fromBuffer,
+  /// Take a change to the workout under way back, all of it: the events it
+  /// was recorded as, and what it [kept] in the programme.
+  Future<RevertChangeResponse> revertChange(
+    String workoutId, {
+    required List<String> eventIds,
+    List<KeptEdit> kept = const [],
+  }) => _call(
+    'RevertChange',
+    RevertChangeRequest(workoutId: workoutId, eventIds: eventIds, kept: kept),
+    RevertChangeResponse.fromBuffer,
   );
 
-  /// Whether every app reads the newer ways of doing a set, as the server
-  /// last told this phone; [setOptions] is what it says now.
-  Future<bool> phoneOptions({bool? setOptions}) async => (await _call(
+  /// What every app reads, as the server last told this phone: the newer
+  /// ways of doing a set, and a change taken back. Given, they are what it
+  /// says now.
+  Future<PhoneOptionsResponse> phoneOptions({
+    bool? setOptions,
+    bool? revertChanges,
+  }) => _call(
     'PhoneOptions',
-    PhoneOptionsRequest(setOptions: setOptions),
+    PhoneOptionsRequest(setOptions: setOptions, revertChanges: revertChanges),
     PhoneOptionsResponse.fromBuffer,
-  )).setOptions;
+  );
 
   /// Ends the workout at [endedAtMs], with how it went (0 to 4; null not
   /// said).

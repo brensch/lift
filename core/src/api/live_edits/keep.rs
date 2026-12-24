@@ -1337,8 +1337,8 @@ fn text(value: Option<Value>) -> String {
     value.map(|v| v.to_string()).unwrap_or_default()
 }
 
-/// Every value that differs between two programmes in the workout `id` and
-/// in the phases' lifts.
+/// Every value that differs between two programmes in the workout `id`, in
+/// the phases' lifts and in the layouts.
 fn differences(before: &Program, after: &Program, id: &str) -> Vec<KeptEdit> {
     let mut out = Vec::new();
     let mut differ = |path: String, a: Option<Value>, b: Option<Value>| {
@@ -1378,6 +1378,16 @@ fn differences(before: &Program, after: &Program, id: &str) -> Vec<KeptEdit> {
             );
         }
     }
+    // The layouts it made, or made again.
+    let names: BTreeSet<&String> = before.schemes.keys().chain(after.schemes.keys()).collect();
+    for name in names {
+        // With its defaults, as `edit::part` reads it to compare.
+        let scheme = |of: &Program| {
+            let scheme = of.schemes.get(name)?;
+            Some(crate::with_defaults(|| json!(scheme)))
+        };
+        differ(format!("schemes.{name}"), scheme(before), scheme(after));
+    }
     out
 }
 
@@ -1398,8 +1408,13 @@ fn each_setting(
     }
 }
 
-/// The programme with what `kept` changed put back, but for what has
-/// changed again since.
+fn changed_since() -> CoreError {
+    refused("The programme has changed since")
+}
+
+/// The programme with what `kept` changed put back; refused when any of it
+/// has changed again since. A workout's list of lifts is put back lift by
+/// lift, so others added or taken out since stay so.
 pub(super) fn undone(account: &Account, kept: &[KeptEdit]) -> Result<Kept, CoreError> {
     let mut program = (*account.program.0).clone();
     let read = |json: &str| -> Result<Option<Value>, CoreError> {
@@ -1411,22 +1426,30 @@ pub(super) fn undone(account: &Account, kept: &[KeptEdit]) -> Result<Kept, CoreE
             .map_err(|_| refused("Not a kept change"))
     };
     let mut overrides = Vec::new();
-    // A workout's lifts first: taking one out takes its settings too.
+    // A layout it did away with is there again before anything uses it. Then
+    // a workout's lifts: taking one out takes its settings too. A layout it
+    // made goes last, once nothing uses it.
     let mut order: Vec<&KeptEdit> = kept.iter().collect();
-    order.sort_by_key(|k| !k.path.ends_with(".exercises"));
+    order.sort_by_key(|k| match k.path.starts_with("schemes.") {
+        true if k.before_json.is_empty() => 3,
+        true => 0,
+        false if k.path.ends_with(".exercises") => 1,
+        false => 2,
+    });
     let now = program.clone();
     for k in order {
         let (before, after) = (read(&k.before_json)?, read(&k.after_json)?.map(short));
         if let Some(ex) = k.path.strip_prefix(BY_HAND) {
             let sets = before.and_then(|v| v.as_i64()).map(|n| n as i32);
-            if account.overrides.get(ex).is_some_and(|o| o.sets.is_none()) {
-                overrides.push(OverrideSet {
-                    exercise: ex.to_string(),
-                    sets,
-                    clear_sets: true,
-                    ..Default::default()
-                });
+            if !account.overrides.get(ex).is_some_and(|o| o.sets.is_none()) {
+                return Err(changed_since());
             }
+            overrides.push(OverrideSet {
+                exercise: ex.to_string(),
+                sets,
+                clear_sets: true,
+                ..Default::default()
+            });
             continue;
         }
         let edits = if k.path.ends_with(".exercises") {
@@ -1442,7 +1465,7 @@ pub(super) fn undone(account: &Account, kept: &[KeptEdit]) -> Result<Kept, CoreE
                 None => json!({"unset": k.path}),
             }]
         } else {
-            Vec::new()
+            return Err(changed_since());
         };
         if !edits.is_empty() {
             program = program_edited(&program, &edits)?;

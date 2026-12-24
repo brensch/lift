@@ -74,6 +74,8 @@ pub struct Store {
     /// The newer ways of doing a set are read by every app, as the server
     /// last said (`meta` 'set_options'): only then are they written.
     set_options: bool,
+    /// The same of a change taken back (`meta` 'revert_changes').
+    revert_changes: bool,
     /// What the app shows: `confirmed`, with the pending applied on top.
     account: Account,
     /// Session partners' workouts, as the events the server forwarded:
@@ -134,17 +136,12 @@ impl Store {
             confirmed_id: String::new(),
             stale: false,
             set_options: false,
+            revert_changes: false,
             account: Account::default(),
             partners: HashMap::new(),
         };
-        store.set_options = store
-            .conn
-            .query_row("SELECT 1 FROM meta WHERE key = 'set_options'", [], |_| {
-                Ok(())
-            })
-            .optional()
-            .map_err(storage)?
-            .is_some();
+        store.set_options = store.option_kept("set_options")?;
+        store.revert_changes = store.option_kept("revert_changes")?;
         store.load_confirmed()?;
         store.fold_placed_if_due()?;
         store.refold()?;
@@ -175,18 +172,23 @@ impl Store {
         Ok(())
     }
 
-    /// Keep what the server says every app reads.
-    fn keep_set_options(&mut self, on: bool) -> StoreResult<()> {
-        if on == self.set_options {
-            return Ok(());
-        }
+    /// Whether the server last said every app reads what `option` allows.
+    fn option_kept(&self, option: &str) -> StoreResult<bool> {
+        self.conn
+            .query_row("SELECT 1 FROM meta WHERE key = ?", [option], |_| Ok(()))
+            .optional()
+            .map(|kept| kept.is_some())
+            .map_err(storage)
+    }
+
+    /// Keep what the server says of `option`.
+    fn keep_option(&self, option: &str, on: bool) -> StoreResult<()> {
         let sql = if on {
-            "INSERT OR REPLACE INTO meta (key, value) VALUES ('set_options', '1')"
+            "INSERT OR REPLACE INTO meta (key, value) VALUES (?, '1')"
         } else {
-            "DELETE FROM meta WHERE key = 'set_options'"
+            "DELETE FROM meta WHERE key = ?"
         };
-        self.conn.execute(sql, []).map_err(storage)?;
-        self.set_options = on;
+        self.conn.execute(sql, [option]).map_err(storage)?;
         Ok(())
     }
 
@@ -351,11 +353,20 @@ impl Store {
             "PhoneOptions" => {
                 let req = PhoneOptionsRequest::decode(request)
                     .map_err(|e| format!("invalid_argument: bad PhoneOptions request: {e}"))?;
-                if let Some(on) = req.set_options {
-                    self.keep_set_options(on)?;
+                // Written only when it changed: a write is a flush to disk.
+                if let Some(on) = req.set_options.filter(|on| *on != self.set_options) {
+                    self.keep_option("set_options", on)?;
+                    self.set_options = on;
                 }
-                let set_options = self.set_options;
-                return Ok(PhoneOptionsResponse { set_options }.encode_to_vec());
+                if let Some(on) = req.revert_changes.filter(|on| *on != self.revert_changes) {
+                    self.keep_option("revert_changes", on)?;
+                    self.revert_changes = on;
+                }
+                return Ok(PhoneOptionsResponse {
+                    set_options: self.set_options,
+                    revert_changes: self.revert_changes,
+                }
+                .encode_to_vec());
             }
             "KeepSessionRosters" => {
                 let req = KeepSessionRostersRequest::decode(request).map_err(|e| {
@@ -382,6 +393,7 @@ impl Store {
         let event_id = uuid::Uuid::new_v4().to_string();
         let mut call = Call::new(&mut self.account, now_ms, event_id);
         call.set_options = self.set_options;
+        call.revert_changes = self.revert_changes;
         let answered = api::call(&mut call, method, request);
         let events = std::mem::take(&mut call.events);
         let response = match answered {

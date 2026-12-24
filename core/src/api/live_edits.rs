@@ -5,9 +5,10 @@
 //! See `docs/plans/live-edits.md`.
 
 use super::*;
+use crate::events::{ChangeReverted, Fact};
 use crate::pb::{
     live_edit, EditLiveRequest, EditLiveResponse, KeptField, LiftAsk, LiveAdd, LiveEdit, LiveGroup,
-    LiveSwap, SetAsk, SetAskOne, SetStyle, UndoKeptRequest, UndoKeptResponse,
+    LiveSwap, RevertChangeRequest, RevertChangeResponse, SetAsk, SetAskOne, SetStyle,
 };
 use crate::pb::{
     GroupExercisesRequest, LiftPlan, Measure, PlanSetsRequest, PlannedSet, ProposedSet,
@@ -997,15 +998,44 @@ impl Call<'_> {
             lines: kept.lines,
             kept: kept.values,
             can_keep: kept.can_keep,
+            event_ids: self.workout_events(),
         })
     }
 
-    /// What a change kept, taken back.
-    pub fn undo_kept(&mut self, req: UndoKeptRequest) -> Result<UndoKeptResponse, CoreError> {
-        let kept = keep::undone(self.account, &req.kept)?;
-        if kept.changes_program() {
-            self.all_or_none(|call| call.keep(&kept))?;
+    /// The events of the workout this call has recorded: what takes the
+    /// change back.
+    pub(super) fn workout_events(&self) -> Vec<String> {
+        self.events
+            .iter()
+            .filter(|e| e.workout_id().is_some())
+            .map(|e| e.id.clone())
+            .collect()
+    }
+
+    /// A change to the workout under way taken back whole, today's workout
+    /// and what it kept in the programme, or refused with neither changed.
+    pub fn revert_change(
+        &mut self,
+        req: RevertChangeRequest,
+    ) -> Result<RevertChangeResponse, CoreError> {
+        if !self.revert_changes {
+            return Err(refused("Not every app reads a change taken back yet"));
         }
-        Ok(UndoKeptResponse {})
+        let kept = keep::undone(self.account, &req.kept)?;
+        self.all_or_none(|call| {
+            if kept.changes_program() {
+                call.keep(&kept)?;
+            }
+            if !req.event_ids.is_empty() {
+                call.record(Fact::ChangeReverted(ChangeReverted {
+                    workout_id: req.workout_id.clone(),
+                    event_ids: req.event_ids.clone(),
+                }))?;
+            }
+            Ok(())
+        })?;
+        Ok(RevertChangeResponse {
+            workout_state: Some(self.view().workout_response(&req.workout_id)?),
+        })
     }
 }

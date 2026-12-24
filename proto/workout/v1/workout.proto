@@ -861,29 +861,40 @@ message EditLiveResponse {
   repeated KeptField fields = 2;
   // What to say before it is saved, the most important first.
   repeated string lines = 3;
-  // What was written, to take back (UndoKept).
+  // What was written in the programme, to take back (RevertChange).
   repeated KeptEdit kept = 4;
   // The workout is one of the programme's: something could be kept at all.
   bool can_keep = 5;
+  // What was recorded of the workout, to take back (RevertChange).
+  repeated string event_ids = 6;
 }
 
-// What was kept, taken back: each value as it was, unless it has changed
-// since. Today's workout stays as it is.
-message UndoKeptRequest {
+// A change to the workout under way taken back, all of it: the workout as if
+// it was never made, and each value it kept in the programme as it was.
+// Refused, with nothing changed, when something done since rests on it (a set
+// it added was done or changed, a value it kept has changed again).
+message RevertChangeRequest {
   repeated KeptEdit kept = 1;
+  string workout_id = 2;
+  // EditLiveResponse's, or AppendWorkoutMutationsResponse's.
+  repeated string event_ids = 3;
 }
 
-message UndoKeptResponse {}
+message RevertChangeResponse {
+  GetWorkoutResponse workout_state = 1;
+}
 
 // What the server says every app reads (GetUserResponse.set_options), kept in
 // this phone's own file so it holds offline too. Answered by the phone's
 // store, not the core: left out, it is only read.
 message PhoneOptionsRequest {
   optional bool set_options = 1;
+  optional bool revert_changes = 2;
 }
 
 message PhoneOptionsResponse {
   bool set_options = 1;
+  bool revert_changes = 2;
 }
 
 // Move an exercise's remaining working sets to a new weight, in place,
@@ -1645,6 +1656,8 @@ message AppendWorkoutMutationsRequest {
 
 message AppendWorkoutMutationsResponse {
   GetWorkoutResponse workout_state = 2;
+  // What was recorded, to take back (RevertChange).
+  repeated string event_ids = 3;
 }
 
 // ── The program ──
@@ -2076,6 +2089,9 @@ message GetUserResponse {
   // sets counted another way than their lift, bands, and a change kept from
   // now on: the app may write them (MIN_APP_VERSION from 26.52.4).
   bool set_options = 5;
+  // Every app this server lets in reads a change taken back (ChangeReverted):
+  // the app may write one (MIN_APP_VERSION from 26.52.5).
+  bool revert_changes = 6;
 }
 
 message UpdateMyProfileRequest {

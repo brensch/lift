@@ -115,6 +115,9 @@ pub struct Call<'a> {
     /// says so once `MIN_APP_VERSION` lets no older app in. Accepting a
     /// change and keeping what a programme holds never ask.
     pub set_options: bool,
+    /// Every app reads a change taken back (`ChangeReverted`): one may be
+    /// written.
+    pub revert_changes: bool,
     pub event_id: String,
     /// What this call recorded, for the host to store and sync.
     pub events: Vec<Event>,
@@ -136,6 +139,7 @@ impl<'a> Call<'a> {
         Self {
             account,
             set_options: true,
+            revert_changes: true,
             now_ms,
             utc_offset_seconds,
             event_id: event_id.into(),
@@ -378,7 +382,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "DiscardWorkout" => discard_workout,
             "AppendWorkoutMutations" => append_workout_mutations,
             "EditLive" => edit_live,
-            "UndoKept" => undo_kept,
+            "RevertChange" => revert_change,
             "SaveTemplate" => save_template,
             "DeleteTemplate" => delete_template,
             "ReorderTemplates" => reorder_templates,

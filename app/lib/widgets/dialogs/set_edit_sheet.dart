@@ -87,24 +87,29 @@ class _SetEditSheetState extends State<_SetEditSheet> {
   Future<void> _save(bool keep) async {
     final wp = context.read<WorkoutProvider>();
     if (_done case final done?) {
+      final made = <String>[];
       if ((_from.weight - _form.weight).abs() > 0.01 ||
           _from.count != _form.count) {
-        await wp.editDoneSet(done.id, _form.count, _form.weight);
+        made.addAll(await wp.editDoneSet(done.id, _form.count, _form.weight));
       }
       if (_from.rest != _form.rest) {
-        await wp.planSets([
-          SetPlan(proposedSetId: set.id, restSeconds: _form.rest),
-        ]);
+        made.addAll(
+          await wp.planSets([
+            SetPlan(proposedSetId: set.id, restSeconds: _form.rest),
+          ]),
+        );
       }
+      wp.sayUndo(copy.keep.setCorrected, made);
       if (mounted) Navigator.pop(context);
       return;
     }
     final saved = await wp.saveLive(
       _edits,
       keep: keep,
-      words: (today) => copy.keep.changed
-          .replaceAll('{exercise}', exerciseName(set.exercise))
-          .replaceAll('{what}', _form.changedFrom(_from, today: today)),
+      words: (today, kept) =>
+          (kept ? copy.keep.changed : copy.keep.changedToday)
+              .replaceAll('{exercise}', exerciseName(set.exercise))
+              .replaceAll('{what}', _form.changedFrom(_from, today: today)),
     );
     if (saved && mounted) Navigator.pop(context);
   }
@@ -117,7 +122,16 @@ class _SetEditSheetState extends State<_SetEditSheet> {
     if (plan.cancelled && isWorkingSet(set) && !await wp.mayEditShape()) return;
     if (!mounted) return;
     Navigator.pop(context);
-    await wp.planSets([plan..proposedSetId = set.id]);
+    final made = await wp.planSets([plan..proposedSetId = set.id]);
+    final k = copy.keep;
+    wp.sayUndo(
+      plan.cancelled
+          ? k.setRemoved
+          : plan.skipped
+          ? k.setSkipped
+          : k.setUnskipped,
+      made,
+    );
   }
 
   Future<void> _undo() async {

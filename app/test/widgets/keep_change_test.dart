@@ -28,7 +28,7 @@ void main() {
         'bench_press': (135, 5),
         'barbell_row': (115, 5),
       });
-      await h.provider.keepSetOptions(options);
+      await h.provider.keepOptions(setOptions: options, revertChanges: options);
       await h.settings.load();
       final saved = await h.provider.saveTemplate(
         WorkoutTemplate(
@@ -95,6 +95,18 @@ void main() {
     await settle(tester);
   }
 
+  /// Undo, once the page has gone from over it.
+  Future<void> undo(WidgetTester tester) async {
+    for (
+      var i = 0;
+      i < 20 && find.byType(SnackBarAction).hitTestable().evaluate().isEmpty;
+      i++
+    ) {
+      await settle(tester);
+    }
+    await tap(tester, find.byType(SnackBarAction));
+  }
+
   Finder plus(String label) => find.descendant(
     of: find.ancestor(
       of: find.text(label),
@@ -131,17 +143,10 @@ void main() {
       ),
       findsWidgets,
     );
-    // Just today after all: the programme as it was, today left alone.
-    for (
-      var i = 0;
-      i < 20 && find.byType(SnackBarAction).hitTestable().evaluate().isEmpty;
-      i++
-    ) {
-      await settle(tester);
-    }
-    await tap(tester, find.byType(SnackBarAction));
+    // Undone: the programme and today, as they were.
+    await undo(tester);
     expect((await kept(tester, h))['lifts']?['squat'], isNull);
-    expect(squats(h).every((s) => s.repMs == 4000), isTrue);
+    expect(squats(h).every((s) => s.repMs == 0), isTrue);
   });
 
   testWidgets('just today leaves the programme alone', (tester) async {
@@ -153,6 +158,28 @@ void main() {
     await tap(tester, find.text(copy.keep.today));
     expect(squats(h).length, sets + 1);
     expect(await kept(tester, h), before);
+    // And comes back whole.
+    await undo(tester);
+    expect(squats(h).length, sets);
+  });
+
+  testWidgets('a change a set was done on since is not undone', (tester) async {
+    final h = await boot(tester);
+    final sets = squats(h).length;
+    await tap(tester, find.text('open'));
+    await tap(tester, plus(copy.adjustWeight.sets).last);
+    await tap(tester, find.text(copy.keep.today));
+    final added = squats(h).last;
+    await tester.runAsync(
+      () => h.provider.completeSet(
+        added.id,
+        added.targetReps,
+        added.targetWeight,
+      ),
+    );
+    await undo(tester);
+    expect(squats(h).length, sets + 1);
+    expect(find.text(copy.keep.undoRefused), findsOneWidget);
   });
 
   testWidgets('a weight that carries on by itself has one Save', (
