@@ -99,12 +99,12 @@ void main() {
   Future<void> undo(WidgetTester tester) async {
     for (
       var i = 0;
-      i < 20 && find.byType(SnackBarAction).hitTestable().evaluate().isEmpty;
+      i < 20 && find.text(copy.keep.undo).hitTestable().evaluate().isEmpty;
       i++
     ) {
       await settle(tester);
     }
-    await tap(tester, find.byType(SnackBarAction));
+    await tap(tester, find.text(copy.keep.undo));
   }
 
   Finder plus(String label) => find.descendant(

@@ -365,7 +365,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     showToast(
       msg: copy.keep.orderToday,
       duration: const Duration(seconds: 8),
-      action: copy.keep.always,
+      action: copy.keep.orderApply,
       onAction: () => unawaited(
         wp.saveLive(
           [LiveEdit(order: LiftNames(exercises: order))],

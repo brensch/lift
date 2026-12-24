@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/theme_spec.dart';
+
 /// The app's messenger: the one place a short message is shown from, so it
 /// can be said from a provider with no context of its own. The app's
 /// `MaterialApp` is given this key.
@@ -28,7 +30,20 @@ void showToast({
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(msg, style: TextStyle(color: textColor)),
+        content: action == null
+            ? Text(msg, style: TextStyle(color: textColor))
+            : _WithButton(
+                msg: msg,
+                textColor: textColor,
+                action: action,
+                onAction: () {
+                  messenger.hideCurrentSnackBar();
+                  onAction?.call();
+                },
+              ),
+        padding: action == null
+            ? null
+            : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         backgroundColor: backgroundColor,
         duration: duration,
         // With something to tap it stays until dismissed for someone using
@@ -36,13 +51,47 @@ void showToast({
         persist:
             action != null &&
             MediaQuery.accessibleNavigationOf(messenger.context),
-        action: action == null
-            ? null
-            : SnackBarAction(
-                label: action,
-                textColor: textColor,
-                onPressed: onAction ?? () {},
-              ),
       ),
     );
+}
+
+/// A message and what can be done about it: a white button at its right.
+class _WithButton extends StatelessWidget {
+  final String msg;
+  final Color? textColor;
+  final String action;
+  final VoidCallback onAction;
+
+  const _WithButton({
+    required this.msg,
+    required this.textColor,
+    required this.action,
+    required this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(msg, style: TextStyle(color: textColor)),
+        ),
+        const SizedBox(width: 10),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: t.onPrimary,
+            foregroundColor: t.primary,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            textStyle: t.buttonFont.style(
+              fontSize: t.size.body,
+              fontWeight: t.weight.bold,
+            ),
+          ),
+          onPressed: onAction,
+          child: Text(action),
+        ),
+      ],
+    );
+  }
 }

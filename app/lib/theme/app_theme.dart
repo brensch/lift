@@ -208,8 +208,9 @@ class AppTheme {
           fontWeight: s.weight.bold,
           color: s.onPrimary,
         ),
-        behavior: SnackBarBehavior.floating,
-        insetPadding: const EdgeInsets.only(bottom: 32),
+        // It grows up out of what is under the page: the workout's bar, or
+        // the screen's edge.
+        behavior: SnackBarBehavior.fixed,
         shape: const RoundedRectangleBorder(),
         elevation: 0,
       ),

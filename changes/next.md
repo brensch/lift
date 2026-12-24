@@ -7,3 +7,4 @@
 - Sets for as many reps as you can sit in the Working row with the rest, not in a row of their own.
 - The bar at the bottom of a workout keeps its words readable when a set asks for a lot, such as a pace.
 - Every change you make during a workout can be undone for a few seconds: Undo puts today and your programme back exactly as they were.
+- The short messages at the bottom come straight up out of the workout bar, with a clear button when there is something to do.

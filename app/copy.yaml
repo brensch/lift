@@ -1747,7 +1747,9 @@ keep:
   swapped: "{to} replaces {from} from now on."
   swapped_today: "{to} replaces {from}."
   order: New order from now on.
-  order_today: New order for today.
+  # A lift dragged to another place, and its button: the same from now on.
+  order_today: Order changed
+  order_apply: Apply to programme
   set_removed: Set removed.
   set_skipped: Set skipped.
   set_unskipped: Set back in.
