@@ -2894,11 +2894,13 @@ class ExercisesGrouped extends $pb.GeneratedMessage {
     $core.String? workoutId,
     $core.Iterable<$core.String>? exercises,
     $core.int? restSeconds,
+    $core.bool? setsToCome,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (exercises != null) result.exercises.addAll(exercises);
     if (restSeconds != null) result.restSeconds = restSeconds;
+    if (setsToCome != null) result.setsToCome = setsToCome;
     return result;
   }
 
@@ -2918,6 +2920,7 @@ class ExercisesGrouped extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..pPS(2, _omitFieldNames ? '' : 'exercises')
     ..aI(3, _omitFieldNames ? '' : 'restSeconds')
+    ..aOB(4, _omitFieldNames ? '' : 'setsToCome')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2959,6 +2962,17 @@ class ExercisesGrouped extends $pb.GeneratedMessage {
   $core.bool hasRestSeconds() => $_has(2);
   @$pb.TagNumber(3)
   void clearRestSeconds() => $_clearField(3);
+
+  /// A lift still finding its weight has the sets that follow in the group
+  /// too. Unset by apps before 26.52.5: those sets came after the group's.
+  @$pb.TagNumber(4)
+  $core.bool get setsToCome => $_getBF(3);
+  @$pb.TagNumber(4)
+  set setsToCome($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSetsToCome() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSetsToCome() => $_clearField(4);
 }
 
 /// Lifts of a workout under way taken out of their groups.
@@ -2966,10 +2980,12 @@ class ExercisesUngrouped extends $pb.GeneratedMessage {
   factory ExercisesUngrouped({
     $core.String? workoutId,
     $core.Iterable<$core.String>? exercises,
+    $core.bool? setsToCome,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (exercises != null) result.exercises.addAll(exercises);
+    if (setsToCome != null) result.setsToCome = setsToCome;
     return result;
   }
 
@@ -2988,6 +3004,7 @@ class ExercisesUngrouped extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..pPS(2, _omitFieldNames ? '' : 'exercises')
+    ..aOB(3, _omitFieldNames ? '' : 'setsToCome')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3020,6 +3037,16 @@ class ExercisesUngrouped extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(2)
   $pb.PbList<$core.String> get exercises => $_getList(1);
+
+  /// As `ExercisesGrouped.sets_to_come`: out of it too.
+  @$pb.TagNumber(3)
+  $core.bool get setsToCome => $_getBF(2);
+  @$pb.TagNumber(3)
+  set setsToCome($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasSetsToCome() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearSetsToCome() => $_clearField(3);
 }
 
 /// A change to the workout under way taken back, whole: the workout is as its
