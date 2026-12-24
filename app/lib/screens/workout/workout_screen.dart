@@ -294,10 +294,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (sandbox)
-                          LabelGap(
-                            id: 'workout_gap_$idx',
-                            height: idx == 0 ? 50 : 32,
-                          ),
+                          LabelGap(id: 'workout_gap_$idx', height: 32),
                         ExerciseSection(
                           key: _sectionKey(section),
                           blocks: section,

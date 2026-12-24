@@ -40,13 +40,12 @@ workout_tutorial:
   # The pretend workout's name, and the note under its squat.
   workout: Leg and arm day
   squat_note: You have gotten huge as bro.
-  today: This shows your whole workout. What a nice UI!
+  today: This is the main screen for the workout.
   today_button: I agree it's great
   # The words written on that first page, each beside what it names.
   labels:
-    name: Exercise name
     advice: Advice/feedback
-    done: Done
+    done: Filled = done
     info: Form guide
     edit: Edit set
     drag: Rearrange sets

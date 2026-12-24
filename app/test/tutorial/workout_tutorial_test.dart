@@ -172,7 +172,6 @@ void main() {
       await tester.tapAt(tester.getCenter(target('workout_pencil_squat')));
       await tester.pump();
       for (final words in [
-        c.labels.name,
         c.labels.advice,
         c.labels.done,
         c.labels.info,

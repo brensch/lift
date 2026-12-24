@@ -26,7 +26,6 @@ class WorkoutLabelTargets {
     required this.codeSets,
   });
 
-  String get name => 'workout_name_$lift';
   String get info => 'workout_info_$lift';
   String get pencil => 'workout_pencil_$lift';
   static const hint = 'workout_hint';
@@ -39,7 +38,6 @@ class WorkoutLabelTargets {
   List<String> get codes => [for (final s in codeSets) 'workout_caption_$s'];
 
   List<String> get all => [
-    name,
     info,
     pencil,
     hint,
@@ -133,45 +131,32 @@ class WorkoutLabels extends StatelessWidget {
             for (final id in WorkoutLabelTargets.gaps) at[id],
           ];
 
-          // Over the lift, in two rows, so the three don't meet.
-          if (gapOver != null && gapOver.height > 2 * _row) {
-            final high = gapOver.top + 4;
-            final low = gapOver.bottom - _row - 4;
+          // Over the lift: the two buttons, side by side as they are.
+          if (gapOver != null && gapOver.height > _row) {
+            final top = gapOver.top + (gapOver.height - _row) / 2;
             void over(
               String text,
               Rect? target,
-              double top,
               (double, double, Alignment) Function(Rect round) room,
             ) {
               if (target == null) return;
-              // The buttons stand side by side: their boxes don't meet.
+              // Their boxes don't meet.
               final round = target.deflate(1);
               boxes.add(round);
               final (left, right, align) = room(round);
               write(text, left, right, top, align);
-              final x = align == Alignment.centerLeft
-                  ? round.left + min(12, round.width / 2)
-                  : round.center.dx;
+              final x = round.center.dx;
               lines.add((Offset(x, top + _row), Offset(x, round.top)));
             }
 
-            final info = at[targets.info];
-            over(
-              c.name,
-              at[targets.name],
-              low,
-              (r) => (r.left, (info?.left ?? width) - 6, Alignment.centerLeft),
-            );
             over(
               c.info,
-              info,
-              high,
-              (r) => (r.center.dx - 60, r.center.dx + 60, Alignment.center),
+              at[targets.info],
+              (r) => (_edge, r.center.dx + 8, Alignment.centerRight),
             );
             over(
               c.edit,
               at[targets.pencil],
-              low,
               (r) => (r.left, width - _edge, Alignment.centerLeft),
             );
           }
