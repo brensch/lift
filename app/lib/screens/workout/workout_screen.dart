@@ -293,8 +293,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       key: ValueKey('reorder-${idOf(section)}'),
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (sandbox)
-                          LabelGap(id: 'workout_gap_$idx', height: 32),
+                        if (sandbox && idx == 1)
+                          const LabelGap(id: 'workout_label_gap', height: 32),
                         ExerciseSection(
                           key: _sectionKey(section),
                           blocks: section,
@@ -310,8 +310,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                               : (block) => editExercise(context, wp, block),
                         ),
                         divider,
-                        if (sandbox && idx == unfinishedSections.length - 1)
-                          const LabelGap(id: 'workout_gap_end', height: 32),
                       ],
                     );
                   },

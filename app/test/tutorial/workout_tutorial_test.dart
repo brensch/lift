@@ -154,8 +154,7 @@ void main() {
         ],
         [
           ('squat', 5, 5, 405.0),
-          ('dumbbell_curl', 5, 5, 15.0),
-          ('tricep_kickback', 5, 5, 15.0),
+          ('deadlift', 5, 5, 495.0),
         ],
       );
       expect(wp.proposedSets.where((s) => s.warmup), isNotEmpty);
@@ -177,7 +176,6 @@ void main() {
         c.labels.info,
         c.labels.edit,
         c.labels.drag,
-        c.labels.superset,
       ]) {
         expect(find.text(words), findsOneWidget, reason: words);
       }

@@ -11,42 +11,24 @@ import '../theme/theme_spec.dart';
 
 /// What the words are about, by the ids of their targets.
 class WorkoutLabelTargets {
-  /// The lift the words are on, and the two of the superset.
+  /// The second lift, whose header's buttons are named.
   final String lift;
-  final List<String> group;
 
-  /// Its sets done, and the superset's first of each lift.
+  /// The first one's sets done.
   final List<String> doneSets;
-  final List<String> codeSets;
 
-  const WorkoutLabelTargets({
-    required this.lift,
-    required this.group,
-    required this.doneSets,
-    required this.codeSets,
-  });
+  const WorkoutLabelTargets({required this.lift, required this.doneSets});
 
   String get info => 'workout_info_$lift';
   String get pencil => 'workout_pencil_$lift';
   static const hint = 'workout_hint';
-
-  /// The superset's: the page's second section.
   static const grip = 'workout_grip_1';
-  static const gaps = ['workout_gap_0', 'workout_gap_1', 'workout_gap_end'];
-  List<String> get done => [for (final s in doneSets) 'workout_set_$s'];
-  List<String> get names => [for (final l in group) 'workout_name_$l'];
-  List<String> get codes => [for (final s in codeSets) 'workout_caption_$s'];
 
-  List<String> get all => [
-    info,
-    pencil,
-    hint,
-    grip,
-    ...gaps,
-    ...done,
-    ...names,
-    ...codes,
-  ];
+  /// The room over the second lift.
+  static const gap = 'workout_label_gap';
+  List<String> get done => [for (final s in doneSets) 'workout_set_$s'];
+
+  List<String> get all => [info, pencil, hint, grip, gap, ...done];
 }
 
 class WorkoutLabels extends StatelessWidget {
@@ -70,11 +52,6 @@ class WorkoutLabels extends StatelessWidget {
     }
     return all;
   }
-
-  /// Round a button of the header: close on its icon, which sits high in it,
-  /// so the box meets neither its neighbour's nor the line's under it.
-  static Rect _button(Rect at) =>
-      Rect.fromLTRB(at.left + 1, at.top + 1, at.right - 1, at.bottom - 6);
 
   @override
   Widget build(BuildContext context) {
@@ -132,36 +109,39 @@ class WorkoutLabels extends StatelessWidget {
             );
           }
 
-          final [gapOver, gapBetween, gapUnder] = [
-            for (final id in WorkoutLabelTargets.gaps) at[id],
-          ];
-
-          // Over the lift: the two buttons, side by side as they are.
-          if (gapOver != null && gapOver.height > _row) {
-            final top = gapOver.top + (gapOver.height - _row) / 2;
+          // Over the second lift: its buttons, side by side as they are.
+          final gap = at[WorkoutLabelTargets.gap];
+          if (gap != null && gap.height > _row) {
+            final top = gap.top + (gap.height - _row) / 2;
             void over(
               String text,
               Rect? target,
-              (double, double, Alignment) Function(Rect round) room,
+              (double, double, Alignment) Function(double x) room,
             ) {
               if (target == null) return;
-              final round = _button(target);
+              // Their boxes don't meet.
+              final round = target.deflate(1);
               boxes.add(round);
-              final (left, right, align) = room(round);
-              write(text, left, right, top, align);
               final x = round.center.dx;
+              final (left, right, align) = room(x);
+              write(text, left, right, top, align);
               lines.add((Offset(x, top + _row), Offset(x, round.top)));
             }
 
             over(
               c.info,
               at[targets.info],
-              (r) => (_edge, r.center.dx + 8, Alignment.centerRight),
+              (x) => (_edge, x + 10, Alignment.centerRight),
             );
             over(
               c.edit,
               at[targets.pencil],
-              (r) => (r.left, width - _edge, Alignment.centerLeft),
+              (x) => (x - 10, width - _edge, Alignment.centerLeft),
+            );
+            over(
+              c.drag,
+              at[WorkoutLabelTargets.grip],
+              (x) => (x - 100, width - _edge, Alignment.centerRight),
             );
           }
           beside(c.advice, at[WorkoutLabelTargets.hint]);
@@ -182,58 +162,6 @@ class WorkoutLabels extends StatelessWidget {
               ),
             );
           }
-          if ((gapBetween, _union(targets.names)) case (
-            final gap?,
-            final names?,
-          ) when gap.height > _row) {
-            final round = names.inflate(3);
-            final top = gap.top + (gap.height - _row) / 2;
-            boxes.add(round);
-            // At the far end of the same row, over the superset's grip.
-            // The two share it as their words need, so one is no smaller.
-            final dragWidth = (width - 2 * _edge - 8) * 0.36;
-            final dragLeft = width - _edge - dragWidth;
-            if (at[WorkoutLabelTargets.grip] case final grip?) {
-              final box = _button(grip);
-              boxes.add(box);
-              write(
-                c.drag,
-                dragLeft,
-                width - _edge,
-                top,
-                Alignment.centerRight,
-              );
-              final x = box.center.dx;
-              lines.add((Offset(x, top + _row), Offset(x, box.top)));
-            }
-            write(
-              c.superset,
-              round.left,
-              dragLeft - 8,
-              top,
-              Alignment.centerLeft,
-            );
-            final x = round.left + 12;
-            lines.add((Offset(x, top + _row), Offset(x, round.top)));
-          }
-          if ((gapUnder, _union(targets.codes)) case (
-            final gap?,
-            final codes?,
-          ) when gap.height > _row) {
-            final round = codes.inflate(3);
-            final top = gap.top + (gap.height - _row) / 2;
-            boxes.add(round);
-            write(
-              c.codes,
-              round.left,
-              width - _edge,
-              top,
-              Alignment.centerLeft,
-            );
-            final x = round.left + 12;
-            lines.add((Offset(x, round.bottom), Offset(x, top)));
-          }
-
           return Stack(
             children: [
               Positioned.fill(

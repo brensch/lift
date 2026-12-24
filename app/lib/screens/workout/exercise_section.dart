@@ -223,14 +223,11 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                   height: t.size.caption * 1.3,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: TutorialTarget(
-                      id: 'workout_caption_${row[i].id}',
-                      child: Text(
-                        captions[i] ?? '',
-                        maxLines: 1,
-                        style: t.mono(
-                          TextStyle(fontSize: t.size.caption, color: t.muted),
-                        ),
+                    child: Text(
+                      captions[i] ?? '',
+                      maxLines: 1,
+                      style: t.mono(
+                        TextStyle(fontSize: t.size.caption, color: t.muted),
                       ),
                     ),
                   ),
@@ -376,16 +373,13 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       Flexible(
                         // Too long for the row: the lift in hand scrolls
                         // through its name now and then.
-                        child: TutorialTarget(
-                          id: 'workout_name_${m.exercise}',
-                          child: MarqueeText(
-                            exerciseName(m.exercise),
-                            active: widget.focused && !finished,
-                            style: TextStyle(
-                              fontSize: t.size.subtitle,
-                              fontWeight: t.weight.bold,
-                              color: finished ? t.muted : t.text,
-                            ),
+                        child: MarqueeText(
+                          exerciseName(m.exercise),
+                          active: widget.focused && !finished,
+                          style: TextStyle(
+                            fontSize: t.size.subtitle,
+                            fontWeight: t.weight.bold,
+                            color: finished ? t.muted : t.text,
                           ),
                         ),
                       ),

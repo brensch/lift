@@ -171,15 +171,10 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
   final _labelled = ValueNotifier<bool>(true);
   Map<String, Rect> _labelsAt = const {};
   late final _labels = WorkoutLabelTargets(
-    lift: 'squat',
-    group: const ['dumbbell_curl', 'tricep_kickback'],
+    lift: 'deadlift',
     doneSets: [
       for (final s in _wp.proposedSets)
         if (s.warmup) s.id,
-    ],
-    codeSets: [
-      for (final s in _wp.proposedSets.where((s) => s.group.isNotEmpty).take(2))
-        s.id,
     ],
   );
 

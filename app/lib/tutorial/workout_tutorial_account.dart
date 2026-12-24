@@ -1,7 +1,8 @@
 /// The workout tutorial's sandbox: an in-memory account run by the same core
 /// as the user's, part way through a workout. Squat with its warmups done and
-/// a note under it, and curls and kickbacks as a superset, each five by five. Its programme rests longer after a missed
-/// set, so missing one there does what the tutorial says it does.
+/// a note under it, then deadlift, each five by five. Its programme rests
+/// longer after a missed set, so missing one there does what the tutorial
+/// says it does.
 library;
 
 import 'dart:convert';
@@ -21,22 +22,14 @@ import '../services/workout_service.dart';
 /// loads on their plates, not 183.7.
 const _lifts = {
   'squat': (lb: 405.0, kg: 180.0),
-  'dumbbell_curl': (lb: 15.0, kg: 8.0),
-  'tricep_kickback': (lb: 15.0, kg: 8.0),
+  'deadlift': (lb: 495.0, kg: 220.0),
 };
-const _superset = ['dumbbell_curl', 'tricep_kickback'];
 const _sets = 5;
 const _reps = 5;
 
 /// A working set's rest, and after a missed one.
 const _rest = 180;
 const _restAfterMiss = 300;
-
-/// The superset's: a round's, and a lift's own. The planned time counts the
-/// lifts as if done one after the other, and the time left counts the rounds;
-/// these make the two the same, so only the miss comes between them.
-const _restAfterRound = 70;
-const _supersetRest = 30;
 
 /// The account, its workout under way with squat's first working set up next.
 Future<LocalCore> createWorkoutTutorialAccount(WeightUnit unit) async {
@@ -124,15 +117,12 @@ Map<String, dynamic> _programme(
       'rotation': true,
       'notes': '',
       'exercises': _lifts.keys.toList(),
-      'groups': [
-        {'exercises': _superset, 'rest_seconds': _restAfterRound},
-      ],
       'lifts': {
         for (final lift in _lifts.keys)
           lift: {
             'sets': _sets,
             'reps': _reps,
-            'rest_seconds': _superset.contains(lift) ? _supersetRest : _rest,
+            'rest_seconds': _rest,
             'warmups': lift == 'squat',
             'scheme': 'tutorial',
             'progression': {'kind': 'fixed', 'weight_lb': pounds(lift)},

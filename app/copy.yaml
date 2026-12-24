@@ -38,7 +38,7 @@ tutorial:
 # the others wait for what they ask to be done.
 workout_tutorial:
   # The pretend workout's name, and the note under its squat.
-  workout: Leg and arm day
+  workout: Leg and back day
   squat_note: You have gotten huge as bro.
   today: This is the main screen for the workout.
   today_button: Lots of labels but I get it
@@ -46,11 +46,9 @@ workout_tutorial:
   labels:
     advice: Advice/feedback
     circles: "Circle = set\nNumber = reps\nFilled = done"
-    info: Form guide
-    edit: Edit set
-    drag: Rearrange exercises
-    superset: This is what a superset looks like
-    codes: DC = dumbbell curl, TK = tricep kickback
+    info: Form
+    edit: Edit
+    drag: Rearrange
   # {weight} is the squat's, in their unit.
   start: "This tracks the current set. Tap the circle to start lifting.\n\nDon't actually squat {weight}, this is just a demo."
   finish: "Such a great tap. Good job. You would lift now if this were a real workout.\n\nTap again to show that you're finished lifting."
