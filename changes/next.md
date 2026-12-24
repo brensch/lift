@@ -1,2 +1,4 @@
 - Two new achievements: No LLMs Allowed, for a motivational quote of yours being accepted, and Influencer, for downloading something to share.
 - The achievement for working out with 10 other people at once is now called Viral Marketing.
+- Holding a set's circle to change it now says which set it is, such as "Set 4", at the top of the page.
+- Someone asking to train with you shows as an orange banner with their emoji and colour, and a tick and a cross to answer.

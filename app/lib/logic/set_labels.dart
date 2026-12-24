@@ -103,6 +103,21 @@ String setLineFor(
   ].join(' · ');
 }
 
+/// Which of its lift's circles [set] is, from 1: warmups are counted apart,
+/// and the rest together, whatever their kind.
+int setNumber(ProposedSet set, Iterable<ProposedSet> proposedSets) =>
+    1 +
+    proposedSets
+        .where(
+          (s) =>
+              !s.cancelled &&
+              s.id != set.id &&
+              s.exercise == set.exercise &&
+              s.warmup == set.warmup &&
+              s.workoutOrder < set.workoutOrder,
+        )
+        .length;
+
 /// "60 kg × 5" / "135 lb × 5+" / "135 lb × 30s": the set in the user's
 /// unit; with no weight (a plank, a pull-up), just its number: "30s".
 /// The watch never formats a weight itself.

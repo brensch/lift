@@ -16,6 +16,7 @@ import '../../logic/exercise_blocks.dart' show isWorkingSet;
 import '../../logic/exercises.dart';
 import '../../logic/session_state.dart' show formatRestClock;
 import '../../logic/set_form.dart';
+import '../../logic/set_labels.dart' show setNumber;
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../common/flat.dart';
@@ -131,15 +132,19 @@ class _SetEditSheetState extends State<_SetEditSheet> {
     final wp = context.read<WorkoutProvider>();
     final c = copy.setEdit;
     final done = _done;
-    final kind = done != null
-        ? c.done
-        : set.warmup
-        ? c.warmup
-        : c.working;
+    final which = (set.warmup ? c.warmup : c.working).replaceAll(
+      '{n}',
+      '${setNumber(set, wp.proposedSets)}',
+    );
     return UnsavedGuard(
       edited: _edits.isNotEmpty,
       child: FlatPage(
-        title: '${exerciseName(set.exercise)} · $kind',
+        // A long lift's name is what is cut short, not which set it is.
+        title: [
+          which,
+          if (done != null) c.done,
+          exerciseName(set.exercise),
+        ].join(' · '),
         footer: KeepButtons(
           provider: wp,
           edits: _edits,

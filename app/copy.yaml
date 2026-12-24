@@ -964,7 +964,6 @@ heart_rate:
 # The banner at the top of the app when someone asks to train with you.
 # {name} is substituted.
 join_request:
-  icon: 🏋️
   wants: "{name} wants to train with you"
   # When the asker has no name.
   someone: A friend
@@ -1748,8 +1747,9 @@ keep:
 # reps and the rest after it, as many as you can, and skipping or removing
 # it; a done set's record, the rest after it, and undoing it.
 set_edit:
-  warmup: Warmup
-  working: Set
+  # Which of the lift's warmups, or of its other sets, in the page's title.
+  warmup: Warmup {n}
+  working: Set {n}
   done: Done
   rest_after: Rest after
   amrap: As many as you can
