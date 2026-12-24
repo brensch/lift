@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart' show YearSet;
 import '../logic/achievements.dart';
-import '../logic/utils.dart';
 import '../logic/weight_units.dart';
 import '../share/sticker_words.dart' show grouped;
 import '../theme/theme_spec.dart';
@@ -431,8 +430,8 @@ class _Times extends StatelessWidget {
   }
 }
 
-/// Every day from the week they started in to the end of the year, a
-/// column a week: those trained on in orange, and the longest away pale.
+/// The whole year, a small calendar to a month: the days trained on in
+/// orange, and the longest away pale.
 class _Calendar extends StatelessWidget {
   final HugedYear year;
   const _Calendar(this.year);
@@ -446,8 +445,9 @@ class _Calendar extends StatelessWidget {
 }
 
 class _CalendarPainter extends CustomPainter {
-  static const width = 342.0, height = 236.0;
-  static const _top = 24.0;
+  static const _across = 4, _cell = 10.5, _label = 18.0;
+  static const _month = Size(7 * _cell, _label + 6 * _cell);
+  static const width = 342.0, height = 3 * 81.0 + 2 * 10;
 
   final HugedYear year;
   final ThemeSpec t;
@@ -455,34 +455,33 @@ class _CalendarPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final first = year.starts.first;
-    final monday = DateTime(
-      first.year,
-      first.month,
-      first.day - (first.weekday - 1),
-    );
-    final end = DateTime(year.year + 1);
-    // Twelve at least: a few weeks aren't drawn as slabs.
-    final weeks = math.max(12, (calendarDaysBetween(monday, end) / 7).ceil());
-    final across = width / weeks;
-    const down = (height - _top - 12) / 7;
-    final gap = math.min(2.0, across * 0.2);
+    final off = year.away;
     final paint = Paint();
-    var month = 0;
-    var labelled = -100.0;
-    for (var w = 0; w < weeks; w++) {
-      for (var d = 0; d < 7; d++) {
-        final day = DateTime(monday.year, monday.month, monday.day + w * 7 + d);
-        if (day.year != year.year) continue;
-        if (day.month != month) {
-          month = day.month;
-          // Where there's room for it.
-          if (w * across - labelled > 34) {
-            labelled = w * across;
-            _label(canvas, shortDate(day).split(' ').first, labelled);
-          }
-        }
-        final off = year.away;
+    // The last column's days end at the right edge.
+    final step = (width + 1.5 - _month.width) / (_across - 1);
+    for (var m = 0; m < 12; m++) {
+      final corner = Offset(
+        m % _across * step,
+        m ~/ _across * (_month.height + 10),
+      );
+      final name = TextPainter(
+        text: TextSpan(
+          text: _months[m].substring(0, 3),
+          style: t.bodyFont.style(
+            fontSize: t.size.caption,
+            fontWeight: t.weight.medium,
+            color: t.muted,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      name.paint(canvas, corner);
+      name.dispose();
+      final before = DateTime(year.year, m + 1).weekday - 1;
+      final days = DateTime(year.year, m + 2, 0).day;
+      for (var d = 1; d <= days; d++) {
+        final day = DateTime(year.year, m + 1, d);
+        final at = before + d - 1;
         paint.color = year.days.contains(day)
             ? t.posters.orange
             : off != null && day.isAfter(off.from) && day.isBefore(off.to)
@@ -490,50 +489,14 @@ class _CalendarPainter extends CustomPainter {
             : t.surfaceHigh;
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTWH(
-              w * across,
-              _top + d * down,
-              across - gap,
-              down - gap - 0.5,
-            ),
+            corner + Offset(at % 7 * _cell, _label + at ~/ 7 * _cell) &
+                const Size.square(_cell - 1.5),
             const Radius.circular(2),
           ),
           paint,
         );
       }
     }
-    if (year.away case final off?) {
-      double x(DateTime at) => calendarDaysBetween(monday, at) / 7 * across;
-      const y = height - 9;
-      canvas.drawPath(
-        Path()
-          ..moveTo(x(off.from) + across, y)
-          ..relativeLineTo(0, 8)
-          ..lineTo(math.max(x(off.to) - 1, x(off.from) + across), y + 8)
-          ..relativeLineTo(0, -8),
-        Paint()
-          ..color = t.posters.black
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-    }
-  }
-
-  void _label(Canvas canvas, String text, double x) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: t.bodyFont.style(
-          fontSize: t.size.small,
-          fontWeight: t.weight.medium,
-          color: t.muted,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    // The last month's whole word, inside.
-    painter.paint(canvas, Offset(math.min(x, width - painter.width), 0));
-    painter.dispose();
   }
 
   @override
