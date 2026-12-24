@@ -112,10 +112,10 @@ class WorkoutLabels extends StatelessWidget {
           );
 
           /// Beside [target], to its right.
-          void beside(String text, Rect? target) {
+          void beside(String text, Rect? target, {bool boxed = true}) {
             if (target == null) return;
             final round = target.inflate(3);
-            boxes.add(round);
+            if (boxed) boxes.add(round);
             final y = round.center.dy;
             lines.add((Offset(round.right, y), Offset(round.right + 8, y)));
             write(
@@ -180,7 +180,7 @@ class WorkoutLabels extends StatelessWidget {
             );
           }
           beside(c.advice, at[WorkoutLabelTargets.hint]);
-          beside(c.done, _union(targets.done));
+          beside(c.done, _union(targets.done), boxed: false);
           if ((gapBetween, _union(targets.names)) case (
             final gap?,
             final names?,

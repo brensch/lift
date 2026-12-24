@@ -45,7 +45,7 @@ workout_tutorial:
   # The words written on that first page, each beside what it names.
   labels:
     name: Exercise name
-    advice: Bot advice/feedback
+    advice: Advice/feedback
     done: Done
     info: Form guide
     edit: Edit set
