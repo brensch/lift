@@ -8,7 +8,7 @@
     "predev": "bun run sync",
     "dev": "vite",
     "prebuild": "bun run sync",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --ssr src/prerender.tsx --outDir dist-ssr --logLevel warn && bun scripts/prerender.mjs",
     "postbuild": "bun scripts/precompress.mjs",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",

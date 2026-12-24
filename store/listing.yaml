@@ -21,7 +21,7 @@ tagline: AI Gym Workout Log
 tagline_apple: Hugeness guaranteed
 
 # The byline on Play's feature graphic, under the wordmark (30, no price).
-feature_byline: Gym Workout Log
+feature_byline: AI Gym Workout Log
 
 # both — App Store promotional text above the description (170) and Play's
 # one-liner (80). The website's line under the tagline.
@@ -43,13 +43,9 @@ watch_names:
 
 # stores only — the opening paragraphs. Blank lines separate paragraphs.
 about: |
-  Track your workouts through this extremely nice app. A simple UI to track your workouts, see your history, and watch your numbers go up.
-  
-  Set up a programme to focus on whatever your goals are and the app will keep you on track.
-  
-  - Choose from our lovingly crafted default workouts, or make your own.
-  - The app will tell you when to work out next according to your programme
-  - Programmable by hand through the app or by connecting an agent and asking it to do the thinking for you.
+  Schlift is actually the perfect gym log, you just don't know it yet. It gives you an excellent interface for recording your workouts as you lift, but is fully customisable by agents. So you can chat with your fav chatbot and work together to craft the perfect workout for you.
+
+  It also comes with a bunch of built in exercises, and you can store as many custom ones as you want.
 
 # both — the line above the testimonials in the description, and the section
 # label on the website
@@ -157,10 +153,53 @@ website:
   # The bot section's words are the app's: onboarding.bot in app/copy.yaml.
   # This paragraph goes under them, on the website only.
   bot_more: This even works with free plans from Claude so you can literally have an entirely AI powered workout assistant setup for $0. This will save you hundreds of AUD dollars probably, i dunno. I just want people to be healthy and huge.
+  # An address that isn't a page.
+  not_found_heading: Nothing here
+  not_found_text: There's no page at this address. It may have moved, or the link may have a typo in it.
+  not_found_button: Go to the home page
   cta_heading: Ready to schlift?
   cta_text: Download Schlift and start your first session in under a minute (I timed it).
 
-# The mock chat on the home page's bot section: a person asks their bot for
+# website only — each page's title and description, as a search result or a
+# shared link shows them. `private` pages ask search engines to leave them
+# out. The home page's title is `name`.
+website_pages:
+  /:
+    description: A free gym workout log for iPhone, Android and your watch. Get Claude or another AI to write your workouts, then go and lift. No ads and nothing behind a paywall.
+  /changes:
+    title: Every change to Schlift
+    description: What changed in each version of Schlift, the free gym workout log, newest first.
+  /privacy:
+    title: Privacy policy - Schlift
+    description: What Schlift keeps about you and your training, who can see it, and how to delete it.
+  /delete-account:
+    title: Delete your account - Schlift
+    description: How to delete your Schlift account and everything kept with it.
+  /demo:
+    title: Sample dashboard - Schlift
+    description: What your workout history looks like on the Schlift website, with made-up training to click around in.
+  /login:
+    title: Sign in - Schlift
+    private: true
+  /recover:
+    title: Get back into your account - Schlift
+    private: true
+  /dashboard:
+    title: Your dashboard - Schlift
+    private: true
+  /admin:
+    title: Stats - Schlift
+    private: true
+  /connect:
+    title: Connect your AI - Schlift
+    private: true
+  # Any address that isn't a page.
+  "*":
+    title: No such page - Schlift
+    private: true
+
+# The mock chat on the home page's bot section and the stores' "Connect your
+# agent" slide, whose phone it has to fit in: a person asks their bot for
 # a programme and it builds one with Schlift's tools. `you` and `bot` are
 # messages; `tool` is a tool call drawn as a small chip (the tool's real
 # name, then what it did). Shown in order, as if it were happening.
@@ -197,6 +236,9 @@ screenshots:
     title: Schlift
     # ~word~: struck through.
     words: [Lifting., Tracking., Hugeness., ~Yapping.~]
+  # An assistant's chat in a phone: bot_demo, above, whole.
+  - layout: chat
+    title: Connect your agent
   - file: store_solo.png
     title: Track workouts
     fit: whole
@@ -214,32 +256,6 @@ screenshots:
     subtitle: (sweet)
     # The website shows both watches, one over the other, under this.
     site_title: Watch apps
-  # An assistant's chat in a phone: `you` and `bot` are messages, `tool` a
-  # call to one of Schlift's tools, drawn as a chip.
-  - layout: chat
-    title: Connect your agent
-    chat_title: HugeGPT
-    chat:
-      - you: make me a workout routine that will make my butt big in schlift
-      - tool: Used Schlift
-      - bot: |-
-          Great question! Bigger glutes is a fantastic goal. 🍑 I've set up a **Glute Builder** program in Schlift:
-
-          **Day 1:** Hip Thrusts, RDLs
-          **Day 2:** Split Squats, Kickbacks
-          **Day 3:** Squats, Hip Abduction
-
-          Consistency is key! 💪
-      - you: actually i don't have machines in my gym make it all squat rack
-      - tool: Used Schlift
-      - bot: |-
-          Good call! I've updated your **Glute Builder** so it's all squat rack:
-
-          **Day 1:** Hip Thrusts, RDLs
-          **Day 2:** Split Squats, Good Mornings
-          **Day 3:** Squats, Sumo Deadlifts
-
-          It's on your phone now. 🏋️
   # A grid of features, each a part of a capture: `region`, one the capture
   # measured (store/scenes.yaml's `regions`), or `crop` (left, top, right,
   # bottom as shares of the capture), fitted whole into its tile.

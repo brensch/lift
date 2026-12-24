@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowUp, Plus, Wrench } from "lucide-react";
+import { useInBrowser } from "@/lib/use-in-browser";
 import { useReveal } from "@/lib/useReveal";
 import type { BotMessage } from "@/content";
 
@@ -57,13 +58,16 @@ export function BotChat({ title, messages }: { title: string; messages: BotMessa
   // A sliver in view is enough: on a phone the window is taller than the
   // screen, and a bigger share might never be on it at once.
   const { ref, visible } = useReveal(0.1);
-  const reduced =
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const [shown, setShown] = useState(reduced ? messages.length : 0);
+  const reduced = useInBrowser(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    false,
+  );
+  const [played, setPlayed] = useState(0);
+  const shown = reduced ? messages.length : played;
 
   useEffect(() => {
     if (!visible || shown >= messages.length) return;
-    const timer = window.setTimeout(() => setShown((n) => n + 1), PAUSE[messages[shown].kind]);
+    const timer = window.setTimeout(() => setPlayed((n) => n + 1), PAUSE[messages[shown].kind]);
     return () => window.clearTimeout(timer);
   }, [visible, shown, messages]);
 

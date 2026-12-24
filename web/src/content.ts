@@ -32,6 +32,10 @@ export type BotMessage =
   | { kind: "bot"; text: string }
   | { kind: "tool"; tool: string; text: string };
 
+/** What a page is called outside itself: in a tab, a search result, a shared
+ *  link. A private one asks search engines to leave it out. */
+export type PageHead = { title: string; description: string; private: boolean };
+
 export type Content = {
   name: string;
   tagline: string;
@@ -45,6 +49,8 @@ export type Content = {
     more: string[];
   };
   website: Record<string, string>;
+  /** By path; "*" is any address that isn't a page. */
+  pages: Record<string, PageHead>;
   botDemo: { title: string; messages: BotMessage[] };
   screenshots: Screenshot[];
   /** The sample dashboard, as the home page shows it. */
@@ -56,6 +62,10 @@ export const CONTENT = content as Content;
 /** The newest release. Every one is in changelog.json, which only the
  *  /changes page loads: it is bigger than the rest of the content together. */
 export const LATEST = latest as Release | null;
+
+export function pageHead(path: string): PageHead {
+  return CONTENT.pages[path] ?? CONTENT.pages["*"];
+}
 
 /** A site-only line from the `website:` section, or the key itself so a
  *  missing line is obvious on the page rather than silently blank. */
