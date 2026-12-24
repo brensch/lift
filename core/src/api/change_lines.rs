@@ -133,7 +133,11 @@ impl<'a> View<'a> {
                 let after = program_sent(self.program(), program, edits);
                 let after = after.as_ref().unwrap_or(program);
                 let mut diff = program_diff(self.program(), after);
-                let in_workouts = super::kept_lines::in_workouts(self.program(), after, unit);
+                let mut in_workouts = super::kept_lines::in_workouts(self.program(), after, unit);
+                // The one they are doing first: it is what they asked about.
+                let doing = self.account.active_workout();
+                let doing = doing.and_then(|w| after.workout(&w.workout.template_id));
+                in_workouts.sort_by_key(|w| doing.is_none_or(|doing| doing.name != w.name));
                 // Said lift by lift, a workout isn't "changed" as well.
                 diff.workouts.retain(|w| {
                     w.verb != ChangeVerb::Change as i32

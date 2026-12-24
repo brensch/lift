@@ -118,7 +118,9 @@ pub(super) fn together(
                 });
                 lines.extend(rests.map(|s| s.line.clone()));
             }
-            About::Lift(key, _) | About::Removed(key) if times(key) > 1 || for_new(&s.about) => {
+            About::Lift(key, _) | About::Removed(key)
+                if times(key) > 1 || for_new(&s.about) || !had.contains(key) =>
+            {
                 told.push(key.clone());
                 let new = !had.contains(key);
                 let in_place_of = said.iter().find_map(|s| match &s.about {
@@ -129,6 +131,7 @@ pub(super) fn together(
                     Some(from) if new && had.contains(from) => {
                         vec![format!("In place of {}", lift(from))]
                     }
+                    None if new && !s.place.is_empty() => vec![s.place.clone()],
                     _ if new => vec!["Added".to_string()],
                     _ => Vec::new(),
                 };
