@@ -1,5 +1,16 @@
 [
  {
+  "version": "26.52.6",
+  "date": "2026-12-24",
+  "changes": [
+   "The website says it shorter about the form guides and the achievements.",
+   "Importing a file with an odd character beside a time no longer stops the import.",
+   "A little tidying in how your progress and gym stats are worked out. The numbers are the same.",
+   "2026 Huged: from December 20 to January 10, Home has your year in the gym to look back on, one page at a time. It counts everything, even the yapping, and there's a card to share.",
+   "The admin page's \"Lifting now\" leaves out workouts somebody walked away from and never ended."
+  ]
+ },
+ {
   "version": "26.52.5",
   "date": "2026-12-24",
   "changes": [
