@@ -71,6 +71,11 @@ class WorkoutLabels extends StatelessWidget {
     return all;
   }
 
+  /// Round a button of the header: close on its icon, which sits high in it,
+  /// so the box meets neither its neighbour's nor the line's under it.
+  static Rect _button(Rect at) =>
+      Rect.fromLTRB(at.left + 1, at.top + 1, at.right - 1, at.bottom - 6);
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -140,8 +145,7 @@ class WorkoutLabels extends StatelessWidget {
               (double, double, Alignment) Function(Rect round) room,
             ) {
               if (target == null) return;
-              // Their boxes don't meet.
-              final round = target.deflate(1);
+              final round = _button(target);
               boxes.add(round);
               final (left, right, align) = room(round);
               write(text, left, right, top, align);
@@ -186,10 +190,11 @@ class WorkoutLabels extends StatelessWidget {
             final top = gap.top + (gap.height - _row) / 2;
             boxes.add(round);
             // At the far end of the same row, over the superset's grip.
-            const dragWidth = 104.0;
+            // The two share it as their words need, so one is no smaller.
+            final dragWidth = (width - 2 * _edge - 8) * 0.36;
             final dragLeft = width - _edge - dragWidth;
             if (at[WorkoutLabelTargets.grip] case final grip?) {
-              final box = grip.deflate(1);
+              final box = _button(grip);
               boxes.add(box);
               write(
                 c.drag,
