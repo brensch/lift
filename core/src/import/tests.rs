@@ -68,6 +68,19 @@ fn times_as_the_exports_write_them() {
 }
 
 #[test]
+fn a_length_no_workout_has_is_not_read() {
+    assert_eq!(seconds_of("24h"), 86_400);
+    for absurd in [
+        "25h",
+        "222222222222222m",
+        "9223372036854775807h 9m",
+        "1e300",
+    ] {
+        assert_eq!(seconds_of(absurd), 0, "{absurd}");
+    }
+}
+
+#[test]
 fn strong_reads() {
     let export = read(STRONG, Weights::AsStated(lb()), 0).unwrap();
     assert_eq!(export.source.key, "strong");

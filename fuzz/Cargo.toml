@@ -1,0 +1,50 @@
+[package]
+name = "schlift-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Coverage-guided fuzzing of what the core reads from outside (docs/security.md).
+# A workspace of its own: it builds with the address sanitizer, and nothing
+# the server or the app is built from should see it.
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+schlift-core = { path = "../core" }
+serde_json = "1"
+
+[[bin]]
+name = "event"
+path = "fuzz_targets/event.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "import"
+path = "fuzz_targets/import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "program"
+path = "fuzz_targets/program.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "formula"
+path = "fuzz_targets/formula.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release]
+debug = 1

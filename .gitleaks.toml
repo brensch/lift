@@ -1,0 +1,21 @@
+# What gitleaks takes for a secret and isn't (docs/security.md).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public by design: fingerprints of the certificates the Android app is signed with, which the server publishes"
+regexTarget = "match"
+regexes = ['''apk-key-hash''']
+
+[[allowlists]]
+description = "The app's passkey domain, which names itself a key"
+regexTarget = "match"
+regexes = ['''WEBAUTHN_RP_ID''']
+
+[[allowlists]]
+description = "The name of a TLS key exchange"
+regexes = ['''X25519MLKEM768''']
+
+[[allowlists]]
+description = "Throwaway logins to a server on the developer's own machine, February 2026"
+paths = ['''^\.tmp/linux-[0-9]+/com\.lift\.lift/shared_preferences\.json$''']

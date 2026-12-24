@@ -1,0 +1,1 @@
+[{"unset":"exercises[squat].settings.reps"},{"set":"defaults.sets","value":3},{"remove":"workouts[0]"}]

@@ -1,0 +1,1 @@
+snap(max(weight * 0.9, 45)) + if(reps >= 5 and not missed, 5, -2.5)

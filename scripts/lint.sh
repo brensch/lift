@@ -64,8 +64,9 @@ lint_dart() {
 }
 
 # ── rust ──
-fmt_rust() { cargo fmt --all; }
-fmt_check_rust() { cargo fmt --all -- --check; }
+# fuzz/ is a workspace of its own.
+fmt_rust() { cargo fmt --all && cargo fmt --manifest-path fuzz/Cargo.toml -p schlift-fuzz; }
+fmt_check_rust() { cargo fmt --all -- --check && cargo fmt --manifest-path fuzz/Cargo.toml -p schlift-fuzz -- --check; }
 lint_rust() { cargo clippy --workspace --all-targets -- -D warnings; }
 
 # ── web (TypeScript / React) ──
