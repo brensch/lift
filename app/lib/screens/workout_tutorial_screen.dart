@@ -214,7 +214,7 @@ class _WorkoutTutorialScreenState extends State<WorkoutTutorialScreen>
       done: () => _wp.workout!.liftingSetId == _setId,
     ),
     _Step(
-      const ['workout_circle'],
+      const ['workout_status'],
       c.finish,
       tap: 'workout_circle',
       done: () => _reps != null,
