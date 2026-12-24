@@ -26,7 +26,7 @@ env:
 
 jobs:
   ios-debug-compile:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
 
     steps:
@@ -50,9 +50,9 @@ jobs:
           echo "iOS SDK: $ios_sdk"
           echo "watchOS SDK: $watch_sdk"
           case "$ios_sdk" in
-            26.*) ;;
+            27.*) ;;
             *)
-              echo "Expected iOS 26 SDK or later, got $ios_sdk"
+              echo "Expected the iOS 27 SDK, got $ios_sdk"
               exit 1
               ;;
           esac
