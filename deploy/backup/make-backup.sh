@@ -84,7 +84,14 @@ zstd -q --rm "$WORK/server.sqlite"
 encrypt "$WORK/server.sqlite.zst" "$OUTBOX/server.sqlite.zst.age"
 encrypt "$WORK/SHA256SUMS" "$OUTBOX/SHA256SUMS.age"
 # What the kernel recorded (deploy/guard), out of reach of whoever was here.
-tar -C /var/log -cf - audit | zstd -q | age -R "$RECIPIENT" -o "$OUTBOX/audit.tar.zst.age.tmp"
+# The log grows while it is read, which tar says with a 1: what it held when
+# it was opened is all here. Anything worse is still a failure.
+audit_log() {
+	local code=0
+	tar -C /var/log --warning=no-file-changed -cf - audit || code=$?
+	[ "$code" -le 1 ]
+}
+audit_log | zstd -q | age -R "$RECIPIENT" -o "$OUTBOX/audit.tar.zst.age.tmp"
 mv "$OUTBOX/audit.tar.zst.age.tmp" "$OUTBOX/audit.tar.zst.age"
 # Last: a fetch takes the stamp for the whole being here.
 date +%s >"$OUTBOX/STAMP.tmp"
