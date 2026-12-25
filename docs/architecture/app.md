@@ -345,6 +345,12 @@ own sensor permissions on the watch, because they belong to that device.
 `HealthService.requestWorkoutHealthPermissions()` is the single Health
 request, for the full union of types.
 
+On iPhone it asks to read heart rate as well as write it. The phone never
+does, but the Apple Watch app's live heart rate is a HealthKit read under this
+grant, and HealthKit gives nothing, silently, without it. Versions 1.0.2 to
+26.52.6 left it out: an install they set up is shown `PermissionsScreen` once
+more (`HealthService.heartRateNeverAsked`).
+
 > Do not add a second `requestAuthorization` path, or any other prompt outside
 > `PermissionsService`. iOS shows the permission sheet once per permission
 > set; a second partial request produces a sheet the user has no reason to

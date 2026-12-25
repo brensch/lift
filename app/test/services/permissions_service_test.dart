@@ -17,6 +17,7 @@ class FakePlatform extends PermissionsPlatform {
   final opened = <AppPermission>[];
   bool grantOnPrompt = true;
   bool promptable = true;
+  bool leftOut = false;
 
   @override
   bool get supported => true;
@@ -26,8 +27,12 @@ class FakePlatform extends PermissionsPlatform {
       states[p] ?? PermissionState.unknown;
 
   @override
+  Future<bool> neverAskedAll() async => leftOut;
+
+  @override
   Future<void> request(AppPermission p) async {
     requested.add(p);
+    if (p == AppPermission.health) leftOut = false;
     if (promptable && grantOnPrompt && states[p] == PermissionState.off) {
       states[p] = PermissionState.on;
     }
@@ -107,6 +112,24 @@ void main() {
       expect(again.stateOf(AppPermission.notifications), PermissionState.off);
     },
   );
+
+  test('an install asked by a version that left something out is asked '
+      'again, once', () async {
+    marker
+      ..createSync(recursive: true)
+      ..writeAsStringSync('1');
+    final platform = FakePlatform(marker, allOn)..leftOut = true;
+    final s = PermissionsService(platform: platform);
+    await s.load();
+    expect(s.needsRequest, isTrue);
+    await s.requestAll();
+    expect(platform.requested, contains(AppPermission.health));
+    expect(s.needsRequest, isFalse);
+    // The next launch of the same install.
+    final again = PermissionsService(platform: platform);
+    await again.load();
+    expect(again.needsRequest, isFalse);
+  });
 
   test(
     'fix asks first, and opens settings only when that changed nothing',

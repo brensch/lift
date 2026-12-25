@@ -76,7 +76,7 @@
 		</dict>
 	</dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Schlift reads your latest body weight and resting heart rate, for your calories and heart-rate zones.</string>
+	<string>Schlift shows your heart rate while you lift with your Apple Watch, and reads your latest body weight and resting heart rate for your calories and heart-rate zones.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Schlift saves your completed workouts and heart-rate data to Apple Health.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

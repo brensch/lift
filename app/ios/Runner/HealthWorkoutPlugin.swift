@@ -36,6 +36,10 @@ public class HealthWorkoutPlugin: NSObject, FlutterPlugin {
     }
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        if call.method == "heartRateNeverAsked" {
+            heartRateNeverAsked(result)
+            return
+        }
         guard call.method == "write" else {
             result(FlutterMethodNotImplemented)
             return
@@ -79,6 +83,20 @@ public class HealthWorkoutPlugin: NSObject, FlutterPlugin {
             } catch {
                 result(FlutterError(code: "write_failed", message: error.localizedDescription, details: nil))
             }
+        }
+    }
+
+    /// Whether iOS would still show its sheet for reading the heart rate, which the
+    /// watch app needs for its live one: the watch shares what is allowed here.
+    private func heartRateNeverAsked(_ result: @escaping FlutterResult) {
+        guard HKHealthStore.isHealthDataAvailable(),
+              let heartRate = HKObjectType.quantityType(forIdentifier: .heartRate)
+        else {
+            result(false)
+            return
+        }
+        store.getRequestStatusForAuthorization(toShare: [], read: [heartRate]) { status, _ in
+            DispatchQueue.main.async { result(status == .shouldRequest) }
         }
     }
 
