@@ -1,2 +1,0 @@
-- A workout that didn't reach Health Connect or Apple Health the first time is saved later without a surprise banner, and one stuck save no longer holds up the rest.
-- Apple Watch: your heart rate shows again. If you set Schlift up since early December, the iPhone app will ask for permission once more.
