@@ -1,0 +1,1 @@
+- A workout that didn't reach Health Connect or Apple Health the first time is saved later without a surprise banner, and one stuck save no longer holds up the rest.

@@ -3,6 +3,8 @@
 /// have, and a Health that won't take it isn't asked forever.
 library;
 
+import 'dart:async';
+
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart';
@@ -289,5 +291,67 @@ void main() {
     expect(await HealthSaves.owed(user), isEmpty);
     await saves.flush(user);
     expect(health.writes, hasLength(HealthSaves.maxAttempts));
+  });
+
+  test('a write never answered fails, and holds up nothing', () async {
+    final asked = <String>[];
+    var answers = false;
+    final saves = HealthSaves(
+      h.service,
+      patience: const Duration(milliseconds: 20),
+      write: (record) {
+        asked.add(record.workoutId);
+        return answers
+            ? Future.value(HealthWriteResult.stored)
+            : Completer<HealthWriteResult>().future;
+      },
+    );
+    final p = WorkoutProvider(
+      h.service,
+      h.settings,
+      sandbox: true,
+      healthSaves: saves,
+    );
+    opened.add(p);
+    await p.loadActiveWorkout(user);
+    final (id, _) = await train(p, saves, [10]);
+    expect(asked, [id]);
+    expect((await HealthSaves.owed(user)).single.attempts, 1);
+
+    // The same app, never closed: the next try goes through.
+    answers = true;
+    await saves.flush(user);
+    expect(asked, [id, id]);
+    expect(await HealthSaves.owed(user), isEmpty);
+  });
+
+  test('only the workout just ended is spoken of', () async {
+    final said = <bool>[];
+    final health = FakeHealth(HealthWriteResult.failed);
+    final saves = HealthSaves(
+      h.service,
+      write: health.write,
+      say: (_, {required ok}) => said.add(ok),
+    );
+    final p = WorkoutProvider(
+      h.service,
+      h.settings,
+      sandbox: true,
+      healthSaves: saves,
+    );
+    opened.add(p);
+    await p.loadActiveWorkout(user);
+    await train(p, saves, [10]);
+    expect(said, [false]);
+
+    // Written later, as the app opens again: nothing said.
+    health.answer = HealthWriteResult.stored;
+    await saves.flush(user);
+    expect(await HealthSaves.owed(user), isEmpty);
+    expect(said, [false]);
+
+    // The next one goes straight in, and says so.
+    await train(p, saves, [10]);
+    expect(said, [false, true]);
   });
 }

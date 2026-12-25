@@ -75,8 +75,23 @@ class HealthSaves {
   /// that never takes it isn't asked forever.
   static const maxAttempts = 10;
 
-  HealthSaves(this._service, {HealthWriter? write})
-    : _write = write ?? HealthService.writeCompletedWorkout;
+  /// How long a write is waited for. Its answer can be lost (the app
+  /// paused mid-write), and the writes after it wait their turn: past
+  /// this it has failed, and is tried again like any other.
+  static const defaultPatience = Duration(minutes: 1);
+  final Duration _patience;
+
+  /// Says on screen how a save went.
+  final void Function(String message, {required bool ok}) _say;
+
+  HealthSaves(
+    this._service, {
+    HealthWriter? write,
+    Duration patience = defaultPatience,
+    void Function(String message, {required bool ok})? say,
+  }) : _write = write ?? HealthService.writeCompletedWorkout,
+       _patience = patience,
+       _say = say ?? _toast;
 
   /// The flushes in order: one at a time, so a workout is never written
   /// twice at once.
@@ -145,9 +160,9 @@ class HealthSaves {
     );
   }
 
-  /// Try every workout [userId] owes Health. A failure of [announce] (the
-  /// workout that just ended) is said on screen; a retry's failure only
-  /// when it is given up on.
+  /// Try every workout [userId] owes Health. How [announce] (the workout
+  /// that just ended) went is said on screen. One owed from before is
+  /// written without a word, and spoken of only when it is given up on.
   Future<void> flush(String userId, {String? announce}) {
     final next = _queue.then((_) => _flush(userId, announce));
     _queue = next.catchError((Object e) {
@@ -171,7 +186,7 @@ class HealthSaves {
         // Not ended yet: owed from just before its end, which comes (or
         // the app closed first, and the workout is still under way).
         if (record == null) continue;
-        result = await _write(record);
+        result = await _write(record).timeout(_patience);
       } on CoreException catch (e) {
         // Thrown away since it was owed: nothing to write, nothing failed.
         if (e.code == 'not_found') {
@@ -211,7 +226,9 @@ class HealthSaves {
           'workoutId': owed.workoutId,
           'attempts': attempts,
         });
-        _toast(copy.health.uploaded, ok: true);
+        if (owed.workoutId == announce) {
+          _say(copy.health.uploaded, ok: true);
+        }
       } else if (givenUp || owed.workoutId == announce) {
         if (givenUp) {
           AppLogger.instance.warn('Health', 'owed save given up', {
@@ -220,7 +237,7 @@ class HealthSaves {
             'attempts': attempts,
           });
         }
-        _toast(copy.health.uploadFailed, ok: false);
+        _say(copy.health.uploadFailed, ok: false);
       }
     }
   }

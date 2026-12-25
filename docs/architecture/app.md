@@ -368,6 +368,10 @@ writes what the first would have; the records carry the workout's id
 a write that did land adds no copy. A write Health refuses (declined, no
 Health, a workout it can't hold) is dropped with a log; one that fails is
 given up on after ten tries.
+A write not answered within a minute has failed: the answer can be lost if
+the app is paused mid-write, and the writes after it wait their turn. Only
+the workout that just ended is spoken of on screen; one written later goes
+in quietly.
 
 The heart rate it writes is the store's (`app/native/src/store/heart_rate.rs`): the
 watch's batches are appended there as each arrives (the bridge acks a batch
