@@ -106,9 +106,14 @@ class HealthService {
       }
     }
 
-    // The workout's heart rate, saved with it. Never read back: the watch's
-    // live heart rate comes over the Data Layer, not Health.
-    want(HealthDataType.HEART_RATE, HealthDataAccess.WRITE);
+    // The workout's heart rate, saved with it. On iPhone it is read too: the
+    // Apple Watch app's live heart rate comes from HealthKit, under what is
+    // allowed here, and without the read it gets none and nothing says so.
+    // Android's comes over the Data Layer, and is never read from Health.
+    want(
+      HealthDataType.HEART_RATE,
+      Platform.isIOS ? HealthDataAccess.READ_WRITE : HealthDataAccess.WRITE,
+    );
     // WRITE-only: we save energy burned onto the workout record but never read
     // active calories back (no getHealthDataFromTypes for this type anywhere).
     want(HealthDataType.ACTIVE_ENERGY_BURNED, HealthDataAccess.WRITE);
@@ -154,6 +159,22 @@ class HealthService {
         'error': e.toString(),
       });
       return null;
+    }
+  }
+
+  /// Whether this iPhone was never asked to let the heart rate be read: set
+  /// up by one of the versions that forgot to (1.0.2 to 26.52.6). iOS tells
+  /// this of a read, though never the answer. Never prompts.
+  static Future<bool> heartRateNeverAsked() async {
+    if (kIsWeb || !Platform.isIOS) return false;
+    try {
+      return await _workoutChannel.invokeMethod<bool>('heartRateNeverAsked') ??
+          false;
+    } catch (e) {
+      AppLogger.instance.warn('Health', 'heartRateNeverAsked failed', {
+        'error': e.toString(),
+      });
+      return false;
     }
   }
 

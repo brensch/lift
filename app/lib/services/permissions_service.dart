@@ -63,6 +63,10 @@ class PermissionsPlatform {
     null => PermissionState.unknown,
   };
 
+  /// Whether the app needs something this install was never asked for,
+  /// though it was asked for the rest.
+  Future<bool> neverAskedAll() => HealthService.heartRateNeverAsked();
+
   /// The OS's own prompt for [p], where it still has one.
   Future<void> request(AppPermission p) async {
     switch (p) {
@@ -142,6 +146,7 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
   // the e2e harness pumps the app directly — never sees the screen and its
   // native dialogs, which would hang an integration_test.
   bool _asked = true;
+  bool _neverAskedAll = false;
   bool _loaded = false;
   final Map<AppPermission, PermissionState> _states = {
     for (final p in AppPermission.values) p: PermissionState.unknown,
@@ -161,7 +166,7 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
       _firstRun.any((p) => _states[p] == PermissionState.off);
 
   /// Whether the router should show PermissionsScreen.
-  bool get needsRequest => !_asked && _anyMissing;
+  bool get needsRequest => !_asked && (_anyMissing || _neverAskedAll);
 
   bool _reading = false;
 
@@ -191,6 +196,16 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
       _asked = false;
       _warn('marker read failed', e);
     }
+    // Asked by a version that left something out: asked again, once, on the
+    // same screen. The OS shows only what it hasn't asked.
+    if (_asked) {
+      try {
+        _neverAskedAll = await _platform.neverAskedAll();
+      } catch (e) {
+        _warn('never asked read failed', e);
+      }
+      if (_neverAskedAll) _asked = false;
+    }
     // Asked before: nothing is asked again, whatever the states are, so
     // the router needn't wait for them (each is a question to the phone).
     if (_asked) {
@@ -202,7 +217,7 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
     // Nothing to ask: everything is on already (allowed on an earlier
     // install, or given in Settings). Say so, so a later "off" is taken as
     // chosen, not as never asked.
-    if (!_asked && !_anyMissing) await _markAsked();
+    if (!_asked && !_anyMissing && !_neverAskedAll) await _markAsked();
     if (!_loaded) {
       _loaded = true;
       WidgetsBinding.instance.addObserver(this);
@@ -249,6 +264,7 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
         _warn('${p.name} request failed', e);
       }
     }
+    _neverAskedAll = false;
     await _markAsked();
     await refresh();
     notifyListeners();
