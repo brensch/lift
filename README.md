@@ -68,47 +68,45 @@ pretty much all I do).
 
 ## How it works
 
-Your phone runs your workout. All the rules (what to lift next, when the weight
-goes up, how long to rest) are one Rust library, linked into the app and into
-the server. So the app works with no signal, and both always agree.
+**The same Rust core runs on your phone and on the server.** It's one library,
+[`core/`](core/), and it holds every rule: what to lift next, when the weight
+goes up, how long to rest. The app has it built in, so your phone runs your whole
+workout with no signal. The server has it built in too, for the website and your
+AI.
 
-They agree because Schlift never stores "your squat is 230 lb". It stores what
-happened, as a list of events, and works everything else out from that list.
-This is event sourcing.
+Schlift never stores "your squat is 230 lb". It stores what happened, as a list
+of events, and the core works everything else out from that list. This is event
+sourcing. Your phone sends the server its events, and with the same events and
+the same core, both end up with the same account.
 
 ```mermaid
-flowchart TB
-    tap(["You tap Done"])
-
-    subgraph phone["Your phone"]
-        rules["Rules decide what happened"]
-        event["<b>Event</b><br/>SetCompleted: 5 reps at 230 lb"]
-        waiting[("Events on the phone")]
-        pfold["Fold: replay the events in order"]
-        paccount["Your account:<br/>history, maxes, next workout"]
+flowchart LR
+    subgraph phone["📱 Your phone"]
+        direction TB
+        pevents[("Events<br/>1. started Legs<br/>2. squat, 5 reps at 230 lb<br/>3. …")]
+        pcore{{"<b>Rust core</b><br/>every rule"}}
+        paccount["Your account<br/>for the app"]
+        pevents --> pcore --> paccount
     end
 
-    subgraph server["The server"]
-        order["Gives each event<br/>its number: 1, 2, 3…"]
-        log[("Every event, kept in order")]
-        sfold["The same fold"]
-        saccount["The same account"]
+    subgraph server["☁️ Server"]
+        direction TB
+        sevents[("The same events<br/>1. started Legs<br/>2. squat, 5 reps at 230 lb<br/>3. …")]
+        score{{"<b>Rust core</b><br/>every rule"}}
+        saccount["The same account<br/>for the website and your AI"]
+        sevents --> score --> saccount
     end
 
-    others["Your other devices"]
-    web["Website and your AI"]
+    phone <== "events" ==> server
 
-    tap --> rules --> event --> waiting --> pfold --> paccount
-    waiting -- "sent when there's signal" --> order --> log --> sfold --> saccount
-    order -- "numbered events" --> waiting
-    order --> others
-    saccount --> web
+    classDef core fill:#ff5a00,stroke:#ff5a00,color:#000
+    class pcore,score core
 ```
 
 1. **A tap becomes an event.** Finishing a set, changing a setting and saving a
    programme each record one small fact, with an id the phone made and the time
    you tapped. It's saved on the phone before the screen changes.
-2. **The fold turns events into your account.** It replays them in order. It
+2. **The core turns events into your account.** It replays them in order. It
    never reads a clock or rolls a dice, so the same events always make exactly
    the same account, on any device.
 3. **The server puts them in order.** The phone sends its events when it can and
@@ -134,7 +132,7 @@ The whole story is in
 
 | | |
 |---|---|
-| [`core/`](core/) | Every rule, in Rust. Runs on the phone and on the server |
+| [`core/`](core/) | The Rust core: every rule. The same code runs on the phone and on the server |
 | [`app/`](app/) | The phone app (Flutter), and the watch apps in `app/android/wear` (Wear OS) and `app/ios/SchliftWatch` (Apple Watch). A watch only talks to its phone |
 | [`src/`](src/) | The server (Rust, gRPC): keeps the events, runs group workouts, and lets an AI in over MCP |
 | [`proto/`](proto/workout/v1/) | The messages they all speak |
