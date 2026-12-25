@@ -407,6 +407,22 @@ kill_app() {
 	esac
 }
 
+# A new account's first workout opens on a tour of it, over the workout and
+# in front of home once the workout has ended: skipped, if it shows.
+skip_workout_tour() {
+	local i t
+	for i in 1 2 3 4 5; do
+		t=$(texts phone) || t=
+		if has Skip "$t"; then
+			tap_exact Skip
+		elif [ -n "$t" ]; then
+			return
+		fi
+		sleep 2
+	done
+	die "the workout's tour did not close"
+}
+
 # Starts the workout home offers (the phone on its home screen) and lifts
 # its first set from the watch: the rep circle tapped to start it and again
 # to finish it.
@@ -415,6 +431,7 @@ workout() {
 	ours "$WEAR" "$WEAR_AVD"
 	tap_scrolling Start
 	sleep 6
+	skip_workout_tour
 	size=$(on "$WEAR" shell wm size | tr -d '\r' | sed 's/.* //')
 	x=$((${size%x*} * 86 / 100))
 	y=$((${size#*x} * 63 / 100))
