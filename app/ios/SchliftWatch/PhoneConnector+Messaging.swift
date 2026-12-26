@@ -82,7 +82,8 @@ extension PhoneConnector {
         // Apps can't make their own haptics here: the nearest to the
         // phones' double knock (feel/DoubleKnock.kt) is Stop, two strong taps.
         WKInterfaceDevice.current().play(.stop)
-        beginPendingAction(shown: shown != nil)
+        sentSince(intentID)
+        beginPendingAction(shown: shown != nil || !foretoldIntentIDs.isEmpty)
         askForAnswer(to: intentID)
         if let shown {
             foretell(shown, intentID: intentID)
@@ -93,7 +94,7 @@ extension PhoneConnector {
     /// set is still as `circle` shows it. Gated like the other taps.
     func sendTap(circle: Workout_V1_WearSetCircle) {
         let tappedAtMs = phoneNowMs()
-        guard !isActionPending else { return }
+        guard !isActionPending || isDoneOfWaitingStart(circle, atMs: tappedAtMs) else { return }
         guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
         let workoutId = snapshot.workoutID
         guard !workoutId.isEmpty else { return }
@@ -231,16 +232,24 @@ extension PhoneConnector {
         }
 
         if path == WatchPaths.phoneToWearSnapshot {
-            guard let data = message["data"] as? Data else { return }
-            let arrivedMs = PhoneClock.watchMs()
-            guard let snapshot = try? Workout_V1_WearWorkoutSnapshot(serializedBytes: data) else { return }
+            if let data = message["data"] as? Data {
+                readSnapshot(data, by: way)
+            }
+        }
+    }
+
+    private func readSnapshot(_ data: Data, by way: String) {
+        let arrivedMs = PhoneClock.watchMs()
+        guard let snapshot = try? Workout_V1_WearWorkoutSnapshot(serializedBytes: data) else { return }
+        // One that waited somewhere first says little of the phone's clock.
+        if way == "live" || way == "reply" {
             clock.observe(
                 emittedAtMs: snapshot.sentAtMs > 0 ? snapshot.sentAtMs : snapshot.emittedAtMs,
                 arrivedMs: arrivedMs
             )
-            DispatchQueue.main.async {
-                self.handleSnapshot(snapshot, by: way)
-            }
+        }
+        DispatchQueue.main.async {
+            self.handleSnapshot(snapshot, by: way)
         }
     }
 
@@ -249,7 +258,8 @@ extension PhoneConnector {
     /// the ended snapshot the phone sends with this stops the session.)
     private func phoneEnded(_ workoutID: String, by way: String) {
         let shown = snapshot?.workoutID ?? ""
-        guard workoutID.isEmpty || shown.isEmpty || shown == workoutID else {
+        // One already heard, or read off a snapshot, says nothing of the session running now.
+        guard workoutID.isEmpty || shown == workoutID, workoutID != endedWorkoutID else {
             WatchLog.shared.add("passed over, end of another workout: \(way) \(workoutID.prefix(8))")
             return
         }
@@ -342,49 +352,10 @@ extension PhoneConnector {
     }
 
     /// Costs nothing once there is a workout to show: the phone needs no telling that the
-    /// face is lit.
+    /// face is lit. With none, or one that is over, the next may have begun.
     func sendHeartbeat() {
-        if snapshot == nil {
+        if live == nil {
             requestSnapshotFromPhone()
         }
-    }
-
-    func requestSnapshotFromPhone() {
-        let session = WCSession.default
-        guard session.activationState == .activated, session.isReachable else { return }
-        askedPhoneAt = Date()
-        // Says which watch app asks ("26.51.4 (1160)"), which the phone shows in its
-        // build info; a phone from before reads only the path.
-        let info = Bundle.main.infoDictionary
-        let name = info?["CFBundleShortVersionString"] as? String ?? "?"
-        let build = info?["CFBundleVersion"] as? String ?? "?"
-        let version = "\(name) (\(build))"
-        let log = WatchLog.shared.unsent()
-        let message: [String: Any] = [
-            "path": WatchPaths.wearToPhoneSnapshotRequest,
-            "version": version,
-            "log": log.lines,
-        ]
-        // Use a reply handler: the phone replies with the latest snapshot on THIS message's
-        // channel, which works even when the watch app is backgrounded. (A separate
-        // phone->watch sendMessage reply would require the watch to be reachable, which it
-        // isn't when you end on the phone with your wrist down — that's why ending on the
-        // phone didn't tear the watch session down.)
-        session.sendMessage(
-            message,
-            replyHandler: { [weak self] reply in
-                WatchLog.shared.sent(upTo: log.end)
-                guard let data = reply["data"] as? Data else { return }
-                DispatchQueue.main.async {
-                    self?.handleIncomingMessage([
-                        "path": WatchPaths.phoneToWearSnapshot,
-                        "data": data,
-                    ], by: "reply")
-                }
-            },
-            errorHandler: { error in
-                WatchLog.shared.add("asking the phone failed: \(error.localizedDescription)")
-            }
-        )
     }
 }

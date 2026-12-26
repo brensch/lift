@@ -26,7 +26,7 @@ extension PhoneConnector {
     /// from the phone to tell us the timer already expired.
     func reconcileRestCompletionAlert() {
         // Another version's times aren't read: see WearProtocol.
-        guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else {
+        guard let snapshot = live, WearProtocol.updateNeeded(snapshot) == nil else {
             cancelRestCompletionAlert()
             return
         }
@@ -67,22 +67,18 @@ extension PhoneConnector {
             return
         }
 
-        if restUntilMs == scheduledRestCompletionForRestUntil, restCompletionHaptic != nil {
-            return
-        }
-
+        // Booked anew each time: the phone's clock is better known with each snapshot.
         restCompletionHaptic?.cancel()
-        let delayMs = max(0, restUntilMs - nowMs)
-        scheduledRestCompletionForRestUntil = restUntilMs
-        restCompletionHaptic = StrictTimer(afterMs: delayMs) { [weak self] in
-            self?.fireRestCompletionAlert(restUntilMs: restUntilMs)
+        restCompletionHaptic = StrictTimer(afterMs: restUntilMs - nowMs) { [weak self] in
+            // Not one that comes long after, the app having slept through it.
+            self?.maybeCatchUpRestCompletionAlert(restUntilMs: restUntilMs)
         }
     }
 
     private func maybeCatchUpRestCompletionAlert(restUntilMs: Int64) {
         guard restUntilMs > 0, restUntilMs != lastHapticForRestUntil else { return }
         let nowMs = phoneNowMs()
-        guard nowMs >= restUntilMs else { return }
+        guard nowMs >= restUntilMs - 50 else { return }
         guard nowMs - restUntilMs <= PhoneConnector.restCompletionCatchUpWindowMs else {
             return
         }
@@ -93,7 +89,6 @@ extension PhoneConnector {
         guard restUntilMs > 0, restUntilMs != lastHapticForRestUntil else { return }
         restCompletionHaptic?.cancel()
         restCompletionHaptic = nil
-        scheduledRestCompletionForRestUntil = 0
         lastHapticForRestUntil = restUntilMs
         playRestCompletionHaptic()
     }
@@ -101,7 +96,6 @@ extension PhoneConnector {
     private func cancelRestCompletionAlert() {
         restCompletionHaptic?.cancel()
         restCompletionHaptic = nil
-        scheduledRestCompletionForRestUntil = 0
     }
 
     private func playRestCompletionHaptic() {

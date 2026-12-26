@@ -37,16 +37,32 @@ extension Workout_V1_WearWorkoutSnapshot {
         return next
     }
 
-    /// The face after the workout's last set, `setID`, is done. End workout is as big as half
+    /// Whether the workout is over: all done, and no End left to tap.
+    var saysEnded: Bool {
+        state == .allDone && !actions.contains { $0.type == .endWorkout }
+    }
+
+    /// This face with its set `setID` done, `got` what it came to if it counts, when `then`
+    /// has left it for the next exercise or the workout's end. End workout is as big as half
     /// the face, right where a tap takes a rep off, so it waits for the set's window.
-    func face(allDoneBy setID: String) -> Workout_V1_WearWorkoutSnapshot {
+    func face(
+        doneBy setID: String,
+        got: String?,
+        then: Workout_V1_WearWorkoutSnapshot
+    ) -> Workout_V1_WearWorkoutSnapshot {
         var next = self
         next.clearAfterTap()
         next.actions = []
-        next.state = .allDone
-        next.youCard.stateLabel = WatchCopy.allDone
+        next.state = then.state
+        next.youCard.stateLabel = then.state == .allDone ? WatchCopy.allDone : then.youCard.stateLabel
+        next.liftingStartedAtMs = 0
+        next.lastSetEndedAtMs = then.lastSetEndedAtMs
+        next.restUntilMs = then.restUntilMs
         for index in next.circles.indices where next.circles[index].setID == setID {
             next.circles[index].state = .full
+            if let got {
+                next.circles[index].text = got
+            }
         }
         return next
     }

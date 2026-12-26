@@ -114,7 +114,8 @@ struct ContentView: View {
     @ViewBuilder
     private func workoutView(_ heard: Workout_V1_WearWorkoutSnapshot, now: Date) -> some View {
         // A set just done is drawn as it was done, and as tapped, until its window is over.
-        let snapshot = isLuminanceReduced ? heard : connector.justDone?.drawn(on: heard) ?? heard
+        let snapshot = isLuminanceReduced ? heard : connector.justDone?.drawn(on: heard)
+            ?? connector.uncounted?.counted(on: heard) ?? heard
         // One face for every live state, and Done at the end; a set just done that
         // asks how it went asks first.
         if snapshot.hasQuestion, snapshot.question.setID != skipped, !isLuminanceReduced {

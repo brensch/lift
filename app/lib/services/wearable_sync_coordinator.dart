@@ -30,7 +30,7 @@ class WearableSyncCoordinator {
   StreamSubscription? _sensorSub;
   AppLifecycleListener? _lifecycle;
 
-  /// Intents that arrived before the workout was loaded.
+  /// Intents that arrived before the account was read.
   final List<WearIntent> _pendingIntents = [];
 
   /// Heart-rate batches that arrived before the account was read (a cold
@@ -73,7 +73,6 @@ class WearableSyncCoordinator {
 
   /// The latest intent dealt with: each snapshot says so, the watch's answer.
   String _lastIntentId = '';
-  bool _workoutEverLoaded = false;
   Uint8List? _lastPublishedSnapshotKey;
   String? _lastWorkoutId;
   // Workout id we've already told the watch to end, so we send the dedicated end command
@@ -197,8 +196,7 @@ class WearableSyncCoordinator {
       unawaited(_tellWatchEnded(previousId));
     }
     if (_accountRead) _replayPendingSensorBatches();
-    if (!_workoutEverLoaded && _workoutProvider.hasActiveWorkout) {
-      _workoutEverLoaded = true;
+    if (_accountRead || _workoutProvider.hasActiveWorkout) {
       _replayPendingIntents();
     }
     // When the workout becomes ended, tell the watch to stop its HK session (exactly once).
@@ -219,11 +217,13 @@ class WearableSyncCoordinator {
   Future<void> _intentsDone = Future.value();
 
   void _handleIntent(WearIntent intent) {
-    if (!_workoutProvider.hasActiveWorkout) {
-      // Workout not loaded yet — queue for replay.
+    if (!_workoutProvider.hasActiveWorkout && !_accountRead) {
+      // Not read yet whether one is under way: kept until it is.
       _pendingIntents.add(intent);
       return;
     }
+    // Those kept come first: taps are taken in order.
+    _replayPendingIntents();
     _enqueueIntent(intent);
   }
 
@@ -242,6 +242,7 @@ class WearableSyncCoordinator {
   }
 
   void _replayPendingIntents() {
+    if (_pendingIntents.isEmpty) return;
     final intents = List<WearIntent>.from(_pendingIntents);
     _pendingIntents.clear();
     intents.forEach(_enqueueIntent);
@@ -283,9 +284,15 @@ class WearableSyncCoordinator {
   }
 
   Future<void> _executeIntent(WearIntent intent) async {
-    final workoutId = _workoutProvider.workout?.id;
-    if (workoutId == null) return;
     if (intent.intentId.isEmpty) return;
+    final workoutId = _workoutProvider.workout?.id;
+    if (workoutId == null || !_workoutProvider.hasActiveWorkout) {
+      // No workout to take it: the watch is a workout behind, and is told.
+      if (intent.hasCueing()) return;
+      _lastIntentId = intent.intentId;
+      _publishSnapshot(force: true);
+      return;
+    }
     if (!_handledIntentIds.add(intent.intentId)) return;
     if (intent.hasCueing()) {
       // Said every few seconds of a paced set: it changes nothing on the
@@ -470,7 +477,9 @@ class WearableSyncCoordinator {
       // No workout under way, in the account itself: a watch still in one
       // ends it, and asking again is answered the same.
       if (!force && _watchToldNone) return;
-      snapshot = _noWorkout.deepCopy()..emittedAtMs = Int64(Clock.nowMs());
+      snapshot = _noWorkout.deepCopy()
+        ..emittedAtMs = Int64(Clock.nowMs())
+        ..lastIntentId = _lastIntentId;
     } else {
       return;
     }

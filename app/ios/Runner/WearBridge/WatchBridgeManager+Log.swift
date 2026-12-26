@@ -5,6 +5,10 @@ import WatchConnectivity
 /// file, as iOS stops this app when it likes.
 extension WatchBridgeManager {
     private static let maxWatchLogLines = 600
+    /// "MM-dd HH:mm"
+    private static let minuteLength = 11
+    /// How far back a report goes: a workout's worth, not the days before it.
+    private static let reportSeconds: TimeInterval = 60 * 60
     private static let heardForSeconds: TimeInterval = 7 * 24 * 60 * 60
 
     private static var watchLogFile: URL? {
@@ -28,10 +32,15 @@ extension WatchBridgeManager {
 
     /// A line of the phone's own beside the watch's.
     func logForWatch(_ line: String) {
+        keepWatchLog(["\(Self.stamp(Date())) \(line)"])
+    }
+
+    /// As the watch stamps its lines (`WatchLog.swift`).
+    private static func stamp(_ date: Date) -> String {
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.dateFormat = "MM-dd HH:mm:ss.SSS"
-        keepWatchLog(["\(format.string(from: Date())) \(line)"])
+        return format.string(from: date)
     }
 
     func keepWatchLog(_ lines: [String]) {
@@ -54,12 +63,19 @@ extension WatchBridgeManager {
         return text.split(separator: "\n").map(String.init)
     }
 
-    /// How iOS says the watch is, then its log as the phone has it, oldest first, up to the
-    /// watch's last ask.
+    /// How iOS says the watch is, then the last hour of its log as the phone has it, oldest
+    /// first, up to the watch's last ask.
     func watchLog(completion: @escaping (String) -> Void) {
         queue.async {
             // Each line starts with its time: the watch's come in after the phone's own.
-            let lines = self.readWatchLog().sorted()
+            // Compared in minutes past, so an hour over New Year still counts.
+            let hour = Set((0 ... Int(Self.reportSeconds / 60) + 1).map {
+                String(Self.stamp(Date().addingTimeInterval(60 - Double($0) * 60)).prefix(Self.minuteLength))
+            })
+            // Asks that crossed bring the same lines twice.
+            let lines = Set(self.readWatchLog())
+                .filter { hour.contains(String($0.prefix(Self.minuteLength))) }
+                .sorted()
             let text = lines.isEmpty ? "" : ([Self.watchState] + lines).joined(separator: "\n")
             DispatchQueue.main.async { completion(text) }
         }

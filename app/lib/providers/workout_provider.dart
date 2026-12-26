@@ -241,6 +241,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         // Timers don't run while the app is away: catch up on what
         // happened meanwhile.
         _onMoment();
+        timers.catchUp();
+        unawaited(refreshHomeIfOld());
         // An iPhone starts a Live Activity only with the app in front: a
         // workout begun from the watch gets its status now.
         if (hasActiveWorkout) _showLiveStatus();
@@ -401,16 +403,20 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _reload() async {
     final workout = _workout;
     if (workout == null) return;
-    _applyWorkoutResponse(await _service.getWorkout(workout.id));
+    final read = await _service.getWorkout(workout.id);
+    // Over, or another's turn, while it was read.
+    if (_workout?.id != workout.id) return;
+    _applyWorkoutResponse(read);
     notifyListeners();
   }
 
   /// Apply one change to the workout on screen.
   Future<void> _mutate(WorkoutMutation mutation) async {
-    if (_workout == null) return;
+    final id = _workout?.id;
+    if (id == null) return;
     try {
       final response = await _service.appendWorkoutMutations([mutation]);
-      if (response.hasWorkoutState()) {
+      if (response.hasWorkoutState() && _workout?.id == id) {
         _applyWorkoutResponse(response.workoutState);
       }
       notifyListeners();
@@ -808,10 +814,27 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     return problem;
   }
 
+  /// The day, and the time zone, Home was planned for: it suggests by the
+  /// day, and counts recovery to the moment.
+  (int, int, int, Duration)? _homeOf;
+
+  static (int, int, int, Duration) _today() {
+    final now = Clock.now();
+    return (now.year, now.month, now.day, now.timeZoneOffset);
+  }
+
+  /// Plan Home again if the day (or the time zone) has moved on since: at
+  /// midnight, and on coming back to an app left open overnight.
+  Future<void> refreshHomeIfOld() async {
+    if (_home == null || _homeOf == _today()) return;
+    await refreshHome();
+  }
+
   void _setHome(GetHomeResponse? home) {
     // Changes arrive with everything else: look again when Home does.
     if (!_sandbox) unawaited(refreshChanges());
     _home = home;
+    _homeOf = _today();
     _onboarded.value = home?.onboarded;
     // The reminder follows what's due: a workout done, the program changed.
     if (!_sandbox) unawaited(DueReminder.sync(home));
@@ -1195,7 +1218,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         _applyWorkoutResponse(await _service.getWorkout(active.id));
         await _oweHealth(active.id);
 
-        _mergeHeartRate(await _service.getWorkoutHeartRate(active.id));
+        final stored = await _service.getWorkoutHeartRate(active.id);
+        if (_workout?.id == active.id) _mergeHeartRate(stored);
         _scheduleMoment();
       } else {
         _clearWorkout();
@@ -1205,7 +1229,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         // device): its rest's notifications go. Health was owed it from
         // its start, and writes it once it's ended (or drops it, gone).
         if (was != null) {
-          if (!_sandbox) await NotificationService.cancelAll();
+          if (!_sandbox) await NotificationService.cancelWorkout();
           _wasResting = false;
         }
       }
@@ -1235,7 +1259,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final saves = _healthSaves;
     final userId = _userId;
     if (saves == null || userId == null) return;
-    unawaited(saves.flush(userId, announce: announce));
+    unawaited(
+      saves.flush(userId, announce: announce, isOpen: () => _userId == userId),
+    );
   }
 
   void _clearWorkout() {
@@ -1440,7 +1466,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       // gone before it shows: its status notification shows with it.
       final cleared = _sandbox
           ? Future<void>.value()
-          : NotificationService.cancelAll();
+          : NotificationService.cancelWorkout();
       _wasResting = false;
       final quote = randomMotivation();
       final started = await _service.startWorkout(
@@ -2002,12 +2028,46 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     int? endedAtMs,
     int? rating,
   }) async {
-    if (_workout == null) return;
+    // Ended once: End tapped again, or here and on the watch, ends nothing
+    // and shows no second summary.
+    if (!hasActiveWorkout || _ending) return;
+    _ending = true;
+    try {
+      await _endWorkout(fireEndedCallback, endedAtMs, rating);
+    } finally {
+      _ending = false;
+      _leaveWhenEnded = false;
+    }
+  }
+
+  /// What is due next has moved on with the end, though Home is planned again
+  /// only as the summary is left: never told of the workout just done.
+  Future<void> _remindAgain() async {
+    try {
+      await DueReminder.sync(await _service.getHome());
+    } catch (e) {
+      AppLogger.instance.warn('Workout', 'reminder not moved on', {
+        'error': e.toString(),
+      });
+    }
+  }
+
+  bool _ending = false;
+
+  /// The summary was left before the end had settled: home comes now.
+  void leaveWhenEnded() => _leaveWhenEnded = _ending;
+  bool _leaveWhenEnded = false;
+
+  Future<void> _endWorkout(
+    bool fireEndedCallback,
+    int? endedAtMs,
+    int? rating,
+  ) async {
     final at = endedAtMs ?? Clock.nowMs();
     try {
       // Every sample heard is written before the end, which records them.
       await _saveHeartRate();
-      if (!_sandbox) await NotificationService.cancelAll();
+      if (!_sandbox) await NotificationService.cancelWorkout();
       _wasResting = false;
       final userId = _userId;
       // Owed before the end is recorded, so there is no moment the app can
@@ -2037,10 +2097,14 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       // once as it's pushed) find nothing changed. Once it is in place
       // they're told; home's plans come when the summary is left.
       if (fireEndedCallback) await onWorkoutEnded?.call(ended.id);
+      // Signed out, or gone some other way, while the summary slid in.
+      if (_workout?.id != ended.id) return;
       _applyWorkoutResponse(endedWorkout);
       notifyListeners();
+      if (!_sandbox) unawaited(_remindAgain());
 
       _flushHealthSaves(announce: ended.id);
+      if (_leaveWhenEnded) await dismissEndedWorkout();
     } catch (e) {
       _handleError(e);
     }
@@ -2053,7 +2117,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (workout == null) return false;
     try {
       await _service.discardWorkout(workout.id);
-      if (!_sandbox) await NotificationService.cancelAll();
+      if (!_sandbox) await NotificationService.cancelWorkout();
       _wasResting = false;
       _stopMoments();
       _unsavedHeartRate.clear();
@@ -2073,7 +2137,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// here, while the summary still covers it.
   Future<void> dismissEndedWorkout() async {
     if (hasActiveWorkout) return;
-    if (!_sandbox) await NotificationService.cancelAll();
+    final id = _workout?.id;
+    if (!_sandbox) await NotificationService.cancelWorkout();
     _wasResting = false;
     // The plans moved on with the end: home shows them as it comes back.
     try {
@@ -2081,6 +2146,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       _handleError(e);
     }
+    // Another begun meanwhile stays.
+    if (_workout?.id != id) return;
     _clearWorkout();
     _resetWearHeartRateBuffer();
     notifyListeners();
@@ -2105,6 +2172,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void _resetWearHeartRateBuffer() {
     _wearHeartRateSamples.clear();
+    _beatOld?.cancel();
     _latestBeat.value = null;
     _wearHeartRateBatchIds.clear();
     _wearHeartRateSampleTimestamps.clear();
@@ -2166,9 +2234,25 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     // The bar's figure listens to the newest; the live chart reads the
     // samples on its own repaint. Only the first one changes what is built
     // (the chart appears).
-    _latestBeat.value = _wearHeartRateSamples.last;
+    _showBeat(_wearHeartRateSamples.last);
     if (wasEmpty) notifyListeners();
     unawaited(_saveHeartRate());
+  }
+
+  /// How long a reading stands for the heart now: a watch off the wrist, or
+  /// out of reach, sends no more, and its last is not the heart's.
+  /// A dimmed watch sends them in bursts, well apart.
+  static const _beatLasts = Duration(minutes: 2);
+  Timer? _beatOld;
+
+  void _showBeat(WorkoutHeartRatePoint beat) {
+    final age = Duration(
+      milliseconds: Clock.nowMs() - beat.sampledAtMs.toInt(),
+    );
+    _beatOld?.cancel();
+    _latestBeat.value = age < _beatLasts ? beat : null;
+    if (_latestBeat.value == null) return;
+    _beatOld = Timer(_beatLasts - age, () => _latestBeat.value = null);
   }
 
   /// Insert [sample] in time order: appended when it is the newest, as a
@@ -2275,6 +2359,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _askedTimer?.cancel();
     _toldTimer?.cancel();
     if (_sandbox) timers.keepOnly(null);
+    _beatOld?.cancel();
     _latestBeat.dispose();
     _onboarded.dispose();
     _started.dispose();

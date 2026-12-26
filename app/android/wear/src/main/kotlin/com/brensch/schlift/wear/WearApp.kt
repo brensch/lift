@@ -118,7 +118,7 @@ internal fun WearApp(
 }
 
 // Picks the screen for a snapshot and gates taps: one at a time, until the
-// phone answers it or 2 s have gone. Meanwhile the face shows what the phone
+// phone answers it or it is given up on. Meanwhile the face shows what the phone
 // said the tap leads to ([afterTap]), if it did: [confirmed] is the phone's
 // picture, data the one drawn.
 @Composable
@@ -140,9 +140,22 @@ private fun WorkoutScreens(
     // No answer (the phone out of reach, the tap lost): the face goes back to
     // what the phone last said, with a buzz if it had moved on from it.
     val latest by rememberUpdatedState(confirmed)
-    LaunchedEffect(waitingFor) {
+    val notSent by WearDataRepository.notSent.collectAsState()
+    LaunchedEffect(waitingFor, notSent == waitingFor) {
         val id = waitingFor ?: return@LaunchedEffect
-        delay(PENDING_TIMEOUT_MS)
+        // Sent, it will be answered; and if that is lost, asked for. Going back
+        // sooner drew the old face and then, the answer in, the new one again.
+        if (notSent != id) {
+            var waited = 0L
+            // With nothing new shown the buttons only wait: not for long.
+            val giveUpAt = if (taps.showsAhead) SHOWN_TIMEOUT_MS else PENDING_TIMEOUT_MS
+            for (at in ASK_AFTER_MS.filter { it < giveUpAt }) {
+                delay(at - waited)
+                waited = at
+                runCatching { WearTransport.requestSnapshot(view.context.applicationContext) }
+            }
+            delay(giveUpAt - waited)
+        }
         if (taps.gaveUp(id, latest)) view.performHapticFeedback(HapticFeedbackConstants.REJECT)
     }
     // Felt at once: the tap was taken. [send] returns its intent's id, null
@@ -195,7 +208,7 @@ private fun WorkoutScreens(
             else -> 0L
         }.takeIf { it > 0L } ?: data.workoutStartedAtMs
     val now = rememberSecond(origin, !isAmbientMode, nowTick, Pace.of(data))
-    val latestBpm = remember(now) { WearDataRepository.latestBpm.value }
+    val latestBpm = remember(now) { WearDataRepository.bpmNow() }
     val restTimer = deriveRestTimer(data, now)
     // Of the tick, not of whenever this is drawn again between two.
     val turn = remember(now, origin, isAmbientMode) { if (origin > 0L && !isAmbientMode) PhoneClock.turnMs(origin) else now }
@@ -429,7 +442,13 @@ private val WORDED =
 private val FULL_BAND: () -> Float = { 1f }
 
 /** A tap the phone hasn't answered in this long is given up on. */
-private const val PENDING_TIMEOUT_MS = 2000L
+private const val PENDING_TIMEOUT_MS = 2_000L
+
+/** One whose face is already shown waits longer. */
+private const val SHOWN_TIMEOUT_MS = 15_000L
+
+/** When the phone is asked for a tap's answer that hasn't come, after the tap. */
+private val ASK_AFTER_MS = listOf(1_000L, 2_500L, 5_000L, 9_000L)
 
 /**
  * Now on the phone's clock, updated each time a readout counted from

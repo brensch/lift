@@ -77,6 +77,26 @@ void main() {
     timers.unnotify = null;
   });
 
+  test('one the phone rang while the app slept is not rung again', () async {
+    var rang = 0;
+    timers.ring = () async => rang++;
+    timers.notifyNow = (w) => rang++;
+    final w = timers.addTimer('a', const Duration(seconds: 10));
+    final long = timers.addTimer('a', const Duration(minutes: 5));
+    timers.toggle(w);
+    timers.toggle(long);
+    // Asleep, no timer runs; then the app is back.
+    Clock.advance(const Duration(minutes: 1));
+    timers.catchUp();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(w.running, isFalse);
+    expect(w.ranOut(Clock.now()), isTrue);
+    expect(rang, 0);
+    expect(long.running, isTrue);
+    expect(secs(long), 240);
+    timers.notifyNow = null;
+  });
+
   test('a new length starts from the top, stopped', () {
     final w = timers.addTimer('a', const Duration(minutes: 1));
     timers.toggle(w);

@@ -10,7 +10,7 @@ extension PhoneConnector {
     /// Buzzes the reps of a paced set, while this app is sure to run: in its workout session,
     /// or on screen.
     func followPace() {
-        let shown = snapshot.flatMap { WearProtocol.updateNeeded($0) == nil ? $0 : nil }
+        let shown = live.flatMap { WearProtocol.updateNeeded($0) == nil ? $0 : nil }
         let set = shown?.circles.first { $0.state == .lifting }
         guard let shown, let set, let pace = Pace(shown), isSureToRun else {
             paceCues.follow(nil, setID: "")

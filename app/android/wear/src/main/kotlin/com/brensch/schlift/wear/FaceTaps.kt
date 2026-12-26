@@ -30,6 +30,9 @@ internal class FaceTaps {
     /** The tap waiting for the phone, by its intent's id; null for none. */
     fun waitingFor(confirmed: WearWorkoutSnapshot): String? = pending?.takeIf { !it.answeredBy(confirmed) }?.intentId
 
+    /** Whether the face already shows what the waiting tap leads to. */
+    val showsAhead: Boolean get() = pending?.shown != null
+
     /**
      * The picture to draw: the set just done until its ring has run down,
      * whatever comes meanwhile, so the face changes once and not twice; then
@@ -39,7 +42,10 @@ internal class FaceTaps {
         justDone?.drawn() ?: pending?.takeIf { !it.answeredBy(confirmed) }?.shown ?: confirmed
 
     /** The phone's next picture. */
-    fun heard(confirmed: WearWorkoutSnapshot) {
+    fun heard(
+        confirmed: WearWorkoutSnapshot,
+        nowMs: Long = PhoneClock.nowMs(),
+    ) {
         // From before it took the tap: nothing in it is news to the face.
         if (waitingFor(confirmed) != null) return
         // Answered: done with, so a later picture, the answer to a tap not
@@ -56,10 +62,12 @@ internal class FaceTaps {
         // Done on the phone: the same moment, from when it was done.
         before?.circlesList?.firstOrNull { it.state == WearCircleState.WEAR_CIRCLE_STATE_LIFTING }?.let { set ->
             val done = confirmed.circlesList.firstOrNull { it.setId == set.setId }
-            if (done == null || done.state in DONE) {
+            // Not one done a while ago, that this watch hears of only now, waking.
+            val newly = nowMs - confirmed.lastSetEndedAtMs < NEWLY_DONE_MS
+            if (newly && (done == null || done.state in DONE)) {
                 val face =
                     before.afterTap(set.setId, confirmed.lastSetEndedAtMs)
-                        ?: before.takeIf { confirmed.state == ALL_DONE }?.allDone(set.setId)
+                        ?: before.takeIf { done == null || confirmed.state == ALL_DONE }?.withDone(set.setId, confirmed)
                 justDone = JustDone(set, done?.text ?: set.text, face)
             }
         }
@@ -174,22 +182,33 @@ private data class PendingTap(
 }
 
 /**
- * The last set just done: End workout is as big as half the face, right where
- * a tap takes a rep off, so it waits for the ring.
+ * This face with its set [setId] done, when the phone's own ([then]) has left
+ * it for the next exercise or the workout's end. End workout is as big as half
+ * the face, right where a tap takes a rep off, so it waits for the ring.
  */
-private fun WearWorkoutSnapshot.allDone(setId: String): WearWorkoutSnapshot =
-    toBuilder()
+private fun WearWorkoutSnapshot.withDone(
+    setId: String,
+    then: WearWorkoutSnapshot,
+): WearWorkoutSnapshot {
+    val got = countText(this, then.lastSetEndedAtMs)
+    val label = if (then.state == ALL_DONE) WearCopy.ALL_DONE else then.youCard.stateLabel
+    return toBuilder()
         .clearAfterTap()
         .clearActions()
-        .setState(ALL_DONE)
-        .setYouCard(youCard.toBuilder().setStateLabel(WearCopy.ALL_DONE))
+        .setState(then.state)
+        .setLiftingStartedAtMs(0L)
+        .setLastSetEndedAtMs(then.lastSetEndedAtMs)
+        .setRestUntilMs(then.restUntilMs)
+        .setYouCard(youCard.toBuilder().setStateLabel(label))
         .apply {
             circlesList.forEachIndexed { i, circle ->
                 if (circle.setId == setId) {
-                    setCircles(i, circle.toBuilder().setState(WearCircleState.WEAR_CIRCLE_STATE_FULL))
+                    val done = circle.toBuilder().setState(WearCircleState.WEAR_CIRCLE_STATE_FULL)
+                    setCircles(i, if (got == null) done else done.setText(got))
                 }
             }
         }.build()
+}
 
 private val ALL_DONE = workout.v1.WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE
 
@@ -202,3 +221,6 @@ private val DONE =
 
 /** How long a set just done keeps the rep circle for a tap, as the phone's window. */
 internal const val JUST_DONE_MS = 1250L
+
+/** A set done longer ago than this has had its moment. */
+private const val NEWLY_DONE_MS = 2000L

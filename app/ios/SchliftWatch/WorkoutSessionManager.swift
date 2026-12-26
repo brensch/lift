@@ -1,6 +1,9 @@
 import Foundation
 import HealthKit
 
+/// This watch's workout session, one at a time, for the workout it is wanted for. HealthKit
+/// answers on its own threads, late: every answer is taken on the main thread, and only if it
+/// is about the session held now. Main thread only.
 class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
     var onLatestHeartRateChanged: ((Double?) -> Void)?
     /// A heart-rate reading: when it was taken (this watch's clock) and its bpm.
@@ -12,6 +15,12 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var starting = false
+    /// The workout a session is wanted for ("" before the phone has named it); nil for none.
+    /// Kept while the last one's session ends, which takes HealthKit a moment, so the next
+    /// one's is started then.
+    private var wantedFor: String?
+    /// The workout the session held was started for.
+    private var startedFor = ""
     private var currentSessionState: HKWorkoutSessionState = .notStarted {
         didSet {
             guard (currentSessionState == .running) != (oldValue == .running) else { return }
@@ -20,8 +29,11 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
     }
 
     private var builderCollectionStarted = false
-    /// True while a graceful end is in flight (stopActivity → .stopped → discard → end()).
-    private var endingInProgress = false
+    /// Asked to end (stopActivity → .stopped → discard → end() → .ended), and not ended yet.
+    private var ending = false
+    private var finalized = false
+    /// An end HealthKit never reports is taken as done after this.
+    private static let endSeconds: TimeInterval = 5
 
     /// The system keeps this app running, dimmed or not on screen.
     var isRunning: Bool {
@@ -35,14 +47,20 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
             currentSessionState == .running
     }
 
-    func ensureSessionActive() {
+    /// A session running for `workoutID` ("" when the phone hasn't said which yet).
+    func ensureSessionActive(for workoutID: String) {
+        wantedFor = workoutID
+        // The last one's is on its way out: this one's starts when it has gone.
+        guard !ending else { return }
+        if startedFor.isEmpty, session != nil {
+            startedFor = workoutID
+        }
         guard !isSessionRunning else { return }
         guard HKHealthStore.isHealthDataAvailable() else {
             print("SchliftWatch: HealthKit unavailable on this device")
             return
         }
         guard !starting else { return }
-        starting = true
         if session != nil || builder != nil {
             print(
                 "SchliftWatch: Resetting unhealthy workout session before restart " +
@@ -60,10 +78,8 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
     }
 
     private func startSession() {
-        guard session == nil, builder == nil else {
-            starting = false
-            return
-        }
+        guard session == nil, builder == nil else { return }
+        starting = true
 
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .traditionalStrengthTraining
@@ -79,44 +95,28 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
 
             self.session = session
             self.builder = builder
+            startedFor = wantedFor ?? ""
             currentSessionState = .prepared
             builderCollectionStarted = false
 
             session.startActivity(with: startDate)
             builder.beginCollection(withStart: startDate) { [weak self] success, error in
-                guard let self = self else { return }
-                self.starting = false
-                if let error = error {
-                    print("SchliftWatch: Failed to begin workout collection: \(error)")
-                    self.tearDownCurrentSession(endUnderlyingSession: true)
-                } else if !success {
-                    print("SchliftWatch: Workout collection reported success=false")
-                    self.tearDownCurrentSession(endUnderlyingSession: true)
-                } else {
-                    self.builderCollectionStarted = true
-                    print("SchliftWatch: Workout collection started success=\(success)")
-                    self.mirror(session)
+                DispatchQueue.main.async {
+                    guard let self = self, self.session === session else { return }
+                    self.starting = false
+                    if success {
+                        self.builderCollectionStarted = true
+                        WatchLog.shared.add("workout session collecting")
+                        self.mirror(session)
+                    } else if !self.ending {
+                        WatchLog.shared.add("workout session didn't start: \(error?.localizedDescription ?? "")")
+                        self.tearDownCurrentSession(endUnderlyingSession: true)
+                    }
                 }
             }
         } catch {
             print("SchliftWatch: Failed to create workout session: \(error)")
-            starting = false
             tearDownCurrentSession(endUnderlyingSession: true)
-        }
-    }
-
-    /// Mirror the session to the paired iPhone. With mirroring, the phone holds a live
-    /// mirror and can END the session directly — Apple's supported way to end a watch
-    /// workout from the phone. (Messaging the watch to end itself was unreliable.)
-    /// Best-effort; if it fails, watch-side end still works.
-    private func mirror(_ session: HKWorkoutSession) {
-        guard #available(watchOS 10.0, *) else { return }
-        session.startMirroringToCompanionDevice { success, error in
-            if let error = error {
-                print("SchliftWatch: startMirroringToCompanionDevice failed: \(error)")
-            } else {
-                print("SchliftWatch: mirroring to companion success=\(success)")
-            }
         }
     }
 
@@ -145,6 +145,7 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
                     healthStore: self.healthStore,
                     workoutConfiguration: recovered.workoutConfiguration
                 )
+                self.startedFor = self.wantedFor ?? ""
                 self.session = recovered
                 self.builder = builder
                 self.currentSessionState = recovered.state
@@ -156,14 +157,22 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
     }
 
     func endSessionIfActive() {
+        wantedFor = nil
+        onLatestHeartRateChanged?(nil)
         guard let currentSession = session else {
             // Builder without a session (rare) — just discard and reset.
             builder?.discardWorkout()
             resetSessionState()
-            DispatchQueue.main.async { [weak self] in self?.onLatestHeartRateChanged?(nil) }
             return
         }
-        DispatchQueue.main.async { [weak self] in self?.onLatestHeartRateChanged?(nil) }
+        guard !ending else { return }
+        ending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.endSeconds) { [weak self] in
+            guard let self = self, self.ending, self.session === currentSession else { return }
+            WatchLog.shared.add("workout session never said it ended")
+            self.tearDownCurrentSession(endUnderlyingSession: true)
+            self.startIfWanted()
+        }
         // Apple's documented end sequence for a LIVE-builder session:
         //   stopActivity → (.stopped) → stop+discard the builder → end() → (.ended) → cleanup.
         // Calling end() directly while the live data source is still collecting can leave the
@@ -182,8 +191,9 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
     /// no write auth needed, the phone persists the workout) and then end() the session so it
     /// transitions to .ended and releases the background runtime.
     private func finalizeStoppedSession() {
-        guard !endingInProgress else { return }
-        endingInProgress = true
+        guard !finalized else { return }
+        finalized = true
+        ending = true
         builder?.discardWorkout()
         session?.end()
     }
@@ -191,10 +201,19 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
     private func resetSessionState() {
         session = nil
         builder = nil
+        startedFor = ""
         starting = false
-        endingInProgress = false
+        ending = false
+        finalized = false
         builderCollectionStarted = false
         currentSessionState = .notStarted
+    }
+
+    /// The session of a workout begun while the last one's was ending.
+    private func startIfWanted() {
+        guard let wantedFor else { return }
+        WatchLog.shared.add("workout session wanted again")
+        ensureSessionActive(for: wantedFor)
     }
 
     // MARK: - HKWorkoutSessionDelegate
@@ -209,26 +228,49 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
         // Only drive teardown for the session we currently own. The force path
         // (tearDownCurrentSession) nils `session` first, so its transitions fall through here.
         // An old session ending late says nothing about the one that replaced it.
-        guard workoutSession === session else { return }
-        currentSessionState = toState
-        switch toState {
-        case .stopped:
-            // Reached .stopped (from stopActivity) — finalize the builder and end the session.
-            finalizeStoppedSession()
-        case .ended:
-            // Fully ended — background runtime released. Drop references.
-            resetSessionState()
-        default:
-            break
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, workoutSession === self.session else { return }
+            self.currentSessionState = toState
+            switch toState {
+            case .stopped:
+                // Reached .stopped (from stopActivity) — finalize the builder and end the session.
+                self.finalizeStoppedSession()
+            case .ended:
+                self.sessionEnded()
+            default:
+                break
+            }
         }
     }
 
-    func workoutSession(_: HKWorkoutSession, didFailWithError error: Error) {
-        WatchLog.shared.add("workout session failed: \(error.localizedDescription)")
-        starting = false
-        tearDownCurrentSession(endUnderlyingSession: false)
-        // Left clean for a retry: the watchdog's snapshot poll (every 10s) reaches
-        // handleSnapshot, which calls ensureSessionActive.
+    /// Fully ended — background runtime released. Drop references, and start the next
+    /// workout's if one began meanwhile. One ended from outside for its own workout (the
+    /// phone's mirrored end, another workout app) is not started again here.
+    private func sessionEnded() {
+        let another = startedFor != wantedFor
+        let endedHere = ending
+        resetSessionState()
+        onLatestHeartRateChanged?(nil)
+        if endedHere || another {
+            startIfWanted()
+        }
+    }
+
+    func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            let held = workoutSession === self.session
+            WatchLog.shared.add("\(held ? "" : "an old ")workout session failed: \(error.localizedDescription)")
+            guard held else { return }
+            let wasEnding = self.ending
+            // Ended too: one that failed but still runs would have nothing left to end it.
+            self.tearDownCurrentSession(endUnderlyingSession: true)
+            if wasEnding {
+                self.startIfWanted()
+            }
+            // Else left clean for a retry: the watchdog's snapshot poll (every 10s) reaches
+            // handleSnapshot, which calls ensureSessionActive.
+        }
     }
 
     /// The lowest and highest bpm a heart gives: the phone's own bounds.
@@ -255,10 +297,10 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
         guard WorkoutSessionManager.isPlausibleBpm(bpm) else { return }
 
         let sampledAt = statistics.mostRecentQuantityDateInterval()?.start ?? Date()
-        onHeartRateSample?(sampledAt, bpm)
-
         DispatchQueue.main.async { [weak self] in
-            self?.onLatestHeartRateChanged?(bpm)
+            guard let self = self, workoutBuilder === self.builder, !self.ending else { return }
+            self.onHeartRateSample?(sampledAt, bpm)
+            self.onLatestHeartRateChanged?(bpm)
         }
     }
 
@@ -272,16 +314,29 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
         let existingSession = session
         let existingBuilder = builder
 
-        session = nil
-        builder = nil
-        starting = false
-        endingInProgress = false
-        currentSessionState = .notStarted
-        builderCollectionStarted = false
+        resetSessionState()
+        onLatestHeartRateChanged?(nil)
 
         existingBuilder?.discardWorkout()
         if endUnderlyingSession {
             existingSession?.end()
+        }
+    }
+}
+
+private extension WorkoutSessionManager {
+    /// Mirror the session to the paired iPhone. With mirroring, the phone holds a live
+    /// mirror and can END the session directly — Apple's supported way to end a watch
+    /// workout from the phone. (Messaging the watch to end itself was unreliable.)
+    /// Best-effort; if it fails, watch-side end still works.
+    func mirror(_ session: HKWorkoutSession) {
+        guard #available(watchOS 10.0, *) else { return }
+        session.startMirroringToCompanionDevice { success, error in
+            if let error = error {
+                print("SchliftWatch: startMirroringToCompanionDevice failed: \(error)")
+            } else {
+                print("SchliftWatch: mirroring to companion success=\(success)")
+            }
         }
     }
 }

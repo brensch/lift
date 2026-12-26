@@ -105,7 +105,8 @@ extension PhoneConnector {
     // snapshot supplies a workoutID are dropped until then; the session staying active is
     // what keeps us alive in the background so the snapshot can arrive.
     func startCompanionSessionFromLaunch() {
-        workoutSessionManager.ensureSessionActive()
+        launchedAtMs = phoneNowMs()
+        workoutSessionManager.ensureSessionActive(for: "")
         startHRWatchdog()
     }
 

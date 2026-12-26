@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
+import '../logic/clock.dart';
 import '../logic/exercise_blocks.dart';
 import '../logic/exercises.dart';
 import '../logic/heart_rate.dart';
@@ -163,8 +164,16 @@ class HealthSaves {
   /// Try every workout [userId] owes Health. How [announce] (the workout
   /// that just ended) went is said on screen. One owed from before is
   /// written without a word, and spoken of only when it is given up on.
-  Future<void> flush(String userId, {String? announce}) {
-    final next = _queue.then((_) => _flush(userId, announce));
+  /// [isOpen] is whether [userId]'s is still the account open.
+  Future<void> flush(
+    String userId, {
+    String? announce,
+    bool Function()? isOpen,
+  }) {
+    final asked = Clock.now();
+    final next = _queue.then(
+      (_) => _flush(userId, announce, asked, isOpen ?? () => true),
+    );
     _queue = next.catchError((Object e) {
       AppLogger.instance.error('Health', 'owed saves flush failed', {
         'error': e.toString(),
@@ -173,9 +182,27 @@ class HealthSaves {
     return _queue;
   }
 
-  Future<void> _flush(String userId, String? announce) async {
+  /// How long after a workout ends how its save went is still news: later
+  /// (the app left mid-write) it would be said of nothing on screen.
+  static const _newsFor = Duration(seconds: 30);
+
+  Future<void> _flush(
+    String userId,
+    String? announce,
+    DateTime asked,
+    bool Function() isOpen,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
-    for (final owed in _read(prefs, userId)) {
+    // The one just ended first: it is the one being waited for.
+    final all = _read(prefs, userId);
+    final inTurn = [
+      ...all.where((o) => o.workoutId == announce),
+      ...all.where((o) => o.workoutId != announce),
+    ];
+    for (final owed in inTurn) {
+      // Another account is open: these are looked up in their own.
+      if (!isOpen()) return;
+      var lost = false;
       var result = HealthWriteResult.failed;
       try {
         final record = await recordFor(
@@ -188,6 +215,7 @@ class HealthSaves {
         if (record == null) continue;
         result = await _write(record).timeout(_patience);
       } on CoreException catch (e) {
+        if (!isOpen()) return;
         // Thrown away since it was owed: nothing to write, nothing failed.
         if (e.code == 'not_found') {
           await _put(prefs, userId, owed.workoutId, null);
@@ -197,12 +225,19 @@ class HealthSaves {
           'workoutId': owed.workoutId,
           'error': e.toString(),
         });
+      } on StaleAccountError {
+        return;
       } catch (e) {
+        // No answer in time: it may well have been written.
+        lost = e is TimeoutException;
         AppLogger.instance.warn('Health', 'owed save failed', {
           'workoutId': owed.workoutId,
           'error': e.toString(),
         });
       }
+      final isNews =
+          owed.workoutId == announce &&
+          Clock.now().difference(asked) < _newsFor;
       final attempts = owed.attempts + 1;
       final givenUp =
           result == HealthWriteResult.refused ||
@@ -226,10 +261,8 @@ class HealthSaves {
           'workoutId': owed.workoutId,
           'attempts': attempts,
         });
-        if (owed.workoutId == announce) {
-          _say(copy.health.uploaded, ok: true);
-        }
-      } else if (givenUp || owed.workoutId == announce) {
+        if (isNews) _say(copy.health.uploaded, ok: true);
+      } else if (givenUp || (isNews && !lost)) {
         if (givenUp) {
           AppLogger.instance.warn('Health', 'owed save given up', {
             'workoutId': owed.workoutId,
@@ -237,6 +270,9 @@ class HealthSaves {
             'attempts': attempts,
           });
         }
+        // Declined, or no Health here: the person knows, and isn't told so
+        // after every workout.
+        if (result == HealthWriteResult.refused) continue;
         _say(copy.health.uploadFailed, ok: false);
       }
     }

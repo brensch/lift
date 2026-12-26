@@ -141,6 +141,10 @@ public class HealthWorkoutPlugin: NSObject, FlutterPlugin {
         ]
     }
 
+    private func mayWrite(_ type: HKQuantityType) -> Bool {
+        store.authorizationStatus(for: type) == .sharingAuthorized
+    }
+
     private func write(_ workout: FinishedWorkout) async throws {
         let start = workout.start
         let end = workout.end
@@ -151,7 +155,8 @@ public class HealthWorkoutPlugin: NSObject, FlutterPlugin {
         try await builder.beginCollection(at: start)
 
         var samples: [HKSample] = []
-        if workout.activeKcal > 0 {
+        // One of them declined leaves the others: the workout goes without it.
+        if workout.activeKcal > 0, mayWrite(HKQuantityType(.activeEnergyBurned)) {
             samples.append(HKQuantitySample(
                 type: HKQuantityType(.activeEnergyBurned),
                 quantity: HKQuantity(unit: .kilocalorie(), doubleValue: workout.activeKcal),
@@ -162,7 +167,10 @@ public class HealthWorkoutPlugin: NSObject, FlutterPlugin {
         }
         let perMinute = HKUnit.count().unitDivided(by: .minute())
         let heartRate = HKQuantityType(.heartRate)
-        for (index, atMs) in workout.heartRateAtMs.enumerated() where index < workout.heartRateBpm.count {
+        let mayWriteHeartRate = mayWrite(heartRate)
+        for (index, atMs) in workout.heartRateAtMs.enumerated()
+            where index < workout.heartRateBpm.count && mayWriteHeartRate
+        {
             let bpm = Double(workout.heartRateBpm[index])
             let sampledAt = Date(timeIntervalSince1970: Double(atMs) / 1000)
             guard bpm > 0, sampledAt >= start, sampledAt < end else { continue }

@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.google.android.gms.wearable.CapabilityClient
+import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import io.flutter.plugin.common.EventChannel
 import kotlinx.coroutines.CancellationException
@@ -12,6 +13,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
@@ -43,6 +45,7 @@ object WearBridgeManager {
     // The backlog held for a Dart listener is bounded: a watch (or anything
     // posing as one) that floods messages while nothing is listening can't
     // grow these without end and exhaust the phone app.
+    private const val SEND_TIMEOUT_MS = 5_000L
     private const val MAX_PENDING_INTENTS = 256
     private const val MAX_PENDING_SENSORS = 512
 
@@ -109,16 +112,54 @@ object WearBridgeManager {
             it(PHONE_TO_WEAR_SNAPSHOT_PATH, sentNow(bytes))
             return
         }
+        toSend.trySend(context.applicationContext to bytes)
+    }
+
+    /** The snapshot to send next: only the latest waits, and they go one at a time, in order. */
+    private val toSend = Channel<Pair<Context, ByteArray>>(Channel.CONFLATED)
+
+    init {
         scope.launch {
-            val nodeClient = Wearable.getNodeClient(context)
-            val messageClient = Wearable.getMessageClient(context)
-            val nodes = runCatching { nodeClient.connectedNodes.await() }.getOrDefault(emptyList())
-            Log.d("SchliftWearBridge", "Publishing snapshot to ${nodes.size} node(s)")
-            for (node in nodes) {
-                runCatching { messageClient.sendMessage(node.id, PHONE_TO_WEAR_SNAPSHOT_PATH, sentNow(bytes)).await() }
-                    .onFailure { Log.e("SchliftWearBridge", "Failed snapshot send to node=${node.id}", it) }
+            for ((context, bytes) in toSend) {
+                runCatching { sendSnapshot(context, bytes) }
+                    .onFailure { Log.e("SchliftWearBridge", "Failed snapshot send", it) }
             }
         }
+    }
+
+    private suspend fun sendSnapshot(
+        context: Context,
+        bytes: ByteArray,
+    ) {
+        // Each with a limit: one that never came back would hold up all after it.
+        val nodes = withTimeoutOrNull(SEND_TIMEOUT_MS) { Wearable.getNodeClient(context).connectedNodes.await() }.orEmpty()
+        Log.d("SchliftWearBridge", "Publishing snapshot to ${nodes.size} node(s)")
+        var missed = nodes.isEmpty()
+        for (node in nodes) {
+            val sent =
+                runCatching {
+                    withTimeoutOrNull(SEND_TIMEOUT_MS) {
+                        sendTo(context, node.id, PHONE_TO_WEAR_SNAPSHOT_PATH, sentNow(bytes))
+                        true
+                    }
+                }.onFailure { Log.e("SchliftWearBridge", "Failed snapshot send to node=${node.id}", it) }
+            if (sent.getOrNull() != true) missed = true
+        }
+        // Kept with the Data Layer too when a message didn't go, or it says
+        // the workout is over: a watch that misses it goes on tracking for
+        // as long as this app isn't there to be asked.
+        if (missed || saysOver(bytes)) {
+            val item = PutDataRequest.create(PHONE_TO_WEAR_SNAPSHOT_PATH).setData(bytes).setUrgent()
+            withTimeoutOrNull(SEND_TIMEOUT_MS) { Wearable.getDataClient(context).putDataItem(item).await() }
+        }
+    }
+
+    private fun saysOver(bytes: ByteArray): Boolean {
+        val snapshot =
+            workout.v1.Wearable.WearWorkoutSnapshot
+                .parseFrom(bytes)
+        return snapshot.state == workout.v1.WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE &&
+            snapshot.actionsList.none { it.type == workout.v1.Wearable.WearActionType.WEAR_ACTION_TYPE_END_WORKOUT }
     }
 
     /**

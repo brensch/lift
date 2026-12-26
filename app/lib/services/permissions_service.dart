@@ -198,7 +198,7 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
     }
     // Asked by a version that left something out: asked again, once, on the
     // same screen. The OS shows only what it hasn't asked.
-    if (_asked) {
+    if (_asked && !await _askedAgain()) {
       try {
         _neverAskedAll = await _platform.neverAskedAll();
       } catch (e) {
@@ -226,6 +226,23 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
       'asked': _asked,
       for (final e in _states.entries) e.key.name: e.value.name,
     });
+  }
+
+  /// The file that says what an older version left out has been asked for:
+  /// the phone can go on saying it never was (its sheet never came up), and
+  /// the page is shown for it once.
+  Future<File> _againMarker() async {
+    final asked = await _platform.askedMarker();
+    return File('${asked.path}_again');
+  }
+
+  Future<bool> _askedAgain() async {
+    try {
+      return await (await _againMarker()).exists();
+    } catch (e) {
+      _warn('marker read failed', e);
+      return false;
+    }
   }
 
   /// Reads each permission's state again.
@@ -265,7 +282,7 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     _neverAskedAll = false;
-    await _markAsked();
+    await _markAsked(all: true);
     await refresh();
     notifyListeners();
   }
@@ -300,12 +317,13 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _markAsked() async {
+  Future<void> _markAsked({bool all = false}) async {
     _asked = true;
     try {
       final marker = await _platform.askedMarker();
       await marker.parent.create(recursive: true);
       await marker.writeAsString('${Clock.nowMs()}');
+      if (all) await (await _againMarker()).writeAsString('${Clock.nowMs()}');
     } catch (e) {
       _warn('marker write failed', e);
     }

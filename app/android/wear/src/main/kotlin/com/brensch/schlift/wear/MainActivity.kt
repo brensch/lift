@@ -66,8 +66,8 @@ class MainActivity : ComponentActivity() {
                 wakingTouch.lit(SystemClock.uptimeMillis())
                 WearDataRepository.setLit(this@MainActivity, true)
                 // The phone may have moved on while the watch was out of its
-                // reach. While tracking, the service's live check asks.
-                if (!WorkoutForegroundService.isRunning()) startSnapshotRequests()
+                // reach.
+                startSnapshotRequests()
             }
 
             override fun onUpdateAmbient() {
@@ -403,6 +403,7 @@ class MainActivity : ComponentActivity() {
                 }
             }.onFailure { error ->
                 Log.e(SCHLIFT_WEAR_TAG, "Failed to send action to phone", error)
+                WearDataRepository.tapNotSent(intent.intentId)
                 Toast
                     .makeText(
                         this@MainActivity,

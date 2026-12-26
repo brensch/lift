@@ -15,10 +15,14 @@ import workout.v1.Wearable
 object WearDataRepository {
     private const val REST_COMPLETION_CATCH_UP_WINDOW_MS = 15_000L
 
+    /** How far the phone's clock and this one may be apart. */
+    private const val CLOCK_SLACK_MS = 60_000L
+
     private val _snapshot = MutableStateFlow<Wearable.WearWorkoutSnapshot?>(null)
     val snapshot: StateFlow<Wearable.WearWorkoutSnapshot?> = _snapshot.asStateFlow()
-    private val _latestBpm = MutableStateFlow<Float?>(null)
-    val latestBpm: StateFlow<Float?> = _latestBpm.asStateFlow()
+
+    @Volatile
+    private var latestBpm: Float? = null
     private val _lit = MutableStateFlow(false)
 
     /** Whether the face is on screen and lit: someone may be looking. */
@@ -43,17 +47,20 @@ object WearDataRepository {
     fun updateSnapshot(
         context: Context,
         snapshot: Wearable.WearWorkoutSnapshot,
+        live: Boolean = true,
     ): Boolean {
         heardAtMs = SystemClock.elapsedRealtime()
         val previous = _snapshot.value
         // Drop-stale guard: out-of-order sends from the phone (unawaited
         // publishSnapshot + last-writer-wins native cache) could clobber newer
-        // state with an older snapshot. `emittedAtMs` is monotonic per workout.
+        // state with an older snapshot, whichever workout it is of. Not if the one held
+        // is from ahead of this watch's clock: the phone's was wrong and has been put
+        // right, and it would shut out everything since.
         val incomingEmittedAt = snapshot.emittedAtMs
         if (previous != null &&
-            previous.workoutId == snapshot.workoutId &&
             incomingEmittedAt > 0L &&
-            incomingEmittedAt < previous.emittedAtMs
+            incomingEmittedAt < previous.emittedAtMs &&
+            previous.emittedAtMs < System.currentTimeMillis() + CLOCK_SLACK_MS
         ) {
             return false
         }
@@ -69,9 +76,8 @@ object WearDataRepository {
                     "actions=${snapshot.actionsList.size} stateLabel=${snapshot.youCard.stateLabel}",
             )
         }
-        // One held since long before (the data layer's, read at start) is
-        // passed over: see PhoneClock.
-        PhoneClock.heard(if (snapshot.sentAtMs > 0L) snapshot.sentAtMs else incomingEmittedAt)
+        // One that waited in the data layer says little of the phone's clock.
+        if (live) PhoneClock.heard(if (snapshot.sentAtMs > 0L) snapshot.sentAtMs else incomingEmittedAt)
         _snapshot.value = snapshot
         followPace(context)
         reconcileRestCompletionAlert(context, snapshot)
@@ -136,10 +142,7 @@ object WearDataRepository {
             return
         }
 
-        if (restUntilMs == scheduledRestCompletionForRestUntilMs && cancelRestAlarm != null) {
-            return
-        }
-
+        // Booked anew each time: the phone's clock is better known with each snapshot.
         cancelRestCompletionAlert()
         scheduledRestCompletionForRestUntilMs = restUntilMs
         // An alarm, not a wait in the app: with the face dimmed the watch
@@ -199,7 +202,26 @@ object WearDataRepository {
     }
 
     fun updateLatestBpm(bpm: Float?) {
-        _latestBpm.value = bpm
+        latestBpm = bpm
+        bpmAtMs = SystemClock.elapsedRealtime()
+    }
+
+    @Volatile
+    private var bpmAtMs = 0L
+
+    /** The latest reading, unless it is old: off the wrist there are no more, and the last isn't the heart's. */
+    fun bpmNow(): Float? = latestBpm?.takeIf { SystemClock.elapsedRealtime() - bpmAtMs < BPM_LASTS_MS }
+
+    // Dimmed, readings come in bursts, well apart.
+    private const val BPM_LASTS_MS = 120_000L
+
+    private val _notSent = MutableStateFlow<String?>(null)
+
+    /** The latest tap that couldn't be sent, by its intent's id: no answer to it will come. */
+    val notSent: StateFlow<String?> = _notSent.asStateFlow()
+
+    fun tapNotSent(intentId: String) {
+        _notSent.value = intentId
     }
 }
 

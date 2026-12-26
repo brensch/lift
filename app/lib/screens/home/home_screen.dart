@@ -78,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _midnight = Timer(next.difference(now), () {
       if (!mounted) return;
       setState(() {});
+      unawaited(context.read<WorkoutProvider>().refreshHomeIfOld());
       _atMidnight();
     });
   }

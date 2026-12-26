@@ -1,1 +1,11 @@
 - Apple Watch: finishing a set changes the screen once, as on an Android watch: the set you did stays up while you can still tap reps off it, then the next one comes.
+- Tapping End on your watch ends the workout even with your phone in your pocket, and the watch no longer waits for you to open the app.
+- Apple Watch: start a workout straight after another and your heart rate is recorded from the start. The last workout can no longer stop it.
+- Apple Watch: the watch is right as soon as you raise your wrist, taps made out of reach of your phone stay done, and circles no longer go grey while a tap is on its way.
+- Apple Watch: the rest buzz comes on time, and never for a workout that is over.
+- Your heart rate shows only while it is current: an old reading goes after a minute or two, on the watch and the phone.
+- A timer on the Time page rings once, not again when you come back to the app.
+- Home plans today when you open the app in the morning, not yesterday.
+- Starting a workout by mistake no longer loses the reminder that your next one is due.
+- If you let Schlift save workouts to Health but not calories or heart rate, the workout is saved without them. If you said no to Health, it no longer tells you after every workout.
+- Android watch: a tap that takes a moment to reach your phone stays done instead of flicking back, and the watch stops tracking a workout you ended on your phone even if it was out of reach.

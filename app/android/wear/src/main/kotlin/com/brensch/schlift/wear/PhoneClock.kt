@@ -1,5 +1,7 @@
 package com.brensch.schlift.wear
 
+import kotlin.math.abs
+
 /**
  * The phone's clock, as this watch estimates it. Every time the watch shows
  * or sends is on it: the snapshot's times are the phone's, and so are the
@@ -12,12 +14,10 @@ package com.brensch.schlift.wear
  * delivery lately. Samples older than [WINDOW_MS] are let go, so a watch
  * clock that is set or drifts is followed.
  *
- * A snapshot that arrives long after it was sent says nothing about the
- * clocks: the one the data layer still holds when the app starts, or one
- * resent. Taken as a sample it would put the phone's clock that far behind
- * (and every tap that far in the past) until a fresher one came, so one
- * more than [STALE_MS] later than the estimate allows (later than the
- * watch's own clock, before any) is passed over.
+ * Only a message sent just now counts, never a snapshot the data layer kept.
+ * One that still came long after it was sent, more than [STALE_MS] later than
+ * the estimate allows, is passed over; once the samples it is measured
+ * against have aged out (the phone's clock put back), it is taken.
  */
 object PhoneClock {
     private const val WINDOW_MS = 10 * 60_000L
@@ -36,13 +36,10 @@ object PhoneClock {
         if (emittedAtMs <= 0L) return
         val arrived = System.currentTimeMillis()
         val sample = emittedAtMs - arrived
-        if (sample < (if (samples.isEmpty()) 0L else offsetMs) - STALE_MS) return
+        samples.removeAll { abs(arrived - it.first) > WINDOW_MS }
+        if (samples.isNotEmpty() && sample < offsetMs - STALE_MS) return
         samples.addLast(arrived to sample)
-        while (samples.size > MAX_SAMPLES ||
-            (samples.isNotEmpty() && arrived - samples.first().first > WINDOW_MS)
-        ) {
-            samples.removeFirst()
-        }
+        while (samples.size > MAX_SAMPLES) samples.removeFirst()
         offsetMs = samples.maxOf { it.second }
     }
 

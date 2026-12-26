@@ -8,7 +8,7 @@ final class StrictTimer {
 
     init(afterMs: Int64, _ run: @escaping () -> Void) {
         source = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
-        source.schedule(deadline: .now() + .milliseconds(Int(max(0, afterMs))), leeway: .milliseconds(0))
+        source.schedule(wallDeadline: .now() + .milliseconds(Int(max(0, afterMs))), leeway: .milliseconds(0))
         source.setEventHandler(handler: run)
         source.resume()
     }

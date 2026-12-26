@@ -180,9 +180,11 @@ struct FaceScreen: View {
             }
             .onAppear { proxy.scrollTo(current, anchor: .center) }
             .onChange(of: current) { setID in
-                withAnimation { proxy.scrollTo(setID, anchor: .center) }
+                withAnimation(isLuminanceReduced ? nil : .default) { proxy.scrollTo(setID, anchor: .center) }
             }
         }
+        // Another exercise's row is another row: placed at its set, not slid to it.
+        .id(snapshot.circles.first?.setID)
         .frame(height: height)
     }
 
@@ -201,8 +203,8 @@ struct FaceScreen: View {
             }
         }
         .buttonStyle(.plain)
-        // The set just done takes its reps while its Done is on its way.
-        .disabled((connector.isActionPending || card.firstTime) && circle.setID != held?.setID)
+        // Not while a tap waits: that would grey every circle at each tap. It is passed over.
+        .disabled(card.firstTime && circle.setID != held?.setID)
     }
 
     /// The phone's status band: the stage, up next when it's you, its clock. Through a
@@ -340,7 +342,6 @@ extension FaceScreen {
             .overlay { held.map { WindowRing(held: $0, width: size * 0.08) } }
         }
         .buttonStyle(.plain)
-        .disabled(connector.isActionPending && held == nil)
     }
 
     /// A first-time set's weight row: the answer is on the phone. Not tappable.
