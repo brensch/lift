@@ -67,7 +67,7 @@ extension PhoneConnector {
     /// The set a tap did, held for its reps: when the phone had said the tap leads to it done.
     private func holdIfDone(_ setID: String, in shown: Workout_V1_WearWorkoutSnapshot?) {
         guard let done = shown?.circles.first(where: { $0.setID == setID && $0.state.isDone }) else { return }
-        hold(done)
+        hold(done, face: shown)
     }
 
     /// A tap on the set just done: a rep off (or on), shown at once and sent at once, as

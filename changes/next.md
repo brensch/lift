@@ -1,0 +1,1 @@
+- Apple Watch: finishing a set changes the screen once, as on an Android watch: the set you did stays up while you can still tap reps off it, then the next one comes.

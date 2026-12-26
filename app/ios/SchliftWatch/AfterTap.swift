@@ -36,4 +36,18 @@ extension Workout_V1_WearWorkoutSnapshot {
         }
         return next
     }
+
+    /// The face after the workout's last set, `setID`, is done. End workout is as big as half
+    /// the face, right where a tap takes a rep off, so it waits for the set's window.
+    func face(allDoneBy setID: String) -> Workout_V1_WearWorkoutSnapshot {
+        var next = self
+        next.clearAfterTap()
+        next.actions = []
+        next.state = .allDone
+        next.youCard.stateLabel = WatchCopy.allDone
+        for index in next.circles.indices where next.circles[index].setID == setID {
+            next.circles[index].state = .full
+        }
+        return next
+    }
 }
