@@ -4,6 +4,16 @@ import HealthKit
 import WatchConnectivity
 
 extension WatchBridgeManager {
+    /// Until 26.52.8 snapshots were queued, and iOS keeps a queue through an update: what is
+    /// left of one is dropped.
+    func dropQueuedSnapshots() {
+        for transfer in WCSession.default.outstandingUserInfoTransfers
+            where transfer.userInfo["path"] as? String == WatchBridgeManager.phoneToWearSnapshotPath
+        {
+            transfer.cancel()
+        }
+    }
+
     func handleIncomingMessage(_ message: [String: Any]) {
         guard let path = message["path"] as? String else { return }
 

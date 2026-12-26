@@ -1,0 +1,5 @@
+- Apple Watch: the screen no longer jumps back to an earlier set, or to a workout you threw away, when the watch catches up with your phone.
+- Apple Watch: a tap stays on the screen while the phone hears about it, instead of flicking back and forth.
+- Apple Watch: your taps are answered within a second or two even when the iPhone wrongly thinks the watch app isn't installed.
+- Apple Watch: ending one workout and starting another straight away no longer stops the new one's heart rate.
+- A problem report from an iPhone now includes what your Apple Watch was doing, so watch bugs can be found.

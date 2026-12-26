@@ -69,6 +69,11 @@ public class WatchBridgePlugin: NSObject, FlutterPlugin {
         case "watchVersion":
             result(UserDefaults.standard.string(forKey: WatchBridgeManager.watchVersionKey))
 
+        case "watchLog":
+            WatchBridgeManager.shared.watchLog { log in
+                result(log)
+            }
+
         case "getWatchClockSync":
             WatchBridgeManager.shared.requestWatchClockSync { sync in
                 result(sync)

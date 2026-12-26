@@ -31,7 +31,7 @@ enum WearProtocol {
 
 extension PhoneConnector {
     /// Every tap goes through here: one intent per action, deduped by `intentID` on the
-    /// phone and gated locally for 2 s or until the next snapshot (`beginPendingAction`).
+    /// phone and gated locally until the next snapshot or the wait is up (`beginPendingAction`).
     func sendIntent(action: Workout_V1_WearAction) {
         // The tap's moment, on the phone's clock, taken before anything else runs.
         let tappedAtMs = phoneNowMs()
@@ -82,7 +82,8 @@ extension PhoneConnector {
         // Apps can't make their own haptics here: the nearest to the
         // phones' double knock (feel/DoubleKnock.kt) is Stop, two strong taps.
         WKInterfaceDevice.current().play(.stop)
-        beginPendingAction()
+        beginPendingAction(shown: shown != nil)
+        askForAnswer(to: intentID)
         if let shown {
             foretell(shown, intentID: intentID)
         }
@@ -136,6 +137,8 @@ extension PhoneConnector {
         guard let data = try? intent.serializedData() else { return nil }
         if repOff {
             WKInterfaceDevice.current().play(.stop)
+            sentSince(intent.intentID)
+            askForAnswer(to: intent.intentID)
         } else {
             takeTap(shown: nil, intentID: intent.intentID)
         }
@@ -180,7 +183,9 @@ extension PhoneConnector {
         return true
     }
 
-    func handleIncomingMessage(_ message: [String: Any]) {
+    /// Something of the phone's, that came `by` one of its ways here: live, queued, as the
+    /// context (kept: read again from the one kept) or in reply.
+    func handleIncomingMessage(_ message: [String: Any], by way: String) {
         guard let path = message["path"] as? String else { return }
 
         if path == WatchPaths.phoneToWearEndWorkout {
@@ -189,7 +194,7 @@ extension PhoneConnector {
             // when the user ends on the phone, bypassing the snapshot pipeline entirely.
             let id = (message["data"] as? Data).flatMap { String(data: $0, encoding: .utf8) }
             DispatchQueue.main.async {
-                self.endLocalSession(workoutID: id)
+                self.phoneEnded(id ?? "", by: way)
             }
             return
         }
@@ -234,9 +239,22 @@ extension PhoneConnector {
                 arrivedMs: arrivedMs
             )
             DispatchQueue.main.async {
-                self.handleSnapshot(snapshot)
+                self.handleSnapshot(snapshot, by: way)
             }
         }
+    }
+
+    /// The phone's word that `workoutID` is over. It is queued, so it can come once the next
+    /// workout is on: that one's session is left alone. (If it is this watch that is behind,
+    /// the ended snapshot the phone sends with this stops the session.)
+    private func phoneEnded(_ workoutID: String, by way: String) {
+        let shown = snapshot?.workoutID ?? ""
+        guard workoutID.isEmpty || shown.isEmpty || shown == workoutID else {
+            WatchLog.shared.add("passed over, end of another workout: \(way) \(workoutID.prefix(8))")
+            return
+        }
+        WatchLog.shared.add("ended by the phone: \(way) \(workoutID.prefix(8))")
+        endLocalSession(workoutID: workoutID)
     }
 
     func enqueueSensorBatch(_ batch: Workout_V1_WearSensorBatch) {
@@ -295,13 +313,15 @@ extension PhoneConnector {
         // MessageClient → WearableListenerService). This is what stops button presses from
         // being silently dropped and the two sides from wedging out of sync. Intents are
         // idempotent (deduped by intentID on the phone), so guaranteed-but-delayed is safe.
-        if preferBackgroundDelivery || !session.isReachable {
+        let live = !preferBackgroundDelivery && session.isReachable
+        WatchLog.shared.add("sent \(live ? "live" : "queued"): \(path.split(separator: "/").last ?? "")")
+        if !live {
             session.transferUserInfo(message)
             return true
         }
 
         session.sendMessage(message, replyHandler: nil) { error in
-            print("SchliftWatch: sendMessage failed, falling back to transferUserInfo: \(error)")
+            WatchLog.shared.add("live send failed, queued: \(error.localizedDescription)")
             // The live send failed — re-queue via guaranteed delivery so the action still
             // reaches the phone. Don't clear the pending action here; the resulting snapshot
             // (or the 2s safety timeout) re-enables the button.
@@ -318,7 +338,7 @@ extension PhoneConnector {
     func ingestLatestApplicationContext() {
         let ctx = WCSession.default.receivedApplicationContext
         guard !ctx.isEmpty else { return }
-        handleIncomingMessage(ctx)
+        handleIncomingMessage(ctx, by: "kept")
     }
 
     /// Costs nothing once there is a workout to show: the phone needs no telling that the
@@ -339,9 +359,11 @@ extension PhoneConnector {
         let name = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
         let version = "\(name) (\(build))"
+        let log = WatchLog.shared.unsent()
         let message: [String: Any] = [
             "path": WatchPaths.wearToPhoneSnapshotRequest,
             "version": version,
+            "log": log.lines,
         ]
         // Use a reply handler: the phone replies with the latest snapshot on THIS message's
         // channel, which works even when the watch app is backgrounded. (A separate
@@ -351,16 +373,17 @@ extension PhoneConnector {
         session.sendMessage(
             message,
             replyHandler: { [weak self] reply in
+                WatchLog.shared.sent(upTo: log.end)
                 guard let data = reply["data"] as? Data else { return }
                 DispatchQueue.main.async {
                     self?.handleIncomingMessage([
                         "path": WatchPaths.phoneToWearSnapshot,
                         "data": data,
-                    ])
+                    ], by: "reply")
                 }
             },
             errorHandler: { error in
-                print("SchliftWatch: snapshot request failed: \(error)")
+                WatchLog.shared.add("asking the phone failed: \(error.localizedDescription)")
             }
         )
     }

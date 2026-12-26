@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../gen/workout/v1/wearable.pb.dart';
+import 'app_logger.dart';
 import 'wearable_bridge_service.dart';
 
 class PlatformWearableBridgeService implements WearableBridgeService {
@@ -70,6 +71,20 @@ class PlatformWearableBridgeService implements WearableBridgeService {
   @override
   Future<String?> watchVersion() =>
       _methods.invokeMethod<String>('watchVersion');
+
+  @override
+  Future<String> watchLog() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return '';
+    try {
+      return await _methods.invokeMethod<String>('watchLog') ?? '';
+    } catch (e) {
+      // The report it is for goes without it, and says so.
+      AppLogger.instance.warn('Wear', 'watch log not read', {
+        'error': e.toString(),
+      });
+      return '';
+    }
+  }
 
   @override
   Future<WatchClockSync?> getWatchClockSync() async {
