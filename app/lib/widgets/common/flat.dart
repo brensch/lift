@@ -208,6 +208,10 @@ class FlatRow extends StatelessWidget {
   /// stand alone: no chevron after them, no line under them.
   final bool large;
 
+  /// How tall it is, where the page fits its rows to the screen (the
+  /// menu); taller only when its words are. Else as its padding makes it.
+  final double? height;
+
   /// Off when what it does is said by [trailing] (a plus that adds) rather
   /// than a page it opens.
   final bool chevron;
@@ -220,18 +224,31 @@ class FlatRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.large = false,
+    this.height,
     this.chevron = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final name = Text(
+      label,
+      style: TextStyle(
+        fontSize: large ? t.size.title : t.size.bodyLg,
+        fontWeight: t.weight.bold,
+        color: t.text,
+      ),
+    );
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: height == null ? 14 : 4,
+          ),
+          constraints: BoxConstraints(minHeight: height ?? 0),
           decoration: BoxDecoration(
             border: large ? null : RowLines(t.hairline),
           ),
@@ -249,14 +266,12 @@ class FlatRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: large ? t.size.title : t.size.bodyLg,
-                        fontWeight: t.weight.bold,
-                        color: t.text,
-                      ),
-                    ),
+                    // In a row of a set height a long name shrinks to one
+                    // line rather than wrap past it.
+                    if (height == null)
+                      name
+                    else
+                      FittedBox(fit: BoxFit.scaleDown, child: name),
                     if (subtitle != null) ...[
                       const SizedBox(height: 2),
                       Text.rich(
