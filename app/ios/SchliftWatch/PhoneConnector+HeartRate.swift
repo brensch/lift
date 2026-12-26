@@ -93,7 +93,9 @@ extension PhoneConnector {
         // and the mirrored session usually get there first.
         // A tick may come a moment early: half a tick's grace.
         let waited = Date().timeIntervalSince(askedPhoneAt)
-        if isFaceLit || snapshot == nil || waited < 0 || waited >= Self.dimmedAskSeconds - 5 {
+        let due = isFaceLit || snapshot == nil ? Self.sendSeconds : Self.dimmedAskSeconds
+        // Heart rate went with an ask: that was this one.
+        if waited < 0 || waited >= due - 5 {
             requestSnapshotFromPhone()
         }
     }

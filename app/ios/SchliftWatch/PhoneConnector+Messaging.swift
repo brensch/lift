@@ -267,47 +267,10 @@ extension PhoneConnector {
         endLocalSession(workoutID: workoutID)
     }
 
-    func enqueueSensorBatch(_ batch: Workout_V1_WearSensorBatch) {
-        sensorBatchOutbox.enqueue(batch)
-        flushPendingSensorBatches()
-    }
-
-    /// Offers the phone every unacked batch not already waiting in a
-    /// transferUserInfo: each one is guaranteed and kept across launches, so
-    /// queueing it again on every sample would pile up duplicate transfers.
-    /// A batch delivered but never acked is offered again.
-    func flushPendingSensorBatches() {
-        let batches = sensorBatchOutbox.pendingBatches()
-        guard !batches.isEmpty else { return }
-        let queued = Set(WCSession.default.outstandingUserInfoTransfers.compactMap { transfer -> String? in
-            let info = transfer.userInfo
-            guard info["path"] as? String == WatchPaths.wearToPhoneSensorBatch,
-                  let data = info["data"] as? Data,
-                  let batch = try? Workout_V1_WearSensorBatch(serializedBytes: data)
-            else { return nil }
-            return batch.batchID
-        })
-        for batch in batches where !queued.contains(batch.batchID) {
-            guard let data = try? batch.serializedData() else {
-                sensorBatchOutbox.remove(batchID: batch.batchID)
-                continue
-            }
-            let sent = sendToPhone(
-                path: WatchPaths.wearToPhoneSensorBatch,
-                data: data,
-                preferBackgroundDelivery: true
-            )
-            if !sent {
-                return
-            }
-        }
-    }
-
     @discardableResult
     private func sendToPhone(
         path: String,
-        data: Data,
-        preferBackgroundDelivery: Bool = false
+        data: Data
     ) -> Bool {
         let session = WCSession.default
         let message: [String: Any] = ["path": path, "data": data]
@@ -323,7 +286,7 @@ extension PhoneConnector {
         // MessageClient → WearableListenerService). This is what stops button presses from
         // being silently dropped and the two sides from wedging out of sync. Intents are
         // idempotent (deduped by intentID on the phone), so guaranteed-but-delayed is safe.
-        let live = !preferBackgroundDelivery && session.isReachable
+        let live = session.isReachable
         WatchLog.shared.add("sent \(live ? "live" : "queued"): \(path.split(separator: "/").last ?? "")")
         if !live {
             session.transferUserInfo(message)

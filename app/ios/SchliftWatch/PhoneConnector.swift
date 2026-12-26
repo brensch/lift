@@ -77,6 +77,14 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     /// How often the phone is asked where the workout is up to: less with the face dimmed.
     private(set) var isFaceLit = false
     var askedPhoneAt = Date.distantPast
+    /// When the ask now on its way went, nil with none; and whether another is wanted after
+    /// it. On main (`PhoneConnector+Exchange`).
+    var askingSince: Date?
+    var asksAgain = false
+    /// Whether the phone takes heart rate with an ask: as it last said.
+    var phoneTakesHeartRate = true
+    /// Heart rate given to watchOS to bring, in this run of the app.
+    var queuedBatchIDs: Set<String> = []
 
     override init() {
         super.init()
@@ -126,7 +134,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
             handleIncomingMessage(session.receivedApplicationContext, by: "kept")
         }
         if activationState == .activated {
-            flushPendingSensorBatches()
+            dropQueuedHeartRate()
             DispatchQueue.main.async {
                 self.requestSnapshotFromPhone()
             }

@@ -172,12 +172,20 @@ Wear OS draws it in `WearScreens.kt` (`FaceScreen`); watchOS in
 ### Old snapshots
 
 Only the latest snapshot means anything, so none is ever queued. The iPhone
-sets each as the application context, of which iOS keeps and delivers only the
-latest, also to a watch that is asleep, and sends it live as well while the
-watch is awake. (Until 26.52.8 it was also queued with `transferUserInfo`
-while the watch was out of reach. A queue delivers everything, in order, so a
-watch waking up drew every old screen in turn.) The queue is for what must all
-arrive: taps, heart rate and its acks, and the end command.
+sends one live while the watch is in reach, and the next only once that one is
+there, with only the latest waiting (`WatchBridgeManager+Exchange.swift`). With
+the watch out of reach, or the live one lost, the latest is set as the
+application context, of which iOS keeps only the latest. The queue
+(`transferUserInfo`) delivers everything, in order, so it is only for what must
+all arrive with the watch out of reach: taps, the last heart rate and the end
+command.
+
+An Apple Watch likewise has one ask on its way at a time
+(`PhoneConnector+Exchange.swift`). The ask carries the heart rate and log lines the
+phone hasn't got, and the answer brings the snapshot and the ids of the heart rate
+taken. All messages share one line over Bluetooth: until 26.52.10 each unacked batch
+was queued again with every snapshot, each with an ack of its own, and the line was
+so full that a snapshot reached the watch over a minute late.
 
 Two ways can still cross, so a watch passes over any snapshot emitted before
 the one it has, whichever workout it is of, unless the one it
@@ -295,7 +303,9 @@ sequenceDiagram
 
 The outbox (`WatchSensorBatchOutbox.swift`, `WearSensorBatchOutbox.kt`) is
 **durable** — batches survive the watch app being killed and are retried until
-acked. This is why heart-rate data survives a watch app crash mid-workout.
+acked. This is why heart-rate data survives a watch app crash mid-workout. An
+Apple Watch's batches go with its asks and their acks come in the answers (see
+"Old snapshots").
 
 A batch's readings are `WorkoutHeartRatePoint`s (`sampled_at_ms`, `bpm`),
 each stamped on the phone's clock by the watch. Only readings a heart can

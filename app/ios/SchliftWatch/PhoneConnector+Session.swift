@@ -1,4 +1,5 @@
 import Foundation
+import WatchConnectivity
 
 /// This watch's workout session, begun and ended with the phone's workout.
 extension PhoneConnector {
@@ -30,6 +31,9 @@ extension PhoneConnector {
     func endSession() {
         stopHRWatchdog()
         followHeartRate(of: "")
+        if !WCSession.default.isReachable {
+            queueWhatIsLeft()
+        }
         workoutSessionManager.endSessionIfActive()
     }
 
@@ -65,7 +69,6 @@ extension PhoneConnector {
             followHeartRate(of: snapshot.workoutID)
             workoutSessionManager.ensureSessionActive(for: snapshot.workoutID)
             startHRWatchdog()
-            flushPendingSensorBatches()
         } else {
             // If this snapshot says the workout is ENDED (all sets done AND no End action),
             // lock it as ended. Without this, a snapshot-driven end (e.g. ending on the phone)

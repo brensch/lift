@@ -9,6 +9,8 @@ final class WatchLog {
 
     /// More than a report's five minutes, and well inside what one message holds.
     private static let maxLines = 200
+    /// In one ask: the rest go with the next.
+    private static let maxLinesSent = 60
 
     private let lock = NSLock()
     private var lines: [String] = []
@@ -34,11 +36,12 @@ final class WatchLog {
         }
     }
 
-    /// Every line the phone hasn't had, and the place to say it has them up to (`sent`).
+    /// The oldest lines the phone hasn't had, and the place to say it has them up to (`sent`).
     func unsent() -> (lines: [String], end: Int) {
         lock.lock()
         defer { lock.unlock() }
-        return (lines, dropped + lines.count)
+        let some = Array(lines.prefix(Self.maxLinesSent))
+        return (some, dropped + some.count)
     }
 
     /// The phone has every line up to `end`.
