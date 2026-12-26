@@ -77,6 +77,18 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     /// How often the phone is asked where the workout is up to: less with the face dimmed.
     private(set) var isFaceLit = false
     var askedPhoneAt = Date.distantPast
+    /// When the ask now on its way went, nil with none; and whether another is wanted after
+    /// it. On main (`PhoneConnector+Exchange`).
+    var askingSince: Date?
+    var asksAgain = false
+    /// Whether the phone takes heart rate with an ask: as it last said.
+    var phoneTakesHeartRate = true
+    /// Heart rate given to watchOS to bring, in this run of the app.
+    var queuedBatchIDs: Set<String> = []
+    /// The same, each by itself, for a phone from before 26.52.10.
+    var queuedSingly: Set<String> = []
+    /// A late screen, not drawn while the phone is asked for how it is now.
+    var heldLate: Workout_V1_WearWorkoutSnapshot?
 
     override init() {
         super.init()
@@ -126,7 +138,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
             handleIncomingMessage(session.receivedApplicationContext, by: "kept")
         }
         if activationState == .activated {
-            flushPendingSensorBatches()
+            dropQueuedHeartRate()
             DispatchQueue.main.async {
                 self.requestSnapshotFromPhone()
             }
@@ -188,37 +200,56 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         clock.nowMs()
     }
 
-    /// The phone's picture, that came `by` one of its ways to this watch.
-    func handleSnapshot(_ snapshot: Workout_V1_WearWorkoutSnapshot, by way: String) {
-        let what = "\(way) \(snapshot.workoutID.prefix(8)) \(snapshot.state) " +
-            "age=\(phoneNowMs() - snapshot.emittedAtMs)ms"
+    private func passesOverEnded(_ snapshot: Workout_V1_WearWorkoutSnapshot, by way: String) -> Bool {
         // This workout has already been ended (and torn down) from the watch. Ignore further
         // snapshots for it so a late "all done"/"complete" push can't re-surface the stale
         // complete screen after the user has moved on. A new workout has a different id and
         // resets endedWorkoutID via manageCompanionSession, so this never blocks new sessions.
-        if !endedWorkoutID.isEmpty && snapshot.workoutID == endedWorkoutID {
-            WatchLog.shared.add("passed over, ended here: \(what)")
-            unansweredIntentID = nil
-            // What the phone answers is how it is now: a session still running is for nothing.
-            if isOfSessionNow(snapshot, by: way) {
-                endSession()
+        guard !endedWorkoutID.isEmpty, snapshot.workoutID == endedWorkoutID else { return false }
+        WatchLog.shared.add("passed over, ended here: \(way) \(snapshot.workoutID.prefix(8))")
+        unansweredIntentID = nil
+        // What the phone answers is how it is now: a session still running is for nothing.
+        if isOfSessionNow(snapshot, by: way) {
+            endSession()
+        }
+        return true
+    }
+
+    /// Whether `snapshot` is from before the one held, whichever workout it is of: what waited
+    /// on the way comes later, and one of a workout thrown away since must not take the face
+    /// back to it.
+    private func isOlder(_ snapshot: Workout_V1_WearWorkoutSnapshot) -> Bool {
+        guard let existing = confirmedSnapshot ?? self.snapshot, snapshot.emittedAtMs > 0 else { return false }
+        // Not beside one from a phone whose clock was ahead, and is right now: it would shut
+        // out all since.
+        return snapshot.emittedAtMs < existing.emittedAtMs &&
+            existing.emittedAtMs < PhoneClock.watchMs() + Self.clockSlackMs
+    }
+
+    /// The phone's picture, that came `by` one of its ways to this watch.
+    func handleSnapshot(_ snapshot: Workout_V1_WearWorkoutSnapshot, by way: String) {
+        let what = "\(way) \(snapshot.workoutID.prefix(8)) \(snapshot.state) " +
+            "age=\(phoneNowMs() - snapshot.emittedAtMs)ms"
+        if passesOverEnded(snapshot, by: way) {
+            return
+        }
+        if isOlder(snapshot) {
+            // The one kept is read again every few seconds: nothing to tell.
+            if way != "kept" {
+                WatchLog.shared.add("passed over, older: \(what)")
             }
             return
         }
-        // Drop-stale guard: out-of-order publishes from the phone (unawaited
-        // sends + last-writer-wins native cache) could otherwise clobber newer
-        // state with an older snapshot. Whichever workout it is of: what the phone queued
-        // while this watch was out of reach comes one by one later, and one of a workout
-        // thrown away since must not take the face back to it.
-        if let existing = confirmedSnapshot ?? self.snapshot,
-           snapshot.emittedAtMs > 0,
-           snapshot.emittedAtMs < existing.emittedAtMs,
-           // From a phone whose clock was ahead, and is right now: it would shut out all since.
-           existing.emittedAtMs < PhoneClock.watchMs() + Self.clockSlackMs
-        {
-            WatchLog.shared.add("passed over, older: \(what)")
+        let isShownAlready = confirmedSnapshot == nil && isShown(snapshot)
+        if isShownAlready, way == "kept" {
             return
         }
+        if isLate(snapshot, by: way) {
+            WatchLog.shared.add("late, asking instead: \(what)")
+            holdLate(snapshot)
+            return
+        }
+        heldLate = nil
         if snapshot.lastIntentID == unansweredIntentID {
             unansweredIntentID = nil
         }
@@ -236,7 +267,10 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         confirmedSnapshot = nil
         let snapshotKey = meaningfulSnapshotKey(snapshot)
         let before = self.snapshot
-        self.snapshot = snapshot
+        // The same again leaves the face alone: dimmed, each drawing costs.
+        if !isShownAlready {
+            self.snapshot = snapshot
+        }
         heard(snapshot, before: before)
         manageCompanionSession(for: snapshot, by: way)
         if isActionPending || lastSnapshotKey != snapshotKey {

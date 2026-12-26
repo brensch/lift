@@ -4,21 +4,16 @@ import UIKit
 import WatchConnectivity
 
 extension WatchBridgeManager {
-    /// Until 26.52.8 snapshots were queued, and iOS keeps a queue through an update: what is
-    /// left of one is dropped.
-    func dropQueuedSnapshots() {
-        for transfer in WCSession.default.outstandingUserInfoTransfers
-            where transfer.userInfo["path"] as? String == WatchBridgeManager.phoneToWearSnapshotPath
-        {
-            transfer.cancel()
-        }
-    }
-
     func handleIncomingMessage(_ message: [String: Any]) {
         guard let path = message["path"] as? String else { return }
 
         if path == WatchBridgeManager.wearToPhoneClockSyncPath {
             handleClockSyncReply(message)
+            return
+        }
+
+        if path == WatchBridgeManager.wearToPhoneSensorBatchPath, let batches = message["batches"] as? [Data] {
+            queue.async { batches.forEach { self.takeHeartRate($0, tells: false) } }
             return
         }
 
@@ -36,12 +31,8 @@ extension WatchBridgeManager {
         }
 
         if path == WatchBridgeManager.wearToPhoneSensorBatchPath {
-            do {
-                _ = try Workout_V1_WearSensorBatch(serializedData: data)
-                emitSensor(data)
-            } catch {
-                print("SchliftWearBridge: Failed to parse wear sensor batch: \(error)")
-            }
+            // By itself, from a watch app before 26.52.10: it is told of each.
+            queue.async { self.takeHeartRate(data, tells: true) }
         }
     }
 
@@ -122,15 +113,17 @@ extension WatchBridgeManager {
     }
 
     private static let answerSeconds: TimeInterval = 8
-    private static let maxTakenBatches = 200
+    private static let maxTakenBatches = 500
 
     /// Heart rate to Dart, and only then the watch told it is here: until then it keeps it.
-    /// On `queue`.
-    func handOver(_ bytes: Data, to sink: @escaping FlutterEventSink) {
+    /// `tells` it with a message of its own; else the answer to its next ask does. On `queue`.
+    func handOver(_ bytes: Data, to sink: @escaping FlutterEventSink, tells: Bool) {
         DispatchQueue.main.async { sink(FlutterStandardTypedData(bytes: bytes)) }
         guard let batch = try? Workout_V1_WearSensorBatch(serializedData: bytes) else { return }
         takenBatchIDs = (takenBatchIDs + [batch.batchID]).suffix(Self.maxTakenBatches)
-        sendSensorBatchAck(batch)
+        if tells {
+            sendSensorBatchAck(batch)
+        }
     }
 
     private func emitIntent(_ bytes: Data) {
@@ -143,13 +136,17 @@ extension WatchBridgeManager {
         }
     }
 
-    private func emitSensor(_ bytes: Data) {
-        queue.async {
-            if let sink = self.sensorSink {
-                self.handOver(bytes, to: sink)
-            } else if !self.pendingSensorPayloads.contains(bytes) {
-                self.pendingSensorPayloads.append(bytes)
+    /// A batch the watch offers: once, however often it does. On `queue`.
+    func takeHeartRate(_ bytes: Data, tells: Bool) {
+        guard let batch = try? Workout_V1_WearSensorBatch(serializedData: bytes) else { return }
+        if takenBatchIDs.contains(batch.batchID) {
+            if tells {
+                sendSensorBatchAck(batch)
             }
+        } else if let sink = sensorSink {
+            handOver(bytes, to: sink, tells: tells)
+        } else if !pendingSensorPayloads.contains(bytes) {
+            pendingSensorPayloads.append(bytes)
         }
     }
 

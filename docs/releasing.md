@@ -121,6 +121,10 @@ When the App Store Connect API key secrets are also present, the signed IPA
 is uploaded with `altool`, which lands it in TestFlight once Apple has
 processed it (usually 5–15 minutes).
 
+To try a fix on a real phone and watch before it lands, build its branch:
+`gh workflow run ios-build.yml --ref <branch> -f version=26.52.10`, the version it
+will be released as. The tag's build has a higher build number, and replaces it.
+
 Required for real iOS distribution (Apple Developer Program needed):
 - Distribution certificate (`.p12`) and password
 - iPhone app provisioning profile

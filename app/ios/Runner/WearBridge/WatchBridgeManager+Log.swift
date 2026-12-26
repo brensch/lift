@@ -9,6 +9,7 @@ extension WatchBridgeManager {
     private static let minuteLength = 11
     /// How far back a report goes: a workout's worth, not the days before it.
     private static let reportSeconds: TimeInterval = 60 * 60
+    private static let saveSeconds: TimeInterval = 5
     private static let heardForSeconds: TimeInterval = 7 * 24 * 60 * 60
 
     private static var watchLogFile: URL? {
@@ -47,9 +48,18 @@ extension WatchBridgeManager {
         queue.async {
             let all = self.readWatchLog() + lines
             self.watchLogLines = Array(all.suffix(Self.maxWatchLogLines))
-            guard let file = Self.watchLogFile else { return }
-            try? self.watchLogLines?.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+            // Lines come a few at a time: the file is written once for all of them.
+            guard !self.isWatchLogUnsaved else { return }
+            self.isWatchLogUnsaved = true
+            self.queue.asyncAfter(deadline: .now() + Self.saveSeconds) { self.saveWatchLog() }
         }
+    }
+
+    /// On `queue`.
+    private func saveWatchLog() {
+        isWatchLogUnsaved = false
+        guard let file = Self.watchLogFile else { return }
+        try? watchLogLines?.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
     }
 
     /// On `queue`.

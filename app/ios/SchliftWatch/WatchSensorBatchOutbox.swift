@@ -9,24 +9,44 @@ final class WatchSensorBatchOutbox {
         self.defaults = defaults
     }
 
+    /// The last batch, while the phone hasn't been offered it: more of its workout's readings
+    /// join it, so an hour out of reach is a few batches and not hundreds. On `queue`.
+    private var openBatchID: String?
+    /// About 14 KB: a message takes two.
+    private static let maxReadings = 1000
+
     func enqueue(_ batch: Workout_V1_WearSensorBatch) {
         queue.sync {
-            var batches = loadBatchesLocked().filter { $0.batchID != batch.batchID }
-            batches.append(batch)
+            var batches = loadBatchesLocked()
+            if let last = batches.indices.last, batches[last].batchID == openBatchID,
+               batches[last].workoutID == batch.workoutID,
+               batches[last].heartRate.count + batch.heartRate.count <= Self.maxReadings
+            {
+                batches[last].heartRate += batch.heartRate
+            } else {
+                batches.append(batch)
+                openBatchID = batch.batchID
+            }
             saveBatchesLocked(batches)
         }
     }
 
-    func pendingBatches() -> [Workout_V1_WearSensorBatch] {
+    var isEmpty: Bool {
+        queue.sync { (defaults.array(forKey: key) ?? []).isEmpty }
+    }
+
+    /// All of it, to offer the phone: nothing joins these any more, as it takes each once.
+    func batchesToOffer() -> [Workout_V1_WearSensorBatch] {
         queue.sync {
-            loadBatchesLocked()
+            openBatchID = nil
+            return loadBatchesLocked()
         }
     }
 
-    func remove(batchID: String) {
+    func remove(batchIDs: Set<String>) {
+        guard !batchIDs.isEmpty else { return }
         queue.sync {
-            let batches = loadBatchesLocked().filter { $0.batchID != batchID }
-            saveBatchesLocked(batches)
+            saveBatchesLocked(loadBatchesLocked().filter { !batchIDs.contains($0.batchID) })
         }
     }
 

@@ -172,12 +172,30 @@ Wear OS draws it in `WearScreens.kt` (`FaceScreen`); watchOS in
 ### Old snapshots
 
 Only the latest snapshot means anything, so none is ever queued. The iPhone
-sets each as the application context, of which iOS keeps and delivers only the
-latest, also to a watch that is asleep, and sends it live as well while the
-watch is awake. (Until 26.52.8 it was also queued with `transferUserInfo`
-while the watch was out of reach. A queue delivers everything, in order, so a
-watch waking up drew every old screen in turn.) The queue is for what must all
-arrive: taps, heart rate and its acks, and the end command.
+sends one live while the watch is in reach, and the next only once that one is
+there, with only the latest waiting (`WatchBridgeManager+Exchange.swift`). With
+the watch out of reach, or the live one lost, the latest is set as the
+application context, of which iOS keeps only the latest. The queue
+(`transferUserInfo`) delivers everything, in order, so it is only for what must
+all arrive with the watch out of reach: taps, the last heart rate and the end
+command.
+
+The Apple Watch keeps to the Wear OS app's pattern: the latest snapshot only, one send
+at a time, heart rate every 10 s lit and 30 s dimmed and not sent again while its ack may
+be on the way. Its acks come as replies, not messages of their own, as iOS can refuse the
+phone's messages but not its replies. It has one ask on its way at a time
+(`PhoneConnector+Exchange.swift`). The ask carries the heart rate and log lines the
+phone hasn't got, and the answer brings the snapshot and the ids of the heart rate
+taken. All messages share one line over Bluetooth: until 26.52.10 each unacked batch
+was queued again with every snapshot, each with an ack of its own, and the line was
+so full that a snapshot reached the watch over a minute late.
+
+The link can still stall, and what waited then comes in turn (iOS delivers contexts
+that way too, once they are on their way). So while a workout is on its face and the
+phone is in reach, an Apple Watch doesn't draw a pushed snapshot more than 8 s old: it
+asks for the one of now, and draws the late one only if no answer comes in 5 s. A phone
+whose live snapshot isn't there in 6 s puts nothing behind it. An end is never held, and is
+always left as the context too, for a watch app started again out of reach.
 
 Two ways can still cross, so a watch passes over any snapshot emitted before
 the one it has, whichever workout it is of, unless the one it
@@ -295,7 +313,11 @@ sequenceDiagram
 
 The outbox (`WatchSensorBatchOutbox.swift`, `WearSensorBatchOutbox.kt`) is
 **durable** — batches survive the watch app being killed and are retried until
-acked. This is why heart-rate data survives a watch app crash mid-workout.
+acked. Readings join the last batch until it is sent, so a long spell out of reach is a
+few batches, not hundreds. The disk is why heart-rate data survives a watch app crash
+mid-workout. An
+Apple Watch's batches go with its asks and their acks come in the answers (see
+"Old snapshots").
 
 A batch's readings are `WorkoutHeartRatePoint`s (`sampled_at_ms`, `bpm`),
 each stamped on the phone's clock by the watch. Only readings a heart can
@@ -381,8 +403,8 @@ its sensor on. So the phone says what its account has, from both sides:
 - While tracking, the Wear OS watch's foreground service asks for a
   snapshot every minute while the face is lit, every 5 minutes while it is
   dimmed, and as it lights; the Apple Watch's heart-rate watchdog asks
-  every 10 s lit and 30 s dimmed. The answer, ended or another workout, stops the session and
-  the sensor.
+  every 10 s lit and 30 s dimmed. The answer, ended or
+  another workout, stops the session and the sensor.
 
 ## Battery (Wear OS)
 
@@ -415,8 +437,9 @@ wakes it too (`bcmsdh_sdmmc`), so the current drawn while connected says little.
 ## Battery (Apple Watch)
 
 The `HKWorkoutSession` keeps the app running and the sensor on, so what is left
-to save is the radio. Heart rate goes in batches, one every 10 s. The phone is asked for the
-workout every 10 s lit and 30 s dimmed. A session left running by a crash is
+to save is the radio. Heart rate goes every 10 s lit and 30 s dimmed, as
+on Wear OS, and the ask that carries it also brings the workout: one exchange for both. The same
+snapshot again doesn't redraw the face. A session left running by a crash is
 taken back up (`handleActiveWorkoutRecovery`).
 
 ## Building and running
