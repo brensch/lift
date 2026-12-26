@@ -93,6 +93,10 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
         // Kept first: a watch that asks is answered with it, whatever can be pushed.
         let data = bytes.data
         queue.async { self.lastSnapshotBytes = data }
+        push(data)
+    }
+
+    func push(_ data: Data) {
         let session = WCSession.default
         guard session.activationState == .activated else {
             // Pushed once it is (`pushLatest`).

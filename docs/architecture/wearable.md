@@ -83,10 +83,11 @@ A tap shows at once. The snapshot's `after_tap` says what tapping the set in
 hand leads to (Start: lifting; Done: its circle filled and how long the rest
 is), and the watch draws that from the tap's moment until the phone's own
 picture answers it: one whose `last_intent_id` is the tap's. With no answer
-the face goes back, with a buzz: in 2 s on Wear OS, in 15 s on an Apple
-Watch, whose taps are always delivered but can be late (going back sooner drew
-the old face and then, the answer in, the new one again). There, the phone's
-answer to a later tap counts too: taps are taken in order. The phone leaves `after_tap` out when
+the face goes back, with a buzz, after 15 s (going back sooner drew the old
+face and then, the answer in, the new one again); on Wear OS at once if the tap
+couldn't be sent. With nothing shown ahead, the buttons wait 2 s. An Apple Watch's taps are queued out of reach, so its face
+stays while one still waits to go. The phone's answer to a later tap counts too:
+taps are taken in order. The phone leaves `after_tap` out when
 it can't say before the tap (a set that asks how it went, one on an interval,
 the last); the core works the rest out (`rest_if_done_ms`), so no rule is
 written on the watch. A tap also carries the circle as it was seen
@@ -179,11 +180,16 @@ watch waking up drew every old screen in turn.) The queue is for what must all
 arrive: taps, heart rate and its acks, and the end command.
 
 Two ways can still cross, so a watch passes over any snapshot emitted before
-the one it has: on an Apple Watch, whichever workout it is of, unless the one it
+the one it has, whichever workout it is of, unless the one it
 has is from ahead of the watch's own clock (the phone's was wrong, and put
 right). The queued end command names its workout, and a watch on another by then
 leaves that one's session alone; so does one whose app the phone has launched
 since for the next workout, which the watch hasn't been shown yet.
+
+On Android snapshots go as messages, one at a time, only the latest waiting. A
+message that can't go is lost, so the snapshot is then also put as a data item,
+and so is one that says the workout is over: the Data Layer brings it when the
+watch is in reach, though the phone's app be gone.
 
 ### The Apple Watch's session
 
@@ -204,7 +210,7 @@ starts at once, and ending a workout doesn't wait for its summary to slide in.
 
 iOS refuses every push, context and queue too, while it believes the watch app
 isn't installed, which it can get wrong. The watch's own asks are still
-answered, so an Apple Watch asks for a tap's answer that hasn't come after 1,
+answered, so a watch asks for a tap's answer that hasn't come after 1,
 2.5, 5 and 9 s, and a watch heard in the last week counts as installed.
 
 ### The watch's log in a problem report

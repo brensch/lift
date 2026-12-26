@@ -156,9 +156,10 @@ extension WatchBridgeManager {
     /// The latest snapshot, pushed again: iOS may have refused it before the session was
     /// ready, or while it took the watch app for not installed.
     func pushLatest() {
-        queue.async {
-            guard let bytes = self.lastSnapshotBytes else { return }
-            DispatchQueue.main.async { self.publishSnapshot(FlutterStandardTypedData(bytes: Self.sentNow(bytes))) }
+        // Read where it is published, so an older one never follows a newer.
+        DispatchQueue.main.async {
+            guard let bytes = self.queue.sync(execute: { self.lastSnapshotBytes }) else { return }
+            self.push(Self.sentNow(bytes))
         }
     }
 

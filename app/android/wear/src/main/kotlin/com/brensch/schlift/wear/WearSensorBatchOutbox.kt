@@ -81,11 +81,16 @@ object WearSensorBatchOutbox {
                     loadEncodedBatches(appContext)
                 }
             if (encodedBatches.isEmpty()) return@withLock
+            // One long sent and never acked: the phone's app isn't there to take
+            // them. One is sent to see; its ack brings the next.
+            val unheard = isUnheard(SystemClock.elapsedRealtime())
             for (encoded in encodedBatches) {
                 val batch = decodeBatch(encoded) ?: continue
                 val now = SystemClock.elapsedRealtime()
                 val waiting = synchronized(this@WearSensorBatchOutbox) { sentAt[batch.batchId] }
                 if (waiting != null && now - waiting < RESEND_AFTER_MS) continue
+                // Before it goes: its ack can be here before the send returns.
+                synchronized(this@WearSensorBatchOutbox) { sentAt[batch.batchId] = now }
                 runCatching {
                     val sent =
                         WearTransport.sendToPhone(
@@ -96,15 +101,18 @@ object WearSensorBatchOutbox {
                     if (sent == 0) {
                         throw IllegalStateException("No connected phone node")
                     }
-                    synchronized(this@WearSensorBatchOutbox) { sentAt[batch.batchId] = now }
                     Log.d("SchliftWear", "Sent queued HR batch id=${batch.batchId} samples=${batch.heartRateCount}")
                 }.onFailure {
                     Log.w("SchliftWear", "Failed sending queued HR batch id=${batch.batchId}", it)
+                    synchronized(this@WearSensorBatchOutbox) { sentAt.remove(batch.batchId) }
                     return@withLock
                 }
+                if (unheard) return@withLock
             }
         }
     }
+
+    private fun isUnheard(now: Long) = synchronized(this) { sentAt.values.any { now - it >= RESEND_AFTER_MS } }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 

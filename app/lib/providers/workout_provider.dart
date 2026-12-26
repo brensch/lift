@@ -2040,6 +2040,18 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// What is due next has moved on with the end, though Home is planned again
+  /// only as the summary is left: never told of the workout just done.
+  Future<void> _remindAgain() async {
+    try {
+      await DueReminder.sync(await _service.getHome());
+    } catch (e) {
+      AppLogger.instance.warn('Workout', 'reminder not moved on', {
+        'error': e.toString(),
+      });
+    }
+  }
+
   bool _ending = false;
 
   /// The summary was left before the end had settled: home comes now.
@@ -2089,6 +2101,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (_workout?.id != ended.id) return;
       _applyWorkoutResponse(endedWorkout);
       notifyListeners();
+      if (!_sandbox) unawaited(_remindAgain());
 
       _flushHealthSaves(announce: ended.id);
       if (_leaveWhenEnded) await dismissEndedWorkout();
@@ -2228,7 +2241,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// How long a reading stands for the heart now: a watch off the wrist, or
   /// out of reach, sends no more, and its last is not the heart's.
-  static const _beatLasts = Duration(seconds: 60);
+  /// A dimmed watch sends them in bursts, well apart.
+  static const _beatLasts = Duration(minutes: 2);
   Timer? _beatOld;
 
   void _showBeat(WorkoutHeartRatePoint beat) {

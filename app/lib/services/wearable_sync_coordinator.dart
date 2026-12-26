@@ -195,8 +195,8 @@ class WearableSyncCoordinator {
         _endCommandSentForWorkoutId != previousId) {
       unawaited(_tellWatchEnded(previousId));
     }
-    if (_accountRead) {
-      _replayPendingSensorBatches();
+    if (_accountRead) _replayPendingSensorBatches();
+    if (_accountRead || _workoutProvider.hasActiveWorkout) {
       _replayPendingIntents();
     }
     // When the workout becomes ended, tell the watch to stop its HK session (exactly once).
@@ -222,6 +222,8 @@ class WearableSyncCoordinator {
       _pendingIntents.add(intent);
       return;
     }
+    // Those kept come first: taps are taken in order.
+    _replayPendingIntents();
     _enqueueIntent(intent);
   }
 

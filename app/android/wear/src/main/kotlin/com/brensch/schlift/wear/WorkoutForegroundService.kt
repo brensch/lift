@@ -52,11 +52,7 @@ class WorkoutForegroundService : Service() {
             }
 
             ACTION_STOP -> {
-                stopWorkoutTracking()
-                shown = null
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                // Not if a start has come since.
-                stopSelf(startId)
+                end(startId)
                 return START_NOT_STICKY
             }
 
@@ -72,7 +68,14 @@ class WorkoutForegroundService : Service() {
                     if (!startWorkoutForeground(buildNotification(workoutLabel, stateLabel))) return giveUp(startId)
                     shown = shows
                 }
-                syncWorkoutTracking(workoutId, activeWorkout)
+                // What the phone says now, not when this was asked for: it may
+                // have ended meanwhile.
+                val now = WearDataRepository.snapshot.value
+                if (now != null && !now.isUnderWay()) {
+                    end(startId)
+                    return START_NOT_STICKY
+                }
+                syncWorkoutTracking(now?.workoutId ?: workoutId, activeWorkout)
                 return START_STICKY
             }
 
@@ -91,6 +94,14 @@ class WorkoutForegroundService : Service() {
         if (!startWorkoutForeground(buildNotification("", ""))) return false
         startLiveCheck()
         return true
+    }
+
+    private fun end(startId: Int) {
+        stopWorkoutTracking()
+        shown = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        // Not if a start has come since.
+        stopSelf(startId)
     }
 
     private fun giveUp(startId: Int): Int {
