@@ -300,6 +300,7 @@ class WearableSyncCoordinator {
     }
 
     _inFlightIntents++;
+    final took = Stopwatch()..start();
     try {
       if (intent.hasStartSet() && intent.startSet.workoutId == workoutId) {
         await _workoutProvider.startSet(
@@ -376,6 +377,10 @@ class WearableSyncCoordinator {
     } finally {
       _inFlightIntents--;
       _lastIntentId = intent.intentId;
+      AppLogger.instance.info('Wear', 'a watch tap taken', {
+        'tap': intent.whichIntent().name,
+        'ms': took.elapsedMilliseconds,
+      });
       // Force-publish the post-mutation snapshot as the reply, bypassing the
       // content-dedupe guard. This is the watch's "ack" — it MUST land even if
       // the serialized content happens to equal a previously-published snapshot.

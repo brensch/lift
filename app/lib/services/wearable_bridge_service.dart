@@ -23,6 +23,10 @@ abstract class WearableBridgeService {
   /// The watch app's version ("26.51.4 (1160)"), as it last said; null
   /// before any watch has.
   Future<String?> watchVersion();
+
+  /// What the watch lately did, a line each, for a problem report: '' where
+  /// the watch keeps none or hasn't been heard. Only an Apple Watch does.
+  Future<String> watchLog();
 }
 
 class WatchClockSync {
@@ -68,4 +72,7 @@ class NoopWearableBridgeService implements WearableBridgeService {
 
   @override
   Future<String?> watchVersion() async => null;
+
+  @override
+  Future<String> watchLog() async => '';
 }

@@ -14,7 +14,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     /// Not published: the face reads it on its own tick (every second lit, about once a
     /// minute dimmed), so a reading does not redraw the always-on face between its ticks.
     private(set) var latestBpm: Double?
-    @Published private(set) var isActionPending = false
+    @Published var isActionPending = false
     /// A set just done, while its window runs: a tap on it is a rep (`JustDone`).
     @Published var justDone: JustDone?
     var justDoneEnd: DispatchWorkItem?
@@ -24,11 +24,15 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     private var heartbeatTimer: Timer?
     let workoutSessionManager = WorkoutSessionManager()
     let sensorBatchOutbox = WatchSensorBatchOutbox()
-    private var pendingActionTimeout: DispatchWorkItem?
+    var pendingActionTimeout: DispatchWorkItem?
     /// The tap waiting for the phone's answer, while `snapshot` is what the phone said it
-    /// leads to; and the phone's latest own picture, to go back to if no answer comes.
-    private var foretoldIntentID: String?
-    private var confirmedSnapshot: Workout_V1_WearWorkoutSnapshot?
+    /// leads to, and those sent since: the phone takes them in order, so its answer to any
+    /// has the tap in it. Empty with none waiting. And the phone's latest own picture, to go
+    /// back to if no answer comes.
+    var foretoldIntentIDs: Set<String> = []
+    var confirmedSnapshot: Workout_V1_WearWorkoutSnapshot?
+    /// The latest tap sent and not yet answered: the phone is asked for its answer.
+    var unansweredIntentID: String?
     var restExpiryRequest: DispatchWorkItem?
     var restCompletionHaptic: StrictTimer?
     lazy var paceCues = PaceCues(
@@ -120,7 +124,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
             print("SchliftWatch: WCSession activation failed: \(error)")
         }
         if activationState == .activated, !session.receivedApplicationContext.isEmpty {
-            handleIncomingMessage(session.receivedApplicationContext)
+            handleIncomingMessage(session.receivedApplicationContext, by: "kept")
         }
         if activationState == .activated {
             flushPendingSensorBatches()
@@ -131,6 +135,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     func sessionReachabilityDidChange(_ session: WCSession) {
+        WatchLog.shared.add("phone \(session.isReachable ? "in" : "out of") reach")
         guard session.isReachable else { return }
         DispatchQueue.main.async {
             if self.snapshot == nil {
@@ -140,7 +145,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     func session(_: WCSession, didReceiveMessage message: [String: Any]) {
-        handleIncomingMessage(message)
+        handleIncomingMessage(message, by: "live")
     }
 
     func session(
@@ -148,16 +153,16 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         didReceiveMessage message: [String: Any],
         replyHandler: @escaping ([String: Any]) -> Void
     ) {
-        handleIncomingMessage(message)
+        handleIncomingMessage(message, by: "live")
         replyHandler([:])
     }
 
     func session(_: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        handleIncomingMessage(applicationContext)
+        handleIncomingMessage(applicationContext, by: "context")
     }
 
     func session(_: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
-        handleIncomingMessage(userInfo)
+        handleIncomingMessage(userInfo, by: "queued")
     }
 
     // MARK: - Private
@@ -186,31 +191,44 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         clock.nowMs()
     }
 
-    func handleSnapshot(_ snapshot: Workout_V1_WearWorkoutSnapshot) {
+    /// The phone's picture, that came `by` one of its ways to this watch.
+    func handleSnapshot(_ snapshot: Workout_V1_WearWorkoutSnapshot, by way: String) {
+        let what = "\(way) \(snapshot.workoutID.prefix(8)) \(snapshot.state) " +
+            "age=\(phoneNowMs() - snapshot.emittedAtMs)ms"
         // This workout has already been ended (and torn down) from the watch. Ignore further
         // snapshots for it so a late "all done"/"complete" push can't re-surface the stale
         // complete screen after the user has moved on. A new workout has a different id and
         // resets endedWorkoutID via manageCompanionSession, so this never blocks new sessions.
         if !endedWorkoutID.isEmpty && snapshot.workoutID == endedWorkoutID {
+            WatchLog.shared.add("passed over, ended here: \(what)")
             return
         }
         // Drop-stale guard: out-of-order publishes from the phone (unawaited
         // sends + last-writer-wins native cache) could otherwise clobber newer
-        // state with an older snapshot. `emittedAtMs` is monotonic per workout.
+        // state with an older snapshot. Whichever workout it is of: what the phone queued
+        // while this watch was out of reach comes one by one later, and one of a workout
+        // thrown away since must not take the face back to it.
         if let existing = confirmedSnapshot ?? self.snapshot,
-           existing.workoutID == snapshot.workoutID,
            snapshot.emittedAtMs > 0,
            snapshot.emittedAtMs < existing.emittedAtMs
         {
+            WatchLog.shared.add("passed over, older: \(what)")
             return
+        }
+        if snapshot.lastIntentID == unansweredIntentID {
+            unansweredIntentID = nil
         }
         // The phone's, but from before it took the tap the face already shows: kept to go
         // back to. An older phone names no tap, and foretells none.
-        if let waiting = foretoldIntentID, existingWorkout(is: snapshot), snapshot.lastIntentID != waiting {
+        if !foretoldIntentIDs.isEmpty, existingWorkout(is: snapshot),
+           !foretoldIntentIDs.contains(snapshot.lastIntentID)
+        {
             confirmedSnapshot = snapshot
+            WatchLog.shared.add("held, a tap is waiting: \(what)")
             return
         }
-        foretoldIntentID = nil
+        WatchLog.shared.add("shown: \(what)")
+        foretoldIntentIDs = []
         confirmedSnapshot = nil
         let snapshotKey = meaningfulSnapshotKey(snapshot)
         let before = self.snapshot
@@ -228,16 +246,6 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
 
     private func existingWorkout(is snapshot: Workout_V1_WearWorkoutSnapshot) -> Bool {
         self.snapshot?.workoutID == snapshot.workoutID
-    }
-
-    /// The face goes on to what the phone said the tap leads to, until it answers
-    /// `intentID` or the 2 s are up.
-    func foretell(_ shown: Workout_V1_WearWorkoutSnapshot, intentID: String) {
-        confirmedSnapshot = snapshot
-        foretoldIntentID = intentID
-        snapshot = shown
-        followPace()
-        reconcileRestCompletionAlert()
     }
 
     private func manageCompanionSession(for snapshot: Workout_V1_WearWorkoutSnapshot) {
@@ -290,39 +298,6 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
             snapshot.youCard.weightText,
             snapshot.youCard.repsText,
         ].joined(separator: "|")
-    }
-
-    func beginPendingAction() {
-        isActionPending = true
-        pendingActionTimeout?.cancel()
-        let workItem = DispatchWorkItem { [weak self] in
-            self?.giveUpOnAnswer()
-        }
-        pendingActionTimeout = workItem
-        // Safety timeout: the button re-enables 2s after a tap even if no fresh snapshot
-        // arrives. Normal reply is <500ms, so 2s is ample and avoids the old 8s "stuck
-        // grey" window users complained about.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: workItem)
-    }
-
-    /// No answer: the face goes back to what the phone last said, with a buzz if it had
-    /// moved on from it. A tap still on its way shows when the phone has it.
-    private func giveUpOnAnswer() {
-        if foretoldIntentID != nil, let confirmed = confirmedSnapshot {
-            foretoldIntentID = nil
-            confirmedSnapshot = nil
-            snapshot = confirmed
-            followPace()
-            reconcileRestCompletionAlert()
-            WKInterfaceDevice.current().play(.failure)
-        }
-        clearPendingAction()
-    }
-
-    private func clearPendingAction() {
-        pendingActionTimeout?.cancel()
-        pendingActionTimeout = nil
-        isActionPending = false
     }
 
     /// With nothing to show, the phone is asked again every few seconds.

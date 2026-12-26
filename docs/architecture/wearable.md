@@ -83,7 +83,10 @@ A tap shows at once. The snapshot's `after_tap` says what tapping the set in
 hand leads to (Start: lifting; Done: its circle filled and how long the rest
 is), and the watch draws that from the tap's moment until the phone's own
 picture answers it: one whose `last_intent_id` is the tap's. With no answer
-in 2 s the face goes back, with a buzz. The phone leaves `after_tap` out when
+the face goes back, with a buzz: in 2 s on Wear OS, in 15 s on an Apple
+Watch, whose taps are always delivered but can be late (going back sooner drew
+the old face and then, the answer in, the new one again). There, the phone's
+answer to a later tap counts too: taps are taken in order. The phone leaves `after_tap` out when
 it can't say before the tap (a set that asks how it went, one on an interval,
 the last); the core works the rest out (`rest_if_done_ms`), so no rule is
 written on the watch. A tap also carries the circle as it was seen
@@ -160,6 +163,35 @@ and 1.24.
 
 Wear OS draws it in `WearScreens.kt` (`FaceScreen`); watchOS in
 `FaceScreen.swift` and `ContentView+WorkoutComplete.swift`.
+
+### Old snapshots
+
+Only the latest snapshot means anything, so none is ever queued. The iPhone
+sets each as the application context, of which iOS keeps and delivers only the
+latest, also to a watch that is asleep, and sends it live as well while the
+watch is awake. (Until 26.52.8 it was also queued with `transferUserInfo`
+while the watch was out of reach. A queue delivers everything, in order, so a
+watch waking up drew every old screen in turn.) The queue is for what must all
+arrive: taps, heart rate and its acks, and the end command.
+
+Two ways can still cross, so a watch passes over any snapshot emitted before
+the one it has: on an Apple Watch, whichever workout it is of. The queued end
+command names its workout, and a watch on another by then leaves that one's
+session alone.
+
+iOS refuses every push, context and queue too, while it believes the watch app
+isn't installed, which it can get wrong. The watch's own asks are still
+answered, so an Apple Watch asks for a tap's answer that hasn't come after 1,
+2.5, 5 and 9 s, and a watch heard in the last week counts as installed.
+
+### The watch's log in a problem report
+
+An Apple Watch notes what it heard, by which way and how old, what it made of
+it, and each tap sent (`WatchLog.swift`). The lines go with its asks for a
+snapshot, every 10 s of a workout; the phone keeps the latest 600 with its own
+sends beside them, and what iOS says of the watch, in a file
+(`WatchBridgeManager+Log.swift`). A problem report carries them after the app's
+log.
 
 ## Intents: watch → phone
 

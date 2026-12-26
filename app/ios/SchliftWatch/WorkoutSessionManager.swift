@@ -205,7 +205,7 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
         from fromState: HKWorkoutSessionState,
         date _: Date
     ) {
-        print("SchliftWatch: Workout session state \(fromState.rawValue) → \(toState.rawValue)")
+        WatchLog.shared.add("workout session \(fromState.rawValue) → \(toState.rawValue)")
         // Only drive teardown for the session we currently own. The force path
         // (tearDownCurrentSession) nils `session` first, so its transitions fall through here.
         // An old session ending late says nothing about the one that replaced it.
@@ -224,7 +224,7 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
     }
 
     func workoutSession(_: HKWorkoutSession, didFailWithError error: Error) {
-        print("SchliftWatch: Workout session failed: \(error)")
+        WatchLog.shared.add("workout session failed: \(error.localizedDescription)")
         starting = false
         tearDownCurrentSession(endUnderlyingSession: false)
         // Left clean for a retry: the watchdog's snapshot poll (every 10s) reaches

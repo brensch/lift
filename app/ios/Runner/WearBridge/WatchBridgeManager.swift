@@ -27,6 +27,10 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
     var pendingSensorPayloads: [Data] = []
     var pendingClockSyncs: [String: (Int64) -> Void] = [:]
     var lastSnapshotBytes: Data?
+    /// The latest of what the watch says it did and of what was sent it, for a problem
+    /// report. On `queue`; nil until read from its file.
+    var watchLogLines: [String]?
+    static let watchHeardKey = "schlift.watch_heard_at"
     private let healthStore = HKHealthStore()
     // The watch mirrors its HKWorkoutSession here (iOS 17+). Holding the mirror lets us end
     // the workout directly from the phone, which propagates to the watch — Apple's supported
@@ -76,12 +80,14 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
     // MARK: - Publish snapshot to watch
 
     func publishSnapshot(_ bytes: FlutterStandardTypedData) {
-        guard WCSession.default.activationState == .activated else { return }
-        guard WCSession.default.isPaired else { return }
-
+        // Kept first: a watch that asks is answered with it, whatever can be pushed.
         let data = bytes.data
         queue.async { self.lastSnapshotBytes = data }
         let session = WCSession.default
+        guard session.activationState == .activated, session.isPaired else {
+            logForWatch("phone's snapshot not pushed: \(Self.watchState)")
+            return
+        }
 
         let message: [String: Any] = [
             "path": WatchBridgeManager.phoneToWearSnapshotPath,
@@ -91,18 +97,18 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
         do {
             try session.updateApplicationContext(message)
         } catch {
-            print("SchliftWearBridge: Failed to update watch app context: \(error)")
+            logForWatch("phone's context refused: \(error.localizedDescription) \(Self.watchState)")
         }
 
+        // Live as well while the watch is awake to take it. Never queued (`transferUserInfo`):
+        // a queue delivers every one, in order, and a sleeping watch then draws each old
+        // screen as it wakes. The context above holds only the latest, and iOS delivers it to
+        // a watch that is asleep or out of reach.
+        logForWatch("phone sent snapshot\(session.isReachable ? ", live too" : "")")
         if session.isReachable {
-            session.sendMessage(message, replyHandler: nil) { error in
-                print("SchliftWearBridge: Failed to send snapshot: \(error)")
+            session.sendMessage(message, replyHandler: nil) { [weak self] error in
+                self?.logForWatch("phone's snapshot failed: \(error.localizedDescription)")
             }
-        } else {
-            // Queue a guaranteed background delivery so the watch can ingest fresh
-            // rest/start state changes while its UI is inactive and reschedule local
-            // boundary haptics from the newest snapshot it receives.
-            session.transferUserInfo(message)
         }
     }
 
@@ -145,14 +151,13 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
     func isWatchAppAvailable() -> Bool {
         guard WCSession.isSupported() else { return false }
         let session = WCSession.default
-        return session.isPaired && session.isWatchAppInstalled
+        return session.isPaired && (session.isWatchAppInstalled || Self.heardLately)
     }
 
     func requestWatchAppOpen(completion: @escaping (Bool) -> Void) {
         let session = WCSession.default
         guard session.activationState == .activated,
-              session.isPaired,
-              session.isWatchAppInstalled
+              isWatchAppAvailable()
         else {
             completion(false)
             return
@@ -255,6 +260,11 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
         if let error = error {
             print("SchliftWearBridge: WCSession activation failed: \(error)")
         }
+        dropQueuedSnapshots()
+    }
+
+    func sessionWatchStateDidChange(_: WCSession) {
+        logForWatch("watch state changed: \(Self.watchState)")
     }
 
     func sessionDidBecomeInactive(_: WCSession) {}
@@ -277,8 +287,12 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
         // latest snapshot bytes on this channel. This reaches the watch even when its app is
         // backgrounded, so a phone-initiated end propagates to the watch within ~10s.
         if message["path"] as? String == WatchBridgeManager.wearToPhoneSnapshotRequestPath {
+            UserDefaults.standard.set(Date(), forKey: Self.watchHeardKey)
             if let version = message["version"] as? String {
                 UserDefaults.standard.set(version, forKey: Self.watchVersionKey)
+            }
+            if let lines = message["log"] as? [String], !lines.isEmpty {
+                keepWatchLog(lines)
             }
             queue.async {
                 let bytes = self.lastSnapshotBytes

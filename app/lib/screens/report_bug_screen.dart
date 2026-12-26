@@ -1,6 +1,6 @@
 /// A bug or a feature request, from the menu: a line saying what is broken
-/// or wanted, a few more words and a photo if wanted, and the app's log of the last five minutes, sent to the
-/// owner.
+/// or wanted, a few more words and a photo if wanted, and the app's log of the last five minutes (an Apple
+/// Watch's with it), sent to the owner.
 library;
 
 import 'dart:typed_data';
@@ -16,6 +16,7 @@ import '../services/app_logger.dart';
 import '../services/grpc_client.dart';
 import '../services/toast.dart';
 import '../services/user_service.dart';
+import '../services/wearable_bridge_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
@@ -103,14 +104,20 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
 
   Future<void> _send() async {
     final service = UserServiceWrapper(context.read<GrpcClient>());
+    final watch = context.read<WearableBridgeService>();
     final cs = Theme.of(context).colorScheme;
     setState(() => _sending = true);
     try {
+      final watchLog = await watch.watchLog();
       final logs = await AppLogger.instance.since(reportLogWindow);
       final ticket = await service.reportBug(
         title: _what.text.trim(),
         body: _more.text.trim(),
-        logs: 'build $_gitHash\n$logs',
+        logs: [
+          'build $_gitHash',
+          logs,
+          if (watchLog.isNotEmpty) 'watch\n$watchLog',
+        ].join('\n'),
         photo: _photo,
       );
       // The thanks in the form's place: back from there is the list.
