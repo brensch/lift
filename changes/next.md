@@ -1,3 +1,0 @@
-- Apple Watch: when the link to your phone is slow, the watch goes straight to where your workout is now instead of playing through old screens. It also sends far less, so the link stays quick.
-- Both watches use less battery: heart rate is sent in fewer, bigger pieces, and an Apple Watch wakes your phone less with your wrist down.
-- The menu fits the screen on iPhones, with Settings always in sight, even with larger text.
