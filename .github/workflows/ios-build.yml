@@ -2,6 +2,10 @@ name: iOS Release
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version for a TestFlight build of this branch, before it lands (26.52.10)"
+        default: "0.0.0-dev"
   push:
     tags:
       - "v*"
@@ -24,6 +28,8 @@ jobs:
           persist-credentials: false
 
       - name: Resolve version from tag + run number
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           # Version NAME comes from the release tag (v0.9.6 -> 0.9.6); dispatch /
           # non-tag runs get a dev placeholder. Build NUMBER is a stateless,
@@ -33,7 +39,11 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             NAME="${GITHUB_REF_NAME#v}"
           else
-            NAME="0.0.0-dev"
+            NAME="$VERSION"
+            case "$NAME" in
+              0.0.0-dev) ;;
+              *[!0-9.]* | "") echo "Not a version: $NAME" && exit 1 ;;
+            esac
           fi
           CODE=$((1000 + GITHUB_RUN_NUMBER))
           echo "BUILD_NAME=$NAME" >> "$GITHUB_ENV"

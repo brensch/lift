@@ -39,6 +39,7 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
     /// it. And whether the context is behind what went live. On main (`+Exchange`).
     var sendingSince: Date?
     var waitingSnapshot: Data?
+    var isSendSlow = false
     var isContextBehind = false
     var pendingClockSyncs: [String: (Int64) -> Void] = [:]
     var lastSnapshotBytes: Data?

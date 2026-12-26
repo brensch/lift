@@ -5,30 +5,47 @@ import WatchConnectivity
 /// snapshot on its way at a time, and only the latest waiting for it. Messages wait in line
 /// for the link, so one for every change put the newest behind all those before it.
 extension WatchBridgeManager {
-    /// A snapshot not heard of for this long is given up on, and the latest left as the context.
-    private static let sendSeconds: TimeInterval = 10
+    /// A snapshot not heard of for this long is slow: the latest is left as the context too.
+    /// Within the 8 s iOS lets this app run for a tap (`stayAwake`).
+    private static let sendSeconds: TimeInterval = 6
+    private static let acksForOlderWatch = 200
 
     /// What a watch that asks is told: which of the heart rate it offers is here, and the
     /// latest snapshot. One from before 26.52.10 offers none, and is told of all taken lately.
     func answer(heartRate offered: [Data]?, with replyHandler: @escaping ([String: Any]) -> Void) {
         queue.async {
             offered?.forEach { self.takeHeartRate($0, tells: false) }
-            var acks = self.takenBatchIDs
+            var acks = Array(self.takenBatchIDs.suffix(Self.acksForOlderWatch))
             if let offered = offered {
                 let ids = offered.compactMap { try? Workout_V1_WearSensorBatch(serializedData: $0).batchID }
-                acks = acks.filter { ids.contains($0) }
+                acks = self.takenBatchIDs.filter { ids.contains($0) }
             }
             var reply: [String: Any] = ["acks": acks, "takes_heart_rate": true]
-            if let bytes = self.lastSnapshotBytes {
+            let latest = self.lastSnapshotBytes
+            if let bytes = latest {
                 reply["data"] = Self.sentNow(bytes)
             }
             replyHandler(reply)
+            DispatchQueue.main.async { self.answered(with: latest) }
         }
     }
 
-    /// To a watch in reach live, to any other as the context, which holds only the latest and
-    /// reaches one that is asleep. Never both, nor queued (`transferUserInfo`): a queue
-    /// delivers every one, in order. On main.
+    /// The watch has `latest` by its ask: that needn't wait to go live too. And the link is
+    /// alive, so one slow to get there no longer holds up any newer.
+    private func answered(with latest: Data?) {
+        if waitingSnapshot == latest {
+            waitingSnapshot = nil
+        }
+        guard isSendSlow, sendingSince != nil else { return }
+        sendingSince = nil
+        if let next = waitingSnapshot {
+            waitingSnapshot = nil
+            push(next)
+        }
+    }
+
+    /// To a watch in reach live, to any other as the context, which reaches one that is
+    /// asleep. Never queued (`transferUserInfo`): a queue delivers every one, in order. On main.
     func push(_ data: Data) {
         let session = WCSession.default
         guard session.activationState == .activated else {
@@ -40,17 +57,27 @@ extension WatchBridgeManager {
         // though iOS may say it isn't.
         guard session.isPaired || Self.heardLately else { return }
         guard session.isReachable else {
+            // What was on its way live is older than this: its failing changes nothing.
+            sendingSince = nil
             waitingSnapshot = nil
             keepForLater(data)
             return
         }
+        // An end is left as the context as well: a watch app started again out of reach must
+        // not find the workout before it going on.
+        let ends = Self.saysEnded(data)
+        if ends {
+            keepForLater(data)
+        }
         guard sendingSince == nil else {
             waitingSnapshot = data
+            isContextBehind = !ends
             return
         }
         let sentAt = Date()
         sendingSince = sentAt
-        isContextBehind = true
+        isSendSlow = false
+        isContextBehind = !ends
         session.sendMessage(Self.message(data), replyHandler: { [weak self] _ in
             DispatchQueue.main.async { self?.pushed(sentAt) }
         }, errorHandler: { [weak self] error in
@@ -58,7 +85,7 @@ extension WatchBridgeManager {
             DispatchQueue.main.async { self?.notPushed(data, sentAt: sentAt) }
         })
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.sendSeconds) { [weak self] in
-            self?.notPushed(data, sentAt: sentAt)
+            self?.slowToPush(data, sentAt: sentAt)
         }
     }
 
@@ -70,6 +97,15 @@ extension WatchBridgeManager {
             waitingSnapshot = nil
             push(Self.sentNow(next))
         }
+    }
+
+    /// Not there yet. It is still in line, so nothing more is put behind it: the latest is
+    /// left as the context, once, and goes live when this one is heard of.
+    private func slowToPush(_ data: Data, sentAt: Date) {
+        guard sendingSince == sentAt else { return }
+        logForWatch("phone's snapshot is slow")
+        isSendSlow = true
+        keepForLater(waitingSnapshot ?? data)
     }
 
     private func notPushed(_ data: Data, sentAt: Date) {
@@ -96,8 +132,16 @@ extension WatchBridgeManager {
             guard !WCSession.default.isReachable, self.isContextBehind,
                   let bytes = self.queue.sync(execute: { self.lastSnapshotBytes })
             else { return }
+            self.sendingSince = nil
+            self.waitingSnapshot = nil
             self.keepForLater(bytes)
         }
+    }
+
+    /// All done, with nothing left to end: as the watch reads it (`saysEnded`).
+    private static func saysEnded(_ data: Data) -> Bool {
+        guard let snapshot = try? Workout_V1_WearWorkoutSnapshot(serializedData: data) else { return false }
+        return snapshot.state == .allDone && !snapshot.actions.contains { $0.type == .endWorkout }
     }
 
     private static func message(_ data: Data) -> [String: Any] {

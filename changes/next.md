@@ -1,1 +1,1 @@
-- Apple Watch: the watch no longer lags a minute behind your phone and jumps through old screens. Heart rate was filling the link between them, and now it travels with everything else.
+- Apple Watch: when the link to your phone is slow, the watch goes straight to where your workout is now instead of playing through old screens. It also sends far less, so the link stays quick.

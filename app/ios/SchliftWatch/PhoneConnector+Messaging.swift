@@ -227,7 +227,7 @@ extension PhoneConnector {
             else {
                 return
             }
-            sensorBatchOutbox.remove(batchID: ack.batchID)
+            sensorBatchOutbox.remove(batchIDs: [ack.batchID])
             return
         }
 

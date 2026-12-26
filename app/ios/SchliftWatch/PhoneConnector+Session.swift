@@ -1,5 +1,4 @@
 import Foundation
-import WatchConnectivity
 
 /// This watch's workout session, begun and ended with the phone's workout.
 extension PhoneConnector {
@@ -31,9 +30,7 @@ extension PhoneConnector {
     func endSession() {
         stopHRWatchdog()
         followHeartRate(of: "")
-        if !WCSession.default.isReachable {
-            queueWhatIsLeft()
-        }
+        queueWhatIsLeft()
         workoutSessionManager.endSessionIfActive()
     }
 

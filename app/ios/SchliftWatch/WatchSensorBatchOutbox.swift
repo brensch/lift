@@ -23,10 +23,10 @@ final class WatchSensorBatchOutbox {
         }
     }
 
-    func remove(batchID: String) {
+    func remove(batchIDs: Set<String>) {
+        guard !batchIDs.isEmpty else { return }
         queue.sync {
-            let batches = loadBatchesLocked().filter { $0.batchID != batchID }
-            saveBatchesLocked(batches)
+            saveBatchesLocked(loadBatchesLocked().filter { !batchIDs.contains($0.batchID) })
         }
     }
 

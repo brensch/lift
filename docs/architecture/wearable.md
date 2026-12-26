@@ -187,6 +187,13 @@ taken. All messages share one line over Bluetooth: until 26.52.10 each unacked b
 was queued again with every snapshot, each with an ack of its own, and the line was
 so full that a snapshot reached the watch over a minute late.
 
+The link can still stall, and what waited then comes in turn (iOS delivers contexts
+that way too, once they are on their way). So while a workout is on its face and the
+phone is in reach, an Apple Watch doesn't draw a pushed snapshot more than 8 s old: it
+asks for the one of now, and draws the late one only if no answer comes in 5 s. A phone
+whose live snapshot isn't there in 6 s puts nothing behind it. An end is never held, and is
+always left as the context too, for a watch app started again out of reach.
+
 Two ways can still cross, so a watch passes over any snapshot emitted before
 the one it has, whichever workout it is of, unless the one it
 has is from ahead of the watch's own clock (the phone's was wrong, and put
@@ -391,8 +398,8 @@ its sensor on. So the phone says what its account has, from both sides:
 - While tracking, the Wear OS watch's foreground service asks for a
   snapshot every minute while the face is lit, every 5 minutes while it is
   dimmed, and as it lights; the Apple Watch's heart-rate watchdog asks
-  every 10 s lit and 30 s dimmed. The answer, ended or another workout, stops the session and
-  the sensor.
+  every 10 s with heart rate to send or the face lit, else every 30 s. The answer, ended or
+  another workout, stops the session and the sensor.
 
 ## Battery (Wear OS)
 
@@ -425,8 +432,9 @@ wakes it too (`bcmsdh_sdmmc`), so the current drawn while connected says little.
 ## Battery (Apple Watch)
 
 The `HKWorkoutSession` keeps the app running and the sensor on, so what is left
-to save is the radio. Heart rate goes in batches, one every 10 s. The phone is asked for the
-workout every 10 s lit and 30 s dimmed. A session left running by a crash is
+to save is the radio. Heart rate goes in batches, one every 10 s, and
+the ask that carries one also brings the workout: one exchange for both. The same
+snapshot again doesn't redraw the face. A session left running by a crash is
 taken back up (`handleActiveWorkoutRecovery`).
 
 ## Building and running

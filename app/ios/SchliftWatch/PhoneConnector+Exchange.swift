@@ -15,6 +15,8 @@ extension PhoneConnector {
     func requestSnapshotFromPhone() {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable, !isAsking else { return }
+        // The last was never answered: what it carried may still be in line, and isn't sent twice.
+        let isRetry = askingSince != nil
         let askedAt = Date()
         askingSince = askedAt
         askedPhoneAt = askedAt
@@ -24,13 +26,13 @@ extension PhoneConnector {
         let info = Bundle.main.infoDictionary
         let name = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
-        let log = WatchLog.shared.unsent()
+        let log = isRetry ? nil : WatchLog.shared.unsent()
         var message: [String: Any] = [
             "path": WatchPaths.wearToPhoneSnapshotRequest,
             "version": "\(name) (\(build))",
-            "log": log.lines,
+            "log": log?.lines ?? [],
         ]
-        if phoneTakesHeartRate {
+        if phoneTakesHeartRate, !isRetry {
             message["batches"] = Self.fitting(sensorBatchOutbox.pendingBatches())
         }
         // The answer comes on this message's own channel, which works with this app in the
@@ -39,7 +41,9 @@ extension PhoneConnector {
         session.sendMessage(
             message,
             replyHandler: { [weak self] reply in
-                WatchLog.shared.sent(upTo: log.end)
+                if let log = log {
+                    WatchLog.shared.sent(upTo: log.end)
+                }
                 DispatchQueue.main.async { self?.answered(reply, askedAt: askedAt) }
             },
             errorHandler: { [weak self] error in
@@ -62,9 +66,7 @@ extension PhoneConnector {
             askingSince = nil
         }
         let acks = reply["acks"] as? [String] ?? []
-        for batchID in acks {
-            sensorBatchOutbox.remove(batchID: batchID)
-        }
+        sensorBatchOutbox.remove(batchIDs: Set(acks))
         WatchLog.shared.add("answered in \(took)ms, \(acks.count) heart rate taken")
         phoneTakesHeartRate = reply["takes_heart_rate"] as? Bool ?? false
         if let data = reply["data"] as? Data {
@@ -81,6 +83,39 @@ extension PhoneConnector {
             askingSince = nil
         }
         queueWhatIsLeft()
+    }
+
+    /// Older than this as it comes, a screen the phone pushed was held up on the way, and
+    /// others are likely behind it: drawn one by one they'd play the workout again.
+    private static let lateMs: Int64 = 8000
+    /// How long the phone's word of now is waited for before a late screen is drawn.
+    private static let lateWaitSeconds: TimeInterval = 5
+
+    /// Whether `snapshot` was held up on the way while there is a workout on the face to
+    /// leave there meanwhile, and a phone to ask. An end is never held.
+    func isLate(_ snapshot: Workout_V1_WearWorkoutSnapshot, by way: String) -> Bool {
+        guard way != "reply", way != "held", live != nil else { return false }
+        guard !snapshot.saysEnded, snapshot.emittedAtMs > 0 else { return false }
+        return WCSession.default.isReachable && phoneNowMs() - snapshot.emittedAtMs > Self.lateMs
+    }
+
+    func holdLate(_ snapshot: Workout_V1_WearWorkoutSnapshot) {
+        let isFirst = heldLate == nil
+        heldLate = snapshot
+        requestSnapshotFromPhone()
+        guard isFirst else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.lateWaitSeconds) { [weak self] in
+            guard let self = self, let held = self.heldLate else { return }
+            self.heldLate = nil
+            self.handleSnapshot(held, by: "held")
+        }
+    }
+
+    /// Whether the face already shows `snapshot`, and not what a tap leads to.
+    func isShown(_ snapshot: Workout_V1_WearWorkoutSnapshot) -> Bool {
+        foretoldIntentIDs.isEmpty && snapshot.emittedAtMs > 0 &&
+            self.snapshot?.emittedAtMs == snapshot.emittedAtMs &&
+            self.snapshot?.workoutID == snapshot.workoutID
     }
 
     func enqueueSensorBatch(_ batch: Workout_V1_WearSensorBatch) {
@@ -103,8 +138,8 @@ extension PhoneConnector {
         }
     }
 
-    /// The workout is over and the phone out of reach: this app is about to be stopped, so
-    /// what is left is given to watchOS, which brings it to the phone when it can.
+    /// The workout is over: this app is about to be stopped, perhaps before an ask is answered,
+    /// so what is left is given to watchOS to bring. The phone takes each batch once.
     func queueWhatIsLeft() {
         guard live == nil, phoneTakesHeartRate else { return }
         var left = sensorBatchOutbox.pendingBatches().filter { !queuedBatchIDs.contains($0.batchID) }
@@ -121,10 +156,10 @@ extension PhoneConnector {
     /// A phone from before 26.52.10 takes heart rate only by itself: each batch is queued,
     /// once.
     private func queueForOlderPhone() {
-        for batch in sensorBatchOutbox.pendingBatches() where !queuedBatchIDs.contains(batch.batchID) {
+        for batch in sensorBatchOutbox.pendingBatches() where !queuedSingly.contains(batch.batchID) {
             guard let data = try? batch.serializedData() else { continue }
             WCSession.default.transferUserInfo(["path": WatchPaths.wearToPhoneSensorBatch, "data": data])
-            queuedBatchIDs.insert(batch.batchID)
+            queuedSingly.insert(batch.batchID)
         }
     }
 
