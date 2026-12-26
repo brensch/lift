@@ -65,6 +65,7 @@ extension PhoneConnector {
             foretoldIntentIDs = []
             confirmedSnapshot = nil
             snapshot = confirmed
+            endJustDone()
             followPace()
             reconcileRestCompletionAlert()
             WKInterfaceDevice.current().play(.failure)

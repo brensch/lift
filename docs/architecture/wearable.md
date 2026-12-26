@@ -93,6 +93,10 @@ written on the watch. A tap also carries the circle as it was seen
 (`seen_state`, `seen_text`), and the phone ignores one on a set that has moved
 on since: a late tap never takes a rep off a set just done.
 
+A set just done is held on the face it was done on until its window for reps is
+over (1.25 s, the ring), whatever comes meanwhile, on both watches: the face
+changes once, not twice. A question or a set started ends it at once.
+
 This keeps watch logic minimal and means UI changes usually need no watch
 release. The cost is that snapshots are chunky and must be republished on every
 state change. `WearableSyncCoordinator._publishSnapshot({force})` rebuilds via

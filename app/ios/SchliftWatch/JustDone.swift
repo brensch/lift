@@ -13,13 +13,18 @@ struct JustDone {
     let doneText: String
     let doneState: Workout_V1_WearCircleState
     let countsUp: Bool
+    /// The face it was done on, drawn until the window is over whatever comes meanwhile, so
+    /// the face changes once and not twice. Nil when the phone hadn't said what Done leads
+    /// to: its own picture is drawn.
+    let face: Workout_V1_WearWorkoutSnapshot?
     /// Its reps as tapped so far.
     var reps: String
     var until: Date
     /// The last rep tap the phone hasn't counted yet.
     var repTap: String?
 
-    init(_ circle: Workout_V1_WearSetCircle) {
+    init(_ circle: Workout_V1_WearSetCircle, face: Workout_V1_WearWorkoutSnapshot?) {
+        self.face = face
         setID = circle.setID
         doneText = circle.text
         doneState = circle.state
@@ -46,9 +51,10 @@ struct JustDone {
         until = Date().addingTimeInterval(Self.window)
     }
 
-    /// `snapshot` with this set drawn as tapped.
+    /// What to draw while the window runs, the phone's latest being `snapshot`: the face the
+    /// set was done on, with the set as tapped.
     func drawn(on snapshot: Workout_V1_WearWorkoutSnapshot) -> Workout_V1_WearWorkoutSnapshot {
-        var next = snapshot
+        var next = face ?? snapshot
         for index in next.circles.indices where next.circles[index].setID == setID {
             next.circles[index].text = reps
             next.circles[index].state = state
@@ -64,6 +70,9 @@ extension Workout_V1_WearCircleState {
 }
 
 extension PhoneConnector {
+    /// A set done longer ago than this has had its moment.
+    private static let newlyDoneMs: Int64 = 2000
+
     /// What a picture of the phone's means for a set just done: a set started or a question
     /// ends it; a set done on the phone starts one; the phone's count, once it has every
     /// tap, is the count.
@@ -72,12 +81,12 @@ extension PhoneConnector {
             endJustDone()
             return
         }
-        if let lifted = before?.circles.first(where: { $0.state == .lifting }),
-           before?.workoutID == snapshot.workoutID,
-           let done = snapshot.circles.first(where: { $0.setID == lifted.setID && $0.state.isDone }),
-           justDone?.setID != done.setID
-        {
-            hold(done)
+        if let before {
+            guard before.workoutID == snapshot.workoutID else {
+                endJustDone()
+                return
+            }
+            holdIfDone(on: snapshot, before: before)
         }
         guard var held = justDone else { return }
         if held.repTap == snapshot.lastIntentID {
@@ -89,9 +98,28 @@ extension PhoneConnector {
         justDone = held
     }
 
-    /// `circle`, just done, held for its window.
-    func hold(_ circle: Workout_V1_WearSetCircle) {
-        justDone = JustDone(circle)
+    /// The set being lifted `before`, held if `snapshot` has it done. The last of an exercise
+    /// is not on the next one's face: it is done if its circle is gone. Not one done a while
+    /// ago, that this watch hears of only now, waking: its moment is past.
+    private func holdIfDone(
+        on snapshot: Workout_V1_WearWorkoutSnapshot,
+        before: Workout_V1_WearWorkoutSnapshot
+    ) {
+        guard var lifted = before.circles.first(where: { $0.state == .lifting }),
+              justDone?.setID != lifted.setID,
+              phoneNowMs() - snapshot.lastSetEndedAtMs < Self.newlyDoneMs
+        else { return }
+        let done = snapshot.circles.first { $0.setID == lifted.setID }
+        guard done?.state.isDone ?? true else { return }
+        let ended = snapshot.state == .allDone ? before.face(allDoneBy: lifted.setID) : nil
+        let face = before.face(afterTapOn: lifted.setID, atMs: snapshot.lastSetEndedAtMs) ?? ended
+        lifted.state = .full
+        hold(done ?? face?.circles.first { $0.setID == lifted.setID } ?? lifted, face: face)
+    }
+
+    /// `circle`, just done, held on `face` for its window.
+    func hold(_ circle: Workout_V1_WearSetCircle, face: Workout_V1_WearWorkoutSnapshot?) {
+        justDone = JustDone(circle, face: face)
         endJustDone(at: JustDone.window)
     }
 
