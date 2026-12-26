@@ -46,6 +46,7 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
     /// The latest of what the watch says it did and of what was sent it, for a problem
     /// report. On `queue`; nil until read from its file.
     var watchLogLines: [String]?
+    var isWatchLogUnsaved = false
     static let watchHeardKey = "schlift.watch_heard_at"
     private let healthStore = HKHealthStore()
     // The watch mirrors its HKWorkoutSession here (iOS 17+). Holding the mirror lets us end

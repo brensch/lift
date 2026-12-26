@@ -314,10 +314,11 @@ extension PhoneConnector {
         handleIncomingMessage(ctx, by: "kept")
     }
 
-    /// Costs nothing once there is a workout to show: the phone needs no telling that the
-    /// face is lit. With none, or one that is over, the next may have begun.
+    /// Until the phone has said something, as on Wear OS: it may not be up yet. After that it
+    /// pushes what changes, launches this app for the next workout, and is asked at each raise
+    /// of the wrist.
     func sendHeartbeat() {
-        if live == nil {
+        if snapshot == nil {
             requestSnapshotFromPhone()
         }
     }

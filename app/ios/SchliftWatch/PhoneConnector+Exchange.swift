@@ -33,7 +33,7 @@ extension PhoneConnector {
             "log": log?.lines ?? [],
         ]
         if phoneTakesHeartRate, !isRetry {
-            message["batches"] = Self.fitting(sensorBatchOutbox.pendingBatches())
+            message["batches"] = Self.fitting(sensorBatchOutbox.batchesToOffer())
         }
         // The answer comes on this message's own channel, which works with this app in the
         // background too: a message of the phone's own needs this watch in reach, and it
@@ -127,7 +127,7 @@ extension PhoneConnector {
     /// here till the phone is back, or the workout is over (`queueWhatIsLeft`).
     func flushPendingSensorBatches() {
         DispatchQueue.main.async {
-            guard !self.sensorBatchOutbox.pendingBatches().isEmpty else { return }
+            guard !self.sensorBatchOutbox.isEmpty else { return }
             if !self.phoneTakesHeartRate {
                 self.queueForOlderPhone()
             } else if self.isAsking {
@@ -142,7 +142,7 @@ extension PhoneConnector {
     /// so what is left is given to watchOS to bring. The phone takes each batch once.
     func queueWhatIsLeft() {
         guard live == nil, phoneTakesHeartRate else { return }
-        var left = sensorBatchOutbox.pendingBatches().filter { !queuedBatchIDs.contains($0.batchID) }
+        var left = sensorBatchOutbox.batchesToOffer().filter { !queuedBatchIDs.contains($0.batchID) }
         while !left.isEmpty {
             let some = Self.fitting(left)
             guard !some.isEmpty else { return }
@@ -156,7 +156,7 @@ extension PhoneConnector {
     /// A phone from before 26.52.10 takes heart rate only by itself: each batch is queued,
     /// once.
     private func queueForOlderPhone() {
-        for batch in sensorBatchOutbox.pendingBatches() where !queuedSingly.contains(batch.batchID) {
+        for batch in sensorBatchOutbox.batchesToOffer() where !queuedSingly.contains(batch.batchID) {
             guard let data = try? batch.serializedData() else { continue }
             WCSession.default.transferUserInfo(["path": WatchPaths.wearToPhoneSensorBatch, "data": data])
             queuedSingly.insert(batch.batchID)

@@ -3,10 +3,11 @@ import WatchConnectivity
 import WatchKit
 
 extension PhoneConnector {
-    /// How often heart rate goes to the phone, and how often a dimmed watch asks it where
-    /// the workout is up to: each wakes the radio and the phone's app.
-    private static let sendSeconds: TimeInterval = 10
-    private static let dimmedAskSeconds: TimeInterval = 30
+    /// How often heart rate goes to the phone, and it is asked where the workout is up to: one
+    /// ask does both, and wakes both radios and the phone's app. As on Wear OS.
+    private var askEvery: TimeInterval {
+        isFaceLit ? 10 : 30
+    }
 
     /// Heart rate from now on is `workoutID`'s ("" for no workout's). What is held is the
     /// workout before's, and goes to the phone first.
@@ -35,7 +36,7 @@ extension PhoneConnector {
         hrLock.lock()
         let waited = Date().timeIntervalSince(hrSentAt)
         // Below 0 the watch's clock has been put back: don't wait for it to catch up.
-        let batch = waited < 0 || waited >= Self.sendSeconds ? takeBatchLocked() : nil
+        let batch = waited < 0 || waited >= askEvery ? takeBatchLocked() : nil
         hrLock.unlock()
         if let batch = batch {
             enqueueSensorBatch(batch)
@@ -93,9 +94,7 @@ extension PhoneConnector {
         // and the mirrored session usually get there first.
         // A tick may come a moment early: half a tick's grace.
         let waited = Date().timeIntervalSince(askedPhoneAt)
-        let due = isFaceLit || snapshot == nil ? Self.sendSeconds : Self.dimmedAskSeconds
-        // Heart rate went with an ask: that was this one.
-        if waited < 0 || waited >= due - 5 {
+        if snapshot == nil || waited < 0 || waited >= askEvery - 5 {
             requestSnapshotFromPhone()
         }
     }
