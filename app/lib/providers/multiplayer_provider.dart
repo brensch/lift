@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
@@ -57,7 +58,27 @@ class MultiplayerProvider extends ChangeNotifier {
       return;
     }
     _motivations.add(motivation);
+    _dropOldMotivations();
     if (!_disposed) notifyListeners();
+  }
+
+  /// Words are for the set in hand: not shown to someone long done, back in
+  /// the app after it.
+  static const _motivationLasts = Duration(minutes: 10);
+
+  bool _dropOldMotivations() {
+    final since = Clock.nowMs() - _motivationLasts.inMilliseconds;
+    final before = _motivations.length;
+    _motivations.removeWhere(
+      (m) => m.sentAtMs != Int64.ZERO && m.sentAtMs.toInt() < since,
+    );
+    return _motivations.length != before;
+  }
+
+  /// The app is back on screen: what ran out while it was away goes.
+  void cameBack() {
+    _showRequests(_incomingRequests);
+    if (_dropOldMotivations() && !_disposed) notifyListeners();
   }
 
   /// Thanked: the words on show go.

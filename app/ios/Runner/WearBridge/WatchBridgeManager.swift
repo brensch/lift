@@ -23,7 +23,17 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
 
     var intentSink: FlutterEventSink?
     var sensorSink: FlutterEventSink?
-    var pendingIntentPayloads: [Data] = []
+    /// Taps no Dart is there to take yet, kept through a launch: iOS can end this app before
+    /// one is, and the watch won't send them again.
+    var pendingIntentPayloads: [Data] = UserDefaults.standard.array(forKey: pendingIntentsKey) as? [Data] ?? [] {
+        didSet { UserDefaults.standard.set(pendingIntentPayloads, forKey: Self.pendingIntentsKey) }
+    }
+
+    private static let pendingIntentsKey = "schlift.watch_intents"
+    /// The latest heart rate batches taken, told again with each answer to the watch: iOS can
+    /// refuse the word of each, and the watch sends what it hasn't heard is here for ever.
+    /// On `queue`.
+    var takenBatchIDs: [String] = []
     var pendingSensorPayloads: [Data] = []
     var pendingClockSyncs: [String: (Int64) -> Void] = [:]
     var lastSnapshotBytes: Data?
@@ -84,10 +94,14 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
         let data = bytes.data
         queue.async { self.lastSnapshotBytes = data }
         let session = WCSession.default
-        guard session.activationState == .activated, session.isPaired else {
+        guard session.activationState == .activated else {
+            // Pushed once it is (`pushLatest`).
             logForWatch("phone's snapshot not pushed: \(Self.watchState)")
             return
         }
+        // No watch at all: nothing to push to, nor to say of it. One heard lately is there,
+        // though iOS may say it isn't.
+        guard session.isPaired || Self.heardLately else { return }
 
         let message: [String: Any] = [
             "path": WatchBridgeManager.phoneToWearSnapshotPath,
@@ -110,14 +124,6 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
                 self?.logForWatch("phone's snapshot failed: \(error.localizedDescription)")
             }
         }
-    }
-
-    /// The snapshot as it leaves now: the watch reads this phone's clock from it, and one
-    /// held since before would put that clock behind.
-    private static func sentNow(_ bytes: Data) -> Data {
-        guard var snapshot = try? Workout_V1_WearWorkoutSnapshot(serializedData: bytes) else { return bytes }
-        snapshot.sentAtMs = Int64(Date().timeIntervalSince1970 * 1000)
-        return (try? snapshot.serializedData()) ?? bytes
     }
 
     /// End the watch's workout from the phone. Primary path: end the MIRRORED session
@@ -261,10 +267,12 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
             print("SchliftWearBridge: WCSession activation failed: \(error)")
         }
         dropQueuedSnapshots()
+        pushLatest()
     }
 
     func sessionWatchStateDidChange(_: WCSession) {
         logForWatch("watch state changed: \(Self.watchState)")
+        pushLatest()
     }
 
     func sessionDidBecomeInactive(_: WCSession) {}
@@ -295,14 +303,11 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
                 keepWatchLog(lines)
             }
             queue.async {
-                let bytes = self.lastSnapshotBytes
-                DispatchQueue.main.async {
-                    if let bytes = bytes {
-                        replyHandler(["data": Self.sentNow(bytes)])
-                    } else {
-                        replyHandler([:])
-                    }
+                var reply: [String: Any] = ["acks": self.takenBatchIDs]
+                if let bytes = self.lastSnapshotBytes {
+                    reply["data"] = Self.sentNow(bytes)
                 }
+                replyHandler(reply)
             }
             return
         }
@@ -328,7 +333,7 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
         let payloads = pendingSensorPayloads
         pendingSensorPayloads.removeAll()
         for payload in payloads {
-            DispatchQueue.main.async { sink(FlutterStandardTypedData(bytes: payload)) }
+            handOver(payload, to: sink)
         }
     }
 }

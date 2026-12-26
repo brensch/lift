@@ -132,6 +132,27 @@ void main() {
   });
 
   test(
+    'a phone that goes on saying it was never asked is asked once',
+    () async {
+      marker
+        ..createSync(recursive: true)
+        ..writeAsStringSync('1');
+      final s = PermissionsService(
+        platform: FakePlatform(marker, allOn)..leftOut = true,
+      );
+      await s.load();
+      expect(s.needsRequest, isTrue);
+      await s.requestAll();
+      // Its sheet never came up: the next launch finds it still unasked.
+      final again = PermissionsService(
+        platform: FakePlatform(marker, allOn)..leftOut = true,
+      );
+      await again.load();
+      expect(again.needsRequest, isFalse);
+    },
+  );
+
+  test(
     'fix asks first, and opens settings only when that changed nothing',
     () async {
       final platform = FakePlatform(marker, allOff);

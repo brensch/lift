@@ -314,7 +314,13 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       myUserId: () => _authProvider.userId ?? '',
       myEmoji: () => _authProvider.profileEmoji,
     );
-    _onceOpened(_wearableSyncCoordinator.init);
+    // At once on an iPhone: its watch starts the app off screen, where no
+    // page is drawn, and waits for an answer.
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      unawaited(_wearableSyncCoordinator.init());
+    } else {
+      _onceOpened(_wearableSyncCoordinator.init);
+    }
     _workoutProvider.onWorkoutEnded = (workoutId) async {
       // Its summary loaded first, so the page slides in whole: no spinner
       // swapped for it mid-way.
@@ -334,7 +340,14 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       unawaited(
         _router.push<void>('/workout/$workoutId/completed', extra: ended),
       );
-      await WidgetsBinding.instance.endOfFrame;
+      // Ended from the watch with the phone away: nothing is drawn, so there
+      // is no slide to wait for, and the end mustn't wait for one.
+      final binding = WidgetsBinding.instance;
+      if (!binding.framesEnabled) return;
+      await binding.endOfFrame.timeout(
+        const Duration(seconds: 1),
+        onTimeout: () {},
+      );
       ModalRoute<dynamic>? top;
       navigator.popUntil((route) {
         top ??= route is ModalRoute ? route : null;
@@ -558,6 +571,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused) {
       unawaited(AppLogger.instance.flush());
     }
+    if (state == AppLifecycleState.resumed) _multiplayerProvider.cameBack();
     // Nothing is reconnected here on resume: the account's stream asks
     // whether its connection still answers and replaces it only if not
     // (`AccountSync`), and every call shares that connection.

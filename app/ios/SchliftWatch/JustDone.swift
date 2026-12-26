@@ -54,7 +54,12 @@ struct JustDone {
     /// What to draw while the window runs, the phone's latest being `snapshot`: the face the
     /// set was done on, with the set as tapped.
     func drawn(on snapshot: Workout_V1_WearWorkoutSnapshot) -> Workout_V1_WearWorkoutSnapshot {
-        var next = face ?? snapshot
+        counted(on: face ?? snapshot)
+    }
+
+    /// `snapshot` with the set as tapped.
+    func counted(on snapshot: Workout_V1_WearWorkoutSnapshot) -> Workout_V1_WearWorkoutSnapshot {
+        var next = snapshot
         for index in next.circles.indices where next.circles[index].setID == setID {
             next.circles[index].text = reps
             next.circles[index].state = state
@@ -72,11 +77,19 @@ extension Workout_V1_WearCircleState {
 extension PhoneConnector {
     /// A set done longer ago than this has had its moment.
     private static let newlyDoneMs: Int64 = 2000
+    /// A tap not counted by now never reached the phone: its count is the count.
+    private static let uncountedSeconds: TimeInterval = 15
 
     /// What a picture of the phone's means for a set just done: a set started or a question
     /// ends it; a set done on the phone starts one; the phone's count, once it has every
     /// tap, is the count.
     func heard(_ snapshot: Workout_V1_WearWorkoutSnapshot, before: Workout_V1_WearWorkoutSnapshot?) {
+        if let held = uncounted,
+           held.repTap == snapshot.lastIntentID || before?.workoutID != snapshot.workoutID
+           || Date().timeIntervalSince(held.until) > Self.uncountedSeconds
+        {
+            uncounted = nil
+        }
         if snapshot.circles.contains(where: { $0.state == .lifting }) || snapshot.hasQuestion {
             endJustDone()
             return
@@ -111,8 +124,11 @@ extension PhoneConnector {
         else { return }
         let done = snapshot.circles.first { $0.setID == lifted.setID }
         guard done?.state.isDone ?? true else { return }
-        let ended = snapshot.state == .allDone ? before.face(allDoneBy: lifted.setID) : nil
-        let face = before.face(afterTapOn: lifted.setID, atMs: snapshot.lastSetEndedAtMs) ?? ended
+        // The phone's own face has moved on from it: the one before, with it done.
+        let left = done == nil || snapshot.state == .allDone
+        let got = gotSoFar(before, nowMs: snapshot.lastSetEndedAtMs, dim: false)
+        let face = before.face(afterTapOn: lifted.setID, atMs: snapshot.lastSetEndedAtMs)
+            ?? (left ? before.face(doneBy: lifted.setID, got: got, then: snapshot) : nil)
         lifted.state = .full
         hold(done ?? face?.circles.first { $0.setID == lifted.setID } ?? lifted, face: face)
     }
@@ -138,6 +154,10 @@ extension PhoneConnector {
             return
         }
         let end = DispatchWorkItem { [weak self] in
+            // Its last tap not counted yet: the count stays, not back to the one before it.
+            if self?.justDone?.repTap != nil {
+                self?.uncounted = self?.justDone
+            }
             self?.justDone = nil
         }
         justDoneEnd = end

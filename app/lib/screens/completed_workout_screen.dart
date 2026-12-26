@@ -667,6 +667,8 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
         _leaving = true;
         await wp.dismissEndedWorkout();
         if (!mounted) return;
+      } else if (wp.workout?.id == widget.workoutId) {
+        wp.leaveWhenEnded();
       }
     }
     final navigator = Navigator.of(context);

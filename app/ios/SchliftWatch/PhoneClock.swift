@@ -4,13 +4,12 @@ import Foundation
 /// sent it (`emittedAtMs`, its clock); it arrives here some delivery time later, so
 /// `emitted − arrived` is the phone's lead on this watch less that delivery: never more
 /// than the true lead. The largest of the last ten minutes' is taken (the quickest
-/// delivery). A snapshot seen before (the cached application context, a reply with
-/// cached bytes) says nothing new, and one more than five seconds behind was delivered
-/// late (the two clocks are NTP-synced to well within that), so neither counts. With no
+/// delivery). Only one sent just now counts, live or in reply: the application context may
+/// have waited. A snapshot seen before says nothing new. With no
 /// reading yet, the watch's own clock stands for the phone's.
 final class PhoneClock {
     private static let windowMs: Int64 = 10 * 60000
-    private static let lateMs: Int64 = 5000
+    private static let putBackMs: Int64 = 60000
 
     private let lock = NSLock()
     private var readings: [(arrivedMs: Int64, aheadMs: Int64)] = []
@@ -23,12 +22,15 @@ final class PhoneClock {
         guard emittedAtMs > 0 else { return }
         lock.lock()
         defer { lock.unlock() }
+        // Far behind the last: the phone's clock was put back, and what was read before is off.
+        if emittedAtMs < latestEmittedMs - PhoneClock.putBackMs {
+            latestEmittedMs = 0
+            readings = []
+        }
         guard emittedAtMs > latestEmittedMs else { return }
         latestEmittedMs = emittedAtMs
-        let ahead = emittedAtMs - arrivedMs
-        guard ahead >= -PhoneClock.lateMs else { return }
-        readings.append((arrivedMs: arrivedMs, aheadMs: ahead))
-        readings.removeAll { arrivedMs - $0.arrivedMs > PhoneClock.windowMs }
+        readings.append((arrivedMs: arrivedMs, aheadMs: emittedAtMs - arrivedMs))
+        readings.removeAll { abs(arrivedMs - $0.arrivedMs) > PhoneClock.windowMs }
         aheadMs = readings.map { $0.aheadMs }.max() ?? aheadMs
     }
 

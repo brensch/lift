@@ -66,6 +66,17 @@ public class WatchBridgePlugin: NSObject, FlutterPlugin {
         case "isWatchAppAvailable":
             result(WatchBridgeManager.shared.isWatchAppAvailable())
 
+        default:
+            handleRest(call, result: result)
+        }
+    }
+
+    private func handleRest(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        switch call.method {
+        case "clearSnapshot":
+            WatchBridgeManager.shared.clearSnapshot()
+            result(nil)
+
         case "watchVersion":
             result(UserDefaults.standard.string(forKey: WatchBridgeManager.watchVersionKey))
 

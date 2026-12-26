@@ -354,4 +354,52 @@ void main() {
     await train(p, saves, [10]);
     expect(said, [false, true]);
   });
+
+  /// A provider over [saves], open on this account.
+  Future<WorkoutProvider> over(HealthSaves saves) async {
+    final p = WorkoutProvider(
+      h.service,
+      h.settings,
+      sandbox: true,
+      healthSaves: saves,
+    );
+    opened.add(p);
+    await p.loadActiveWorkout(user);
+    return p;
+  }
+
+  test(
+    'someone who said no to Health is not told after each workout',
+    () async {
+      final said = <bool>[];
+      final saves = HealthSaves(
+        h.service,
+        write: FakeHealth(HealthWriteResult.refused).write,
+        say: (_, {required ok}) => said.add(ok),
+      );
+      await train(await over(saves), saves, [10]);
+      expect(said, isEmpty);
+    },
+  );
+
+  test('the workout just ended goes before those owed from earlier', () async {
+    final health = FakeHealth(HealthWriteResult.failed);
+    final saves = HealthSaves(h.service, write: health.write);
+    final p = await over(saves);
+    final (first, _) = await train(p, saves, [10]);
+    health.writes.clear();
+    final (second, _) = await train(p, saves, [10]);
+    // Its start flushes nothing; its end writes it, then the first again.
+    expect(health.writes.map((w) => w.workoutId).toList(), [second, first]);
+  });
+
+  test("another account open leaves this one's owed", () async {
+    final health = FakeHealth(HealthWriteResult.failed);
+    final saves = HealthSaves(h.service, write: health.write);
+    final (id, _) = await train(await over(saves), saves, [10]);
+    health.writes.clear();
+    await saves.flush(user, isOpen: () => false);
+    expect(health.writes, isEmpty);
+    expect((await HealthSaves.owed(user)).map((o) => o.workoutId), [id]);
+  });
 }

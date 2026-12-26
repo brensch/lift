@@ -25,10 +25,6 @@ class DueReminder {
     }
   }
 
-  /// What was last set (the workout and when it rings; '' for none):
-  /// Home changes with every set logged, the reminder seldom.
-  static String? _set;
-
   static Future<void> _sync(GetHomeResponse? home) async {
     if (home == null) return;
     final id = home.suggestedTemplateId;
@@ -38,8 +34,9 @@ class DueReminder {
     final want = none
         ? ''
         : '${template.name}@${reminderAt(dueAtMs).millisecondsSinceEpoch}';
-    if (want == _set) return;
-    _set = want;
+    // Home changes with every set logged, the reminder seldom.
+    if (want == NotificationService.dueBooked) return;
+    NotificationService.dueBooked = want;
     if (none) {
       await NotificationService.cancelDue();
       return;

@@ -34,6 +34,9 @@ class NotificationService {
   /// A Time page timer's notification: this plus the timer's id.
   static const _timerNotificationIds = 1000;
 
+  /// Past any timer's: what others show (a push's).
+  static const _otherIds = 100000;
+
   /// The timers' bookings, showings and cancels, one after another in the
   /// order asked: a cancel never overtakes the booking it takes back.
   static Future<void> _timerOps = Future.value();
@@ -51,6 +54,12 @@ class NotificationService {
         final plugin = await _plugin;
         for (final p in await plugin.pendingNotificationRequests()) {
           if (p.id >= _timerNotificationIds) await plugin.cancel(id: p.id);
+        }
+        for (final shown in await getActiveNotifications()) {
+          final id = shown.id;
+          if (id != null && id >= _timerNotificationIds && id < _otherIds) {
+            await plugin.cancel(id: id);
+          }
         }
       });
 
@@ -312,6 +321,10 @@ class NotificationService {
     body: body,
   );
 
+  /// What the due reminder is booked as (`DueReminder`); null when it was
+  /// taken back with the rest ([cancelAll]).
+  static String? dueBooked;
+
   /// When the year's notification is booked for; null when it isn't, or
   /// was taken back with the rest ([cancelAll]).
   static DateTime? yearBooked;
@@ -411,8 +424,17 @@ class NotificationService {
       });
 
   /// Comprehensive cleanup of all notifications.
+  /// A workout's own, taken back when it is over or the next begins: its
+  /// status, its rest, its timers. Not the reminders booked for later.
+  static Future<void> cancelWorkout() async {
+    await LiveStatus.cancel();
+    await cancelRest();
+    await cancelStaleTimers();
+  }
+
   static Future<void> cancelAll() async {
     yearBooked = null;
+    dueBooked = null;
     await LiveStatus.cancel();
     await _bestEffort('cancelAll', () async => (await _plugin).cancelAll());
   }

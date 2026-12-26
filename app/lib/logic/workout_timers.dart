@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'clock.dart';
+import 'session_state.dart';
 
 /// One timer (counting down from a length) or stopwatch (counting up).
 class WorkoutTimer {
@@ -217,12 +218,27 @@ class WorkoutTimers extends ChangeNotifier {
     }
   }
 
+  /// Back on screen: a sleeping app's timers don't run, and go off late by
+  /// as long. What has run out is stopped, and the rest are set again.
+  void catchUp() {
+    final now = Clock.now();
+    for (final w in List.of(_all)) {
+      if (!w.running || w.isStopwatch) continue;
+      w._ringer?.cancel();
+      w._ringer = Timer(w.at(now), () => _ranOut(w));
+    }
+    _scheduleTick();
+  }
+
   void _ranOut(WorkoutTimer w) {
     final now = Clock.now();
+    final due = w._from!.add(w.length! - w._before);
     w._before = w._run(now);
     w._from = null;
     w._ringer = null;
     notifyListeners();
+    // The app slept past it: the phone rang the one booked for its moment.
+    if (now.difference(due).inMilliseconds > restEndCueWindowMs) return;
     notifyNow?.call(w);
     unawaited(HapticFeedback.heavyImpact());
     final ring = this.ring;

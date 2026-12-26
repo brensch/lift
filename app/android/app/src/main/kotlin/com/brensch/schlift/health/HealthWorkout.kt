@@ -2,6 +2,7 @@ package com.brensch.schlift.health
 
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
@@ -39,7 +40,7 @@ object HealthWorkout {
      */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** Health Connect can't be written here: not installed, or too old. */
+    /** Health Connect can't be written here: not on this phone. */
     class Unavailable : Exception("Health Connect is not available")
 
     suspend fun write(
@@ -54,8 +55,13 @@ object HealthWorkout {
     ) {
         require(endMs > startMs) { "a workout ends after it starts" }
         require(heartRateAtMs.size == heartRateBpm.size) { "a time for each beat" }
-        if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
-            throw Unavailable()
+        when (HealthConnectClient.getSdkStatus(context)) {
+            HealthConnectClient.SDK_AVAILABLE -> Unit
+
+            // There, but too old: updated, it takes the workout at a later try.
+            HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> error("Health Connect needs an update")
+
+            else -> throw Unavailable()
         }
         val zone = ZoneId.systemDefault().rules
         val start = Instant.ofEpochMilli(startMs)
@@ -80,7 +86,12 @@ object HealthWorkout {
                         ),
                 ),
             )
-        if (activeKcal > 0) {
+        // One of them declined leaves the others: the workout goes without it.
+        val client = HealthConnectClient.getOrCreate(context)
+        val granted = client.permissionController.getGrantedPermissions()
+        val caloriesAllowed = HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class) in granted
+        val heartRateAllowed = HealthPermission.getWritePermission(HeartRateRecord::class) in granted
+        if (activeKcal > 0 && caloriesAllowed) {
             records.add(
                 ActiveCaloriesBurnedRecord(
                     startTime = start,
@@ -100,7 +111,7 @@ object HealthWorkout {
         // The beats in time order, cut into records of at most ten minutes.
         val order =
             heartRateAtMs.indices
-                .filter { heartRateBpm[it] > 0 && heartRateAtMs[it] in startMs until endMs }
+                .filter { heartRateAllowed && heartRateBpm[it] > 0 && heartRateAtMs[it] in startMs until endMs }
                 .sortedBy { heartRateAtMs[it] }
         var chunk = 0
         var from = 0
@@ -137,6 +148,6 @@ object HealthWorkout {
             chunk++
             from = to
         }
-        HealthConnectClient.getOrCreate(context).insertRecords(records)
+        client.insertRecords(records)
     }
 }

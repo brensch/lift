@@ -179,9 +179,28 @@ watch waking up drew every old screen in turn.) The queue is for what must all
 arrive: taps, heart rate and its acks, and the end command.
 
 Two ways can still cross, so a watch passes over any snapshot emitted before
-the one it has: on an Apple Watch, whichever workout it is of. The queued end
-command names its workout, and a watch on another by then leaves that one's
-session alone.
+the one it has: on an Apple Watch, whichever workout it is of, unless the one it
+has is from ahead of the watch's own clock (the phone's was wrong, and put
+right). The queued end command names its workout, and a watch on another by then
+leaves that one's session alone; so does one whose app the phone has launched
+since for the next workout, which the watch hasn't been shown yet.
+
+### The Apple Watch's session
+
+One `HKWorkoutSession` at a time (`WorkoutSessionManager.swift`). HealthKit takes
+a moment to end one and answers late, on its own threads: each answer is taken on
+the main thread and only if it is about the session held now, and a workout begun
+while the last one's session ends gets its own when that one has gone. A workout
+that is over (`endedWorkoutID`, kept through a launch) is never started again, and
+an answer saying so stops a session still running.
+
+### An iPhone started by its watch
+
+iOS starts the phone's app off screen for a tap. `WatchBridgeManager` listens from
+`didFinishLaunching`, keeps taps through a launch until Dart takes them, and says
+heart rate has arrived only once Dart has it, again with each answer. No page is
+drawn there, so nothing the watch waits for may wait for a frame: the coordinator
+starts at once, and ending a workout doesn't wait for its summary to slide in.
 
 iOS refuses every push, context and queue too, while it believes the watch app
 isn't installed, which it can get wrong. The watch's own asks are still

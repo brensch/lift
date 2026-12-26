@@ -632,6 +632,35 @@ void main() {
       },
     );
 
+    test(
+      'End tapped twice ends it once, and the late tap is answered',
+      () async {
+        final workoutId = h.provider.workout!.id;
+        var summaries = 0;
+        h.provider.onWorkoutEnded = (_) async => summaries++;
+        WearIntent end(String id) => WearIntent(
+          intentId: id,
+          endWorkout: EndWorkoutIntent(workoutId: workoutId),
+        );
+        bridge.intents
+          ..add(end('one'))
+          ..add(end('two'));
+        await until(() => bridge.snapshots.last.lastIntentId == 'two');
+        expect(endsTheWatch(bridge.snapshots.last), isTrue);
+        expect(summaries, 1);
+      },
+    );
+
+    test('a tap for a workout already gone is answered: it is over', () async {
+      final set = firstSet();
+      final late = complete(set);
+      await h.provider.discardWorkout();
+      await pumpEventQueue();
+      bridge.intents.add(late);
+      await until(() => bridge.snapshots.last.lastIntentId == late.intentId);
+      expect(endsTheWatch(bridge.snapshots.last), isTrue);
+    });
+
     test('heart rate that comes after the end joins its workout', () async {
       final workout = h.provider.workout!;
       final startMs = workout.startedAtMs.toInt();

@@ -13,7 +13,14 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     @Published var snapshot: Workout_V1_WearWorkoutSnapshot?
     /// Not published: the face reads it on its own tick (every second lit, about once a
     /// minute dimmed), so a reading does not redraw the always-on face between its ticks.
-    private(set) var latestBpm: Double?
+    /// Nil once it is old: a watch off the wrist, or whose session stopped, has none.
+    var latestBpm: Double? {
+        Date().timeIntervalSince(bpmAt) < Self.bpmSeconds ? newestBpm : nil
+    }
+
+    private static let bpmSeconds: TimeInterval = 60
+    private var newestBpm: Double?
+    private var bpmAt = Date.distantPast
     @Published var isActionPending = false
     /// A set just done, while its window runs: a tap on it is a rep (`JustDone`).
     @Published var justDone: JustDone?
@@ -39,7 +46,6 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         nowMs: { [weak self] in self?.phoneNowMs() ?? 0 },
         tellPhone: { [weak self] setID, startMs in self?.tellCueing(setID: setID, startMs: startMs) ?? false }
     )
-    var scheduledRestCompletionForRestUntil: Int64 = 0
     var lastHapticForRestUntil: Int64 = 0
     private var lastSnapshotKey: String?
     // Set when the user taps "End Workout" on the watch (or the phone sends a dedicated end).
@@ -48,7 +54,19 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     // the instant we end, showing the ended state ("Done") without waiting for the phone to
     // push a fresh snapshot back (that round-trip is unreliable, which is why the button
     // appeared to "not update"). Reset when a new/different workout starts.
-    @Published private(set) var endedWorkoutID: String = ""
+    // Kept through a launch: the phone's cached snapshot from before the end would start the
+    // workout again.
+    @Published var endedWorkoutID = UserDefaults.standard.string(forKey: PhoneConnector.endedKey) ?? "" {
+        didSet { UserDefaults.standard.set(endedWorkoutID, forKey: Self.endedKey) }
+    }
+
+    private static let endedKey = "schlift.ended_workout"
+    /// When the phone last launched this app for a workout (its clock): what it says of a
+    /// workout ended before then says nothing against the session begun for this one.
+    var launchedAtMs: Int64 = 0
+    /// The set just done whose taps the phone hasn't all counted, its window over: its count
+    /// stays as tapped.
+    @Published var uncounted: JustDone?
     var pendingHRSamples: [Workout_V1_WorkoutHeartRatePoint] = []
     let hrLock = NSLock()
     var pendingHRWorkoutID: String = ""
@@ -63,7 +81,8 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     override init() {
         super.init()
         workoutSessionManager.onLatestHeartRateChanged = { [weak self] bpm in
-            self?.latestBpm = bpm
+            self?.newestBpm = bpm
+            self?.bpmAt = Date()
         }
         workoutSessionManager.onRunningChanged = { [weak self] in
             self?.followPace()
@@ -93,26 +112,6 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         restCompletionHaptic?.cancel()
     }
 
-    // MARK: - Send intent to phone
-
-    /// Force-ends the watch's HK workout session right now and blocks a stale "all sets
-    /// done" snapshot from restarting it. Called when the user finishes from the watch's
-    /// complete screen — including when the workout was already ended on the phone but the
-    /// session lingered (watchOS has no always-on listener like Android, so the phone's
-    /// "ended" snapshot can be missed/delayed and the HR watchdog keeps re-asserting it).
-    func endLocalSession(workoutID explicitID: String? = nil) {
-        // Prefer an explicit id (from the phone's dedicated end command) so we end the right
-        // workout even if our own snapshot is stale; fall back to the current snapshot.
-        let id = (explicitID?.isEmpty == false ? explicitID : nil) ?? snapshot?.workoutID
-        if let id = id, !id.isEmpty {
-            endedWorkoutID = id
-        }
-        paceCues.follow(nil, setID: "")
-        stopHRWatchdog()
-        followHeartRate(of: "")
-        workoutSessionManager.endSessionIfActive()
-    }
-
     // MARK: - WCSessionDelegate
 
     func session(
@@ -138,9 +137,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         WatchLog.shared.add("phone \(session.isReachable ? "in" : "out of") reach")
         guard session.isReachable else { return }
         DispatchQueue.main.async {
-            if self.snapshot == nil {
-                self.requestSnapshotFromPhone()
-            }
+            self.requestSnapshotFromPhone()
         }
     }
 
@@ -201,6 +198,11 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         // resets endedWorkoutID via manageCompanionSession, so this never blocks new sessions.
         if !endedWorkoutID.isEmpty && snapshot.workoutID == endedWorkoutID {
             WatchLog.shared.add("passed over, ended here: \(what)")
+            unansweredIntentID = nil
+            // What the phone answers is how it is now: a session still running is for nothing.
+            if isOfSessionNow(snapshot, by: way) {
+                endSession()
+            }
             return
         }
         // Drop-stale guard: out-of-order publishes from the phone (unawaited
@@ -210,7 +212,9 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         // thrown away since must not take the face back to it.
         if let existing = confirmedSnapshot ?? self.snapshot,
            snapshot.emittedAtMs > 0,
-           snapshot.emittedAtMs < existing.emittedAtMs
+           snapshot.emittedAtMs < existing.emittedAtMs,
+           // From a phone whose clock was ahead, and is right now: it would shut out all since.
+           existing.emittedAtMs < PhoneClock.watchMs() + Self.clockSlackMs
         {
             WatchLog.shared.add("passed over, older: \(what)")
             return
@@ -220,7 +224,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         }
         // The phone's, but from before it took the tap the face already shows: kept to go
         // back to. An older phone names no tap, and foretells none.
-        if !foretoldIntentIDs.isEmpty, existingWorkout(is: snapshot),
+        if !foretoldIntentIDs.isEmpty, !snapshot.saysEnded, existingWorkout(is: snapshot),
            !foretoldIntentIDs.contains(snapshot.lastIntentID)
         {
             confirmedSnapshot = snapshot
@@ -234,7 +238,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         let before = self.snapshot
         self.snapshot = snapshot
         heard(snapshot, before: before)
-        manageCompanionSession(for: snapshot)
+        manageCompanionSession(for: snapshot, by: way)
         if isActionPending || lastSnapshotKey != snapshotKey {
             clearPendingAction()
         }
@@ -244,44 +248,11 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         followPace()
     }
 
+    /// How far the phone's clock and this one may be apart.
+    private static let clockSlackMs: Int64 = 60000
+
     private func existingWorkout(is snapshot: Workout_V1_WearWorkoutSnapshot) -> Bool {
         self.snapshot?.workoutID == snapshot.workoutID
-    }
-
-    private func manageCompanionSession(for snapshot: Workout_V1_WearWorkoutSnapshot) {
-        // A new/different workout clears any prior watch-initiated end.
-        if !endedWorkoutID.isEmpty, snapshot.workoutID != endedWorkoutID {
-            endedWorkoutID = ""
-        }
-        // Finishing the planned sets (ALL_DONE) keeps the session alive while an End action
-        // is still offered — the user may add more. The session ends only on an explicit
-        // End Workout: either the phone drops the End action from the snapshot (handled
-        // here), or the user ends from the watch (locallyEnded, set in sendIntent).
-        let locallyEnded = !endedWorkoutID.isEmpty && snapshot.workoutID == endedWorkoutID
-        let hasEndWorkoutAction = snapshot.actions.contains { $0.type == .endWorkout }
-        let activeWorkout = !locallyEnded && !snapshot.workoutID.isEmpty &&
-            (snapshot.state != .allDone || hasEndWorkoutAction)
-        if activeWorkout {
-            followHeartRate(of: snapshot.workoutID)
-            workoutSessionManager.ensureSessionActive()
-            startHRWatchdog()
-            flushPendingSensorBatches()
-        } else {
-            // If this snapshot says the workout is ENDED (all sets done AND no End action),
-            // lock it as ended. Without this, a snapshot-driven end (e.g. ending on the phone)
-            // left endedWorkoutID empty, so the very next snapshot could flip activeWorkout
-            // back true and RESTART the HK session — the intermittent "hk: running after
-            // finishing". (The watch-button/dedicated-command paths already set it.)
-            if !snapshot.workoutID.isEmpty,
-               snapshot.state == .allDone,
-               !hasEndWorkoutAction
-            {
-                endedWorkoutID = snapshot.workoutID
-            }
-            followHeartRate(of: "")
-            stopHRWatchdog()
-            workoutSessionManager.endSessionIfActive()
-        }
     }
 
     /// What a tap can change. A snapshot with a different key re-enables the buttons
@@ -339,7 +310,8 @@ enum WatchPaths {
         func applyDebugLaunch() {
             let env = ProcessInfo.processInfo.environment
             if let bpm = env["SCHLIFT_BPM"].flatMap(Double.init) {
-                latestBpm = bpm
+                newestBpm = bpm
+                bpmAt = .distantFuture
             }
             guard let encoded = env["SCHLIFT_SNAPSHOT"],
                   let data = Data(base64Encoded: encoded),
