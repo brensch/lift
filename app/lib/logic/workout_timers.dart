@@ -1,8 +1,8 @@
 /// The timers and stopwatches added on the Time page, shown in the bar
 /// under every screen. They run from the time they were started, so they
 /// keep going wherever you are and read right whenever they are looked at;
-/// a timer rings (the rest-over sound, and a buzz) when it runs out,
-/// wherever you are in the app, and the phone shows a notification for it.
+/// a timer rings when it runs out, wherever you are in the app, and the
+/// phone rings for it when you are not in it.
 /// Only on this phone, for as long as the app is open, and only for the
 /// workout they were added in, while it is under way: they are not the
 /// workout's.
@@ -11,9 +11,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'clock.dart';
-import 'session_state.dart';
 
 /// One timer (counting down from a length) or stopwatch (counting up).
 class WorkoutTimer {
@@ -64,17 +62,12 @@ class WorkoutTimers extends ChangeNotifier {
   /// A sandbox workout's, apart from the app's.
   WorkoutTimers.sandbox();
 
-  /// Rings when a timer runs out; the Time page sets it.
-  Future<void> Function()? ring;
-
-  /// The phone's notification for a timer running out. Shown the moment
-  /// it does ([notifyNow]); and, in case the app is closed by then, booked
-  /// with the phone for that moment when it starts ([notifyAt]), the same
-  /// notification, so never both. Taken back ([unnotify]) when it stops,
-  /// resets or goes. The Time page sets them.
-  void Function(WorkoutTimer w, DateTime at)? notifyAt;
-  void Function(WorkoutTimer w)? notifyNow;
-  void Function(WorkoutTimer w)? unnotify;
+  /// Told when a timer starts, and when it will run out; when it stops
+  /// before that, resets or goes; and when it has run out. The workout's
+  /// provider sets them, for its alert (`EndAlerts`).
+  void Function(WorkoutTimer w, DateTime at)? onRunning;
+  void Function(WorkoutTimer w)? onStopped;
+  void Function(WorkoutTimer w)? onRanOut;
 
   final _all = <WorkoutTimer>[];
 
@@ -168,7 +161,7 @@ class WorkoutTimers extends ChangeNotifier {
       w._from = null;
       w._ringer?.cancel();
       w._ringer = null;
-      unnotify?.call(w);
+      onStopped?.call(w);
     } else {
       if (w.ranOut(now)) w._before = Duration.zero;
       _start(w, now);
@@ -181,7 +174,7 @@ class WorkoutTimers extends ChangeNotifier {
     if (!_all.contains(w)) return;
     w._ringer?.cancel();
     w._ringer = null;
-    unnotify?.call(w);
+    onStopped?.call(w);
     w._from = null;
     w._before = Duration.zero;
     notifyListeners();
@@ -205,7 +198,7 @@ class WorkoutTimers extends ChangeNotifier {
     w._ringer?.cancel();
     w._ringer = null;
     w._from = null;
-    unnotify?.call(w);
+    onStopped?.call(w);
     _all.remove(w);
   }
 
@@ -214,7 +207,7 @@ class WorkoutTimers extends ChangeNotifier {
     if (w.length != null) {
       final left = w.at(now);
       w._ringer = Timer(left, () => _ranOut(w));
-      notifyAt?.call(w, now.add(left));
+      onRunning?.call(w, now.add(left));
     }
   }
 
@@ -231,17 +224,10 @@ class WorkoutTimers extends ChangeNotifier {
   }
 
   void _ranOut(WorkoutTimer w) {
-    final now = Clock.now();
-    final due = w._from!.add(w.length! - w._before);
-    w._before = w._run(now);
+    w._before = w._run(Clock.now());
     w._from = null;
     w._ringer = null;
     notifyListeners();
-    // The app slept past it: the phone rang the one booked for its moment.
-    if (now.difference(due).inMilliseconds > restEndCueWindowMs) return;
-    notifyNow?.call(w);
-    unawaited(HapticFeedback.heavyImpact());
-    final ring = this.ring;
-    if (ring != null) unawaited(ring());
+    onRanOut?.call(w);
   }
 }

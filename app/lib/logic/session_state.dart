@@ -101,18 +101,6 @@ WorkoutState stateAt(WorkoutStateSnapshot? snapshot, int nowMs) {
 /// (the app was suspended through it) the OS notification already rang.
 const restEndCueWindowMs = 2000;
 
-/// Whether a rest that has run out ended just now, so the in-app sound and
-/// haptic are for it, not for one that ended while the app was away.
-bool restEndedJustNow(WorkoutStateSnapshot snapshot, int nowMs) =>
-    nowMs - snapshot.restUntilMs.toInt() <= restEndCueWindowMs;
-
-/// Whether the seconds of the timed set being lifted ran out just now, as
-/// [restEndedJustNow] for a rest.
-bool timedSetEndedJustNow(WorkoutStateSnapshot snapshot, int nowMs) {
-  final end = timedSetEndMs(snapshot);
-  return end != null && nowMs >= end && nowMs - end <= restEndCueWindowMs;
-}
-
 /// A workout's stage as every status line says it (your bar, a partner's
 /// bar, the watch): its state on this clock ([stateAt]), the label, and the
 /// clock. Lifting counts up from Start (a timed set counts down from its

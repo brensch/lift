@@ -31,6 +31,7 @@ import '../services/local_core.dart' show CoreException;
 import '../services/pace_cues.dart';
 import '../services/workout_service.dart';
 import '../providers/sound_provider.dart';
+import '../services/end_alerts.dart';
 import '../services/notification_service.dart';
 import '../services/health_saves.dart';
 import '../services/health_service.dart' show HealthService;
@@ -140,9 +141,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// sooner doesn't take it away.
   static const liftQuestionWindow = Duration(seconds: 30);
 
-  /// When the timed set whose end has been cued was started, so it rings
-  /// once each time it is done.
-  int? _timedSetCued;
   ProposedSet? _nextUp;
   WorkoutStateSnapshot? _snapshot;
   GetHomeResponse? _home;
@@ -155,17 +153,22 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// The heart rate being written, until nothing heard is left unwritten.
   Future<void>? _heartRateSaving;
 
-  bool _wasResting = false;
   // Who gives the rest-end cue: the app while it is on screen (resumed, or
   // inactive behind Control Center, a call banner or the app switcher: it
   // still ticks, and iOS shows no notification then), the OS notification
   // (scheduled as the app goes hidden) otherwise. Never both.
   bool _onScreen = _isOnScreen(WidgetsBinding.instance.lifecycleState);
-  // Whether a rest's notification is scheduled. As the app leaves the
-  // screen on Android; on iOS as soon as it leaves resumed, since a kill
-  // from the app switcher goes from inactive straight to gone, and iOS shows
-  // no notification while the app is inactive, so it never doubles the cue.
-  bool _notifying = _wantsNotification(WidgetsBinding.instance.lifecycleState);
+
+  /// What rings when a rest, a timed set or a Time page timer ends; none in
+  /// a sandbox.
+  late final EndAlerts? _ends = _sandbox
+      ? null
+      : EndAlerts(
+          sound: () => knownSoundPreset(_soundProvider?.currentPreset),
+          cue: _cue,
+          onScreen: _onScreen,
+          booking: _wantsNotification(WidgetsBinding.instance.lifecycleState),
+        );
 
   /// The next moment the workout turns over by itself ([_scheduleMoment]).
   Timer? _moment;
@@ -193,6 +196,35 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         (sandbox || !HealthService.available ? null : HealthSaves(_service));
     WidgetsBinding.instance.addObserver(this);
     if (!sandbox) PermissionsService.instance.addListener(_onPermissions);
+    final ends = _ends;
+    if (ends == null) return;
+    timers
+      ..onRunning = ((w, at) =>
+          ends.running(NotificationService.timerId(w.id), (
+            kind: NotificationKind.timer,
+            atMs: at.millisecondsSinceEpoch,
+            title: copy.timerNotification.title,
+            body: copy.timerNotification.body,
+          )))
+      ..onStopped = ((w) => ends.stopped(NotificationService.timerId(w.id)))
+      ..onRanOut = ((w) => ends.ranOut(NotificationService.timerId(w.id)));
+  }
+
+  /// The workout is over: its status goes, and nothing rings for it.
+  Future<void> _quiet() async {
+    final ends = _ends;
+    if (ends == null) return;
+    ends.clear();
+    await NotificationService.cancelWorkout();
+  }
+
+  /// The app's own cue that something ended: the sound picked, and a buzz.
+  /// A watch may be buzzing for the end of the set being lifted.
+  void _cue(NotificationKind kind) {
+    _soundProvider?.playCurrentSound();
+    if (kind == NotificationKind.timer || !watchCues) {
+      unawaited(NotificationService.playRestCompletionHaptic());
+    }
   }
 
   /// Notifications turned on mid-workout (in Settings, or from the notice
@@ -226,6 +258,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   static bool _isOnScreen(AppLifecycleState? state) =>
       state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
 
+  /// Whether the phone is to have what is running booked. As the app leaves
+  /// the screen on Android; on iOS as soon as it leaves resumed, since a kill
+  /// from the app switcher goes from inactive straight to gone, and iOS shows
+  /// no notification while the app is inactive, so it never doubles the cue.
   static bool _wantsNotification(AppLifecycleState? state) => Platform.isIOS
       ? state != null && state != AppLifecycleState.resumed
       : !_isOnScreen(state);
@@ -233,6 +269,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final onScreen = _isOnScreen(state);
+    // First: what ended meanwhile is caught up on below, and the phone rang
+    // for it.
+    _ends?.moved(onScreen: onScreen, booking: _wantsNotification(state));
     if (onScreen != _onScreen) {
       _onScreen = onScreen;
       if (onScreen) {
@@ -247,23 +286,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         _flushHealthSaves();
       }
       _paceOn();
-    }
-    final notifying = _wantsNotification(state);
-    if (notifying == _notifying) return;
-    _notifying = notifying;
-    if (!notifying) {
-      // The app has the cue again: drop the notification, rung or not.
-      if (!_sandbox) unawaited(NotificationService.cancelRest());
-    } else {
-      final snapshot = _snapshot;
-      final nowMs = Clock.nowMs();
-      if (!_sandbox &&
-          snapshot != null &&
-          stateAt(snapshot, nowMs) == WorkoutState.WORKOUT_STATE_RESTING) {
-        _scheduleRestNotification(snapshot.restUntilMs.toInt());
-      } else if (!_sandbox && snapshot != null) {
-        _scheduleSetEndNotification(snapshot);
-      }
     }
   }
 
@@ -437,44 +459,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   // ── Rest end: sound and state ──
 
-  /// Called when the rest or a timed set runs out, and on coming back on
-  /// screen. On screen the app plays the rest-end cue; off it the OS
-  /// notification does, so this leaves it alone.
-  Future<void> _checkRestSound() async {
-    final snapshot = _snapshot;
-    if (snapshot == null) {
-      _wasResting = false;
-      return;
-    }
-    // A timed set's seconds run out: the rest end's cue, once a set.
-    if (stateAt(snapshot, _nowMs) == WorkoutState.WORKOUT_STATE_LIFTING &&
-        timedSetEndedJustNow(snapshot, _nowMs) &&
-        _timedSetCued != snapshot.liftingStartedAtMs.toInt() &&
-        !_sandbox &&
-        _onScreen) {
-      _timedSetCued = snapshot.liftingStartedAtMs.toInt();
-      _soundProvider?.playCurrentSound();
-      if (!watchCues) {
-        unawaited(NotificationService.playRestCompletionHaptic());
-      }
-    }
-    final isCurrentlyResting =
-        stateAt(snapshot, _nowMs) == WorkoutState.WORKOUT_STATE_RESTING;
-    if (_wasResting && !isCurrentlyResting && !_sandbox && _onScreen) {
-      // Back after the rest ran out off screen: the notification already
-      // rang for it.
-      final cue = restEndedJustNow(snapshot, _nowMs);
-      // Nothing should be scheduled while on screen; this covers a
-      // schedule from leaving it that landed after the cancel on return.
-      await NotificationService.cancelRest();
-      if (cue) {
-        _soundProvider?.playCurrentSound();
-        unawaited(NotificationService.playRestCompletionHaptic());
-      }
-    }
-    _wasResting = isCurrentlyResting;
-  }
-
   /// A snapshot is a photo of one instant: once the rest it shows has run
   /// out the workout is yapping, so ask the core again.
   void _reloadWhenRestEnds() {
@@ -499,86 +483,43 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool _reloading = false;
 
   void _applyStateSnapshot(WorkoutStateSnapshot? snapshot) {
-    final oldRestUntil = _snapshot?.restUntilMs.toInt();
-    final oldState = _snapshot?.state;
     _snapshot = snapshot;
     _scheduleMoment();
     _paceOn();
-
-    if (_sandbox) {
-      _wasResting =
-          stateAt(snapshot, _nowMs) == WorkoutState.WORKOUT_STATE_RESTING;
-      return;
-    }
-    if (snapshot == null) {
-      if (oldState == WorkoutState.WORKOUT_STATE_RESTING ||
-          oldState == WorkoutState.WORKOUT_STATE_LIFTING) {
-        unawaited(NotificationService.cancelRest());
-      }
-      return;
-    }
-    final isResting = snapshot.state == WorkoutState.WORKOUT_STATE_RESTING;
-    final restUntil = snapshot.restUntilMs.toInt();
-    if (isResting) {
-      if (restUntil > 0) {
-        _wasResting = true;
-        // On screen the app gives the cue; leaving the screen schedules.
-        if (_notifying &&
-            (restUntil != oldRestUntil ||
-                oldState != WorkoutState.WORKOUT_STATE_RESTING)) {
-          _scheduleRestNotification(restUntil);
-        }
-      }
-    } else if (snapshot.state == WorkoutState.WORKOUT_STATE_LIFTING &&
-        _notifying &&
-        timedSetEndMs(snapshot) != null) {
-      // Started from the watch, the phone away: its end rings there too.
-      _scheduleSetEndNotification(snapshot);
-      _wasResting = false;
-    } else if (oldState == WorkoutState.WORKOUT_STATE_LIFTING && _notifying) {
-      // Done, or not started after all, before its seconds were up.
-      unawaited(NotificationService.cancelRest());
-    } else if (oldState == WorkoutState.WORKOUT_STATE_RESTING) {
-      // A rest cut short (the next set started) takes its notification with
-      // it. One that ran out leaves it be: off screen it is ringing now, and
-      // on screen nothing is scheduled.
-      final nowMs = Clock.nowMs();
-      if ((oldRestUntil ?? 0) > nowMs) {
-        unawaited(NotificationService.cancelRest());
-      }
-      _wasResting = false;
+    final ending = snapshot == null ? null : _endingOf(snapshot);
+    if (ending == null) {
+      _ends?.stopped(NotificationService.restId);
+    } else {
+      _ends?.running(NotificationService.restId, ending);
     }
   }
 
-  void _scheduleRestNotification(int restUntil) {
-    unawaited(
-      NotificationService.scheduleRest(
-        restUntilMs: restUntil,
-        soundPresetId: knownSoundPreset(_soundProvider?.currentPreset),
+  /// What [snapshot] shows running, and what to say when it ends: a rest,
+  /// or the seconds of a timed or paced set. Null for anything else.
+  Ending? _endingOf(WorkoutStateSnapshot snapshot) {
+    if (snapshot.state == WorkoutState.WORKOUT_STATE_RESTING) {
+      final restUntil = snapshot.restUntilMs.toInt();
+      if (restUntil == 0) return null;
+      return (
+        kind: NotificationKind.rest,
+        atMs: restUntil,
+        title: copy.restNotification.title,
         body: _nextSetBody(),
-      ),
-    );
-  }
-
-  /// The end of the timed or paced set being lifted, booked with the phone.
-  /// Nothing for any other set.
-  void _scheduleSetEndNotification(WorkoutStateSnapshot snapshot) {
+      );
+    }
     final end = timedSetEndMs(snapshot);
-    if (stateAt(snapshot, _nowMs) != WorkoutState.WORKOUT_STATE_LIFTING ||
-        end == null) {
-      return;
+    if (snapshot.state != WorkoutState.WORKOUT_STATE_LIFTING || end == null) {
+      return null;
     }
     final set = snapshot.displaySet;
     final text = copy.restNotification;
-    unawaited(
-      NotificationService.scheduleRest(
-        restUntilMs: end,
-        soundPresetId: knownSoundPreset(_soundProvider?.currentPreset),
-        title: text.setTitle,
-        body: text.setBody
-            .replaceAll('{exercise}', exerciseName(set.exercise))
-            .replaceAll('{reps}', repsLabel(set, set.targetReps, done: true)),
-      ),
+    return (
+      kind: NotificationKind.rest,
+      atMs: end,
+      title: text.setTitle,
+      body: text.setBody
+          .replaceAll('{exercise}', exerciseName(set.exercise))
+          .replaceAll('{reps}', repsLabel(set, set.targetReps, done: true)),
     );
   }
 
@@ -667,9 +608,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _onMoment() {
-    // _checkRestSound reads the snapshot before its first await, so it
-    // still sees the rest end if the reload below moves the state on.
-    unawaited(_checkRestSound());
+    // The rest's or the timed set's end, if this is it.
+    _ends?.ranOut(NotificationService.restId);
     _reloadWhenRestEnds();
     notifyListeners();
     _scheduleMoment();
@@ -1229,8 +1169,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         // device): its rest's notifications go. Health was owed it from
         // its start, and writes it once it's ended (or drops it, gone).
         if (was != null) {
-          if (!_sandbox) await NotificationService.cancelWorkout();
-          _wasResting = false;
+          await _quiet();
         }
       }
       _setHome(await _service.getHome());
@@ -1462,10 +1401,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       // The last workout's notifications go while this one starts, and are
       // gone before it shows: its status notification shows with it.
-      final cleared = _sandbox
-          ? Future<void>.value()
-          : NotificationService.cancelWorkout();
-      _wasResting = false;
+      final cleared = _quiet();
       final quote = randomMotivation();
       final started = await _service.startWorkout(
         name,
@@ -2061,8 +1997,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       // Every sample heard is written before the end, which records them.
       await _saveHeartRate();
-      if (!_sandbox) await NotificationService.cancelWorkout();
-      _wasResting = false;
+      await _quiet();
       final userId = _userId;
       // Owed before the end is recorded, so there is no moment the app can
       // close with the workout ended and nothing owed. Until the end is in
@@ -2111,8 +2046,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (workout == null) return false;
     try {
       await _service.discardWorkout(workout.id);
-      if (!_sandbox) await NotificationService.cancelWorkout();
-      _wasResting = false;
+      await _quiet();
       _stopMoments();
       _unsavedHeartRate.clear();
       _clearWorkout();
@@ -2132,8 +2066,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> dismissEndedWorkout() async {
     if (hasActiveWorkout) return;
     final id = _workout?.id;
-    if (!_sandbox) await NotificationService.cancelWorkout();
-    _wasResting = false;
+    await _quiet();
     // The plans moved on with the end: home shows them as it comes back.
     try {
       _setHome(await _service.getHome());
@@ -2153,7 +2086,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     // account opens straight after this is called, and Home must not show
     // it this one's state meanwhile (it would take this one's walkthrough
     // and setup for its own).
-    _wasResting = false;
+    _ends?.clear();
     _clearWorkout();
     _resetWearHeartRateBuffer();
     _setHome(null);
@@ -2353,6 +2286,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _askedTimer?.cancel();
     _toldTimer?.cancel();
     if (_sandbox) timers.keepOnly(null);
+    timers
+      ..onRunning = null
+      ..onStopped = null
+      ..onRanOut = null;
     _beatOld?.cancel();
     _latestBeat.dispose();
     _onboarded.dispose();

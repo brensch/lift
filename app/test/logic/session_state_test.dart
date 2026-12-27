@@ -153,18 +153,6 @@ void main() {
     expect(stageOf(rest, now + 31400).timer, '0:01');
   });
 
-  test('the rest-end cue is for a rest that ended just now', () {
-    final rest = WorkoutStateSnapshot(state: resting, restUntilMs: Int64(now));
-    expect(restEndedJustNow(rest, now), isTrue);
-    expect(restEndedJustNow(rest, now + 1000), isTrue);
-    expect(restEndedJustNow(rest, now + 2000), isTrue);
-    expect(
-      restEndedJustNow(rest, now + 120000),
-      isFalse,
-      reason: 'back two minutes later: the notification rang at the end',
-    );
-  });
-
   test('each clock turns over on its own origin\'s second', () {
     // Started 1_000_250: shows its seconds turn at …250.
     expect(msToNextSecond(1_000_250, [1_000_250]), 1000);

@@ -1,11 +1,16 @@
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import '../gen/copy.dart';
+import 'dart:math' show max;
+
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import '../logic/clock.dart';
+import '../logic/session_state.dart' show restEndCueWindowMs;
 import 'app_logger.dart';
 import 'live_status.dart';
 import 'notification_kinds.dart';
+
+export 'notification_kinds.dart' show NotificationKind;
 
 class NotificationService {
   static Future<FlutterLocalNotificationsPlugin>? _setUp;
@@ -27,41 +32,179 @@ class NotificationService {
     _zones = true;
   }
 
-  static const _restNotificationId = 1;
-  static const _dueNotificationId = 2;
-  static const _yearNotificationId = 3;
+  /// What is resting or being held: one at a time.
+  static const restId = 1;
+  static const _dueId = 2;
+  static const _yearId = 3;
 
-  /// A Time page timer's notification: this plus the timer's id.
-  static const _timerNotificationIds = 1000;
+  /// A Time page timer's.
+  static int timerId(int timer) => _timerIds + timer;
+  static const _timerIds = 1000;
 
   /// Past any timer's: what others show (a push's).
   static const _otherIds = 100000;
 
-  /// The timers' bookings, showings and cancels, one after another in the
-  /// order asked: a cancel never overtakes the booking it takes back.
-  static Future<void> _timerOps = Future.value();
+  /// Whether [id] is of something that ends in a workout (`EndAlerts`).
+  static bool _isEnd(int id) =>
+      id == restId || (id >= _timerIds && id < _otherIds);
 
-  static Future<void> _timerOp(String operation, Future<void> Function() run) {
-    final done = _timerOps.then((_) => _bestEffort(operation, run));
-    _timerOps = done;
+  /// What was booked by this run of the app.
+  static final _ours = <int>{};
+
+  /// Bookings and takings back, one after another in the order asked: one
+  /// taken back is never booked after.
+  static Future<void> _queue = Future.value();
+
+  static Future<void> _inOrder(String operation, Future<void> Function() run) {
+    final done = _queue.then((_) => _bestEffort(operation, run));
+    _queue = done;
     return done;
   }
 
-  /// Timers live only while the app does: any booked by an earlier run of
-  /// it are taken back, so none rings for a timer that is gone.
-  static Future<void> cancelStaleTimers() =>
-      _timerOp('cancelStaleTimers', () async {
-        final plugin = await _plugin;
-        for (final p in await plugin.pendingNotificationRequests()) {
-          if (p.id >= _timerNotificationIds) await plugin.cancel(id: p.id);
-        }
-        for (final shown in await getActiveNotifications()) {
-          final id = shown.id;
-          if (id != null && id >= _timerNotificationIds && id < _otherIds) {
-            await plugin.cancel(id: id);
+  /// How to show the ones the phone wouldn't book to the second, by id.
+  static final _late = <int, Future<void> Function()>{};
+
+  /// [id] has just run out, and the app is off screen but still running. If
+  /// the phone wouldn't book it to the second, it may ring minutes from now
+  /// (Android gives itself three quarters of the wait again): so it is shown
+  /// now, in place of the one booked, unless that has come already.
+  static Future<void> ringLate(int id) => _inOrder('ring late', () async {
+    final show = _late[id];
+    if (show == null) return;
+    final shown = await getActiveNotifications();
+    if (shown.any((n) => n.id == id)) return;
+    await _cancel(id);
+    await show();
+  });
+
+  static Future<void> _cancel(int id) async {
+    _late.remove(id);
+    await (await _plugin).cancel(id: id);
+  }
+
+  /// Books [title] and [body] with the phone for [atMs], in place of any
+  /// [id] booked or showing: shown even if the app is closed by then.
+  /// Every notification for later goes this way.
+  ///
+  /// A kind that rings does so to the second if the phone allows it, and
+  /// with [sound]. One already past isn't booked, unless its moment came
+  /// while it waited its turn here: then it is due now.
+  static Future<void> book({
+    required int id,
+    required NotificationKind kind,
+    required int atMs,
+    required String title,
+    required String body,
+    String sound = '',
+  }) {
+    if (kind.sounds) _ours.add(id);
+    return _inOrder('book ${kind.name}', () async {
+      _knowZones();
+      final plugin = await _plugin;
+      await _cancel(id);
+      final nowMs = Clock.nowMs();
+      final grace = kind.sounds ? restEndCueWindowMs : 0;
+      if (atMs < nowMs - grace) return;
+      // The phone keeps whole seconds, and an iPhone never shows one whose
+      // second is past: the next that isn't, by the time it is asked.
+      final next = ((nowMs + 300) ~/ 1000 + 1) * 1000;
+      final when = tz.TZDateTime.fromMillisecondsSinceEpoch(
+        tz.local,
+        max(atMs, atMs ~/ 1000 * 1000 < next ? next : 0),
+      );
+      Future<void> schedule({required bool exact, required String sound}) =>
+          plugin.zonedSchedule(
+            id: id,
+            title: title,
+            body: body,
+            scheduledDate: when,
+            notificationDetails: _details(kind, sound),
+            androidScheduleMode: exact
+                ? AndroidScheduleMode.exactAllowWhileIdle
+                : AndroidScheduleMode.inexactAllowWhileIdle,
+            payload: '$atMs',
+          );
+      // The phone may not let the app book to the second (common on Android
+      // 14+), and refuses a sound the build doesn't have: late, or with the
+      // phone's own sound, is better than never.
+      var exact = kind.sounds;
+      while (true) {
+        try {
+          return await schedule(exact: exact, sound: sound);
+        } on PlatformException catch (e) {
+          if (e.code == 'invalid_sound' && sound.isNotEmpty) {
+            AppLogger.instance.error('Notification', 'sound missing', {
+              'sound': sound,
+              'error': e.toString(),
+            });
+            sound = '';
+          } else if (exact) {
+            exact = false;
+            _late[id] = () => plugin.show(
+              id: id,
+              title: title,
+              body: body,
+              notificationDetails: _details(kind, sound),
+              payload: '$atMs',
+            );
+          } else {
+            rethrow;
           }
         }
-      });
+      }
+    });
+  }
+
+  /// [id] taken back: not shown if it hasn't been, gone if it has.
+  static Future<void> takeBack(int id) =>
+      _inOrder('take back', () => _cancel(id));
+
+  /// How a [kind] shows and sounds. One that rings does with the preset
+  /// [sound], or the phone's own if that is empty.
+  static NotificationDetails _details(NotificationKind kind, String sound) {
+    final rings = kind.sounds;
+    final custom = rings && sound.isNotEmpty;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        custom || !rings ? kind.channel(sound) : kind.plainChannel,
+        kind.label,
+        channelDescription: kind.description,
+        importance: rings ? Importance.high : Importance.defaultImportance,
+        priority: rings ? Priority.high : Priority.defaultPriority,
+        sound: custom
+            ? RawResourceAndroidNotificationSound('sound_$sound')
+            : null,
+        category: rings
+            ? AndroidNotificationCategory.alarm
+            : AndroidNotificationCategory.reminder,
+      ),
+      iOS: DarwinNotificationDetails(
+        sound: custom ? 'sounds/sound_$sound.wav' : null,
+        presentSound: rings ? true : null,
+        presentAlert: true,
+      ),
+      linux: const LinuxNotificationDetails(defaultActionName: 'Open'),
+    );
+  }
+
+  /// What ends in a workout and was booked by an earlier run of the app,
+  /// taken back: its timers are gone with it, and the app has its rest's
+  /// cue again.
+  static Future<void> takeBackOld() => _inOrder(
+    'take back old',
+    () => _takeBackEnds((id) => !_ours.contains(id)),
+  );
+
+  static Future<void> _takeBackEnds(bool Function(int id) which) async {
+    final plugin = await _plugin;
+    final ids = {
+      for (final p in await plugin.pendingNotificationRequests()) p.id,
+      for (final shown in await getActiveNotifications()) ?shown.id,
+    };
+    for (final id in ids) {
+      if (_isEnd(id) && which(id)) await _cancel(id);
+    }
+  }
 
   /// Sets the plugin up now rather than when first needed. Asks for
   /// nothing: the prompts are [requestPermissions] and
@@ -157,166 +300,16 @@ class NotificationService {
         await android.requestExactAlarmsPermission();
       });
 
-  /// Schedules a rest-complete notification for the future.
-  /// Used when the app might go into the background.
-  static Future<void> scheduleRest({
-    required int restUntilMs,
-    required String soundPresetId,
-    String? title,
-    required String body,
-  }) => _bestEffort('scheduleRest', () async {
-    _knowZones();
-    // Clear any existing rest notifications first
-    await cancelRest();
-
-    final scheduledTime = tz.TZDateTime.fromMillisecondsSinceEpoch(
-      tz.local,
-      restUntilMs,
-    );
-
-    // Don't schedule if already in the past
-    if (scheduledTime.isBefore(tz.TZDateTime.now(tz.local))) return;
-
-    const kind = NotificationKind.rest;
-    final androidSound = RawResourceAndroidNotificationSound(
-      'sound_$soundPresetId',
-    );
-
-    final androidDetails = AndroidNotificationDetails(
-      kind.channel(soundPresetId),
-      kind.label,
-      channelDescription: kind.description,
-      importance: Importance.high,
-      priority: Priority.high,
-      sound: androidSound,
-      playSound: true,
-      enableVibration: true,
-      category: AndroidNotificationCategory.alarm,
-    );
-
-    final darwinDetails = DarwinNotificationDetails(
-      sound: 'sounds/sound_$soundPresetId.wav',
-      presentSound: true,
-      presentAlert: true,
-    );
-
-    const linuxDetails = LinuxNotificationDetails(defaultActionName: 'Open');
-
-    final details = NotificationDetails(
-      android: androidDetails,
-      iOS: darwinDetails,
-      linux: linuxDetails,
-    );
-    Future<void> schedule(AndroidScheduleMode mode) async =>
-        (await _plugin).zonedSchedule(
-          id: _restNotificationId,
-          title: title ?? copy.restNotification.title,
-          body: body,
-          scheduledDate: scheduledTime,
-          notificationDetails: details,
-          androidScheduleMode: mode,
-          matchDateTimeComponents: null,
-          payload: '$restUntilMs',
-        );
-    // Exact alarms need a permission the user may not have granted
-    // (common on Android 14+); fall back to inexact. Any other failure —
-    // including the fallback's — is _bestEffort's to swallow.
-    try {
-      await schedule(AndroidScheduleMode.exactAllowWhileIdle);
-    } catch (e) {
-      await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
-    }
-  });
-
-  /// A Time page timer's notification: like the rest timer's (its sound,
-  /// an alarm), one for each timer by its id.
-  static NotificationDetails _timerDetails(String soundPresetId) {
-    const kind = NotificationKind.timer;
-    return NotificationDetails(
-      android: AndroidNotificationDetails(
-        kind.channel(soundPresetId),
-        kind.label,
-        channelDescription: kind.description,
-        importance: Importance.high,
-        priority: Priority.high,
-        sound: RawResourceAndroidNotificationSound('sound_$soundPresetId'),
-        playSound: true,
-        enableVibration: true,
-        category: AndroidNotificationCategory.alarm,
-      ),
-      iOS: DarwinNotificationDetails(
-        sound: 'sounds/sound_$soundPresetId.wav',
-        presentSound: true,
-        presentAlert: true,
-      ),
-      linux: const LinuxNotificationDetails(defaultActionName: 'Open'),
-    );
-  }
-
-  /// A timer that has just run out: its notification, now, in place of
-  /// the one booked for it.
-  static Future<void> showTimer({
-    required int timerId,
-    required String soundPresetId,
-  }) => _timerOp('showTimer', () async {
-    // The one booked for this moment goes: shown once, not again when
-    // the phone gets round to it.
-    await (await _plugin).cancel(id: _timerNotificationIds + timerId);
-    await (await _plugin).show(
-      id: _timerNotificationIds + timerId,
-      title: copy.timerNotification.title,
-      body: copy.timerNotification.body,
-      notificationDetails: _timerDetails(soundPresetId),
-    );
-  });
-
-  /// A timer running out at [atMs], booked with the phone: shown even if
-  /// the app is closed by then. Without the exact-alarm permission the
-  /// phone may show it late; while the app is open, [showTimer] shows it
-  /// on time in its place.
-  static Future<void> scheduleTimer({
-    required int timerId,
-    required int atMs,
-    required String soundPresetId,
-  }) => _timerOp('scheduleTimer', () async {
-    _knowZones();
-    final id = _timerNotificationIds + timerId;
-    await (await _plugin).cancel(id: id);
-    final when = tz.TZDateTime.fromMillisecondsSinceEpoch(tz.local, atMs);
-    if (when.isBefore(tz.TZDateTime.now(tz.local))) return;
-    final details = _timerDetails(soundPresetId);
-    Future<void> schedule(AndroidScheduleMode mode) async =>
-        (await _plugin).zonedSchedule(
-          id: id,
-          title: copy.timerNotification.title,
-          body: copy.timerNotification.body,
-          scheduledDate: when,
-          notificationDetails: details,
-          androidScheduleMode: mode,
-        );
-    try {
-      await schedule(AndroidScheduleMode.exactAllowWhileIdle);
-    } catch (e) {
-      await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
-    }
-  });
-
-  /// A timer's notification, taken back: not yet shown, or shown.
-  static Future<void> cancelTimer(int timerId) => _timerOp(
-    'cancelTimer',
-    () async => (await _plugin).cancel(id: _timerNotificationIds + timerId),
-  );
-
   /// The reminder that the next workout is due: [title] and [body] at
   /// [at], replacing the last one. None when [at] has passed.
   static Future<void> scheduleDue({
     required DateTime at,
     required String title,
     required String body,
-  }) => _remind(
-    _dueNotificationId,
-    NotificationKind.due,
-    at: at,
+  }) => book(
+    id: _dueId,
+    kind: NotificationKind.due,
+    atMs: at.millisecondsSinceEpoch,
     title: title,
     body: body,
   );
@@ -336,62 +329,21 @@ class NotificationService {
     required String body,
   }) {
     yearBooked = at;
-    return _remind(
-      _yearNotificationId,
-      NotificationKind.year,
-      at: at,
+    return book(
+      id: _yearId,
+      kind: NotificationKind.year,
+      atMs: at.millisecondsSinceEpoch,
       title: title,
       body: body,
     );
   }
 
-  static Future<void> _remind(
-    int id,
-    NotificationKind kind, {
-    required DateTime at,
-    required String title,
-    required String body,
-  }) => _bestEffort('remind ${kind.name}', () async {
-    _knowZones();
-    await (await _plugin).cancel(id: id);
-    final when = tz.TZDateTime.fromMillisecondsSinceEpoch(
-      tz.local,
-      at.millisecondsSinceEpoch,
-    );
-    if (when.isBefore(tz.TZDateTime.now(tz.local))) return;
-    final details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        kind.channel(''),
-        kind.label,
-        channelDescription: kind.description,
-        importance: Importance.defaultImportance,
-        priority: Priority.defaultPriority,
-        category: AndroidNotificationCategory.reminder,
-      ),
-      iOS: const DarwinNotificationDetails(presentAlert: true),
-      linux: const LinuxNotificationDetails(defaultActionName: 'Open'),
-    );
-    // A reminder needn't be to the second: no exact alarm asked for.
-    await (await _plugin).zonedSchedule(
-      id: id,
-      title: title,
-      body: body,
-      scheduledDate: when,
-      notificationDetails: details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-    );
-  });
-
   /// The due reminder, taken back.
-  static Future<void> cancelDue() => _bestEffort(
-    'cancelDue',
-    () async => (await _plugin).cancel(id: _dueNotificationId),
-  );
+  static Future<void> cancelDue() => takeBack(_dueId);
 
   /// Notifications are best-effort everywhere: a plugin failure (revoked
   /// permission, missing platform implementation, OEM quirks) must never
-  /// abort the workout flow that triggered it. scheduleRest carries its
-  /// own two-step fallback; everything else funnels through here.
+  /// abort the workout flow that triggered it.
   static Future<void> _bestEffort(
     String operation,
     Future<void> Function() run,
@@ -402,12 +354,6 @@ class NotificationService {
       AppLogger.instance.warn('Notification', '$operation failed', error: e);
     }
   }
-
-  /// Cancels any pending or active rest notifications.
-  static Future<void> cancelRest() => _bestEffort(
-    'cancelRest',
-    () async => (await _plugin).cancel(id: _restNotificationId),
-  );
 
   /// Plays an in-app haptic when rest finishes while the app is active.
   /// Background delivery is still handled by the scheduled OS notification.
@@ -425,16 +371,20 @@ class NotificationService {
   /// A workout's own, taken back when it is over or the next begins: its
   /// status, its rest, its timers. Not the reminders booked for later.
   static Future<void> cancelWorkout() async {
+    // Asked for first: what the next workout books comes after.
+    final ends = _inOrder('take back ends', () => _takeBackEnds((_) => true));
     await LiveStatus.cancel();
-    await cancelRest();
-    await cancelStaleTimers();
+    await ends;
   }
 
   static Future<void> cancelAll() async {
     yearBooked = null;
     dueBooked = null;
     await LiveStatus.cancel();
-    await _bestEffort('cancelAll', () async => (await _plugin).cancelAll());
+    await _inOrder('cancelAll', () async {
+      _late.clear();
+      await (await _plugin).cancelAll();
+    });
   }
 
   static Future<List<PendingNotificationRequest>>

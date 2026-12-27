@@ -101,7 +101,8 @@ graph LR
     AS -->|"onSessionRejected"| AP
     WP -->|"onWorkoutEnded"| NAV["CompletedWorkoutScreen"]
     WP --> SO["SoundProvider<br/>rest chime"]
-    WP --> NS["NotificationService<br/>rest countdown"]
+    WP --> EA["EndAlerts<br/>a rest, a timed set, a timer ends"]
+    EA --> NS["NotificationService<br/>booked with the phone"]
     WP --> WB["Wearable bridge"]
 ```
 
@@ -525,6 +526,19 @@ The rules themselves are tested in Rust; see [testing.md](testing.md).
 make test-app
 cd app && flutter analyze
 ```
+
+## Alerts for what ends
+
+A rest, a timed set and a Time page timer all go through `EndAlerts`
+(`services/end_alerts.dart`). On screen the app gives the cue and nothing is
+booked; off screen the alert is booked with the phone, which rings even if the
+app has been closed. `NotificationService.book` books those and the reminders.
+If the phone won't book to the second (Android's exact alarms are off), it may
+ring minutes late, so an app still running has the alert shown on time instead.
+
+On Android a booked notification shows only through the plugin's receiver,
+declared in our manifest. `BookedAgainReceiver` books them again after a
+restart or an update, leaving out what is more than a minute overdue.
 
 ## Notification sounds
 
