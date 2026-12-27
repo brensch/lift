@@ -1,0 +1,1 @@
+- Marking a set started or done is quicker, most of all with years of workouts behind you.
