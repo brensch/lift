@@ -221,7 +221,9 @@ class NotificationService {
             : AndroidNotificationCategory.reminder,
       ),
       iOS: DarwinNotificationDetails(
-        sound: custom ? 'sounds/sound_$sound.wav' : null,
+        // At the top of the app's bundle, where Xcode puts every resource: a
+        // name it doesn't find there, an iPhone rings its own sound for.
+        sound: custom ? 'sound_$sound.wav' : null,
         presentSound: rings ? true : null,
         presentAlert: true,
       ),

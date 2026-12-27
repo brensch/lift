@@ -258,6 +258,10 @@ jobs:
             FLUTTER_BUILD_NUMBER="$BUILD_NUMBER" \
             DART_DEFINES="$DART_DEFINES"
 
+      - name: Check the notification sounds are where an iPhone looks
+        if: steps.signing-mode.outputs.enabled == 'true'
+        run: python3 scripts/check_bundle_sounds.py app/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+
       - name: Verify archived iOS entitlements
         if: steps.signing-mode.outputs.enabled == 'true'
         working-directory: app

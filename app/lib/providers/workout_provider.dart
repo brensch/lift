@@ -488,9 +488,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     } on StaleAccountError {
       // Another account now: this one's workout went with it.
     } catch (e) {
-      AppLogger.instance.error('Workout', 'reading at a rest end failed', {
-        'error': '$e',
-      });
+      AppLogger.instance.error(
+        'Workout',
+        'reading at a rest end failed',
+        error: e,
+      );
     }
     _reloading = false;
     if (_snapshot?.restUntilMs != restEnd) _reloadWhenRestEnds();
