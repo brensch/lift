@@ -116,6 +116,17 @@ fn a_file_opens_with_no_room_for_the_logs_index() {
     }
 }
 
+/// The log stays small: a phone short of room has little for it.
+#[test]
+fn the_log_goes_into_the_file_often() {
+    let path = temp("small-log");
+    let mut store = Store::open(&path, U1, "una").unwrap();
+    onboard(&mut store);
+    settings(&mut store, 400);
+    let log = std::fs::metadata(format!("{}-wal", path.display())).unwrap();
+    assert!(log.len() < 1 << 20, "{} bytes", log.len());
+}
+
 #[test]
 fn a_reopened_file_is_the_same_account() {
     let path = temp("reopen");

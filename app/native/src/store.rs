@@ -86,8 +86,14 @@ fn connect(path: &Path, full: bool) -> rusqlite::Result<(Connection, String)> {
         conn.query_row("PRAGMA locking_mode = EXCLUSIVE", [], |_| Ok(()))?;
     }
     let check: String = conn.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
+    // The log goes into the file every 50 pages, not 1,000: left to grow to
+    // 4 MB, a phone short of room refuses sets it had room for.
+    conn.query_row("PRAGMA wal_autocheckpoint = 50", [], |_| Ok(()))?;
     if check == "ok" && !full {
         conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
+        // The switch needs no index, the first read after it does: no room
+        // for one is found out here, where `full` can still be tried.
+        conn.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(()))?;
     }
     Ok((conn, check))
 }
