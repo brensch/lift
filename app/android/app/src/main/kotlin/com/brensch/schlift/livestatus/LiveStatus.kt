@@ -83,6 +83,8 @@ data class LiveStatusPhase(
 // / (`lib/services/live_status.dart`); the iPhone's is `ios/LiveStatus/`.
 object LiveStatus {
     private const val CHANNEL = "workout_live_status"
+
+    /** One of the app's notification ids, all listed in `notification_service.dart`. */
     private const val ID = 2
     private const val AFTER_REST = 3
 

@@ -93,4 +93,9 @@ jobs:
             -scheme Runner \
             -destination "generic/platform=iOS" \
             -configuration Debug \
+            -derivedDataPath build/compile \
             CODE_SIGNING_ALLOWED=NO
+
+      - name: Check the notification sounds are where an iPhone looks
+        if: ${{ inputs.build_runner }}
+        run: python3 scripts/check_bundle_sounds.py app/ios/build/compile/Build/Products/Debug-iphoneos/Runner.app

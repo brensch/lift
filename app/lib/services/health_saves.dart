@@ -118,9 +118,7 @@ class HealthSaves {
           OwedHealthSave.fromJson(entry as Map<String, dynamic>),
       ];
     } catch (e) {
-      AppLogger.instance.warn('Health', 'owed saves unreadable', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Health', 'owed saves unreadable', error: e);
       return [];
     }
   }
@@ -175,9 +173,7 @@ class HealthSaves {
       (_) => _flush(userId, announce, asked, isOpen ?? () => true),
     );
     _queue = next.catchError((Object e) {
-      AppLogger.instance.error('Health', 'owed saves flush failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.error('Health', 'owed saves flush failed', error: e);
     });
     return _queue;
   }
@@ -221,19 +217,23 @@ class HealthSaves {
           await _put(prefs, userId, owed.workoutId, null);
           continue;
         }
-        AppLogger.instance.warn('Health', 'owed save failed', {
-          'workoutId': owed.workoutId,
-          'error': e.toString(),
-        });
+        AppLogger.instance.warn(
+          'Health',
+          'owed save failed',
+          error: e,
+          fields: {'workoutId': owed.workoutId},
+        );
       } on StaleAccountError {
         return;
       } catch (e) {
         // No answer in time: it may well have been written.
         lost = e is TimeoutException;
-        AppLogger.instance.warn('Health', 'owed save failed', {
-          'workoutId': owed.workoutId,
-          'error': e.toString(),
-        });
+        AppLogger.instance.warn(
+          'Health',
+          'owed save failed',
+          error: e,
+          fields: {'workoutId': owed.workoutId},
+        );
       }
       final isNews =
           owed.workoutId == announce &&
@@ -264,11 +264,12 @@ class HealthSaves {
         if (isNews) _say(copy.health.uploaded, ok: true);
       } else if (givenUp || (isNews && !lost)) {
         if (givenUp) {
-          AppLogger.instance.warn('Health', 'owed save given up', {
-            'workoutId': owed.workoutId,
-            'result': result.name,
-            'attempts': attempts,
-          });
+          AppLogger.instance.warn(
+            'Health',
+            'owed save given up',
+            error: result,
+            fields: {'workoutId': owed.workoutId, 'attempts': attempts},
+          );
         }
         // Declined, or no Health here: the person knows, and isn't told so
         // after every workout.

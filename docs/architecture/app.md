@@ -101,7 +101,8 @@ graph LR
     AS -->|"onSessionRejected"| AP
     WP -->|"onWorkoutEnded"| NAV["CompletedWorkoutScreen"]
     WP --> SO["SoundProvider<br/>rest chime"]
-    WP --> NS["NotificationService<br/>rest countdown"]
+    WP --> EA["EndAlerts<br/>a rest, a timed set, a timer ends"]
+    EA --> NS["NotificationService<br/>booked with the phone"]
     WP --> WB["Wearable bridge"]
 ```
 
@@ -156,7 +157,7 @@ error and its Retry on Home's page, and it is still dialled behind it.
 Short reads (`retryReadAfterReconnect`) reset the channel and retry **once**
 on a deadline or unavailable error; other errors propagate untouched
 (`app/test/grpc_recovery_test.dart`). The Sync stream does its own
-reconnecting: a heartbeat every 5 s, redial after 15 s of silence, backoff
+reconnecting: a heartbeat every 30 s, redial after 75 s of silence, backoff
 to 10 s.
 
 ## Logs
@@ -176,6 +177,11 @@ Settings → App Logs reads the file newest first, a page at a time as it
 scrolls, by day: a level tab, a search over tags, messages and fields, and
 a tap on a tag to see only it. Copy and share export every entry at the
 level shown; share sends it gzipped (`schlift-logs.txt.gz`).
+
+Warnings and errors, and every error nothing caught, are also sent to the
+server, counted by tag, message and kind of error:
+[`analytics.md`](analytics.md#what-fails-in-the-app). So a caught error is
+logged with `warn` or `error`, never only `debugPrint`ed.
 
 ## Screens and routing
 
@@ -520,6 +526,19 @@ The rules themselves are tested in Rust; see [testing.md](testing.md).
 make test-app
 cd app && flutter analyze
 ```
+
+## Alerts for what ends
+
+A rest, a timed set and a Time page timer all go through `EndAlerts`
+(`services/end_alerts.dart`). On screen the app gives the cue and nothing is
+booked; off screen the alert is booked with the phone, which rings even if the
+app has been closed. `NotificationService.book` books those and the reminders.
+If the phone won't book to the second (Android's exact alarms are off), it may
+ring minutes late, so an app still running has the alert shown on time instead.
+
+On Android a booked notification shows only through the plugin's receiver,
+declared in our manifest. `BookedAgainReceiver` books them again after a
+restart or an update, leaving out what is more than a minute overdue.
 
 ## Notification sounds
 

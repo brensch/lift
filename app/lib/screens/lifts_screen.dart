@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../services/app_logger.dart';
 import '../gen/workout/v1/settings.pbenum.dart';
 import '../gen/workout/v1/workout.pbenum.dart' show EquipmentKind;
 import '../gen/workout/v1/workout.pb.dart' show GetExerciseProgressResponse;
@@ -88,7 +89,7 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
       if (!mounted) return;
       setState(() => _show(resp));
     } catch (e) {
-      debugPrint('Error loading progress: $e');
+      AppLogger.instance.warn('Lifts', 'progress not read', error: e);
       if (mounted) setState(() => _isLoading = false);
     }
   }

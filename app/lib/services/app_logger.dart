@@ -3,11 +3,14 @@ import 'dart:collection';
 import 'dart:developer' as developer;
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
 import '../gen/native/api/logs.dart' as native;
+import 'failure_reporter.dart';
 import 'local_core.dart';
 import '../logic/clock.dart';
+import '../logic/failure.dart';
 
 enum LogLevel { debug, info, warn, error }
 
@@ -37,7 +40,7 @@ class LogEntry {
     buf.write('$ts [$levelName] $tag: $message');
     if (fields != null && fields!.isNotEmpty) {
       buf.write(' ');
-      buf.write(json.encode(fields));
+      buf.write(AppLogger._encode(fields!));
     }
     return buf.toString();
   }
@@ -51,7 +54,13 @@ class LogEntry {
 /// it within a second: a warning or error straight away. The file keeps
 /// warnings and errors for good and the latest megabyte of debug and info
 /// (see app/native/src/logs.rs). Until it's open (and in tests, where it
-/// never is) the latest [maxEntries] are kept in memory.
+/// never is) the latest [maxEntries] are kept in memory; from then on what is
+/// read is read from the file, and memory holds only what isn't written yet.
+///
+/// Warnings and errors are also sent to the server (`failure_reporter.dart`),
+/// each counted with others of its tag, message and kind of error. So a
+/// message is constant words saying what couldn't be done; what varies goes
+/// in the error and the fields. None of it may be a secret ([keepOut]).
 class AppLogger {
   static final AppLogger _instance = AppLogger._();
   static AppLogger get instance => _instance;
@@ -61,7 +70,11 @@ class AppLogger {
   /// How long an info or debug entry waits to be written with others.
   static const _flushAfter = Duration(seconds: 1);
 
+  /// What is read until the file is open.
   final _entries = ListQueue<LogEntry>();
+
+  @visibleForTesting
+  int get inMemory => _entries.length + _pending.length;
 
   /// Logged and not yet in the file.
   final _pending = <LogEntry>[];
@@ -70,6 +83,26 @@ class AppLogger {
   Future<void>? _flushing;
 
   AppLogger._();
+
+  /// What must never be in a warning or an error, whatever an error quotes:
+  /// this phone's session and push tokens, and invite tokens.
+  final _secrets = <String>{};
+
+  /// Leave [secret] out of every warning and error from now on.
+  void keepOut(String? secret) {
+    // Shorter is no token, and would blank ordinary words.
+    if (secret != null && secret.length >= 8) _secrets.add(secret);
+  }
+
+  static final _inviteLink = RegExp(r'\bjoin=[^&\s"]+');
+
+  String _withoutSecrets(String text) {
+    var out = text.replaceAll(_inviteLink, 'join=[removed]');
+    for (final secret in _secrets) {
+      out = out.replaceAll(secret, '[removed]');
+    }
+    return out;
+  }
 
   bool get persisted => _attached;
 
@@ -81,6 +114,7 @@ class AppLogger {
       final dir = await getApplicationSupportDirectory();
       await native.openLogs(path: '${dir.path}/logs.sqlite');
       _attached = true;
+      _entries.clear();
       await flush();
     } catch (e) {
       developer.log('log file not opened: $e', name: 'Schlift/Logs');
@@ -92,17 +126,21 @@ class AppLogger {
     String tag,
     String message, [
     Map<String, dynamic>? fields,
-  ]) {
-    final entry = LogEntry(
+  ]) => _keep(
+    LogEntry(
       timestamp: Clock.now(),
       level: level,
       tag: tag,
       message: message,
       fields: fields,
-    );
+    ),
+  );
+
+  void _keep(LogEntry entry) {
+    final level = entry.level;
     developer.log(
       entry.toStructuredString(),
-      name: 'Schlift/$tag',
+      name: 'Schlift/${entry.tag}',
       level: switch (level) {
         LogLevel.debug => 500,
         LogLevel.info => 800,
@@ -110,14 +148,13 @@ class AppLogger {
         LogLevel.error => 1000,
       },
     );
-    _entries.addLast(entry);
-    while (_entries.length > maxEntries) {
-      _entries.removeFirst();
-    }
     _pending.add(entry);
-    // Before the file is open, what waits for it is bounded like memory.
-    if (!_attached && _pending.length > maxEntries) _pending.removeAt(0);
-    if (!_attached) return;
+    if (!_attached) {
+      _entries.addLast(entry);
+      if (_entries.length > maxEntries) _entries.removeFirst();
+      if (_pending.length > maxEntries) _pending.removeAt(0);
+      return;
+    }
     if (level.index >= LogLevel.warn.index) {
       unawaited(flush());
     } else {
@@ -249,9 +286,93 @@ class AppLogger {
   void info(String tag, String message, [Map<String, dynamic>? fields]) =>
       _add(LogLevel.info, tag, message, fields);
 
-  void warn(String tag, String message, [Map<String, dynamic>? fields]) =>
-      _add(LogLevel.warn, tag, message, fields);
+  void warn(
+    String tag,
+    String message, {
+    Object? error,
+    Map<String, dynamic>? fields,
+  }) => _failed(LogLevel.warn, tag, message, error, fields);
 
-  void error(String tag, String message, [Map<String, dynamic>? fields]) =>
-      _add(LogLevel.error, tag, message, fields);
+  void error(
+    String tag,
+    String message, {
+    Object? error,
+    Map<String, dynamic>? fields,
+  }) => _failed(LogLevel.error, tag, message, error, fields);
+
+  void _failed(
+    LogLevel level,
+    String tag,
+    String message,
+    Object? error,
+    Map<String, dynamic>? fields,
+  ) {
+    final entry = _failure(level, tag, message, error, fields);
+    _keep(entry);
+    FailureReporter.instance.add(entry, error: error);
+  }
+
+  LogEntry _failure(
+    LogLevel level,
+    String tag,
+    String message,
+    Object? error,
+    Map<String, dynamic>? fields,
+  ) => LogEntry(
+    timestamp: Clock.now(),
+    level: level,
+    tag: tag,
+    message: message,
+    fields: {
+      if (error != null) 'error': _withoutSecrets(failureText(error)),
+      for (final MapEntry(:key, :value) in (fields ?? const {}).entries)
+        key: value is String ? _withoutSecrets(value) : value,
+    },
+  );
+
+  /// How often each error nothing caught has been written to the log.
+  final _uncaught = <(String, String, int), int>{};
+  static const _maxUncaughtWritten = 10;
+
+  /// Those written that often: where each came from, by its kind and words,
+  /// and when its stack was last read.
+  final _repeating =
+      <(String kind, String said), ({(String, int) at, DateTime read})>{};
+  static const _maxRepeating = 20;
+
+  /// How long one of the same kind and words is taken to be the same again.
+  static const _repeatsFor = Duration(seconds: 1);
+
+  /// An error nothing caught (`uncaught_errors.dart`). One thrown over and over
+  /// (every frame, say) is written the first [_maxUncaughtWritten] times;
+  /// all are counted. Turning a stack into text is slow, so from then on it
+  /// is done once a second, not each time.
+  void uncaught(Object error, StackTrace? stack) {
+    const tag = 'App', message = 'uncaught';
+    final kind = failureKind(error);
+    final now = Clock.now();
+    final said = failureText(error);
+    if (_repeating[(kind, said)] case final r?
+        when now.difference(r.read).abs() < _repeatsFor &&
+            FailureReporter.instance.again(tag, message, kind, r.at)) {
+      return;
+    }
+    final text = stack?.toString();
+    final at = ownFrame(text);
+    final times = _uncaught.update(
+      (kind, at.$1, at.$2),
+      (n) => n + 1,
+      ifAbsent: () => 1,
+    );
+    final entry = _failure(LogLevel.error, tag, message, error, {
+      'stack': ?text,
+    });
+    if (times <= _maxUncaughtWritten) {
+      _keep(entry);
+    } else {
+      if (_repeating.length >= _maxRepeating) _repeating.clear();
+      _repeating[(kind, said)] = (at: at, read: now);
+    }
+    FailureReporter.instance.add(entry, error: error, at: at);
+  }
 }

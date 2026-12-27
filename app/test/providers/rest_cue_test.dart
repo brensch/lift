@@ -1,8 +1,8 @@
-/// One cue at a rest's end. On screen (resumed or inactive) the app plays
-/// it, so no OS notification is scheduled; going hidden mid-rest schedules
-/// one (it rings if the rest ends out there, even if the app is killed),
-/// coming back on screen or cutting the rest short cancels it, and the
-/// rest running out does not.
+/// One cue at a rest's end. On screen the app plays it, so no OS
+/// notification is scheduled; leaving mid-rest schedules one (it rings if
+/// the rest ends out there, even if the app is killed), coming back on
+/// screen or cutting the rest short cancels it, and the rest running out
+/// does not.
 library;
 
 import 'package:flutter/services.dart';
@@ -142,16 +142,19 @@ void main() {
     expect(vibrations, 0, reason: 'the notification is the cue');
   });
 
-  test('inactive is on screen: the app gives the cue', () async {
+  test('an inactive iPhone app gives the cue: iOS shows nothing', () async {
+    WorkoutProvider.iPhone = true;
+    addTearDown(() => WorkoutProvider.iPhone = false);
     final restUntil = await rest(endsIn: 2);
     p.didChangeAppLifecycleState(AppLifecycleState.inactive);
     await pumpEventQueue();
-    expect(scheduled, isEmpty);
+    expect(scheduled, ['$restUntil'], reason: 'should it be swiped away');
+    final before = cancels;
 
     await waitPast(restUntil);
     expect(p.stateSnapshot!.state, isNot(WorkoutState.WORKOUT_STATE_RESTING));
     expect(vibrations, greaterThan(0));
-    expect(scheduled, isEmpty);
+    expect(cancels, greaterThan(before), reason: 'one cue, not two');
   });
 
   test('the next set started off screen cancels the notification', () async {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ConnectError } from "@connectrpc/connect";
-import { adminClient, authHeaders } from "@/lib/grpc";
+import { adminClient } from "@/lib/admin-client";
+import { authHeaders } from "@/lib/grpc";
 import type {
   GetRecoveryResponse,
   RecoveryAccount,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ConnectError } from "@connectrpc/connect";
-import { adminClient, authHeaders } from "@/lib/grpc";
+import { adminClient } from "@/lib/admin-client";
+import { authHeaders } from "@/lib/grpc";
 import type { AdminTicket } from "@/gen/workout/v1/analytics_pb";
 import { Button } from "@/components/ui/button";
 import { formatWhen } from "@/lib/format";

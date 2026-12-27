@@ -149,12 +149,15 @@ class MultiplayerProvider extends ChangeNotifier {
     try {
       final token = await _service.getMyInviteToken();
       if (_disposed || token == _myInviteToken) return;
+      AppLogger.instance.keepOut(token);
       _myInviteToken = token;
       notifyListeners();
     } catch (e) {
-      AppLogger.instance.warn('Multiplayer', 'refreshInviteToken failed', {
-        'error': '$e',
-      });
+      AppLogger.instance.warn(
+        'Multiplayer',
+        'refreshInviteToken failed',
+        error: e,
+      );
     }
   }
 
@@ -265,9 +268,11 @@ class MultiplayerProvider extends ChangeNotifier {
       _trainingPartners = partners;
       notifyListeners();
     } catch (e) {
-      AppLogger.instance.warn('Multiplayer', 'getTrainingPartners failed', {
-        'error': '$e',
-      });
+      AppLogger.instance.warn(
+        'Multiplayer',
+        'getTrainingPartners failed',
+        error: e,
+      );
     }
   }
 
@@ -396,9 +401,11 @@ class MultiplayerProvider extends ChangeNotifier {
       _markAsked(partnerUserId);
       return null;
     } catch (e) {
-      AppLogger.instance.warn('Multiplayer', 'requestJoinPartner failed', {
-        'error': '$e',
-      });
+      AppLogger.instance.warn(
+        'Multiplayer',
+        'requestJoinPartner failed',
+        error: e,
+      );
       return sayError(e);
     }
   }
@@ -410,9 +417,11 @@ class MultiplayerProvider extends ChangeNotifier {
     try {
       await _service.respondJoinRequest(requestId, accept);
     } catch (e) {
-      AppLogger.instance.warn('Multiplayer', 'respondJoinRequest failed', {
-        'error': '$e',
-      });
+      AppLogger.instance.warn(
+        'Multiplayer',
+        'respondJoinRequest failed',
+        error: e,
+      );
       if (accept && !_toldTwoGroups(e)) {
         ErrorModalService.showError(
           e is GrpcError && e.code == StatusCode.notFound
@@ -451,6 +460,7 @@ class MultiplayerProvider extends ChangeNotifier {
     if (_myInviteToken != null) return _myInviteToken;
     try {
       final token = await _service.getMyInviteToken();
+      AppLogger.instance.keepOut(token);
       _myInviteToken = token;
       _inviteTokenFailures = 0;
       _inviteTokenFailed = false;
@@ -464,7 +474,7 @@ class MultiplayerProvider extends ChangeNotifier {
         retry
             ? 'getMyInviteToken failed, will retry'
             : 'getMyInviteToken failed',
-        {'error': e.toString()},
+        error: e,
       );
       _inviteTokenFailed = true;
       if (!_disposed) notifyListeners();
@@ -492,15 +502,14 @@ class MultiplayerProvider extends ChangeNotifier {
       ErrorModalService.showError(msg);
       return msg;
     }
+    AppLogger.instance.keepOut(token);
     try {
       await _service.joinViaInvite(token);
       _syncEnabled = true;
       // The session fills in where they are: nothing to toast.
       return null;
     } catch (e) {
-      AppLogger.instance.error('Multiplayer', 'joinViaInvite failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.error('Multiplayer', 'joinViaInvite failed', error: e);
       if (_toldTwoGroups(e)) return copy.multiplayer.twoGroups;
       final cleanError = sayError(e);
       ErrorModalService.showError(cleanError);

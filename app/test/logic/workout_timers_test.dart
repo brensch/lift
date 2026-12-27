@@ -12,7 +12,10 @@ void main() {
     for (final w in [...timers.of('a'), ...timers.of('b')]) {
       timers.remove(w);
     }
-    timers.ring = null;
+    timers
+      ..onRunning = null
+      ..onStopped = null
+      ..onRanOut = null;
     Clock.reset();
   });
 
@@ -50,37 +53,47 @@ void main() {
     expect(w.at(Clock.now()), Duration.zero, reason: 'never under nothing');
   });
 
-  test('a timer rings once when it runs out, and starts over', () async {
-    var rang = 0;
+  test('a timer runs out once, and starts over', () async {
     final told = <String>[];
-    timers.ring = () async => rang++;
-    timers.notifyAt = (w, at) => told.add('booked');
-    timers.notifyNow = (w) => told.add('now');
-    timers.unnotify = (w) => told.add('off');
+    timers
+      ..onRunning = ((w, at) => told.add('running'))
+      ..onRanOut = ((w) => told.add('over'))
+      ..onStopped = ((w) => told.add('stopped'));
     final w = timers.addTimer('a', const Duration(milliseconds: 50));
     timers.toggle(w);
-    expect(told, ['booked'], reason: 'started: its notification is booked');
+    expect(told, ['running']);
     await Future<void>.delayed(const Duration(milliseconds: 150));
-    expect(rang, 1);
-    expect(told, ['booked', 'now'], reason: 'run out: shown there and then');
+    expect(told, ['running', 'over']);
     expect(w.running, isFalse);
     expect(w.ranOut(Clock.now()), isTrue);
     await Future<void>.delayed(const Duration(milliseconds: 100));
-    expect(rang, 1, reason: 'once');
+    expect(told, ['running', 'over'], reason: 'once');
     timers.toggle(w);
     expect(w.running, isTrue);
     expect(w.at(Clock.now()).inMilliseconds, greaterThan(40));
     timers.toggle(w);
-    expect(told.last, 'off', reason: 'stopped: taken back');
-    timers.notifyAt = null;
-    timers.notifyNow = null;
-    timers.unnotify = null;
+    expect(told, ['running', 'over', 'running', 'stopped']);
   });
 
-  test('one the phone rang while the app slept is not rung again', () async {
-    var rang = 0;
-    timers.ring = () async => rang++;
-    timers.notifyNow = (w) => rang++;
+  test('one whose timer goes off before the clock is there waits', () async {
+    final over = <int>[];
+    timers.onRanOut = (w) => over.add(w.id);
+    final w = timers.addTimer('a', const Duration(milliseconds: 200));
+    timers.toggle(w);
+    // The clock a little behind the timer, as a phone's is once corrected.
+    Clock.advance(const Duration(milliseconds: -150));
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    expect(over, isEmpty);
+    expect(w.running, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(over, [w.id]);
+    expect(w.running, isFalse);
+  });
+
+  test('one that ran out while the app slept is over on waking', () async {
+    // Whether it rings then is the alerts' to say (end_alerts_test).
+    final over = <int>[];
+    timers.onRanOut = (w) => over.add(w.id);
     final w = timers.addTimer('a', const Duration(seconds: 10));
     final long = timers.addTimer('a', const Duration(minutes: 5));
     timers.toggle(w);
@@ -91,10 +104,9 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(w.running, isFalse);
     expect(w.ranOut(Clock.now()), isTrue);
-    expect(rang, 0);
+    expect(over, [w.id]);
     expect(long.running, isTrue);
     expect(secs(long), 240);
-    timers.notifyNow = null;
   });
 
   test('a new length starts from the top, stopped', () {
@@ -117,7 +129,7 @@ void main() {
 
   test('a workout ended takes its timers; a removed one does nothing', () {
     final taken = <int>[];
-    timers.unnotify = (w) => taken.add(w.id);
+    timers.onStopped = (w) => taken.add(w.id);
     final w = timers.addTimer('a', const Duration(minutes: 3));
     timers.toggle(w);
     timers.keepOnly('a');
@@ -127,6 +139,5 @@ void main() {
     expect(taken, [w.id], reason: 'its notification taken back');
     timers.toggle(w);
     expect(w.running, isFalse, reason: 'gone, it never starts again');
-    timers.unnotify = null;
   });
 }

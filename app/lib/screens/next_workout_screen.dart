@@ -9,6 +9,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/clock.dart';
@@ -43,7 +44,7 @@ Future<void> openNextWorkout(BuildContext context, WorkoutTemplate template) {
       plan = await wp.planTemplate(template.exercises, templateId: template.id);
       program = await wp.programDocument();
     } catch (e) {
-      debugPrint('Planning the next workout failed: $e');
+      AppLogger.instance.warn('Home', 'next workout not planned', error: e);
     }
     return NextWorkoutLoaded(template, plan, program);
   });

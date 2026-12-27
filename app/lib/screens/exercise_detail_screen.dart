@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercises.dart';
@@ -114,7 +115,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      debugPrint('Error loading exercise detail: $e');
+      AppLogger.instance.warn('Lifts', 'lift not read', error: e);
     }
   }
 

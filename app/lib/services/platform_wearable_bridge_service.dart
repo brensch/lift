@@ -58,7 +58,7 @@ class PlatformWearableBridgeService implements WearableBridgeService {
         'workoutId': workoutId,
       });
     } catch (e) {
-      debugPrint('endWatchWorkout failed: $e');
+      AppLogger.instance.warn('Wear', 'endWatchWorkout failed', error: e);
     }
   }
 
@@ -79,9 +79,7 @@ class PlatformWearableBridgeService implements WearableBridgeService {
       return await _methods.invokeMethod<String>('watchLog') ?? '';
     } catch (e) {
       // The report it is for goes without it, and says so.
-      AppLogger.instance.warn('Wear', 'watch log not read', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Wear', 'watch log not read', error: e);
       return '';
     }
   }

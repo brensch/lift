@@ -9,16 +9,15 @@
 //! stamped on it, so a session changed mid-way is judged by what was
 //! attempted.
 
-use crate::collections::{FastMap, FastSet};
-
 use crate::history::{workout_time, WorkoutRecord};
-use crate::pb::{LiftAnswer, ProposedSet, SetRole};
+use crate::pb::{CompletedSet, LiftAnswer, ProposedSet, SetRole};
 use crate::program::Program;
+use crate::progress::is_done;
 
 /// One set as lifted.
 #[derive(Clone, Debug, PartialEq)]
-pub struct SetDone {
-    pub set_id: String,
+pub struct SetDone<'r> {
+    pub set_id: &'r str,
     pub weight: f32, // lb
     /// The working weight that stands for: a set laid out at more than the
     /// lift's own weight is that share of it, any other is the weight.
@@ -53,33 +52,33 @@ pub struct SetDone {
 /// brought in without a plan has no progression: it counts for any way its
 /// reps fit.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Default)]
-pub struct Track {
-    pub progression: String,
+pub struct Track<'r> {
+    pub progression: &'r str,
     pub rep_low: i32,
     pub rep_high: i32,
     /// "" for straight sets.
-    pub scheme: String,
+    pub scheme: &'r str,
 }
 
-impl Track {
+impl<'r> Track<'r> {
     /// The way a lift is done by `progression` (its kind) over `rep_low` to
     /// `rep_high` in layout `scheme`, as its settings or a decision say it.
     /// Rules that plan at one number of reps (the low end) count that one;
     /// a cycle's and a formula's reps are their own, and don't count.
-    pub fn new(progression: &str, rep_low: i32, rep_high: i32, scheme: &str) -> Self {
+    pub fn new(progression: &'r str, rep_low: i32, rep_high: i32, scheme: &'r str) -> Self {
         let (rep_low, rep_high) = match progression {
             "fixed" | "linear" | "percent_of_max" => (rep_low, rep_low),
             "cycle" | "formula" => (0, 0),
             _ => (rep_low, rep_high),
         };
         Self {
-            progression: progression.to_string(),
+            progression,
             rep_low,
             rep_high,
             scheme: if scheme == crate::program::STRAIGHT {
-                String::new()
+                ""
             } else {
-                scheme.to_string()
+                scheme
             },
         }
     }
@@ -87,19 +86,21 @@ impl Track {
     /// A session done this way counts for `way`: the same way, or one
     /// brought in without a plan whose reps fit it.
     pub fn counts_for(&self, way: &Track, program: &Program) -> bool {
-        let scheme = |track: &Track| program.scheme_root(&track.scheme).to_string();
-        let same_scheme = scheme(self) == scheme(way);
+        let same_scheme = || {
+            self.scheme == way.scheme
+                || program.scheme_root(self.scheme) == program.scheme_root(way.scheme)
+        };
         if !self.progression.is_empty() {
-            return same_scheme
-                && self.progression == way.progression
-                && (self.rep_low, self.rep_high) == (way.rep_low, way.rep_high);
+            return self.progression == way.progression
+                && (self.rep_low, self.rep_high) == (way.rep_low, way.rep_high)
+                && same_scheme();
         }
         let any_reps = way.rep_low == 0 && way.rep_high == 0;
-        same_scheme && (any_reps || (way.rep_low..=way.rep_high).contains(&self.rep_low))
+        (any_reps || (way.rep_low..=way.rep_high).contains(&self.rep_low)) && same_scheme()
     }
 }
 
-impl SetDone {
+impl SetDone<'_> {
     /// Lifted at the weight it was planned at.
     pub fn as_planned(&self) -> bool {
         (self.weight - self.asked).abs() < 0.05
@@ -108,15 +109,15 @@ impl SetDone {
 
 /// One session of one lift.
 #[derive(Clone, Debug, PartialEq)]
-pub struct SessionOutcome {
-    pub workout_id: String,
+pub struct SessionOutcome<'r> {
+    pub workout_id: &'r str,
     pub started_at_ms: i64,
     /// When it happened: the workout's end.
     pub at_ms: i64,
     /// The working sets judged, in the order done.
-    pub sets: Vec<SetDone>,
+    pub sets: Vec<SetDone<'r>>,
     /// The calibration rungs done, in the order done.
-    pub rungs: Vec<SetDone>,
+    pub rungs: Vec<SetDone<'r>>,
     /// The session did not run its course: a working set of this lift was
     /// left undone (the lift removed, or the workout ended first).
     pub stopped_early: bool,
@@ -128,7 +129,7 @@ pub struct SessionOutcome {
     pub planned_sets: i32,
     /// The way it was planned; history brought in without a decision has
     /// only the reps it targeted.
-    pub track: Track,
+    pub track: Track<'r>,
     /// The phase's scale it was planned at (1 outside phases): below 1, a
     /// deload, which moves neither the max nor the track.
     pub scale: f32,
@@ -154,7 +155,7 @@ pub struct SessionOutcome {
     pub max_rungs: usize,
 }
 
-impl SessionOutcome {
+impl<'r> SessionOutcome<'r> {
     /// Every working set done, every rep hit (none of it rushed).
     pub fn all_hit(&self) -> bool {
         !self.stopped_early
@@ -180,7 +181,7 @@ impl SessionOutcome {
 
     /// The sets the lift goes on from: not those given a weight of their own,
     /// while there is another.
-    pub fn lift_sets(&self) -> impl Iterator<Item = &SetDone> + Clone {
+    pub fn lift_sets(&self) -> impl Iterator<Item = &SetDone<'r>> + Clone {
         let all_own = self.sets.iter().all(|s| s.own_weight);
         self.sets.iter().filter(move |s| all_own || !s.own_weight)
     }
@@ -265,35 +266,65 @@ impl SessionOutcome {
     }
 }
 
-/// Reduce one workout to per-lift outcomes. A lift with nothing done (no
-/// working set and no rung) has none.
-pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcome> {
-    let proposed_by_id: FastMap<&str, &ProposedSet> = record
-        .proposed_sets
-        .iter()
-        .map(|set| (set.id.as_str(), set))
-        .collect();
-    let mut done: Vec<_> = record
+/// What one workout says about the lift `exercise`: none with nothing of it
+/// done (no working set and no rung).
+pub fn session_outcome<'r>(
+    record: &'r WorkoutRecord,
+    exercise: &str,
+) -> Option<SessionOutcome<'r>> {
+    // Drops and minis go to failure by design: they don't judge the session
+    // or move the max.
+    let counts = |s: &&ProposedSet| !(s.warmup || s.is_partial()) && s.exercise == exercise;
+    let sets: Vec<&ProposedSet> = record.proposed_sets.iter().filter(counts).collect();
+    let mut done: Vec<(&CompletedSet, &ProposedSet)> = record
         .completed_sets
         .iter()
-        .filter(|set| set.ended_at_ms > 0)
+        .filter(|c| c.ended_at_ms > 0)
+        .filter_map(|c| {
+            // Most are of other lifts.
+            sets.iter().find(|s| s.id == c.proposed_set_id)?;
+            // Two sets of a workout can have one id (a ramp settled twice):
+            // the later one is meant.
+            let mut all = record.proposed_sets.iter().rev();
+            let set = all.find(|s| s.id == c.proposed_set_id).filter(counts)?;
+            Some((c, set))
+        })
         .collect();
-    done.sort_by_key(|set| set.ended_at_ms);
-    let done_ids: FastSet<&str> = done.iter().map(|c| c.proposed_set_id.as_str()).collect();
-
-    let mut out: FastMap<String, SessionOutcome> = FastMap::default();
-    for completed in &done {
-        let Some(proposed) = proposed_by_id.get(completed.proposed_set_id.as_str()) else {
-            continue;
-        };
-        // Drops and minis go to failure by design: they don't judge the
-        // session or move the max.
-        if proposed.warmup || proposed.cancelled || proposed.is_partial() {
+    done.sort_by_key(|(c, _)| c.ended_at_ms);
+    let mut told = done.iter().filter(|(_, s)| !s.cancelled).peekable();
+    let (_, first) = told.peek()?;
+    let mut outcome = SessionOutcome {
+        workout_id: &record.workout.id,
+        started_at_ms: record.workout.started_at_ms,
+        at_ms: workout_time(record),
+        sets: Vec::new(),
+        rungs: Vec::new(),
+        stopped_early: false,
+        rushed: false,
+        planned_sets: 0,
+        // Brought in without a plan: the reps it targeted.
+        track: Track {
+            rep_low: first.target_reps,
+            rep_high: first.target_reps,
+            ..Track::default()
+        },
+        scale: 1.0,
+        percent: None,
+        answer: LiftAnswer::Perfect,
+        steps: 1,
+        planned_reps: 0,
+        own_reps: Vec::new(),
+        as_laid: false,
+        said_weight: record.lift_weight(exercise),
+        max_rungs: record.program.calibration.max_rungs,
+    };
+    for (completed, proposed) in told {
+        // Done, and that is all it says.
+        if proposed.off_measure {
             continue;
         }
-        let off = proposed.off_measure;
         let set = SetDone {
-            set_id: proposed.id.clone(),
+            set_id: &proposed.id,
             weight: completed.actual_weight,
             whole: whole_weight(record, proposed, completed.actual_weight),
             planned_from: planned_from(record, proposed, completed.actual_weight),
@@ -307,36 +338,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
             amrap: proposed.role == SetRole::Amrap as i32,
             harder: proposed.rep_ms > 0 || proposed.style != 0,
         };
-        let outcome = out
-            .entry(proposed.exercise.clone())
-            .or_insert_with(|| SessionOutcome {
-                workout_id: record.workout.id.clone(),
-                started_at_ms: record.workout.started_at_ms,
-                at_ms: workout_time(record),
-                sets: Vec::new(),
-                rungs: Vec::new(),
-                stopped_early: false,
-                rushed: false,
-                planned_sets: 0,
-                // Brought in without a plan: the reps it targeted.
-                track: Track {
-                    rep_low: proposed.target_reps,
-                    rep_high: proposed.target_reps,
-                    ..Track::default()
-                },
-                scale: 1.0,
-                percent: None,
-                answer: LiftAnswer::Perfect,
-                steps: 1,
-                planned_reps: 0,
-                own_reps: Vec::new(),
-                as_laid: false,
-                said_weight: record.lift_weight(&proposed.exercise),
-                max_rungs: record.program.calibration.max_rungs,
-            });
-        if off {
-            // Done, and that is all it says.
-        } else if proposed.calibration {
+        if proposed.calibration {
             outcome.rungs.push(set);
         } else if !set.hit && done_early(record, completed.ended_at_ms) {
             outcome.rushed = true;
@@ -346,79 +348,56 @@ pub fn session_outcomes(record: &WorkoutRecord) -> FastMap<String, SessionOutcom
     }
     // The sets planned: the decision's, or (history brought in without
     // one) the working sets laid out.
-    for set in record
-        .proposed_sets
-        .iter()
-        .filter(|s| s.is_main() && !s.cancelled)
-    {
-        if let Some(outcome) = out.get_mut(set.exercise.as_str()) {
-            outcome.planned_sets += 1;
-        }
-    }
+    outcome.planned_sets = sets.iter().filter(|s| s.is_main() && !s.cancelled).count() as i32;
     for log in &record.exercise_logs {
-        let Some(decision) = log.decision.as_ref() else {
+        let Some(decision) = log.decision.as_ref().filter(|d| d.exercise == exercise) else {
             continue;
         };
-        if let Some(outcome) = out.get_mut(decision.exercise.as_str()) {
-            outcome.planned_sets = decision.sets;
-            outcome.planned_reps = decision.reps;
-            outcome.own_reps = decision
-                .scheme_sets
-                .iter()
-                .map(|s| s.reps)
-                .filter(|reps| *reps > 0 && *reps != decision.reps)
-                .collect();
-            outcome.track = Track::new(
-                &decision.progression_kind,
-                decision.rep_low,
-                decision.rep_high,
-                &decision.scheme,
-            );
-            // Unset (0) is a decision from before phases: no scale.
-            outcome.scale = if decision.scale > 0.0 {
-                decision.scale
-            } else {
-                1.0
-            };
-            outcome.percent = (decision.progression_kind == "percent_of_max" && decision.max > 0.0)
-                .then_some(decision.weight / decision.max);
-            outcome.answer = match log.answer() {
-                LiftAnswer::Unspecified => LiftAnswer::Perfect,
-                said => said,
-            };
-            outcome.steps = decision.answers.map_or(1, |steps| match outcome.answer {
-                LiftAnswer::Easy => steps.easy,
-                LiftAnswer::Hard => steps.hard,
-                _ => steps.perfect,
-            });
-        }
+        outcome.planned_sets = decision.sets;
+        outcome.planned_reps = decision.reps;
+        outcome.own_reps = decision
+            .scheme_sets
+            .iter()
+            .map(|s| s.reps)
+            .filter(|reps| *reps > 0 && *reps != decision.reps)
+            .collect();
+        outcome.track = Track::new(
+            &decision.progression_kind,
+            decision.rep_low,
+            decision.rep_high,
+            &decision.scheme,
+        );
+        // Unset (0) is a decision from before phases: no scale.
+        outcome.scale = if decision.scale > 0.0 {
+            decision.scale
+        } else {
+            1.0
+        };
+        outcome.percent = (decision.progression_kind == "percent_of_max" && decision.max > 0.0)
+            .then_some(decision.weight / decision.max);
+        outcome.answer = match log.answer() {
+            LiftAnswer::Unspecified => LiftAnswer::Perfect,
+            said => said,
+        };
+        outcome.steps = decision.answers.map_or(1, |steps| match outcome.answer {
+            LiftAnswer::Easy => steps.easy,
+            LiftAnswer::Hard => steps.hard,
+            _ => steps.perfect,
+        });
     }
-    for (exercise, outcome) in &mut out {
-        let Some(mut held) = weights_held(record, exercise) else {
-            continue;
-        };
+    if let Some(mut held) = weights_held(record, exercise) {
         outcome.as_laid = held.any(|w| {
-            outcome.sets.iter().all(|s| {
-                s.as_planned()
-                    && !s.own_weight
-                    && proposed_by_id
-                        .get(s.set_id.as_str())
-                        .is_some_and(|p| is_share(p, w))
-            })
+            let laid = |s: &SetDone| is_share(s.asked, s.share, w);
+            let mut sets = outcome.sets.iter();
+            sets.all(|s| s.as_planned() && !s.own_weight && laid(s))
         });
     }
     // A working set never done: the lift was removed or the workout ended
     // first.
-    for set in record
-        .proposed_sets
+    outcome.stopped_early = sets
         .iter()
-        .filter(|s| s.is_judged() && !done_ids.contains(s.id.as_str()))
-    {
-        if let Some(outcome) = out.get_mut(set.exercise.as_str()) {
-            outcome.stopped_early = true;
-        }
-    }
-    out
+        .any(|s| s.is_judged() && !is_done(&s.id, &record.completed_sets));
+    Some(outcome)
 }
 
 /// The working weights a lift was planned at through the workout: its
@@ -447,14 +426,11 @@ fn share_of(set: &ProposedSet) -> f32 {
     }
 }
 
-/// Whether `set` is planned at its share of `weight`, as near as the plates
-/// make it.
-fn is_share(set: &ProposedSet, weight: f32) -> bool {
-    let (share, off) = match share_of(set) {
-        1.0 => (1.0, 2.6),
-        share => (share, 5.1),
-    };
-    (set.target_weight - weight * share).abs() < off
+/// Whether a set planned at `asked` is at its `share` of `weight`, as near
+/// as the plates make it.
+fn is_share(asked: f32, share: f32, weight: f32) -> bool {
+    let off = if share == 1.0 { 2.6 } else { 5.1 };
+    (asked - weight * share).abs() < off
 }
 
 /// The working weight a set done at `weight` stands for. One planned over
@@ -483,7 +459,7 @@ fn planned_from(record: &WorkoutRecord, set: &ProposedSet, weight: f32) -> f32 {
     let off = |w: &f32| (set.target_weight - w * share).abs();
     let from = weights_held(record, &set.exercise)
         .and_then(|held| held.min_by(|a, b| off(a).total_cmp(&off(b))))
-        .filter(|w| is_share(set, *w));
+        .filter(|w| is_share(set.target_weight, share, *w));
     match from {
         Some(from) if (weight - set.target_weight).abs() < 0.05 => from,
         Some(_) => weight / share,
@@ -553,24 +529,52 @@ mod tests {
         record
     }
 
-    fn outcome(record: &WorkoutRecord, ex: &str) -> SessionOutcome {
-        session_outcomes(record)[ex].clone()
+    fn outcome<'r>(record: &'r WorkoutRecord, ex: &str) -> SessionOutcome<'r> {
+        session_outcome(record, ex).expect("the lift was done")
     }
 
     #[test]
     fn sets_come_in_the_order_done_and_are_judged_by_their_target() {
-        let hit = outcome(&session("squat", 200.0, 5, &[5, 6, 5]), "squat");
+        let record = session("squat", 200.0, 5, &[5, 6, 5]);
+        let hit = outcome(&record, "squat");
         assert!(hit.all_hit());
         assert_eq!(hit.sets.len(), 3);
         assert_eq!((hit.sets[1].reps, hit.sets[1].weight), (6, 200.0));
         assert_eq!(
-            (hit.workout_id.as_str(), hit.started_at_ms, hit.at_ms),
+            (hit.workout_id, hit.started_at_ms, hit.at_ms),
             ("w1", 1000, 5000)
         );
 
-        let miss = outcome(&session("squat", 200.0, 5, &[5, 5, 4]), "squat");
+        let record = session("squat", 200.0, 5, &[5, 5, 4]);
+        let miss = outcome(&record, "squat");
         assert!(!miss.all_hit() && !miss.stopped_early);
         assert!(!miss.sets[2].hit);
+    }
+
+    /// Two sets of a workout with one id: what was done was the later one,
+    /// whatever it is.
+    #[test]
+    fn the_later_of_two_sets_with_one_id_is_the_one_done() {
+        let mut record = session("squat", 200.0, 5, &[5, 5]);
+        record.proposed_sets.push(proposed("s1", "squat", 220.0, 6));
+        let told = outcome(&record, "squat");
+        assert_eq!(told.sets.len(), 2);
+        assert_eq!((told.sets[1].asked, told.sets[1].hit), (220.0, false));
+
+        // Not of this lift, a warmup or cancelled: the lift has only the
+        // first, and still nothing left to do.
+        let not_told: [fn(&mut ProposedSet); 3] = [
+            |s| s.exercise = "row".into(),
+            |s| s.warmup = true,
+            |s| s.cancelled = true,
+        ];
+        for change in not_told {
+            let mut record = record.clone();
+            change(record.proposed_sets.last_mut().unwrap());
+            let told = outcome(&record, "squat");
+            assert_eq!(told.sets.len(), 1);
+            assert!(!told.stopped_early);
+        }
     }
 
     /// A miss done before the previous set's rest ended is rushed, not a

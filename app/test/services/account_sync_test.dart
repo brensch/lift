@@ -502,9 +502,14 @@ void main() {
     expect(opens.last.afterSeq.toInt(), 0);
     expect(opens.last.pendingIds, waiting);
 
-    // Told the account again, it opens from where it is from then on.
+    // Told the account again, it opens from where it is from then on: once
+    // the phone has written that down, which is after it is heard.
     _restore(1).forEach(service.streams.last.add);
-    await _until(() => sync.connected);
+    var opensAfter = 0;
+    await _until(() {
+      unawaited(sync.core!.opensAfter().then((seq) => opensAfter = seq));
+      return opensAfter == 3;
+    });
     sync.redial();
     await _until(() => opens.length == 4);
     expect(opens.last.afterSeq.toInt(), 3);

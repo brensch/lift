@@ -235,9 +235,7 @@ class WearableSyncCoordinator {
     _intentsDone = _intentsDone.then((_) => _executeIntent(intent)).catchError((
       Object e,
     ) {
-      AppLogger.instance.error('Wear', 'a watch intent failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.error('Wear', 'a watch intent failed', error: e);
     });
   }
 

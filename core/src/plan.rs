@@ -44,10 +44,11 @@
 //! folding the event lays the sets out from that record and never runs it.
 
 use crate::collections::{FastMap, FastSet};
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
 use crate::account::Account;
-use crate::exercise_progress::{session_outcomes, SessionOutcome, SetDone, Track};
+use crate::exercise_progress::{session_outcome, SessionOutcome, SetDone, Track};
 use crate::history::{workout_time, WorkoutRecord};
 use crate::pb::{
     CompletedSet, ExerciseDecision, ExercisePlan, LiftAnswer, PlanChangeCause, PlanReason,
@@ -102,22 +103,32 @@ impl Shape {
 
 // ── The account's lifts, planned ──
 
-/// The account's history gathered once, to plan any number of lifts at one
-/// moment under one program (the account's, or a draft's).
+/// The account's history, to plan any number of lifts at one moment under
+/// one program (the account's, or a draft's).
 pub struct Planner<'a> {
     account: &'a Account,
     program: &'a Program,
-    sessions: FastMap<String, Vec<SessionOutcome>>,
+    lifts: FastMap<&'a str, Lifted<'a>>,
     costs: Costs,
     /// The phase running at `now_ms`, if the programme has phases.
     phase: Option<Phase>,
     now_ms: i64,
 }
 
+/// A lift's history. What each workout said of it is worked out when the
+/// lift is first asked about: a workout plans a handful of lifts, and a
+/// history holds years of all the others.
+#[derive(Default)]
+struct Lifted<'a> {
+    /// The finished workouts it was in, oldest first.
+    workouts: Vec<&'a WorkoutRecord>,
+    sessions: OnceCell<Vec<SessionOutcome<'a>>>,
+}
+
 /// One lift as a workout plans it: its walk, its settings there and its
 /// sessions done that way.
-struct Planned {
-    walk: Walk,
+struct Planned<'a> {
+    walk: Walk<'a>,
     settings: Resolved,
     track: TrackView,
 }
@@ -128,12 +139,10 @@ impl<'a> Planner<'a> {
         Self::with_program(account, &account.program, now_ms)
     }
 
-    /// Under the account's program, as if `record` (a workout under way) had
-    /// ended at `now_ms`: what its lifts would be given next time.
-    pub fn after(account: &'a Account, record: &WorkoutRecord, now_ms: i64) -> Self {
-        let mut ended = record.without_heart_rate();
-        ended.workout.ended_at_ms = now_ms;
-        Self::with(account, &account.program, now_ms, Some(&ended))
+    /// Under the account's program, with `ended` (the workout under way, as
+    /// if it had) after the others: what its lifts would be given next time.
+    pub fn after(account: &'a Account, ended: &'a WorkoutRecord, now_ms: i64) -> Self {
+        Self::with(account, &account.program, now_ms, Some(ended))
     }
 
     /// Under `program`, whatever the account's is.
@@ -145,7 +154,7 @@ impl<'a> Planner<'a> {
         account: &'a Account,
         program: &'a Program,
         now_ms: i64,
-        ended: Option<&WorkoutRecord>,
+        ended: Option<&'a WorkoutRecord>,
     ) -> Self {
         let mut finished: Vec<&WorkoutRecord> = account
             .workouts
@@ -155,18 +164,23 @@ impl<'a> Planner<'a> {
             .chain(ended)
             .collect();
         finished.sort_by_key(|r| (workout_time(r), r.workout.started_at_ms));
-        let mut sessions: FastMap<String, Vec<SessionOutcome>> = FastMap::default();
+        let mut lifts: FastMap<&str, Lifted> = FastMap::default();
         for record in finished {
-            let mut outcomes: Vec<_> = session_outcomes(record).into_iter().collect();
-            outcomes.sort_by(|(a, _), (b, _)| a.cmp(b));
-            for (ex, outcome) in outcomes {
-                sessions.entry(ex).or_default().push(outcome);
+            // A lift's sets mostly follow each other.
+            for sets in record
+                .proposed_sets
+                .chunk_by(|a, b| a.exercise == b.exercise)
+            {
+                let held = &mut lifts.entry(&sets[0].exercise).or_default().workouts;
+                if !held.last().is_some_and(|last| std::ptr::eq(*last, record)) {
+                    held.push(record);
+                }
             }
         }
         Self {
             account,
             program,
-            sessions,
+            lifts,
             costs: Costs::learned(program, &account.workouts, now_ms),
             phase: crate::phase::at(account, program, now_ms).map(|at| at.phase),
             now_ms,
@@ -181,11 +195,21 @@ impl<'a> Planner<'a> {
         &self.costs
     }
 
-    fn sessions(&self, ex: &str) -> &[SessionOutcome] {
-        self.sessions.get(ex).map(Vec::as_slice).unwrap_or(&[])
+    /// What each workout with `ex` said of it, oldest first: nothing from
+    /// one with none of it done.
+    fn sessions(&self, ex: &str) -> &[SessionOutcome<'a>] {
+        let Some(lift) = self.lifts.get(ex) else {
+            return &[];
+        };
+        lift.sessions.get_or_init(|| {
+            let workouts = lift.workouts.iter();
+            workouts
+                .filter_map(|record| session_outcome(record, ex))
+                .collect()
+        })
     }
 
-    pub fn walk(&self, ex: &str) -> Walk {
+    pub fn walk(&self, ex: &str) -> Walk<'a> {
         walk(
             self.program,
             ex,
@@ -206,7 +230,7 @@ impl<'a> Planner<'a> {
         )
     }
 
-    fn planned(&self, ex: &str, workout: Option<&str>) -> Planned {
+    fn planned(&self, ex: &str, workout: Option<&str>) -> Planned<'a> {
         let settings = self.settings(ex, workout);
         let track = TrackView::of(self.program, self.sessions(ex), &settings.track());
         Planned {

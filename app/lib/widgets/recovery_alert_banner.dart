@@ -112,9 +112,7 @@ class _RecoveryAlertBannerState extends State<RecoveryAlertBanner>
       if (mounted) setState(() => _waiting = const []);
     } catch (error) {
       // Still there to refuse: the banner stays.
-      AppLogger.instance.warn('Auth', 'denyMyRecovery', {
-        'error': error.toString(),
-      });
+      AppLogger.instance.warn('Auth', 'denyMyRecovery', error: error);
     } finally {
       if (mounted) setState(() => _denying = false);
     }

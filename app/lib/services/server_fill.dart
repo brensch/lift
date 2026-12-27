@@ -73,7 +73,7 @@ class ServerFill {
         );
       }
     } catch (e) {
-      AppLogger.instance.warn(_tag, 'heart rate', {'error': e.toString()});
+      AppLogger.instance.warn(_tag, 'heart rate', error: e);
     }
   }
 
@@ -132,7 +132,7 @@ class ServerFill {
       await local.keepSessionRosters(ids, rosters);
       return true;
     } catch (e) {
-      AppLogger.instance.warn(_tag, 'rosters', {'error': e.toString()});
+      AppLogger.instance.warn(_tag, 'rosters', error: e);
       return false;
     }
   }

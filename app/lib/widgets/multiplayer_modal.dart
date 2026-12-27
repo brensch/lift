@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../services/app_logger.dart';
 import '../screens/gym_bro_screen.dart';
 import '../screens/leaderboard_screen.dart';
 import '../services/account_sync.dart';
@@ -83,7 +84,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         ),
       );
     } catch (e) {
-      debugPrint('Error sharing: $e');
+      AppLogger.instance.warn('Multiplayer', 'invite not shared', error: e);
     }
   }
 

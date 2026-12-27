@@ -85,6 +85,7 @@ graph TD
 | `db/archive.rs` | Old telemetry moved from SQLite to Parquet files, kept for good ([analytics.md](analytics.md#the-archive)) |
 | `db/changes.rs` | Changes told to the streams they concern, by user or session |
 | `db/session.rs` | `session_members`, invite tokens, join requests (in memory) |
+| `db/failures.rs` | `failures`: what went wrong in people's apps, and what the owner was told of it |
 | `db/tool_calls.rs` | `tool_calls`: the calls assistants made, for the admin page |
 | `db/assistants.rs` | `assistant_clients`, `assistant_codes`, `assistant_grants`, `assistant_tokens` |
 | `db/migrate.rs` | The schema, one version at a time (`PRAGMA user_version`) |

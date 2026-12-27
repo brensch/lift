@@ -3,7 +3,8 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { X } from "lucide-react";
 import { useAuth } from "@/lib/use-auth";
-import { adminClient, authHeaders } from "@/lib/grpc";
+import { adminClient } from "@/lib/admin-client";
+import { authHeaders } from "@/lib/grpc";
 import type {
   AuthAttemptStat,
   DailyStat,
@@ -19,6 +20,7 @@ import { CONTEXT, SERIES_1, SERIES_3 } from "@/components/charts/chart-utils";
 import { formatNumber, formatWhen } from "@/lib/format";
 import { formatMs } from "@/components/admin/days";
 import { Card, DataTable } from "@/components/admin/parts";
+import { Failures } from "@/components/admin/failures";
 import { Recoveries } from "@/components/admin/recoveries";
 import { Quotes } from "@/components/admin/quotes";
 import { Tickets } from "@/components/admin/tickets";
@@ -382,8 +384,8 @@ export function AdminPage() {
             Stats
           </h2>
           <p className="text-sm text-muted mt-1 mb-0">
-            Who is here, what they lifted, page views and sign-in attempts. First-party; kept until
-            the account is deleted.
+            Who is here, what they lifted, what fails, page views and sign-in attempts. First-party;
+            gone when the account is.
           </p>
         </div>
         <Select
@@ -396,6 +398,7 @@ export function AdminPage() {
 
       <Recoveries token={user.sessionToken} />
       <Tickets token={user.sessionToken} />
+      <Failures token={user.sessionToken} days={days} />
       <Quotes token={user.sessionToken} />
       <AssistantUse token={user.sessionToken} days={days} />
       <AssistantFeedback token={user.sessionToken} />

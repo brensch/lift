@@ -314,15 +314,13 @@ impl ServerDb {
     /// Each member's workout in a session, by member: empty for one who
     /// has none in it yet.
     pub async fn session_workouts(&self, session_id: &str) -> DbResult<HashMap<String, String>> {
-        let rows =
-            sqlx::query("SELECT user_id, workout_id FROM session_members WHERE session_id = ?")
-                .bind(session_id)
-                .fetch_all(&self.read_pool)
-                .await?;
-        Ok(rows
-            .into_iter()
-            .map(|r| (r.get("user_id"), r.get("workout_id")))
-            .collect())
+        self.reader.read(|c| {
+            c.prepare_cached(
+                "SELECT user_id, workout_id FROM session_members WHERE session_id = ?",
+            )?
+            .query_map([session_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect()
+        })
     }
 
     /// Who is on show in a session, first to join first: (user, joined_at_ms,
@@ -330,25 +328,17 @@ impl ServerDb {
     /// within `SHOWN_FOR_MS`. Whether each has gone idle, their phones
     /// work out from what they last recorded.
     pub async fn session_roster(&self, session_id: &str) -> DbResult<Vec<(String, i64, i64)>> {
-        let rows = sqlx::query(
-            "SELECT user_id, joined_at_ms, ended_at_ms FROM session_members
-             WHERE session_id = ? AND (left_at_ms = 0 OR ended_at_ms > ?)
-             ORDER BY joined_at_ms",
-        )
-        .bind(session_id)
-        .bind(now_ms() - SHOWN_FOR_MS)
-        .fetch_all(&self.read_pool)
-        .await?;
-        Ok(rows
-            .into_iter()
-            .map(|r| {
-                (
-                    r.get("user_id"),
-                    r.get("joined_at_ms"),
-                    r.get("ended_at_ms"),
-                )
-            })
-            .collect())
+        self.reader.read(|c| {
+            c.prepare_cached(
+                "SELECT user_id, joined_at_ms, ended_at_ms FROM session_members
+                 WHERE session_id = ? AND (left_at_ms = 0 OR ended_at_ms > ?)
+                 ORDER BY joined_at_ms",
+            )?
+            .query_map((session_id, now_ms() - SHOWN_FOR_MS), |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })?
+            .collect()
+        })
     }
 
     /// When the member left the session; 0 while they're in it.

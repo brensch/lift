@@ -410,7 +410,7 @@ fn lift_maxes(account: &Account, trained: &[&WorkoutRecord], now_ms: i64) -> Vec
                 .iter()
                 .filter(|(_, max)| max.is_finite() && *max > 0.0)
                 .filter_map(|(id, max)| {
-                    let workout = *place.get(id.as_str())?;
+                    let workout = *place.get(id)?;
                     Some(MaxPoint {
                         workout,
                         at_ms: trained[workout].workout.started_at_ms,

@@ -26,9 +26,11 @@ import 'services/achievements_won.dart';
 import 'services/workout_service.dart';
 import 'services/multiplayer_service.dart';
 import 'services/error_modal_service.dart';
+import 'services/failure_reporter.dart';
 import 'services/platform_wearable_bridge_service.dart';
 import 'services/push_service.dart';
 import 'services/quote_book.dart';
+import 'services/uncaught_errors.dart';
 import 'services/user_service.dart';
 import 'screens/launch_page.dart';
 import 'widgets/push_prompt.dart';
@@ -71,6 +73,7 @@ final int serverPort = int.parse(_serverPortValue);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  logUncaughtErrors();
   // The saved session is the first thing the app reads: asked for now, it
   // is in hand by the time the app looks.
   unawaited(SharedPreferences.getInstance());
@@ -85,9 +88,7 @@ void main() async {
   unawaited(PermissionsService.instance.load(quiet: LaunchPage.left));
   // Sets the notifications up, which on Android runs on the thread that
   // draws: after the first page has opened, not in its way.
-  unawaited(
-    LaunchPage.left.then((_) => NotificationService.cancelStaleTimers()),
-  );
+  unawaited(LaunchPage.left.then((_) => NotificationService.takeBackOld()));
   unawaited(AiHint.load());
   unawaited(AuthInterceptor.appVersion);
   // Android's manifest holds it upright already; iOS's this.
@@ -114,7 +115,7 @@ Future<void> _load(Future<void> fonts) async {
   try {
     await fonts;
   } catch (e) {
-    AppLogger.instance.warn('fonts', 'not preloaded: $e');
+    AppLogger.instance.warn('Fonts', 'not preloaded', error: e);
   }
 }
 
@@ -207,9 +208,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     } catch (e) {
       // The file wouldn't open: the startup error screen says so, rather
       // than a spinner that never ends.
-      AppLogger.instance.error('Startup', 'account open failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.error('Startup', 'account open failed', error: e);
       _workoutProvider.reportLoadError(e);
       return;
     }
@@ -239,6 +238,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     _grpcClient = GrpcClient(host: serverHost, port: serverPort);
     _authService = AuthService(grpcClient: _grpcClient);
     PageTracker.instance.attach(
+      _grpcClient,
+      isLoggedIn: () => _authProvider.hasServerSession,
+    );
+    FailureReporter.instance.attach(
       _grpcClient,
       isLoggedIn: () => _authProvider.hasServerSession,
     );
@@ -378,6 +381,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
           // Before the workout is cleared: the watch needs its id.
           unawaited(_wearableSyncCoordinator.signOut());
           PageTracker.instance.onLogout();
+          FailureReporter.instance.onLogout();
           // The workout goes before the settings: clearing settings tells
           // the watch coordinator, which would otherwise republish the old
           // workout after the watch was told it had ended.
@@ -404,6 +408,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       _openShared();
       if (userId != null && hasServerSession && !_hadServerSession) {
         PageTracker.instance.onLogin();
+        FailureReporter.instance.onLogin();
         // Each reaches a plugin or the network, which on Android answer on
         // the thread that draws: after the first page has opened.
         _onceOpened(_signedIn);
@@ -555,6 +560,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   void _handleDeepLink(Uri uri) {
     final joinToken = uri.queryParameters['join'];
     if (joinToken == null || joinToken.isEmpty) return;
+    AppLogger.instance.keepOut(joinToken);
     if (_authProvider.hasServerSession) {
       _multiplayerProvider.joinViaInvite(joinToken);
     } else {
@@ -581,6 +587,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     PageTracker.instance.detach();
+    FailureReporter.instance.detach();
     _linkSubscription?.cancel();
     PermissionsService.instance.removeListener(_openShared);
     unawaited(_wearableSyncCoordinator.dispose());

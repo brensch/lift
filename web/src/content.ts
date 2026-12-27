@@ -6,11 +6,11 @@ import latest from "./generated/latest.json";
 
 type Testimonial = { quote: string; name: string };
 /** A picture's own size, and the files it is served from
- *  (components/picture.tsx). */
+ *  (components/picture.tsx): each width, as AVIF too if it has small copies. */
 export type PictureFiles = {
   width: number;
   height: number;
-  files: { file: string; width: number }[];
+  files: { file: string; avif?: string; width: number }[];
 };
 type Screenshot = {
   picture: PictureFiles;

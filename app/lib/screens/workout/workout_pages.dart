@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../services/app_logger.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/user_profile.dart';
@@ -378,7 +379,7 @@ class _OpenWatchButtonState extends State<OpenWatchButton> {
     try {
       await context.read<WearableBridgeService>().openWatchApp();
     } catch (e) {
-      debugPrint('Opening the watch app failed: $e');
+      AppLogger.instance.warn('Wear', 'watch app not opened', error: e);
     } finally {
       if (mounted) setState(() => _asking = false);
     }

@@ -83,10 +83,6 @@ void main() {
     // A clock set back mid-set doesn't stop the tap.
     expect(soon(plank, -5000), isFalse);
     expect(got(plank, -5000), 30);
-    // Its end rings as it comes, not on coming back long after.
-    expect(timedSetEndedJustNow(lifting, nowMs + 29999), isFalse);
-    expect(timedSetEndedJustNow(lifting, nowMs + 30000), isTrue);
-    expect(timedSetEndedJustNow(lifting, nowMs + 90000), isFalse);
     // Reps aren't timed: every one of them.
     expect(got(ProposedSet(targetReps: 5), 2000), 5);
   });

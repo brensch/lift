@@ -113,14 +113,18 @@ class _WorkoutBarFrameState extends State<WorkoutBarFrame> {
             // tooltips and text fields, its own Material for its ink.
             child: Offstage(
               offstage: !shown,
-              child: Material(
-                type: MaterialType.transparency,
-                child: Overlay.wrap(
-                  // Never taller than the screen: the bar cuts its own top
-                  // off.
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: media.size.height),
-                    child: bar,
+              // Away, its clocks stop: nobody sees them turn over.
+              child: TickerMode(
+                enabled: shown,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Overlay.wrap(
+                    // Never taller than the screen: the bar cuts its own
+                    // top off.
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: media.size.height),
+                      child: bar,
+                    ),
                   ),
                 ),
               ),

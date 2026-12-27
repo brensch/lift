@@ -12,6 +12,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/app_logger.dart';
 import '../../theme/theme_spec.dart';
 import 'achievement_pictures.dart';
 import 'drawing.dart';
@@ -102,7 +103,7 @@ class LoadedPlate {
       }
       return LoadedPlate._(achievement, rubber, ink, shader, faces);
     } catch (e) {
-      debugPrint('Plate: $e');
+      AppLogger.instance.warn('Achievements', 'plate not drawn', error: e);
       return null;
     }
   }

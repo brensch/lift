@@ -60,9 +60,7 @@ class AchievementsWon {
       }
     } catch (e) {
       // Told when the connection is next heard from.
-      AppLogger.instance.warn('AchievementsWon', 'moment', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('AchievementsWon', 'moment', error: e);
     } finally {
       _telling = false;
     }

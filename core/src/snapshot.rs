@@ -42,23 +42,23 @@ pub(crate) const MAX_SNAPSHOT_BYTES: u64 = 512 << 20;
 
 /// Each distinct program once, by the place it was first met.
 #[derive(Default)]
-struct Programs {
+struct Programs<'a> {
     places: Vec<(*const Program, u32)>,
-    programs: Vec<Program>,
+    programs: Vec<&'a Program>,
 }
 
-impl Programs {
-    fn place(&mut self, program: &ProgramRef) -> u32 {
+impl<'a> Programs<'a> {
+    fn place(&mut self, program: &'a ProgramRef) -> u32 {
         let key = Arc::as_ptr(&program.0);
         if let Some((_, place)) = self.places.iter().find(|(k, _)| *k == key) {
             return *place;
         }
         // The same document held twice (folded from two events) is still
         // written once.
-        let place = match self.programs.iter().position(|p| p == &*program.0) {
+        let place = match self.programs.iter().position(|p| *p == &*program.0) {
             Some(place) => place,
             None => {
-                self.programs.push((*program.0).clone());
+                self.programs.push(&program.0);
                 self.programs.len() - 1
             }
         } as u32;
@@ -67,7 +67,7 @@ impl Programs {
     }
 }
 
-fn write_workout(record: &WorkoutRecord, shared: &mut Programs) -> SnapshotWorkout {
+fn write_workout<'a>(record: &'a WorkoutRecord, shared: &mut Programs<'a>) -> SnapshotWorkout {
     let WorkoutRecord {
         workout,
         proposed_sets,

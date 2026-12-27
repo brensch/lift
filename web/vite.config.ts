@@ -58,7 +58,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), listingHtml(), preloadFonts()],
   // Every asset its own file: the site's CSP (deploy/Caddyfile) allows no
   // font inside the stylesheet, and a picture there is fetched by everyone.
-  build: { assetsInlineLimit: 0 },
+  // The manifest says which files a page's code is in (scripts/prerender.mjs).
+  build: { assetsInlineLimit: 0, manifest: true },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

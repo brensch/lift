@@ -1,12 +1,14 @@
 //! The owner's Discord channels, through webhooks: bug reports from the app
-//! in one (`DISCORD_BUGS_WEBHOOK`), and in the other new sign-ups and
-//! finished workouts (`DISCORD_STATS_WEBHOOK`). Either unset, its messages
-//! aren't sent. Each goes in its own task: nothing waits on Discord, and a
-//! message it refuses is logged and dropped (a bug report is kept in the
-//! database whatever happens to its message).
+//! and what fails in it in one (`DISCORD_BUGS_WEBHOOK`), and in the other new
+//! sign-ups and finished workouts (`DISCORD_STATS_WEBHOOK`). Either unset, its
+//! messages aren't sent. Each goes in its own task: nothing waits on Discord,
+//! and a message it refuses is logged and dropped (a bug report is kept in
+//! the database whatever happens to its message). Only [`failures`] is waited
+//! for, so that one it refuses is sent again.
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 
 use schlift_core::events::{Event, Fact};
 use url::Url;
@@ -69,16 +71,22 @@ fn plain(text: &str) -> String {
     out
 }
 
+async fn post(
+    pick: fn(&Channels) -> Option<&Url>,
+    content_type: &str,
+    body: Vec<u8>,
+) -> Result<(), String> {
+    let channels = CHANNELS.get().ok_or("not set up")?;
+    let url = pick(channels).ok_or("no such channel")?;
+    channels.https.post(url, content_type, body).await
+}
+
 fn send(pick: fn(&Channels) -> Option<&Url>, content_type: String, body: Vec<u8>) {
-    let Some(channels) = CHANNELS.get().cloned() else {
-        return;
-    };
-    if pick(&channels).is_none() {
+    if !enabled(pick) {
         return;
     }
     tokio::spawn(async move {
-        let Some(url) = pick(&channels) else { return };
-        if let Err(error) = channels.https.post(url, &content_type, body).await {
+        if let Err(error) = post(pick, &content_type, body).await {
             tracing::warn!(%error, "discord message not sent");
         }
     });
@@ -174,6 +182,93 @@ pub fn quote_suggested(username: &str, text: &str) {
             format!("💬 **{}** suggests: {}", plain(username), plain(text)),
         );
     }
+}
+
+/// The longest message Discord takes, in its characters (UTF-16).
+const MAX_MESSAGE: usize = 2_000;
+/// How long Discord has to take one that is waited for.
+const PATIENCE: Duration = Duration::from_secs(30);
+
+/// Whether anyone hears [`failures`].
+pub fn failures_heard() -> bool {
+    enabled(bugs_channel)
+}
+
+/// Something failing in the app, worth telling the owner: what it is and how
+/// many people it hits, never whose it is or what the log says.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Failing {
+    /// Failing for many more people than before, rather than new.
+    pub more: bool,
+    /// "Notification: scheduleTimer failed"
+    pub what: String,
+    pub kind: String,
+    pub app_version: String,
+    pub platforms: String,
+    pub people: i64,
+}
+
+/// Send a [`failures_text`]: Ok once Discord has it.
+pub async fn failures(content: String) -> Result<(), String> {
+    let body = message_json(&content).to_string().into_bytes();
+    tokio::time::timeout(PATIENCE, post(bugs_channel, "application/json", body))
+        .await
+        .map_err(|_| "no answer".to_string())?
+}
+
+/// As many of `failing`, from the first, as one message holds, and how many
+/// those are; the rest are said by number. `digest`: the day's list, rather
+/// than what can't wait for it.
+pub fn failures_text(failing: &[Failing], digest: bool) -> (String, usize) {
+    // Between backticks nothing is formatted, linked or a mention.
+    let code = |text: &str| {
+        let text: String = text.chars().take(120).collect();
+        format!("`{}`", text.replace(['`', '\n'], " "))
+    };
+    let length = |text: &str| text.encode_utf16().count();
+    let mut text = if digest {
+        "🗒️ **Failures in the last day**".to_string()
+    } else {
+        String::new()
+    };
+    let mut said = 0;
+    for f in failing {
+        let sign = match (f.more, digest) {
+            (true, _) => "📈 **Failing for many more people** ",
+            (false, true) => "• ",
+            (false, false) => "⚠️ **New failure** ",
+        };
+        let kind = if f.kind.is_empty() {
+            String::new()
+        } else {
+            format!(" {}", code(&f.kind))
+        };
+        let line = format!(
+            "{sign}{}{kind}: {} {} {}, on {} {}\n",
+            code(&f.what),
+            f.people,
+            if f.people == 1 { "person" } else { "people" },
+            if f.more { "in a day" } else { "so far" },
+            code(&f.platforms),
+            code(&f.app_version),
+        );
+        // Room for the words after the list.
+        if length(&text) + length(&line) > MAX_MESSAGE - 100 {
+            break;
+        }
+        if digest && said == 0 {
+            text.push('\n');
+        }
+        text.push_str(&line);
+        said += 1;
+    }
+    match failing.len() - said {
+        0 => text.push_str("The log lines are on the stats page."),
+        left => text.push_str(&format!(
+            "{left} more, and the log lines, on the stats page."
+        )),
+    }
+    (text, said)
 }
 
 fn report_text(report: &Report) -> String {
@@ -320,5 +415,51 @@ mod tests {
             text,
             "🐛 **Timer stuck** — from **ann** (android 1.0.0)\n> It stopped.\n> Then it went.\nReport #7; the app's last 5 minutes attached. It has a photo, on the server."
         );
+    }
+
+    #[test]
+    fn a_failure_is_told_without_anything_it_could_do() {
+        let failing = Failing {
+            more: false,
+            what: "Notification: scheduleTimer failed".into(),
+            kind: "PlatformException:invalid_sound".into(),
+            app_version: "26.52.1".into(),
+            platforms: "android".into(),
+            people: 3,
+        };
+        assert_eq!(
+            failures_text(std::slice::from_ref(&failing), false).0,
+            "⚠️ **New failure** `Notification: scheduleTimer failed` `PlatformException:invalid_sound`: \
+             3 people so far, on `android` `26.52.1`\nThe log lines are on the stats page."
+        );
+        let hostile = Failing {
+            more: true,
+            what: "` @everyone [x](https://x.test)\n# hi".into(),
+            people: 1,
+            ..failing
+        };
+        let (text, _) = failures_text(&[hostile], false);
+        assert!(text.starts_with(
+            "📈 **Failing for many more people** `  @everyone [x](https://x.test) # hi` "
+        ));
+    }
+
+    #[test]
+    fn a_message_is_never_longer_than_discord_takes() {
+        let long = Failing {
+            more: false,
+            what: "🙃".repeat(3_000),
+            kind: "k".repeat(3_000),
+            app_version: "9".repeat(3_000),
+            platforms: "p".repeat(3_000),
+            people: 1,
+        };
+        for digest in [false, true] {
+            let (text, said) = failures_text(&vec![long.clone(); 30], digest);
+            assert!(text.encode_utf16().count() <= MAX_MESSAGE);
+            assert!((1..30).contains(&said));
+            let left = format!("{} more, and the log lines, on the stats page.", 30 - said);
+            assert!(text.ends_with(&left), "{text}");
+        }
     }
 }

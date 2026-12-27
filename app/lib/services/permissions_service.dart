@@ -138,7 +138,8 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
     PermissionsPlatform platform = const PermissionsPlatform(),
   }) : _platform = platform;
 
-  static final instance = PermissionsService();
+  /// A test gives its own.
+  static PermissionsService instance = PermissionsService();
 
   final PermissionsPlatform _platform;
 
@@ -330,5 +331,5 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _warn(String what, Object e) =>
-      AppLogger.instance.warn('Permissions', what, {'error': e.toString()});
+      AppLogger.instance.warn('Permissions', what, error: e);
 }

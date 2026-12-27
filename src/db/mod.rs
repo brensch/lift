@@ -16,6 +16,7 @@ mod auth;
 pub mod bug_reports;
 mod changes;
 mod corrections;
+pub mod failures;
 pub mod ledger;
 mod migrate;
 pub mod moments;

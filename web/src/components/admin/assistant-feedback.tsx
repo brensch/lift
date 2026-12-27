@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ConnectError } from "@connectrpc/connect";
-import { adminClient, authHeaders } from "@/lib/grpc";
+import { adminClient } from "@/lib/admin-client";
+import { authHeaders } from "@/lib/grpc";
 import type { AssistantFeedback as Feedback } from "@/gen/workout/v1/analytics_pb";
 import { formatWhen } from "@/lib/format";
 import { Card, DataTable } from "./parts";

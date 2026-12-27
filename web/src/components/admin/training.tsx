@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { adminClient, authHeaders } from "@/lib/grpc";
+import { adminClient } from "@/lib/admin-client";
+import { authHeaders } from "@/lib/grpc";
 import type {
   AdminUser,
   GetTrainingStatsResponse,

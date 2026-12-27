@@ -73,9 +73,21 @@ members = ["core", "app/native", "loadtest", "testkit", "bench"]
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
 tikv-jemallocator = "0.7"
 
+# The server, and the core in the app, built as one piece: the server is a
+# quarter smaller and about a tenth less CPU for the
+# same work, for about twice the build. Panics unwind (an account whose fold
+# panics is left out of a batch, not the server stopped: ledger/write.rs) and
+# function names stay in the binary, so `perf` reads in production.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+strip = "debuginfo"
+
 # CI's load test: optimised enough to push a server, a good deal quicker to
 # build than release (tests.yml).
 [profile.ci]
 inherits = "release"
 opt-level = 1
 codegen-units = 256
+lto = false

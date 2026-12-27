@@ -6,7 +6,7 @@ void main() {
     final log = AppLogger.instance;
     await log.clear();
     log.info('Test', 'first');
-    log.warn('Test', 'second', {'n': 2});
+    log.warn('Test', 'second', fields: {'n': 2});
     final sent = await log.since(const Duration(minutes: 5));
     final lines = sent.split('\n');
     expect(lines, hasLength(2));

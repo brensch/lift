@@ -158,19 +158,32 @@ impl Store {
         tx.commit().map_err(storage)
     }
 
+    /// The workouts with heart rate gathered. Each is found from the one
+    /// before, not by reading every row: an hour's training is thousands,
+    /// and this is asked on every call.
+    fn workouts_gathered(&self) -> StoreResult<Vec<String>> {
+        let mut query = self
+            .conn
+            .prepare_cached(
+                "SELECT workout_id FROM heart_rate WHERE workout_id > ? ORDER BY workout_id LIMIT 1",
+            )
+            .map_err(storage)?;
+        let mut workouts: Vec<String> = Vec::new();
+        while let Some(next) = query
+            .query_row([workouts.last().map_or("", String::as_str)], |r| r.get(0))
+            .optional()
+            .map_err(storage)?
+        {
+            workouts.push(next);
+        }
+        Ok(workouts)
+    }
+
     /// Each workout that has ended with heart rate gathered gets it
     /// recorded, whole (with any recorded before), as one event; what was
     /// gathered goes in the same transaction.
     pub(super) fn record_ended_heart_rate(&mut self, now_ms: i64) -> StoreResult<()> {
-        let workouts: Vec<String> = {
-            let mut query = self
-                .conn
-                .prepare_cached("SELECT DISTINCT workout_id FROM heart_rate")
-                .map_err(storage)?;
-            let rows = query.query_map([], |r| r.get(0)).map_err(storage)?;
-            rows.collect::<Result<_, _>>().map_err(storage)?
-        };
-        for workout_id in workouts {
+        for workout_id in self.workouts_gathered()? {
             let Some(record) = self.account.workout(&workout_id) else {
                 // Thrown away: its heart rate goes with it.
                 self.conn

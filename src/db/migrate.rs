@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 34;
+const LATEST: i64 = 35;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -154,6 +154,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
         let mut tx = pool.begin().await?;
         sqlx::raw_sql(V34).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 34")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 35 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V35).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 35")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -349,6 +357,48 @@ WHERE status = 2 GROUP BY user_id;
 
 /// Whether an assistant's feedback is that something went wrong.
 const V34: &str = "ALTER TABLE assistant_feedback ADD COLUMN trouble INTEGER NOT NULL DEFAULT 0;";
+
+/// What went wrong in the app, and what the owner was told of it.
+const V35: &str = r#"
+-- What went wrong in the app (db/failures.rs): one row for each thing (tag
+-- to line) that failed for someone on a UTC day, in one version. log is
+-- its latest line of the app's log, for as long as those are kept.
+CREATE TABLE failures (
+    id INTEGER PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    epoch_day INTEGER NOT NULL,
+    app_version TEXT NOT NULL,
+    platform TEXT NOT NULL,
+    tag TEXT NOT NULL,
+    message TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    file TEXT NOT NULL,
+    line INTEGER NOT NULL,
+    expected INTEGER NOT NULL,
+    count INTEGER NOT NULL,
+    first_at_ms INTEGER NOT NULL,
+    last_at_ms INTEGER NOT NULL,
+    log TEXT NOT NULL,
+    added_at_ms INTEGER NOT NULL,
+    UNIQUE (tag, message, kind, file, app_version, line, epoch_day, user_id, platform)
+);
+CREATE INDEX failures_user ON failures(user_id);
+CREATE INDEX failures_day ON failures(epoch_day);
+-- What the owner was told of them: 'new' or 'more' people, at once, or new in
+-- the day's 'digest'; and how many people it was then. All one message told
+-- has one told_at_ms.
+CREATE TABLE failure_alerts (
+    about TEXT NOT NULL,
+    tag TEXT NOT NULL,
+    message TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    file TEXT NOT NULL,
+    app_version TEXT NOT NULL,
+    people INTEGER NOT NULL,
+    told_at_ms INTEGER NOT NULL
+);
+CREATE INDEX failure_alerts_told ON failure_alerts(told_at_ms);
+"#;
 
 /// Each call an assistant made to a tool (`tool_calls`).
 const V32: &str = r#"
@@ -594,6 +644,45 @@ CREATE TABLE tool_calls (
 CREATE INDEX tool_calls_user ON tool_calls(user_id);
 CREATE INDEX tool_calls_called ON tool_calls(called_at_ms);
 
+-- What went wrong in the app (db/failures.rs): one row for each thing (tag
+-- to line) that failed for someone on a UTC day, in one version. log is
+-- its latest line of the app's log, for as long as those are kept.
+CREATE TABLE failures (
+    id INTEGER PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    epoch_day INTEGER NOT NULL,
+    app_version TEXT NOT NULL,
+    platform TEXT NOT NULL,
+    tag TEXT NOT NULL,
+    message TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    file TEXT NOT NULL,
+    line INTEGER NOT NULL,
+    expected INTEGER NOT NULL,
+    count INTEGER NOT NULL,
+    first_at_ms INTEGER NOT NULL,
+    last_at_ms INTEGER NOT NULL,
+    log TEXT NOT NULL,
+    added_at_ms INTEGER NOT NULL,
+    UNIQUE (tag, message, kind, file, app_version, line, epoch_day, user_id, platform)
+);
+CREATE INDEX failures_user ON failures(user_id);
+CREATE INDEX failures_day ON failures(epoch_day);
+-- What the owner was told of them: 'new' or 'more' people, at once, or new in
+-- the day's 'digest'; and how many people it was then. All one message told
+-- has one told_at_ms.
+CREATE TABLE failure_alerts (
+    about TEXT NOT NULL,
+    tag TEXT NOT NULL,
+    message TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    file TEXT NOT NULL,
+    app_version TEXT NOT NULL,
+    people INTEGER NOT NULL,
+    told_at_ms INTEGER NOT NULL
+);
+CREATE INDEX failure_alerts_told ON failure_alerts(told_at_ms);
+
 -- The ledger's index (`ledger`): what of each account each events file
 -- holds, and which file holds each workout's heart rate.
 CREATE TABLE event_files (
@@ -778,7 +867,7 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
 
     /// The schema at 21 (and 20; 21 only marked a rewrite): the baseline
     /// without the columns 22 and 34 add, the indexes 23 does and the tables 29,
-    /// 31 and 32 do, and with the tables 29 drops.
+    /// 31, 32 and 35 do, and with the tables 29 drops.
     fn v21_schema() -> String {
         let column = "created_ip TEXT,\n    -- 1: made before passkeys were asked to be discoverable, and not\n    -- synced, so a sign-in that names no passkey may never find it (V22).\n    undiscoverable INTEGER NOT NULL DEFAULT 0\n";
         assert!(super::BASELINE.contains(column));
@@ -787,7 +876,14 @@ CREATE INDEX program_editors_editor ON program_editors(editor_id);
             assert!(schema.contains(index), "{index}");
             schema = schema.replace(index, "");
         }
-        for step in [super::V25, super::V26, super::V27, super::V31, super::V32] {
+        for step in [
+            super::V25,
+            super::V26,
+            super::V27,
+            super::V31,
+            super::V32,
+            super::V35,
+        ] {
             assert!(schema.contains(step.trim()));
             schema = schema.replace(step.trim(), "");
         }

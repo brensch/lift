@@ -5,7 +5,8 @@ import { WobblyText } from "@/components/wobbly-text";
 import { Button } from "@/components/ui/button";
 import { FlatHeading, FlatRow, FlatSection } from "@/components/flat";
 import { useAuth } from "@/lib/use-auth";
-import { assistantClient, authHeaders } from "@/lib/grpc";
+import { assistantClient } from "@/lib/assistant-client";
+import { authHeaders } from "@/lib/grpc";
 import type {
   AssistantGrant,
   ConnectRequest,

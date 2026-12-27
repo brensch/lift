@@ -232,6 +232,282 @@ class RecordPageViewsResponse extends $pb.GeneratedMessage {
   void clearAccepted() => $_clearField(1);
 }
 
+/// Something in the app that went wrong: a warning or an error in its log, or
+/// an error nothing caught, with the log line itself. The same thing again
+/// before it is sent is counted, not sent again: tag, message, kind, file and
+/// line are what make it the same.
+class AppFailure extends $pb.GeneratedMessage {
+  factory AppFailure({
+    $core.String? tag,
+    $core.String? message,
+    $core.String? kind,
+    $core.String? file,
+    $core.int? line,
+    $core.bool? expected,
+    $core.int? count,
+    $fixnum.Int64? firstAtMs,
+    $fixnum.Int64? lastAtMs,
+    $core.String? log,
+  }) {
+    final result = create();
+    if (tag != null) result.tag = tag;
+    if (message != null) result.message = message;
+    if (kind != null) result.kind = kind;
+    if (file != null) result.file = file;
+    if (line != null) result.line = line;
+    if (expected != null) result.expected = expected;
+    if (count != null) result.count = count;
+    if (firstAtMs != null) result.firstAtMs = firstAtMs;
+    if (lastAtMs != null) result.lastAtMs = lastAtMs;
+    if (log != null) result.log = log;
+    return result;
+  }
+
+  AppFailure._();
+
+  factory AppFailure.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AppFailure.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AppFailure',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'tag')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..aOS(3, _omitFieldNames ? '' : 'kind')
+    ..aOS(4, _omitFieldNames ? '' : 'file')
+    ..aI(5, _omitFieldNames ? '' : 'line')
+    ..aOB(6, _omitFieldNames ? '' : 'expected')
+    ..aI(7, _omitFieldNames ? '' : 'count')
+    ..aInt64(8, _omitFieldNames ? '' : 'firstAtMs')
+    ..aInt64(9, _omitFieldNames ? '' : 'lastAtMs')
+    ..aOS(10, _omitFieldNames ? '' : 'log')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AppFailure clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AppFailure copyWith(void Function(AppFailure) updates) =>
+      super.copyWith((message) => updates(message as AppFailure)) as AppFailure;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AppFailure create() => AppFailure._();
+  @$core.override
+  AppFailure createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AppFailure getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AppFailure>(create);
+  static AppFailure? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get tag => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set tag($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTag() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTag() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+
+  /// The error's type and code: "PlatformException:invalid_sound". "" where
+  /// there was no error, only something wrong.
+  @$pb.TagNumber(3)
+  $core.String get kind => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set kind($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasKind() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearKind() => $_clearField(3);
+
+  /// For an error nothing caught, the first of our own code in its stack:
+  /// "services/quote_book.dart" and the line.
+  @$pb.TagNumber(4)
+  $core.String get file => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set file($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasFile() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearFile() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get line => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set line($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasLine() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearLine() => $_clearField(5);
+
+  /// No signal, a prompt closed, a permission not given: nothing to fix.
+  @$pb.TagNumber(6)
+  $core.bool get expected => $_getBF(5);
+  @$pb.TagNumber(6)
+  set expected($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasExpected() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearExpected() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.int get count => $_getIZ(6);
+  @$pb.TagNumber(7)
+  set count($core.int value) => $_setSignedInt32(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasCount() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearCount() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $fixnum.Int64 get firstAtMs => $_getI64(7);
+  @$pb.TagNumber(8)
+  set firstAtMs($fixnum.Int64 value) => $_setInt64(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasFirstAtMs() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearFirstAtMs() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get lastAtMs => $_getI64(8);
+  @$pb.TagNumber(9)
+  set lastAtMs($fixnum.Int64 value) => $_setInt64(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasLastAtMs() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearLastAtMs() => $_clearField(9);
+
+  /// The latest one's log line, and its stack if nothing caught it.
+  @$pb.TagNumber(10)
+  $core.String get log => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set log($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasLog() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearLog() => $_clearField(10);
+}
+
+class RecordFailuresRequest extends $pb.GeneratedMessage {
+  factory RecordFailuresRequest({
+    $core.Iterable<AppFailure>? failures,
+  }) {
+    final result = create();
+    if (failures != null) result.failures.addAll(failures);
+    return result;
+  }
+
+  RecordFailuresRequest._();
+
+  factory RecordFailuresRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RecordFailuresRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RecordFailuresRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<AppFailure>(1, _omitFieldNames ? '' : 'failures',
+        subBuilder: AppFailure.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecordFailuresRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecordFailuresRequest copyWith(
+          void Function(RecordFailuresRequest) updates) =>
+      super.copyWith((message) => updates(message as RecordFailuresRequest))
+          as RecordFailuresRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RecordFailuresRequest create() => RecordFailuresRequest._();
+  @$core.override
+  RecordFailuresRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RecordFailuresRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RecordFailuresRequest>(create);
+  static RecordFailuresRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<AppFailure> get failures => $_getList(0);
+}
+
+class RecordFailuresResponse extends $pb.GeneratedMessage {
+  factory RecordFailuresResponse({
+    $core.int? accepted,
+  }) {
+    final result = create();
+    if (accepted != null) result.accepted = accepted;
+    return result;
+  }
+
+  RecordFailuresResponse._();
+
+  factory RecordFailuresResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RecordFailuresResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RecordFailuresResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'accepted')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecordFailuresResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecordFailuresResponse copyWith(
+          void Function(RecordFailuresResponse) updates) =>
+      super.copyWith((message) => updates(message as RecordFailuresResponse))
+          as RecordFailuresResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RecordFailuresResponse create() => RecordFailuresResponse._();
+  @$core.override
+  RecordFailuresResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RecordFailuresResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RecordFailuresResponse>(create);
+  static RecordFailuresResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get accepted => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set accepted($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasAccepted() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearAccepted() => $_clearField(1);
+}
+
 class GetAdminStatusRequest extends $pb.GeneratedMessage {
   factory GetAdminStatusRequest() => create();
 
@@ -2875,6 +3151,586 @@ class GetAssistantStatsResponse extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(6)
   $pb.PbList<AssistantUse> get assistants => $_getList(5);
+}
+
+class GetFailuresRequest extends $pb.GeneratedMessage {
+  factory GetFailuresRequest({
+    $core.int? days,
+  }) {
+    final result = create();
+    if (days != null) result.days = days;
+    return result;
+  }
+
+  GetFailuresRequest._();
+
+  factory GetFailuresRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetFailuresRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetFailuresRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'days')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetFailuresRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetFailuresRequest copyWith(void Function(GetFailuresRequest) updates) =>
+      super.copyWith((message) => updates(message as GetFailuresRequest))
+          as GetFailuresRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetFailuresRequest create() => GetFailuresRequest._();
+  @$core.override
+  GetFailuresRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetFailuresRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetFailuresRequest>(create);
+  static GetFailuresRequest? _defaultInstance;
+
+  /// Look-back window in days. 0 = 30. Capped at a year.
+  @$pb.TagNumber(1)
+  $core.int get days => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set days($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasDays() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearDays() => $_clearField(1);
+}
+
+/// One failure in one version of the app, over everyone it happened to.
+class FailureStat extends $pb.GeneratedMessage {
+  factory FailureStat({
+    $core.String? appVersion,
+    $core.String? tag,
+    $core.String? message,
+    $core.String? kind,
+    $core.String? file,
+    $core.int? line,
+    $core.bool? expected,
+    $core.Iterable<$core.String>? platforms,
+    $fixnum.Int64? people,
+    $fixnum.Int64? count,
+    $fixnum.Int64? firstAtMs,
+    $fixnum.Int64? lastAtMs,
+    $core.bool? isNew,
+  }) {
+    final result = create();
+    if (appVersion != null) result.appVersion = appVersion;
+    if (tag != null) result.tag = tag;
+    if (message != null) result.message = message;
+    if (kind != null) result.kind = kind;
+    if (file != null) result.file = file;
+    if (line != null) result.line = line;
+    if (expected != null) result.expected = expected;
+    if (platforms != null) result.platforms.addAll(platforms);
+    if (people != null) result.people = people;
+    if (count != null) result.count = count;
+    if (firstAtMs != null) result.firstAtMs = firstAtMs;
+    if (lastAtMs != null) result.lastAtMs = lastAtMs;
+    if (isNew != null) result.isNew = isNew;
+    return result;
+  }
+
+  FailureStat._();
+
+  factory FailureStat.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory FailureStat.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'FailureStat',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'appVersion')
+    ..aOS(2, _omitFieldNames ? '' : 'tag')
+    ..aOS(3, _omitFieldNames ? '' : 'message')
+    ..aOS(4, _omitFieldNames ? '' : 'kind')
+    ..aOS(5, _omitFieldNames ? '' : 'file')
+    ..aI(6, _omitFieldNames ? '' : 'line')
+    ..aOB(7, _omitFieldNames ? '' : 'expected')
+    ..pPS(8, _omitFieldNames ? '' : 'platforms')
+    ..aInt64(9, _omitFieldNames ? '' : 'people')
+    ..aInt64(10, _omitFieldNames ? '' : 'count')
+    ..aInt64(11, _omitFieldNames ? '' : 'firstAtMs')
+    ..aInt64(12, _omitFieldNames ? '' : 'lastAtMs')
+    ..aOB(13, _omitFieldNames ? '' : 'isNew')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FailureStat clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FailureStat copyWith(void Function(FailureStat) updates) =>
+      super.copyWith((message) => updates(message as FailureStat))
+          as FailureStat;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static FailureStat create() => FailureStat._();
+  @$core.override
+  FailureStat createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static FailureStat getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<FailureStat>(create);
+  static FailureStat? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get appVersion => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set appVersion($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasAppVersion() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearAppVersion() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get tag => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set tag($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTag() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTag() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get message => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set message($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasMessage() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearMessage() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get kind => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set kind($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasKind() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearKind() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get file => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set file($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasFile() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearFile() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get line => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set line($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasLine() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearLine() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.bool get expected => $_getBF(6);
+  @$pb.TagNumber(7)
+  set expected($core.bool value) => $_setBool(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasExpected() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearExpected() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $pb.PbList<$core.String> get platforms => $_getList(7);
+
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get people => $_getI64(8);
+  @$pb.TagNumber(9)
+  set people($fixnum.Int64 value) => $_setInt64(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasPeople() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearPeople() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $fixnum.Int64 get count => $_getI64(9);
+  @$pb.TagNumber(10)
+  set count($fixnum.Int64 value) => $_setInt64(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasCount() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearCount() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $fixnum.Int64 get firstAtMs => $_getI64(10);
+  @$pb.TagNumber(11)
+  set firstAtMs($fixnum.Int64 value) => $_setInt64(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasFirstAtMs() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearFirstAtMs() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $fixnum.Int64 get lastAtMs => $_getI64(11);
+  @$pb.TagNumber(12)
+  set lastAtMs($fixnum.Int64 value) => $_setInt64(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasLastAtMs() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearLastAtMs() => $_clearField(12);
+
+  /// No version before this one was seen to have it (whatever its line).
+  @$pb.TagNumber(13)
+  $core.bool get isNew => $_getBF(12);
+  @$pb.TagNumber(13)
+  set isNew($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasIsNew() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearIsNew() => $_clearField(13);
+}
+
+class GetFailuresResponse extends $pb.GeneratedMessage {
+  factory GetFailuresResponse({
+    $core.int? days,
+    $core.Iterable<FailureStat>? failures,
+  }) {
+    final result = create();
+    if (days != null) result.days = days;
+    if (failures != null) result.failures.addAll(failures);
+    return result;
+  }
+
+  GetFailuresResponse._();
+
+  factory GetFailuresResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetFailuresResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetFailuresResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'days')
+    ..pPM<FailureStat>(2, _omitFieldNames ? '' : 'failures',
+        subBuilder: FailureStat.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetFailuresResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetFailuresResponse copyWith(void Function(GetFailuresResponse) updates) =>
+      super.copyWith((message) => updates(message as GetFailuresResponse))
+          as GetFailuresResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetFailuresResponse create() => GetFailuresResponse._();
+  @$core.override
+  GetFailuresResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetFailuresResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetFailuresResponse>(create);
+  static GetFailuresResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get days => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set days($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasDays() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearDays() => $_clearField(1);
+
+  /// Newest version first, and in each the most people first; at most 1000.
+  @$pb.TagNumber(2)
+  $pb.PbList<FailureStat> get failures => $_getList(1);
+}
+
+class GetFailureLogsRequest extends $pb.GeneratedMessage {
+  factory GetFailureLogsRequest({
+    $core.String? appVersion,
+    $core.String? tag,
+    $core.String? message,
+    $core.String? kind,
+    $core.String? file,
+    $core.int? line,
+  }) {
+    final result = create();
+    if (appVersion != null) result.appVersion = appVersion;
+    if (tag != null) result.tag = tag;
+    if (message != null) result.message = message;
+    if (kind != null) result.kind = kind;
+    if (file != null) result.file = file;
+    if (line != null) result.line = line;
+    return result;
+  }
+
+  GetFailureLogsRequest._();
+
+  factory GetFailureLogsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetFailureLogsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetFailureLogsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'appVersion')
+    ..aOS(2, _omitFieldNames ? '' : 'tag')
+    ..aOS(3, _omitFieldNames ? '' : 'message')
+    ..aOS(4, _omitFieldNames ? '' : 'kind')
+    ..aOS(5, _omitFieldNames ? '' : 'file')
+    ..aI(6, _omitFieldNames ? '' : 'line')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetFailureLogsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetFailureLogsRequest copyWith(
+          void Function(GetFailureLogsRequest) updates) =>
+      super.copyWith((message) => updates(message as GetFailureLogsRequest))
+          as GetFailureLogsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetFailureLogsRequest create() => GetFailureLogsRequest._();
+  @$core.override
+  GetFailureLogsRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetFailureLogsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetFailureLogsRequest>(create);
+  static GetFailureLogsRequest? _defaultInstance;
+
+  /// Which: these of a FailureStat.
+  @$pb.TagNumber(1)
+  $core.String get appVersion => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set appVersion($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasAppVersion() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearAppVersion() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get tag => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set tag($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTag() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTag() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get message => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set message($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasMessage() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearMessage() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get kind => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set kind($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasKind() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearKind() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get file => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set file($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasFile() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearFile() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get line => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set line($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasLine() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearLine() => $_clearField(6);
+}
+
+class FailureLog extends $pb.GeneratedMessage {
+  factory FailureLog({
+    $core.String? username,
+    $core.String? platform,
+    $fixnum.Int64? atMs,
+    $fixnum.Int64? count,
+    $core.String? log,
+  }) {
+    final result = create();
+    if (username != null) result.username = username;
+    if (platform != null) result.platform = platform;
+    if (atMs != null) result.atMs = atMs;
+    if (count != null) result.count = count;
+    if (log != null) result.log = log;
+    return result;
+  }
+
+  FailureLog._();
+
+  factory FailureLog.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory FailureLog.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'FailureLog',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'username')
+    ..aOS(2, _omitFieldNames ? '' : 'platform')
+    ..aInt64(3, _omitFieldNames ? '' : 'atMs')
+    ..aInt64(4, _omitFieldNames ? '' : 'count')
+    ..aOS(5, _omitFieldNames ? '' : 'log')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FailureLog clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FailureLog copyWith(void Function(FailureLog) updates) =>
+      super.copyWith((message) => updates(message as FailureLog)) as FailureLog;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static FailureLog create() => FailureLog._();
+  @$core.override
+  FailureLog createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static FailureLog getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<FailureLog>(create);
+  static FailureLog? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get username => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set username($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUsername() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUsername() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get platform => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set platform($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPlatform() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPlatform() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get atMs => $_getI64(2);
+  @$pb.TagNumber(3)
+  set atMs($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasAtMs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearAtMs() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get count => $_getI64(3);
+  @$pb.TagNumber(4)
+  set count($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasCount() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearCount() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get log => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set log($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasLog() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearLog() => $_clearField(5);
+}
+
+class GetFailureLogsResponse extends $pb.GeneratedMessage {
+  factory GetFailureLogsResponse({
+    $core.Iterable<FailureLog>? logs,
+  }) {
+    final result = create();
+    if (logs != null) result.logs.addAll(logs);
+    return result;
+  }
+
+  GetFailureLogsResponse._();
+
+  factory GetFailureLogsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetFailureLogsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetFailureLogsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<FailureLog>(1, _omitFieldNames ? '' : 'logs',
+        subBuilder: FailureLog.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetFailureLogsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetFailureLogsResponse copyWith(
+          void Function(GetFailureLogsResponse) updates) =>
+      super.copyWith((message) => updates(message as GetFailureLogsResponse))
+          as GetFailureLogsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetFailureLogsResponse create() => GetFailureLogsResponse._();
+  @$core.override
+  GetFailureLogsResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetFailureLogsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetFailureLogsResponse>(create);
+  static GetFailureLogsResponse? _defaultInstance;
+
+  /// The latest first, at most 20: each person's last of a day, for as long
+  /// as log lines are kept.
+  @$pb.TagNumber(1)
+  $pb.PbList<FailureLog> get logs => $_getList(0);
 }
 
 class ListSuggestedQuotesRequest extends $pb.GeneratedMessage {

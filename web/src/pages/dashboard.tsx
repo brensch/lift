@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useAuth } from "@/lib/use-auth";
 import { LogOut, ArrowRight, Trophy } from "lucide-react";
-import { loadDashboardData, type DashboardData } from "@/lib/dashboard-data";
+import type { DashboardData } from "@/lib/dashboard-data";
 import { generateDemoData } from "@/lib/demo-data";
 import { ChartCard } from "@/components/charts/chart-card";
 import { LineChart } from "@/components/charts/line-chart";
@@ -76,7 +76,9 @@ export function DashboardPage({ demo = false }: { demo?: boolean }) {
   useEffect(() => {
     if (demo || !user) return;
     let cancelled = false;
-    loadDashboardData(user.sessionToken)
+    // Already here, fetched with this page (App.tsx). The demo does without.
+    import("@/lib/dashboard-data")
+      .then((m) => m.loadDashboardData(user.sessionToken))
       .then((d) => {
         if (!cancelled) {
           setError(null);
@@ -509,8 +511,8 @@ export function DashboardPage({ demo = false }: { demo?: boolean }) {
                           <th
                             key={h}
                             className={cn(
-                              "text-muted font-medium text-[11px] uppercase tracking-wider py-1.5 px-1.5 border-b border-border text-left",
-                              (i === 2 || i === 3) && "text-right",
+                              "text-muted font-medium text-[11px] uppercase tracking-wider py-1.5 px-1.5 border-b border-border",
+                              i === 2 || i === 3 ? "text-right" : "text-left",
                             )}
                           >
                             {h}

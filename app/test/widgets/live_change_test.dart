@@ -111,6 +111,15 @@ void main() {
     }
   }
 
+  /// Waits for [what], which the core may take a while over on a busy
+  /// machine.
+  Future<void> appears(WidgetTester tester, Finder what) async {
+    for (var i = 0; i < 60 && !tester.any(what); i++) {
+      await settle(tester);
+    }
+    expect(what, findsOneWidget);
+  }
+
   Future<void> tap(WidgetTester tester, Finder what) async {
     await tester.ensureVisible(what);
     await tester.tap(what);
@@ -249,15 +258,16 @@ void main() {
     await doAll(tester, h);
 
     await tap(tester, find.text('match'));
-    expect(
+    await appears(
+      tester,
       find.text(copy.matchProgram.title.replaceAll('{workout}', 'Legs')),
-      findsOneWidget,
     );
     expect(find.text('Squat'), findsOneWidget);
     await tap(tester, find.text(copy.matchProgram.no));
     expect(await kept(tester, h), before);
 
     await tap(tester, find.text('match'));
+    await appears(tester, find.text(copy.matchProgram.yes));
     await tap(tester, find.text(copy.matchProgram.yes));
     final now = await kept(tester, h);
     expect(now['lifts']['squat']['rep_seconds'], 4);

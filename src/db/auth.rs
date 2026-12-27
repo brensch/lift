@@ -13,16 +13,16 @@ const LOGIN_EXTEND_AFTER_SECONDS: i64 = 24 * 60 * 60;
 const USER_COLUMNS: &str =
     "id, username, created_at, emoji, color_hex, body_weight_kg, body_weight_set_at_ms";
 
-fn user_from(row: &sqlx::sqlite::SqliteRow) -> User {
-    User {
-        id: row.get("id"),
-        name: row.get("username"),
-        created_at: row.get("created_at"),
-        profile_emoji: row.get("emoji"),
-        profile_color_hex: row.get("color_hex"),
-        body_weight_kg: row.get::<f64, _>("body_weight_kg") as f32,
-        body_weight_set_at_ms: row.get("body_weight_set_at_ms"),
-    }
+fn user_from(row: &rusqlite::Row<'_>) -> rusqlite::Result<User> {
+    Ok(User {
+        id: row.get("id")?,
+        name: row.get("username")?,
+        created_at: row.get("created_at")?,
+        profile_emoji: row.get("emoji")?,
+        profile_color_hex: row.get("color_hex")?,
+        body_weight_kg: row.get::<_, f64>("body_weight_kg")? as f32,
+        body_weight_set_at_ms: row.get("body_weight_set_at_ms")?,
+    })
 }
 
 fn default_profile_emoji() -> &'static str {
@@ -157,24 +157,22 @@ impl ServerDb {
     }
 
     pub async fn get_user(&self, user_id: &str) -> DbResult<Option<User>> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "SELECT {USER_COLUMNS} FROM users WHERE id = ?"
-        )))
-        .bind(user_id)
-        .fetch_optional(&self.read_pool)
-        .await?;
-        Ok(row.as_ref().map(user_from))
+        self.user_where("id", user_id)
     }
 
     /// The user holding `username`, whatever its case.
     pub async fn get_user_by_name(&self, username: &str) -> DbResult<Option<User>> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "SELECT {USER_COLUMNS} FROM users WHERE username = ?"
-        )))
-        .bind(username.trim())
-        .fetch_optional(&self.read_pool)
-        .await?;
-        Ok(row.as_ref().map(user_from))
+        self.user_where("username", username.trim())
+    }
+
+    fn user_where(&self, column: &'static str, is: &str) -> DbResult<Option<User>> {
+        self.reader.read(|c| {
+            c.prepare_cached(&format!(
+                "SELECT {USER_COLUMNS} FROM users WHERE {column} = ?"
+            ))?
+            .query_row([is], user_from)
+            .optional()
+        })
     }
 
     /// Change what was given: an empty emoji or colour, or no weight, keeps
@@ -876,6 +874,10 @@ mod tests {
             "INSERT INTO heart_rate_files (user_id, workout_id, file) VALUES (?, 'w', 'f')",
             "INSERT INTO quotes (user_id, text, created_at_ms) VALUES (?, 'lift', 1)",
             "INSERT INTO moments (user_id, kind, at_ms) VALUES (?, 'release_notes', 1)",
+            "INSERT INTO failures (user_id, epoch_day, app_version, platform, tag, message, kind,
+                                   file, line, expected, count, first_at_ms, last_at_ms, log,
+                                   added_at_ms)
+             VALUES (?, 1, '1', 'ios', 'Food', 'not read', '', '', 0, 0, 1, 1, 1, 'a line', 1)",
         ] {
             sqlx::query(sql)
                 .bind(u)

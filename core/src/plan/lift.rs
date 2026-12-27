@@ -10,7 +10,7 @@ pub struct LiftInputs<'a> {
     pub exercise: &'a str,
     /// Its settings where it's planned.
     pub settings: &'a Resolved,
-    pub walk: &'a Walk,
+    pub walk: &'a Walk<'a>,
     /// Its sessions done the way it's planned now.
     pub track: &'a TrackView,
     /// The weight a lift never done calibrates from.

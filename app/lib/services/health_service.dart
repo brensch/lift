@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:health/health.dart';
 import '../gen/copy.dart';
+import '../logic/failure.dart';
 import 'app_logger.dart';
 import '../logic/clock.dart';
 
@@ -89,7 +90,27 @@ class HealthService {
   /// other platform — the desktop build the e2e scenarios run — every read
   /// and write here does nothing.
   static bool get available =>
+      androidPluginForTest != null ||
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+  /// Stands in for the plugin, on an Android phone.
+  @visibleForTesting
+  static Health? androidPluginForTest;
+
+  /// The phone's Health, ready to be asked; null when it has none. Every use
+  /// starts here: without Health Connect the plugin throws at any question
+  /// but this one.
+  static Future<Health?> _onThisPhone() async {
+    if (!available) return null;
+    final health = androidPluginForTest ?? Health();
+    await health.configure();
+    if ((androidPluginForTest != null || Platform.isAndroid) &&
+        await health.getHealthConnectSdkStatus() !=
+            HealthConnectSdkStatus.sdkAvailable) {
+      return null;
+    }
+    return health;
+  }
 
   /// Every Health type the app uses but the body weight, which is asked for
   /// on its own ([requestBodyWeightPermission]), with the access it wants to
@@ -136,15 +157,9 @@ class HealthService {
   /// on this phone. Never prompts. iOS hides whether reads were allowed, so
   /// there it is the workout write alone, the one it does tell.
   static Future<bool?> workoutPermissionsGranted() async {
-    if (!available) return null;
     try {
-      final health = Health();
-      await health.configure();
-      if (Platform.isAndroid &&
-          await health.getHealthConnectSdkStatus() !=
-              HealthConnectSdkStatus.sdkAvailable) {
-        return null;
-      }
+      final health = await _onThisPhone();
+      if (health == null) return null;
       if (Platform.isIOS) {
         return await health.hasPermissions(
           [HealthDataType.WORKOUT],
@@ -155,9 +170,11 @@ class HealthService {
       if (types.isEmpty) return null;
       return await health.hasPermissions(types, permissions: access);
     } catch (e) {
-      AppLogger.instance.warn('Health', 'workoutPermissionsGranted failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn(
+        'Health',
+        'workoutPermissionsGranted failed',
+        error: e,
+      );
       return null;
     }
   }
@@ -171,9 +188,7 @@ class HealthService {
       return await _workoutChannel.invokeMethod<bool>('heartRateNeverAsked') ??
           false;
     } catch (e) {
-      AppLogger.instance.warn('Health', 'heartRateNeverAsked failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Health', 'heartRateNeverAsked failed', error: e);
       return false;
     }
   }
@@ -185,16 +200,15 @@ class HealthService {
   /// Whether the app may read the body weight. Null when the phone won't say:
   /// iOS never does for a read. Never prompts.
   static Future<bool?> bodyWeightAllowed() async {
-    if (!available) return null;
     try {
-      final health = Health();
-      await health.configure();
+      final health = await _onThisPhone();
+      if (health == null) return null;
       return await health.hasPermissions(
         [HealthDataType.WEIGHT],
         permissions: [HealthDataAccess.READ],
       );
     } catch (e) {
-      debugPrint('Health: bodyWeightAllowed failed: $e');
+      AppLogger.instance.warn('Health', 'bodyWeightAllowed failed', error: e);
       return null;
     }
   }
@@ -206,14 +220,18 @@ class HealthService {
     if (!available || _healthPermissionRequestInFlight) return;
     _healthPermissionRequestInFlight = true;
     try {
-      final health = Health();
-      await health.configure();
+      final health = await _onThisPhone();
+      if (health == null) return;
       const types = [HealthDataType.WEIGHT];
       const access = [HealthDataAccess.READ];
       if (await bodyWeightAllowed() == true) return;
       await health.requestAuthorization(types, permissions: access);
-    } catch (e, st) {
-      debugPrint('Health: requestBodyWeightPermission failed: $e\n$st');
+    } catch (e) {
+      AppLogger.instance.warn(
+        'Health',
+        'requestBodyWeightPermission failed',
+        error: e,
+      );
     } finally {
       _healthPermissionRequestInFlight = false;
     }
@@ -238,8 +256,8 @@ class HealthService {
     if (_healthPermissionRequestInFlight) return;
     _healthPermissionRequestInFlight = true;
     try {
-      final health = Health();
-      await health.configure();
+      final health = await _onThisPhone();
+      if (health == null) return;
 
       final (types, access) = _workoutTypes(health);
       if (types.isEmpty) return;
@@ -247,8 +265,12 @@ class HealthService {
         'types': types.map((t) => t.name).toList(),
       });
       await health.requestAuthorization(types, permissions: access);
-    } catch (e, st) {
-      debugPrint('Health: requestWorkoutHealthPermissions failed: $e\n$st');
+    } catch (e) {
+      AppLogger.instance.warn(
+        'Health',
+        'requestWorkoutHealthPermissions failed',
+        error: e,
+      );
     } finally {
       _healthPermissionRequestInFlight = false;
     }
@@ -268,12 +290,16 @@ class HealthService {
             ? 'ios'
             : 'other',
       });
-      final health = Health();
-      await health.configure();
+      final health = await _onThisPhone();
+      if (health == null) return null;
 
       const type = HealthDataType.WEIGHT;
       if (!health.isDataTypeAvailable(type)) {
-        AppLogger.instance.warn('Health', 'weight unavailable');
+        AppLogger.instance.warn(
+          'Health',
+          'weight unavailable',
+          error: Expected.noHealth,
+        );
         return null;
       }
 
@@ -313,10 +339,11 @@ class HealthService {
             'found': latest != null,
           });
         } catch (e) {
-          debugPrint('Health: extended WEIGHT read failed: $e');
-          AppLogger.instance.warn('Health', 'weight historical read failed', {
-            'error': e.toString(),
-          });
+          AppLogger.instance.warn(
+            'Health',
+            'weight historical read failed',
+            error: e,
+          );
         }
       }
 
@@ -325,11 +352,12 @@ class HealthService {
         'weightKg': latest?.kg,
       });
       return latest;
-    } catch (e, st) {
-      debugPrint('Health: readLatestBodyWeightKg failed: $e\n$st');
-      AppLogger.instance.error('Health', 'readLatestBodyWeightKg failed', {
-        'error': e.toString(),
-      });
+    } catch (e) {
+      AppLogger.instance.error(
+        'Health',
+        'readLatestBodyWeightKg failed',
+        error: e,
+      );
       return null;
     }
   }
@@ -390,10 +418,11 @@ class HealthService {
           ? HealthWriteResult.stored
           : HealthWriteResult.failed;
     } on PlatformException catch (e) {
-      AppLogger.instance.warn('Health', 'writeCompletedWorkout failed', {
-        'code': e.code,
-        'error': e.message,
-      });
+      AppLogger.instance.warn(
+        'Health',
+        'writeCompletedWorkout failed',
+        error: e,
+      );
       // Declined, no Health on this phone, or a workout it won't take:
       // asking again changes nothing.
       return const {'denied', 'unavailable', 'invalid_args'}.contains(e.code)
@@ -420,8 +449,8 @@ class HealthService {
   /// Never prompts: without the resting HR read it returns null.
   static Future<HeartRateZoneProfile?> _readHeartRateZoneProfileImpl() async {
     try {
-      final health = Health();
-      await health.configure();
+      final health = await _onThisPhone();
+      if (health == null) return null;
 
       final supportedTypes = <HealthDataType>[];
       if (health.isDataTypeAvailable(HealthDataType.RESTING_HEART_RATE)) {
@@ -478,7 +507,11 @@ class HealthService {
               HealthDataType.RESTING_HEART_RATE,
             );
           } catch (e) {
-            debugPrint('Health: extended RESTING_HEART_RATE read failed: $e');
+            AppLogger.instance.warn(
+              'Health',
+              'resting heart rate historical read failed',
+              error: e,
+            );
           }
         }
         debugPrint('Health: selected resting HR=$restingHr');
@@ -490,8 +523,12 @@ class HealthService {
         // maximum of 200, on every phone.
         estimatedMaxHeartRateBpm: 200,
       );
-    } catch (e, st) {
-      debugPrint('Health: readHeartRateZoneProfile failed: $e\n$st');
+    } catch (e) {
+      AppLogger.instance.warn(
+        'Health',
+        'readHeartRateZoneProfile failed',
+        error: e,
+      );
       return null;
     }
   }

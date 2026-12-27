@@ -186,7 +186,18 @@ langs=("$@")
 failed=()
 run() { # label, function
 	echo "── $1"
-	if ! "$2"; then failed+=("$1"); fi
+	# On its own, its status read afterwards: called from an `if` (or `||`),
+	# bash ignores `set -e` all the way down, and only the function's last
+	# command would count.
+	local status
+	set +e
+	(
+		set -e
+		"$2"
+	)
+	status=$?
+	set -e
+	if [ "$status" -ne 0 ]; then failed+=("$1"); fi
 }
 for lang in "${langs[@]}"; do
 	case " ${ALL_LANGS[*]} " in

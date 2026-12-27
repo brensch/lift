@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Make the website's fonts and small pictures from the repo's big ones.
 
-The site serves only what a page needs: each picture as WebP at the widths it
-is shown at, and each font cut to the Latin letters, with the rest of the
-Latin alphabets in a second file a browser fetches only for a name that uses
-them. Both are committed, so building the site needs no image or font tools:
+The site serves only what a page needs: each picture at the widths it is shown
+at, as AVIF and as WebP for a browser without it, and each font cut to the
+Latin letters, with the rest of the Latin alphabets in a second file a browser
+fetches only for a name that uses them. Both are committed, so building the
+site needs no image or font tools:
 
     web/src/assets/pictures/  from store/screenshots and web/public
     web/src/assets/fonts/     from app/assets/google_fonts, the app's own
@@ -35,7 +36,10 @@ FONTS = REPO / "web" / "src" / "assets" / "fonts"
 PHONE = [500, 750]
 FEATURE = [480, 960]
 DASHBOARD = [560, 1100]
-QUALITY = 85
+WEBP_QUALITY = 85
+# As close to the capture as the WebP by eye and by measure (SSIM), a third
+# smaller. With all of the colour (4:4:4), which small coloured text needs.
+AVIF_QUALITY = 70
 
 # What Google Fonts calls "latin"; index.css has the same ranges.
 LATIN = (
@@ -75,7 +79,7 @@ def sources() -> dict[Path, list[int]]:
 
 def make_pictures() -> None:
     PICTURES.mkdir(parents=True, exist_ok=True)
-    for old in PICTURES.glob("*.webp"):
+    for old in [*PICTURES.glob("*.webp"), *PICTURES.glob("*.avif")]:
         old.unlink()
     manifest = {}
     for path, widths in sources().items():
@@ -86,11 +90,11 @@ def make_pictures() -> None:
         made = []
         for width in widths or [picture.width]:
             height = round(picture.height * width / picture.width)
-            name = f"{path.stem}-{width}.webp"
-            picture.resize((width, height), Image.Resampling.LANCZOS).save(
-                PICTURES / name, quality=QUALITY, method=6
-            )
-            made.append({"file": name, "width": width})
+            webp, avif = (f"{path.stem}-{width}.{kind}" for kind in ("webp", "avif"))
+            small = picture.resize((width, height), Image.Resampling.LANCZOS)
+            small.save(PICTURES / webp, quality=WEBP_QUALITY, method=6)
+            small.save(PICTURES / avif, quality=AVIF_QUALITY, speed=2, subsampling="4:4:4")
+            made.append({"file": webp, "avif": avif, "width": width})
         manifest[path.relative_to(REPO).as_posix()] = {
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "files": made,

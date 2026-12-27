@@ -1,1 +1,9 @@
-- On Android, the alert that your rest or a timer is over shows and sounds again when the app is in the background.
+- When something goes wrong in the app, it now sends us the error, so we can fix it without you having to report it. The privacy policy says what is sent.
+- On Android, the alert that a rest, a timed set or a timer is over now comes when you are out of the app, even if you have closed it.
+- On Android, the reminders that your next workout is due and that your year is ready now come.
+- On an iPhone, those alerts play the sound you picked, not the phone's own.
+- A timer now ends the way a rest does: one sound and buzz, and an alert only when you are out of the app.
+- Your time in each heart rate zone shows again.
+- Marking a set started or done is quicker, most of all with years of workouts behind you.
+- On Android, the app is about 5 MB smaller to download.
+- The website opens faster, and its pictures are smaller to download and a little sharper.
