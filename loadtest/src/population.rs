@@ -78,6 +78,11 @@ struct Args {
     /// assistant (an account read, folded with what the phone just sent).
     #[arg(long, default_value_t = 0.05)]
     ask_per_set: f64,
+    /// The rules the apps say they fold by. Other ones than the server's
+    /// (any other text) open as the stores' app does once a newer server is
+    /// out: caught up by events, not by the account whole.
+    #[arg(long, default_value = schlift_core::FOLD)]
+    fold: String,
 }
 
 fn token(n: usize) -> String {
@@ -145,13 +150,13 @@ async fn app(shared: Arc<Shared>, n: usize, mut reopen: mpsc::Receiver<bool>) {
         let open = if from_nothing {
             SyncOpen {
                 after_seq: 0,
-                fold: schlift_core::FOLD.to_string(),
+                fold: args.fold.clone(),
                 ..Default::default()
             }
         } else {
             SyncOpen {
                 after_seq: held_seq,
-                fold: schlift_core::FOLD.to_string(),
+                fold: args.fold.clone(),
                 pending_ids: phone
                     .as_ref()
                     .map(|p| p.unacked.keys().cloned().collect())
