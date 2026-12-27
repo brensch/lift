@@ -271,10 +271,12 @@ pub fn session_outcome<'r>(
     record: &'r WorkoutRecord,
     exercise: &str,
 ) -> Option<SessionOutcome<'r>> {
+    // Drops and minis go to failure by design: they don't judge the session
+    // or move the max.
     let sets: Vec<&ProposedSet> = record
         .proposed_sets
         .iter()
-        .filter(|s| s.exercise == exercise)
+        .filter(|s| !(s.warmup || s.is_partial()) && s.exercise == exercise)
         .collect();
     let mut done: Vec<(&CompletedSet, &ProposedSet)> = record
         .completed_sets
@@ -286,12 +288,7 @@ pub fn session_outcome<'r>(
         })
         .collect();
     done.sort_by_key(|(c, _)| c.ended_at_ms);
-    // Drops and minis go to failure by design: they don't judge the session
-    // or move the max.
-    let mut told = done
-        .iter()
-        .filter(|(_, s)| !(s.warmup || s.cancelled || s.is_partial()))
-        .peekable();
+    let mut told = done.iter().filter(|(_, s)| !s.cancelled).peekable();
     let (_, first) = told.peek()?;
     let mut outcome = SessionOutcome {
         workout_id: &record.workout.id,
@@ -387,14 +384,9 @@ pub fn session_outcome<'r>(
     }
     if let Some(mut held) = weights_held(record, exercise) {
         outcome.as_laid = held.any(|w| {
-            outcome.sets.iter().all(|s| {
-                s.as_planned()
-                    && !s.own_weight
-                    && sets
-                        .iter()
-                        .find(|p| p.id == s.set_id)
-                        .is_some_and(|p| is_share(p, w))
-            })
+            let laid = |s: &SetDone| is_share(s.asked, s.share, w);
+            let mut sets = outcome.sets.iter();
+            sets.all(|s| s.as_planned() && !s.own_weight && laid(s))
         });
     }
     // A working set never done: the lift was removed or the workout ended
@@ -431,14 +423,11 @@ fn share_of(set: &ProposedSet) -> f32 {
     }
 }
 
-/// Whether `set` is planned at its share of `weight`, as near as the plates
-/// make it.
-fn is_share(set: &ProposedSet, weight: f32) -> bool {
-    let (share, off) = match share_of(set) {
-        1.0 => (1.0, 2.6),
-        share => (share, 5.1),
-    };
-    (set.target_weight - weight * share).abs() < off
+/// Whether a set planned at `asked` is at its `share` of `weight`, as near
+/// as the plates make it.
+fn is_share(asked: f32, share: f32, weight: f32) -> bool {
+    let off = if share == 1.0 { 2.6 } else { 5.1 };
+    (asked - weight * share).abs() < off
 }
 
 /// The working weight a set done at `weight` stands for. One planned over
@@ -467,7 +456,7 @@ fn planned_from(record: &WorkoutRecord, set: &ProposedSet, weight: f32) -> f32 {
     let off = |w: &f32| (set.target_weight - w * share).abs();
     let from = weights_held(record, &set.exercise)
         .and_then(|held| held.min_by(|a, b| off(a).total_cmp(&off(b))))
-        .filter(|w| is_share(set, *w));
+        .filter(|w| is_share(set.target_weight, share, *w));
     match from {
         Some(from) if (weight - set.target_weight).abs() < 0.05 => from,
         Some(_) => weight / share,

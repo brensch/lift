@@ -127,8 +127,8 @@ struct Lifted<'a> {
 
 /// One lift as a workout plans it: its walk, its settings there and its
 /// sessions done that way.
-struct Planned {
-    walk: Walk,
+struct Planned<'a> {
+    walk: Walk<'a>,
     settings: Resolved,
     track: TrackView,
 }
@@ -209,7 +209,7 @@ impl<'a> Planner<'a> {
         })
     }
 
-    pub fn walk(&self, ex: &str) -> Walk {
+    pub fn walk(&self, ex: &str) -> Walk<'a> {
         walk(
             self.program,
             ex,
@@ -230,7 +230,7 @@ impl<'a> Planner<'a> {
         )
     }
 
-    fn planned(&self, ex: &str, workout: Option<&str>) -> Planned {
+    fn planned(&self, ex: &str, workout: Option<&str>) -> Planned<'a> {
         let settings = self.settings(ex, workout);
         let track = TrackView::of(self.program, self.sessions(ex), &settings.track());
         Planned {

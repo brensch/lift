@@ -5,7 +5,7 @@ fn builtin() -> ProgramRef {
     Program::builtin()
 }
 
-fn walk(ex: &str, sessions: &[SessionOutcome], over: Option<&Override>) -> Walk {
+fn walk<'r>(ex: &str, sessions: &[SessionOutcome<'r>], over: Option<&Override>) -> Walk<'r> {
     super::walk(&builtin(), ex, sessions, over)
 }
 
