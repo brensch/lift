@@ -7,3 +7,4 @@
 - The website opens faster, and its pictures are smaller to download and a little sharper.
 - The app is a sixth smaller to download, with every exercise guide looking just as it did.
 - On an iPhone, the alert that a rest or a timer is over plays the sound you picked, not the phone's own.
+- Marking a set started or done is quicker, most of all with years of workouts behind you.

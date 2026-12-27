@@ -507,7 +507,7 @@ fn drops_count_half_and_judge_nothing() {
         "{before} → {after}"
     );
     let record = app.account.workout(&started.id).unwrap();
-    let outcome = &schlift_core::exercise_progress::session_outcomes(record)["bench_press"];
+    let outcome = schlift_core::exercise_progress::session_outcome(record, "bench_press").unwrap();
     assert!(outcome.all_hit(), "{outcome:?}");
 }
 

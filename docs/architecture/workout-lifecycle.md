@@ -140,7 +140,7 @@ decisions. Each decision names the progression it followed
 Every lift has an **estimated max**, the most the user could lift once (for
 a bodyweight lift a **rep max**, the most reps in one set). The **walk**
 works it out from the lift's finished sessions in order
-(`session_outcomes` in `core/src/exercise_progress.rs` reduces a workout to
+(`session_outcome` in `core/src/exercise_progress.rs` reduces a workout to
 what each lift did). A set shows the Epley estimate (`estimate`: divisor
 30) with one rep in reserve when it hit its target (none when it fell
 short) and half a rep of fatigue for each set before it. Every lift is

@@ -361,11 +361,7 @@ impl Account {
             }
             Fact::HistoryImported(imported) => self.import(imported),
             Fact::WorkoutDiscarded(discarded) => {
-                let index = self
-                    .workouts
-                    .iter()
-                    .position(|r| r.workout.id == discarded.workout_id)
-                    .ok_or_else(|| CoreError::NotFound("Workout not found".into()))?;
+                let index = self.workout_index(&discarded.workout_id)?;
                 self.workouts.remove(index);
                 if self.active_workout_id == discarded.workout_id {
                     self.active_workout_id.clear();
@@ -451,19 +447,23 @@ impl Account {
     }
 
     pub fn workout(&self, id: &str) -> Option<&WorkoutRecord> {
-        self.workouts
-            .iter()
-            .find(|r| r.workout.id == id)
-            .map(|r| &**r)
+        self.workout_index(id).ok().map(|i| &*self.workouts[i])
     }
 
     fn workout_mut(&mut self, id: &str) -> Result<&mut WorkoutRecord, CoreError> {
         // Shared with the accounts this one was cloned from (the phone's
         // placed and shown): copied only once it changes.
+        let index = self.workout_index(id)?;
+        Ok(Arc::make_mut(&mut self.workouts[index]))
+    }
+
+    /// The place of the workout `id`, looked for from the newest: nearly
+    /// every event is about the workout under way. No two have one id: a
+    /// workout's is its start's event's, and an import skips those held.
+    fn workout_index(&self, id: &str) -> Result<usize, CoreError> {
         self.workouts
-            .iter_mut()
-            .find(|r| r.workout.id == id)
-            .map(Arc::make_mut)
+            .iter()
+            .rposition(|r| r.workout.id == id)
             .ok_or_else(|| CoreError::NotFound("Workout not found".into()))
     }
 
@@ -736,22 +736,14 @@ impl Account {
         Ok(copy)
     }
 
-    /// One change to a workout, through the reducer. The workout is changed
-    /// on a copy (without its heart rate) and put back, heart rate moved
-    /// over, only if the whole change applied. It rounds in the workout's
-    /// own unit.
+    /// One change to a workout, through the reducer: all of it, or (on an
+    /// error) none of it. It rounds in the workout's own unit.
     fn change_workout(&mut self, event: &Event, ids: &mut Ids) -> Result<(), CoreError> {
         let (fact, at) = (&event.fact, event.at_ms);
         let workout_id = fact
             .workout_id()
             .ok_or_else(|| invalid("not a fact about a workout"))?;
-        let index = self
-            .workouts
-            .iter()
-            .position(|r| r.workout.id == workout_id)
-            .ok_or_else(|| CoreError::NotFound("Workout not found".into()))?;
-        let mut record = self.workouts[index].without_heart_rate();
-        let unit = record.unit;
+        let index = self.workout_index(workout_id)?;
         // A change to the plan while resting can change what the rest is
         // for (a set added after what was the lift's last, a superset split):
         // a rest the usual rule set is set by it again, in the new plan.
@@ -765,12 +757,22 @@ impl Account {
                 | Fact::ExercisesGrouped(_)
                 | Fact::ExercisesUngrouped(_)
         );
-        let resting = reducer::rest_under_way(&record, at)
+        // One can also be refused part-way, so it is made on a copy (without
+        // the heart rate), put back once the whole of it applied. The others,
+        // nearly every event of a workout, are refused before they change
+        // anything or not at all: they are made where the workout is.
+        let mut copy = replans.then(|| self.workouts[index].without_heart_rate());
+        let record = match &mut copy {
+            Some(copy) => copy,
+            None => Arc::make_mut(&mut self.workouts[index]),
+        };
+        let unit = record.unit;
+        let resting = reducer::rest_under_way(record, at)
             .filter(|(_, until, by_rule)| replans && until == by_rule)
             .map(|(i, _, _)| i);
         match fact {
             Fact::SetCompleted(completed) => {
-                reducer::apply_complete_set_to_active(&mut record, completed, unit, ids);
+                reducer::apply_complete_set_to_active(record, completed, unit, ids);
                 // The target may be one the resolution just appended (a
                 // rung's `{done_id}:0`), so it is checked after applying.
                 if !record
@@ -783,23 +785,17 @@ impl Account {
                     ));
                 }
             }
-            Fact::SetStarted(started) => {
-                reducer::apply_start_set_to_active(&mut record, started, unit)
-            }
-            Fact::WarmupsSkipped(skipped) => {
-                reducer::apply_skip_warmups_to_active(&mut record, skipped)
-            }
+            Fact::SetStarted(started) => reducer::apply_start_set_to_active(record, started, unit),
+            Fact::WarmupsSkipped(skipped) => reducer::apply_skip_warmups_to_active(record, skipped),
             Fact::RungAnswered(answered) => {
-                reducer::apply_answer_rung_to_active(&mut record, answered, unit, at)
+                reducer::apply_answer_rung_to_active(record, answered, unit, at)
             }
             Fact::EffortAnswered(answered) => {
-                reducer::apply_answer_effort_to_active(&mut record, answered)
+                reducer::apply_answer_effort_to_active(record, answered)
             }
-            Fact::LiftAnswered(answered) => {
-                reducer::apply_answer_lift_to_active(&mut record, answered)?
-            }
+            Fact::LiftAnswered(answered) => reducer::apply_answer_lift_to_active(record, answered)?,
             Fact::SetUndone(undone) => {
-                reducer::apply_delete_completed_set_to_active(&mut record, undone, unit, at)
+                reducer::apply_delete_completed_set_to_active(record, undone, unit, at)
             }
             Fact::WorkoutEnded(ended) => {
                 // Ending twice changes nothing.
@@ -822,24 +818,22 @@ impl Account {
                     record.program =
                         ProgramRef::new(record.program.with_exercises(&added.definitions));
                 }
-                reducer::apply_add_exercises(&mut record, &added.decisions, unit, ids)?
+                reducer::apply_add_exercises(record, &added.decisions, unit, ids)?
             }
             Fact::ExerciseAdjusted(adjusted) => {
-                reducer::apply_adjust_exercise_weight(&mut record, adjusted, unit, ids, at)?
+                reducer::apply_adjust_exercise_weight(record, adjusted, unit, ids, at)?
             }
-            Fact::ExerciseRemoved(removed) => reducer::apply_remove_exercise(&mut record, removed)?,
+            Fact::ExerciseRemoved(removed) => reducer::apply_remove_exercise(record, removed)?,
             Fact::ExercisesReordered(reordered) => {
-                reducer::apply_reorder_exercises(&mut record, reordered)?
+                reducer::apply_reorder_exercises(record, reordered)?
             }
-            Fact::SetsPlanned(planned) => reducer::apply_plan_sets(&mut record, planned, unit)?,
-            Fact::ExercisesGrouped(grouped) => {
-                reducer::apply_group_exercises(&mut record, grouped)?
-            }
+            Fact::SetsPlanned(planned) => reducer::apply_plan_sets(record, planned, unit)?,
+            Fact::ExercisesGrouped(grouped) => reducer::apply_group_exercises(record, grouped)?,
             Fact::ExercisesUngrouped(ungrouped) => {
-                reducer::apply_ungroup_exercises(&mut record, ungrouped)?
+                reducer::apply_ungroup_exercises(record, ungrouped)?
             }
             Fact::SetEdited(edited) => {
-                reducer::apply_edit_completed_set_to_active(&mut record, edited, unit, at)?
+                reducer::apply_edit_completed_set_to_active(record, edited, unit, at)?
             }
             Fact::SessionSet(set) => record.workout.session_id = set.session_id.clone(),
             Fact::WorkoutNoted(noted) => {
@@ -868,20 +862,20 @@ impl Account {
                 }
                 record.workout.ended_at_ms = moved.ended_at_ms;
                 let end_ms = moved.ended_at_ms;
-                Arc::make_mut(&mut self.workouts[index])
-                    .heart_rate
-                    .retain(|s| s.sampled_at_ms <= end_ms);
+                record.heart_rate.retain(|s| s.sampled_at_ms <= end_ms);
             }
             _ => return Err(invalid("not a fact about a workout")),
         }
         if let Some(i) = resting {
-            if let Some((_, _, by_rule)) = reducer::rest_under_way(&record, at) {
+            if let Some((_, _, by_rule)) = reducer::rest_under_way(record, at) {
                 record.completed_sets[i].rest_until_ms = by_rule;
             }
         }
-        record.heart_rate =
-            std::mem::take(&mut Arc::make_mut(&mut self.workouts[index]).heart_rate);
-        self.workouts[index] = Arc::new(record);
+        if let Some(mut changed) = copy {
+            let now = Arc::make_mut(&mut self.workouts[index]);
+            changed.heart_rate = std::mem::take(&mut now.heart_rate);
+            *now = changed;
+        }
         Ok(())
     }
 

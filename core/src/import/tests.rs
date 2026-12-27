@@ -495,9 +495,9 @@ fn import_through_the_api() {
     assert!(bench[0].warmup);
     assert_eq!(bench[1].target_weight, 185.0);
     // The planner reads them as sessions.
-    let outcomes = crate::exercise_progress::session_outcomes(push);
-    assert_eq!(outcomes["bench_press"].sets.len(), 2);
-    assert!(outcomes["bench_press"].all_hit());
+    let outcome = crate::exercise_progress::session_outcome(push, "bench_press").unwrap();
+    assert_eq!(outcome.sets.len(), 2);
+    assert!(outcome.all_hit());
 
     // Folding the events again makes the same account.
     let mut again = Account::default();

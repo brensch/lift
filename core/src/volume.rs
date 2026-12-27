@@ -63,15 +63,21 @@ pub fn dated_sets_after(
     let mut weights: FastMap<&str, Vec<(String, f32)>> = FastMap::default();
 
     for record in history.iter().map(AsRef::as_ref) {
+        let mut counted = record
+            .completed_sets
+            .iter()
+            .filter(|c| c.ended_at_ms > cutoff && c.ended_at_ms != 0)
+            .peekable();
+        // Nearly every workout there has been is before a week's cutoff.
+        if counted.peek().is_none() {
+            continue;
+        }
         let proposed_by_id: FastMap<&str, _> = record
             .proposed_sets
             .iter()
             .map(|set| (set.id.as_str(), set))
             .collect();
-        for completed in &record.completed_sets {
-            if completed.ended_at_ms <= cutoff || completed.ended_at_ms == 0 {
-                continue;
-            }
+        for completed in counted {
             let Some(proposed) = proposed_by_id.get(completed.proposed_set_id.as_str()) else {
                 continue;
             };

@@ -19,7 +19,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use prost::Message;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{ffi, params, Connection, ErrorCode, OptionalExtension};
 use schlift_core::account::Account;
 use schlift_core::api::{self, Call};
 use schlift_core::events::{wire, Event, Fact, HeartRateRecorded};
@@ -58,6 +58,40 @@ fn storage(error: impl std::fmt::Display) -> String {
     format!("storage: {error}")
 }
 
+/// The file at `path`, and what SQLite's check of it says ("ok").
+///
+/// A write is flushed to the disk once, to a log beside the file, not four
+/// times (the journal, its name, the file, the journal gone): someone waits
+/// for it on every set. As safe as before: `synchronous` stays FULL.
+///
+/// The log takes a little room even to read (its index, `-shm`). `full` is
+/// for a phone with none left: the index stays in memory, which keeps every
+/// other connection out, and the file is taken as it is. All of it reads,
+/// and writes go through again once there is room.
+fn connect(path: &Path, full: bool) -> rusqlite::Result<(Connection, String)> {
+    let conn = Connection::open(path)?;
+    // Closing leaves the log there: a full phone may have no room to make
+    // even an empty one, and without it the file doesn't open.
+    let mut keep: std::ffi::c_int = 1;
+    // SAFETY: the connection is open, and SQLite reads one int.
+    unsafe {
+        ffi::sqlite3_file_control(
+            conn.handle(),
+            c"main".as_ptr(),
+            ffi::SQLITE_FCNTL_PERSIST_WAL,
+            (&raw mut keep).cast(),
+        );
+    }
+    if full {
+        conn.query_row("PRAGMA locking_mode = EXCLUSIVE", [], |_| Ok(()))?;
+    }
+    let check: String = conn.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
+    if check == "ok" && !full {
+        conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
+    }
+    Ok((conn, check))
+}
+
 pub struct Store {
     conn: Connection,
     user_id: String,
@@ -88,18 +122,21 @@ impl Store {
     /// the file so it opens with no server). A file belonging to someone
     /// else is refused.
     pub fn open(path: &Path, user_id: &str, name: &str) -> StoreResult<Self> {
-        let conn = Connection::open(path).map_err(storage)?;
-        // A damaged file is turned away whole, wherever the damage is.
-        let check: String = conn
-            .query_row("PRAGMA quick_check", [], |r| r.get(0))
+        let (mut conn, check) = connect(path, false)
+            .or_else(|e| match e.sqlite_error_code() {
+                Some(ErrorCode::SystemIoFailure | ErrorCode::DiskFull | ErrorCode::CannotOpen) => {
+                    connect(path, true)
+                }
+                _ => Err(e),
+            })
             .map_err(storage)?;
+        // A damaged file is turned away whole, wherever the damage is.
         if check != "ok" {
             return Err(format!("file_damaged: that file is damaged ({check})"));
         }
         let format: i64 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .map_err(storage)?;
-        let mut conn = conn;
         if format == JSON {
             from_json(&mut conn)?;
         } else if format != FORMAT {

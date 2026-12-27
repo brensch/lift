@@ -1012,6 +1012,9 @@ impl Rules {
     /// A program that lays out by these rules: the built-in one with them
     /// in place.
     pub fn program(&self) -> Program {
+        // From the built-in rules alone: every workout of a history makes
+        // one of these, and the built-in lifts would be copied to be
+        // replaced.
         Program {
             estimate: self.estimate.clone(),
             warmups: self.warmups.clone(),
@@ -1019,10 +1022,17 @@ impl Rules {
             end_of_exercise_rest_seconds: self.end_of_exercise_rest_seconds,
             equipment: self.equipment.clone(),
             exercises: self.exercises.clone().into(),
-            workouts: Vec::new(),
-            ..(*Program::builtin()).clone()
+            schemes: Program::builtin().schemes.clone(),
+            ..builtin_rules().clone()
         }
     }
+}
+
+/// The built-in program's rules ([`Program::rules`]): made once, as the
+/// built-in program is.
+fn builtin_rules() -> &'static Program {
+    static RULES: OnceLock<Program> = OnceLock::new();
+    RULES.get_or_init(|| Program::builtin().rules())
 }
 
 /// What an exercise the program doesn't define reads as: a session
@@ -1119,10 +1129,7 @@ impl Program {
     pub fn uses_builtin_rules(&self) -> bool {
         let builtin = Program::builtin();
         // Schemes count by what's used, not what's written: a scheme no
-        // lift names plans nothing. The built-in program's rules are made
-        // once, as the built-in program is.
-        static BUILTIN_RULES: OnceLock<Program> = OnceLock::new();
-        let builtin_rules = BUILTIN_RULES.get_or_init(|| Program::builtin().rules());
+        // lift names plans nothing.
         let named = |p: &Program| -> BTreeMap<String, Scheme> {
             let mut names: Vec<&str> = vec![&p.defaults.scheme];
             names.extend(
@@ -1135,7 +1142,7 @@ impl Program {
                 .filter_map(|n| p.scheme(n).map(|s| (n.to_string(), s.clone())))
                 .collect()
         };
-        self.rules() == *builtin_rules
+        self.rules() == *builtin_rules()
             && named(self) == named(&builtin)
             && builtin
                 .exercises

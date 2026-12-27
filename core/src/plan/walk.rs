@@ -11,7 +11,7 @@ const PERCENT_READ_MISSES: f32 = 0.8;
 
 /// A lift's history, walked: where its max stands and why.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Walk {
+pub struct Walk<'r> {
     /// None until a session (or an override) shows one.
     pub max: Option<f32>,
     /// The heaviest working set's weight: a weight lowered part-way is a bad
@@ -25,11 +25,11 @@ pub struct Walk {
     /// The step that set the max.
     pub reason: Option<PlanReason>,
     /// The max after each session, oldest first: (workout id, max).
-    pub points: Vec<(String, f32)>,
+    pub points: Vec<(&'r str, f32)>,
     /// The max each of those sessions itself showed. Unlike `points`, a
     /// weight set by hand, or one session's typo, carries into no other:
     /// this is what was lifted, not what to plan from.
-    pub shown: Vec<(String, f32)>,
+    pub shown: Vec<(&'r str, f32)>,
     /// The last session's working numbers, which the next plan is compared
     /// with. None after an override, or when the last session was a ramp
     /// alone.
@@ -65,12 +65,12 @@ pub struct LastSession {
 
 /// Walk a lift's finished sessions (oldest first). The override takes its
 /// place among them by time and starts the walk again from its max.
-pub fn walk(
+pub fn walk<'r>(
     program: &Program,
     ex: &str,
-    sessions: &[SessionOutcome],
+    sessions: &[SessionOutcome<'r>],
     over: Option<&Override>,
-) -> Walk {
+) -> Walk<'r> {
     // A lift counted in seconds or metres walks like a bodyweight one: its
     // max is the most it showed of its number.
     let walker = Walker {
@@ -204,7 +204,7 @@ impl Walker<'_> {
                         place,
                         self.bodyweight,
                     ),
-                    set.set_id.as_str(),
+                    set.set_id,
                 )
             })
             .fold(None, |best: Option<(f32, &str)>, (shown, id)| match best {
@@ -280,7 +280,7 @@ impl Walker<'_> {
         Some((
             e.shown_max(rung.weight, reps, reserve, 1, self.bodyweight)
                 .min(cap),
-            rung.set_id.as_str(),
+            rung.set_id,
         ))
     }
 
@@ -297,7 +297,7 @@ impl Walker<'_> {
             .map_or(after, |(shown, _)| shown)
     }
 
-    fn step(&self, walk: &mut Walk, session: &SessionOutcome) {
+    fn step<'r>(&self, walk: &mut Walk<'r>, session: &SessionOutcome<'r>) {
         let ramp = if walk.max.is_none() {
             self.ramp_max(&session.rungs, session.planned_sets, session.max_rungs)
         } else {
@@ -365,7 +365,7 @@ impl Walker<'_> {
             kind: kind as i32,
             before: walk.max.unwrap_or(0.0),
             after,
-            workout_id: session.workout_id.clone(),
+            workout_id: session.workout_id.to_string(),
             set_id: set_id.to_string(),
             at_ms: session.at_ms,
             cause: cause as i32,
@@ -375,9 +375,9 @@ impl Walker<'_> {
         walk.last_weight = session.goes_on_from();
         walk.last_at_ms = session.at_ms;
         walk.from_override = false;
-        walk.points.push((session.workout_id.clone(), after));
+        walk.points.push((session.workout_id, after));
         let shown = self.shown(session, after);
-        walk.shown.push((session.workout_id.clone(), shown));
+        walk.shown.push((session.workout_id, shown));
         walk.last = last_session(session);
     }
 }

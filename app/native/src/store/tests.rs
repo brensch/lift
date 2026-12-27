@@ -67,6 +67,55 @@ fn place(events: Vec<Event>, head: i64) -> Vec<Event> {
         .collect()
 }
 
+/// One flush a write (the log's), and never none: `synchronous` 2 is FULL.
+/// An export is one file, with no log beside it.
+#[test]
+fn a_write_is_flushed_to_the_log() {
+    let mut store = Store::open(&temp("flushed"), U1, "una").unwrap();
+    onboard(&mut store);
+    let asked = |conn: &Connection, pragma: &str| -> String {
+        let sql = format!("SELECT CAST({pragma} AS TEXT) FROM pragma_{pragma}");
+        conn.query_row(&sql, [], |r| r.get(0)).unwrap()
+    };
+    assert_eq!(asked(&store.conn, "journal_mode"), "wal");
+    assert_eq!(asked(&store.conn, "synchronous"), "2");
+    let dest = temp("flushed-export");
+    store.export(&dest).unwrap();
+    let exported = Connection::open(&dest).unwrap();
+    assert_eq!(asked(&exported, "journal_mode"), "delete");
+}
+
+/// A phone with no room left can't make the log's index (here a folder has
+/// its name): everything still reads, what is only in the log too, and the
+/// next open is as ever.
+#[test]
+fn a_file_opens_with_no_room_for_the_logs_index() {
+    let path = temp("full");
+    let beside = |end: &str| std::path::PathBuf::from(format!("{}{end}", path.display()));
+    let mut store = Store::open(&path, U1, "una").unwrap();
+    let home = onboard(&mut store);
+    start(&mut store, &home.templates[0].id);
+    let before = store.account.clone();
+    // As a killed app leaves it: closing would move the log into the file.
+    let killed = temp("full-killed");
+    std::fs::copy(&path, &killed).unwrap();
+    std::fs::copy(beside("-wal"), format!("{}-wal", killed.display())).unwrap();
+    drop(store);
+    assert!(beside("-wal").exists(), "closing leaves the log");
+
+    for path in [path.clone(), killed] {
+        let index = format!("{}-shm", path.display());
+        let _ = std::fs::remove_file(&index);
+        std::fs::create_dir(&index).unwrap();
+        assert_eq!(Store::open(&path, U1, "una").unwrap().account, before);
+        std::fs::remove_dir(&index).unwrap();
+
+        let store = Store::open(&path, U1, "una").unwrap();
+        assert_eq!(store.account, before);
+        assert!(std::path::Path::new(&index).exists(), "the usual way");
+    }
+}
+
 #[test]
 fn a_reopened_file_is_the_same_account() {
     let path = temp("reopen");
