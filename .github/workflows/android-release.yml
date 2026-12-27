@@ -133,6 +133,10 @@ jobs:
         # and the app shipped with an empty hash (1.0.0 on Play).
         run: flutter build appbundle --release --dart-define=GIT_HASH="${GITHUB_SHA::7}"
 
+      # A sound the shrinker dropped takes its notification with it.
+      - name: Check the notification sounds are in the bundle
+        run: python3 scripts/check_bundle_sounds.py app/build/app/outputs/bundle/release/app-release.aab
+
       - name: Build wear app bundle (.aab)
         working-directory: app/android
         run: ./gradlew :wear:bundleRelease
