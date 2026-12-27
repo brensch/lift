@@ -315,9 +315,11 @@ impl ServerDb {
     /// has none in it yet.
     pub async fn session_workouts(&self, session_id: &str) -> DbResult<HashMap<String, String>> {
         self.reader.read(|c| {
-            c.prepare_cached("SELECT user_id, workout_id FROM session_members WHERE session_id = ?")?
-                .query_map([session_id], |r| Ok((r.get(0)?, r.get(1)?)))?
-                .collect()
+            c.prepare_cached(
+                "SELECT user_id, workout_id FROM session_members WHERE session_id = ?",
+            )?
+            .query_map([session_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect()
         })
     }
 
