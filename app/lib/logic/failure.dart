@@ -44,6 +44,7 @@ String failureKind(Object? error) {
     GrpcError() => [
       error.codeName,
       if (error.message == updateRequiredMessage) updateRequiredMessage,
+      if (_connectionLost(error)) 'connection_lost',
       ?error.trailers?[reasonHeader],
     ].join(':'),
     CoreException() => error.code,
@@ -81,6 +82,20 @@ String failureText(Object error) {
   }
 }
 
+/// A call whose connection went from under it: grpc-dart gives what HTTP/2 or
+/// the socket said as UNKNOWN, only its words telling it from a failure of the
+/// server's. HTTP/2's code is 10 when the socket dropped, and 0 when it was
+/// this app that ended the connection to dial again
+/// (`GrpcClient.resetChannel`).
+bool _connectionLost(GrpcError error) =>
+    error.code == StatusCode.unknown &&
+    _lostConnection.hasMatch(error.message ?? '');
+
+final _lostConnection = RegExp(
+  r'^HTTP/2 .*forcefully.*\(errorCode: (0|10)\)$|'
+  r'^(Socket|Tls|Handshake|Http)Exception\b',
+);
+
 /// Codes a platform gives for a prompt closed, or something the person
 /// hasn't allowed or their phone hasn't got.
 const _expectedCodes = {
@@ -90,6 +105,9 @@ const _expectedCodes = {
   'unavailable',
   'permission_denied',
   'exact_alarms_not_permitted',
+  // The phone's push token (push_service.dart).
+  'no_network',
+  'no_play_services',
 };
 
 /// Nothing to fix: no signal, a wait that ran out, a prompt closed, a
@@ -114,6 +132,7 @@ bool isExpectedFailure(Object? error) => switch (error) {
           StatusCode.unauthenticated,
         }.contains(error.code) ||
         error.message == updateRequiredMessage ||
+        _connectionLost(error) ||
         error.trailers?[reasonHeader] != null,
   // credential_manager's: cancelled, and no passkey to offer.
   CredentialException() => const {201, 202, 203}.contains(error.code),
@@ -127,7 +146,7 @@ final _ownFrame = RegExp(r'package:schlift/([A-Za-z0-9_/]+\.dart):(\d+)');
 
 /// The first of our own code in [stack]: its file under lib/, and the line.
 /// Empty and 0 when none of it is ours.
-(String, int) ownFrame(StackTrace? stack) {
-  final m = stack == null ? null : _ownFrame.firstMatch('$stack');
+(String, int) ownFrame(String? stack) {
+  final m = stack == null ? null : _ownFrame.firstMatch(stack);
   return m == null ? ('', 0) : (m[1]!, int.parse(m[2]!));
 }

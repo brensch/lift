@@ -90,7 +90,27 @@ class HealthService {
   /// other platform — the desktop build the e2e scenarios run — every read
   /// and write here does nothing.
   static bool get available =>
+      androidPluginForTest != null ||
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+  /// Stands in for the plugin, on an Android phone.
+  @visibleForTesting
+  static Health? androidPluginForTest;
+
+  /// The phone's Health, ready to be asked; null when it has none. Every use
+  /// starts here: without Health Connect the plugin throws at any question
+  /// but this one.
+  static Future<Health?> _onThisPhone() async {
+    if (!available) return null;
+    final health = androidPluginForTest ?? Health();
+    await health.configure();
+    if ((androidPluginForTest != null || Platform.isAndroid) &&
+        await health.getHealthConnectSdkStatus() !=
+            HealthConnectSdkStatus.sdkAvailable) {
+      return null;
+    }
+    return health;
+  }
 
   /// Every Health type the app uses but the body weight, which is asked for
   /// on its own ([requestBodyWeightPermission]), with the access it wants to
@@ -137,15 +157,9 @@ class HealthService {
   /// on this phone. Never prompts. iOS hides whether reads were allowed, so
   /// there it is the workout write alone, the one it does tell.
   static Future<bool?> workoutPermissionsGranted() async {
-    if (!available) return null;
     try {
-      final health = Health();
-      await health.configure();
-      if (Platform.isAndroid &&
-          await health.getHealthConnectSdkStatus() !=
-              HealthConnectSdkStatus.sdkAvailable) {
-        return null;
-      }
+      final health = await _onThisPhone();
+      if (health == null) return null;
       if (Platform.isIOS) {
         return await health.hasPermissions(
           [HealthDataType.WORKOUT],
@@ -186,10 +200,9 @@ class HealthService {
   /// Whether the app may read the body weight. Null when the phone won't say:
   /// iOS never does for a read. Never prompts.
   static Future<bool?> bodyWeightAllowed() async {
-    if (!available) return null;
     try {
-      final health = Health();
-      await health.configure();
+      final health = await _onThisPhone();
+      if (health == null) return null;
       return await health.hasPermissions(
         [HealthDataType.WEIGHT],
         permissions: [HealthDataAccess.READ],
@@ -207,8 +220,8 @@ class HealthService {
     if (!available || _healthPermissionRequestInFlight) return;
     _healthPermissionRequestInFlight = true;
     try {
-      final health = Health();
-      await health.configure();
+      final health = await _onThisPhone();
+      if (health == null) return;
       const types = [HealthDataType.WEIGHT];
       const access = [HealthDataAccess.READ];
       if (await bodyWeightAllowed() == true) return;
@@ -243,8 +256,8 @@ class HealthService {
     if (_healthPermissionRequestInFlight) return;
     _healthPermissionRequestInFlight = true;
     try {
-      final health = Health();
-      await health.configure();
+      final health = await _onThisPhone();
+      if (health == null) return;
 
       final (types, access) = _workoutTypes(health);
       if (types.isEmpty) return;
@@ -277,8 +290,8 @@ class HealthService {
             ? 'ios'
             : 'other',
       });
-      final health = Health();
-      await health.configure();
+      final health = await _onThisPhone();
+      if (health == null) return null;
 
       const type = HealthDataType.WEIGHT;
       if (!health.isDataTypeAvailable(type)) {
@@ -436,8 +449,8 @@ class HealthService {
   /// Never prompts: without the resting HR read it returns null.
   static Future<HeartRateZoneProfile?> _readHeartRateZoneProfileImpl() async {
     try {
-      final health = Health();
-      await health.configure();
+      final health = await _onThisPhone();
+      if (health == null) return null;
 
       final supportedTypes = <HealthDataType>[];
       if (health.isDataTypeAvailable(HealthDataType.RESTING_HEART_RATE)) {

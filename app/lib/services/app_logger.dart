@@ -328,17 +328,41 @@ class AppLogger {
   final _uncaught = <(String, String, int), int>{};
   static const _maxUncaughtWritten = 10;
 
+  /// The last one whose stack was read, once its kind was written that often.
+  ({String kind, (String, int) at, DateTime read})? _repeating;
+
+  /// How long one of the same kind is taken to be the same again.
+  static const _repeatsFor = Duration(seconds: 1);
+
   /// An error nothing caught (`uncaught_errors.dart`). One thrown over and over
   /// (every frame, say) is written the first [_maxUncaughtWritten] times;
-  /// all are counted.
+  /// all are counted. Turning a stack into text is slow, so from then on it
+  /// is done once a second, not each time.
   void uncaught(Object error, StackTrace? stack) {
-    final at = ownFrame(stack);
-    final what = (failureKind(error), at.$1, at.$2);
-    final times = _uncaught.update(what, (n) => n + 1, ifAbsent: () => 1);
-    final entry = _failure(LogLevel.error, 'App', 'uncaught', error, {
-      'stack': ?stack?.toString(),
+    const tag = 'App', message = 'uncaught';
+    final kind = failureKind(error);
+    final now = Clock.now();
+    if (_repeating case final r?
+        when r.kind == kind &&
+            now.difference(r.read).abs() < _repeatsFor &&
+            FailureReporter.instance.again(tag, message, kind, r.at)) {
+      return;
+    }
+    final text = stack?.toString();
+    final at = ownFrame(text);
+    final times = _uncaught.update(
+      (kind, at.$1, at.$2),
+      (n) => n + 1,
+      ifAbsent: () => 1,
+    );
+    final entry = _failure(LogLevel.error, tag, message, error, {
+      'stack': ?text,
     });
-    if (times <= _maxUncaughtWritten) _keep(entry);
+    if (times <= _maxUncaughtWritten) {
+      _keep(entry);
+    } else {
+      _repeating = (kind: kind, at: at, read: now);
+    }
     FailureReporter.instance.add(entry, error: error, at: at);
   }
 }

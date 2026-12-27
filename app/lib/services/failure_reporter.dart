@@ -5,7 +5,8 @@
 ///
 /// The same failure again (its tag, message, kind, and line of our code) is
 /// counted, with its latest log line kept, so one repeated every frame costs
-/// a map lookup and is one row of the next upload.
+/// a map lookup and is one row of the next upload. An error logged in more
+/// than one place on its way up is one failure.
 library;
 
 import 'dart:async';
@@ -31,11 +32,14 @@ typedef _What = (
 
 /// One failure since the last upload.
 class _Tally {
-  _Tally(this.expected, this.first) : latest = first;
+  _Tally(this.expected, this.first) : latest = first, lastAt = first.timestamp;
 
   final bool expected;
   final LogEntry first;
   LogEntry latest;
+
+  /// When it last failed: later than [latest] when that one wasn't written.
+  DateTime lastAt;
   int count = 0;
 }
 
@@ -57,7 +61,13 @@ class FailureReporter with WidgetsBindingObserver {
   /// The longest log line sent, in characters. The server cuts there too.
   static const maxLog = 6000;
 
+  /// One error logged in two places within this is one failure.
+  static const _sameFailure = Duration(seconds: 10);
+
   final _held = <_What, _Tally>{};
+
+  /// What each error was counted as, and when.
+  Expando<(_What, DateTime)> _countedAs = Expando();
   GrpcClient? _client;
   bool Function() _isLoggedIn = () => false;
   Timer? _flushTimer;
@@ -84,6 +94,7 @@ class FailureReporter with WidgetsBindingObserver {
     _held.clear();
     _tried = null;
     _signedOut = false;
+    _countedAs = Expando();
   }
 
   /// Until this is called failures are counted but nothing is sent and no
@@ -114,10 +125,52 @@ class FailureReporter with WidgetsBindingObserver {
     _signedOut = true;
   }
 
+  /// How well a line names what went wrong. The words for the person say
+  /// only that something did, and the call only which one it was; what the
+  /// app was doing says most.
+  static int _saysMost(String tag) => switch (tag) {
+    'Error' => 0,
+    'gRPC' => 1,
+    _ => 2,
+  };
+
+  /// Whether [error] is counted already: a call that fails is logged as the
+  /// call, by what made it, and as the words the person is told. That is one
+  /// failure, under the line that says most.
+  bool _alreadyCounted(_What what, Object? error, DateTime at) {
+    // These are the same object every time (and can't be looked up).
+    if (error == null || error is Enum || error is String) return false;
+    if (error is num || error is bool || error is Record) return false;
+    final before = _countedAs[error];
+    if (before != null &&
+        before.$1 != what &&
+        at.difference(before.$2).abs() < _sameFailure) {
+      if (_saysMost(what.$1) <= _saysMost(before.$1.$1)) return true;
+      final tally = _held[before.$1];
+      // Sent already, or on its way.
+      if (tally == null || _uploading) return true;
+      if (--tally.count == 0) _held.remove(before.$1);
+    }
+    _countedAs[error] = (what, at);
+    return false;
+  }
+
+  /// Count one more of what is held, without a line of its own; false when
+  /// none like it is.
+  bool again(String tag, String message, String kind, (String, int) at) {
+    final tally = _held[(tag, message, kind, at.$1, at.$2)];
+    if (tally == null) return false;
+    tally
+      ..count += 1
+      ..lastAt = Clock.now();
+    return true;
+  }
+
   /// Count [entry], a warning or an error, with those like it.
   void add(LogEntry entry, {Object? error, (String, int) at = ('', 0)}) {
     if (_signedOut) return;
     final what = (entry.tag, entry.message, failureKind(error), at.$1, at.$2);
+    if (_alreadyCounted(what, error, entry.timestamp)) return;
     var tally = _held[what];
     if (tally == null) {
       if (_held.length >= maxHeld) return;
@@ -125,7 +178,8 @@ class FailureReporter with WidgetsBindingObserver {
     }
     tally
       ..count += 1
-      ..latest = entry;
+      ..latest = entry
+      ..lastAt = entry.timestamp;
     _scheduleFlush();
   }
 
@@ -161,7 +215,7 @@ class FailureReporter with WidgetsBindingObserver {
       expected: tally.expected,
       count: tally.count,
       firstAtMs: Int64(tally.first.timestamp.millisecondsSinceEpoch),
-      lastAtMs: Int64(tally.latest.timestamp.millisecondsSinceEpoch),
+      lastAtMs: Int64(tally.lastAt.millisecondsSinceEpoch),
       log: _line(tally.latest),
     );
   }

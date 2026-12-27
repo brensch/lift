@@ -13,11 +13,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grpc/grpc.dart';
 import 'package:passkeys/exceptions.dart' as passkeys;
 import 'package:schlift/gen/workout/v1/analytics.pbgrpc.dart';
+import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/failure.dart';
 import 'package:schlift/logic/say_error.dart';
 import 'package:schlift/services/app_logger.dart';
 import 'package:schlift/services/failure_reporter.dart';
 import 'package:schlift/services/grpc_client.dart';
+import 'package:schlift/services/push_service.dart';
 import 'package:schlift/services/uncaught_errors.dart';
 
 /// Keeps what the app sent it; [refuse] is what it answers with instead.
@@ -46,6 +48,18 @@ class _Server extends AnalyticsServiceBase {
     ServiceCall call,
     RecordPageViewsRequest request,
   ) async => RecordPageViewsResponse();
+}
+
+/// A stack that tells when it is made into text.
+class _Stack implements StackTrace {
+  _Stack(this._read);
+  final void Function() _read;
+
+  @override
+  String toString() {
+    _read();
+    return '#0  Food.day (package:schlift/logic/food.dart:41:7)';
+  }
 }
 
 void main() {
@@ -185,6 +199,92 @@ void main() {
     });
   });
 
+  group('one failure told in many places is one', () {
+    // As GrpcClient, what called it and the words for the person log it.
+    void asCall(Object e) => log.error('gRPC', 'GetHistory', error: e);
+    void asItself(Object e) => log.warn('History', 'not read', error: e);
+
+    test('under the line that says most, whichever came first', () {
+      for (final places in [
+        [asCall, asItself, sayError],
+        [sayError, asItself, asCall],
+        [asItself, sayError, asCall],
+      ]) {
+        reporter.resetForTest();
+        const e = GrpcError.internal('internal error');
+        for (final say in places) {
+          say(e);
+        }
+        expect(only().tag, 'History');
+        expect(only().count, 1);
+      }
+    });
+
+    test('the words for the person count when nothing else said it', () {
+      sayError(PlatformException(code: 'odd'));
+      expect(only().kind, 'PlatformException:odd');
+      expect(only().expected, isFalse);
+    });
+
+    test('another failure is another one, the same error again included', () {
+      final e = PlatformException(code: 'odd');
+      asCall(e);
+      asCall(e);
+      asCall(PlatformException(code: 'odd'));
+      expect(only().count, 3);
+      asItself(e);
+      expect(
+        [for (final f in reporter.held) (f.tag, f.count)],
+        [('gRPC', 2), ('History', 1)],
+      );
+    });
+  });
+
+  test('a connection lost under a call is no signal, not UNKNOWN', () {
+    const terminated =
+        'HTTP/2 error: Connection error: Connection is being forcefully '
+        'terminated. (errorCode: ';
+    for (final lost in [
+      '${terminated}10)',
+      '${terminated}0)',
+      'SocketException: Connection reset by peer',
+    ]) {
+      final e = GrpcError.unknown(lost);
+      expect(isExpectedFailure(e), isTrue, reason: lost);
+      // A kind of its own, so one that failed for another reason isn't
+      // folded away with it.
+      expect(failureKind(e), 'GrpcError:UNKNOWN:connection_lost');
+    }
+    for (final ours in [
+      '${terminated}1)',
+      'HTTP/2 error: Stream error: Stream was terminated by peer '
+          '(errorCode: 2).',
+      'odd',
+    ]) {
+      final e = GrpcError.unknown(ours);
+      expect(isExpectedFailure(e), isFalse, reason: ours);
+      expect(failureKind(e), 'GrpcError:UNKNOWN');
+    }
+  });
+
+  test('no push token is the phone\'s doing, or ours', () {
+    for (final (said, kind, expected) in [
+      ('java.io.IOException: SERVICE_NOT_AVAILABLE', 'no_network', true),
+      (
+        'java.io.IOException: MISSING_INSTANCEID_SERVICE',
+        'no_play_services',
+        true,
+      ),
+      ('java.io.IOException: FIS_AUTH_ERROR', 'push', false),
+    ]) {
+      final e = PushService.noToken(
+        PlatformException(code: 'push', message: said),
+      );
+      expect(failureKind(e), 'PlatformException:$kind');
+      expect(isExpectedFailure(e), expected, reason: said);
+    }
+  });
+
   test('what needn\'t be fixed is marked so', () {
     const refused = GrpcError.custom(
       StatusCode.failedPrecondition,
@@ -256,6 +356,16 @@ void main() {
       expect((f.file, f.line, f.count), ('logic/food.dart', 41, 2));
       expect(f.log, contains('Bad state: no such day"}\n#0  List.[]'));
       expect(f.log, contains('food_screen.dart:90'));
+    });
+
+    test('one of every frame has its stack read once a second', () {
+      var read = 0;
+      final taken = Stopwatch()..start();
+      for (var n = 0; n < 500; n++) {
+        log.uncaught(UnimplementedError('each'), _Stack(() => read++));
+      }
+      expect(only().count, 500);
+      expect(read, lessThanOrEqualTo(12 + taken.elapsed.inSeconds));
     });
 
     test(
@@ -359,6 +469,17 @@ void main() {
       expect(only().count, 2);
       expect(only().log, contains('3'));
       expect(reporter.waiting, isTrue);
+    });
+
+    test('a call that fails is counted once, as what made it says', () async {
+      try {
+        // Not one this server has.
+        await client.userService.registerPushToken(RegisterPushTokenRequest());
+      } catch (e) {
+        log.warn('Push', 'token not given', error: e);
+      }
+      await pumpEventQueue();
+      expect((only().tag, only().count), ('Push', 1));
     });
 
     test('its own failure is kept back, not reported', () async {

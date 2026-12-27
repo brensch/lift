@@ -35,7 +35,11 @@ class PushService {
     try {
       token = await _channel.invokeMethod<String>('token');
     } catch (e) {
-      AppLogger.instance.warn('Push', 'no token from the phone', error: e);
+      AppLogger.instance.warn(
+        'Push',
+        'no token from the phone',
+        error: noToken(e),
+      );
       return;
     }
     if (token == null || token.isEmpty || token == _sent) return;
@@ -53,6 +57,30 @@ class PushService {
       );
     }
   }
+
+  /// Why the phone gave no token, with a code of its own where it is the
+  /// phone's doing: Google's push service names its reasons only in the
+  /// message (SERVICE_NOT_AVAILABLE: it couldn't be reached).
+  @visibleForTesting
+  static Object noToken(Object error) {
+    if (error is! PlatformException) return error;
+    final said = error.message ?? '';
+    final code = _unreachable.hasMatch(said)
+        ? 'no_network'
+        : _noPlayServices.hasMatch(said)
+        ? 'no_play_services'
+        : null;
+    return code == null ? error : PlatformException(code: code, message: said);
+  }
+
+  static final _unreachable = RegExp(
+    r'\b(SERVICE_NOT_AVAILABLE|TIMEOUT|UnknownHostException)\b|'
+    r'\bFirebase.*\bunavailable\b',
+  );
+  static final _noPlayServices = RegExp(
+    r'\b(MISSING_INSTANCEID_SERVICE|'
+    r'SERVICE_(MISSING|INVALID|DISABLED|VERSION_UPDATE_REQUIRED))\b',
+  );
 
   /// Send this phone nothing more: before signing out (while the session
   /// still lets the server hear it).
