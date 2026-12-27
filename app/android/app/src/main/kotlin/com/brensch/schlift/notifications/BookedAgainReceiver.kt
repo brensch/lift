@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -22,12 +23,20 @@ class BookedAgainReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         if (intent.action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) return
-        val nowMs = System.currentTimeMillis()
-        if (!BookedNotifications.keep(context) { dueMs(it) > nowMs - LATE_MS }) return
+        val store = context.getSharedPreferences(LIST, Context.MODE_PRIVATE)
+        val booked = store.getString(LIST, null) ?: return
+        val from = System.currentTimeMillis() - LATE_MS
+        // What can't be read goes too.
+        val list = runCatching { JSONArray(booked) }.getOrDefault(JSONArray())
+        val kept = (0 until list.length()).mapNotNull(list::optJSONObject).filter { dueMs(it) > from }
+        store.edit().putString(LIST, JSONArray(kept).toString()).commit()
         ScheduledNotificationBootReceiver().onReceive(context, intent)
     }
 
     private companion object {
+        /** The plugin's preferences file, and the key in it of what it has booked. */
+        const val LIST = "scheduled_notifications"
+
         /** Overdue by more than this is too late to ring for. */
         const val LATE_MS = 60_000L
 

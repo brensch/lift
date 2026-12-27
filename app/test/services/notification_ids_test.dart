@@ -36,16 +36,6 @@ void main() {
     expect(kotlin, contains('.notify(ID, '));
   });
 
-  test('Android takes a rest back under the id it is booked with', () {
-    final kotlin = File(
-      'android/app/src/main/kotlin/com/brensch/schlift/notifications/BookedNotifications.kt',
-    ).readAsStringSync();
-    expect(
-      kotlin,
-      contains('const val REST = ${NotificationService.restId}\n'),
-    );
-  });
-
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     test('${platform.name}: the old reminder goes before the new', () async {
       debugDefaultTargetPlatformOverride = platform;

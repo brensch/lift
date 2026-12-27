@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.brensch.schlift.notifications.BookedNotifications
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
@@ -292,14 +291,8 @@ object WearBridgeManager {
         when (path) {
             WEAR_TO_PHONE_INTENT_PATH -> {
                 runCatching {
-                    val intent =
-                        workout.v1.Wearable.WearIntent
-                            .parseFrom(bytes)
-                    // None of the app's Dart is running: it hears of this only
-                    // when it is next opened, and the rest is over now.
-                    if (intentSinkRef.get() == null && endsRest(intent)) {
-                        BookedNotifications.takeBack(context, BookedNotifications.REST)
-                    }
+                    workout.v1.Wearable.WearIntent
+                        .parseFrom(bytes)
                     emitIntent(bytes)
                     Log.d("SchliftWearBridge", "Received wear intent bytes=${bytes.size}")
                 }.onFailure { Log.e("SchliftWearBridge", "Failed to parse wear intent", it) }
@@ -357,19 +350,6 @@ object WearBridgeManager {
             }
         }
     }
-
-    /** Whether [intent] starts a set, or ends the workout. */
-    private fun endsRest(intent: workout.v1.Wearable.WearIntent): Boolean =
-        intent.hasStartSet() ||
-            intent.hasEndWorkout() ||
-            (
-                intent.hasTapSet() &&
-                    intent.tapSet.seenState in
-                    setOf(
-                        workout.v1.Wearable.WearCircleState.WEAR_CIRCLE_STATE_PENDING,
-                        workout.v1.Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT,
-                    )
-            )
 
     private fun emitIntent(bytes: ByteArray) {
         synchronized(sinkLock) {
