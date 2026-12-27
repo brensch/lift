@@ -1,0 +1,1 @@
+- Opening the app just after an update to our server, and looking through your workouts on the website, are both a little quicker.
