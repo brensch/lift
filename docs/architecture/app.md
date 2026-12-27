@@ -156,7 +156,7 @@ error and its Retry on Home's page, and it is still dialled behind it.
 Short reads (`retryReadAfterReconnect`) reset the channel and retry **once**
 on a deadline or unavailable error; other errors propagate untouched
 (`app/test/grpc_recovery_test.dart`). The Sync stream does its own
-reconnecting: a heartbeat every 5 s, redial after 15 s of silence, backoff
+reconnecting: a heartbeat every 30 s, redial after 75 s of silence, backoff
 to 10 s.
 
 ## Logs
