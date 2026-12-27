@@ -488,16 +488,27 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         stateAt(snapshot, _nowMs) == WorkoutState.WORKOUT_STATE_RESTING) {
       return;
     }
-    // One at a time. An answer asked for before the rest ran out may still
-    // show it running: then ask again.
-    if (_reloading) return;
+    if (!_reloading) unawaited(_reloadRestEnded(snapshot.restUntilMs));
+  }
+
+  /// One read at a time, and one for each rest that runs out ([restEnd]):
+  /// another may have while this one was read. The same one is never asked
+  /// about again from here, whatever the answer says or if there is none:
+  /// asked at once it would only say the same, over and over. The stage
+  /// shown is right without it ([stateAt]).
+  Future<void> _reloadRestEnded(Int64 restEnd) async {
     _reloading = true;
-    unawaited(
-      _reload().whenComplete(() {
-        _reloading = false;
-        _reloadWhenRestEnds();
-      }),
-    );
+    try {
+      await _reload();
+    } on StaleAccountError {
+      // Another account now: this one's workout went with it.
+    } catch (e) {
+      AppLogger.instance.error('Workout', 'reading at a rest end failed', {
+        'error': '$e',
+      });
+    }
+    _reloading = false;
+    if (_snapshot?.restUntilMs != restEnd) _reloadWhenRestEnds();
   }
 
   bool _reloading = false;
