@@ -464,7 +464,7 @@ void main() {
       final told = (await AppLogger.instance.read()).map(
         (e) => e.fields?['error'],
       );
-      expect(told, contains('Bad state: no answer from the phone'));
+      expect(told, contains('Bad state: unanswered'));
     });
 
     test('doesn\'t keep a workout from ending', () async {

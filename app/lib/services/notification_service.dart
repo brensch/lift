@@ -80,7 +80,7 @@ class NotificationService {
         // told of them. A phone that never answers this is worth knowing of.
         await run().timeout(
           _patience,
-          onTimeout: () => throw StateError('no answer from the phone'),
+          onTimeout: () => throw StateError('unanswered'),
         );
       }),
     );
