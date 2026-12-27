@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'dart:developer' as developer;
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
 import '../gen/native/api/logs.dart' as native;
@@ -53,7 +54,8 @@ class LogEntry {
 /// it within a second: a warning or error straight away. The file keeps
 /// warnings and errors for good and the latest megabyte of debug and info
 /// (see app/native/src/logs.rs). Until it's open (and in tests, where it
-/// never is) the latest [maxEntries] are kept in memory.
+/// never is) the latest [maxEntries] are kept in memory; from then on what is
+/// read is read from the file, and memory holds only what isn't written yet.
 ///
 /// Warnings and errors are also sent to the server (`failure_reporter.dart`),
 /// each counted with others of its tag, message and kind of error. So a
@@ -68,7 +70,11 @@ class AppLogger {
   /// How long an info or debug entry waits to be written with others.
   static const _flushAfter = Duration(seconds: 1);
 
+  /// What is read until the file is open.
   final _entries = ListQueue<LogEntry>();
+
+  @visibleForTesting
+  int get inMemory => _entries.length + _pending.length;
 
   /// Logged and not yet in the file.
   final _pending = <LogEntry>[];
@@ -108,6 +114,7 @@ class AppLogger {
       final dir = await getApplicationSupportDirectory();
       await native.openLogs(path: '${dir.path}/logs.sqlite');
       _attached = true;
+      _entries.clear();
       await flush();
     } catch (e) {
       developer.log('log file not opened: $e', name: 'Schlift/Logs');
@@ -141,14 +148,13 @@ class AppLogger {
         LogLevel.error => 1000,
       },
     );
-    _entries.addLast(entry);
-    while (_entries.length > maxEntries) {
-      _entries.removeFirst();
-    }
     _pending.add(entry);
-    // Before the file is open, what waits for it is bounded like memory.
-    if (!_attached && _pending.length > maxEntries) _pending.removeAt(0);
-    if (!_attached) return;
+    if (!_attached) {
+      _entries.addLast(entry);
+      if (_entries.length > maxEntries) _entries.removeFirst();
+      if (_pending.length > maxEntries) _pending.removeAt(0);
+      return;
+    }
     if (level.index >= LogLevel.warn.index) {
       unawaited(flush());
     } else {
