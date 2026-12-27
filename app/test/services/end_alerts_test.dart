@@ -75,7 +75,9 @@ class FakePhone {
   }
 
   /// The ids of what is booked, but for the reminders.
-  Iterable<int> get endings => booked.keys.where((id) => id != 2 && id != 3);
+  Iterable<int> get endings => booked.keys.where(
+    (id) => id != NotificationService.dueId && id != NotificationService.yearId,
+  );
 
   Map<Object?, Object?> android(int id) =>
       booked[id]!['platformSpecifics']! as Map<Object?, Object?>;
@@ -420,7 +422,7 @@ void main() {
     test(
       'an earlier run\'s endings go; reminders and this run\'s stay',
       () async {
-        const reminder = 2, push = 100001;
+        const reminder = NotificationService.dueId, push = 100001;
         final old = NotificationService.timerId(900);
         final ours = NotificationService.timerId(901);
         phone.booked
