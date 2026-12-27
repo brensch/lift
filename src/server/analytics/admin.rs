@@ -1,7 +1,9 @@
 //! The admin page's service: page views and who makes them, everyone's
-//! training, what assistants said, and the recoveries asked for.
+//! training, what fails in the app, what assistants said, and the recoveries
+//! asked for.
 
 use super::assistants::{assistant_stats, DAY_MS};
+use super::failures::failure_stats;
 use super::training::{training_stats, Training};
 use super::*;
 use crate::db::{moments, AccountRow, Approval, Recovery, MAX_STATS_WINDOW_DAYS};
@@ -13,6 +15,8 @@ const TRAIL_LIMIT: i64 = 500;
 const RECENT_WORKOUTS_SHOWN: usize = 8;
 /// The longest thing said on a ticket, in characters.
 const TICKET_REPLY_CHARS: usize = 1_000;
+/// The log lines shown of one failure.
+const FAILURE_LOGS_SHOWN: i64 = 20;
 /// Accounts folded at once for a training answer.
 const FOLDS_AT_ONCE: usize = 8;
 
@@ -233,6 +237,41 @@ impl AdminService for ServerAdminService {
             .await
             .map_err(internal_error)?;
         Ok(Response::new(assistant_stats(days, &calls, &connected)))
+    }
+
+    async fn get_failures(
+        &self,
+        request: Request<GetFailuresRequest>,
+    ) -> Result<Response<GetFailuresResponse>, Status> {
+        let admin_id = authed_admin_id(&request, &self.db).await?;
+        let days = window_days(request.into_inner().days);
+        info!(rpc = "GetFailures", %admin_id, days, "request");
+        let since_day = now_ms().div_euclid(DAY_MS) - i64::from(days) + 1;
+        let stats = self
+            .db
+            .failure_stats(since_day)
+            .await
+            .map_err(internal_error)?;
+        let versions = self.db.failure_versions().await.map_err(internal_error)?;
+        Ok(Response::new(GetFailuresResponse {
+            days,
+            failures: failure_stats(stats, &versions),
+        }))
+    }
+
+    async fn get_failure_logs(
+        &self,
+        request: Request<GetFailureLogsRequest>,
+    ) -> Result<Response<GetFailureLogsResponse>, Status> {
+        let admin_id = authed_admin_id(&request, &self.db).await?;
+        let of = request.into_inner();
+        info!(rpc = "GetFailureLogs", %admin_id, "request");
+        let logs = self
+            .db
+            .failure_logs(&of, FAILURE_LOGS_SHOWN)
+            .await
+            .map_err(internal_error)?;
+        Ok(Response::new(GetFailureLogsResponse { logs }))
     }
 
     async fn list_suggested_quotes(

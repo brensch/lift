@@ -210,6 +210,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             Err(error) => error!(%error, "putting programmes right"),
         }
     });
+    server::watch_failures(server_db.clone());
     let mut drain_stop = stop.clone();
     let flush_db = server_db.clone();
     let server = axum::serve(

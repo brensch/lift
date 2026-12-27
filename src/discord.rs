@@ -1,5 +1,5 @@
 //! The owner's Discord channels, through webhooks: bug reports from the app
-//! in one (`DISCORD_BUGS_WEBHOOK`), and in the other new sign-ups and
+//! and what newly fails in it in one (`DISCORD_BUGS_WEBHOOK`), and in the other new sign-ups and
 //! finished workouts (`DISCORD_STATS_WEBHOOK`). Either unset, its messages
 //! aren't sent. Each goes in its own task: nothing waits on Discord, and a
 //! message it refuses is logged and dropped (a bug report is kept in the
@@ -176,6 +176,65 @@ pub fn quote_suggested(username: &str, text: &str) {
     }
 }
 
+/// Whether anyone hears [`failures`].
+pub fn failures_heard() -> bool {
+    enabled(bugs_channel)
+}
+
+/// Something failing in the app, worth telling the owner: what it is and how
+/// many people it hits, never whose it is or what the log says.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Failing {
+    /// Failing for many more people than before, rather than new in this
+    /// version.
+    pub more: bool,
+    /// "Notification: scheduleTimer failed"
+    pub what: String,
+    pub kind: String,
+    pub app_version: String,
+    pub platforms: String,
+    pub people: i64,
+}
+
+/// [`Failing`], in one message; `last` when no other will come for a day.
+pub fn failures(failing: &[Failing], last: bool) {
+    say(bugs_channel, failures_text(failing, last));
+}
+
+fn failures_text(failing: &[Failing], last: bool) -> String {
+    // Between backticks nothing is formatted, linked or a mention.
+    let code = |text: &str| format!("`{}`", text.replace(['`', '\n'], " "));
+    let mut lines: Vec<String> = failing
+        .iter()
+        .map(|f| {
+            let when = if f.more { "today" } else { "so far" };
+            let people = if f.people == 1 { "person" } else { "people" };
+            let kind = if f.kind.is_empty() {
+                String::new()
+            } else {
+                format!(" {}", code(&f.kind))
+            };
+            format!(
+                "{} {}{kind}: {} {people} {when}, on {} {}",
+                if f.more {
+                    "📈 **Failing for many more people**"
+                } else {
+                    "⚠️ **New failure**"
+                },
+                code(&f.what),
+                f.people,
+                code(&f.platforms),
+                code(&f.app_version),
+            )
+        })
+        .collect();
+    lines.push("The log lines are on the stats page.".into());
+    if last {
+        lines.push("Nothing more about failures for a day, so look there.".into());
+    }
+    lines.join("\n")
+}
+
 fn report_text(report: &Report) -> String {
     let mut text = format!(
         "🐛 **{}** — from **{}**",
@@ -320,5 +379,33 @@ mod tests {
             text,
             "🐛 **Timer stuck** — from **ann** (android 1.0.0)\n> It stopped.\n> Then it went.\nReport #7; the app's last 5 minutes attached. It has a photo, on the server."
         );
+    }
+
+    #[test]
+    fn a_failure_is_told_without_anything_it_could_do() {
+        let failing = Failing {
+            more: false,
+            what: "Notification: scheduleTimer failed".into(),
+            kind: "PlatformException:invalid_sound".into(),
+            app_version: "26.52.1".into(),
+            platforms: "android".into(),
+            people: 3,
+        };
+        assert_eq!(
+            failures_text(std::slice::from_ref(&failing), false),
+            "⚠️ **New failure** `Notification: scheduleTimer failed` `PlatformException:invalid_sound`: \
+             3 people so far, on `android` `26.52.1`\nThe log lines are on the stats page."
+        );
+        let hostile = Failing {
+            more: true,
+            what: "` @everyone [x](https://x.test)\n# hi".into(),
+            people: 1,
+            ..failing
+        };
+        let text = failures_text(&[hostile], true);
+        assert!(text.starts_with(
+            "📈 **Failing for many more people** `  @everyone [x](https://x.test) # hi` "
+        ));
+        assert!(text.ends_with("so look there."));
     }
 }

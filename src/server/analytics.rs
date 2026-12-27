@@ -1,16 +1,18 @@
-//! The page views the apps and the website send, checked and kept. The
-//! admin page that reads them is `admin`.
+//! The page views the apps and the website send, checked and kept, and what
+//! failed in the app (`failures`). The admin page that reads them is `admin`.
 
 use super::*;
 use std::time::Duration;
 
 mod admin;
 mod assistants;
+mod failures;
 #[cfg(test)]
 mod tests;
 mod training;
 
 pub use admin::ServerAdminService;
+pub use failures::watch as watch_failures;
 
 // ── Analytics Service ──
 
@@ -87,6 +89,25 @@ impl AnalyticsService for ServerAnalyticsService {
             .map_err(internal_error)?;
         Ok(Response::new(RecordPageViewsResponse {
             accepted: accepted as i32,
+        }))
+    }
+
+    async fn record_failures(
+        &self,
+        request: Request<RecordFailuresRequest>,
+    ) -> Result<Response<RecordFailuresResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        let (platform, app_version) = client_labels(&request);
+        let req = request.into_inner();
+        info!(rpc = "RecordFailures", %user_id, failures = req.failures.len(), "request");
+
+        let failures = failures::allowed(&user_id, failures::sanitize(req.failures, now_ms()));
+        self.db
+            .record_failures(&user_id, &platform, &app_version, &failures)
+            .await
+            .map_err(internal_error)?;
+        Ok(Response::new(RecordFailuresResponse {
+            accepted: failures.len() as i32,
         }))
     }
 }

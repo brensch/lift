@@ -249,6 +249,7 @@ erDiagram
     users ||--o{ shared_workouts : "shares"
     users ||--o{ page_views : "visits"
     users ||--o{ assistant_grants : "allows"
+    users ||--o{ failures : "their app had"
     users ||--o{ tool_calls : "their assistants make"
     assistant_clients ||--o{ assistant_grants : "is granted"
     assistant_grants ||--o{ assistant_tokens : "holds"
@@ -355,6 +356,23 @@ erDiagram
         TEXT kind "access / refresh"
         INTEGER expires_at
     }
+    failures {
+        INTEGER id PK
+        TEXT user_id FK
+        INTEGER epoch_day
+        TEXT app_version
+        TEXT platform
+        TEXT tag
+        TEXT message
+        TEXT kind
+        TEXT file
+        INTEGER line
+        INTEGER expected
+        INTEGER count
+        INTEGER first_at_ms
+        INTEGER last_at_ms
+        TEXT log "'' once 30 days old"
+    }
     tool_calls {
         INTEGER id PK
         TEXT user_id FK
@@ -387,6 +405,7 @@ erDiagram
 | `shared_workouts` | The workouts one gym bro has shared with another, so each goes to them once. Gone with the friendship |
 | `page_views` | One row per screen visit, keyed `(user_id, app_session_id, seq)` so a retried upload is ignored. See [analytics.md](analytics.md) |
 | `assistant_clients`, `assistant_codes`, `assistant_grants`, `assistant_tokens` | Assistants connected over MCP (`src/db/assistants.rs`): the OAuth clients that registered (or, keyed by its URL, one that connected by its client ID metadata document, as that document last said), the one-use codes a consent issued (bound to the PKCE challenge, 10 minutes), the grants a person made, and each grant's access (1 hour) and refresh (60 days, replaced on each use) tokens. Codes and tokens are stored as their SHA-256. See [backend.md](backend.md#mcp-assistants) |
+| `failures` | What went wrong in someone's app on a UTC day, counted, with its latest log line. The line is dropped after 30 days and the row after 180. `failure_alerts` is what the owner was told of them, and is nobody's. See [analytics.md](analytics.md#what-fails-in-the-app) |
 | `tool_calls` | One row per call an assistant made to an MCP tool, for the admin page: never what was asked or answered. Its old months move to files too. See [analytics.md](analytics.md#assistants-tool-calls) |
 | `bug_reports` | What someone sent from Bug/feature, with the app's log. Like `page_views` and `auth_attempts`, its old months move to files: see [analytics.md](analytics.md#the-archive). At most 5 an hour each (`src/db/bug_reports.rs`) |
 | `bug_photos` | The photo sent with a report, if one was: a JPEG the app scaled to 1600 px and stripped of what the camera wrote beside it, at most 1 MB. It goes with its report: with the account, or when the report's month moves to its file. To look at one: `sqlite3 server.sqlite "SELECT writefile('photo.jpg', jpeg) FROM bug_photos WHERE report_id = 7"` |
