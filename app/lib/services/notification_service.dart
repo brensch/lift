@@ -67,11 +67,26 @@ class NotificationService {
   /// taken back is never booked after.
   static Future<void> _queue = Future.value();
 
+  ///
+  /// Each has [_patience] for its answer, so that one the phone never gives
+  /// doesn't hold up every alert after it. Setting the plugin up isn't
+  /// counted, and nothing here asks the person anything.
   static Future<void> _inOrder(String operation, Future<void> Function() run) {
-    final done = _queue.then((_) => _bestEffort(operation, run));
+    final done = _queue.then(
+      (_) => _bestEffort(operation, () async {
+        await _plugin;
+        await run().timeout(_patience);
+      }),
+    );
     _queue = done;
     return done;
   }
+
+  static const _patience = Duration(seconds: 5);
+
+  /// The last word on each id, booked or taken back: a booking that was given
+  /// up on, and is answered after all, doesn't go on over a later word.
+  static final _word = <int, Object>{};
 
   /// How to show the ones the phone wouldn't book to the second, by id.
   static final _late = <int, Future<void> Function()>{};
@@ -110,6 +125,7 @@ class NotificationService {
     String sound = '',
   }) {
     if (kind.sounds) _ours.add(id);
+    final word = _word[id] = Object();
     return _inOrder('book ${kind.name}', () async {
       _knowZones();
       final plugin = await _plugin;
@@ -140,7 +156,7 @@ class NotificationService {
       // 14+), and refuses a sound the build doesn't have: late, or with the
       // phone's own sound, is better than never.
       var exact = kind.sounds;
-      while (true) {
+      while (_word[id] == word) {
         try {
           return await schedule(exact: exact, sound: sound);
         } on PlatformException catch (e) {
@@ -167,9 +183,20 @@ class NotificationService {
     });
   }
 
+  /// [id] taken back if it is still to come; one that is showing stays.
+  static Future<void> takeBackBooked(int id) {
+    _word.remove(id);
+    return _inOrder('take back booked', () async {
+      final booked = await (await _plugin).pendingNotificationRequests();
+      if (booked.any((p) => p.id == id)) await _cancel(id);
+    });
+  }
+
   /// [id] taken back: not shown if it hasn't been, gone if it has.
-  static Future<void> takeBack(int id) =>
-      _inOrder('take back', () => _cancel(id));
+  static Future<void> takeBack(int id) {
+    _word.remove(id);
+    return _inOrder('take back', () => _cancel(id));
+  }
 
   /// How a [kind] shows and sounds. One that rings does with the preset
   /// [sound], or the phone's own if that is empty.
@@ -411,15 +438,18 @@ class NotificationService {
   /// status, its rest, its timers. Not the reminders booked for later.
   static Future<void> cancelWorkout() async {
     // Asked for first: what the next workout books comes after.
+    _word.removeWhere((id, _) => _isEnd(id));
     final ends = _inOrder('take back ends', () => _takeBackEnds((_) => true));
     await LiveStatus.cancel();
-    await ends;
+    // A workout starts and ends whether or not the phone answers.
+    await ends.timeout(_patience, onTimeout: () {});
   }
 
   static Future<void> cancelAll() async {
     yearBooked = null;
     dueBooked = null;
     await LiveStatus.cancel();
+    _word.clear();
     await _inOrder('cancelAll', () async {
       _late.clear();
       await (await _plugin).cancelAll();

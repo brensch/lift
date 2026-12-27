@@ -264,9 +264,14 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// the screen on Android; on iOS as soon as it leaves resumed, since a kill
   /// from the app switcher goes from inactive straight to gone, and iOS shows
   /// no notification while the app is inactive, so it never doubles the cue.
-  static bool _wantsNotification(AppLifecycleState? state) => Platform.isIOS
-      ? state != null && state != AppLifecycleState.resumed
-      : !_isOnScreen(state);
+  /// Null is an app started off screen (iOS does for what the watch sends):
+  /// the engine says nothing until its view is about to show.
+  static bool _wantsNotification(AppLifecycleState? state) =>
+      iPhone ? state != AppLifecycleState.resumed : !_isOnScreen(state);
+
+  /// Whether this is an iPhone; a test says so.
+  @visibleForTesting
+  static bool iPhone = Platform.isIOS;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
