@@ -133,10 +133,12 @@ class NotificationService {
           return await schedule(exact: exact, sound: sound);
         } on PlatformException catch (e) {
           if (e.code == 'invalid_sound' && sound.isNotEmpty) {
-            AppLogger.instance.error('Notification', 'sound missing', {
-              'sound': sound,
-              'error': e.toString(),
-            });
+            AppLogger.instance.error(
+              'Notification',
+              'sound missing',
+              error: e,
+              fields: {'sound': sound},
+            );
             sound = '';
           } else if (exact) {
             exact = false;
