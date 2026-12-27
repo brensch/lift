@@ -1,3 +1,4 @@
 - On Android, the alert that your rest, a timed set or a timer is over now comes on time, with its sound, when you are out of the app or have closed it.
 - On Android, the reminders that your next workout is due and that your year is ready now come.
 - A timer now ends the way a rest does: once, with the same sound and buzz, and an alert only when you are out of the app.
+- The app is a sixth smaller to download, with every exercise guide looking just as it did.

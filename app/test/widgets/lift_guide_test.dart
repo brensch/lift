@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/logic/exercises.dart';
+import 'package:schlift/logic/guide_frames.dart';
 import 'package:schlift/widgets/lift_guide.dart';
 
 /// A guide moves, unless the phone asks for no animation: then it holds
@@ -32,7 +33,9 @@ void main() {
   testWidgets('a guide holds still with animation asked away', (tester) async {
     await pump(tester, 'squat', still: true);
     expect(
-      find.image(const AssetImage('assets/guides/squat/guide.webp')),
+      find.image(
+        AssetImage('assets/guides/squat/guide.webp', bundle: guideBundle),
+      ),
       findsOneWidget,
     );
     expect(ticking(tester), isFalse);
