@@ -1,0 +1,1 @@
+- The app uses less battery while Home is open.
