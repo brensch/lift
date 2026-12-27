@@ -85,9 +85,7 @@ void main() async {
   unawaited(PermissionsService.instance.load(quiet: LaunchPage.left));
   // Sets the notifications up, which on Android runs on the thread that
   // draws: after the first page has opened, not in its way.
-  unawaited(
-    LaunchPage.left.then((_) => NotificationService.cancelStaleTimers()),
-  );
+  unawaited(LaunchPage.left.then((_) => NotificationService.takeBackOld()));
   unawaited(AiHint.load());
   unawaited(AuthInterceptor.appVersion);
   // Android's manifest holds it upright already; iOS's this.

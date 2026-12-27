@@ -71,6 +71,10 @@ enum NotificationKind {
   String channel(String preset) =>
       sounds ? '${_id}_${preset}_$soundsRevision' : _id;
 
+  /// The channel for ringing with the phone's own sound, when the picked
+  /// one is missing. Made only if that happens.
+  String get plainChannel => _id;
+
   String get label {
     final c = copy.notifications;
     return switch (this) {
