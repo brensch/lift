@@ -153,10 +153,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// The heart rate being written, until nothing heard is left unwritten.
   Future<void>? _heartRateSaving;
 
-  // Who gives the rest-end cue: the app while it is on screen (resumed, or
-  // inactive behind Control Center, a call banner or the app switcher: it
-  // still ticks, and iOS shows no notification then), the OS notification
-  // (scheduled as the app goes hidden) otherwise. Never both.
+  // On screen: resumed, or inactive (behind Control Center, a call banner or
+  // the app switcher), when it still ticks. Who gives a rest's cue then is
+  // said in [didChangeAppLifecycleState].
   bool _onScreen = _isOnScreen(WidgetsBinding.instance.lifecycleState);
 
   /// What rings when a rest, a timed set or a Time page timer ends; none in
@@ -258,10 +257,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   static bool _isOnScreen(AppLifecycleState? state) =>
       state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
 
-  /// Whether the phone is to have what is running booked. As the app leaves
-  /// the screen on Android; on iOS as soon as it leaves resumed, since a kill
-  /// from the app switcher goes from inactive straight to gone, and iOS shows
-  /// no notification while the app is inactive, so it never doubles the cue.
+  /// Whether the phone is to have what is running booked, as the app starts.
   /// Null is an app started off screen (iOS does for what the watch sends):
   /// the engine says nothing until its view is about to show.
   static bool _wantsNotification(AppLifecycleState? state) =>
@@ -274,9 +270,18 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final onScreen = _isOnScreen(state);
+    // An app swiped away in the app switcher goes from inactive straight to
+    // gone, so the phone has everything booked from inactive on. An iPhone
+    // shows no notification of an inactive app's, which gives the cue itself;
+    // Android does, so there the app has left. Not on its way back (inactive
+    // again, from off screen): what ended meanwhile is old news.
+    final leaving = state == AppLifecycleState.inactive && _onScreen;
     // First: what ended meanwhile is caught up on below, and the phone rang
     // for it.
-    _ends?.moved(onScreen: onScreen, booking: _wantsNotification(state));
+    _ends?.moved(
+      onScreen: onScreen && (iPhone || !leaving),
+      booking: _wantsNotification(state) || leaving,
+    );
     if (onScreen != _onScreen) {
       _onScreen = onScreen;
       if (onScreen) {

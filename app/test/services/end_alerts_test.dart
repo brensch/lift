@@ -207,6 +207,30 @@ void main() {
         await pumpEventQueue();
       }
 
+      test('swiped away in the app switcher, the phone rings', () async {
+        await c.start(p, 2);
+        // All an app hears of it before it is gone.
+        p.didChangeAppLifecycleState(AppLifecycleState.inactive);
+        await pumpEventQueue();
+        expect(phone.endings, hasLength(1));
+        // Or it is only covered, by the shade: one rings, and that is it.
+        await wait(2500);
+        expect(phone.buzzes, 0);
+        p.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await wait(300);
+        expect(phone.buzzes, 0);
+      });
+
+      test('covered and back in time, the app rings', () async {
+        await c.start(p, 2);
+        p
+          ..didChangeAppLifecycleState(AppLifecycleState.inactive)
+          ..didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await wait(3500);
+        expect(phone.endings, isEmpty);
+        expect(phone.buzzes, 5);
+      });
+
       test('on screen the app rings, once, and books nothing', () async {
         await c.start(p, 1);
         await wait(2500);
@@ -236,6 +260,20 @@ void main() {
               'exactAllowWhileIdle'
           ? 'exact_alarms_not_permitted'
           : null;
+
+      test('no exact alarms, asleep past the end: silent when back', () async {
+        phone.refuse = noExactAlarms;
+        await c.start(p, 1);
+        leave();
+        await pumpEventQueue();
+        phone.asked.clear();
+        sleep(const Duration(seconds: 2));
+        back();
+        await wait(300);
+        expect(phone.asked.where((a) => a.startsWith('show')), isEmpty);
+        expect(phone.buzzes, 0);
+        expect(phone.endings, isEmpty);
+      });
 
       test('no exact alarms: on time while the app still runs', () async {
         phone.refuse = noExactAlarms;

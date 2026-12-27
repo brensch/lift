@@ -5,5 +5,5 @@
 - A timer now ends the way a rest does: one sound and buzz, and an alert only when you are out of the app.
 - Your time in each heart rate zone shows again.
 - Marking a set started or done is quicker, most of all with years of workouts behind you.
-- On Android, the app is about 9 MB smaller to download.
+- On Android, the app is about 5 MB smaller to download.
 - The website opens faster, and its pictures are smaller to download and a little sharper.
