@@ -73,7 +73,8 @@ members = ["core", "app/native", "loadtest", "testkit", "bench"]
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
 tikv-jemallocator = "0.7"
 
-# Built as one piece: a quarter smaller and about a tenth less CPU for the
+# The server, and the core in the app, built as one piece: the server is a
+# quarter smaller and about a tenth less CPU for the
 # same work, for about twice the build. Panics unwind (an account whose fold
 # panics is left out of a batch, not the server stopped: ledger/write.rs) and
 # function names stay in the binary, so `perf` reads in production.
