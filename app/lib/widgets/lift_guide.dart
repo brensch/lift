@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
 import '../logic/exercises.dart';
+import '../logic/guide_frames.dart';
 import '../providers/settings_provider.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
@@ -140,7 +141,10 @@ bool hasLiftGuide(String exercise) => _guides.contains(exercise);
 
 AssetImage _guide(String exercise, String? figure) {
   final womens = figure == 'f' && _womensGuides.contains(exercise);
-  return AssetImage('assets/guides/$exercise/guide${womens ? '_f' : ''}.webp');
+  return AssetImage(
+    'assets/guides/$exercise/guide${womens ? '_f' : ''}.webp',
+    bundle: guideBundle,
+  );
 }
 
 /// Reads [exercise]'s guide into the image cache, so the page that shows
