@@ -52,13 +52,14 @@ class _Server extends AnalyticsServiceBase {
 
 /// A stack that tells when it is made into text.
 class _Stack implements StackTrace {
-  _Stack(this._read);
+  _Stack(this._read, [this._file = 'logic/food.dart']);
   final void Function() _read;
+  final String _file;
 
   @override
   String toString() {
     _read();
-    return '#0  Food.day (package:schlift/logic/food.dart:41:7)';
+    return '#0  Food.day (package:schlift/$_file:41:7)';
   }
 }
 
@@ -356,6 +357,26 @@ void main() {
       expect((f.file, f.line, f.count), ('logic/food.dart', 41, 2));
       expect(f.log, contains('Bad state: no such day"}\n#0  List.[]'));
       expect(f.log, contains('food_screen.dart:90'));
+    });
+
+    test('two of a kind, every frame, are told apart by their words', () {
+      final reads = [0, 0];
+      final taken = Stopwatch()..start();
+      for (var n = 0; n < 200; n++) {
+        for (final (i, said) in ['first', 'second'].indexed) {
+          log.uncaught(
+            RangeError(said),
+            _Stack(() => reads[i]++, 'logic/$said.dart'),
+          );
+        }
+      }
+      expect(
+        [for (final f in reporter.held) (f.file, f.count)],
+        [('logic/first.dart', 200), ('logic/second.dart', 200)],
+      );
+      for (final read in reads) {
+        expect(read, lessThanOrEqualTo(12 + taken.elapsed.inSeconds));
+      }
     });
 
     test('one of every frame has its stack read once a second', () {

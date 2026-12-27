@@ -328,10 +328,13 @@ class AppLogger {
   final _uncaught = <(String, String, int), int>{};
   static const _maxUncaughtWritten = 10;
 
-  /// The last one whose stack was read, once its kind was written that often.
-  ({String kind, (String, int) at, DateTime read})? _repeating;
+  /// Those written that often: where each came from, by its kind and words,
+  /// and when its stack was last read.
+  final _repeating =
+      <(String kind, String said), ({(String, int) at, DateTime read})>{};
+  static const _maxRepeating = 20;
 
-  /// How long one of the same kind is taken to be the same again.
+  /// How long one of the same kind and words is taken to be the same again.
   static const _repeatsFor = Duration(seconds: 1);
 
   /// An error nothing caught (`uncaught_errors.dart`). One thrown over and over
@@ -342,9 +345,9 @@ class AppLogger {
     const tag = 'App', message = 'uncaught';
     final kind = failureKind(error);
     final now = Clock.now();
-    if (_repeating case final r?
-        when r.kind == kind &&
-            now.difference(r.read).abs() < _repeatsFor &&
+    final said = failureText(error);
+    if (_repeating[(kind, said)] case final r?
+        when now.difference(r.read).abs() < _repeatsFor &&
             FailureReporter.instance.again(tag, message, kind, r.at)) {
       return;
     }
@@ -361,7 +364,8 @@ class AppLogger {
     if (times <= _maxUncaughtWritten) {
       _keep(entry);
     } else {
-      _repeating = (kind: kind, at: at, read: now);
+      if (_repeating.length >= _maxRepeating) _repeating.clear();
+      _repeating[(kind, said)] = (at: at, read: now);
     }
     FailureReporter.instance.add(entry, error: error, at: at);
   }

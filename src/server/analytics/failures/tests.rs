@@ -292,6 +292,7 @@ fn short(messages: Vec<Vec<String>>) -> Vec<Vec<String>> {
                     let what = what.split('`').next().unwrap();
                     let people = l.split("`: ").nth(1).unwrap().split(' ').next().unwrap();
                     let kind = match (digest, l.contains("many more")) {
+                        (true, true) => "digest more",
                         (true, _) => "digest",
                         (_, true) => "more",
                         _ => "new",
@@ -373,6 +374,103 @@ async fn the_owner_hears_when_many_more_people_are_hit() {
     assert!(told(&db, NOW + 2).await.is_empty());
     fails(&db, "flaky", "1.0.0", 27, NOW).await;
     assert_eq!(short(told(&db, NOW + 3).await), [vec!["more flaky 27"]]);
+}
+
+/// A rollout: told of at one person, it is told again when it hits three.
+#[tokio::test]
+async fn a_failure_that_grows_a_little_each_day_is_told_at_once() {
+    let db = temp_db().await;
+    let mut heard = Vec::new();
+    for (day, people) in (0..).zip([1, 2, 5, 12]) {
+        let at_ms = NOW + day * DAY_MS;
+        fails(&db, "rollout", "26.52.10", people, at_ms).await;
+        heard.push(short(told(&db, at_ms).await).concat());
+    }
+    assert_eq!(
+        heard,
+        [
+            vec!["digest rollout 1"],
+            vec![],
+            vec!["new rollout 5"],
+            vec![]
+        ]
+    );
+}
+
+/// What a digest only said by number was told if it hit one or two people.
+#[tokio::test]
+async fn what_the_digest_had_no_room_for_comes_again_if_it_hit_more() {
+    let recent: Vec<Recent> = (0..60)
+        .map(|n| Recent {
+            what: What {
+                tag: "Notification".into(),
+                message: format!("thing {n} failed"),
+                kind: "PlatformException:invalid_sound".into(),
+                file: String::new(),
+            },
+            app_versions: "26.52.10".into(),
+            platforms: "android".into(),
+            people: if n < 40 { 3 } else { 1 },
+        })
+        .collect();
+    let told_by = messages(&recent, &[], &[], NOW);
+    let [(at_once, _), (digest, text)] = &told_by[..] else {
+        panic!("two messages");
+    };
+    assert_eq!(at_once.len(), PER_MESSAGE);
+    let listed = text.matches("• ").count();
+    assert!((1..35).contains(&listed));
+    let of = |people: i64| digest.iter().filter(|a| a.people == people).count();
+    assert_eq!((of(3), of(1)), (listed, 20));
+}
+
+/// Many more people late in a day are told of the day after, once.
+#[tokio::test]
+async fn a_surge_late_in_the_day_is_told_the_next() {
+    let db = temp_db().await;
+    let midnight = NOW.div_euclid(DAY_MS) * DAY_MS;
+    fails(&db, "flaky", "1.0.0", 3, midnight - 2 * DAY_MS).await;
+    told(&db, midnight - 2 * DAY_MS).await;
+    // Looked for at half past eleven, and then an hour later.
+    assert!(told(&db, midnight - HOUR / 2).await.is_empty());
+    fails(&db, "flaky", "1.0.0", 9, midnight - HOUR / 4).await;
+    fails(&db, "flaky", "1.0.0", 10, midnight + HOUR / 4).await;
+    assert_eq!(
+        short(told(&db, midnight + HOUR / 2).await),
+        [vec!["more flaky 9"]]
+    );
+    for hour in 1..30 {
+        assert!(told(&db, midnight + hour * HOUR).await.is_empty());
+    }
+}
+
+/// With no message left, many more people are in the next day's list.
+#[tokio::test]
+async fn a_surge_with_no_message_left_goes_in_the_digest() {
+    let db = temp_db().await;
+    let midnight = NOW.div_euclid(DAY_MS) * DAY_MS;
+    let sixteen = midnight + 16 * HOUR;
+    for name in ["a", "b", "c", "flaky"] {
+        fails(&db, name, "1.0.0", 3, midnight - 2 * DAY_MS).await;
+    }
+    told(&db, midnight - 2 * DAY_MS).await;
+    fails(&db, "rare", "1.0.0", 1, sixteen).await;
+    told(&db, sixteen).await;
+    for (hour, name) in (1..).zip(["a", "b", "c"]) {
+        fails(&db, name, "1.0.0", 9, sixteen).await;
+        assert_eq!(told(&db, sixteen + hour * HOUR).await.len(), 1);
+    }
+    fails(&db, "flaky", "1.0.0", 9, sixteen).await;
+    for hour in 4..24 {
+        assert!(told(&db, sixteen + hour * HOUR).await.is_empty(), "{hour}");
+    }
+    assert_eq!(
+        short(told(&db, sixteen + 24 * HOUR).await),
+        [vec!["digest more flaky 9"]]
+    );
+    for hour in 25..40 {
+        assert!(told(&db, sixteen + hour * HOUR).await.is_empty(), "{hour}");
+    }
 }
 
 /// However much fails, four messages a day; and the last that isn't the

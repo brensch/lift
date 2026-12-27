@@ -156,14 +156,17 @@ Every hour (`failures::watch`) the owner is told, in the Discord channel bug
 reports go to:
 
 - **At once**, of something new that has hit three people or more, and of what
-  suddenly fails for many more: five or more today, and three times the most on
-  any day of the week before. Five failures a message.
-- **Once a day, in one list**, of everything else that is new, those that hit
-  the most people first; what doesn't fit is said by number.
+  suddenly fails for many more: five or more in a day (today or yesterday),
+  and three times the most on any day of the week before. Five failures a
+  message.
+- **Once a day, in one list**, of everything else that is new, and of what
+  there was no message left for; those that hit the most people first, and
+  what doesn't fit said by number.
 
 That is four messages a day at most: the list, and three at once, of which the
 last is kept for what hits many more people. *New* is what the owner was never
-told of, in any version. `failure_alerts` keeps what was told, once Discord has
+told of, in any version; told when it had hit one or two people, it is told
+again when it hits three. `failure_alerts` keeps what was told, once Discord has
 taken the message: one it didn't take comes again, and a restart repeats
 nothing. A message names the failure, its kind, version, platform and how many
 people: never whose it is, nor any line.
