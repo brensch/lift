@@ -49,7 +49,7 @@ class QuoteBook {
       await prefs.setString(_quotesKey, base64Encode(answer.writeToBuffer()));
       await prefs.setInt(_readAtKey, Clock.nowMs());
     } catch (e) {
-      AppLogger.instance.warn('Quotes', 'not read', {'error': e.toString()});
+      AppLogger.instance.warn('Quotes', 'not read', error: e);
     } finally {
       _reading = false;
     }

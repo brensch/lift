@@ -177,6 +177,11 @@ scrolls, by day: a level tab, a search over tags, messages and fields, and
 a tap on a tag to see only it. Copy and share export every entry at the
 level shown; share sends it gzipped (`schlift-logs.txt.gz`).
 
+Warnings and errors, and every error nothing caught, are also sent to the
+server, counted by tag, message and kind of error:
+[`analytics.md`](analytics.md#what-fails-in-the-app). So a caught error is
+logged with `warn` or `error`, never only `debugPrint`ed.
+
 ## Screens and routing
 
 The routes are in `app/lib/app_router.dart`; `main.dart` makes the router as the

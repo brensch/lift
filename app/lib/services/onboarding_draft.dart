@@ -82,9 +82,7 @@ class OnboardingDraft {
       }
     } catch (e) {
       // Setup starts from the top, as it did before there were drafts.
-      AppLogger.instance.warn('Onboarding', 'draft unreadable', {
-        'error': '$e',
-      });
+      AppLogger.instance.warn('Onboarding', 'draft unreadable', error: e);
     }
     if (draft == null) {
       _drafts.remove(userId);

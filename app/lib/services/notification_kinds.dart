@@ -159,9 +159,7 @@ class NotificationKinds {
         }
       }
     } catch (e) {
-      AppLogger.instance.warn('Notification', 'channels failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Notification', 'channels failed', error: e);
     }
   }
 }

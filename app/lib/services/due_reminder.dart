@@ -19,9 +19,7 @@ class DueReminder {
       await _sync(home);
     } catch (e) {
       // Best effort, as every notification: never in the way of Home.
-      AppLogger.instance.warn('DueReminder', 'sync failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('DueReminder', 'sync failed', error: e);
     }
   }
 

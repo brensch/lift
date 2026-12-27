@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../providers/multiplayer_provider.dart';
 import '../providers/settings_provider.dart';
@@ -50,7 +51,7 @@ Future<void> openTutorial(BuildContext context) async {
   try {
     sandbox = await _buildSandbox(settings);
   } catch (e) {
-    debugPrint('Building the tutorial before opening it failed: $e');
+    AppLogger.instance.warn('Tutorial', 'not built', error: e);
   }
   if (!context.mounted) {
     sandbox?.workouts.dispose();

@@ -1,7 +1,7 @@
 # Analytics and the Stats Page
 
 First-party usage tracking: which screens a signed-in user opened and for how
-long, and whether passkey sign-ins succeed. Rows live in our own SQLite and go
+long, whether passkey sign-ins succeed, and what fails in the app. Rows live in our own SQLite and go
 nowhere else but our own backups — there is no third-party SDK. The read side is an admin-only page
 on the website, `/admin`.
 
@@ -10,8 +10,11 @@ flowchart LR
     subgraph App
         O[PageTrackObserver<br/>+ TrackedPage] --> T[PageTracker<br/>in-memory queue]
         L[AuthService<br/>passkey ceremony]
+        G[AppLogger<br/>warnings, errors, uncaught] --> R[FailureReporter<br/>counts in memory]
     end
     T -- "RecordPageViews (authed, batched)" --> A[AnalyticsService]
+    R -- "RecordFailures (authed, batched)" --> A
+    A --> FA[(failures)]
     L -- "RegisterStart / LoginStart … Finish" --> AU[AuthService]
     L -. "ReportAuthFailure (unauthenticated)" .-> AU
     A --> PV[(page_views)]
@@ -19,6 +22,7 @@ flowchart LR
     W[web /admin] -- "GetStats (admin only)" --> AD[AdminService]
     AD --> PV
     AD --> AA
+    AD --> FA
     AD --> ADM[(users.admin_since)]
 ```
 
@@ -70,6 +74,99 @@ The server (`src/server/analytics.rs`) drops rather than rejects anything
 malformed: a page that is not a slug, a clock more than a day ahead or 30 days
 behind, more than 200 views in a batch. Durations are clamped to 6 h. Platform
 and app version come from the `x-platform` / `x-app-version` request metadata.
+
+## What fails in the app
+
+A log stays on the phone it was written on, so a failure on every phone can go
+unnoticed: for six days every Android release refused all rest and timer
+alerts, each with a warning nobody could see. So the app sends us its
+warnings and errors.
+
+### What is sent
+
+`AppLogger` hands every `warn` and `error` to
+`app/lib/services/failure_reporter.dart`, and with them every error nothing
+caught, Flutter's and Dart's (`uncaught_errors.dart`, on top of what Flutter
+does with them). Each is the log line itself (time, level, tag, message,
+error, fields; and the stack of an uncaught one), at most 6,000 characters.
+Platform and app version are on the request, as they are for page views.
+
+The same failure again is counted, and its latest line kept. The same means
+the same tag, message, kind and, for an uncaught error, line of our own code:
+
+- **The message is constant words** for what couldn't be done
+  (`'Food', 'calories not read'`). What varies goes in `error:` and `fields:`,
+  or every variation is a failure of its own.
+- **One failure is one row**, however many places log it on its way up. A
+  failed call is logged as `gRPC`, by what made it, and by `sayError`, all with
+  the same error object: it is counted once, under what made it if that logs
+  it. So pass the error itself in `error:`, never its text.
+- **The kind** is the error's type and code (`PlatformException:invalid_sound`,
+  `GrpcError:INTERNAL`), from `failureKind` in `app/lib/logic/failure.dart`.
+
+**What needn't be fixed is sent too, marked as expected**: no signal, a wait
+that ran out, a prompt closed, a permission not given, a refusal the app has
+words for. `isExpectedFailure`, beside `failureKind`, is the one place that
+decides. The page folds these away and they alert nobody.
+
+**Never a secret.** `AppLogger.keepOut` takes this phone's session and push
+tokens and any invite token as each is first used, and no warning or error
+holds one from then on, in the phone's own log either; an invite link's token
+goes by its shape. A `FormatException` is logged without the text it was
+reading, and a passkey provider's error without the details it attached. A new
+kind of secret in the app needs its own `keepOut`.
+
+### Queueing and upload
+
+As for page views, held in memory until a session exists. What differs:
+
+- At most 50 different failures are held. One repeated every frame costs a map
+  lookup, and an uncaught one is written to the phone's log ten times a run
+  and from then on has its stack read once a second.
+- The first waits 30 s for others, and then uploads are at least 5 minutes
+  apart, but for one as the app goes to the background. With nothing to send
+  there is no timer.
+- On logout what is held is dropped, and so is anything logged until the next
+  sign-in: it may still be the first account's.
+- The reporter's own failure is logged at debug, so it is never one more to
+  send. A server too old to have the RPC is asked once a run.
+- A failed upload is kept and sent again. If it was only the answer that was
+  lost the count is too high; the number of people can't be.
+
+### On the server
+
+`src/server/analytics/failures.rs` bounds everything: 50 to a batch, names cut
+down to plain words (nothing in them can be a link or a mention), the line's
+length, the platforms to those the app runs on. One person adds at most 20
+rows in 24 hours, and 20 more of what was expected; what has a row goes on
+being counted. `failures` has a row for each failure, person, UTC day, version
+and platform: a count, first and last, and the latest line. **The line goes
+after 30 days and the row after 180**, so these never reach [the
+archive](#the-archive). Deleting the account deletes its rows.
+
+The stats page shows a version at a time, newest first, and one that was never
+released (there are no notes for it in `changes/`) after all that were: people
+hit, times, first and last seen, and *New* on what no earlier version had (the
+line of code aside, which moves with every edit). Picking one shows the latest
+lines, as text (`GetFailureLogs`).
+
+### Telling the owner
+
+Every hour (`failures::watch`) the owner is told, in the Discord channel bug
+reports go to:
+
+- **At once**, of something new that has hit three people or more, and of what
+  suddenly fails for many more: five or more today, and three times the most on
+  any day of the week before. Five failures a message.
+- **Once a day, in one list**, of everything else that is new, those that hit
+  the most people first; what doesn't fit is said by number.
+
+That is four messages a day at most: the list, and three at once, of which the
+last is kept for what hits many more people. *New* is what the owner was never
+told of, in any version. `failure_alerts` keeps what was told, once Discord has
+taken the message: one it didn't take comes again, and a restart repeats
+nothing. A message names the failure, its kind, version, platform and how many
+people: never whose it is, nor any line.
 
 ## Sign-in attempts
 
@@ -149,6 +246,8 @@ The page also shows, all behind `authed_admin_id`:
   (`training_stats`, `src/server/analytics/training.rs`): the page costs a fold of
   every account (up to 2,000, eight at a time), which is why it is its own
   RPC and not part of `GetStats`.
+- **What fails in the app** (`GetFailures`, `GetFailureLogs`):
+  [above](#what-fails-in-the-app).
 - **Assistants** (`GetAssistantStats`): the calls to the MCP tools in the
   window, by person, tool, day and assistant, and who has one connected
   ([below](#assistants-tool-calls)); and what assistants said about the tools,
@@ -175,8 +274,9 @@ from `assistant_grants`.
 
 ## Retention and deletion
 
-Nothing expires: telemetry is kept until the account it belongs to is
-deleted, which is what the privacy policy promises. What is too old for the
+But for [what fails in the app](#on-the-server), nothing expires: telemetry is
+kept until the account it belongs to is deleted, which is what the privacy
+policy promises. What is too old for the
 stats page moves out of SQLite into files ([below](#the-archive)).
 `page_views.user_id` references
 `users(id) ON DELETE CASCADE`, so deleting the account deletes its views (a
@@ -228,3 +328,10 @@ code: the "Usage data" and "Security data" bullets in
 interactions": collected, not shared); App Store Connect → App Privacy ("Usage
 Data → Product Interaction", linked to identity, not used for tracking). The
 two console forms are manual and are not tracked in this repo.
+
+What fails in the app is the policy's "Errors", and needs adding to both forms
+before a release that sends it: Play's "App info and performance → Crash logs"
+and "Diagnostics" (collected, not shared, not optional; for analytics and app
+functionality; deleted with the account), and Apple's "Diagnostics → Crash
+Data" and "Other Diagnostic Data" (linked to identity, not used for tracking;
+for app functionality and analytics).

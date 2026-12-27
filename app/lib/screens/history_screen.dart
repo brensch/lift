@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../services/app_logger.dart';
 import '../gen/workout/v1/group.pb.dart' show SessionRoster;
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/settings.pbenum.dart';
@@ -124,7 +125,7 @@ class _HistoryScreenState extends State<HistoryScreen>
       // exercises), from the core. Newest first already.
       loaded = await HistoryLoaded.read(service);
     } catch (e) {
-      debugPrint('Error loading history: $e');
+      AppLogger.instance.warn('History', 'not read', error: e);
       if (mounted) setState(() => _isLoading = false);
       return;
     }

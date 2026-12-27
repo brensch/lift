@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
 import '../logic/busy.dart';
@@ -70,7 +71,7 @@ Future<void> openHuged(BuildContext context, int year) async {
       ),
     );
   } catch (e) {
-    debugPrint('Huged: $e');
+    AppLogger.instance.warn('Huged', 'not opened', error: e);
     ErrorModalService.showError(copy.share.failed);
   } finally {
     _opening = false;
@@ -124,7 +125,7 @@ Future<List<String>?> _achievements(
           key,
     ];
   } catch (e) {
-    debugPrint('Huged, achievements: $e');
+    AppLogger.instance.warn('Huged', 'achievements not read', error: e);
     return null;
   }
 }
@@ -291,7 +292,7 @@ class _HugedScreenState extends State<HugedScreen> {
     } catch (e) {
       // Closed before its picture was drawn.
       if (!mounted) return;
-      debugPrint('Huged, share: $e');
+      AppLogger.instance.warn('Huged', 'not shared', error: e);
       ErrorModalService.showError(copy.share.failed);
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -601,7 +602,7 @@ class _HugedOnHomeState extends State<HugedOnHome> {
         _trained = sums.startedAtMs.isNotEmpty;
       });
     } catch (e) {
-      debugPrint('Huged on Home: $e');
+      AppLogger.instance.warn('Huged', 'not read for Home', error: e);
     }
   }
 

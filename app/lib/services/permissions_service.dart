@@ -330,5 +330,5 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _warn(String what, Object e) =>
-      AppLogger.instance.warn('Permissions', what, {'error': e.toString()});
+      AppLogger.instance.warn('Permissions', what, error: e);
 }

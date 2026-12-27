@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fixnum/fixnum.dart';
+import '../services/app_logger.dart';
 import '../logic/say_error.dart';
 import 'workout/save_workout_page.dart';
 import '../gen/workout/v1/settings.pb.dart';
@@ -261,9 +262,12 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
       if (!mounted) return;
       setState(() => _show(data));
       await _fillLate();
-    } catch (e, st) {
-      debugPrint(
-        'CompletedWorkoutScreen: failed to load workout ${widget.workoutId}: $e\n$st',
+    } catch (e) {
+      AppLogger.instance.warn(
+        'Workout',
+        'finished workout not read',
+        error: e,
+        fields: {'workoutId': widget.workoutId},
       );
       if (mounted) {
         setState(() {

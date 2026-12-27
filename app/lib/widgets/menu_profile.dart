@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../logic/foods.dart';
 import '../logic/session_state.dart';
@@ -160,7 +161,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
       _cached = (userId, totals);
       if (mounted) setState(() => _totals = totals);
     } catch (e) {
-      debugPrint('Menu totals failed: $e');
+      AppLogger.instance.warn('Menu', 'totals not read', error: e);
     }
   }
 

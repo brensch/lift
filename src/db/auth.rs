@@ -876,6 +876,10 @@ mod tests {
             "INSERT INTO heart_rate_files (user_id, workout_id, file) VALUES (?, 'w', 'f')",
             "INSERT INTO quotes (user_id, text, created_at_ms) VALUES (?, 'lift', 1)",
             "INSERT INTO moments (user_id, kind, at_ms) VALUES (?, 'release_notes', 1)",
+            "INSERT INTO failures (user_id, epoch_day, app_version, platform, tag, message, kind,
+                                   file, line, expected, count, first_at_ms, last_at_ms, log,
+                                   added_at_ms)
+             VALUES (?, 1, '1', 'ios', 'Food', 'not read', '', '', 0, 0, 1, 1, 1, 'a line', 1)",
         ] {
             sqlx::query(sql)
                 .bind(u)

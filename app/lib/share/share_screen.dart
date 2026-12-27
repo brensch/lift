@@ -18,6 +18,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pbenum.dart' show AppMoment;
 import '../logic/achievements.dart';
@@ -326,7 +327,7 @@ class _ShareScreenState extends State<ShareScreen> {
     try {
       await act();
     } catch (e) {
-      debugPrint('Share: $e');
+      AppLogger.instance.warn('Share', 'not shared', error: e);
       ErrorModalService.showError(copy.share.failed);
     } finally {
       if (mounted) setState(() => _busy = false);

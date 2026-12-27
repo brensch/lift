@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../logic/clock.dart';
 import '../logic/weight_units.dart';
@@ -56,7 +57,7 @@ Future<void> openWorkoutTutorial(BuildContext context) async {
     sandbox = await buildWorkoutTutorial(settings);
   } catch (e) {
     // Better the workout they came for than an error about a lesson.
-    debugPrint('Building the workout tutorial failed: $e');
+    AppLogger.instance.warn('Tutorial', 'workout tutorial not built', error: e);
     return;
   }
   if (!context.mounted) {

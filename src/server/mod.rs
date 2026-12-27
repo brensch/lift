@@ -34,7 +34,7 @@ mod sync_tests;
 mod user;
 mod workout;
 
-pub use analytics::{ServerAdminService, ServerAnalyticsService};
+pub use analytics::{watch_failures, ServerAdminService, ServerAnalyticsService};
 pub use assistant::ServerAssistantService;
 pub use auth::ServerAuthService;
 pub use multiplayer::ServerMultiplayerService;

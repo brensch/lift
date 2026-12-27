@@ -399,9 +399,7 @@ class NotificationService {
     try {
       await run();
     } catch (e) {
-      AppLogger.instance.warn('Notification', '$operation failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Notification', '$operation failed', error: e);
     }
   }
 

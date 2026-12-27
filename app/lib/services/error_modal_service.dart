@@ -1,6 +1,7 @@
 import 'dart:async' show unawaited;
 import 'package:material_ui/material_ui.dart';
 import '../gen/copy.dart';
+import '../logic/failure.dart';
 import '../theme/theme_spec.dart';
 import 'app_logger.dart';
 
@@ -12,7 +13,12 @@ class ErrorModalService {
   /// Tell the person something went wrong. Every one is logged as an
   /// error, shown or not (one may already be up), so the log has it.
   static void showError(String message) {
-    AppLogger.instance.error('Error', message);
+    AppLogger.instance.error(
+      'Error',
+      'shown',
+      error: Expected.said,
+      fields: {'said': message},
+    );
     final context = rootNavigatorKey.currentContext;
     if (context == null || _isShowing) return;
 

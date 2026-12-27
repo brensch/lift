@@ -42,6 +42,14 @@ class AnalyticsServiceClient extends $grpc.Client {
     return $createUnaryCall(_$recordPageViews, request, options: options);
   }
 
+  /// What went wrong in the app since it last said, sent the same way.
+  $grpc.ResponseFuture<$0.RecordFailuresResponse> recordFailures(
+    $0.RecordFailuresRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$recordFailures, request, options: options);
+  }
+
   // method descriptors
 
   static final _$recordPageViews =
@@ -49,6 +57,11 @@ class AnalyticsServiceClient extends $grpc.Client {
           '/workout.v1.AnalyticsService/RecordPageViews',
           ($0.RecordPageViewsRequest value) => value.writeToBuffer(),
           $0.RecordPageViewsResponse.fromBuffer);
+  static final _$recordFailures =
+      $grpc.ClientMethod<$0.RecordFailuresRequest, $0.RecordFailuresResponse>(
+          '/workout.v1.AnalyticsService/RecordFailures',
+          ($0.RecordFailuresRequest value) => value.writeToBuffer(),
+          $0.RecordFailuresResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('workout.v1.AnalyticsService')
@@ -65,6 +78,15 @@ abstract class AnalyticsServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.RecordPageViewsRequest.fromBuffer(value),
         ($0.RecordPageViewsResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.RecordFailuresRequest,
+            $0.RecordFailuresResponse>(
+        'RecordFailures',
+        recordFailures_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.RecordFailuresRequest.fromBuffer(value),
+        ($0.RecordFailuresResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.RecordPageViewsResponse> recordPageViews_Pre(
@@ -75,6 +97,15 @@ abstract class AnalyticsServiceBase extends $grpc.Service {
 
   $async.Future<$0.RecordPageViewsResponse> recordPageViews(
       $grpc.ServiceCall call, $0.RecordPageViewsRequest request);
+
+  $async.Future<$0.RecordFailuresResponse> recordFailures_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.RecordFailuresRequest> $request) async {
+    return recordFailures($call, await $request);
+  }
+
+  $async.Future<$0.RecordFailuresResponse> recordFailures(
+      $grpc.ServiceCall call, $0.RecordFailuresRequest request);
 }
 
 @$pb.GrpcServiceName('workout.v1.AdminService')
@@ -154,6 +185,22 @@ class AdminServiceClient extends $grpc.Client {
     $grpc.CallOptions? options,
   }) {
     return $createUnaryCall(_$getAssistantStats, request, options: options);
+  }
+
+  /// Admin only. What fails in the app, by version, and what the app's log
+  /// said of one of them.
+  $grpc.ResponseFuture<$0.GetFailuresResponse> getFailures(
+    $0.GetFailuresRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getFailures, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.GetFailureLogsResponse> getFailureLogs(
+    $0.GetFailureLogsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getFailureLogs, request, options: options);
   }
 
   /// Admin only. The motivational quotes people suggested, and whether each
@@ -239,6 +286,16 @@ class AdminServiceClient extends $grpc.Client {
       '/workout.v1.AdminService/GetAssistantStats',
       ($0.GetAssistantStatsRequest value) => value.writeToBuffer(),
       $0.GetAssistantStatsResponse.fromBuffer);
+  static final _$getFailures =
+      $grpc.ClientMethod<$0.GetFailuresRequest, $0.GetFailuresResponse>(
+          '/workout.v1.AdminService/GetFailures',
+          ($0.GetFailuresRequest value) => value.writeToBuffer(),
+          $0.GetFailuresResponse.fromBuffer);
+  static final _$getFailureLogs =
+      $grpc.ClientMethod<$0.GetFailureLogsRequest, $0.GetFailureLogsResponse>(
+          '/workout.v1.AdminService/GetFailureLogs',
+          ($0.GetFailureLogsRequest value) => value.writeToBuffer(),
+          $0.GetFailureLogsResponse.fromBuffer);
   static final _$listSuggestedQuotes = $grpc.ClientMethod<
           $0.ListSuggestedQuotesRequest, $0.ListSuggestedQuotesResponse>(
       '/workout.v1.AdminService/ListSuggestedQuotes',
@@ -341,6 +398,24 @@ abstract class AdminServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.GetAssistantStatsRequest.fromBuffer(value),
         ($0.GetAssistantStatsResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.GetFailuresRequest, $0.GetFailuresResponse>(
+            'GetFailures',
+            getFailures_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.GetFailuresRequest.fromBuffer(value),
+            ($0.GetFailuresResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.GetFailureLogsRequest,
+            $0.GetFailureLogsResponse>(
+        'GetFailureLogs',
+        getFailureLogs_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.GetFailureLogsRequest.fromBuffer(value),
+        ($0.GetFailureLogsResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.ListSuggestedQuotesRequest,
             $0.ListSuggestedQuotesResponse>(
         'ListSuggestedQuotes',
@@ -457,6 +532,23 @@ abstract class AdminServiceBase extends $grpc.Service {
 
   $async.Future<$0.GetAssistantStatsResponse> getAssistantStats(
       $grpc.ServiceCall call, $0.GetAssistantStatsRequest request);
+
+  $async.Future<$0.GetFailuresResponse> getFailures_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.GetFailuresRequest> $request) async {
+    return getFailures($call, await $request);
+  }
+
+  $async.Future<$0.GetFailuresResponse> getFailures(
+      $grpc.ServiceCall call, $0.GetFailuresRequest request);
+
+  $async.Future<$0.GetFailureLogsResponse> getFailureLogs_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetFailureLogsRequest> $request) async {
+    return getFailureLogs($call, await $request);
+  }
+
+  $async.Future<$0.GetFailureLogsResponse> getFailureLogs(
+      $grpc.ServiceCall call, $0.GetFailureLogsRequest request);
 
   $async.Future<$0.ListSuggestedQuotesResponse> listSuggestedQuotes_Pre(
       $grpc.ServiceCall $call,

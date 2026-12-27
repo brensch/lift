@@ -114,9 +114,7 @@ class SettingsProvider extends ChangeNotifier {
     try {
       settings = await _account.getSettings();
     } catch (e) {
-      AppLogger.instance.warn('Settings', 'load failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Settings', 'load failed', error: e);
       notifyListeners(); // the foods, if they came
       return;
     }
@@ -152,9 +150,7 @@ class SettingsProvider extends ChangeNotifier {
       _foods = listed.foods;
       _food = listed.hasCurrent() ? listed.current : null;
     } catch (e) {
-      AppLogger.instance.warn('Settings', 'foods load failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Settings', 'foods load failed', error: e);
     }
   }
 
@@ -187,9 +183,11 @@ class SettingsProvider extends ChangeNotifier {
         UserSetting(weightUnit: WeightUnitConfig(unit: unit)),
       );
     } catch (e) {
-      AppLogger.instance.warn('Settings', 'weight unit update failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn(
+        'Settings',
+        'weight unit update failed',
+        error: e,
+      );
     }
   }
 
@@ -206,9 +204,7 @@ class SettingsProvider extends ChangeNotifier {
     try {
       await _account.updateSetting(UserSetting(barbell: _barbell));
     } catch (e) {
-      AppLogger.instance.warn('Settings', 'barbell update failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Settings', 'barbell update failed', error: e);
       _barbell = before;
       notifyListeners();
     }
@@ -228,9 +224,11 @@ class SettingsProvider extends ChangeNotifier {
         UserSetting(bodyFigure: BodyFigureConfig(figure: figure)),
       );
     } catch (e) {
-      AppLogger.instance.warn('Settings', 'body figure update failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn(
+        'Settings',
+        'body figure update failed',
+        error: e,
+      );
       _bodyFigure = before;
       _bodyFigureChosen = wasChosen;
       notifyListeners();
@@ -249,9 +247,7 @@ class SettingsProvider extends ChangeNotifier {
         UserSetting(foodUnit: FoodUnitConfig(key: picked.key)),
       );
     } catch (e) {
-      AppLogger.instance.warn('Settings', 'food update failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Settings', 'food update failed', error: e);
       _food = before;
       notifyListeners();
     }
@@ -273,9 +269,11 @@ class SettingsProvider extends ChangeNotifier {
     try {
       await _account.updateSetting(UserSetting(plateColors: config));
     } catch (e) {
-      AppLogger.instance.warn('Settings', 'plate colours update failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn(
+        'Settings',
+        'plate colours update failed',
+        error: e,
+      );
     }
   }
 

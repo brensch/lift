@@ -58,9 +58,7 @@ class BodyProvider extends ChangeNotifier {
     } on StaleAccountError {
       // Another account opened meanwhile: it loads its own.
     } catch (e) {
-      AppLogger.instance.warn('BodyWeight', 'load failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('BodyWeight', 'load failed', error: e);
     }
   }
 
@@ -150,9 +148,7 @@ class BodyProvider extends ChangeNotifier {
           ? BodyWeightSynced(health.kg)
           : BodyWeightYoursIsNewer(kg);
     } catch (e) {
-      AppLogger.instance.warn('BodyWeight', 'health sync failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('BodyWeight', 'health sync failed', error: e);
       return const BodyWeightSyncFailed();
     } finally {
       _syncing = false;

@@ -29,11 +29,44 @@ message RecordPageViewsResponse {
   int32 accepted = 1;
 }
 
+// Something in the app that went wrong: a warning or an error in its log, or
+// an error nothing caught, with the log line itself. The same thing again
+// before it is sent is counted, not sent again: tag, message, kind, file and
+// line are what make it the same.
+message AppFailure {
+  string tag = 1; // the part of the app: "Notification"
+  string message = 2; // what it couldn't do, in constant words
+  // The error's type and code: "PlatformException:invalid_sound". "" where
+  // there was no error, only something wrong.
+  string kind = 3;
+  // For an error nothing caught, the first of our own code in its stack:
+  // "services/quote_book.dart" and the line.
+  string file = 4;
+  int32 line = 5;
+  // No signal, a prompt closed, a permission not given: nothing to fix.
+  bool expected = 6;
+  int32 count = 7; // since the last upload
+  int64 first_at_ms = 8;
+  int64 last_at_ms = 9;
+  // The latest one's log line, and its stack if nothing caught it.
+  string log = 10;
+}
+
+message RecordFailuresRequest {
+  repeated AppFailure failures = 1;
+}
+
+message RecordFailuresResponse {
+  int32 accepted = 1;
+}
+
 service AnalyticsService {
   // Batched upload from the app's page tracker. Authenticated like every
   // other write: views seen before login are held on-device until a session
   // exists.
   rpc RecordPageViews(RecordPageViewsRequest) returns (RecordPageViewsResponse);
+  // What went wrong in the app since it last said, sent the same way.
+  rpc RecordFailures(RecordFailuresRequest) returns (RecordFailuresResponse);
 }
 
 // ── Admin ──
@@ -273,6 +306,61 @@ message GetAssistantStatsResponse {
   repeated AssistantUse assistants = 6; // most calls first
 }
 
+// ── Admin: what fails in the app ──
+
+message GetFailuresRequest {
+  // Look-back window in days. 0 = 30. Capped at a year.
+  int32 days = 1;
+}
+
+// One failure in one version of the app, over everyone it happened to.
+message FailureStat {
+  string app_version = 1;
+  string tag = 2;
+  string message = 3;
+  string kind = 4;
+  string file = 5;
+  int32 line = 6;
+  bool expected = 7;
+  repeated string platforms = 8;
+  int64 people = 9;
+  int64 count = 10;
+  int64 first_at_ms = 11;
+  int64 last_at_ms = 12;
+  // No version before this one was seen to have it (whatever its line).
+  bool is_new = 13;
+}
+
+message GetFailuresResponse {
+  int32 days = 1;
+  // Newest version first, and in each the most people first; at most 1000.
+  repeated FailureStat failures = 2;
+}
+
+message GetFailureLogsRequest {
+  // Which: these of a FailureStat.
+  string app_version = 1;
+  string tag = 2;
+  string message = 3;
+  string kind = 4;
+  string file = 5;
+  int32 line = 6;
+}
+
+message FailureLog {
+  string username = 1;
+  string platform = 2;
+  int64 at_ms = 3;
+  int64 count = 4; // that day, for them
+  string log = 5; // as the app sent it: show it as text
+}
+
+message GetFailureLogsResponse {
+  // The latest first, at most 20: each person's last of a day, for as long
+  // as log lines are kept.
+  repeated FailureLog logs = 1;
+}
+
 message ListSuggestedQuotesRequest {
   // The decided ones too.
   bool decided = 1;
@@ -401,6 +489,10 @@ service AdminService {
   rpc ListAssistantFeedback(ListAssistantFeedbackRequest) returns (ListAssistantFeedbackResponse);
   // Admin only. Who uses the MCP tools, which, and how it went.
   rpc GetAssistantStats(GetAssistantStatsRequest) returns (GetAssistantStatsResponse);
+  // Admin only. What fails in the app, by version, and what the app's log
+  // said of one of them.
+  rpc GetFailures(GetFailuresRequest) returns (GetFailuresResponse);
+  rpc GetFailureLogs(GetFailureLogsRequest) returns (GetFailureLogsResponse);
   // Admin only. The motivational quotes people suggested, and whether each
   // is given to everyone. Either can be decided again. Whoever suggested it
   // is sent a notification.

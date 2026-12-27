@@ -115,7 +115,8 @@ public class PushPlugin: NSObject, FlutterPlugin {
         didFailToRegisterForRemoteNotificationsWithError error: Error
     ) {
         NSLog("Push: no token: \(error.localizedDescription)")
-        answer(FlutterError(code: "push", message: error.localizedDescription, details: nil))
+        let offline = (error as NSError).domain == NSURLErrorDomain
+        answer(FlutterError(code: offline ? "no_network" : "push", message: error.localizedDescription, details: nil))
     }
 
     /// A silent message: the notifications it names go.

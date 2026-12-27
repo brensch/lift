@@ -14,6 +14,7 @@ import 'dart:convert' show jsonEncode;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../services/app_logger.dart';
 import '../../logic/say_error.dart';
 import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../../gen/workout/v1/workout.pb.dart';
@@ -49,7 +50,7 @@ Future<void> showTemplateEditor(
     try {
       groups = _groupsIn(await provider.programDocument(), template.id);
     } catch (e) {
-      debugPrint('Reading the supersets failed: $e');
+      AppLogger.instance.warn('Templates', 'supersets not read', error: e);
     }
   }
   if (!context.mounted) return;
@@ -324,7 +325,7 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
           .where((p) => p.decision.exercise == exercise)
           .firstOrNull;
     } catch (e) {
-      debugPrint('Template plan failed: $e');
+      AppLogger.instance.warn('Templates', 'lift not planned', error: e);
     }
     plan ??= wp.planFor(exercise);
     if (plan == null || !mounted) return;

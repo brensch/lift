@@ -14,6 +14,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/app_logger.dart';
 import '../../tutorial/tutorial_seen.dart';
 import '../../tutorial/tutorial_target.dart';
 import 'package:provider/provider.dart';
@@ -138,7 +139,11 @@ class _HomeScreenState extends State<HomeScreen> {
         await bridge.openWatchApp();
       }
     } catch (e) {
-      debugPrint('Auto watch launch failed: $e');
+      AppLogger.instance.warn(
+        'Wear',
+        'watch app not opened with the workout',
+        error: e,
+      );
     }
   }
 
