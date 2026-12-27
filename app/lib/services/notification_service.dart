@@ -192,10 +192,8 @@ class NotificationService {
   /// What ends in a workout and was booked by an earlier run of the app,
   /// taken back: its timers are gone with it, and the app has its rest's
   /// cue again.
-  static Future<void> takeBackOld() => _inOrder(
-    'takeBackOld',
-    () => _takeBackEnds((id) => !_ours.contains(id)),
-  );
+  static Future<void> takeBackOld() =>
+      _inOrder('takeBackOld', () => _takeBackEnds((id) => !_ours.contains(id)));
 
   static Future<void> _takeBackEnds(bool Function(int id) which) async {
     final plugin = await _plugin;
