@@ -1,5 +1,6 @@
 import 'dart:math' show max;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -32,16 +33,27 @@ class NotificationService {
     _zones = true;
   }
 
+  // Every notification id the app uses, on both phones. Two that share one
+  // take each other down, so a new one is added here, whoever shows it.
+
   /// What is resting or being held: one at a time.
   static const restId = 1;
-  static const _dueId = 2;
-  static const _yearId = 3;
 
-  /// A Time page timer's.
+  /// The workout's status on Android, shown by `LiveStatus.kt`.
+  static const liveStatusId = 2;
+
+  /// The year being ready.
+  static const yearId = 3;
+
+  /// The next workout being due. It was 2 once ([_dropOldDue]).
+  static const dueId = 4;
+
+  /// A Time page timer's: 1001 and up.
   static int timerId(int timer) => _timerIds + timer;
   static const _timerIds = 1000;
 
-  /// Past any timer's: what others show (a push's).
+  /// Past any timer's. A push has no number of its own: Android shows it by
+  /// its tag (`PushService.kt`), an iPhone by its collapse id.
   static const _otherIds = 100000;
 
   /// Whether [id] is of something that ends in a workout (`EndAlerts`).
@@ -306,13 +318,35 @@ class NotificationService {
     required DateTime at,
     required String title,
     required String body,
-  }) => book(
-    id: _dueId,
-    kind: NotificationKind.due,
-    atMs: at.millisecondsSinceEpoch,
-    title: title,
-    body: body,
-  );
+  }) {
+    _dropOldDue();
+    return book(
+      id: dueId,
+      kind: NotificationKind.due,
+      atMs: at.millisecondsSinceEpoch,
+      title: title,
+      body: body,
+    );
+  }
+
+  /// A reminder booked before it had an id of its own, dropped the first time
+  /// this run books or takes back one, so that it never comes twice. The tag
+  /// is no notification's: with it Android drops the booking and leaves
+  /// what is showing under the id, the workout's status.
+  static void _dropOldDue() {
+    if (_oldDueDropped) return;
+    _oldDueDropped = true;
+    _inOrder(
+      'drop old due',
+      () async => (await _plugin).cancel(id: liveStatusId, tag: 'old_due'),
+    );
+  }
+
+  static var _oldDueDropped = false;
+
+  /// As a new run of the app has it.
+  @visibleForTesting
+  static void newRun() => _oldDueDropped = false;
 
   /// What the due reminder is booked as (`DueReminder`); null when it was
   /// taken back with the rest ([cancelAll]).
@@ -330,7 +364,7 @@ class NotificationService {
   }) {
     yearBooked = at;
     return book(
-      id: _yearId,
+      id: yearId,
       kind: NotificationKind.year,
       atMs: at.millisecondsSinceEpoch,
       title: title,
@@ -339,7 +373,10 @@ class NotificationService {
   }
 
   /// The due reminder, taken back.
-  static Future<void> cancelDue() => takeBack(_dueId);
+  static Future<void> cancelDue() {
+    _dropOldDue();
+    return takeBack(dueId);
+  }
 
   /// Notifications are best-effort everywhere: a plugin failure (revoked
   /// permission, missing platform implementation, OEM quirks) must never
