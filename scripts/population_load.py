@@ -7,7 +7,10 @@ under .tmp/population/ for the next run), starts a release server on it, opens
 website reads at its defaults), and prints the server's memory per held
 stream, its CPU per open and the latencies. See docs/testing/load.md.
 
-    scripts/population_load.py [--users 50000] [--server-bin PATH]
+    scripts/population_load.py [--users 50000] [--server-bin PATH] [--tls]
+
+With --tls every app has a connection of its own, over TLS, as phones reach
+production (at most as many as there are open files to spare).
 """
 
 from __future__ import annotations
@@ -30,11 +33,38 @@ OUT = ROOT / ".tmp" / "population"
 TICK = os.sysconf("SC_CLK_TCK")
 
 
-def start_server(binary: Path, data: Path, log: Path) -> tuple[subprocess.Popen, int]:
+def certificate(out: Path) -> dict[str, str]:
+    """A certificate for this machine, made once, and the server's settings
+    for a TLS listener that uses it."""
+    cert, key = out / "cert.pem", out / "key.pem"
+    if not cert.exists():
+        out.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            [
+                *("openssl", "req", "-x509", "-newkey", "ec"),
+                *("-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "3650"),
+                *("-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"),
+                *("-addext", "basicConstraints=critical,CA:FALSE"),
+                *("-keyout", str(key), "-out", str(cert)),
+            ],
+            check=True,
+            capture_output=True,
+        )
+    return {
+        "TLS_PORT": str(loadserver.free_port()),
+        "TLS_BIND": "127.0.0.1",
+        "TLS_CERT": str(cert),
+        "TLS_KEY": str(key),
+    }
+
+
+def start_server(
+    binary: Path, data: Path, log: Path, tls: dict[str, str] | None = None
+) -> tuple[subprocess.Popen, int]:
     port = loadserver.free_port()
     server = subprocess.Popen(
         [str(binary)],
-        env=loadserver.env(data, port),
+        env={**loadserver.env(data, port), **(tls or {})},
         stdout=log.open("w"),
         stderr=subprocess.STDOUT,
     )
@@ -113,6 +143,7 @@ def main() -> None:
     parser.add_argument("--ramp", type=float, default=100)
     parser.add_argument("--hold", type=float, default=120)
     parser.add_argument("--server-bin", type=Path, default=RELEASE / "schlift")
+    parser.add_argument("--tls", action="store_true")
     args, extra = parser.parse_known_args()
 
     if args.server_bin == RELEASE / "schlift":
@@ -137,7 +168,12 @@ def main() -> None:
         check=True,
     )
     data, flags = seed(args.server_bin, args.users)
-    server, port = start_server(args.server_bin, data, OUT / "server.log")
+    tls = certificate(OUT / "tls") if args.tls else None
+    server, port = start_server(args.server_bin, data, OUT / "server.log", tls)
+    url, trust = f"http://127.0.0.1:{port}", {}
+    if tls:
+        args.connections = args.users
+        url, trust = f"https://localhost:{tls['TLS_PORT']}", {"LOAD_CA": tls["TLS_CERT"]}
     # Before any app opens.
     samples = [measure(server.pid)]
     done = threading.Event()
@@ -148,7 +184,7 @@ def main() -> None:
         subprocess.run(
             [
                 str(RELEASE / "schlift-population"),
-                *("--server", f"http://127.0.0.1:{port}"),
+                *("--server", url),
                 *("--count", str(args.users), "--connections", str(args.connections)),
                 *("--ramp", str(args.ramp), "--hold", str(args.hold)),
                 *("--out", str(report)),
@@ -156,6 +192,7 @@ def main() -> None:
                 *extra,
             ],
             cwd=ROOT,
+            env={**os.environ, **trust},
             check=True,
             stdout=subprocess.DEVNULL,
         )

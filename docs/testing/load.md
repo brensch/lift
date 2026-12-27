@@ -127,6 +127,13 @@ CPU for the whole run (283,000 heartbeats, 52,000 opens), heartbeat p99
 0.12 ms, open p99 0.30 ms. Holding apps open is cheap; what a server runs
 out of first is opens a second (handshakes, then reads), not streams held.
 
+Those streams share a few hundred plain connections. A phone in production
+has one of its own, over TLS: `POP_ARGS="--tls --users 3000"` measures that
+(it makes its own certificate). `--fold other` opens the apps as ones built
+from another commit than the server's, which is how the stores' app opens
+nearly always, since every merge ships the server: they catch up by events,
+not by the account whole.
+
 ## Profiling
 
 `make loadtest-profile` (with `LOAD_PROFILE`/`LOAD_ARGS` as above) builds the

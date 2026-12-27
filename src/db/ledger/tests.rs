@@ -288,6 +288,46 @@ async fn normal_running_never_reads_the_event_files() {
     assert_eq!(schlift_core::snapshot::restore(&snapshot).unwrap().0, read);
 }
 
+/// Catching up in pieces is the whole account, whatever the size of a
+/// piece, and a piece reads no file past the one that completes it.
+#[tokio::test]
+async fn events_are_read_in_pieces_and_no_file_further_than_a_piece() {
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let mut phone = Phone::new();
+    let mut ids = Vec::new();
+    for n in 0..4 {
+        let events = phone.workout(1_750_000_000_000 + n * 86_400_000, 3, true);
+        ids.extend(events.iter().map(|e| e.id.clone()));
+        db.buffer_events("u", events, false).await.unwrap();
+        db.flush().await.unwrap();
+    }
+    let head = db.head("u").await.unwrap();
+    assert_eq!(head, ids.len() as i64);
+    for limit in [1, 3, 7, head, 500] {
+        let (mut read, mut after) = (Vec::new(), 0);
+        loop {
+            let piece = db.events_after("u", after, limit).await.unwrap();
+            assert!(piece.len() as i64 <= limit);
+            let Some(last) = piece.last() else { break };
+            after = last.seq;
+            read.extend(piece);
+        }
+        let seqs: Vec<i64> = read.iter().map(|e| e.seq).collect();
+        assert_eq!(seqs, (1..=head).collect::<Vec<_>>());
+        let read: Vec<String> = read.into_iter().map(|e| e.id).collect();
+        assert_eq!(read, ids);
+    }
+    // The last file gone: only a piece that needs it fails.
+    let files = files::list(&dir.join("events")).unwrap();
+    assert_eq!(files.len(), 4);
+    std::fs::remove_file(dir.join("events").join(&files[3])).unwrap();
+    assert_eq!(db.events_after("u", 0, 5).await.unwrap().len(), 5);
+    assert!(db.events_after("u", 0, 500).await.is_err());
+    assert!(db.events_after("u", head, 500).await.unwrap().is_empty());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[tokio::test]
 async fn past_the_memory_budget_workouts_are_written_early() {
     let dir = dir();

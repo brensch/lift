@@ -33,7 +33,7 @@ use arrow_array::{
     Array, ArrayRef, BinaryArray, BooleanArray, Int64Array, RecordBatch, StringArray,
 };
 use arrow_schema::{DataType, Field, Schema};
-use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
+use parquet::arrow::arrow_reader::{ArrowPredicateFn, ParquetRecordBatchReaderBuilder, RowFilter};
 use parquet::arrow::{ArrowWriter, ProjectionMask};
 use parquet::basic::{Compression, ZstdLevel};
 use parquet::data_type::AsBytes;
@@ -373,7 +373,10 @@ fn reader_for(
     reader_of(path, user_id, None)
 }
 
-/// `reader_for`, of only the columns at `columns` (all, with None).
+/// `reader_for`, of only the columns at `columns` (all, with None). For one
+/// account, the account column is read first and the others only where it
+/// matches: a row group holds several accounts' events, and decoding theirs
+/// was most of the work of reading one's.
 fn reader_of(
     path: &Path,
     user_id: Option<&str>,
@@ -394,7 +397,20 @@ fn reader_of(
                 .filter(|(_, g)| may_hold(g.column(0).statistics(), user_id))
                 .map(|(i, _)| i)
                 .collect();
-            builder.with_row_groups(groups)
+            let user_id = user_id.to_string();
+            let theirs = ArrowPredicateFn::new(
+                ProjectionMask::roots(builder.parquet_schema(), [0]),
+                move |batch| {
+                    let users = batch.column(0).as_any().downcast_ref::<StringArray>();
+                    let users = users.ok_or_else(|| {
+                        arrow_schema::ArrowError::CastError("user_id: another type".into())
+                    })?;
+                    Ok(BooleanArray::from_unary(users, |user| user == user_id))
+                },
+            );
+            builder
+                .with_row_groups(groups)
+                .with_row_filter(RowFilter::new(vec![Box::new(theirs)]))
         }
         None => builder,
     };
@@ -415,9 +431,6 @@ pub fn read_rows(file: &Leased, user_id: Option<&str>) -> io::Result<Vec<Row>> {
         let kinds = strings(&batch, "kind")?;
         let workouts = strings(&batch, "workout_id")?;
         for i in 0..batch.num_rows() {
-            if user_id.is_some_and(|u| users.value(i) != u) {
-                continue;
-            }
             out.push(Row {
                 user_id: users.value(i).to_string(),
                 seq: seqs.value(i),
@@ -435,21 +448,12 @@ pub fn read_rows(file: &Leased, user_id: Option<&str>) -> io::Result<Vec<Row>> {
 
 /// The ids of an account's events in the file: only those columns are read.
 pub fn read_ids(file: &Leased, user_id: &str) -> io::Result<Vec<String>> {
-    let schema = events_schema();
-    let columns = [
-        schema.index_of("user_id").map_err(other)?,
-        schema.index_of("id").map_err(other)?,
-    ];
+    let columns = [events_schema().index_of("id").map_err(other)?];
     let mut out = Vec::new();
     for batch in reader_of(&file.path, Some(user_id), Some(&columns))? {
         let batch = batch.map_err(other)?;
-        let users = strings(&batch, "user_id")?;
         let ids = strings(&batch, "id")?;
-        out.extend(
-            (0..batch.num_rows())
-                .filter(|&i| users.value(i) == user_id)
-                .map(|i| ids.value(i).to_string()),
-        );
+        out.extend((0..batch.num_rows()).map(|i| ids.value(i).to_string()));
     }
     Ok(out)
 }
@@ -644,9 +648,6 @@ pub fn read_all_beats(file: &Leased, user_id: Option<&str>) -> io::Result<Vec<Be
         };
         let (t_ms, bpm) = (list("t_ms")?, list("bpm")?);
         for i in 0..batch.num_rows() {
-            if user_id.is_some_and(|u| users.value(i) != u) {
-                continue;
-            }
             let t = t_ms.value(i);
             let b = bpm.value(i);
             let t = t
