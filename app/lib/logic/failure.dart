@@ -136,6 +136,13 @@ bool isExpectedFailure(Object? error) => switch (error) {
         error.trailers?[reasonHeader] != null,
   // credential_manager's: cancelled, and no passkey to offer.
   CredentialException() => const {201, 202, 203}.contains(error.code),
+  // A file picked to import that can't be. Not `file_damaged`: that is said
+  // of this phone's own account too.
+  CoreException() => const {
+    'file_not_ours',
+    'file_old',
+    'file_other_account',
+  }.contains(error.code),
   PlatformException() => _expectedCodes.contains(error.code.toLowerCase()),
   // A finished workout Health won't take: not allowed, or there is none.
   HealthWriteResult.refused => true,

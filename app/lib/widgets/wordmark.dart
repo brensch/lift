@@ -6,38 +6,79 @@ import '../theme/theme_spec.dart';
 
 /// The SCHLIFT wordmark, in the spec's wordmark font, weight and spacing,
 /// each letter wobbling by the spec's amount.
-class Wordmark extends StatefulWidget {
+class Wordmark extends StatelessWidget {
   /// Letter size; the app bar's size by default.
   final double? size;
 
   const Wordmark({super.key, this.size});
 
-  /// Frames a second the drift is drawn at. It moves a few pixels over
-  /// seconds, so 20 looks as smooth as 60 at a third of the work: the
-  /// wordmark is on Home for as long as Home is open.
-  static const fps = 20;
-
   @override
-  State<Wordmark> createState() => _WordmarkState();
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final fontSize = size ?? t.size.titleLg;
+    // How far each letter drifts, in logical pixels; its tilt scales with it.
+    final maxOffset = t.wordmarkWobble * fontSize / t.size.titleLg;
+    // Fresh every time: each launch wobbles its own way.
+    final rng = Random();
+
+    // Shrinks rather than overflows when the slot is narrow (large font
+    // scaling, a crowded app bar); never scales up. Its own repaint
+    // boundary: the letters move every frame, the page around them doesn't.
+    return RepaintBoundary(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (final ch in 'SCHLIFT'.split(''))
+              _WobblyLetter(
+                char: ch,
+                fontSize: fontSize,
+                maxOffset: maxOffset,
+                rng: rng,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _WordmarkState extends State<Wordmark> {
-  static const _word = 'SCHLIFT';
+class _WobblyLetter extends StatefulWidget {
+  final String char;
+  final double fontSize;
+  final double maxOffset;
+  final Random rng;
 
-  /// Seconds since the letters appeared. A clock, not a loop: nothing here
+  const _WobblyLetter({
+    required this.char,
+    required this.fontSize,
+    required this.maxOffset,
+    required this.rng,
+  });
+
+  @override
+  State<_WobblyLetter> createState() => _WobblyLetterState();
+}
+
+class _WobblyLetterState extends State<_WobblyLetter> {
+  /// Seconds since the letter appeared. A clock, not a loop: nothing here
   /// repeats, so neither does the motion.
   final _seconds = ValueNotifier<double>(0);
   final _clock = Stopwatch();
 
-  /// A step of the drift ([Wordmark.fps]), for every letter: the app
-  /// wakes for those alone, not at every refresh of the screen.
+  /// A step of the drift each 1/[_fps] s: the app wakes for those alone,
+  /// not at every refresh of the screen.
   Timer? _step;
 
-  /// Each letter's. Fresh every time: each launch wobbles its own way.
-  late final List<_Drift> _drifts = () {
-    final rng = Random();
-    return [for (var i = 0; i < _word.length; i++) _Drift(rng)];
-  }();
+  late final _drift = _Drift(widget.rng);
+
+  /// Frames a second the drift is drawn at. It moves a few pixels over
+  /// seconds, so 20 looks as smooth as 60 at a third of the work: the
+  /// wordmark is on Home for as long as Home is open.
+  static const _fps = 20;
 
   /// Seconds the drift takes to grow from nothing to all of it: the
   /// letters first show evenly spaced, and drift away from there.
@@ -48,8 +89,6 @@ class _WordmarkState extends State<Wordmark> {
 
   /// Its page's own moves: opening, and being covered or uncovered.
   Animation<double>? _opening, _covered;
-
-  double get _fontSize => widget.size ?? context.tokens.size.titleLg;
 
   @override
   void didChangeDependencies() {
@@ -72,7 +111,7 @@ class _WordmarkState extends State<Wordmark> {
     // a transition is drawn from a snapshot, taken again at each step of
     // a move of its own.
     final still =
-        context.tokens.wordmarkWobble == 0 ||
+        widget.maxOffset == 0 ||
         MediaQuery.disableAnimationsOf(context) ||
         !TickerMode.valuesOf(context).enabled ||
         (_opening?.isAnimating ?? false) ||
@@ -84,7 +123,7 @@ class _WordmarkState extends State<Wordmark> {
     } else if (_step == null) {
       _clock.start();
       _step = Timer.periodic(
-        const Duration(microseconds: 1000000 ~/ Wordmark.fps),
+        const Duration(microseconds: 1000000 ~/ _fps),
         (_) => _seconds.value = _clock.elapsedMicroseconds / 1e6,
       );
     }
@@ -101,41 +140,28 @@ class _WordmarkState extends State<Wordmark> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    final fontSize = _fontSize;
-    // How far each letter drifts, in logical pixels; its tilt scales with it.
-    final maxOffset = t.wordmarkWobble * fontSize / t.size.titleLg;
-    final style = t.wordmark(TextStyle(fontSize: fontSize));
+    return ValueListenableBuilder<double>(
+      valueListenable: _seconds,
+      builder: (context, t, child) {
+        // One transform, drawn from the letter rasterised once and sampled
+        // smoothly. Re-laying the glyph at each sub-pixel offset snapped it
+        // to the pixel grid, a shake along the path.
+        return Transform(
+          alignment: Alignment.center,
+          filterQuality: FilterQuality.medium,
+          transform: _drift.at(t, widget.maxOffset * _arriving(t)),
+          child: child!,
+        );
+      },
+      child: _letter(context),
+    );
+  }
 
-    // Shrinks rather than overflows when the slot is narrow (large font
-    // scaling, a crowded app bar); never scales up. Its own repaint
-    // boundary: the letters move, the page around them doesn't.
-    return RepaintBoundary(
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            for (final (i, ch) in _word.split('').indexed)
-              ValueListenableBuilder<double>(
-                valueListenable: _seconds,
-                // One transform, drawn from the letter rasterised once and
-                // sampled smoothly. Re-laying the glyph at each sub-pixel
-                // offset snapped it to the pixel grid, a shake along the
-                // path.
-                builder: (context, t, child) => Transform(
-                  alignment: Alignment.center,
-                  filterQuality: FilterQuality.medium,
-                  transform: _drifts[i].at(t, maxOffset * _arriving(t)),
-                  child: child!,
-                ),
-                child: Text(ch, style: style),
-              ),
-          ],
-        ),
-      ),
+  /// The glyph, in the wordmark's style.
+  Widget _letter(BuildContext context) {
+    return Text(
+      widget.char,
+      style: context.tokens.wordmark(TextStyle(fontSize: widget.fontSize)),
     );
   }
 }

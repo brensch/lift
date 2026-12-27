@@ -15,6 +15,7 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/clock.dart';
 import 'package:schlift/logic/session_state.dart';
 import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/services/app_logger.dart';
 import 'package:schlift/services/end_alerts.dart';
 import 'package:schlift/services/notification_service.dart';
 
@@ -458,6 +459,12 @@ void main() {
       expect(phone.booked, isEmpty, reason: 'it waits its turn');
       await wait(1000);
       expect(phone.booked.keys, [8]);
+      // And we are told: nobody would know why it was silent. A StateError,
+      // not a wait that ran out, which would be put down to no signal.
+      final told = (await AppLogger.instance.read()).map(
+        (e) => e.fields?['error'],
+      );
+      expect(told, contains('Bad state: no answer from the phone'));
     });
 
     test('doesn\'t keep a workout from ending', () async {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { adminClient, authHeaders } from "@/lib/grpc";
+import { adminClient } from "@/lib/admin-client";
+import { authHeaders } from "@/lib/grpc";
 import type { FailureLog, FailureStat } from "@/gen/workout/v1/analytics_pb";
 import { Select } from "@/components/ui/select";
 import {

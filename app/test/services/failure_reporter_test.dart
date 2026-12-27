@@ -19,6 +19,7 @@ import 'package:schlift/logic/say_error.dart';
 import 'package:schlift/services/app_logger.dart';
 import 'package:schlift/services/failure_reporter.dart';
 import 'package:schlift/services/grpc_client.dart';
+import 'package:schlift/services/local_core.dart';
 import 'package:schlift/services/push_service.dart';
 import 'package:schlift/services/uncaught_errors.dart';
 
@@ -306,6 +307,7 @@ void main() {
       PlatformException(code: 'denied'),
       passkeys.PasskeyAuthCancelledException(),
       Expected.noSignal,
+      const CoreException('file_not_ours', 'a holiday photo'),
     ]) {
       expect(isExpectedFailure(e), isTrue, reason: '$e');
     }
@@ -317,6 +319,8 @@ void main() {
       PlatformException(code: 'invalid_sound'),
       MissingPluginException(),
       StateError('x'),
+      const CoreException('file_damaged', 'this phone\'s own'),
+      const CoreException('storage', 'disk I/O error'),
     ]) {
       expect(isExpectedFailure(e), isFalse, reason: '$e');
     }

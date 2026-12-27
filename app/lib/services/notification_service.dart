@@ -76,7 +76,12 @@ class NotificationService {
     final done = _queue.then(
       (_) => _bestEffort(operation, () async {
         await _plugin;
-        await run().timeout(_patience);
+        // Not a TimeoutException: those are the network's, and nobody is
+        // told of them. A phone that never answers this is worth knowing of.
+        await run().timeout(
+          _patience,
+          onTimeout: () => throw StateError('no answer from the phone'),
+        );
       }),
     );
     _queue = done;
