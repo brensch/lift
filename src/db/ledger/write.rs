@@ -144,7 +144,7 @@ impl Ledger {
                         held.lately.insert(event.id.clone());
                     }
                     held.lately_at = Some(Instant::now());
-                    let in_session = self.in_session(&user).await.unwrap_or(false);
+                    let in_session = self.in_session(&user).unwrap_or(false);
                     let now = now_ms();
                     held.shown.retain(|(_, until, _)| *until > now);
                     if in_session {
@@ -465,15 +465,14 @@ impl Ledger {
 
     /// Whether the account is in a session, or ended one still on show:
     /// its written workouts are kept for partners who appear later.
-    async fn in_session(&self, user_id: &str) -> DbResult<bool> {
-        Ok(sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM session_members
-             WHERE user_id = ? AND (left_at_ms = 0 OR ended_at_ms > ?))",
-        )
-        .bind(user_id)
-        .bind(now_ms() - SHOWN_FOR_MS)
-        .fetch_one(&self.read_pool)
-        .await?)
+    fn in_session(&self, user_id: &str) -> DbResult<bool> {
+        self.reader.read(|c| {
+            c.prepare_cached(
+                "SELECT EXISTS (SELECT 1 FROM session_members
+                 WHERE user_id = ? AND (left_at_ms = 0 OR ended_at_ms > ?))",
+            )?
+            .query_row((user_id, now_ms() - SHOWN_FOR_MS), |r| r.get(0))
+        })
     }
 
     /// Write every account holding events now: tests, and the demo seed.
