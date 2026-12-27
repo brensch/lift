@@ -458,7 +458,8 @@ impl Account {
     }
 
     /// The place of the workout `id`, looked for from the newest: nearly
-    /// every event is about the workout under way.
+    /// every event is about the workout under way. No two have one id: a
+    /// workout's is its start's event's, and an import skips those held.
     fn workout_index(&self, id: &str) -> Result<usize, CoreError> {
         self.workouts
             .iter()

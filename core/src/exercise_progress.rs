@@ -12,6 +12,7 @@
 use crate::history::{workout_time, WorkoutRecord};
 use crate::pb::{CompletedSet, LiftAnswer, ProposedSet, SetRole};
 use crate::program::Program;
+use crate::progress::is_done;
 
 /// One set as lifted.
 #[derive(Clone, Debug, PartialEq)]
@@ -273,18 +274,20 @@ pub fn session_outcome<'r>(
 ) -> Option<SessionOutcome<'r>> {
     // Drops and minis go to failure by design: they don't judge the session
     // or move the max.
-    let sets: Vec<&ProposedSet> = record
-        .proposed_sets
-        .iter()
-        .filter(|s| !(s.warmup || s.is_partial()) && s.exercise == exercise)
-        .collect();
+    let counts = |s: &&ProposedSet| !(s.warmup || s.is_partial()) && s.exercise == exercise;
+    let sets: Vec<&ProposedSet> = record.proposed_sets.iter().filter(counts).collect();
     let mut done: Vec<(&CompletedSet, &ProposedSet)> = record
         .completed_sets
         .iter()
         .filter(|c| c.ended_at_ms > 0)
         .filter_map(|c| {
-            let set = sets.iter().find(|s| s.id == c.proposed_set_id)?;
-            Some((c, *set))
+            // Most are of other lifts.
+            sets.iter().find(|s| s.id == c.proposed_set_id)?;
+            // Two sets of a workout can have one id (a ramp settled twice):
+            // the later one is meant.
+            let mut all = record.proposed_sets.iter().rev();
+            let set = all.find(|s| s.id == c.proposed_set_id).filter(counts)?;
+            Some((c, set))
         })
         .collect();
     done.sort_by_key(|(c, _)| c.ended_at_ms);
@@ -393,7 +396,7 @@ pub fn session_outcome<'r>(
     // first.
     outcome.stopped_early = sets
         .iter()
-        .any(|s| s.is_judged() && !done.iter().any(|(_, p)| p.id == s.id));
+        .any(|s| s.is_judged() && !is_done(&s.id, &record.completed_sets));
     Some(outcome)
 }
 
@@ -546,6 +549,32 @@ mod tests {
         let miss = outcome(&record, "squat");
         assert!(!miss.all_hit() && !miss.stopped_early);
         assert!(!miss.sets[2].hit);
+    }
+
+    /// Two sets of a workout with one id: what was done was the later one,
+    /// whatever it is.
+    #[test]
+    fn the_later_of_two_sets_with_one_id_is_the_one_done() {
+        let mut record = session("squat", 200.0, 5, &[5, 5]);
+        record.proposed_sets.push(proposed("s1", "squat", 220.0, 6));
+        let told = outcome(&record, "squat");
+        assert_eq!(told.sets.len(), 2);
+        assert_eq!((told.sets[1].asked, told.sets[1].hit), (220.0, false));
+
+        // Not of this lift, a warmup or cancelled: the lift has only the
+        // first, and still nothing left to do.
+        let not_told: [fn(&mut ProposedSet); 3] = [
+            |s| s.exercise = "row".into(),
+            |s| s.warmup = true,
+            |s| s.cancelled = true,
+        ];
+        for change in not_told {
+            let mut record = record.clone();
+            change(record.proposed_sets.last_mut().unwrap());
+            let told = outcome(&record, "squat");
+            assert_eq!(told.sets.len(), 1);
+            assert!(!told.stopped_early);
+        }
     }
 
     /// A miss done before the previous set's rest ended is rushed, not a
