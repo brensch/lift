@@ -85,14 +85,17 @@ impl<'r> Track<'r> {
     /// A session done this way counts for `way`: the same way, or one
     /// brought in without a plan whose reps fit it.
     pub fn counts_for(&self, way: &Track, program: &Program) -> bool {
-        let same_scheme = program.scheme_root(self.scheme) == program.scheme_root(way.scheme);
+        let same_scheme = || {
+            self.scheme == way.scheme
+                || program.scheme_root(self.scheme) == program.scheme_root(way.scheme)
+        };
         if !self.progression.is_empty() {
-            return same_scheme
-                && self.progression == way.progression
-                && (self.rep_low, self.rep_high) == (way.rep_low, way.rep_high);
+            return self.progression == way.progression
+                && (self.rep_low, self.rep_high) == (way.rep_low, way.rep_high)
+                && same_scheme();
         }
         let any_reps = way.rep_low == 0 && way.rep_high == 0;
-        same_scheme && (any_reps || (way.rep_low..=way.rep_high).contains(&self.rep_low))
+        (any_reps || (way.rep_low..=way.rep_high).contains(&self.rep_low)) && same_scheme()
     }
 }
 
