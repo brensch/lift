@@ -217,8 +217,8 @@ pub async fn failures(content: String) -> Result<(), String> {
 }
 
 /// As many of `failing`, from the first, as one message holds, and how many
-/// those are; the rest are said by number. `digest`: the day's list of what
-/// is new, rather than what can't wait for it.
+/// those are; the rest are said by number. `digest`: the day's list, rather
+/// than what can't wait for it.
 pub fn failures_text(failing: &[Failing], digest: bool) -> (String, usize) {
     // Between backticks nothing is formatted, linked or a mention.
     let code = |text: &str| {
@@ -227,7 +227,7 @@ pub fn failures_text(failing: &[Failing], digest: bool) -> (String, usize) {
     };
     let length = |text: &str| text.encode_utf16().count();
     let mut text = if digest {
-        "🗒️ **New failures in the last day**".to_string()
+        "🗒️ **Failures in the last day**".to_string()
     } else {
         String::new()
     };
@@ -248,7 +248,7 @@ pub fn failures_text(failing: &[Failing], digest: bool) -> (String, usize) {
             code(&f.what),
             f.people,
             if f.people == 1 { "person" } else { "people" },
-            if f.more { "today" } else { "so far" },
+            if f.more { "in a day" } else { "so far" },
             code(&f.platforms),
             code(&f.app_version),
         );

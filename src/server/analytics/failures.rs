@@ -174,8 +174,9 @@ const FIRST: Duration = Duration::from_secs(300);
 /// New, and told at once: it has hit this many people. Fewer wait for the
 /// day's digest.
 const AT_ONCE: i64 = 3;
-/// "Many more people": at least this many in a day, and this many times the
-/// most on any day of the week before (or since the owner was last told).
+/// "Many more people": at least this many in a day, today or yesterday, and
+/// this many times the most on any day before it (or that the owner was told
+/// since).
 const MANY: i64 = 5;
 const TIMES_MORE: i64 = 3;
 
@@ -265,22 +266,29 @@ fn messages(
         found.extend(rest);
     }
 
-    // The day's one digest: everything else that is new.
-    let mut new: Vec<Alert> = found.into_iter().filter(|a| a.about == NEW).collect();
-    if sent(true) == 0 && !new.is_empty() {
-        new.sort_by_key(|a| std::cmp::Reverse(a.people));
-        for alert in &mut new {
+    // The day's one digest: everything else, and first what there was no
+    // message left for.
+    if sent(true) == 0 && !found.is_empty() {
+        found.sort_by_key(most_first);
+        let (text, said) = discord::failures_text(&failing(&found, recent), true);
+        // Those past what it lists are said by number, which will do for
+        // what hit one or two people; the others come again.
+        let mut listed = 0..found.len();
+        found.retain(|a| listed.next().is_some_and(|n| n < said) || a.people < AT_ONCE);
+        for alert in &mut found {
             alert.about = DIGEST.to_string();
         }
-        // Those past what it lists are said by number: told all the same.
-        let (text, _) = discord::failures_text(&failing(&new, recent), true);
-        out.push((new, text));
+        out.push((found, text));
     }
     out
 }
 
-/// What the owner hasn't heard of and should, for many more people first
-/// and then by how many people it hit.
+/// For many more people first, and then by how many people it hit.
+fn most_first(alert: &Alert) -> (bool, std::cmp::Reverse<i64>) {
+    (alert.about != MORE, std::cmp::Reverse(alert.people))
+}
+
+/// What the owner hasn't heard of and should, [`most_first`].
 fn worth_telling(recent: &[Recent], days: &[Day], told: &[Alert], now_ms: i64) -> Vec<Alert> {
     let today = now_ms.div_euclid(DAY_MS);
     let mut found: Vec<Alert> = recent
@@ -288,33 +296,47 @@ fn worth_telling(recent: &[Recent], days: &[Day], told: &[Alert], now_ms: i64) -
         .filter_map(|failure| {
             let what = &failure.what;
             let before = || told.iter().filter(|a| a.what == *what);
-            let of_day = |today_too: bool| {
-                days.iter()
-                    .filter(move |d| d.what == *what && (d.epoch_day >= today) == today_too)
+            // How many people it hit on `day`, if that is many more than on
+            // any day before it, or than the owner was told since.
+            let surge = |day: i64, since_ms: i64| {
+                let of = |d: &&Day| d.what == *what;
+                let hit = days.iter().filter(of).find(|d| d.epoch_day == day)?.people;
+                let days_before = days.iter().filter(of).filter(|d| d.epoch_day < day);
+                let told_since = before().filter(|a| a.told_at_ms > since_ms);
+                let most = days_before
                     .map(|d| d.people)
+                    .chain(told_since.map(|a| a.people))
+                    .max()
+                    .unwrap_or(0);
+                (hit >= MANY && hit >= TIMES_MORE * most).then_some(hit)
             };
-            // Told of it in any version, older or newer, it isn't new.
-            let new = before().next().is_none();
-            let people_today = of_day(true).max().unwrap_or(0);
-            let most_before = of_day(false)
-                .chain(
-                    before()
-                        .filter(|a| a.told_at_ms > now_ms - DAY_MS)
-                        .map(|a| a.people),
-                )
-                .max()
-                .unwrap_or(0);
-            let more = people_today >= MANY && people_today >= TIMES_MORE * most_before;
-            (new || more).then(|| Alert {
+            // Yesterday too: it can come late in the day, or on one with no
+            // message left.
+            let more = || {
+                surge(today, now_ms - DAY_MS).or_else(|| surge(today - 1, (today - 1) * DAY_MS - 1))
+            };
+            // Told of it in any version, older or newer, it isn't new; but
+            // told when it had hit one or two, it is still to be heard of
+            // when it hits more.
+            let (about, people) = if before().next().is_none() {
+                (NEW, failure.people)
+            } else if let Some(people) = more() {
+                (MORE, people)
+            } else if failure.people >= AT_ONCE && before().all(|a| a.people < AT_ONCE) {
+                (NEW, failure.people)
+            } else {
+                return None;
+            };
+            Some(Alert {
                 what: what.clone(),
-                about: if new { NEW } else { MORE }.to_string(),
+                about: about.to_string(),
                 app_version: newest(&failure.app_versions),
-                people: if new { failure.people } else { people_today },
+                people,
                 told_at_ms: now_ms,
             })
         })
         .collect();
-    found.sort_by_key(|a| (a.about != MORE, std::cmp::Reverse(a.people)));
+    found.sort_by_key(most_first);
     found
 }
 
