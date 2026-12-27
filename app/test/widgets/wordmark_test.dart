@@ -42,8 +42,8 @@ void main() {
       const pixels = 3.5;
       var at = letters(tester);
       var moved = 0;
-      for (var i = 0; i < 600; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
+      for (var i = 0; i < 1200; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
         final now = letters(tester);
         for (final (i, l) in now.indexed) {
           expect((l - at[i]).distance * pixels, lessThan(0.7));
@@ -51,11 +51,11 @@ void main() {
         if (now.first != at.first) moved++;
         at = now;
       }
-      expect(moved, greaterThan(500), reason: 'it never stands still');
+      expect(moved, greaterThan(1000), reason: 'it never stands still');
     });
   }
 
-  testWidgets('drawn ten times a second', (tester) async {
+  testWidgets('drawn twenty times a second', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.theme,
@@ -71,6 +71,6 @@ void main() {
       if (now.first != at.first) drawn++;
       at = now;
     }
-    expect(drawn, inInclusiveRange(9, 11));
+    expect(drawn, inInclusiveRange(19, 21));
   });
 }

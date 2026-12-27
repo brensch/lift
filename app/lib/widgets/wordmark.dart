@@ -12,12 +12,10 @@ class Wordmark extends StatefulWidget {
 
   const Wordmark({super.key, this.size});
 
-  /// Frames a second the drift is drawn at, at the app bar's size; a larger
-  /// one moves further, and has as many more. A letter's fastest is then a
-  /// step of well under a pixel of the screen, so it looks as smooth as every
-  /// refresh. The wordmark is on Home for as long as Home is open, and each
-  /// step is the whole screen drawn again.
-  static const fps = 10;
+  /// Frames a second the drift is drawn at. It moves a few pixels over
+  /// seconds, so 20 looks as smooth as 60 at a third of the work: the
+  /// wordmark is on Home for as long as Home is open.
+  static const fps = 20;
 
   @override
   State<Wordmark> createState() => _WordmarkState();
@@ -86,12 +84,7 @@ class _WordmarkState extends State<Wordmark> {
     } else if (_step == null) {
       _clock.start();
       _step = Timer.periodic(
-        Duration(
-          microseconds:
-              1000000 *
-              context.tokens.size.titleLg ~/
-              (Wordmark.fps * _fontSize),
-        ),
+        const Duration(microseconds: 1000000 ~/ Wordmark.fps),
         (_) => _seconds.value = _clock.elapsedMicroseconds / 1e6,
       );
     }

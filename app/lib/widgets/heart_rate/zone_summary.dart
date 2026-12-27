@@ -52,8 +52,8 @@ class ZoneSummary extends StatelessWidget {
     for (var i = 1; i < available.length; i++) {
       final dt =
           (available[i].sampledAtMs.toInt() -
-                  available[i - 1].sampledAtMs.toInt())
-              .toDouble();
+              available[i - 1].sampledAtMs.toInt()) /
+          Duration.millisecondsPerSecond;
       // Ignore long gaps (watch dropped out) so they don't inflate a zone.
       if (dt <= 0 || dt > 60) continue;
       final z = zoneFor(available[i - 1].bpm, zones);
