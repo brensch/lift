@@ -3,6 +3,8 @@
 // Each has its own title and description (store/listing.yaml, website_pages),
 // and the pages there are to read have all their words in them, drawn by the
 // site's own code (src/prerender.tsx). Writes sitemap.xml too.
+// The rest are drawn by the browser, once their code is there: each asks for it
+// with the page, not once the site's own script has run and asked in turn.
 // Run after both of the build's `vite build`s.
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -12,6 +14,17 @@ const SITE = "https://schlift.com";
 /** The pages that say the same to everyone. The rest need the visitor. */
 const TO_READ = new Set(["/", "/changes", "/privacy", "/delete-account", "*"]);
 
+/** The code each of the others is drawn by, beyond what every page loads: its
+ *  route's in src/App.tsx, and signing in where it needs it. */
+const CODE = {
+  "/login": ["src/lib/auth.tsx", "src/pages/login.tsx"],
+  "/recover": ["src/lib/auth.tsx", "src/pages/recover.tsx"],
+  "/dashboard": ["src/lib/auth.tsx", "src/pages/dashboard.tsx", "src/lib/dashboard-data.ts"],
+  "/demo": ["src/pages/dashboard.tsx"],
+  "/admin": ["src/lib/auth.tsx", "src/pages/admin.tsx"],
+  "/connect": ["src/lib/auth.tsx", "src/pages/connect.tsx"],
+};
+
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = resolve(web, "dist");
 const { render } = await import(resolve(web, "dist-ssr/prerender.js"));
@@ -19,6 +32,23 @@ const read = (file) => JSON.parse(readFileSync(resolve(web, "src/generated", fil
 const { pages, name } = read("content.json");
 const latest = read("latest.json");
 const template = readFileSync(resolve(dist, "index.html"), "utf8");
+
+const manifestFile = resolve(dist, ".vite/manifest.json");
+const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
+
+/** The files `sources` are in, and all that those import. */
+function filesOf(sources, found = new Set()) {
+  for (const source of sources) {
+    const chunk = manifest[source];
+    if (!chunk) throw new Error(`${source} has no file of its own in the build`);
+    if (found.has(chunk.file)) continue;
+    found.add(chunk.file);
+    filesOf(chunk.imports ?? [], found);
+  }
+  return found;
+}
+/** What every page loads already: index.html's own script. */
+const everywhere = filesOf(["index.html"]);
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -89,6 +119,13 @@ for (const [path, page] of Object.entries(pages)) {
     if (!/<h1\b/.test(body)) throw new Error(`${path} came out without its heading`);
     if (/<script\b/.test(body)) throw new Error(`${path} has a script in it, which the CSP stops`);
     html = put(html, /<div id="root"><\/div>/, `<div id="root" data-page="${path}">${body}</div>`);
+  } else {
+    const code = CODE[path];
+    if (!code) throw new Error(`${path} is neither in TO_READ nor in CODE`);
+    const links = [...filesOf(code)]
+      .filter((file) => !everywhere.has(file))
+      .map((file) => `<link rel="modulepreload" crossorigin href="/${file}">`);
+    html = put(html, /<\/head>/, `${links.join("")}</head>`);
   }
   const file = path === "/" ? "index" : path === "*" ? "404" : path.slice(1);
   writeFileSync(resolve(dist, `${file}.html`), html);
@@ -106,4 +143,5 @@ writeFileSync(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("")}</urlset>\n`,
 );
 rmSync(resolve(web, "dist-ssr"), { recursive: true });
+rmSync(dirname(manifestFile), { recursive: true });
 console.log(`wrote ${Object.keys(pages).length} pages and the sitemap in dist`);

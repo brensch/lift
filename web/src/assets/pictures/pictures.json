@@ -4,10 +4,12 @@
     "files": [
       {
         "file": "store_solo-500.webp",
+        "avif": "store_solo-500.avif",
         "width": 500
       },
       {
         "file": "store_solo-750.webp",
+        "avif": "store_solo-750.avif",
         "width": 750
       }
     ]
@@ -17,10 +19,12 @@
     "files": [
       {
         "file": "store_home-500.webp",
+        "avif": "store_home-500.avif",
         "width": 500
       },
       {
         "file": "store_home-750.webp",
+        "avif": "store_home-750.avif",
         "width": 750
       }
     ]
@@ -30,10 +34,12 @@
     "files": [
       {
         "file": "store_progress-500.webp",
+        "avif": "store_progress-500.avif",
         "width": 500
       },
       {
         "file": "store_progress-750.webp",
+        "avif": "store_progress-750.avif",
         "width": 750
       }
     ]
@@ -43,10 +49,12 @@
     "files": [
       {
         "file": "store_workouts-500.webp",
+        "avif": "store_workouts-500.avif",
         "width": 500
       },
       {
         "file": "store_workouts-750.webp",
+        "avif": "store_workouts-750.avif",
         "width": 750
       }
     ]
@@ -56,6 +64,7 @@
     "files": [
       {
         "file": "wear_01_active_set-454.webp",
+        "avif": "wear_01_active_set-454.avif",
         "width": 454
       }
     ]
@@ -65,6 +74,7 @@
     "files": [
       {
         "file": "apple_watch_01_active_set-396.webp",
+        "avif": "apple_watch_01_active_set-396.avif",
         "width": 396
       }
     ]
@@ -74,10 +84,12 @@
     "files": [
       {
         "file": "achievements-480.webp",
+        "avif": "achievements-480.avif",
         "width": 480
       },
       {
         "file": "achievements-960.webp",
+        "avif": "achievements-960.avif",
         "width": 960
       }
     ]
@@ -87,10 +99,12 @@
     "files": [
       {
         "file": "form_guides-480.webp",
+        "avif": "form_guides-480.avif",
         "width": 480
       },
       {
         "file": "form_guides-960.webp",
+        "avif": "form_guides-960.avif",
         "width": 960
       }
     ]
@@ -100,10 +114,12 @@
     "files": [
       {
         "file": "group_workouts-480.webp",
+        "avif": "group_workouts-480.avif",
         "width": 480
       },
       {
         "file": "group_workouts-960.webp",
+        "avif": "group_workouts-960.avif",
         "width": 960
       }
     ]
@@ -113,10 +129,12 @@
     "files": [
       {
         "file": "import-480.webp",
+        "avif": "import-480.avif",
         "width": 480
       },
       {
         "file": "import-960.webp",
+        "avif": "import-960.avif",
         "width": 960
       }
     ]
@@ -126,10 +144,12 @@
     "files": [
       {
         "file": "live_status-480.webp",
+        "avif": "live_status-480.avif",
         "width": 480
       },
       {
         "file": "live_status-960.webp",
+        "avif": "live_status-960.avif",
         "width": 960
       }
     ]
@@ -139,10 +159,12 @@
     "files": [
       {
         "file": "motivation-480.webp",
+        "avif": "motivation-480.avif",
         "width": 480
       },
       {
         "file": "motivation-960.webp",
+        "avif": "motivation-960.avif",
         "width": 960
       }
     ]
@@ -152,10 +174,12 @@
     "files": [
       {
         "file": "plate_calculator-480.webp",
+        "avif": "plate_calculator-480.avif",
         "width": 480
       },
       {
         "file": "plate_calculator-960.webp",
+        "avif": "plate_calculator-960.avif",
         "width": 960
       }
     ]
@@ -165,10 +189,12 @@
     "files": [
       {
         "file": "timers-480.webp",
+        "avif": "timers-480.avif",
         "width": 480
       },
       {
         "file": "timers-960.webp",
+        "avif": "timers-960.avif",
         "width": 960
       }
     ]
@@ -178,10 +204,12 @@
     "files": [
       {
         "file": "dashboard-preview-560.webp",
+        "avif": "dashboard-preview-560.avif",
         "width": 560
       },
       {
         "file": "dashboard-preview-1100.webp",
+        "avif": "dashboard-preview-1100.avif",
         "width": 1100
       }
     ]

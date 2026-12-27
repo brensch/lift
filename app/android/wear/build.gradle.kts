@@ -90,6 +90,8 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // The protobuf library's own sources: its lite runtime reads none.
+            excludes += "google/protobuf/*.proto"
         }
     }
 }

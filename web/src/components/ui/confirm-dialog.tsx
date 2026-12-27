@@ -68,7 +68,7 @@ export function ConfirmDialog({
           <Button ref={cancelRef} onClick={onCancel}>
             Cancel
           </Button>
-          <Button onClick={onConfirm} className="bg-danger border border-danger text-white">
+          <Button variant="danger" onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </div>

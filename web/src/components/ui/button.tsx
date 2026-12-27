@@ -9,6 +9,7 @@ const buttonVariants = cva(
       variant: {
         default: "border border-border bg-transparent text-text",
         primary: "bg-primary border-primary text-on-primary",
+        danger: "border border-danger bg-danger text-white",
         ghost: "border-transparent text-muted hover:text-text",
       },
       size: {
