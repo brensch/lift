@@ -14,6 +14,8 @@ pub fn rung_question(workout_ref: &WorkoutRecord) -> Option<String> {
     if workout_ref.workout.ended_at_ms > 0 {
         return None;
     }
+    let last = last_done_set(&workout_ref.completed_sets)?;
+    let rung = rung_of(workout_ref, &last.id)?;
     let done = done_set_ids(&workout_ref.completed_sets);
     let lifting = workout_ref.proposed_sets.iter().any(|s| {
         s.id == workout_ref.workout.lifting_set_id && !s.cancelled && !done.contains(s.id.as_str())
@@ -21,8 +23,6 @@ pub fn rung_question(workout_ref: &WorkoutRecord) -> Option<String> {
     if lifting {
         return None;
     }
-    let last = last_done_set(&workout_ref.completed_sets)?;
-    let rung = rung_of(workout_ref, &last.id)?;
     if last.actual_reps < rung.target_reps
         || last.reps_left != RepsLeft::Unspecified as i32
         || last.jump_lb != 0.0
