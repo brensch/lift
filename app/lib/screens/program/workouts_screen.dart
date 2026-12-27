@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../services/app_logger.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/busy.dart';
@@ -62,7 +63,12 @@ class _WorkoutsScreenState extends State<WorkoutsScreen> {
         ),
       );
     } catch (e) {
-      debugPrint('Planning $id failed: $e');
+      AppLogger.instance.warn(
+        'Programme',
+        'workout not planned',
+        error: e,
+        fields: {'workout': id},
+      );
     }
     if (!mounted || plan == null) return;
     await Navigator.of(context).push(

@@ -36,7 +36,7 @@ class AppIconService {
         orElse: () => AppIconChoice.ready,
       );
     } catch (e) {
-      AppLogger.instance.warn('AppIcon', 'get failed', {'error': e.toString()});
+      AppLogger.instance.warn('AppIcon', 'get failed', error: e);
       return AppIconChoice.ready;
     }
   }
@@ -48,7 +48,7 @@ class AppIconService {
       return await _channel.invokeMethod<bool>('set', {'name': choice.name}) ??
           false;
     } catch (e) {
-      AppLogger.instance.warn('AppIcon', 'set failed', {'error': e.toString()});
+      AppLogger.instance.warn('AppIcon', 'set failed', error: e);
       return false;
     }
   }

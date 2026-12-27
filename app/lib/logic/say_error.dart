@@ -23,11 +23,7 @@ const reasonHeader = 'x-reason';
 /// (scripts/check_app_text.py).
 String sayError(Object error) {
   if (error is SaidError) return error.words;
-  AppLogger.instance.warn('Error', 'said in other words', {
-    'error': error is GrpcError
-        ? '${error.codeName}: ${error.message}'
-        : '$error',
-  });
+  AppLogger.instance.warn('Error', 'said in other words', error: error);
   final t = copy.errors;
   return switch (error) {
     GrpcError() =>

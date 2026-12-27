@@ -6,6 +6,7 @@ library;
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../services/app_logger.dart';
 import '../logic/busy.dart';
 
 /// How long a tap waits for it: what the server is asked for can take far
@@ -28,7 +29,12 @@ Future<T?> openLoaded<T>(
   try {
     loaded = await Busy.during(read().timeout(_patience));
   } catch (e) {
-    debugPrint('Reading $path before opening it failed: $e');
+    AppLogger.instance.warn(
+      'Pages',
+      'page not read before opening',
+      error: e,
+      fields: {'path': path},
+    );
   } finally {
     _opening.remove(path);
   }

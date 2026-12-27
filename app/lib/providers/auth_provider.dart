@@ -322,9 +322,11 @@ class AuthProvider extends ChangeNotifier {
       _profileRefreshFailures = 0;
       notifyListeners();
     } catch (e) {
-      AppLogger.instance.warn('Auth', 'refreshProfile failed, will retry', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn(
+        'Auth',
+        'refreshProfile failed, will retry',
+        error: e,
+      );
       _scheduleProfileRetry();
     }
   }
@@ -367,9 +369,7 @@ class AuthProvider extends ChangeNotifier {
       setBodyWeightFrom(user);
       return true;
     } catch (e) {
-      AppLogger.instance.warn('Auth', 'bodyweight save failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Auth', 'bodyweight save failed', error: e);
       return false;
     }
   }
@@ -404,9 +404,7 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return BodyWeightSynced(_bodyWeightKg);
     } catch (e) {
-      AppLogger.instance.warn('Auth', 'bodyweight sync failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Auth', 'bodyweight sync failed', error: e);
       return const BodyWeightSyncFailed();
     } finally {
       _bodyWeightHealthSyncInFlight = false;

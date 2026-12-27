@@ -23,7 +23,7 @@ class HugedReminder {
       );
     } catch (e) {
       // Never in the way of Home.
-      AppLogger.instance.warn('Huged', 'reminder failed', {'error': '$e'});
+      AppLogger.instance.warn('Huged', 'reminder failed', error: e);
     }
   }
 }

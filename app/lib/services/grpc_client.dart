@@ -12,6 +12,7 @@ import '../gen/workout/v1/analytics.pbgrpc.dart';
 import '../gen/workout/v1/assistant.pbgrpc.dart';
 import 'app_logger.dart';
 import '../logic/busy.dart';
+import '../logic/failure.dart';
 
 class AuthInterceptor extends ClientInterceptor {
   String? _token;
@@ -47,7 +48,10 @@ class AuthInterceptor extends ClientInterceptor {
     ),
   );
 
-  void setToken(String? token) => _token = token;
+  void setToken(String? token) {
+    AppLogger.instance.keepOut(token);
+    _token = token;
+  }
 
   Map<String, String> _decorated(Map<String, String> base) {
     final metadata = Map<String, String>.from(base);
@@ -108,13 +112,6 @@ class DeadlineInterceptor extends ClientInterceptor {
   );
 }
 
-String formatGrpcError(Object error) {
-  if (error is GrpcError) {
-    return '${error.codeName}: ${error.message}';
-  }
-  return error.toString();
-}
-
 bool isTransientReadConnectionError(Object error) {
   if (error is GrpcError) {
     return error.code == StatusCode.deadlineExceeded ||
@@ -135,9 +132,12 @@ Future<T> retryReadAfterReconnect<T>({
     return await rpc();
   } catch (error) {
     if (!isTransientReadConnectionError(error)) rethrow;
-    AppLogger.instance.warn('gRPC', '$operation timed out, resetting channel', {
-      'error': formatGrpcError(error),
-    });
+    AppLogger.instance.warn(
+      'gRPC',
+      'read timed out, resetting channel',
+      error: error,
+      fields: {'operation': operation},
+    );
     resetChannel();
     return await rpc();
   }
@@ -174,7 +174,11 @@ class LoggingInterceptor extends ClientInterceptor {
   // Frequent calls — log at debug to avoid noise.
   static const _debugOnlyMethods = {
     '/workout.v1.AnalyticsService/RecordPageViews',
+    _reportsFailures,
   };
+
+  /// Its own failure is no more than debug: a warning is sent, by it.
+  static const _reportsFailures = '/workout.v1.AnalyticsService/RecordFailures';
 
   @override
   ResponseFuture<R> interceptUnary<Q, R>(
@@ -214,13 +218,20 @@ class LoggingInterceptor extends ClientInterceptor {
           .catchError((Object e) {
             stopwatch.stop();
             final ms = stopwatch.elapsedMilliseconds;
-            final errorMsg = e is GrpcError
-                ? '${e.codeName}: ${e.message}'
-                : e.toString();
-            AppLogger.instance.error(_tag, shortName, {
-              'ms': ms,
-              'error': errorMsg,
-            });
+            if (methodName == _reportsFailures) {
+              AppLogger.instance.debug(_tag, shortName, {
+                'ms': ms,
+                'error': failureText(e),
+              });
+            } else {
+              // The method's name is as constant as any message.
+              AppLogger.instance.error(
+                _tag,
+                shortName,
+                error: e,
+                fields: {'ms': ms},
+              );
+            }
           }),
     );
 

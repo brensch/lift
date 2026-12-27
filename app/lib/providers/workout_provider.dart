@@ -85,9 +85,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     } catch (e) {
       // Asked again the next time the app opens.
-      AppLogger.instance.warn('Workout', 'set options not kept', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Workout', 'set options not kept', error: e);
     }
   }
 
@@ -433,9 +431,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     // The account switched while the call was in flight: the result was
     // dropped on purpose, so there is nothing to show the person.
     if (e is StaleAccountError) return;
-    AppLogger.instance.error('Workout', 'core call failed', {
-      'error': e.toString(),
-    });
+    AppLogger.instance.error('Workout', 'core call failed', error: e);
     ErrorModalService.showError(sayError(e));
   }
 
@@ -750,7 +746,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       _changes = (await _service.getChanges()).changes;
       notifyListeners();
     } catch (e) {
-      AppLogger.instance.warn('Workout', 'getChanges failed', {'error': '$e'});
+      AppLogger.instance.warn('Workout', 'getChanges failed', error: e);
     }
   }
 
@@ -793,10 +789,12 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         notifyListeners();
       }
     } catch (e) {
-      AppLogger.instance.warn('Workout', 'answerChange failed', {
-        'error': '$e',
-        'accept': accept,
-      });
+      AppLogger.instance.warn(
+        'Workout',
+        'answerChange failed',
+        error: e,
+        fields: {'accept': accept},
+      );
       problem = copy.changes.answerFailed.replaceAll('{error}', sayError(e));
     }
     // What was answered shows, whichever way it went: the workout and
@@ -806,9 +804,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (accept && _workout != null) await _reload();
       _setHome(await _service.getHome());
     } catch (e) {
-      AppLogger.instance.warn('Workout', 'reading after an answer failed', {
-        'error': '$e',
-      });
+      AppLogger.instance.warn(
+        'Workout',
+        'reading after an answer failed',
+        error: e,
+      );
     }
     await refreshChanges();
     return problem;
@@ -1294,9 +1294,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       _setHome(await _service.getHome());
       notifyListeners();
     } catch (e) {
-      AppLogger.instance.warn('Workout', 'refreshHome failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Workout', 'refreshHome failed', error: e);
     }
   }
 
@@ -1735,9 +1733,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       return match.hasStep() ? match : null;
     } on CoreException catch (e) {
       // Saving the workout never waits on this.
-      AppLogger.instance.error('Workout', 'no programme match', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.error('Workout', 'no programme match', error: e);
       return null;
     }
   }
@@ -2046,9 +2042,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await DueReminder.sync(await _service.getHome());
     } catch (e) {
-      AppLogger.instance.warn('Workout', 'reminder not moved on', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('Workout', 'reminder not moved on', error: e);
     }
   }
 
@@ -2332,7 +2326,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       await _service.getWorkout(workoutId);
     } catch (e) {
       // Thrown away since, or another account's.
-      debugPrint('Late heart rate not kept: $e');
+      AppLogger.instance.warn('Workout', 'late heart rate not kept', error: e);
     }
   }
 
@@ -2346,7 +2340,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       return true;
     } catch (e) {
       _unsavedHeartRate.insertAll(0, batch);
-      debugPrint('Heart rate save failed: $e');
+      AppLogger.instance.warn('Workout', 'heart rate not kept', error: e);
       return false;
     }
   }

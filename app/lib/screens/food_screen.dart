@@ -8,6 +8,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../logic/foods.dart';
@@ -85,7 +86,7 @@ class _FoodScreenState extends State<FoodScreen> {
       final kcal = all.fold(0.0, (sum, w) => sum + w.summary.kcal).round();
       if (mounted) setState(() => _kcal = kcal);
     } catch (e) {
-      debugPrint('Reading the calories failed: $e');
+      AppLogger.instance.warn('Food', 'calories not read', error: e);
     }
   }
 

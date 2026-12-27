@@ -6,15 +6,7 @@ import 'clock.dart';
 /// A passkey failure as the user reads it; the platform's own words and
 /// code go to the log.
 String formatPasskeyError(AuthenticatorException error) {
-  AppLogger.instance.warn('Auth', 'passkey error', {
-    'type': '${error.runtimeType}',
-    'error': '$error',
-    if (error is UnhandledAuthenticatorException) ...{
-      'code': error.code,
-      'message': error.message,
-      'details': '${error.details}',
-    },
-  });
+  AppLogger.instance.warn('Auth', 'passkey error', error: error);
   final t = copy.passkeyErrors;
   return switch (error) {
     PasskeyAuthCancelledException() => t.cancelled,

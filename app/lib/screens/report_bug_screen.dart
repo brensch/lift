@@ -86,7 +86,7 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
       picked = bytes != null;
       if (bytes != null) photo = await compressPhoto(bytes);
     } catch (e) {
-      AppLogger.instance.warn('Report', 'photo', {'error': e.toString()});
+      AppLogger.instance.warn('Report', 'photo', error: e);
     }
     if (!mounted) return;
     setState(() {

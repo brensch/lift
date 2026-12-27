@@ -1,1 +1,2 @@
 - On Android, the alert that your rest or a timer is over shows and sounds again when the app is in the background.
+- When something goes wrong in the app, it now tells us: we get the error from the app's log, so we can fix it without you having to report it. The privacy policy says what is sent.

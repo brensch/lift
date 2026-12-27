@@ -6,8 +6,10 @@ import 'dart:convert';
 import 'package:path_provider/path_provider.dart';
 
 import '../gen/native/api/logs.dart' as native;
+import 'failure_reporter.dart';
 import 'local_core.dart';
 import '../logic/clock.dart';
+import '../logic/failure.dart';
 
 enum LogLevel { debug, info, warn, error }
 
@@ -37,7 +39,7 @@ class LogEntry {
     buf.write('$ts [$levelName] $tag: $message');
     if (fields != null && fields!.isNotEmpty) {
       buf.write(' ');
-      buf.write(json.encode(fields));
+      buf.write(AppLogger._encode(fields!));
     }
     return buf.toString();
   }
@@ -52,6 +54,11 @@ class LogEntry {
 /// warnings and errors for good and the latest megabyte of debug and info
 /// (see app/native/src/logs.rs). Until it's open (and in tests, where it
 /// never is) the latest [maxEntries] are kept in memory.
+///
+/// Warnings and errors are also sent to the server (`failure_reporter.dart`),
+/// each counted with others of its tag, message and kind of error. So a
+/// message is constant words saying what couldn't be done; what varies goes
+/// in the error and the fields. None of it may be a secret ([keepOut]).
 class AppLogger {
   static final AppLogger _instance = AppLogger._();
   static AppLogger get instance => _instance;
@@ -70,6 +77,26 @@ class AppLogger {
   Future<void>? _flushing;
 
   AppLogger._();
+
+  /// What must never be in a warning or an error, whatever an error quotes:
+  /// this phone's session and push tokens, and invite tokens.
+  final _secrets = <String>{};
+
+  /// Leave [secret] out of every warning and error from now on.
+  void keepOut(String? secret) {
+    // Shorter is no token, and would blank ordinary words.
+    if (secret != null && secret.length >= 8) _secrets.add(secret);
+  }
+
+  static final _inviteLink = RegExp(r'\bjoin=[^&\s"]+');
+
+  String _withoutSecrets(String text) {
+    var out = text.replaceAll(_inviteLink, 'join=[removed]');
+    for (final secret in _secrets) {
+      out = out.replaceAll(secret, '[removed]');
+    }
+    return out;
+  }
 
   bool get persisted => _attached;
 
@@ -92,17 +119,21 @@ class AppLogger {
     String tag,
     String message, [
     Map<String, dynamic>? fields,
-  ]) {
-    final entry = LogEntry(
+  ]) => _keep(
+    LogEntry(
       timestamp: Clock.now(),
       level: level,
       tag: tag,
       message: message,
       fields: fields,
-    );
+    ),
+  );
+
+  void _keep(LogEntry entry) {
+    final level = entry.level;
     developer.log(
       entry.toStructuredString(),
-      name: 'Schlift/$tag',
+      name: 'Schlift/${entry.tag}',
       level: switch (level) {
         LogLevel.debug => 500,
         LogLevel.info => 800,
@@ -249,9 +280,65 @@ class AppLogger {
   void info(String tag, String message, [Map<String, dynamic>? fields]) =>
       _add(LogLevel.info, tag, message, fields);
 
-  void warn(String tag, String message, [Map<String, dynamic>? fields]) =>
-      _add(LogLevel.warn, tag, message, fields);
+  void warn(
+    String tag,
+    String message, {
+    Object? error,
+    Map<String, dynamic>? fields,
+  }) => _failed(LogLevel.warn, tag, message, error, fields);
 
-  void error(String tag, String message, [Map<String, dynamic>? fields]) =>
-      _add(LogLevel.error, tag, message, fields);
+  void error(
+    String tag,
+    String message, {
+    Object? error,
+    Map<String, dynamic>? fields,
+  }) => _failed(LogLevel.error, tag, message, error, fields);
+
+  void _failed(
+    LogLevel level,
+    String tag,
+    String message,
+    Object? error,
+    Map<String, dynamic>? fields,
+  ) {
+    final entry = _failure(level, tag, message, error, fields);
+    _keep(entry);
+    FailureReporter.instance.add(entry, error: error);
+  }
+
+  LogEntry _failure(
+    LogLevel level,
+    String tag,
+    String message,
+    Object? error,
+    Map<String, dynamic>? fields,
+  ) => LogEntry(
+    timestamp: Clock.now(),
+    level: level,
+    tag: tag,
+    message: message,
+    fields: {
+      if (error != null) 'error': _withoutSecrets(failureText(error)),
+      for (final MapEntry(:key, :value) in (fields ?? const {}).entries)
+        key: value is String ? _withoutSecrets(value) : value,
+    },
+  );
+
+  /// How often each error nothing caught has been written to the log.
+  final _uncaught = <(String, String, int), int>{};
+  static const _maxUncaughtWritten = 10;
+
+  /// An error nothing caught (`uncaught_errors.dart`). One thrown over and over
+  /// (every frame, say) is written the first [_maxUncaughtWritten] times;
+  /// all are counted.
+  void uncaught(Object error, StackTrace? stack) {
+    final at = ownFrame(stack);
+    final what = (failureKind(error), at.$1, at.$2);
+    final times = _uncaught.update(what, (n) => n + 1, ifAbsent: () => 1);
+    final entry = _failure(LogLevel.error, 'App', 'uncaught', error, {
+      'stack': ?stack?.toString(),
+    });
+    if (times <= _maxUncaughtWritten) _keep(entry);
+    FailureReporter.instance.add(entry, error: error, at: at);
+  }
 }

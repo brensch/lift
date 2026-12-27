@@ -31,6 +31,11 @@ Beside the ones in [`AGENTS.md`](../AGENTS.md).
   Read them from the theme (`context.tokens`, the colour scheme); new tokens
   go in `ThemeSpec`, values in `schlift_spec.dart`.
   See "Theming" in [`docs/architecture/app.md`](../docs/architecture/app.md).
+- **A caught error nobody is told of is an `AppLogger` `warn` or `error`**,
+  never a `debugPrint`: those are sent to us. Its message is constant words;
+  what varies goes in `error:` and `fields:`. A new secret in the app is given
+  to `AppLogger.keepOut`. See "What fails in the app" in
+  [`docs/architecture/analytics.md`](../docs/architecture/analytics.md).
 - **User-visible text lives in `app/copy.yaml`**, read through `copy`.
   Write new strings as real wording that makes sense as it is: short, plain,
   in the app's voice, never marked as a placeholder. The owner tightens them

@@ -104,9 +104,7 @@ class LiveStatus {
     try {
       await _channel.invokeMethod<void>(method, arguments);
     } catch (e) {
-      AppLogger.instance.warn('LiveStatus', '$method failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('LiveStatus', '$method failed', error: e);
     }
   }
 }

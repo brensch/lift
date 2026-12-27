@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import 'dart:async';
 import 'dart:math';
 
+import '../../services/app_logger.dart';
 import '../../logic/say_error.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/settings.pb.dart';
@@ -325,7 +326,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         bodyWeightKg: updatedUser.bodyWeightKg.toDouble(),
       );
     } catch (e) {
-      debugPrint('Onboarding profile update failed: $e');
+      AppLogger.instance.warn('Onboarding', 'profile not kept', error: e);
       failed();
     }
   }
@@ -363,7 +364,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           );
         } catch (e) {
           // Out of range: setup still finishes, and it can be entered later.
-          debugPrint('Onboarding body weight not kept: $e');
+          AppLogger.instance.warn(
+            'Onboarding',
+            'body weight not kept',
+            error: e,
+          );
         }
         if (!mounted) return;
       }

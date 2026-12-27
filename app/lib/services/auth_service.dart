@@ -183,10 +183,12 @@ class AuthService {
         rethrow;
       }
     } catch (error) {
-      AppLogger.instance.error('Auth', 'passkeyLogin', {
-        'phase': 'failed',
-        'error': error.toString(),
-      });
+      AppLogger.instance.error(
+        'Auth',
+        'passkeyLogin',
+        error: error,
+        fields: {'phase': 'failed'},
+      );
       rethrow;
     }
   }
@@ -203,9 +205,12 @@ class AuthService {
       return await ceremony();
     } catch (error) {
       final reason = _failureReason(error);
-      AppLogger.instance.warn('Auth', 'deviceCeremonyFailed', {
-        'reason': reason.name,
-      });
+      AppLogger.instance.warn(
+        'Auth',
+        'deviceCeremonyFailed',
+        error: error,
+        fields: {'reason': reason.name},
+      );
       unawaited(
         grpcClient.authService
             .reportAuthFailure(
@@ -271,10 +276,9 @@ class AuthService {
     );
     final credential = credentials.publicKeyCredential;
     if (credential == null) {
-      AppLogger.instance.warn('Auth', 'androidAuthenticate', {
-        'phase': 'noCredential',
-      });
-      throw _NoPasskeyReturned();
+      final none = _NoPasskeyReturned();
+      AppLogger.instance.warn('Auth', 'androidAuthenticate', error: none);
+      throw none;
     }
     AppLogger.instance.info('Auth', 'androidAuthenticate', {
       'phase': 'done',
@@ -364,9 +368,7 @@ class AuthService {
       );
       AppLogger.instance.info('Auth', 'forgetPasskey', {'phase': 'signalled'});
     } catch (error) {
-      AppLogger.instance.warn('Auth', 'forgetPasskey', {
-        'error': error.toString(),
-      });
+      AppLogger.instance.warn('Auth', 'forgetPasskey', error: error);
     }
   }
 

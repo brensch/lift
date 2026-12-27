@@ -36,9 +36,7 @@ class SharedFileService {
     } on MissingPluginException {
       // Desktop and tests: nothing shares to them.
     } catch (e) {
-      AppLogger.instance.warn('SharedFile', 'take failed', {
-        'error': e.toString(),
-      });
+      AppLogger.instance.warn('SharedFile', 'take failed', error: e);
     }
   }
 }

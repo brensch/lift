@@ -29,6 +29,7 @@ import 'package:flutter/widgets.dart';
 import 'package:grpc/grpc.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../logic/failure.dart';
 import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/account.pb.dart';
@@ -395,9 +396,7 @@ class AccountSync extends ChangeNotifier
         // Closed by a sign-out meanwhile: this stream is already hung up.
         // Anything else is a real failure reading this phone's file.
         if (identical(_core, core)) {
-          AppLogger.instance.warn(_tag, 'opening read failed', {
-            'error': e.toString(),
-          });
+          AppLogger.instance.warn(_tag, 'opening read failed', error: e);
         }
         return;
       }
@@ -423,9 +422,7 @@ class AccountSync extends ChangeNotifier
         try {
           await handle();
         } catch (e) {
-          AppLogger.instance.warn(_tag, 'message failed', {
-            'error': e.toString(),
-          });
+          AppLogger.instance.warn(_tag, 'message failed', error: e);
         }
       });
     }
@@ -498,7 +495,7 @@ class AccountSync extends ChangeNotifier
         state.placedIds,
       );
     } catch (e) {
-      AppLogger.instance.warn(_tag, 'account refused', {'error': e.toString()});
+      AppLogger.instance.warn(_tag, 'account refused', error: e);
       _lost(e);
       return;
     }
@@ -526,7 +523,7 @@ class AccountSync extends ChangeNotifier
     try {
       if (await core.receive(events.packed)) _changed();
     } catch (e) {
-      AppLogger.instance.warn(_tag, 'events refused', {'error': e.toString()});
+      AppLogger.instance.warn(_tag, 'events refused', error: e);
       _lost(e);
       return;
     }
@@ -578,7 +575,7 @@ class AccountSync extends ChangeNotifier
       try {
         await onCaughtUp?.call();
       } catch (e) {
-        AppLogger.instance.warn(_tag, 'reload failed', {'error': e.toString()});
+        AppLogger.instance.warn(_tag, 'reload failed', error: e);
       }
     } while (_caughtUpAgain);
     _catchingUp = null;
@@ -610,7 +607,7 @@ class AccountSync extends ChangeNotifier
       // Signed out meanwhile: the file is closed and nothing waits to go
       // up on this stream. Otherwise the events stay pending for the next.
       if (identical(_core, core)) {
-        AppLogger.instance.warn(_tag, 'push failed', {'error': e.toString()});
+        AppLogger.instance.warn(_tag, 'push failed', error: e);
       }
     }
   }
@@ -655,7 +652,11 @@ class AccountSync extends ChangeNotifier
     if (now.difference(_lastHeard) > _silenceLimit) {
       // Nothing back for too long: the link is dead even if the socket
       // doesn't know it. A fresh channel, and dial again.
-      AppLogger.instance.warn(_tag, 'silent, redialling');
+      AppLogger.instance.warn(
+        _tag,
+        'silent, redialling',
+        error: Expected.noSignal,
+      );
       _lost(null, resetChannel: true);
       return;
     }
@@ -681,7 +682,11 @@ class AccountSync extends ChangeNotifier
         return;
       }
       if (!_lastHeard.isBefore(asked)) return;
-      AppLogger.instance.warn(_tag, 'unanswered, redialling');
+      AppLogger.instance.warn(
+        _tag,
+        'unanswered, redialling',
+        error: Expected.noSignal,
+      );
       _lost(null, resetChannel: true);
     });
   }
@@ -701,9 +706,13 @@ class AccountSync extends ChangeNotifier
     }
     if (error is GrpcError &&
         error.code == StatusCode.failedPrecondition &&
-        error.message == 'app_update_required') {
+        error.message == updateRequiredMessage) {
       // Too old for the server: dialling again would be turned away too.
-      AppLogger.instance.warn(_tag, 'app update required');
+      AppLogger.instance.warn(
+        _tag,
+        'app update required',
+        error: Expected.oldApp,
+      );
       _hangUp();
       _updateRequired = true;
       notifyListeners();

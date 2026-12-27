@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercises.dart';
@@ -86,7 +87,12 @@ class _ExerciseLogScreenState extends State<ExerciseLogScreen>
       );
       if (mounted) setState(() => _log = log);
     } catch (e) {
-      debugPrint('Loading the log of ${widget.exercise} failed: $e');
+      AppLogger.instance.warn(
+        'Lifts',
+        'lift log not read',
+        error: e,
+        fields: {'exercise': widget.exercise},
+      );
       if (mounted) {
         setState(() => _log = (sessions: const [], notes: const []));
       }
