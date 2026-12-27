@@ -1,1 +1,2 @@
 - Exporting your account no longer fails when a workout has the same planned set twice.
+- The drifting SCHLIFT on Home is drawn half as often, so the phone does less work while Home is open.
