@@ -41,6 +41,10 @@ class EndAlerts {
   /// (the core's answer, asked for just before) doesn't start it again.
   final _over = <int, int>{};
 
+  /// The ids this run has said anything about. Before that, one may still be
+  /// booked by the last run, which the phone closed.
+  final _told = <int>{};
+
   bool _onScreen;
   int _backAtMs = 0;
 
@@ -49,17 +53,31 @@ class EndAlerts {
   /// [id] is running and ends as [ending] says: new, or changed.
   void running(int id, Ending ending) {
     if (_running[id] == ending || _over[id] == ending.atMs) return;
+    final last = _running[id];
     _running[id] = ending;
     // One already over may be ringing now, and is left to.
-    if (_booking && ending.atMs > Clock.nowMs()) _book(id, ending);
+    if (_booking && ending.atMs > Clock.nowMs()) {
+      _told.add(id);
+      _book(id, ending);
+    } else {
+      _gone(id, last);
+    }
   }
 
   /// [id] was stopped, or cut short. One that ran out off screen is
   /// ringing now, and is left to.
   void stopped(int id) {
-    final ending = _running.remove(id);
-    if (ending == null || ending.atMs <= Clock.nowMs()) return;
-    _takeBack(id);
+    _gone(id, _running.remove(id));
+  }
+
+  /// [last] of [id] is no more: its booking goes, unless it is ringing now.
+  void _gone(int id, Ending? last) {
+    final first = _told.add(id);
+    if (last != null) {
+      if (last.atMs > Clock.nowMs()) _takeBack(id);
+    } else if (first) {
+      NotificationService.takeBackBooked(id);
+    }
   }
 
   /// [id] may have run out. If it has: the cue, if it is the app's to give.
@@ -101,7 +119,8 @@ class EndAlerts {
       _running.forEach(_book);
     } else {
       // The app has the cue again: they go, rung or not.
-      _booked.toList().forEach(_takeBack);
+      final ids = {..._booked, ..._running.keys};
+      ids.forEach(_takeBack);
     }
   }
 
@@ -118,6 +137,7 @@ class EndAlerts {
   }
 
   void _takeBack(int id) {
-    if (_booked.remove(id)) NotificationService.takeBack(id);
+    _booked.remove(id);
+    NotificationService.takeBack(id);
   }
 }

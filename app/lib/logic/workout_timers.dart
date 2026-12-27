@@ -224,7 +224,16 @@ class WorkoutTimers extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The least a timer that went off early waits before it looks again.
+  static const _again = Duration(milliseconds: 10);
+
   void _ranOut(WorkoutTimer w) {
+    // The clock can be a little behind the timer (or set back): not yet.
+    final left = w.at(Clock.now());
+    if (left > Duration.zero) {
+      w._ringer = Timer(left < _again ? _again : left, () => _ranOut(w));
+      return;
+    }
     w._before = w._run(Clock.now());
     w._from = null;
     w._ringer = null;

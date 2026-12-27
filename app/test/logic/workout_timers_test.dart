@@ -75,6 +75,21 @@ void main() {
     expect(told, ['running', 'over', 'running', 'stopped']);
   });
 
+  test('one whose timer goes off before the clock is there waits', () async {
+    final over = <int>[];
+    timers.onRanOut = (w) => over.add(w.id);
+    final w = timers.addTimer('a', const Duration(milliseconds: 200));
+    timers.toggle(w);
+    // The clock a little behind the timer, as a phone's is once corrected.
+    Clock.advance(const Duration(milliseconds: -150));
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    expect(over, isEmpty);
+    expect(w.running, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(over, [w.id]);
+    expect(w.running, isFalse);
+  });
+
   test('one that ran out while the app slept is over on waking', () async {
     // Whether it rings then is the alerts' to say (end_alerts_test).
     final over = <int>[];

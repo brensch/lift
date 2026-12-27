@@ -4,6 +4,7 @@
 /// others fails.
 library;
 
+import 'dart:async';
 import 'dart:io' show sleep;
 
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/clock.dart';
 import 'package:schlift/logic/session_state.dart';
 import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/services/end_alerts.dart';
 import 'package:schlift/services/notification_service.dart';
 
 import '../support/provider_harness.dart';
@@ -31,6 +33,12 @@ class FakePhone {
   /// Refuses a booking with this error while it says so.
   String? Function(Map<Object?, Object?> booking)? refuse;
 
+  /// What its next cancel waits for.
+  Future<void>? late;
+
+  /// The calls it never answers, by their name.
+  final silent = <String>{};
+
   void listen() {
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     final messenger =
@@ -39,6 +47,7 @@ class FakePhone {
       const MethodChannel('dexterous.com/flutter/local_notifications'),
       (call) async {
         final args = call.arguments;
+        if (silent.contains(call.method)) return Completer<Object?>().future;
         switch (call.method) {
           case 'zonedSchedule':
             final booking = args as Map<Object?, Object?>;
@@ -49,6 +58,7 @@ class FakePhone {
             booked[id] = booking;
           case 'cancel':
             final id = (args as Map)['id'] as int;
+            await late;
             asked.add('cancel $id');
             booked.remove(id);
             shown.remove(id);
@@ -154,6 +164,8 @@ void main() {
       ..booked.clear()
       ..shown.clear()
       ..refuse = null
+      ..late = null
+      ..silent.clear()
       ..listen();
     await NotificationService.init();
   });
@@ -334,6 +346,149 @@ void main() {
       });
     });
   }
+
+  group('the phone closed the app in a rest, and starts it off screen', () {
+    late ProviderHarness h;
+    late WorkoutProvider p;
+    late WorkoutProvider again;
+
+    setUp(() async {
+      h = await ProviderHarness.boot();
+      await h.seedHistory({'lateral_raise': (20, 10)});
+      WorkoutProvider.iPhone = true;
+      p = WorkoutProvider(h.service, h.settings)
+        ..didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await p.startWorkout('Test', exercises: ['lateral_raise', 'plank']);
+      p.didChangeAppLifecycleState(AppLifecycleState.inactive);
+      await cases.first.start(p, 40);
+      await pumpEventQueue();
+      expect(phone.endings, [NotificationService.restId]);
+      p.dispose();
+      // No view, so no word of where the app is.
+      TestWidgetsFlutterBinding.instance.resetInternalState();
+      expect(WidgetsBinding.instance.lifecycleState, isNull);
+      again = WorkoutProvider(h.service, h.settings);
+    });
+
+    tearDown(() {
+      WorkoutProvider.iPhone = false;
+      again.dispose();
+      h.dispose();
+    });
+
+    Future<void> open() async {
+      await again.loadActiveWorkout('test');
+      await pumpEventQueue();
+    }
+
+    test('the rest still rings', () async {
+      await open();
+      expect(phone.endings, [NotificationService.restId]);
+    });
+
+    test('a set started on the watch, and it doesn\'t', () async {
+      await open();
+      await again.startSet(_next(again, 'lateral_raise').id);
+      await pumpEventQueue();
+      expect(phone.endings, isEmpty);
+    });
+
+    test('nor if the set had started before it was closed', () async {
+      final set = _next(p, 'lateral_raise');
+      final other = WorkoutProvider(h.service, h.settings, sandbox: true);
+      await other.loadActiveWorkout('test');
+      await other.startSet(set.id);
+      other.dispose();
+      await open();
+      expect(phone.endings, isEmpty);
+    });
+
+    test('one that rang meanwhile is left to be seen', () async {
+      phone.booked.remove(NotificationService.restId);
+      phone.shown.add(NotificationService.restId);
+      final other = WorkoutProvider(h.service, h.settings, sandbox: true);
+      await other.loadActiveWorkout('test');
+      await other.startSet(_next(other, 'lateral_raise').id);
+      other.dispose();
+      await open();
+      expect(phone.shown, [NotificationService.restId]);
+    });
+  });
+
+  test('a new end that has passed takes the old one\'s booking back', () async {
+    final ends = EndAlerts(
+      sound: () => 'boxing_bell',
+      cue: (_) {},
+      onScreen: false,
+      booking: true,
+    );
+    Ending at(int inMs) => (
+      kind: NotificationKind.rest,
+      atMs: Clock.nowMs() + inMs,
+      title: '',
+      body: '',
+    );
+    ends.running(1, at(60000));
+    await pumpEventQueue();
+    expect(phone.endings, [1]);
+    ends.running(1, at(-5000));
+    await pumpEventQueue();
+    expect(phone.endings, isEmpty);
+  });
+
+  group('a phone that never answers', () {
+    Future<void> wait(int ms) =>
+        Future<void>.delayed(Duration(milliseconds: ms));
+
+    test('holds up no alert after it', () async {
+      void book(int id) => NotificationService.book(
+        id: id,
+        kind: NotificationKind.rest,
+        atMs: Clock.nowMs() + 600000,
+        title: '',
+        body: '',
+        sound: 'boxing_bell',
+      );
+      phone.silent.add('cancel');
+      book(7);
+      await wait(4000);
+      phone.silent.clear();
+      book(8);
+      await wait(500);
+      expect(phone.booked, isEmpty, reason: 'it waits its turn');
+      await wait(1000);
+      expect(phone.booked.keys, [8]);
+    });
+
+    test('doesn\'t keep a workout from ending', () async {
+      phone.silent.add('pendingNotificationRequests');
+      await NotificationService.cancelWorkout().timeout(
+        const Duration(seconds: 6),
+      );
+    });
+
+    test(
+      'one given up on, then taken back, isn\'t booked by its answer',
+      () async {
+        final answer = Completer<void>();
+        phone.late = answer.future;
+        final booking = NotificationService.book(
+          id: 7,
+          kind: NotificationKind.rest,
+          atMs: Clock.nowMs() + 600000,
+          title: '',
+          body: '',
+          sound: 'boxing_bell',
+        );
+        await booking;
+        phone.late = null;
+        await NotificationService.takeBack(7);
+        answer.complete();
+        await pumpEventQueue();
+        expect(phone.booked, isEmpty);
+      },
+    );
+  });
 
   group('booking', () {
     Future<void> book(NotificationKind kind, {int inMs = 60000}) =>
