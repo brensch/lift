@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification sounds are named only from Dart
+     (lib/services/notification_kinds.dart), which the resource shrinker
+     doesn't read: without this a release build drops them all, and Android
+     refuses a notification whose sound isn't there. The release workflow
+     checks they are in the bundle. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/sound_*" />

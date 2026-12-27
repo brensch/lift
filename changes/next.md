@@ -1,0 +1,1 @@
+- On Android, the alert that your rest or a timer is over shows and sounds again when the app is in the background.
