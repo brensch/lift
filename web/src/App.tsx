@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, useState, type ReactNode } from "react";
 import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { AuthContext, type AuthContextValue } from "@/lib/auth-context";
 import { Layout } from "@/components/layout";
@@ -46,33 +46,32 @@ function Session({ children }: { children: ReactNode }) {
 }
 
 /** The site, inside whichever router: the browser's (main.tsx), or the
- *  build's, which writes pages out ahead of time (prerender.tsx). */
+ *  build's, which writes pages out ahead of time (prerender.tsx).
+ *
+ *  No Suspense round it. The router moves between pages in a transition, so
+ *  the page you're on stays until the next one's code is here. And the first
+ *  page is drawn as soon as its code is: after an empty fallback React holds
+ *  the page back for 300 ms. */
 export default function App() {
   return (
-    <>
-      {/* One boundary, always there: following a link keeps the page you're
-          on until the next one has arrived whole. */}
-      <Suspense fallback={null}>
-        <Session>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
-              <Route path="/changes" element={<ChangesPage />} />
-              <Route path="/delete-account" element={<DeleteAccountPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/recover" element={<RecoverPage />} />
-              <Route path="/dashboard" element={<DashboardPage key="live" />} />
-              <Route path="/demo" element={<DashboardPage key="demo" demo />} />
-              <Route path="/admin" element={<AdminPage />} />
-              <Route path="/connect" element={<ConnectPage />} />
-              {/* Once a page of its own, now the home page's. */}
-              <Route path="/bot" element={<Navigate to="/" replace />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
-        </Session>
-      </Suspense>
-    </>
+    <Session>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/changes" element={<ChangesPage />} />
+          <Route path="/delete-account" element={<DeleteAccountPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/recover" element={<RecoverPage />} />
+          <Route path="/dashboard" element={<DashboardPage key="live" />} />
+          <Route path="/demo" element={<DashboardPage key="demo" demo />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/connect" element={<ConnectPage />} />
+          {/* Once a page of its own, now the home page's. */}
+          <Route path="/bot" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </Session>
   );
 }
