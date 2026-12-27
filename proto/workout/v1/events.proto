@@ -119,6 +119,10 @@ message WorkoutStarted {
   // What laying its sets out reads, as that program had it
   // (`program::Rules`, JSON); empty for the built-in rules.
   string rules_json = 8;
+  // Its last set done is the one recorded last, whatever the clock said, and
+  // a step of finding a lift's weight adds its sets once. False for every
+  // workout started before apps read this.
+  bool done_in_order = 9;
 }
 
 // A set was begun: the lift is under way.

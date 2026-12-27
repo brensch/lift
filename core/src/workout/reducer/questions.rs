@@ -2,7 +2,7 @@
 //! its answer changes.
 
 use super::ramp::{resettle_rung, rung_of};
-use super::state::last_done_set;
+use super::state::last_done;
 use super::*;
 
 /// The ramp set whose "how many more could you have done?" is open, as a
@@ -14,7 +14,7 @@ pub fn rung_question(workout_ref: &WorkoutRecord) -> Option<String> {
     if workout_ref.workout.ended_at_ms > 0 {
         return None;
     }
-    let last = last_done_set(&workout_ref.completed_sets)?;
+    let last = last_done(workout_ref)?;
     let rung = rung_of(workout_ref, &last.id)?;
     let done = done_set_ids(&workout_ref.completed_sets);
     let lifting = workout_ref.proposed_sets.iter().any(|s| {
@@ -89,7 +89,7 @@ pub fn lift_question(record: &WorkoutRecord) -> Option<String> {
     if record.workout.ended_at_ms > 0 || !record.workout.lifting_set_id.is_empty() {
         return None;
     }
-    let last = last_done_set(&record.completed_sets)?;
+    let last = last_done(record)?;
     let set = record
         .proposed_sets
         .iter()

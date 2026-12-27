@@ -1050,6 +1050,7 @@ class WorkoutStarted extends $pb.GeneratedMessage {
     $core.String? motivation,
     $core.String? motivationBy,
     $core.String? rulesJson,
+    $core.bool? doneInOrder,
   }) {
     final result = create();
     if (name != null) result.name = name;
@@ -1060,6 +1061,7 @@ class WorkoutStarted extends $pb.GeneratedMessage {
     if (motivation != null) result.motivation = motivation;
     if (motivationBy != null) result.motivationBy = motivationBy;
     if (rulesJson != null) result.rulesJson = rulesJson;
+    if (doneInOrder != null) result.doneInOrder = doneInOrder;
     return result;
   }
 
@@ -1086,6 +1088,7 @@ class WorkoutStarted extends $pb.GeneratedMessage {
     ..aOS(6, _omitFieldNames ? '' : 'motivation')
     ..aOS(7, _omitFieldNames ? '' : 'motivationBy')
     ..aOS(8, _omitFieldNames ? '' : 'rulesJson')
+    ..aOB(9, _omitFieldNames ? '' : 'doneInOrder')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1178,6 +1181,18 @@ class WorkoutStarted extends $pb.GeneratedMessage {
   $core.bool hasRulesJson() => $_has(7);
   @$pb.TagNumber(8)
   void clearRulesJson() => $_clearField(8);
+
+  /// Its last set done is the one recorded last, whatever the clock said, and
+  /// a step of finding a lift's weight adds its sets once. False for every
+  /// workout started before apps read this.
+  @$pb.TagNumber(9)
+  $core.bool get doneInOrder => $_getBF(8);
+  @$pb.TagNumber(9)
+  set doneInOrder($core.bool value) => $_setBool(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasDoneInOrder() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearDoneInOrder() => $_clearField(9);
 }
 
 /// A set was begun: the lift is under way.

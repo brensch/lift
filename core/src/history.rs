@@ -28,6 +28,8 @@ pub struct WorkoutRecord {
     /// The program it was planned under: its warmups, ramp and loading lay
     /// its sets out, whatever program is set after it.
     pub program: ProgramRef,
+    /// Its last set done is the one recorded last (`WorkoutStarted`).
+    pub done_in_order: bool,
 }
 
 /// A record, or one shared (`Account::workouts`): what the history's
@@ -63,6 +65,7 @@ impl WorkoutRecord {
             exercise_logs: self.exercise_logs.clone(),
             unit: self.unit,
             program: self.program.clone(),
+            done_in_order: self.done_in_order,
         }
     }
 

@@ -19,6 +19,9 @@ pub(super) fn settle_rung(
     let Some(decision) = workout_ref.decision(&rung.exercise).cloned() else {
         return;
     };
+    if workout_ref.done_in_order && has_append(workout_ref, completed_set_id) {
+        return;
+    }
     let appended = would_append(
         &workout_ref.program,
         &workout_ref.proposed_sets,
@@ -111,7 +114,7 @@ fn rung_awaits_answer(workout_ref: &WorkoutRecord, completed_set_id: &str) -> bo
         return false;
     };
     workout_ref.workout.lifting_set_id.is_empty()
-        && super::state::last_done_set(&workout_ref.completed_sets).is_some_and(|done| {
+        && super::state::last_done(workout_ref).is_some_and(|done| {
             done.id == completed_set_id
                 && done.actual_reps >= rung.target_reps
                 && done.reps_left == RepsLeft::Unspecified as i32
@@ -396,6 +399,16 @@ fn heaviest_full_rung(
 /// The ids of the sets a done set `completed_set_id` may append.
 fn appended_ids(completed_set_id: &str) -> FastSet<String> {
     (0..64).map(|n| derived_id(completed_set_id, n)).collect()
+}
+
+/// Whether the done set `completed_set_id` appended sets already, removed
+/// since or not.
+fn has_append(workout_ref: &WorkoutRecord, completed_set_id: &str) -> bool {
+    let ours = appended_ids(completed_set_id);
+    workout_ref
+        .proposed_sets
+        .iter()
+        .any(|s| ours.contains(&s.id))
 }
 
 /// Whether one of the sets the done set `completed_set_id` appended has

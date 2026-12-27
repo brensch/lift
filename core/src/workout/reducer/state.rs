@@ -21,11 +21,22 @@ pub fn active_proposed_sets(proposed_sets: &[ProposedSet]) -> Vec<ProposedSet> {
 }
 
 /// The most recently finished set, by `ended_at_ms`.
-pub(super) fn last_done_set(completed_sets: &[CompletedSet]) -> Option<&CompletedSet> {
+fn last_done_set(completed_sets: &[CompletedSet]) -> Option<&CompletedSet> {
     completed_sets
         .iter()
         .filter(|set| set.ended_at_ms != 0)
         .max_by_key(|set| set.ended_at_ms)
+}
+
+/// The set done last, of a workout: by the order its sets were recorded. A
+/// clock put back, or a watch's running behind, can stamp a later set
+/// earlier; workouts started before `done_in_order` go by the stamp still.
+pub(super) fn last_done(record: &WorkoutRecord) -> Option<&CompletedSet> {
+    if record.done_in_order {
+        let mut latest = record.completed_sets.iter().rev();
+        return latest.find(|set| set.ended_at_ms != 0);
+    }
+    last_done_set(&record.completed_sets)
 }
 
 /// The workout's state, derived from its sets and lifting marker (see

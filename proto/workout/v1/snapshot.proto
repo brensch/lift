@@ -80,6 +80,7 @@ message SnapshotWorkout {
   bool kg = 5;
   uint32 program = 6;
   repeated WorkoutHeartRatePoint heart_rate = 7;
+  bool done_in_order = 8;
 }
 
 message SnapshotChange {

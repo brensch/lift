@@ -549,6 +549,7 @@ class SnapshotWorkout extends $pb.GeneratedMessage {
     $core.bool? kg,
     $core.int? program,
     $core.Iterable<$1.WorkoutHeartRatePoint>? heartRate,
+    $core.bool? doneInOrder,
   }) {
     final result = create();
     if (workout != null) result.workout = workout;
@@ -558,6 +559,7 @@ class SnapshotWorkout extends $pb.GeneratedMessage {
     if (kg != null) result.kg = kg;
     if (program != null) result.program = program;
     if (heartRate != null) result.heartRate.addAll(heartRate);
+    if (doneInOrder != null) result.doneInOrder = doneInOrder;
     return result;
   }
 
@@ -586,6 +588,7 @@ class SnapshotWorkout extends $pb.GeneratedMessage {
     ..aI(6, _omitFieldNames ? '' : 'program', fieldType: $pb.PbFieldType.OU3)
     ..pPM<$1.WorkoutHeartRatePoint>(7, _omitFieldNames ? '' : 'heartRate',
         subBuilder: $1.WorkoutHeartRatePoint.create)
+    ..aOB(8, _omitFieldNames ? '' : 'doneInOrder')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -647,6 +650,15 @@ class SnapshotWorkout extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(7)
   $pb.PbList<$1.WorkoutHeartRatePoint> get heartRate => $_getList(6);
+
+  @$pb.TagNumber(8)
+  $core.bool get doneInOrder => $_getBF(7);
+  @$pb.TagNumber(8)
+  set doneInOrder($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasDoneInOrder() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearDoneInOrder() => $_clearField(8);
 }
 
 class SnapshotChange extends $pb.GeneratedMessage {
