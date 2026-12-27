@@ -242,4 +242,51 @@ void main() {
     expect(tester.getRect(bar).height, height);
     expect(tester.getRect(bar).bottom, screen.height);
   });
+
+  testWidgets('a full-screen timer turns over with its own seconds, and is '
+      'still while stopped, the bar under it too', (tester) async {
+    await pump(tester);
+    final timers = h.provider.timers;
+    final w = timers.addTimer(
+      h.provider.workout!.id,
+      const Duration(seconds: 90),
+    );
+    addTearDown(() => timers.remove(w));
+    openFullscreenTimer(
+      tester.element(find.text('info')),
+      (_, now) => (
+        label: 'Timer',
+        text: '${(w.at(now).inMilliseconds + 999) ~/ 1000}',
+        color: const Color(0xFF000000),
+      ),
+    );
+    await settle(tester);
+
+    /// Time run on by [ms], the app drawn whenever it asks to be; how many
+    /// times it did.
+    Future<int> run(int ms) async {
+      var drawn = 0;
+      for (var i = 0; i < ms; i += 10) {
+        Clock.advance(const Duration(milliseconds: 10));
+        await tester.binding.delayed(const Duration(milliseconds: 10));
+        if (!tester.binding.hasScheduledFrame) continue;
+        drawn++;
+        await tester.pump();
+      }
+      return drawn;
+    }
+
+    expect(find.text('90'), findsOneWidget);
+    expect(await run(5000), 0, reason: 'stopped, nothing on it changes');
+    timers.toggle(w);
+    await tester.pump();
+    for (var left = 89; left > 80; left--) {
+      expect(await run(1000), 1, reason: 'once a second');
+      // A little past the turn; the test's own time runs on as well.
+      expect(find.text('$left'), findsOneWidget);
+    }
+    timers.toggle(w);
+    await tester.pump();
+    expect(await run(5000), 0, reason: 'stopped again');
+  });
 }

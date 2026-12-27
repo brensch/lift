@@ -227,7 +227,8 @@ class WorkoutTimers extends ChangeNotifier {
       w._ringer?.cancel();
       w._ringer = Timer(w.at(now), () => _ranOut(w));
     }
-    _scheduleTick();
+    // Their times as they are now, at once.
+    notifyListeners();
   }
 
   void _ranOut(WorkoutTimer w) {

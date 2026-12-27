@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
+import '../../logic/clock.dart';
 import '../../logic/exercises.dart';
 import '../../logic/set_labels.dart';
 import '../../providers/settings_provider.dart';
@@ -17,8 +18,6 @@ import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/participant_ticker.dart';
-import '../../widgets/seconds_builder.dart';
-import 'workout_breakdown.dart';
 
 /// What a timer shows at a moment: what it is, its time, and its colour.
 typedef TimerReading = ({String label, String text, Color color});
@@ -226,84 +225,83 @@ class _FullscreenTimerState extends State<FullscreenTimer>
         backgroundColor: t.background,
         body: ListenableBuilder(
           listenable: Listenable.merge([wp, wp.timers]),
-          builder: (context, _) => SecondsBuilder(
-            origins: workoutOrigins(wp),
-            builder: (context, nowMs) {
-              final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
-              final r = widget.read(context, now);
-              final controls = widget.controls;
-              final set = setInHand(context, now);
-              // Clear of the system's bars and the camera at the sides
-              // and bottom: the most they have taken while turned this
-              // way, so their hiding and showing moves nothing. Right to
-              // the top: its first line's middle, where the camera is, is
-              // empty.
-              final seen = MediaQuery.viewPaddingOf(context);
-              final kept = _edges[upright] ?? EdgeInsets.zero;
-              final edges = _edges[upright] = EdgeInsets.fromLTRB(
-                max(seen.left, kept.left),
-                0,
-                max(seen.right, kept.right),
-                max(seen.bottom, kept.bottom),
-              );
-              return Padding(
-                padding: EdgeInsets.fromLTRB(
-                  24 + edges.left,
-                  8,
-                  24 + edges.right,
-                  16 + edges.bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Text(r.label, style: t.label(color: r.color)),
-                        const SizedBox(width: 16),
-                        if (set != null && !upright)
-                          Expanded(
-                            child: Text.rich(
-                              t.figuresIn(set, t.label(color: t.text)),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.end,
-                            ),
-                          )
-                        else
-                          const Spacer(),
-                        IconButton(
-                          tooltip: copy.clockPage.exitFullscreen,
-                          onPressed: () => unawaited(_leave()),
-                          icon: Icon(AppIcons.exitFullscreen, color: t.muted),
-                        ),
-                      ],
-                    ),
-                    // Upright there is no room for it on one line: the
-                    // lift, the set and its weight each on their own.
-                    if (set != null && upright)
-                      for (final part in set.split(' · '))
-                        Text.rich(
-                          t.figuresIn(part, t.label(color: t.text)),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      // Upright, the minutes over the seconds, as big
-                      // as the narrow screen allows.
-                      child: upright
-                          ? _Stacked(r.text, color: r.color)
-                          : Center(child: _Huge(r.text, color: r.color)),
-                    ),
-                    if (controls != null) ...[
-                      const SizedBox(height: 12),
-                      controls(context),
+          // The timer says when its seconds turn over, the workout when its
+          // stage does: nothing else here changes.
+          builder: (context, _) {
+            final now = Clock.now();
+            final r = widget.read(context, now);
+            final controls = widget.controls;
+            final set = setInHand(context, now);
+            // Clear of the system's bars and the camera at the sides
+            // and bottom: the most they have taken while turned this
+            // way, so their hiding and showing moves nothing. Right to
+            // the top: its first line's middle, where the camera is, is
+            // empty.
+            final seen = MediaQuery.viewPaddingOf(context);
+            final kept = _edges[upright] ?? EdgeInsets.zero;
+            final edges = _edges[upright] = EdgeInsets.fromLTRB(
+              max(seen.left, kept.left),
+              0,
+              max(seen.right, kept.right),
+              max(seen.bottom, kept.bottom),
+            );
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                24 + edges.left,
+                8,
+                24 + edges.right,
+                16 + edges.bottom,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Text(r.label, style: t.label(color: r.color)),
+                      const SizedBox(width: 16),
+                      if (set != null && !upright)
+                        Expanded(
+                          child: Text.rich(
+                            t.figuresIn(set, t.label(color: t.text)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                          ),
+                        )
+                      else
+                        const Spacer(),
+                      IconButton(
+                        tooltip: copy.clockPage.exitFullscreen,
+                        onPressed: () => unawaited(_leave()),
+                        icon: Icon(AppIcons.exitFullscreen, color: t.muted),
+                      ),
                     ],
+                  ),
+                  // Upright there is no room for it on one line: the
+                  // lift, the set and its weight each on their own.
+                  if (set != null && upright)
+                    for (final part in set.split(' · '))
+                      Text.rich(
+                        t.figuresIn(part, t.label(color: t.text)),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    // Upright, the minutes over the seconds, as big
+                    // as the narrow screen allows.
+                    child: upright
+                        ? _Stacked(r.text, color: r.color)
+                        : Center(child: _Huge(r.text, color: r.color)),
+                  ),
+                  if (controls != null) ...[
+                    const SizedBox(height: 12),
+                    controls(context),
                   ],
-                ),
-              );
-            },
-          ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
