@@ -1,4 +1,5 @@
-import { workoutClient, settingsClient, authHeaders } from "./grpc";
+import { authHeaders } from "./grpc";
+import { settingsClient, workoutClient } from "./workout-client";
 import { exerciseName } from "./exercises";
 import { WeightUnit } from "@/gen/workout/v1/settings_pb";
 import type { DisplayUnit } from "./format";

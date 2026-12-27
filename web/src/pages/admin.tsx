@@ -3,7 +3,8 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { X } from "lucide-react";
 import { useAuth } from "@/lib/use-auth";
-import { adminClient, authHeaders } from "@/lib/grpc";
+import { adminClient } from "@/lib/admin-client";
+import { authHeaders } from "@/lib/grpc";
 import type {
   AuthAttemptStat,
   DailyStat,

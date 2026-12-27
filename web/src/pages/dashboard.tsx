@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { useAuth } from "@/lib/use-auth";
 import { LogOut, ArrowRight, Trophy } from "lucide-react";
-import { loadDashboardData, type DashboardData } from "@/lib/dashboard-data";
+import type { DashboardData } from "@/lib/dashboard-data";
 import { generateDemoData } from "@/lib/demo-data";
 import { ChartCard } from "@/components/charts/chart-card";
 import { LineChart } from "@/components/charts/line-chart";
@@ -76,7 +76,9 @@ export function DashboardPage({ demo = false }: { demo?: boolean }) {
   useEffect(() => {
     if (demo || !user) return;
     let cancelled = false;
-    loadDashboardData(user.sessionToken)
+    // The demo calls nothing, so it does without the API client.
+    import("@/lib/dashboard-data")
+      .then((m) => m.loadDashboardData(user.sessionToken))
       .then((d) => {
         if (!cancelled) {
           setError(null);

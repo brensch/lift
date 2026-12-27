@@ -1,1 +1,2 @@
 - On Android, the alert that your rest or a timer is over shows and sounds again when the app is in the background.
+- The website opens faster, and its pictures are smaller to download and a little sharper.

@@ -24,7 +24,7 @@ const ConnectPage = lazy(() => import("@/pages/connect").then((m) => ({ default:
 
 /** Pages that only read: for a visitor who isn't signed in, they need none of
  *  the sign-in code. */
-const READING_PAGES = new Set(["/", "/privacy", "/changes"]);
+const READING_PAGES = new Set(["/", "/privacy", "/changes", "/demo"]);
 
 const SIGNED_OUT: AuthContextValue = {
   user: null,

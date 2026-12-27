@@ -1,12 +1,11 @@
 import { createGrpcWebTransport } from "@connectrpc/connect-web";
 import { createClient } from "@connectrpc/connect";
-import { AdminService } from "@/gen/workout/v1/analytics_pb";
-import { AssistantService } from "@/gen/workout/v1/assistant_pb";
 import { AuthFailureReason, AuthService } from "@/gen/workout/v1/auth_pb";
-import { SettingsService } from "@/gen/workout/v1/settings_pb";
-import { WorkoutService } from "@/gen/workout/v1/workout_pb";
 
-const transport = createGrpcWebTransport({
+// Only the calls signing in needs are here. Each service's messages are code of
+// their own, so a page's other calls have a file each (admin-client.ts and the
+// like), fetched with that page.
+export const transport = createGrpcWebTransport({
   // The build, writing pages out, calls nothing.
   baseUrl: typeof window === "undefined" ? "" : window.location.origin,
   // An analytics label only: lets the server split sign-in attempts by platform.
@@ -18,11 +17,7 @@ const transport = createGrpcWebTransport({
   ],
 });
 
-export const adminClient = createClient(AdminService, transport);
-export const assistantClient = createClient(AssistantService, transport);
 export const authClient = createClient(AuthService, transport);
-export const settingsClient = createClient(SettingsService, transport);
-export const workoutClient = createClient(WorkoutService, transport);
 
 export function authHeaders(token: string) {
   return { headers: { "x-session-token": token } };
