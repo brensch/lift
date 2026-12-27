@@ -54,6 +54,9 @@ impl<'a> Call<'a> {
             motivation: req.motivation.chars().take(MAX_MOTIVATION_CHARS).collect(),
             motivation_by: req.motivation_by.chars().take(MAX_USERNAME_CHARS).collect(),
             rules: Some(Box::new(rules)),
+            // True once MIN_APP_VERSION is the release that first reads it:
+            // an older app would fold the workout to other sets.
+            done_in_order: false,
         }))?;
         Ok(start_workout_response_from_active(
             self.view().workout(&id)?,

@@ -257,3 +257,5 @@ PGevery-field-grouped€Š¢Ã±4"0’-
 every-field-workoutsquatbench_pressZ 
 PHevery-field-ungrouped€Š¢Ã±4".š+
 every-field-workoutsquatbench_press
+7Ievery-field-in-order —¨Ã±4"
+Workout —¨Ã±4H

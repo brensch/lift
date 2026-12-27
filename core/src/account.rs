@@ -615,6 +615,7 @@ impl Account {
         let mut record = WorkoutRecord::new(workout, Vec::new(), Vec::new());
         let unit = unit_from_proto(req.unit);
         record.unit = unit;
+        record.done_in_order = req.done_in_order;
         record.program = req
             .rules
             .as_ref()
@@ -1008,6 +1009,7 @@ impl Account {
                 exercise_logs: imported.exercise_logs.clone(),
                 unit: self.unit(),
                 program: self.program.clone(),
+                done_in_order: false,
             }));
         }
         self.workouts.sort_by_key(|r| r.workout.started_at_ms);

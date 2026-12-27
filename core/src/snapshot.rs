@@ -76,6 +76,7 @@ fn write_workout<'a>(record: &'a WorkoutRecord, shared: &mut Programs<'a>) -> Sn
         exercise_logs,
         unit,
         program,
+        done_in_order,
     } = record;
     SnapshotWorkout {
         workout: Some(workout.clone()),
@@ -85,6 +86,7 @@ fn write_workout<'a>(record: &'a WorkoutRecord, shared: &mut Programs<'a>) -> Sn
         kg: *unit == AppWeightUnit::Kg,
         program: shared.place(program),
         heart_rate: heart_rate.clone(),
+        done_in_order: *done_in_order,
     }
 }
 
@@ -250,6 +252,7 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
                 AppWeightUnit::Lb
             },
             program: program(w.program)?,
+            done_in_order: w.done_in_order,
         }))
     };
     let under_way = match snapshot.under_way_start {

@@ -49,6 +49,7 @@ fn since() -> Vec<Event> {
     events.extend(set_options());
     events.push(reverted());
     events.extend(grouped());
+    events.push(started_in_order());
     events
 }
 
@@ -99,6 +100,23 @@ fn grouped() -> [Event; 2] {
             }),
         ),
     ]
+}
+
+/// A workout whose last set done is the one recorded last.
+fn started_in_order() -> Event {
+    use schlift_core::events::WorkoutStarted;
+    Event {
+        seq: 73,
+        id: "every-field-in-order".into(),
+        at_ms: 1_800_000_900_000,
+        fact: Fact::WorkoutStarted(WorkoutStarted {
+            name: "Workout".into(),
+            unit: 1,
+            started_at_ms: 1_800_000_900_000,
+            done_in_order: true,
+            ..Default::default()
+        }),
+    }
 }
 
 /// A change to the workout under way taken back.
@@ -574,4 +592,20 @@ impl<'a> Schema<'a> {
             self.walk(value.type_name(), b, seen);
         }
     }
+}
+
+/// A phone opened again mid-workout goes on from a snapshot: the workout
+/// still goes by the order its sets were done.
+#[test]
+fn a_workout_in_order_is_still_so_from_a_snapshot() {
+    use schlift_core::snapshot::{restore, snapshot};
+    let account = Account::fold(&[started_in_order()]);
+    let (restored, _) = restore(&snapshot(&account, 73)).unwrap();
+    assert!(
+        restored
+            .workout("every-field-in-order")
+            .unwrap()
+            .done_in_order
+    );
+    assert_eq!(restored, account);
 }

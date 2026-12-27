@@ -658,3 +658,80 @@ fn an_undone_rung_takes_back_its_append() {
     answer(&mut active, "c1", RepsLeft::FivePlus);
     assert_eq!(squat_plan(&active), vec![(115.0, true)], "appends once");
 }
+
+/// Two rungs of the squat, the first stamped later than all after it (a
+/// watch's clock running ahead), with another lift's set done after each.
+fn rungs_stamped_out_of_order(done_in_order: bool) -> WorkoutRecord {
+    let mut active = ramp_workout(100.0);
+    active.done_in_order = done_in_order;
+    let mut other = proposed("b2", 2, false);
+    other.exercise = "bench_press".to_string();
+    active.proposed_sets.push(other);
+    complete(&mut active, "c1", 5, 9_000);
+    complete(&mut active, "b1", 5, 2_100);
+    let rung2 = pending_rung(&active).unwrap();
+    complete(&mut active, &rung2.id, 5, 2_200);
+    active
+}
+
+/// The clock says the first rung was done last. The one done last is asked
+/// about, and passing it over adds the rung after it: no set is planned
+/// twice, and the lift goes on.
+#[test]
+fn a_rung_stamped_late_settles_once() {
+    let mut active = rungs_stamped_out_of_order(true);
+    let rung2 = squat_sets(&active)[1].clone();
+    assert_eq!(rung_question(&active).as_deref(), Some(rung2.id.as_str()));
+    complete(&mut active, "b2", 5, 2_300);
+    let sets = squat_sets(&active);
+    assert_eq!(sets.len(), 3, "three rungs, each once");
+    let ids: std::collections::BTreeSet<&str> = sets.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids.len(), 3);
+    let rung3 = pending_rung(&active).unwrap();
+    assert!(rung3.target_weight > rung2.target_weight);
+    assert_eq!(rung_question(&active), None);
+
+    // Stamped in order it comes to the same sets.
+    let weights =
+        |w: &WorkoutRecord| -> Vec<f32> { squat_sets(w).iter().map(|s| s.target_weight).collect() };
+    let mut usual = ramp_workout(100.0);
+    complete(&mut usual, "c1", 5, 2_000);
+    complete(&mut usual, "b1", 5, 2_100);
+    let next = pending_rung(&usual).unwrap();
+    complete(&mut usual, &next.id, 5, 2_200);
+    let mut other = proposed("b2", 9, false);
+    other.exercise = "bench_press".to_string();
+    usual.proposed_sets.push(other);
+    complete(&mut usual, "b2", 5, 2_300);
+    assert_eq!(weights(&active), weights(&usual));
+}
+
+/// A workout started before keeps what it folded to: sets were logged on
+/// its twin, and a different fold would lose them.
+#[test]
+fn a_workout_from_before_folds_as_it_did() {
+    let mut active = rungs_stamped_out_of_order(false);
+    assert_eq!(rung_question(&active).as_deref(), Some("c1"));
+    complete(&mut active, "b2", 5, 2_300);
+    let sets = squat_sets(&active);
+    assert_eq!(sets.len(), 3);
+    assert!(
+        sets.iter().filter(|s| s.id == sets[1].id).count() == 2,
+        "twins"
+    );
+}
+
+/// The rungs left to do taken off, then the done rung's reps corrected:
+/// what it added before isn't added again.
+#[test]
+fn a_correction_adds_nothing_twice() {
+    let mut active = ramp_workout(100.0);
+    active.done_in_order = true;
+    complete(&mut active, "c1", 5, 2_000);
+    complete(&mut active, "b1", 5, 2_100);
+    active.proposed_sets[1].cancelled = true;
+    let sets = active.proposed_sets.clone();
+    let done = done_id(&active, "c1");
+    settle_rung(&mut active, &done, AppWeightUnit::Lb, 2_200);
+    assert_eq!(active.proposed_sets, sets);
+}

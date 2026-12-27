@@ -26,6 +26,9 @@ pub struct WorkoutStarted {
     /// What laying its sets out reads, as that program had it; None for the
     /// built-in rules.
     pub rules: Option<Box<Rules>>,
+    /// Its last set done is the one recorded last, whatever the clock said,
+    /// and a calibration rung settles once.
+    pub done_in_order: bool,
 }
 
 impl AsMessage for WorkoutStarted {
@@ -41,6 +44,7 @@ impl AsMessage for WorkoutStarted {
             motivation,
             motivation_by,
             rules,
+            done_in_order,
         } = self;
         pb::WorkoutStarted {
             name: name.clone(),
@@ -51,6 +55,7 @@ impl AsMessage for WorkoutStarted {
             motivation: motivation.clone(),
             motivation_by: motivation_by.clone(),
             rules_json: rules.as_deref().map(document).unwrap_or_default(),
+            done_in_order: *done_in_order,
         }
     }
 
@@ -64,6 +69,7 @@ impl AsMessage for WorkoutStarted {
             motivation,
             motivation_by,
             rules_json,
+            done_in_order,
         } = message;
         Ok(WorkoutStarted {
             name,
@@ -77,6 +83,7 @@ impl AsMessage for WorkoutStarted {
                 "" => None,
                 json => Some(Box::new(read_document(json)?)),
             },
+            done_in_order,
         })
     }
 }

@@ -1,2 +1,3 @@
 - Exporting your account no longer fails when a workout has the same planned set twice.
 - The drifting SCHLIFT on Home is drawn half as often, so the phone does less work while Home is open.
+- Made ready for a fix in the release after this one: finding a lift's starting weight could plan the same sets twice when a clock was off.
