@@ -68,7 +68,7 @@ class NotificationService {
   /// the phone wouldn't book it to the second, it may ring minutes from now
   /// (Android gives itself three quarters of the wait again): so it is shown
   /// now, in place of the one booked, unless that has come already.
-  static Future<void> ringLate(int id) => _inOrder('ring late', () async {
+  static Future<void> ringLate(int id) => _inOrder('ringLate', () async {
     final show = _late[id];
     if (show == null) return;
     final shown = await getActiveNotifications();
@@ -159,7 +159,7 @@ class NotificationService {
 
   /// [id] taken back: not shown if it hasn't been, gone if it has.
   static Future<void> takeBack(int id) =>
-      _inOrder('take back', () => _cancel(id));
+      _inOrder('takeBack', () => _cancel(id));
 
   /// How a [kind] shows and sounds. One that rings does with the preset
   /// [sound], or the phone's own if that is empty.
@@ -193,7 +193,7 @@ class NotificationService {
   /// taken back: its timers are gone with it, and the app has its rest's
   /// cue again.
   static Future<void> takeBackOld() => _inOrder(
-    'take back old',
+    'takeBackOld',
     () => _takeBackEnds((id) => !_ours.contains(id)),
   );
 
@@ -374,7 +374,7 @@ class NotificationService {
   /// status, its rest, its timers. Not the reminders booked for later.
   static Future<void> cancelWorkout() async {
     // Asked for first: what the next workout books comes after.
-    final ends = _inOrder('take back ends', () => _takeBackEnds((_) => true));
+    final ends = _inOrder('takeBackEnds', () => _takeBackEnds((_) => true));
     await LiveStatus.cancel();
     await ends;
   }
