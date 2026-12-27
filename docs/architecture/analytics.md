@@ -97,6 +97,10 @@ the same tag, message, kind and, for an uncaught error, line of our own code:
 - **The message is constant words** for what couldn't be done
   (`'Food', 'calories not read'`). What varies goes in `error:` and `fields:`,
   or every variation is a failure of its own.
+- **One failure is one row**, however many places log it on its way up. A
+  failed call is logged as `gRPC`, by what made it, and by `sayError`, all with
+  the same error object: it is counted once, under what made it if that logs
+  it. So pass the error itself in `error:`, never its text.
 - **The kind** is the error's type and code (`PlatformException:invalid_sound`,
   `GrpcError:INTERNAL`), from `failureKind` in `app/lib/logic/failure.dart`.
 
@@ -117,7 +121,8 @@ kind of secret in the app needs its own `keepOut`.
 As for page views, held in memory until a session exists. What differs:
 
 - At most 50 different failures are held. One repeated every frame costs a map
-  lookup, and an uncaught one is written to the phone's log ten times a run.
+  lookup, and an uncaught one is written to the phone's log ten times a run
+  and from then on has its stack read once a second.
 - The first waits 30 s for others, and then uploads are at least 5 minutes
   apart, but for one as the app goes to the background. With nothing to send
   there is no timer.
@@ -130,27 +135,36 @@ As for page views, held in memory until a session exists. What differs:
 
 ### On the server
 
-`src/server/analytics/failures.rs` bounds everything: 50 to a batch, a few
-hundred rows a person, names cut down to plain words (nothing in them can be a
-link or a mention), the line's length. `failures` has a row for each failure,
-person, UTC day, version and platform: a count, first and last, and the
-latest line. **The line goes after 30 days and the row after 180**, so these
-never reach [the archive](#the-archive). Deleting the account deletes its
-rows.
+`src/server/analytics/failures.rs` bounds everything: 50 to a batch, names cut
+down to plain words (nothing in them can be a link or a mention), the line's
+length, the platforms to those the app runs on. One person adds at most 20
+rows in 24 hours, and 20 more of what was expected; what has a row goes on
+being counted. `failures` has a row for each failure, person, UTC day, version
+and platform: a count, first and last, and the latest line. **The line goes
+after 30 days and the row after 180**, so these never reach [the
+archive](#the-archive). Deleting the account deletes its rows.
 
-The stats page shows a version at a time, newest first: people hit, times,
-first and last seen, and *New* on what no earlier version had (the line of code
-aside, which moves with every edit). Picking one shows the latest lines, as
-text (`GetFailureLogs`).
+The stats page shows a version at a time, newest first, and one that was never
+released (there are no notes for it in `changes/`) after all that were: people
+hit, times, first and last seen, and *New* on what no earlier version had (the
+line of code aside, which moves with every edit). Picking one shows the latest
+lines, as text (`GetFailureLogs`).
 
 ### Telling the owner
 
 Every hour (`failures::watch`) the owner is told, in the Discord channel bug
-reports go to, of what is new in a version, and of what suddenly fails for many
-more people: five or more today, and three times the most on any day of the
-week before. One message holds five failures, those that hit the most people
-first, and there are at most four in 24 hours, the last saying so; the rest
-wait their turn. `failure_alerts` keeps what was told, so a restart repeats
+reports go to:
+
+- **At once**, of something new that has hit three people or more, and of what
+  suddenly fails for many more: five or more today, and three times the most on
+  any day of the week before. Five failures a message.
+- **Once a day, in one list**, of everything else that is new, those that hit
+  the most people first; what doesn't fit is said by number.
+
+That is four messages a day at most: the list, and three at once, of which the
+last is kept for what hits many more people. *New* is what the owner was never
+told of, in any version. `failure_alerts` keeps what was told, once Discord has
+taken the message: one it didn't take comes again, and a restart repeats
 nothing. A message names the failure, its kind, version, platform and how many
 people: never whose it is, nor any line.
 

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use super::*;
-use crate::db::failures::{Alert, Day, Stat, What, DAY_MS, MORE, NEW};
+use crate::db::failures::{Alert, Day, Recent, Stat, What, DAY_MS, DIGEST, MORE, NEW};
 use crate::db::DbResult;
 use crate::discord::{self, Failing};
 use crate::server::support::version_below;
@@ -25,6 +25,18 @@ static FAILURES: std::sync::LazyLock<crate::rate::Limiter> =
 
 /// The failures shown on the admin page.
 const MAX_SHOWN: usize = 1_000;
+
+/// Every version released, from changes/ (build.rs).
+const RELEASED: &[&str] = include!(concat!(env!("OUT_DIR"), "/releases.rs"));
+
+/// What an app calls the system it runs on.
+pub(super) fn known_platform(platform: &str) -> bool {
+    matches!(platform, "android" | "ios" | "linux" | "macos" | "windows")
+}
+
+fn released(version: &str) -> bool {
+    RELEASED.contains(&version)
+}
 
 /// `value` with anything but letters, digits and `also` made a space.
 fn words(value: &str, also: &[char], max_len: usize) -> String {
@@ -97,16 +109,21 @@ pub(super) fn allowed(user_id: &str, mut failures: Vec<AppFailure>) -> Vec<AppFa
     failures
 }
 
-/// Whether no version before `app_version` had it.
+/// Whether no version released before `app_version` had it: what a version
+/// is, is only what the app says.
 fn is_new(what: &What, app_version: &str, versions: &HashMap<What, Vec<String>>) -> bool {
-    !versions
-        .get(what)
-        .is_some_and(|seen| seen.iter().any(|v| version_below(v, app_version)))
+    !versions.get(what).is_some_and(|seen| {
+        seen.iter()
+            .any(|v| released(v) && version_below(v, app_version))
+    })
 }
 
-/// `a` against `b`, the newer version first.
+/// `a` against `b`, the newer version first, and one never released (a build
+/// of our own, or made up) after every one that was.
 fn newer_first(a: &str, b: &str) -> std::cmp::Ordering {
-    if version_below(b, a) {
+    if released(a) != released(b) {
+        released(b).cmp(&released(a))
+    } else if version_below(b, a) {
         std::cmp::Ordering::Less
     } else if version_below(a, b) {
         std::cmp::Ordering::Greater
@@ -154,133 +171,174 @@ const EVERY: Duration = Duration::from_secs(3600);
 /// of many deploys would otherwise never get to one.
 const FIRST: Duration = Duration::from_secs(300);
 
-/// Messages in 24 hours, whatever happens, and the failures in each. What
-/// there was no room for is told when there is.
-const MAX_MESSAGES: usize = 4;
-const MAX_PER_MESSAGE: usize = 5;
-
+/// New, and told at once: it has hit this many people. Fewer wait for the
+/// day's digest.
+const AT_ONCE: i64 = 3;
 /// "Many more people": at least this many in a day, and this many times the
 /// most on any day of the week before (or since the owner was last told).
 const MANY: i64 = 5;
 const TIMES_MORE: i64 = 3;
 
-/// Every hour: what is old forgotten, and the owner told of what newly fails
-/// and what suddenly fails for many more people.
+/// A day for these: a little less, so that each hour's look finds the
+/// digest due at the hour it went the day before.
+const A_DAY_MS: i64 = DAY_MS - 1_800_000;
+/// Messages a day, at most four: one digest, and these told at once, the
+/// last of them kept for what hits many more people.
+const MESSAGES_AT_ONCE: usize = 3;
+const PER_MESSAGE: usize = 5;
+
+/// Every hour the owner is told of what newly fails and what suddenly fails
+/// for many more people; every day what is old is forgotten.
 pub fn watch(db: ServerDb) {
     tokio::spawn(async move {
         let mut wait = FIRST;
+        let mut cleaned = 0;
         loop {
             tokio::time::sleep(wait).await;
             wait = EVERY;
-            if let Err(error) = pass(&db, now_ms()).await {
-                tracing::error!(%error, "looking through the app's failures; tried again later");
+            let now = now_ms();
+            let today = now.div_euclid(DAY_MS);
+            if cleaned != today {
+                match db.forget_old_failures(now).await {
+                    Ok(()) => cleaned = today,
+                    Err(error) => tracing::error!(%error, "forgetting the app's old failures"),
+                }
+            }
+            if discord::failures_heard() {
+                if let Err(error) = tell(&db, now, discord::failures).await {
+                    tracing::error!(%error, "looking through the app's failures; tried again later");
+                }
             }
         }
     });
 }
 
-async fn pass(db: &ServerDb, now_ms: i64) -> DbResult<()> {
-    db.forget_old_failures(now_ms).await?;
-    if discord::failures_heard() {
-        let (failing, last) = tell(db, now_ms).await?;
-        if !failing.is_empty() {
-            discord::failures(&failing, last);
+/// Tell the owner what they should hear now. What `say` couldn't deliver
+/// isn't told, and comes again.
+async fn tell<Said>(db: &ServerDb, now_ms: i64, say: impl Fn(String) -> Said) -> DbResult<()>
+where
+    Said: std::future::Future<Output = Result<(), String>>,
+{
+    let week = now_ms.div_euclid(DAY_MS) - 7;
+    let recent = db.recent_failures(week).await?;
+    let days = db.failure_days(week).await?;
+    let told = db.failure_alerts().await?;
+    for (alerts, text) in messages(&recent, &days, &told, now_ms) {
+        match say(text).await {
+            Ok(()) => db.record_failure_alerts(&alerts).await?,
+            Err(error) => tracing::warn!(%error, "the owner not told of failures; again later"),
         }
     }
     Ok(())
 }
 
-/// What to tell the owner now, noted as told; and whether it is the last
-/// they are told for a while.
-async fn tell(db: &ServerDb, now_ms: i64) -> DbResult<(Vec<Failing>, bool)> {
-    let told = db.failure_alerts().await?;
-    let mut messages: Vec<i64> = told
-        .iter()
-        .map(|a| a.told_at_ms)
-        .filter(|at| *at > now_ms - DAY_MS)
-        .collect();
-    messages.sort_unstable();
-    messages.dedup();
-    if messages.len() >= MAX_MESSAGES {
-        return Ok((Vec::new(), true));
-    }
-    let today = now_ms.div_euclid(DAY_MS);
-    // Yesterday's too: what came in just before midnight.
-    let recent = db.failure_stats(today - 1).await?;
-    let days = db.failure_days(today - 7).await?;
-    let versions = db.failure_versions().await?;
-    let found = worth_telling(&recent, &days, &versions, &told, now_ms);
-    let alerts: Vec<Alert> = found.iter().map(|(alert, _)| alert.clone()).collect();
-    if !alerts.is_empty() {
-        db.record_failure_alerts(&alerts).await?;
-    }
-    Ok((
-        found.into_iter().map(|(_, failing)| failing).collect(),
-        messages.len() + 1 == MAX_MESSAGES,
-    ))
-}
-
-/// The failures the owner should hear of and hasn't, those that hit the most
-/// people first, as many as one message holds.
-fn worth_telling(
-    recent: &[Stat],
+/// The messages to send now, each with what it tells.
+fn messages(
+    recent: &[Recent],
     days: &[Day],
-    versions: &HashMap<What, Vec<String>>,
     told: &[Alert],
     now_ms: i64,
-) -> Vec<(Alert, Failing)> {
-    let today = now_ms.div_euclid(DAY_MS);
-    let mut found: Vec<(Alert, Failing)> = Vec::new();
-    let mut stats: Vec<&Stat> = recent.iter().filter(|s| !s.expected).collect();
-    // One failure once, in its newest version and on the line most hit.
-    stats.sort_by(|a, b| newer_first(&a.app_version, &b.app_version).then(b.people.cmp(&a.people)));
-    for stat in stats {
-        if found.iter().any(|(alert, _)| alert.what == stat.what) {
-            continue;
+) -> Vec<(Vec<Alert>, String)> {
+    let mut found = worth_telling(recent, days, told, now_ms);
+    let sent = |digest: bool| {
+        told.iter()
+            .filter(|a| a.told_at_ms > now_ms - A_DAY_MS && (a.about == DIGEST) == digest)
+            .map(|a| a.told_at_ms)
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+    };
+    let mut out = Vec::new();
+
+    // First those hitting many more people: the last message is theirs.
+    let more = found.iter().any(|alert| alert.about == MORE);
+    let room = MESSAGES_AT_ONCE - usize::from(!more);
+    if sent(false) < room {
+        let mut now: Vec<Alert> = found
+            .extract_if(.., |a| a.about == MORE || a.people >= AT_ONCE)
+            .collect();
+        let rest = now.split_off(now.len().min(PER_MESSAGE));
+        if !now.is_empty() {
+            let (text, said) = discord::failures_text(&failing(&now, recent), false);
+            now.truncate(said);
+            out.push((now, text));
         }
-        let new = is_new(&stat.what, &stat.app_version, versions)
-            && !told.iter().any(|a| {
-                a.about == NEW && a.what == stat.what && a.app_version == stat.app_version
-            });
-        let of_day = |day: &Day| day.what == stat.what && day.epoch_day == today;
-        let people_today = days.iter().find(|d| of_day(d)).map_or(0, |d| d.people);
-        let most_before = days
-            .iter()
-            .filter(|d| d.what == stat.what && d.epoch_day < today)
-            .map(|d| d.people)
-            .chain(
-                told.iter()
-                    .filter(|a| a.what == stat.what && a.told_at_ms > now_ms - DAY_MS)
-                    .map(|a| a.people),
-            )
-            .max()
-            .unwrap_or(0);
-        let more = people_today >= MANY && people_today >= TIMES_MORE * most_before;
-        if !new && !more {
-            continue;
-        }
-        let people = if new { stat.people } else { people_today };
-        found.push((
-            Alert {
-                what: stat.what.clone(),
-                about: if new { NEW } else { MORE }.to_string(),
-                app_version: stat.app_version.clone(),
-                people,
-                told_at_ms: now_ms,
-            },
-            Failing {
-                more: !new,
-                what: format!("{}: {}", stat.what.tag, stat.what.message),
-                kind: stat.what.kind.clone(),
-                app_version: stat.app_version.clone(),
-                platforms: stat.platforms.replace(',', ", "),
-                people,
-            },
-        ));
+        found.extend(rest);
     }
-    found.sort_by_key(|(alert, _)| std::cmp::Reverse(alert.people));
-    found.truncate(MAX_PER_MESSAGE);
+
+    // The day's one digest: everything else that is new.
+    let mut new: Vec<Alert> = found.into_iter().filter(|a| a.about == NEW).collect();
+    if sent(true) == 0 && !new.is_empty() {
+        new.sort_by_key(|a| std::cmp::Reverse(a.people));
+        for alert in &mut new {
+            alert.about = DIGEST.to_string();
+        }
+        // Those past what it lists are said by number: told all the same.
+        let (text, _) = discord::failures_text(&failing(&new, recent), true);
+        out.push((new, text));
+    }
+    out
+}
+
+/// What the owner hasn't heard of and should, for many more people first
+/// and then by how many people it hit.
+fn worth_telling(recent: &[Recent], days: &[Day], told: &[Alert], now_ms: i64) -> Vec<Alert> {
+    let today = now_ms.div_euclid(DAY_MS);
+    let mut found: Vec<Alert> = recent
+        .iter()
+        .filter_map(|failure| {
+            let what = &failure.what;
+            let before = || told.iter().filter(|a| a.what == *what);
+            let of_day = |today_too: bool| {
+                days.iter()
+                    .filter(move |d| d.what == *what && (d.epoch_day >= today) == today_too)
+                    .map(|d| d.people)
+            };
+            // Told of it in any version, older or newer, it isn't new.
+            let new = before().next().is_none();
+            let people_today = of_day(true).max().unwrap_or(0);
+            let most_before = of_day(false)
+                .chain(
+                    before()
+                        .filter(|a| a.told_at_ms > now_ms - DAY_MS)
+                        .map(|a| a.people),
+                )
+                .max()
+                .unwrap_or(0);
+            let more = people_today >= MANY && people_today >= TIMES_MORE * most_before;
+            (new || more).then(|| Alert {
+                what: what.clone(),
+                about: if new { NEW } else { MORE }.to_string(),
+                app_version: newest(&failure.app_versions),
+                people: if new { failure.people } else { people_today },
+                told_at_ms: now_ms,
+            })
+        })
+        .collect();
+    found.sort_by_key(|a| (a.about != MORE, std::cmp::Reverse(a.people)));
     found
+}
+
+fn newest(versions: &str) -> String {
+    let newest = versions.split(',').min_by(|a, b| newer_first(a, b));
+    newest.unwrap_or_default().to_string()
+}
+
+/// `alerts` as a message says them.
+fn failing(alerts: &[Alert], recent: &[Recent]) -> Vec<Failing> {
+    alerts
+        .iter()
+        .map(|alert| Failing {
+            more: alert.about == MORE,
+            what: format!("{}: {}", alert.what.tag, alert.what.message),
+            kind: alert.what.kind.clone(),
+            app_version: alert.app_version.clone(),
+            platforms: recent
+                .iter()
+                .find(|r| r.what == alert.what)
+                .map_or_else(String::new, |r| r.platforms.replace(',', ", ")),
+            people: alert.people,
+        })
+        .collect()
 }
 
 #[cfg(test)]

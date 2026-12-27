@@ -372,6 +372,7 @@ erDiagram
         INTEGER first_at_ms
         INTEGER last_at_ms
         TEXT log "'' once 30 days old"
+        INTEGER added_at_ms
     }
     tool_calls {
         INTEGER id PK

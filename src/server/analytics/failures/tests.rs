@@ -232,7 +232,7 @@ async fn lines_go_after_a_month_and_counts_after_half_a_year() {
     let (id, _) = person(&db, "ann").await;
     for days_ago in [0, 29, 31, 200] {
         let failure = sent(NOW - days_ago * DAY_MS);
-        db.record_failures(&id, "ios", "1.0.0", &[failure])
+        db.record_failures(&id, "ios", "1.0.0", &[failure], NOW)
             .await
             .unwrap();
     }
@@ -252,48 +252,112 @@ async fn lines_go_after_a_month_and_counts_after_half_a_year() {
 /// `people` people for whom `message` failed, in one version.
 async fn fails(db: &ServerDb, message: &str, version: &str, people: usize, at_ms: i64) {
     for n in 0..people {
-        let (id, _) = person(db, &format!("lifter{n}")).await;
+        // People of its own: one account can't have it all.
+        let (id, _) = person(db, &format!("{}{n}", message.replace(' ', "_"))).await;
         let failure = AppFailure {
             message: message.into(),
             ..sent(at_ms)
         };
-        db.record_failures(&id, "android", version, &[failure])
+        db.record_failures(&id, "android", version, &[failure], at_ms)
             .await
             .unwrap();
     }
 }
 
-fn told((failing, _): (Vec<Failing>, bool)) -> Vec<(bool, String, i64)> {
-    failing
+/// What the owner is told at `now_ms`: each message, a line for each failure.
+async fn told(db: &ServerDb, now_ms: i64) -> Vec<Vec<String>> {
+    let said = std::sync::Mutex::new(Vec::new());
+    tell(db, now_ms, |text| {
+        let lines = text.lines().map(str::to_string).collect();
+        said.lock().unwrap().push(lines);
+        std::future::ready(Ok(()))
+    })
+    .await
+    .unwrap();
+    said.into_inner().unwrap()
+}
+
+/// The messages' failures, by their number in `fails` calls: "more thing 1",
+/// "digest: thing 2".
+fn short(messages: Vec<Vec<String>>) -> Vec<Vec<String>> {
+    messages
         .into_iter()
-        .map(|f| (f.more, f.what, f.people))
+        .map(|lines| {
+            let digest = lines[0].contains("in the last day");
+            lines
+                .iter()
+                .filter(|l| l.contains("Notification: "))
+                .map(|l| {
+                    let what = l.split("Notification: ").nth(1).unwrap();
+                    let what = what.split('`').next().unwrap();
+                    let people = l.split("`: ").nth(1).unwrap().split(' ').next().unwrap();
+                    let kind = match (digest, l.contains("many more")) {
+                        (true, _) => "digest",
+                        (_, true) => "more",
+                        _ => "new",
+                    };
+                    format!("{kind} {what} {people}")
+                })
+                .collect()
+        })
         .collect()
 }
 
+const HOUR: i64 = 3_600_000;
+
+/// At once from three people on; everything else new in one list a day, the
+/// most people first; and each only ever once, whatever version has it next.
 #[tokio::test]
-async fn the_owner_hears_once_of_what_is_new_in_a_version() {
+async fn the_owner_hears_once_of_what_is_new() {
     let db = temp_db().await;
-    fails(&db, "old", "1.0.0", 1, NOW - DAY_MS).await;
-    let (id, _) = person(&db, "lifter0").await;
+    fails(&db, "rare", "26.52.9", 1, NOW).await;
+    fails(&db, "less rare", "26.52.9", 2, NOW).await;
+    fails(&db, "common", "26.52.9", 3, NOW).await;
+    let (id, _) = person(&db, "ann").await;
     let offline = AppFailure {
         expected: true,
+        message: "offline".into(),
         ..sent(NOW)
     };
-    db.record_failures(&id, "android", "1.0.0", &[offline])
+    db.record_failures(&id, "android", "26.52.9", &[offline], NOW)
         .await
         .unwrap();
-    let new = |message: &str, people| (false, format!("Notification: {message}"), people);
-    assert_eq!(told(tell(&db, NOW).await.unwrap()), [new("old", 1)]);
-    assert_eq!(told(tell(&db, NOW + 1).await.unwrap()), []);
-
-    // In the next version: the old one is known, the others aren't; the one
-    // that hits more people is said first.
-    fails(&db, "old", "1.1.0", 1, NOW + 2).await;
-    fails(&db, "rare", "1.1.0", 1, NOW + 2).await;
-    fails(&db, "common", "1.1.0", 3, NOW + 2).await;
     assert_eq!(
-        told(tell(&db, NOW + 3).await.unwrap()),
-        [new("common", 3), new("rare", 1)]
+        short(told(&db, NOW).await),
+        [
+            vec!["new common 3"],
+            vec!["digest less rare 2", "digest rare 1"]
+        ]
+    );
+    assert!(told(&db, NOW + 1).await.is_empty());
+
+    // Told of, they are no news in a later version, nor in an earlier one.
+    for version in ["26.52.10", "26.52.8"] {
+        fails(&db, "common", version, 3, NOW + 2).await;
+        fails(&db, "rare", version, 1, NOW + 2).await;
+    }
+    // Something else new waits for the next day's list, unless it hits more.
+    fails(&db, "later", "26.52.10", 2, NOW + 2).await;
+    assert!(told(&db, NOW + 23 * HOUR).await.is_empty());
+    assert_eq!(
+        short(told(&db, NOW + 24 * HOUR).await),
+        [vec!["digest later 2"]]
+    );
+}
+
+#[tokio::test]
+async fn people_are_counted_over_every_version_and_the_newest_released_is_named() {
+    let db = temp_db().await;
+    for (name, version) in [("a", "26.52.8"), ("b", "26.52.10"), ("c", "99.0.0")] {
+        let (id, _) = person(&db, name).await;
+        db.record_failures(&id, "ios", version, &[sent(NOW)], NOW)
+            .await
+            .unwrap();
+    }
+    let messages = told(&db, NOW).await;
+    assert!(
+        messages[0][0].ends_with("3 people so far, on `ios` `26.52.10`"),
+        "{messages:?}"
     );
 }
 
@@ -301,45 +365,143 @@ async fn the_owner_hears_once_of_what_is_new_in_a_version() {
 async fn the_owner_hears_when_many_more_people_are_hit() {
     let db = temp_db().await;
     fails(&db, "flaky", "1.0.0", 3, NOW - 2 * DAY_MS).await;
-    tell(&db, NOW - 2 * DAY_MS).await.unwrap();
+    told(&db, NOW - 2 * DAY_MS).await;
     fails(&db, "flaky", "1.0.0", 8, NOW).await;
-    assert_eq!(
-        told(tell(&db, NOW).await.unwrap()),
-        [],
-        "not three times it"
-    );
+    assert!(told(&db, NOW).await.is_empty(), "not three times it");
     fails(&db, "flaky", "1.0.0", 9, NOW).await;
-    let more = |people| (true, "Notification: flaky".to_string(), people);
-    assert_eq!(told(tell(&db, NOW + 1).await.unwrap()), [more(9)]);
-    assert_eq!(told(tell(&db, NOW + 2).await.unwrap()), []);
+    assert_eq!(short(told(&db, NOW + 1).await), [vec!["more flaky 9"]]);
+    assert!(told(&db, NOW + 2).await.is_empty());
     fails(&db, "flaky", "1.0.0", 27, NOW).await;
-    assert_eq!(told(tell(&db, NOW + 3).await.unwrap()), [more(27)]);
+    assert_eq!(short(told(&db, NOW + 3).await), [vec!["more flaky 27"]]);
 }
 
-/// However much fails, a few messages a day, the last of them saying so;
-/// what there was no room for comes when there is.
+/// However much fails, four messages a day; and the last that isn't the
+/// digest is kept for what hits many more people.
 #[tokio::test]
 async fn the_owner_is_never_flooded() {
     let db = temp_db().await;
-    let (id, _) = person(&db, "lifter").await;
-    let failures: Vec<AppFailure> = (0..30)
-        .map(|n| AppFailure {
-            message: format!("thing {n} failed"),
-            ..sent(NOW)
-        })
-        .collect();
-    db.record_failures(&id, "ios", "1.0.0", &failures)
-        .await
-        .unwrap();
+    fails(&db, "flaky", "1.0.0", 1, NOW - 2 * DAY_MS).await;
+    told(&db, NOW - 2 * DAY_MS).await;
+    for n in 0..18 {
+        fails(&db, &format!("thing {n}"), "1.0.0", 3, NOW).await;
+    }
     let mut sizes = Vec::new();
     for hour in 0..12 {
-        let (failing, last) = tell(&db, NOW + hour * 3_600_000).await.unwrap();
-        if !failing.is_empty() {
-            assert_eq!(last, sizes.len() + 1 == MAX_MESSAGES);
-            sizes.push(failing.len());
-        }
+        sizes.extend(told(&db, NOW + hour * HOUR).await.iter().map(Vec::len));
     }
-    assert_eq!(sizes, [MAX_PER_MESSAGE; MAX_MESSAGES]);
-    let (failing, _) = tell(&db, NOW + DAY_MS + 1).await.unwrap();
-    assert_eq!(failing.len(), MAX_PER_MESSAGE);
+    // Five, with where the lines are; the day's list of the rest, with the
+    // line above it; and what was new after that, five of it.
+    assert_eq!(sizes.len(), 2, "{sizes:?}");
+    for n in 18..40 {
+        fails(&db, &format!("thing {n}"), "1.0.0", 3, NOW).await;
+    }
+    let mut later = Vec::new();
+    for hour in 1..12 {
+        later.extend(told(&db, NOW + hour * HOUR).await);
+    }
+    assert_eq!(short(later)[0].len(), PER_MESSAGE);
+
+    fails(&db, "flaky", "1.0.0", 6, NOW).await;
+    let last = short(told(&db, NOW + 12 * HOUR).await);
+    assert_eq!(last.len(), 1);
+    assert_eq!(last[0][0], "more flaky 6");
+    fails(&db, "flaky", "1.0.0", 30, NOW).await;
+    for hour in 12..23 {
+        assert!(told(&db, NOW + hour * HOUR + 1).await.is_empty());
+    }
+}
+
+/// One that Discord didn't take was not told.
+#[tokio::test]
+async fn what_wasnt_delivered_is_told_again() {
+    let db = temp_db().await;
+    fails(&db, "common", "1.0.0", 3, NOW).await;
+    fails(&db, "rare", "1.0.0", 1, NOW).await;
+    tell(&db, NOW, |_| std::future::ready(Err("status 500".into())))
+        .await
+        .unwrap();
+    assert!(db.failure_alerts().await.unwrap().is_empty());
+    assert_eq!(
+        short(told(&db, NOW + HOUR).await),
+        [vec!["new common 3"], vec!["digest rare 1"]]
+    );
+}
+
+/// One account adds only so many rows a day, what is expected apart from
+/// the rest; what it has goes on being counted.
+#[tokio::test]
+async fn one_account_cant_bury_the_page() {
+    let db = temp_db().await;
+    let (id, _) = person(&db, "flood").await;
+    let batch = |expected: bool, day: i64| -> Vec<AppFailure> {
+        (0..40)
+            .map(|n| AppFailure {
+                message: format!("thing {n} {expected}"),
+                expected,
+                // Said to be of many days: they are added on one.
+                ..sent(NOW - (n + day) * DAY_MS / 2)
+            })
+            .collect()
+    };
+    let record = |failures: Vec<AppFailure>, now_ms: i64| {
+        let (db, id) = (db.clone(), id.clone());
+        async move {
+            db.record_failures(&id, "ios", "1.0.0", &failures, now_ms)
+                .await
+                .unwrap()
+        }
+    };
+    assert_eq!(record(batch(false, 0), NOW).await, 20);
+    assert_eq!(record(batch(true, 0), NOW).await, 20);
+    assert_eq!(record(batch(false, 0), NOW + 1).await, 20, "the same ones");
+    assert_eq!(record(batch(false, 40), NOW + 2).await, 0);
+    assert_eq!(record(batch(false, 40), NOW + DAY_MS + 1).await, 20);
+    let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM failures")
+        .fetch_one(&db.read_pool)
+        .await
+        .unwrap();
+    assert_eq!(rows, 60);
+}
+
+/// What a version or a platform is, only the app says.
+#[tokio::test]
+async fn a_version_or_platform_made_up_changes_little() {
+    let db = temp_db().await;
+    let (id, token) = person(&db, "ann").await;
+    for version in ["99.0.0", "0.0.0", "26.52.10", "26.52.9"] {
+        db.record_failures(&id, "ios", version, &[sent(NOW)], NOW)
+            .await
+            .unwrap();
+    }
+    let stats = db.failure_stats(0).await.unwrap();
+    let page = failure_stats(stats, &db.failure_versions().await.unwrap());
+    let seen: Vec<_> = page
+        .iter()
+        .map(|f| (f.app_version.as_str(), f.is_new))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            ("26.52.10", false),
+            // No release before it: 0.0.0 is none.
+            ("26.52.9", true),
+            ("99.0.0", false),
+            ("0.0.0", true)
+        ]
+    );
+
+    let mut odd = request(
+        RecordFailuresRequest {
+            failures: vec![sent(now_ms())],
+        },
+        &token,
+        "1.0.0",
+    );
+    odd.metadata_mut()
+        .insert("x-platform", "everyone".parse().unwrap());
+    let recorded = ServerAnalyticsService { db }
+        .record_failures(odd)
+        .await
+        .unwrap();
+    assert_eq!(recorded.into_inner().accepted, 0);
 }

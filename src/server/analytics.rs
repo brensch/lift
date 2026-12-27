@@ -101,13 +101,18 @@ impl AnalyticsService for ServerAnalyticsService {
         let req = request.into_inner();
         info!(rpc = "RecordFailures", %user_id, failures = req.failures.len(), "request");
 
-        let failures = failures::allowed(&user_id, failures::sanitize(req.failures, now_ms()));
-        self.db
-            .record_failures(&user_id, &platform, &app_version, &failures)
+        if !failures::known_platform(&platform) {
+            return Ok(Response::new(RecordFailuresResponse { accepted: 0 }));
+        }
+        let now_ms = now_ms();
+        let failures = failures::allowed(&user_id, failures::sanitize(req.failures, now_ms));
+        let recorded = self
+            .db
+            .record_failures(&user_id, &platform, &app_version, &failures, now_ms)
             .await
             .map_err(internal_error)?;
         Ok(Response::new(RecordFailuresResponse {
-            accepted: failures.len() as i32,
+            accepted: recorded as i32,
         }))
     }
 }

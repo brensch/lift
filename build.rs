@@ -19,5 +19,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ],
             &["proto"],
         )?;
+    releases()?;
+    Ok(())
+}
+
+/// The versions released, each with its notes in changes/: a list for
+/// src/server/analytics/failures.rs.
+fn releases() -> Result<(), Box<dyn std::error::Error>> {
+    println!("cargo:rerun-if-changed=changes");
+    let mut versions = Vec::new();
+    for file in std::fs::read_dir("changes")? {
+        let name = file?.file_name().into_string().unwrap_or_default();
+        if let Some(version) = name.strip_suffix(".md").filter(|v| *v != "next") {
+            versions.push(version.to_string());
+        }
+    }
+    versions.sort();
+    let out = std::path::Path::new(&std::env::var("OUT_DIR")?).join("releases.rs");
+    std::fs::write(out, format!("&{versions:?}"))?;
     Ok(())
 }

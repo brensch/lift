@@ -379,12 +379,14 @@ CREATE TABLE failures (
     first_at_ms INTEGER NOT NULL,
     last_at_ms INTEGER NOT NULL,
     log TEXT NOT NULL,
+    added_at_ms INTEGER NOT NULL,
     UNIQUE (tag, message, kind, file, app_version, line, epoch_day, user_id, platform)
 );
 CREATE INDEX failures_user ON failures(user_id);
 CREATE INDEX failures_day ON failures(epoch_day);
--- What the owner was told of them: 'new' in a version, or 'more' people,
--- and how many people it was then. One message has one told_at_ms.
+-- What the owner was told of them: 'new' or 'more' people, at once, or new in
+-- the day's 'digest'; and how many people it was then. All one message told
+-- has one told_at_ms.
 CREATE TABLE failure_alerts (
     about TEXT NOT NULL,
     tag TEXT NOT NULL,
@@ -661,12 +663,14 @@ CREATE TABLE failures (
     first_at_ms INTEGER NOT NULL,
     last_at_ms INTEGER NOT NULL,
     log TEXT NOT NULL,
+    added_at_ms INTEGER NOT NULL,
     UNIQUE (tag, message, kind, file, app_version, line, epoch_day, user_id, platform)
 );
 CREATE INDEX failures_user ON failures(user_id);
 CREATE INDEX failures_day ON failures(epoch_day);
--- What the owner was told of them: 'new' in a version, or 'more' people,
--- and how many people it was then. One message has one told_at_ms.
+-- What the owner was told of them: 'new' or 'more' people, at once, or new in
+-- the day's 'digest'; and how many people it was then. All one message told
+-- has one told_at_ms.
 CREATE TABLE failure_alerts (
     about TEXT NOT NULL,
     tag TEXT NOT NULL,

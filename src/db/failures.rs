@@ -14,6 +14,11 @@ const LOG_DAYS: i64 = 30;
 /// How long what failed is counted, once its line is gone.
 const COUNT_DAYS: i64 = 180;
 
+/// The rows one person can add in a day, of what needs fixing and, apart
+/// from those, of what was to be expected. An app fails in a few ways a day;
+/// without this one account could fill the page.
+const ROWS_A_DAY: i64 = 20;
+
 /// What makes two failures the same one, in any version: a line moves with
 /// every edit above it, so it isn't part of this.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, sqlx::FromRow)]
@@ -40,6 +45,18 @@ pub struct Stat {
     pub last_at_ms: i64,
 }
 
+/// One failure lately, over everyone and every version.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct Recent {
+    #[sqlx(flatten)]
+    pub what: What,
+    /// Comma-separated.
+    pub app_versions: String,
+    /// Comma-separated.
+    pub platforms: String,
+    pub people: i64,
+}
+
 /// How many people something failed for on a day, in any version.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct Day {
@@ -54,7 +71,8 @@ pub struct Day {
 pub struct Alert {
     #[sqlx(flatten)]
     pub what: What,
-    /// `NEW` in the version, or for `MORE` people.
+    /// `NEW` or for `MORE` people, told at once; or new, told in the day's
+    /// `DIGEST`.
     pub about: String,
     pub app_version: String,
     pub people: i64,
@@ -63,29 +81,38 @@ pub struct Alert {
 
 pub const NEW: &str = "new";
 pub const MORE: &str = "more";
+pub const DIGEST: &str = "digest";
 
 impl ServerDb {
-    /// Count already-checked failures for the day each last happened. An
-    /// upload whose answer was lost is sent again, so a count can be too
-    /// high; who it happened to can't.
+    /// Count already-checked failures for the day each last happened: how
+    /// many were, past [`ROWS_A_DAY`] only those that had a row. An upload
+    /// whose answer was lost is sent again, so a count can be too high; who
+    /// it happened to can't.
     pub async fn record_failures(
         &self,
         user_id: &str,
         platform: &str,
         app_version: &str,
         failures: &[AppFailure],
-    ) -> DbResult<()> {
+        now_ms: i64,
+    ) -> DbResult<usize> {
         if failures.is_empty() {
-            return Ok(());
+            return Ok(0);
         }
+        let mut recorded = 0;
         let mut tx = self.write_pool.begin().await?;
         for f in failures {
-            sqlx::query(
+            let done = sqlx::query(
                 "INSERT INTO failures (user_id, epoch_day, app_version, platform, tag, message,
-                     kind, file, line, expected, count, first_at_ms, last_at_ms, log)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     kind, file, line, expected, count, first_at_ms, last_at_ms, log, added_at_ms)
+                 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15
+                 WHERE (SELECT COUNT(*) FROM failures
+                        WHERE user_id = ?1 AND expected = ?10 AND added_at_ms > ?16) < ?17
+                    OR EXISTS (SELECT 1 FROM failures
+                        WHERE tag = ?5 AND message = ?6 AND kind = ?7 AND file = ?8
+                          AND app_version = ?3 AND line = ?9 AND epoch_day = ?2
+                          AND user_id = ?1 AND platform = ?4)
                  ON CONFLICT DO UPDATE SET
-                     expected = excluded.expected,
                      count = count + excluded.count,
                      first_at_ms = MIN(first_at_ms, excluded.first_at_ms),
                      last_at_ms = MAX(last_at_ms, excluded.last_at_ms),
@@ -105,11 +132,15 @@ impl ServerDb {
             .bind(f.first_at_ms)
             .bind(f.last_at_ms)
             .bind(&f.log)
+            .bind(now_ms)
+            .bind(now_ms - DAY_MS)
+            .bind(ROWS_A_DAY)
             .execute(&mut *tx)
             .await?;
+            recorded += done.rows_affected() as usize;
         }
         tx.commit().await?;
-        Ok(())
+        Ok(recorded)
     }
 
     /// Each failure in each version since `since_day`.
@@ -181,6 +212,20 @@ impl ServerDb {
                 log,
             })
             .collect())
+    }
+
+    /// What failed since `since_day` that wasn't to be expected.
+    pub async fn recent_failures(&self, since_day: i64) -> DbResult<Vec<Recent>> {
+        Ok(sqlx::query_as(
+            "SELECT tag, message, kind, file, COUNT(DISTINCT user_id) AS people,
+                 GROUP_CONCAT(DISTINCT platform) AS platforms,
+                 GROUP_CONCAT(DISTINCT app_version) AS app_versions
+             FROM failures WHERE epoch_day >= ? AND NOT expected
+             GROUP BY tag, message, kind, file",
+        )
+        .bind(since_day)
+        .fetch_all(&self.read_pool)
+        .await?)
     }
 
     /// How many people each thing that wasn't to be expected failed for, by
