@@ -8,7 +8,7 @@
 //                                   release, for the home page) and
 //                                   changelog.json (all, for /changes)
 //   store/screenshots/raw/*.png  -> src/generated/pictures/, as the small
-//   store/screenshots/features/     WebP copies in src/assets/pictures
+//   store/screenshots/features/     copies in src/assets/pictures
 //   public/dashboard-preview.png    (scripts/web_assets.py)
 //   store/art/status_android.svg -> src/generated/pictures/ (over the
 //                                   screenshots' status bar band)
@@ -85,7 +85,7 @@ function picture(path) {
   const [width, height] = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
   const copies = made[path];
   if (copies?.sha256 === createHash("sha256").update(bytes).digest("hex")) {
-    for (const { file } of copies.files) {
+    for (const file of copies.files.flatMap((f) => [f.file, f.avif])) {
       copyFileSync(resolve(small, file), resolve(pictures, file));
     }
     return { width, height, files: copies.files };
