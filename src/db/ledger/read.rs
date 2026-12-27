@@ -95,28 +95,56 @@ impl Ledger {
         after: i64,
         heart_rate: bool,
     ) -> DbResult<Vec<Row>> {
-        let query = sqlx::query_scalar(
-            "SELECT file FROM event_files WHERE user_id = ? AND max_seq > ? ORDER BY min_seq",
+        self.read_some(user_id, after, usize::MAX, heart_rate).await
+    }
+
+    /// The first `limit` of those: the files are read in order, only as far
+    /// as the one that completes them.
+    async fn read_some(
+        &self,
+        user_id: &str,
+        after: i64,
+        limit: usize,
+        heart_rate: bool,
+    ) -> DbResult<Vec<Row>> {
+        let query = sqlx::query_as::<_, (String, i64)>(
+            "SELECT file, min_seq FROM event_files
+             WHERE user_id = ? AND max_seq > ? ORDER BY min_seq",
         )
         .bind(user_id)
         .bind(after)
         .fetch_all(&self.read_pool);
-        let (lease, _) = self
+        let (lease, found) = self
             .leases
-            .lease(Kind::Events, async { Ok(query.await?) }, Clone::clone)
+            .lease(
+                Kind::Events,
+                async { Ok(query.await?) },
+                |found: &Vec<(String, i64)>| found.iter().map(|(file, _)| file.clone()).collect(),
+            )
             .await?;
         let user = user_id.to_string();
         tokio::task::spawn_blocking(move || -> DbResult<Vec<Row>> {
-            let mut rows = Vec::new();
-            for file in lease.files() {
+            let in_order = |rows: &mut Vec<Row>| {
+                rows.sort_by_key(|r| r.seq);
+                rows.dedup_by_key(|r| r.seq);
+            };
+            let mut rows: Vec<Row> = Vec::new();
+            for (file, (_, from)) in lease.files().iter().zip(found) {
+                if rows.len() >= limit {
+                    in_order(&mut rows);
+                    // Every row still to read is at `from` or after it.
+                    if rows.get(limit - 1).is_some_and(|last| last.seq < from) {
+                        break;
+                    }
+                }
                 rows.extend(
                     files::read_rows(file, Some(&user))?
                         .into_iter()
                         .filter(|r| r.seq > after && (heart_rate || !r.heart_rate)),
                 );
             }
-            rows.sort_by_key(|r| r.seq);
-            rows.dedup_by_key(|r| r.seq);
+            in_order(&mut rows);
+            rows.truncate(limit);
             Ok(rows)
         })
         .await?
@@ -238,9 +266,14 @@ impl Ledger {
         after_seq: i64,
         limit: usize,
     ) -> DbResult<Vec<Event>> {
-        let mut rows = self.read_user(user_id, after_seq, true).await?;
-        rows.truncate(limit);
-        rows.into_iter()
+        // Nothing is written past the head: an app that holds it (nearly
+        // every one that opens) is answered without a look at the index.
+        if limit == 0 || self.head(user_id).await? <= after_seq {
+            return Ok(Vec::new());
+        }
+        self.read_some(user_id, after_seq, limit, true)
+            .await?
+            .into_iter()
             .map(|r| Ok(wire::decode(&r.event)?))
             .collect()
     }
