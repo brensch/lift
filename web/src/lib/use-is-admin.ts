@@ -13,7 +13,8 @@ export function useIsAdmin(): boolean {
     if (!user) return;
     let cancelled = false;
     // Fetched only for someone signed in: the API client is most of the
-    // site's code, and a visitor to the landing page never calls it.
+    // site's code, and a visitor to the landing page never calls it. If it
+    // can't be, there is no link, and the page carries on.
     Promise.all([import("@/lib/admin-client"), import("@/lib/grpc")])
       .then(([{ adminClient }, { authHeaders }]) =>
         adminClient.getAdminStatus({}, authHeaders(user.sessionToken)),

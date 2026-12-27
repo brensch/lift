@@ -76,7 +76,7 @@ export function DashboardPage({ demo = false }: { demo?: boolean }) {
   useEffect(() => {
     if (demo || !user) return;
     let cancelled = false;
-    // The demo calls nothing, so it does without the API client.
+    // Already here, fetched with this page (App.tsx). The demo does without.
     import("@/lib/dashboard-data")
       .then((m) => m.loadDashboardData(user.sessionToken))
       .then((d) => {

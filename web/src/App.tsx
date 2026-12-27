@@ -4,23 +4,45 @@ import { AuthContext, type AuthContextValue } from "@/lib/auth-context";
 import { Layout } from "@/components/layout";
 import { HomePage } from "@/pages/home";
 import { NotFoundPage } from "@/pages/not-found";
+import { pageCode } from "@/lib/page-code";
 import { hasStored } from "@/lib/stored";
 
 // The landing page is all a first visitor downloads. Every other page, and
 // signing in with the API client it needs, is fetched when it is opened.
-const AuthProvider = lazy(() => import("@/lib/auth").then((m) => ({ default: m.AuthProvider })));
-const PrivacyPage = lazy(() => import("@/pages/privacy").then((m) => ({ default: m.PrivacyPage })));
-const ChangesPage = lazy(() => import("@/pages/changes").then((m) => ({ default: m.ChangesPage })));
+const AuthProvider = lazy(() =>
+  pageCode(import("@/lib/auth")).then((m) => ({ default: m.AuthProvider })),
+);
+const PrivacyPage = lazy(() =>
+  pageCode(import("@/pages/privacy")).then((m) => ({ default: m.PrivacyPage })),
+);
+const ChangesPage = lazy(() =>
+  pageCode(import("@/pages/changes")).then((m) => ({ default: m.ChangesPage })),
+);
 const DeleteAccountPage = lazy(() =>
-  import("@/pages/delete-account").then((m) => ({ default: m.DeleteAccountPage })),
+  pageCode(import("@/pages/delete-account")).then((m) => ({ default: m.DeleteAccountPage })),
 );
-const LoginPage = lazy(() => import("@/pages/login").then((m) => ({ default: m.LoginPage })));
-const RecoverPage = lazy(() => import("@/pages/recover").then((m) => ({ default: m.RecoverPage })));
+const LoginPage = lazy(() =>
+  pageCode(import("@/pages/login")).then((m) => ({ default: m.LoginPage })),
+);
+const RecoverPage = lazy(() =>
+  pageCode(import("@/pages/recover")).then((m) => ({ default: m.RecoverPage })),
+);
+// Your own dashboard loads your training as soon as it is drawn, so the code
+// for that comes with the page. The demo calls nothing, and does without.
 const DashboardPage = lazy(() =>
-  import("@/pages/dashboard").then((m) => ({ default: m.DashboardPage })),
+  pageCode(Promise.all([import("@/pages/dashboard"), import("@/lib/dashboard-data")])).then(
+    ([m]) => ({ default: m.DashboardPage }),
+  ),
 );
-const AdminPage = lazy(() => import("@/pages/admin").then((m) => ({ default: m.AdminPage })));
-const ConnectPage = lazy(() => import("@/pages/connect").then((m) => ({ default: m.ConnectPage })));
+const DemoPage = lazy(() =>
+  pageCode(import("@/pages/dashboard")).then((m) => ({ default: m.DashboardPage })),
+);
+const AdminPage = lazy(() =>
+  pageCode(import("@/pages/admin")).then((m) => ({ default: m.AdminPage })),
+);
+const ConnectPage = lazy(() =>
+  pageCode(import("@/pages/connect")).then((m) => ({ default: m.ConnectPage })),
+);
 
 /** Pages that only read: for a visitor who isn't signed in, they need none of
  *  the sign-in code. */
@@ -63,8 +85,8 @@ export default function App() {
           <Route path="/delete-account" element={<DeleteAccountPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/recover" element={<RecoverPage />} />
-          <Route path="/dashboard" element={<DashboardPage key="live" />} />
-          <Route path="/demo" element={<DashboardPage key="demo" demo />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/demo" element={<DemoPage demo />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/connect" element={<ConnectPage />} />
           {/* Once a page of its own, now the home page's. */}
