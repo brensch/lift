@@ -105,6 +105,8 @@ uploads them (`scripts/upload_google_play.py`) to `internal`, `alpha` and
   shared (first-party page views,
   [analytics.md](architecture/analytics.md)). The App Store's equivalent is
   Usage Data → Product Interaction, linked to identity, not used for tracking.
+  Both must also declare what fails in the app before a release that sends
+  it: [what to tick](architecture/analytics.md#disclosure).
 
 ## iOS (App Store)
 
