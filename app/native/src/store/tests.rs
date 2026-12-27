@@ -67,6 +67,24 @@ fn place(events: Vec<Event>, head: i64) -> Vec<Event> {
         .collect()
 }
 
+/// One flush a write (the log's), and never none: `synchronous` 2 is FULL.
+/// An export is one file, with no log beside it.
+#[test]
+fn a_write_is_flushed_to_the_log() {
+    let mut store = Store::open(&temp("flushed"), U1, "una").unwrap();
+    onboard(&mut store);
+    let asked = |conn: &Connection, pragma: &str| -> String {
+        let sql = format!("SELECT CAST({pragma} AS TEXT) FROM pragma_{pragma}");
+        conn.query_row(&sql, [], |r| r.get(0)).unwrap()
+    };
+    assert_eq!(asked(&store.conn, "journal_mode"), "wal");
+    assert_eq!(asked(&store.conn, "synchronous"), "2");
+    let dest = temp("flushed-export");
+    store.export(&dest).unwrap();
+    let exported = Connection::open(&dest).unwrap();
+    assert_eq!(asked(&exported, "journal_mode"), "delete");
+}
+
 #[test]
 fn a_reopened_file_is_the_same_account() {
     let path = temp("reopen");
