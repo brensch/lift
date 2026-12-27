@@ -204,7 +204,7 @@ impl Walker<'_> {
                         place,
                         self.bodyweight,
                     ),
-                    set.set_id.as_str(),
+                    set.set_id,
                 )
             })
             .fold(None, |best: Option<(f32, &str)>, (shown, id)| match best {
@@ -280,7 +280,7 @@ impl Walker<'_> {
         Some((
             e.shown_max(rung.weight, reps, reserve, 1, self.bodyweight)
                 .min(cap),
-            rung.set_id.as_str(),
+            rung.set_id,
         ))
     }
 
@@ -365,7 +365,7 @@ impl Walker<'_> {
             kind: kind as i32,
             before: walk.max.unwrap_or(0.0),
             after,
-            workout_id: session.workout_id.clone(),
+            workout_id: session.workout_id.to_string(),
             set_id: set_id.to_string(),
             at_ms: session.at_ms,
             cause: cause as i32,
@@ -375,9 +375,9 @@ impl Walker<'_> {
         walk.last_weight = session.goes_on_from();
         walk.last_at_ms = session.at_ms;
         walk.from_override = false;
-        walk.points.push((session.workout_id.clone(), after));
+        walk.points.push((session.workout_id.to_string(), after));
         let shown = self.shown(session, after);
-        walk.shown.push((session.workout_id.clone(), shown));
+        walk.shown.push((session.workout_id.to_string(), shown));
         walk.last = last_session(session);
     }
 }

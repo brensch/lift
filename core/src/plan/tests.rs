@@ -85,9 +85,9 @@ fn choose(
 const LB: AppWeightUnit = AppWeightUnit::Lb;
 
 /// A set of `reps` at `weight`; a miss was planned for a rep more.
-fn set(weight: f32, reps: i32, hit: bool) -> SetDone {
+fn set(weight: f32, reps: i32, hit: bool) -> SetDone<'static> {
     SetDone {
-        set_id: format!("{weight}x{reps}"),
+        set_id: format!("{weight}x{reps}").leak(),
         weight,
         planned_from: weight,
         share: 1.0,
@@ -104,11 +104,11 @@ fn set(weight: f32, reps: i32, hit: bool) -> SetDone {
 }
 
 /// A session at `at` (days) of `sets` working sets.
-fn session(id: &str, day: i64, sets: Vec<SetDone>) -> SessionOutcome {
+fn session<'a>(id: &'a str, day: i64, sets: Vec<SetDone<'a>>) -> SessionOutcome<'a> {
     SessionOutcome {
         as_laid: false,
         said_weight: None,
-        workout_id: id.to_string(),
+        workout_id: id,
         started_at_ms: day * DAY_MS - 3_600_000,
         at_ms: day * DAY_MS,
         planned_sets: sets.len() as i32,
@@ -127,7 +127,7 @@ fn session(id: &str, day: i64, sets: Vec<SetDone>) -> SessionOutcome {
     }
 }
 
-fn three(weight: f32, reps: i32) -> Vec<SetDone> {
+fn three(weight: f32, reps: i32) -> Vec<SetDone<'static>> {
     vec![set(weight, reps, true); 3]
 }
 
@@ -326,7 +326,7 @@ fn a_rushed_miss_holds_the_override_for_more_sets() {
             ..Default::default()
         });
     }
-    let outcome = session_outcomes(&record)[ex].clone();
+    let outcome = session_outcome(&record, ex).unwrap();
     assert!(outcome.rushed && !outcome.stopped_early);
     assert_eq!((outcome.sets.len(), outcome.planned_sets), (3, 4));
 
@@ -789,9 +789,12 @@ fn with_rule(ex: &str, rule: Progression) -> Program {
     )
 }
 
-/// `sessions` as done the way `ex` is planned now.
-fn done_this_way(p: &Program, ex: &str, sessions: &[SessionOutcome]) -> Vec<SessionOutcome> {
-    let track = p.resolve(ex, Default::default()).track();
+/// `sessions` as done the way `settings` says.
+fn done_this_way<'a>(
+    settings: &'a Resolved,
+    sessions: &[SessionOutcome<'a>],
+) -> Vec<SessionOutcome<'a>> {
+    let track = settings.track();
     sessions
         .iter()
         .map(|s| SessionOutcome {
@@ -808,8 +811,8 @@ fn plan_by(
     sets: i32,
     now_ms: i64,
 ) -> ExerciseDecision {
-    let sessions = done_this_way(p, ex, sessions);
     let settings = p.resolve(ex, Default::default());
+    let sessions = done_this_way(&settings, sessions);
     let w = super::walk(p, ex, &sessions, None);
     let track = TrackView::of(p, &sessions, &settings.track());
     super::plan_lift(
@@ -829,8 +832,8 @@ fn plan_by(
 }
 
 fn sets_by(p: &Program, ex: &str, sessions: &[SessionOutcome]) -> i32 {
-    let sessions = done_this_way(p, ex, sessions);
     let settings = p.resolve(ex, Default::default());
+    let sessions = done_this_way(&settings, sessions);
     let w = super::walk(p, ex, &sessions, None);
     let track = TrackView::of(p, &sessions, &settings.track());
     rule_sets(&LiftInputs {
@@ -860,9 +863,9 @@ fn linear(deload_after_fails: i32, increment_lb: f32) -> Settings {
     }
 }
 
-fn missed(day: i64, weight: f32) -> SessionOutcome {
+fn missed(day: i64, weight: f32) -> SessionOutcome<'static> {
     session(
-        &format!("m{day}"),
+        format!("m{day}").leak(),
         day,
         vec![
             set(weight, 5, true),

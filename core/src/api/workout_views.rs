@@ -110,7 +110,9 @@ impl<'a> View<'a> {
             return Vec::new();
         }
         let template = Some(record.workout.template_id.as_str()).filter(|id| !id.is_empty());
-        Planner::after(self.account, record, self.now_ms)
+        let mut ended = record.without_heart_rate();
+        ended.workout.ended_at_ms = self.now_ms;
+        Planner::after(self.account, &ended, self.now_ms)
             .workout(template, &lifts, &[])
             .into_iter()
             .map(|d| NextTime {

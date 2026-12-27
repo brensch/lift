@@ -268,7 +268,7 @@ pub struct Resolved {
 impl Resolved {
     /// The way these settings do a lift: a lift progresses from its last
     /// session done the same way.
-    pub fn track(&self) -> crate::exercise_progress::Track {
+    pub fn track(&self) -> crate::exercise_progress::Track<'_> {
         crate::exercise_progress::Track::new(
             self.progression.kind(),
             self.rep_low,

@@ -80,9 +80,7 @@ pub fn lift_asks(record: &WorkoutRecord, exercise: &str) -> bool {
         .decision(exercise)
         .is_some_and(|d| d.answers.is_some())
         && lift_done(record, exercise)
-        && crate::exercise_progress::session_outcomes(record)
-            .get(exercise)
-            .is_some_and(|o| o.all_hit())
+        && crate::exercise_progress::session_outcome(record, exercise).is_some_and(|o| o.all_hit())
 }
 
 /// The lift whose last set was the last thing done, when it asks how it
