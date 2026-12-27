@@ -1,6 +1,9 @@
 //! Exports, and bringing one back in.
 
 use super::*;
+use schlift_core::pb::{
+    workout_mutation::Mutation, AppendWorkoutMutationsRequest, CompleteSetRequest, WorkoutMutation,
+};
 use schlift_core::projection::{ACCOUNT_SCHEMA, READABLE_TABLES, WORKOUT_SCHEMA};
 
 #[test]
@@ -40,6 +43,61 @@ fn an_export_opens_as_the_same_account() {
     let again = temp("export-again");
     reopened.export(&again).unwrap();
     readable(&again);
+}
+
+/// A step of finding a lift's weight, done at a later time than the step
+/// after it (a clock put back between them), is settled twice: two sets of
+/// the workout have one id. Both are in the export.
+#[test]
+fn a_workout_with_two_sets_of_one_id_exports() {
+    let mut store = Store::open(&temp("twins"), U1, "una").unwrap();
+    let home = onboard(&mut store);
+    let id = start(&mut store, &home.templates[0].id).id;
+    let sets = |store: &Store| store.account.workout(&id).unwrap().proposed_sets.clone();
+    let undone = |store: &Store, lift: &str| {
+        let w = store.account.workout(&id).unwrap();
+        let done = |s: &str| w.completed_sets.iter().any(|c| c.proposed_set_id == s);
+        let mut sets = w.proposed_sets.iter();
+        sets.find(|s| (s.exercise == lift) && !s.warmup && !done(&s.id))
+            .unwrap()
+            .clone()
+    };
+    let mut lifts: Vec<String> = sets(&store).into_iter().map(|s| s.exercise).collect();
+    lifts.dedup();
+    let done_at = |store: &mut Store, lift: &str, at: i64| {
+        let set = undone(store, lift);
+        let request = CompleteSetRequest {
+            workout_id: id.clone(),
+            proposed_set_id: set.id,
+            actual_reps: set.target_reps,
+            actual_weight: set.target_weight,
+            completed_at_ms: at,
+        };
+        let request = AppendWorkoutMutationsRequest {
+            mutations: vec![WorkoutMutation {
+                mutation: Some(Mutation::CompleteSet(request)),
+            }],
+        };
+        store
+            .call("AppendWorkoutMutations", &request.encode_to_vec(), at)
+            .unwrap();
+    };
+    done_at(&mut store, &lifts[0], 2_900_000);
+    done_at(&mut store, &lifts[1], 2_100_000);
+    done_at(&mut store, &lifts[0], 2_200_000);
+    done_at(&mut store, &lifts[2], 2_300_000);
+    let ids: Vec<String> = sets(&store).into_iter().map(|s| s.id).collect();
+    let distinct: std::collections::BTreeSet<&String> = ids.iter().collect();
+    assert_eq!(ids.len(), distinct.len() + 1, "the workout has twins");
+
+    let dest = temp("twins-export");
+    store.export(&dest).unwrap();
+    let rows: i64 = Connection::open(&dest)
+        .unwrap()
+        .query_row("SELECT COUNT(*) FROM proposed_sets", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(rows, ids.len() as i64);
+    assert_eq!(Store::open(&dest, U1, "").unwrap().account, store.account);
 }
 
 #[test]
