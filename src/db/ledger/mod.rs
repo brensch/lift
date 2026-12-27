@@ -65,6 +65,7 @@ use sqlx::{Pool, Sqlite};
 use tokio::sync::{oneshot, Notify};
 
 use super::changes::Changes;
+use super::reader::Reader;
 use super::{Change, DbResult, Topic};
 use crate::time::{now_ms, now_unix};
 use files::{Beats, Kind, Leases, Row};
@@ -154,7 +155,11 @@ pub struct Ledger {
     leases: Leases,
     read_pool: Pool<Sqlite>,
     /// Where an account is, read as it loads (`Ledger::load`).
-    reader: Arc<super::reader::Reader>,
+    reader: Arc<Reader>,
+    /// Snapshots read whole (`Ledger::read_account`), off the async
+    /// threads: apart from `reader`, so a slow disk under one never holds
+    /// up a small read made on them.
+    snapshots: Arc<Reader>,
     /// A batch's snapshot reads, apart from every other read.
     snapshot_pool: Pool<Sqlite>,
     write_pool: Pool<Sqlite>,
@@ -232,7 +237,7 @@ impl Ledger {
     pub(super) async fn open(
         data_dir: &Path,
         read_pool: Pool<Sqlite>,
-        reader: Arc<super::reader::Reader>,
+        reader: Arc<Reader>,
         write_pool: Pool<Sqlite>,
         changes: Arc<Changes>,
         timing: Timing,
@@ -245,8 +250,13 @@ impl Ledger {
             .min_connections(0)
             .idle_timeout(Duration::from_secs(60))
             .connect_lazy_with((*read_pool.connect_options()).clone().read_only(true));
+        let snapshots = Reader::open(
+            read_pool.connect_options().get_filename(),
+            std::thread::available_parallelism().map_or(4, |n| n.get()),
+        )?;
         let ledger = Arc::new(Self {
             leases,
+            snapshots: Arc::new(snapshots),
             snapshot_pool,
             read_pool,
             reader,

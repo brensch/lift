@@ -2,6 +2,8 @@
 //! written events, a workout's, and heart rate. Every file is read under a
 //! lease (`files::lease`).
 
+use rusqlite::OptionalExtension;
+
 use super::*;
 
 /// How far back, in an account's newest event files, a workout's start is
@@ -20,36 +22,21 @@ static IDS_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 impl Ledger {
     // ── Reading ──
 
-    /// The account's snapshot as stored, the seq it holds and the ids of its
-    /// latest events, when by these rules; else folded again from the files.
-    async fn base(&self, user_id: &str, ours: bool) -> DbResult<(Account, i64, Vec<String>)> {
+    /// The account when its snapshot can't be used: empty with no events
+    /// written, else folded again from the files.
+    async fn without_snapshot(
+        &self,
+        user_id: &str,
+        ours: bool,
+    ) -> DbResult<(Account, Vec<String>)> {
         if ours {
-            let saved: Option<(i64, Vec<u8>, String)> = sqlx::query_as(
-                "SELECT seq, state, recent_ids FROM account_snapshots
-                 WHERE user_id = ? AND fold = ?",
-            )
-            .bind(user_id)
-            .bind(schlift_core::FOLD)
-            .fetch_optional(&self.read_pool)
-            .await?;
-            match saved {
-                None if self.head_in_files(user_id).await? == 0 => {
-                    return Ok((Account::fold_without_heart_rate([]), 0, Vec::new()))
-                }
-                None => tracing::warn!(%user_id, "no snapshot; folding from the files"),
-                Some((seq, state, recent)) => {
-                    let recent = serde_json::from_str(&recent)?;
-                    if let Ok((account, _)) =
-                        tokio::task::spawn_blocking(move || schlift_core::snapshot::restore(&state))
-                            .await?
-                    {
-                        return Ok((account, seq, recent));
-                    }
-                    tracing::warn!(%user_id, "snapshot didn't read; folding from the files");
-                }
+            if self.head_in_files(user_id).await? == 0 {
+                return Ok((Account::fold_without_heart_rate([]), Vec::new()));
             }
+            tracing::warn!(%user_id, "no snapshot that reads; folding from the files");
         }
-        self.fold_from_files(user_id).await
+        let (account, _, recent) = self.fold_from_files(user_id).await?;
+        Ok((account, recent))
     }
 
     /// The account folded from every event the files hold (heart rate
@@ -280,7 +267,7 @@ impl Ledger {
 
     /// Look at the account as it is now: its snapshot with the events held
     /// unacked folded on (heart rate aside), folded for this read and
-    /// dropped.
+    /// dropped. All of it is one task off the async threads.
     pub async fn read_account<R: Send + 'static>(
         &self,
         user_id: &str,
@@ -292,8 +279,9 @@ impl Ledger {
             let held: Vec<Arc<Event>> = log.held().cloned().collect();
             (log.snapshot_ours, held)
         };
-        let (mut account, _, recent) = self.base(user_id, ours).await?;
-        Ok(tokio::task::spawn_blocking(move || {
+        // What was written meanwhile is asked only with something held.
+        let with_ids = !held.is_empty();
+        let answer = move |mut account: Account, recent: Vec<String>| {
             // A write may have finished since they were listed: written in
             // order, so up to the last one the base has, it has them all.
             let recent: HashSet<String> = recent.into_iter().collect();
@@ -305,8 +293,24 @@ impl Ledger {
                 account.replay(event);
             }
             read(&account)
-        })
-        .await?)
+        };
+        let answer = if ours {
+            let (reader, user) = (self.snapshots.clone(), user_id.to_string());
+            let read = tokio::task::spawn_blocking(move || -> DbResult<_> {
+                Ok(match stored(&reader, &user, with_ids)? {
+                    Some((account, recent)) => Ok(answer(account, recent)),
+                    None => Err(answer),
+                })
+            });
+            match read.await?? {
+                Ok(read) => return Ok(read),
+                Err(answer) => answer,
+            }
+        } else {
+            answer
+        };
+        let (account, recent) = self.without_snapshot(user_id, ours).await?;
+        Ok(tokio::task::spawn_blocking(move || answer(account, recent)).await?)
     }
 
     /// The account as written (its snapshot), its seq, and the id there:
@@ -327,7 +331,7 @@ impl Ledger {
                 return Ok((state, seq, last_id));
             }
         }
-        let (account, seq, recent) = self.base(user_id, false).await?;
+        let (account, seq, recent) = self.fold_from_files(user_id).await?;
         let last_id = recent.last().cloned().unwrap_or_default();
         let active = account.active_workout_id.clone();
         let state =
@@ -500,4 +504,31 @@ impl Ledger {
         }
         Ok(out)
     }
+}
+
+/// The account's snapshot as stored, with the ids of its latest events if
+/// asked for; None when there is none by these rules, or it doesn't read.
+/// Blocking: off the async threads.
+fn stored(
+    reader: &Reader,
+    user_id: &str,
+    with_ids: bool,
+) -> DbResult<Option<(Account, Vec<String>)>> {
+    let saved: Option<(Vec<u8>, String)> = reader.read(|c| {
+        c.prepare_cached(
+            "SELECT state, iif(?3, recent_ids, '[]') FROM account_snapshots
+             WHERE user_id = ?1 AND fold = ?2",
+        )?
+        .query_row((user_id, schlift_core::FOLD, with_ids), |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
+        .optional()
+    })?;
+    let Some((state, recent)) = saved else {
+        return Ok(None);
+    };
+    let recent = serde_json::from_str(&recent)?;
+    Ok(schlift_core::snapshot::restore(&state)
+        .ok()
+        .map(|(account, _)| (account, recent)))
 }
