@@ -273,13 +273,18 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     // An app swiped away in the app switcher goes from inactive straight to
     // gone, so the phone has everything booked from inactive on. An iPhone
     // shows no notification of an inactive app's, which gives the cue itself;
-    // Android does, so there the app has left. Not on its way back (inactive
-    // again, from off screen): what ended meanwhile is old news.
+    // Android does, so there the app has left, unless it may show none. Not
+    // on its way back (inactive again, from off screen): what ended meanwhile
+    // is old news.
     final leaving = state == AppLifecycleState.inactive && _onScreen;
+    final phoneRings =
+        !iPhone &&
+        PermissionsService.instance.stateOf(AppPermission.notifications) !=
+            PermissionState.off;
     // First: what ended meanwhile is caught up on below, and the phone rang
     // for it.
     _ends?.moved(
-      onScreen: onScreen && (iPhone || !leaving),
+      onScreen: onScreen && !(leaving && phoneRings),
       booking: _wantsNotification(state) || leaving,
     );
     if (onScreen != _onScreen) {

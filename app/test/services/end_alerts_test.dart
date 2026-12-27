@@ -18,6 +18,7 @@ import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/services/app_logger.dart';
 import 'package:schlift/services/end_alerts.dart';
 import 'package:schlift/services/notification_service.dart';
+import 'package:schlift/services/permissions_service.dart';
 
 import '../support/provider_harness.dart';
 
@@ -156,6 +157,12 @@ final cases = <Case>[
   ),
 ];
 
+/// A phone whose owner wants no notifications.
+class _Refused extends PermissionsPlatform {
+  @override
+  Future<PermissionState> state(AppPermission p) async => PermissionState.off;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final phone = FakePhone();
@@ -219,6 +226,17 @@ void main() {
         p.didChangeAppLifecycleState(AppLifecycleState.resumed);
         await wait(300);
         expect(phone.buzzes, 0);
+      });
+
+      test('covered, with notifications refused, the app rings', () async {
+        final permissions = PermissionsService.instance;
+        addTearDown(() => PermissionsService.instance = permissions);
+        PermissionsService.instance = PermissionsService(platform: _Refused());
+        await PermissionsService.instance.refresh();
+        await c.start(p, 1);
+        p.didChangeAppLifecycleState(AppLifecycleState.inactive);
+        await wait(2500);
+        expect(phone.buzzes, 5);
       });
 
       test('covered and back in time, the app rings', () async {

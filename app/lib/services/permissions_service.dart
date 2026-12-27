@@ -138,7 +138,8 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
     PermissionsPlatform platform = const PermissionsPlatform(),
   }) : _platform = platform;
 
-  static final instance = PermissionsService();
+  /// A test gives its own.
+  static PermissionsService instance = PermissionsService();
 
   final PermissionsPlatform _platform;
 
