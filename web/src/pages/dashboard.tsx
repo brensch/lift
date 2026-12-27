@@ -511,8 +511,8 @@ export function DashboardPage({ demo = false }: { demo?: boolean }) {
                           <th
                             key={h}
                             className={cn(
-                              "text-muted font-medium text-[11px] uppercase tracking-wider py-1.5 px-1.5 border-b border-border text-left",
-                              (i === 2 || i === 3) && "text-right",
+                              "text-muted font-medium text-[11px] uppercase tracking-wider py-1.5 px-1.5 border-b border-border",
+                              i === 2 || i === 3 ? "text-right" : "text-left",
                             )}
                           >
                             {h}
