@@ -8,7 +8,9 @@ use crate::account::Account;
 use crate::history::WorkoutRecord;
 
 /// The workout tables. Ids are chosen by the client, so each row is keyed by
-/// its owner and its id.
+/// its owner and its id. Not a planned set: a step of finding a lift's weight
+/// settled twice planned the same set twice (`ramp::settle_rung`), and an
+/// export holds what the account does.
 pub const WORKOUT_SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS workouts (
     id TEXT NOT NULL,
@@ -36,9 +38,9 @@ CREATE TABLE IF NOT EXISTS proposed_sets (
     cancelled INTEGER NOT NULL DEFAULT 0,
     rest_seconds INTEGER NOT NULL DEFAULT 0,
     calibration INTEGER NOT NULL DEFAULT 0,
-    skipped INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (user_id, id)
+    skipped INTEGER NOT NULL DEFAULT 0
 );
+CREATE INDEX IF NOT EXISTS idx_proposed_sets_id ON proposed_sets(user_id, id);
 CREATE INDEX IF NOT EXISTS idx_proposed_sets_workout ON proposed_sets(workout_id, workout_order);
 
 CREATE TABLE IF NOT EXISTS completed_sets (

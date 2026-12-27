@@ -1,0 +1,1 @@
+- Exporting your account no longer fails when a workout has the same planned set twice.
