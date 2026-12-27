@@ -4,5 +4,4 @@
 - A timer now ends the way a rest does: once, with the same sound and buzz, and an alert only when you are out of the app.
 - Your time in each heart rate zone shows again.
 - Opening the app just after an update to our server, and looking through your workouts on the website, are both a little quicker.
-- On Android, the alert that your rest or a timer is over shows and sounds again when the app is in the background.
 - The website opens faster, and its pictures are smaller to download and a little sharper.
