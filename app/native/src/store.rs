@@ -96,6 +96,11 @@ impl Store {
         if check != "ok" {
             return Err(format!("file_damaged: that file is damaged ({check})"));
         }
+        // A write is flushed to the disk once, not four times (the journal,
+        // its name, the file, the journal gone): someone waits for it on
+        // every set. As safe as before: `synchronous` stays FULL.
+        conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))
+            .map_err(storage)?;
         let format: i64 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .map_err(storage)?;
