@@ -11,6 +11,7 @@ import '../gen/workout/v1/auth.pbgrpc.dart';
 import '../gen/workout/v1/analytics.pbgrpc.dart';
 import '../gen/workout/v1/assistant.pbgrpc.dart';
 import 'app_logger.dart';
+import 'grpc_channel.dart';
 import '../logic/busy.dart';
 import '../logic/failure.dart';
 
@@ -245,7 +246,7 @@ class GrpcClient {
   late final AuthInterceptor authInterceptor;
   final DeadlineInterceptor _deadline;
   late final LoggingInterceptor _loggingInterceptor;
-  late ClientChannel channel;
+  late ClientTransportConnectorChannel channel;
   late SyncServiceClient syncService;
   late UserServiceClient userService;
   late WorkoutServiceClient workoutService;
@@ -277,7 +278,7 @@ class GrpcClient {
         ? const ChannelCredentials.secure()
         : const ChannelCredentials.insecure();
 
-    channel = ClientChannel(
+    channel = quietPingChannel(
       host,
       port: port,
       options: ChannelOptions(
