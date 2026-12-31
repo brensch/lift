@@ -179,7 +179,8 @@ A whole document still works for a full rewrite: send `program` instead of
 `edits`. Every field is required and a field the program doesn't have is
 an error, which catches typos instead of quietly dropping them. Built-in
 exercises are always there, in it or not. Muscle groups aren't part of a
-program: change them with `edits`, in a call of their own.
+program: change them with `edits`, in the same call as edits to the program
+or alone, but not beside a whole `program`.
 <!-- /small -->
 
 All weights are in **pounds**, whatever unit the person lifts in. The app

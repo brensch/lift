@@ -150,7 +150,7 @@ async fn what_a_change_does_is_said_by_muscle() {
             json!([{ "set": "exercises[landmine_press].trains", "value": {
                 "pectoralis_major_clavicular": 1, "pectoralis_major_sternocostal": 0.25,
                 "front_delts": 0.5, "triceps": 0.5 } }]),
-            "now works upper chest 1, triceps and front delts 0.5, 1 more a little",
+            "Landmine Press: upper chest from 0.5 to 1; front delts from 1 to 0.5; triceps long head from 0.25 to 0.5; core, side delts and serratus no longer counted",
         ),
         (
             json!([{ "set": "exercises[hanging_swing]", "value": {
@@ -207,7 +207,7 @@ async fn a_refusal_names_the_way() {
         ),
         (
             exercise("Thing", "barbell", json!({ "wibble": 1 })),
-            "get_muscles lists them all",
+            "get_muscles with `all` lists them",
         ),
         (
             exercise("Thing", "barbell", json!({ "shoulders": 1 })),
@@ -222,6 +222,26 @@ async fn a_refusal_names_the_way() {
             "my_push",
         ),
         (
+            exercise("Thing", "barbell", json!({ "hamstrngs": 1 })),
+            "did you mean hamstrings",
+        ),
+        (
+            exercise("Thing", "barbell", json!({ "chest": 0.7 })),
+            "1, 0.5 or 0.25",
+        ),
+        (
+            json!({ "unset": "exercises[bench_pres].trains" }),
+            "did you mean bench_press",
+        ),
+        (
+            json!({ "set": "recovery.hours.chest", "value": 60 }),
+            "pectoralis_major_sternocostal",
+        ),
+        (
+            json!({ "set": "muscle_groups[back].target", "value": "lots" }),
+            "or one number for both",
+        ),
+        (
             json!({ "remove": "muscle_groups[back]" }),
             "muscle_groups[back].on_home to false",
         ),
@@ -229,6 +249,8 @@ async fn a_refusal_names_the_way() {
         let arguments = json!({ "note": "x", "user": "me", "edits": [edit] });
         let refused = tool(&mcp, "set_program", arguments).await.unwrap_err();
         assert!(refused.contains(says), "{edit}: {refused}");
+        assert!(!refused.contains("struct "), "{refused}");
+        assert!(!refused.contains(r#""path": """#), "{refused}");
     }
 }
 
@@ -264,4 +286,72 @@ async fn the_guide_is_of_small_muscles() {
     }
     assert!(read("trains").await.contains("anvil_squat"));
     assert!(read("muscle_groups").await.contains("my_push"));
+}
+
+/// What a change did is still said once it is answered.
+#[tokio::test]
+async fn an_accepted_change_keeps_what_it_did() {
+    let mcp = small().await;
+    let edits = json!([{ "set": "exercises[bench_press].trains", "value": {
+        "chest": 1, "front_delts": 0.5, "triceps_lateral": 0.25 } }]);
+    let arguments = json!({ "note": "x", "edits": edits });
+    let sent = tool(&mcp, "set_program", arguments).await.unwrap();
+    let does = sent["does"].clone();
+    assert!(does[0].as_str().unwrap().contains("from 0.5 to 0.25"));
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let one = json!({ "change": change_id(&sent) });
+    let told = tool(&mcp, "get_profile", one).await.unwrap();
+    assert_eq!(told["change"]["state"], "accepted");
+    assert_eq!(told["change"]["does"], does);
+}
+
+/// A draft says what its week gives each group beside what they get now, a
+/// target may be one number, and an earlier week can be read.
+#[tokio::test]
+async fn a_normal_week_is_told() {
+    let mcp = small().await;
+    let edits = json!([
+        { "set": "workouts[legs_more]", "value": {
+            "name": "Legs more", "exercises": ["calf_raise", "leg_curl"], "rotation": true } },
+        { "set": "muscle_groups[calves].target", "value": 8 },
+        { "set": "muscle_groups[my_shins]", "value": {
+            "name": "Shins and calves too", "muscles": ["calves"], "target": 8 } },
+    ]);
+    let arguments = json!({ "edits": edits, "sessions": 0, "muscles": ["soleus"] });
+    let draft = tool(&mcp, "simulate_program", arguments).await.unwrap();
+    let week = &draft["normal_week"];
+    let groups = week["groups"].as_array().unwrap();
+    let calves = groups.iter().find(|g| g["group"] == "calves").unwrap();
+    assert!(calves["done_percent"].as_i64() > calves["now_percent"].as_i64());
+    let muscles = each(&week["muscles"], "id");
+    assert!(muscles.contains(&"soleus"), "{week}");
+    let shins = draft["muscle_groups"].as_array().unwrap().iter();
+    let shins = shins.clone().find(|g| g["id"] == "my_shins").unwrap();
+    assert_eq!(shins["target_sets"], json!([8, 8]));
+
+    let then = tool(&mcp, "get_muscles", json!({ "weeks_ago": 2 }))
+        .await
+        .unwrap();
+    assert!(then["week"]
+        .as_str()
+        .unwrap()
+        .starts_with("the seven days to"));
+}
+
+/// When nothing has every word, the nearest are given and said to be so; a
+/// small muscle asked for ranks them and is on each line.
+#[tokio::test]
+async fn the_nearest_are_given() {
+    let mcp = small().await;
+    let query = json!({ "query": "viking shoulder machine" });
+    let found = tool(&mcp, "list_exercises", query).await.unwrap();
+    assert_eq!(found["exercises"][0]["key"], "viking_press");
+    assert!(found["near"].is_null(), "{found}");
+    let query = json!({ "query": "viking flurbo press" });
+    let found = tool(&mcp, "list_exercises", query).await.unwrap();
+    assert_eq!(found["exercises"][0]["key"], "viking_press");
+    assert!(found["near"].is_string(), "{found}");
+    let short = json!({ "muscle": "biceps_femoris_short" });
+    let found = tool(&mcp, "list_exercises", short).await.unwrap();
+    assert_eq!(found["exercises"][0]["trains"]["biceps_femoris_short"], 1.0);
 }

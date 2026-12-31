@@ -411,7 +411,7 @@ impl MuscleGroups {
             if short.is_empty() || short.chars().count() > GROUP_SHORT_NAME_MAX {
                 err(
                     ".short_name",
-                    format!("1 to {GROUP_SHORT_NAME_MAX} characters"),
+                    format!("1 to {GROUP_SHORT_NAME_MAX} characters; leave it out and it is made from the name"),
                 );
             }
             if g.muscles.is_empty() {

@@ -23,6 +23,50 @@ fn problem_code_of(error: &CoreError) -> &'static str {
     }
 }
 
+/// What a step of a change does, in lines: its own, then what its programme
+/// changes.
+pub fn does(step: &ChangeStep) -> Vec<String> {
+    let mut lines = step.lines.clone();
+    for workout in &step.in_workouts {
+        let from_now_on = |line: &String| format!("From now on, in {}: {line}", workout.name);
+        lines.extend(workout.lines.iter().map(from_now_on));
+    }
+    let Some(diff) = &step.diff else {
+        return lines;
+    };
+    lines.extend(diff.workouts.iter().map(|w| {
+        let verb = match ChangeVerb::try_from(w.verb) {
+            Ok(ChangeVerb::Add) => "Added",
+            Ok(ChangeVerb::Remove) => "Removed",
+            _ => "Changed",
+        };
+        let with = w.exercises_done.join("; ");
+        if with.is_empty() {
+            format!("{}: {verb}", w.name)
+        } else {
+            format!("{}: {verb}, {with}", w.name)
+        }
+    }));
+    // One a workout's own lines say already is not said again.
+    let said = |name: &str| {
+        let its = format!("{name}: ");
+        let mut lines = step.in_workouts.iter().flat_map(|w| &w.lines);
+        lines.any(|line| line.starts_with(&its))
+    };
+    lines.extend(
+        diff.lifts
+            .iter()
+            .filter(|l| !said(&l.name))
+            .map(|l| format!("{}: Sets, rest or progression changed", l.name)),
+    );
+    lines.extend(
+        diff.numbers
+            .iter()
+            .map(|n| format!("{}: {} → {}", n.path, n.before, n.after)),
+    );
+    lines
+}
+
 impl<'a> View<'a> {
     /// Every change sent to the account: waiting first, oldest first, then
     /// the answered, newest first.
@@ -102,16 +146,25 @@ impl<'a> View<'a> {
                     .iter()
                     .any(|op| matches!(op, ChangeOp::SetProgram { edits, .. } if edits.is_empty()))
                 && c.base != self.account.digest(),
-            // Today first, then what is so from now on.
-            steps: {
-                let (today, after): (Vec<_>, Vec<_>) = p
-                    .ops
-                    .iter()
-                    .partition(|op| matches!(op, ChangeOp::Workout { .. }));
-                let all = today.into_iter().chain(after);
-                all.flat_map(|op| self.change_steps(op)).collect()
-            },
+            replaced_by: c.replaced_by.clone(),
+            steps: self.steps_of(c),
         }
+    }
+
+    /// What a change does, step by step: today first, then what is so from
+    /// now on. Answered, what was said of it then.
+    pub(super) fn steps_of(&self, c: &crate::account::Change) -> Vec<ChangeStep> {
+        if c.answer.is_some() && !c.said.is_empty() {
+            return vec![ChangeStep {
+                lines: c.said.clone(),
+                ..Default::default()
+            }];
+        }
+        let ops = c.proposed.ops.iter();
+        let (today, after): (Vec<_>, Vec<_>) =
+            ops.partition(|op| matches!(op, ChangeOp::Workout { .. }));
+        let all = today.into_iter().chain(after);
+        all.flat_map(|op| self.change_steps(op)).collect()
     }
 
     /// What one change to a workout does, in words.

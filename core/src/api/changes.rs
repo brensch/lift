@@ -147,6 +147,7 @@ impl<'a> Call<'a> {
                 answer: None,
                 base: 0,
                 replaced_by: String::new(),
+                said: Vec::new(),
             };
             dry.run_ops(&change, false)?;
             dry.run_ops(&change, true)?;
@@ -173,6 +174,7 @@ impl<'a> Call<'a> {
                 }
                 if let Some(change_id) = waiting.filter(|_| !one_waits) {
                     call.record(Fact::ChangeAnswered(ChangeAnswered {
+                        said: call.said(&change_id),
                         change_id,
                         withdrawn: true,
                         ..Default::default()
@@ -193,6 +195,7 @@ impl<'a> Call<'a> {
                 .collect();
             for change_id in over {
                 call.record(Fact::ChangeAnswered(ChangeAnswered {
+                    said: call.said(&change_id),
                     change_id,
                     withdrawn: true,
                     ..Default::default()
@@ -213,6 +216,7 @@ impl<'a> Call<'a> {
             let id = call.record(Fact::ChangeProposed(proposed))?;
             if let Some(change_id) = replaced {
                 call.record(Fact::ChangeAnswered(ChangeAnswered {
+                    said: call.said(&change_id),
                     change_id,
                     withdrawn: true,
                     replaced_by: id.clone(),
@@ -448,6 +452,7 @@ impl<'a> Call<'a> {
             if !req.accept {
                 self.record(Fact::ChangeAnswered(ChangeAnswered {
                     change_id: change.id.clone(),
+                    said: self.said(&change.id),
                     ..Default::default()
                 }))?;
             } else if let Err(error) = self.all_or_none(|call| call.accept_change(change)) {
@@ -479,6 +484,7 @@ impl<'a> Call<'a> {
             events: Vec::new(),
         };
         trial.run_ops(change, false)?;
+        let said = self.said(&change.id);
         let facts: Vec<Fact> = trial.events.into_iter().map(|e| e.fact).collect();
         if let Some(fact) = facts.iter().find(|f| !ChangeAnswered::carries(f)) {
             return Err(CoreError::FailedPrecondition(format!(
@@ -492,8 +498,26 @@ impl<'a> Call<'a> {
             withdrawn: false,
             facts,
             replaced_by: String::new(),
+            said,
         }))?;
         self.run_ops(change, true)
+    }
+
+    /// What the waiting change `id` does, as its card says it now: kept with
+    /// its answer, since afterwards nothing can tell what was there before.
+    /// Only where small muscles are counted, by apps that all read it.
+    fn said(&self, id: &str) -> Vec<String> {
+        let changes = self.account.changes.iter();
+        let change = changes.filter(|_| self.account.program.small());
+        let Some(change) = change.clone().find(|c| c.id == id) else {
+            return Vec::new();
+        };
+        let steps = self.view().steps_of(change);
+        let (most, longest) = crate::events::MAX_SAID;
+        let lines = steps.iter().flat_map(does).take(most);
+        lines
+            .map(|line| line.chars().take(longest).collect())
+            .collect()
     }
 
     /// One change of `from`'s taken back. An answered one is an error that
@@ -517,6 +541,7 @@ impl<'a> Call<'a> {
         }
         self.record(Fact::ChangeAnswered(ChangeAnswered {
             change_id: id.to_string(),
+            said: self.said(id),
             withdrawn: true,
             ..Default::default()
         }))?;
@@ -536,6 +561,7 @@ impl<'a> Call<'a> {
         for change_id in &waiting {
             self.record(Fact::ChangeAnswered(ChangeAnswered {
                 change_id: change_id.clone(),
+                said: self.said(change_id),
                 withdrawn: true,
                 ..Default::default()
             }))?;

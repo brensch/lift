@@ -136,7 +136,12 @@ pub struct ChangeAnswered {
     /// its place: accepted without knowing that (offline), it counts whole
     /// and withdraws the other.
     pub replaced_by: String,
+    /// What it did, in lines, as its card said it.
+    pub said: Vec<String>,
 }
+
+/// The most lines [`ChangeAnswered::said`] holds, and the longest one.
+pub const MAX_SAID: (usize, usize) = (40, 400);
 
 /// The most facts an accepted change carries: a lift sorted into another
 /// throws away each workout it was in and imports it again.
@@ -332,6 +337,7 @@ impl AsMessage for ChangeAnswered {
             withdrawn,
             facts,
             replaced_by,
+            said,
         } = self;
         pb::ChangeAnswered {
             change_id: change_id.clone(),
@@ -339,6 +345,7 @@ impl AsMessage for ChangeAnswered {
             withdrawn: *withdrawn,
             facts: facts.iter().map(Fact::to_message).collect(),
             replaced_by: replaced_by.clone(),
+            said: said.clone(),
         }
     }
 
@@ -351,6 +358,7 @@ impl AsMessage for ChangeAnswered {
             withdrawn,
             facts,
             replaced_by,
+            said,
         } = message;
         let facts = facts
             .into_iter()
@@ -365,6 +373,7 @@ impl AsMessage for ChangeAnswered {
             withdrawn,
             facts,
             replaced_by,
+            said,
         })
     }
 }

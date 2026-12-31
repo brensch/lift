@@ -128,11 +128,16 @@ fn small_muscles(tools: &mut Vec<Value>, set_options: bool) {
                 tool["inputSchema"]["properties"]["section"]["description"] = json!("One part, by its heading: editing, exercises, trains, muscle_groups, workouts, settings, defaults, phases, deload, progressions, formula, schemes, override_sets, calibration, volume, recovery, equipment, example, live (any heading works; an unknown one lists them)");
             }
             "get_profile" => {
-                tool["description"] = json!("Their unit, starting weights and hand-set weights; how far along each muscle group on Home is this week (done_percent of target_sets) and which are still recovering (get_muscles has it by muscle); and for every lift they have done: sessions, when last, the estimated max, and what the program plans for it next. `changes`: what was sent to the account and waits for a yes, from anyone, and every change your person sent them (waiting, accepted, declined or withdrawn, why one no longer applies, when): look here for what became of yours. For your own person, `people`: the friends who let your person in, whose `user` you may pass.");
+                tool["description"] = json!("Their unit, the starting weights of lifts they have done and hand-set weights; how far along each muscle group on Home is this week (done_percent of target_sets) and which are still recovering (get_muscles has it by muscle); and for every lift they have done: sessions, when last, the estimated max, and what the program plans for it next. `changes`: what was sent to the account and waits for a yes, from anyone, and every change your person sent them (waiting, accepted, declined or withdrawn, why one no longer applies, when): look here for what became of yours. For your own person, `people`: the friends who let your person in, whose `user` you may pass.");
             }
             "set_program" => {
                 let was = tool["description"].as_str().unwrap_or_default();
                 tool["description"] = json!(format!("{was} Exercises and muscle groups are changed here too, with the same `edits` ({{\"set\": \"exercises[<new key>]\", \"value\": {{…}}}}, {{\"set\": \"muscle_groups[back].target\", \"value\": …}}): the answer's `exercises` and `muscle_groups` say what was understood, each exercise's muscles and what they come to for each group."));
+            }
+            "simulate_program" => {
+                let was = tool["description"].as_str().unwrap_or_default();
+                tool["description"] = json!(format!("{was} With `summary` or `sessions: 0`, `normal_week` says how much of each muscle group's weekly target the draft gives, beside what they get now, and the sets of each muscle that moves."));
+                tool["inputSchema"]["properties"]["muscles"] = json!({ "type": "array", "items": { "type": "string" }, "description": "Muscles or groups whose weekly sets `normal_week` says even when they don't move" });
             }
             "list_exercises" => *tool = find_exercises(set_options),
             "list_unsorted_lifts" => {
@@ -160,7 +165,8 @@ fn small_muscles(tools: &mut Vec<Value>, set_options: bool) {
         "description": "How the last seven days stand for each muscle group: how much of its weekly target it has (done_percent: the average of its muscles', the bigger ones weighing more), the sets of each muscle in it that got any, those that lag behind the rest of it, and the hours left until each has recovered. `group` gives one group whole, with the exercises its sets came from. `all` gives every small muscle by id and plain name, in its groups or in none: the ids an exercise's `trains` and a group's `muscles` take. Change a group with set_program's `edits`.",
         "inputSchema": schema(json!({
             "group": { "type": "string", "description": "One group, by id or name: back, chest, or one of their own" },
-            "all": { "type": "boolean", "description": "Every muscle, with its id" }
+            "all": { "type": "boolean", "description": "Every muscle, with its id" },
+            "weeks_ago": { "type": "integer", "minimum": 0, "maximum": 104, "description": "An earlier week instead: 1 is the seven days before these" }
         }), &[]),
         "annotations": { "readOnlyHint": true },
     }));
@@ -174,7 +180,7 @@ fn find_exercises(set_options: bool) -> Value {
         "description": "Find an exercise, the app's or their own, before you put it in a workout or add one. `query` is any words of it in any order, and common short forms work (\"db incline press\", \"rdl\", \"lat machine\"); the best match is first, and a plain exercise before its variations. Each comes as a line: key, name, equipment, what one set of it counts for each muscle group (`groups`: 1 a whole set), how many variations of it there are, or which it is a variation of. `keys` reads up to 20 whole instead: the small muscles it works (`trains`), how to do it, its settings, when it was last done.",
         "inputSchema": schema(json!({
             "query": { "type": "string", "description": "Words of its name, what loads it or a muscle it works, in any order: \"close grip bench\", \"cable rear delt\"" },
-            "muscle": { "type": "string", "description": "Works this for half a set or more: a muscle's id (soleus) or a group (calves)" },
+            "muscle": { "type": "string", "description": "Works this for half a set or more, most first: a muscle's id (soleus; each line then says how much of it) or a group (calves)" },
             "equipment": {
                 "description": "Uses this equipment, or any of these (a home gym without cables or machines: [\"barbell\", \"dumbbell\", \"bodyweight\"])",
                 "anyOf": [
@@ -215,7 +221,9 @@ fn all_tools(set_options: bool, small: bool) -> Vec<Value> {
             "name": "get_profile",
             "title": "Get where they stand",
             "description": "Their unit, starting weights and hand-set weights; this week's hard sets per muscle and what is still recovering; and for every lift they have done: sessions, when last, the estimated max, and what the program plans for it next. `changes`: what was sent to the account and waits for a yes, from anyone, and every change your person sent them (waiting, accepted, declined or withdrawn, why one no longer applies, when): look here for what became of yours. For your own person, `people`: the friends who let your person in, whose `user` you may pass.",
-            "inputSchema": schema(json!({}), &[]),
+            "inputSchema": schema(json!({
+                "change": { "type": "string", "description": "Only what became of this one change you sent, by its id" }
+            }), &[]),
             "annotations": { "readOnlyHint": true },
         }),
         json!({
@@ -265,7 +273,7 @@ fn all_tools(set_options: bool, small: bool) -> Vec<Value> {
         json!({
             "name": "set_program",
             "title": "Set the program",
-            "description": "Make a draft their program: one source (the `draft` id simulate_program gave, a whole `program`, a library `plan`, or `from_user`'s current programme; none: the current program) with `edits` on top. It waits for them to say yes on their phone, then plans every workout from the next one on (none already done changes). With no source and a change of yours still waiting, the edits go on top of that one and the two become one change to answer (the answer's `builds_on`), so nothing you sent is lost; from_user \"me\" starts again from what they have. Refused, with its problems, if it has an error. Earlier programs stay in their history.",
+            "description": "Make a draft their program: one source (the `draft` id simulate_program gave, a whole `program`, a library `plan`, or `from_user`'s current programme; none: the current program) with `edits` on top. It waits for them to say yes on their phone, then plans every workout from the next one on (none already done changes). With no source and a change of yours still waiting, the edits go on top of that one and the two become one change to answer (the answer's `builds_on`), so nothing you sent is lost; from_user \"me\" starts again from what they have, and is refused while one waits unless `replaces` names it. Refused, with its problems, if it has an error. Earlier programs stay in their history.",
             "inputSchema": schema(json!({
                 "edits": edits_property(small),
                 "draft": draft_property(),
@@ -273,6 +281,7 @@ fn all_tools(set_options: bool, small: bool) -> Vec<Value> {
                 "plan": plan_property(),
                 "from_user": from_user_property(),
                 "starting_weights": starting_weights_property(),
+                "replaces": { "type": "string", "description": "Only with a source that starts again (from_user \"me\", `program`): the id of the programme change still waiting, to take it back. You may not have made it: simulate_program's `waiting` says what it does" },
                 "note": { "type": "string", "maxLength": 300, "description": "One line, to the person, on why" }
             }), &["note"]),
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false },

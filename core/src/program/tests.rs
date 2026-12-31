@@ -367,7 +367,7 @@ mod edits {
         let e = p.exercises.last().unwrap();
         assert_eq!(
             (e.key.as_str(), e.short_name.as_str()),
-            ("jefferson_squat", "Jefferson Sq")
+            ("jefferson_squat", "Jefferson")
         );
         assert_eq!(errors(&check(&p)), Vec::<String>::new());
     }

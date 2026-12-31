@@ -43,7 +43,7 @@ pub use crate::pb::{
 };
 pub use change::{
     ChangeAnswered, ChangeOp, ChangeProposed, MAX_ANSWER_FACTS, MAX_CHANGE_MUTATIONS,
-    MAX_CHANGE_OPS, MAX_CHANGE_PROGRAM_BYTES,
+    MAX_CHANGE_OPS, MAX_CHANGE_PROGRAM_BYTES, MAX_SAID,
 };
 pub use program::{Onboarded, ProgramEdited, ProgramSet, WorkoutsEdit};
 pub use workout::{ExercisesAdded, WorkoutStarted};
@@ -118,6 +118,11 @@ fn fact_is_sane(fact: &Fact) -> bool {
         Fact::ChangeProposed(proposed) => proposed.is_sane(),
         Fact::ChangeAnswered(answered) => {
             answered.facts.len() <= MAX_ANSWER_FACTS
+                && answered.said.len() <= MAX_SAID.0
+                && answered
+                    .said
+                    .iter()
+                    .all(|line| line.len() <= 4 * MAX_SAID.1)
                 && answered
                     .facts
                     .iter()

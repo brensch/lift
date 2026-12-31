@@ -582,3 +582,53 @@ fn a_whole_document_sent_back_records_what_changed() {
         .collect();
     assert_eq!(keys, ["anvil_squat", "bench_press", "squat"]);
 }
+
+/// One of the person's own called what one of the app's is: theirs is the
+/// one offered, and says which of the app's it is beside.
+#[test]
+fn their_own_of_the_same_name_is_the_one_offered() {
+    let mut app = small(WeightUnit::Lb);
+    let event = Event {
+        seq: 0,
+        id: Uuid::new_v4().to_string(),
+        at_ms: app.now_ms,
+        fact: Fact::ExerciseEdited(ExerciseEdited {
+            exercise: "my_chin_negative".into(),
+            create: true,
+            changes_json: json!({
+                "name": "Chin-Up Negative", "short_name": "Chin neg",
+                "equipment": "bodyweight", "trains": { "latissimus_dorsi": 1 }
+            })
+            .to_string(),
+            ..Default::default()
+        }),
+    };
+    app.account.apply(&event).unwrap();
+    app.log.push(event);
+    let program = &app.account.program;
+    let mine = program.exercise("my_chin_negative").unwrap();
+    let theirs = schlift_core::api::twin(program, mine).expect("the app has one");
+    assert_eq!(theirs, "chin_up_negative");
+    let offered = program.all_exercises();
+    let called = offered.iter().filter(|e| e.name == mine.name);
+    assert_eq!(called.count(), 1);
+    assert!(offered.iter().any(|e| e.key == "my_chin_negative"));
+}
+
+/// A target that moves changes what Home shows, and is said so; one number
+/// is said once.
+#[test]
+fn a_target_is_a_change() {
+    let mut app = small(WeightUnit::Lb);
+    let edits = json!([{ "set": "muscle_groups[calves].target", "value": 8 }]);
+    let id = propose(&mut app, &edits);
+    let all = app.view().changes();
+    let change = all.iter().find(|c| c.id == id).unwrap();
+    assert!(!change.nothing_new);
+    let lines: Vec<String> = change
+        .steps
+        .iter()
+        .flat_map(schlift_core::api::does)
+        .collect();
+    assert_eq!(lines, ["Calves: 8 sets a week"]);
+}

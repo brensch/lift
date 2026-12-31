@@ -92,10 +92,11 @@ mod set_words;
 mod workout_views;
 mod workouts;
 
+pub use change_lines::does;
 use change_lines::set_name;
 pub use changes::MAX_WAITING_PER_SENDER;
 use changes::{goes_on, program_edited, program_sent, sets_program, why_not};
-pub use exercises::exercise_info;
+pub use exercises::{exercise_info, twin};
 use lapsed::{
     discard_lapsed, lapsed, moment_passed, mutation_workout, not_before_the_last_set, workout_over,
 };

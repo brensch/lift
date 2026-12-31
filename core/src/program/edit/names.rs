@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 use super::Seg;
 use crate::muscles::{MuscleGroup, MuscleGroups};
 use crate::program::catalogue::{self, Muscle};
-use crate::program::EquipmentStyle;
+use crate::program::{search, EquipmentStyle};
 
 /// The muscles `said` means: a muscle's id, a group's id or name, or a
 /// muscle's plain or anatomical name; case aside, and spaces for
@@ -68,9 +68,19 @@ fn meant(
         [] if one(&wanted) == "shoulder" => {
             Err("\"shoulders\" are front_delts, side_delts and rear_delts: say which".into())
         }
-        [] => Err(format!(
-            "no muscle or group is called {said:?}: get_muscles lists them all, each with its id"
-        )),
+        [] => {
+            let muscles = catalogue::muscles().iter();
+            let muscles = muscles.flat_map(|m| {
+                let names = [&m.name, &m.anatomical_name];
+                names.map(|name| (m.id.as_str(), name.as_str()))
+            });
+            let all = groups.iter().map(|g| (g.id.as_str(), g.name.as_str()));
+            let meant = search::did_you_mean(said, all.chain(muscles));
+            Err(format!(
+                "no muscle or group is called {said:?}: {}get_muscles with `all` lists them, each with its id",
+                meant.map_or(String::new(), |m| format!("{m} "))
+            ))
+        }
         _ => {
             let ids: Vec<&str> = found.iter().take(8).map(|m| m.id.as_str()).collect();
             Err(format!(

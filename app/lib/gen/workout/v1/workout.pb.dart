@@ -14597,6 +14597,7 @@ class Change extends $pb.GeneratedMessage {
     $core.bool? nothingNew,
     $core.String? heldByPhase,
     $core.String? problemCode,
+    $core.String? replacedBy,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -14615,6 +14616,7 @@ class Change extends $pb.GeneratedMessage {
     if (nothingNew != null) result.nothingNew = nothingNew;
     if (heldByPhase != null) result.heldByPhase = heldByPhase;
     if (problemCode != null) result.problemCode = problemCode;
+    if (replacedBy != null) result.replacedBy = replacedBy;
     return result;
   }
 
@@ -14649,6 +14651,7 @@ class Change extends $pb.GeneratedMessage {
     ..aOB(14, _omitFieldNames ? '' : 'nothingNew')
     ..aOS(15, _omitFieldNames ? '' : 'heldByPhase')
     ..aOS(16, _omitFieldNames ? '' : 'problemCode')
+    ..aOS(17, _omitFieldNames ? '' : 'replacedBy')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14818,6 +14821,16 @@ class Change extends $pb.GeneratedMessage {
   $core.bool hasProblemCode() => $_has(15);
   @$pb.TagNumber(16)
   void clearProblemCode() => $_clearField(16);
+
+  /// Withdrawn: the change that took its place, if one did.
+  @$pb.TagNumber(17)
+  $core.String get replacedBy => $_getSZ(16);
+  @$pb.TagNumber(17)
+  set replacedBy($core.String value) => $_setString(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasReplacedBy() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearReplacedBy() => $_clearField(17);
 }
 
 class GetChangesRequest extends $pb.GeneratedMessage {
@@ -16085,6 +16098,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? changed,
     $fixnum.Int64? lastDoneMs,
     $core.bool? removable,
+    $core.String? twin,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -16107,6 +16121,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     if (changed != null) result.changed.addAll(changed);
     if (lastDoneMs != null) result.lastDoneMs = lastDoneMs;
     if (removable != null) result.removable = removable;
+    if (twin != null) result.twin = twin;
     return result;
   }
 
@@ -16147,6 +16162,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     ..pPS(22, _omitFieldNames ? '' : 'changed')
     ..aInt64(23, _omitFieldNames ? '' : 'lastDoneMs')
     ..aOB(24, _omitFieldNames ? '' : 'removable')
+    ..aOS(25, _omitFieldNames ? '' : 'twin')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16346,6 +16362,17 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   $core.bool hasRemovable() => $_has(19);
   @$pb.TagNumber(24)
   void clearRemovable() => $_clearField(24);
+
+  /// Of one of the person's own, the app's exercise called the same; of the
+  /// app's, theirs called so. The picker says which is which.
+  @$pb.TagNumber(25)
+  $core.String get twin => $_getSZ(20);
+  @$pb.TagNumber(25)
+  set twin($core.String value) => $_setString(20, value);
+  @$pb.TagNumber(25)
+  $core.bool hasTwin() => $_has(20);
+  @$pb.TagNumber(25)
+  void clearTwin() => $_clearField(25);
 }
 
 class MuscleWeight extends $pb.GeneratedMessage {
@@ -17554,9 +17581,11 @@ class SearchExercisesRequest extends $pb.GeneratedMessage {
 class SearchExercisesResponse extends $pb.GeneratedMessage {
   factory SearchExercisesResponse({
     $core.Iterable<$core.String>? keys,
+    $core.bool? near,
   }) {
     final result = create();
     if (keys != null) result.keys.addAll(keys);
+    if (near != null) result.near = near;
     return result;
   }
 
@@ -17574,6 +17603,7 @@ class SearchExercisesResponse extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..pPS(1, _omitFieldNames ? '' : 'keys')
+    ..aOB(2, _omitFieldNames ? '' : 'near')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -17599,6 +17629,16 @@ class SearchExercisesResponse extends $pb.GeneratedMessage {
   /// Best first.
   @$pb.TagNumber(1)
   $pb.PbList<$core.String> get keys => $_getList(0);
+
+  /// Nothing has every word asked for: these have the most of them.
+  @$pb.TagNumber(2)
+  $core.bool get near => $_getBF(1);
+  @$pb.TagNumber(2)
+  set near($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasNear() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearNear() => $_clearField(2);
 }
 
 class GetExerciseRequest extends $pb.GeneratedMessage {

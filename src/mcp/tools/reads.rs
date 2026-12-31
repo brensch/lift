@@ -1,6 +1,8 @@
 //! What the tools read: the profile, the history, progress, the programme's
 //! parts, the exercises and the library.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use super::*;
 
 /// A program as an assistant sees it ([`edit::compact`]), with a word on
@@ -69,50 +71,6 @@ pub(super) fn plan(d: &ExerciseDecision) -> Value {
     })
 }
 
-/// What a step of a change does, in lines: the core's, then what its
-/// programme changes.
-pub fn does(step: &ChangeStep) -> Vec<String> {
-    let mut lines = step.lines.clone();
-    for workout in &step.in_workouts {
-        let from_now_on = |line: &String| format!("From now on, in {}: {line}", workout.name);
-        lines.extend(workout.lines.iter().map(from_now_on));
-    }
-    let Some(diff) = &step.diff else {
-        return lines;
-    };
-    lines.extend(diff.workouts.iter().map(|w| {
-        let verb = match ChangeVerb::try_from(w.verb) {
-            Ok(ChangeVerb::Add) => "Added",
-            Ok(ChangeVerb::Remove) => "Removed",
-            _ => "Changed",
-        };
-        let with = w.exercises_done.join("; ");
-        if with.is_empty() {
-            format!("{}: {verb}", w.name)
-        } else {
-            format!("{}: {verb}, {with}", w.name)
-        }
-    }));
-    // One a workout's own lines say already is not said again.
-    let said = |name: &str| {
-        let its = format!("{name}: ");
-        let mut lines = step.in_workouts.iter().flat_map(|w| &w.lines);
-        lines.any(|line| line.starts_with(&its))
-    };
-    lines.extend(
-        diff.lifts
-            .iter()
-            .filter(|l| !said(&l.name))
-            .map(|l| format!("{}: Sets, rest or progression changed", l.name)),
-    );
-    lines.extend(
-        diff.numbers
-            .iter()
-            .map(|n| format!("{}: {} → {}", n.path, n.before, n.after)),
-    );
-    lines
-}
-
 /// The changes sent to an account: for the person, those waiting for them,
 /// from anyone, and what became of their own assistants'; for a friend,
 /// only those the caller sent (`sent_by`), never anyone else's.
@@ -153,6 +111,13 @@ pub(super) fn changes(account: &Account, now: i64, me: bool, sent_by: &str) -> V
             if c.nothing_new && !other {
                 out["changes_nothing"] = json!(changes_nothing(&c.held_by_phase));
             }
+            if state == "withdrawn" {
+                out["why"] = json!(if c.replaced_by.is_empty() {
+                    "taken back by who sent it, or what it was for was over".into()
+                } else {
+                    format!("another took its place: {}", c.replaced_by)
+                });
+            }
             if c.answered_at_ms > 0 {
                 out["answered_on"] = json!(date(c.answered_at_ms));
             }
@@ -168,13 +133,6 @@ pub(super) fn changes(account: &Account, now: i64, me: bool, sent_by: &str) -> V
 /// `mark`: for someone else, the names they gave marked as theirs.
 pub(super) fn unsorted(account: &Account, mark: bool) -> Value {
     let program = &account.program;
-    let words = |name: &str| -> Vec<String> {
-        name.to_lowercase()
-            .split(|c: char| !c.is_alphanumeric())
-            .filter(|w| w.len() > 2)
-            .map(str::to_string)
-            .collect()
-    };
     let lifts: Vec<Value> = program
         .exercises
         .iter()
@@ -214,13 +172,9 @@ pub(super) fn unsorted(account: &Account, mark: bool) -> Value {
                 .take(5)
                 .map(|s| json!({ "weight_lb": round(s.1), "reps": s.2, "on": date(s.0) }))
                 .collect();
-            let own = words(&e.name);
-            let maybe: Vec<Value> = program
-                .all_exercises()
+            let maybe: Vec<Value> = schlift_core::import::likely(program, &e.name, e.measure)
                 .into_iter()
-                .filter(|o| !o.unsorted && o.measure == e.measure)
-                .filter(|o| words(&o.name).iter().any(|w| own.contains(w)))
-                .take(8)
+                .take(5)
                 .map(|o| json!({ "key": o.key, "name": lift_name(&o.key, &o.name, mark), "equipment": serde_json::to_value(o).unwrap_or(Value::Null)["equipment"] }))
                 .collect();
             json!({
@@ -437,6 +391,13 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
         schlift_core::weight_units::AppWeightUnit::Kg => "kg",
         schlift_core::weight_units::AppWeightUnit::Lb => "lb",
     };
+    // Those of the rest are what setting up guessed: noise here.
+    let done: BTreeSet<&String> = {
+        let plans = home.plans.iter().filter(|p| p.last_performed_at_ms > 0);
+        plans
+            .filter_map(|p| Some(&p.decision.as_ref()?.exercise))
+            .collect()
+    };
     let lifts: Vec<Value> = home
         .plans
         .iter()
@@ -469,7 +430,7 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
         })).collect::<Vec<_>>(),
         "suggested_next": home.suggested_template_id,
         "finished_workouts": view.finished().len(),
-        "starting_weights_lb": account.starting_weights,
+        "starting_weights_lb": account.starting_weights.iter().filter(|(lift, _)| done.contains(*lift)).collect::<BTreeMap<_, _>>(),
         "body_weight_lb": account.body_weights.last().map(|b| round(kg_to_pounds(b.weight_kg))),
         "weights_set": account.overrides.iter().map(|(k, o)| json!({
             "exercise": k, "weight_lb": round(o.weight), "reps": o.reps, "sets": o.sets, "on": date(o.at_ms),

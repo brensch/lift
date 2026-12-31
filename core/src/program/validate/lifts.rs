@@ -204,7 +204,10 @@ pub(super) fn check_muscles(p: &Program, c: &mut Checker) {
             c.err(format!("{at}.name"), "1 to 40 characters");
         }
         if m.short_name.trim().is_empty() || m.short_name.chars().count() > 12 {
-            c.err(format!("{at}.short_name"), "1 to 12 characters");
+            c.err(
+                format!("{at}.short_name"),
+                "1 to 12 characters; leave it out and it is made from the name",
+            );
         }
         if let Some(hours) = m.recovery_hours {
             c.int(&format!("{at}.recovery_hours"), hours, 0, 240);
@@ -265,7 +268,10 @@ pub(super) fn check_exercise(p: &Program, e: &ExerciseDef, at: &str, c: &mut Che
         c.err(format!("{at}.name"), "1 to 60 characters");
     }
     if e.short_name.trim().is_empty() || e.short_name.chars().count() > 12 {
-        c.err(format!("{at}.short_name"), "1 to 12 characters");
+        c.err(
+            format!("{at}.short_name"),
+            "1 to 12 characters; leave it out and it is made from the name",
+        );
     }
     if e.description.chars().count() > 500 {
         c.err(format!("{at}.description"), "at most 500 characters");

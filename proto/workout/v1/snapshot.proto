@@ -104,4 +104,6 @@ message SnapshotChange {
   uint64 base = 8;
   // ChangeAnswered.replaced_by.
   string replaced_by = 10;
+  // ChangeAnswered.said.
+  repeated string said = 11;
 }

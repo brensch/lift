@@ -143,6 +143,14 @@ pub(super) async fn simulate(
     if !drafted.replacing.is_empty() && !drafted.anew {
         out["builds_on"] = json!(drafted.replacing);
     }
+    drafts::waiting_said(ctx, user, &account, &drafted, &mut out);
+    let asked = |name: &str| arguments.get(name).is_some_and(|v| !v.is_null());
+    let short = arguments["summary"].as_bool().unwrap_or_default();
+    let checked_only = arguments["sessions"].as_i64() == Some(0);
+    if account.program.small() && (short || checked_only || asked("muscles")) {
+        out["normal_week"] =
+            muscles::normal_week(&account, &drafted, arguments, !user.me).map_err(Failure::Tool)?;
+    }
     Ok(out)
 }
 

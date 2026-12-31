@@ -299,7 +299,12 @@ pub fn converted(document: &Program, current: &Program) -> Converted {
 /// muscles, which counts for the group what it did.
 fn own_exercise(e: &ExerciseDef, muscles_in: impl Fn(&str) -> Vec<String>) -> ExerciseDef {
     let mut trains: BTreeMap<String, f32> = BTreeMap::new();
-    for (group, weight) in e.weights.iter().filter(|(_, w)| **w > 0.0) {
+    // An import whose name said nothing was guessed to be for the core: no
+    // one said so, and it counts for nothing until it is sorted.
+    let only_core = e.weights.len() == 1 && e.weights.get("core") == Some(&1.0);
+    let guessed = e.unsorted && only_core && crate::import::says_no_muscle(&e.name);
+    let weights = e.weights.iter().filter(|_| !guessed);
+    for (group, weight) in weights.filter(|(_, w)| **w > 0.0) {
         for muscle in muscles_in(group) {
             let most = trains.entry(muscle).or_insert(0.0);
             *most = most.max(*weight);

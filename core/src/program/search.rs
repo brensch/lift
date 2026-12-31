@@ -5,9 +5,11 @@
 //! name, the other names it goes by, what loads it or a muscle it works.
 //! The gym's abbreviations are read out first ("db" is dumbbell). Those the
 //! words begin the name of come first, then those with them all in the name,
-//! then the rest; within each, the person's own, then the exercises others
-//! are variations of, then the shorter names. Only when nothing has them is one wrong
-//! letter a word let through.
+//! then the rest; within each, those that work the muscle asked for most,
+//! the person's own, then the exercises others are variations of, then the
+//! shorter names. Only when nothing has them is one wrong letter a word let
+//! through; and when still nothing has them all, those with the most of them
+//! are given, marked as near.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
@@ -35,6 +37,8 @@ pub struct Found<'a> {
     pub exercise: &'a ExerciseDef,
     /// How many of the app's are variations of it.
     pub variations: usize,
+    /// It doesn't have every word asked for: nothing does.
+    pub near: bool,
 }
 
 /// What is said short, and what it is.
@@ -72,7 +76,7 @@ const SHORT: &[(&str, &str)] = &[
 ];
 
 /// Lowercase words, abbreviations read out, one of several as one.
-fn words(text: &str) -> Vec<String> {
+pub(crate) fn words(text: &str) -> Vec<String> {
     let lower = text.to_lowercase();
     let split = lower
         .split(|c: char| !c.is_alphanumeric())
@@ -104,6 +108,15 @@ struct Text {
 }
 
 impl Text {
+    /// One that has every one of these words.
+    fn saying(asked: &[String]) -> Text {
+        Text {
+            name: asked.join(" "),
+            said_too: "",
+            also: String::new(),
+        }
+    }
+
     fn of(e: &ExerciseDef) -> Text {
         let mut also = words(&e.short_name);
         for name in &e.also_called {
@@ -209,6 +222,77 @@ fn rank(asked: &[String], text: &Text, typo: bool) -> Option<u8> {
     asked.iter().all(anywhere).then_some(3)
 }
 
+/// How many of the words asked for `text` has: for when nothing has them
+/// all. What only says how it is loaded counts for less.
+fn nearness(asked: &[String], text: &Text) -> u8 {
+    let has = |w: &&String| {
+        let mut all = text.name.split(' ').chain(text.also.split(' '));
+        all.any(|t| t.starts_with(w.as_str()) || nearly(w, t))
+            || text.said_too.starts_with(w.as_str())
+    };
+    let worth = |w: &String| if LOADING.contains(&w.as_str()) { 1 } else { 2 };
+    asked.iter().filter(has).map(worth).sum()
+}
+
+/// Words that say what loads an exercise.
+pub(crate) const LOADING: [&str; 7] = [
+    "barbell",
+    "dumbbell",
+    "machine",
+    "cable",
+    "bodyweight",
+    "band",
+    "kettlebell",
+];
+
+/// What of `among` (an id and a name each) someone who said `said` may have
+/// meant, nearest first: "did you mean lats or teres_major?"; None when
+/// nothing is like it.
+pub fn did_you_mean<'a>(
+    said: &str,
+    among: impl Iterator<Item = (&'a str, &'a str)>,
+) -> Option<String> {
+    let asked = words(&said.replace('_', " "));
+    let like = |a: &str, b: &str| a == b || nearly(a, b) || a.len() > 3 && b.starts_with(a);
+    let mut scored: Vec<(f32, &str)> = Vec::new();
+    for (id, name) in among {
+        let of = |text: &str| {
+            let theirs = words(&text.replace('_', " "));
+            let shared = asked.iter().filter(|w| theirs.iter().any(|t| like(w, t)));
+            2.0 * shared.count() as f32 / (asked.len() + theirs.len()).max(1) as f32
+        };
+        let score = of(id).max(of(name));
+        if score >= 0.5 && !scored.iter().any(|(_, had)| *had == id) {
+            scored.push((score, id));
+        }
+    }
+    // Among equals, the one that begins most like what was said.
+    let begins = |id: &str| {
+        said.bytes()
+            .zip(id.bytes())
+            .take_while(|(a, b)| a == b)
+            .count()
+    };
+    let place = |id: &str| (std::cmp::Reverse(begins(id)), id.len());
+    scored.sort_by(|a, b| {
+        b.0.total_cmp(&a.0)
+            .then_with(|| place(a.1).cmp(&place(b.1)))
+    });
+    let ids: Vec<&str> = scored.into_iter().take(3).map(|(_, id)| id).collect();
+    let (last, first) = ids.split_last()?;
+    Some(if first.is_empty() {
+        format!("did you mean {last}?")
+    } else {
+        format!("did you mean {} or {last}?", first.join(", "))
+    })
+}
+
+/// [`did_you_mean`] of the exercises there are.
+pub fn exercise_meant(program: &Program, said: &str) -> Option<String> {
+    let all = program.all_exercises();
+    did_you_mean(said, all.iter().map(|e| (e.key.as_str(), e.name.as_str())))
+}
+
 /// Every exercise `search` finds among `program`'s, best first.
 pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) -> Vec<Found<'a>> {
     let asked = words(&search.words);
@@ -237,21 +321,41 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
             && (search.equipment.is_empty() || search.equipment.contains(&e.equipment))
     };
     let all: Vec<&ExerciseDef> = program.all_exercises().into_iter().filter(fits).collect();
-    let ranked = |typo: bool| -> Vec<(u8, &'a ExerciseDef)> {
-        let rank_of = |e: &ExerciseDef| {
+    let by = |rank_of: &dyn Fn(&Text) -> Option<u8>| -> Vec<(u8, &'a ExerciseDef)> {
+        let of = |e: &ExerciseDef| {
             let apps = catalogue::exercise(&e.key).filter(|apps| std::ptr::eq(*apps, e));
             match apps.and_then(|_| texts().get(e.key.as_str())) {
-                Some(text) => rank(&asked, text, typo),
-                None => rank(&asked, &Text::of(e), typo),
+                Some(text) => rank_of(text),
+                None => rank_of(&Text::of(e)),
             }
         };
-        let found = all.iter().filter_map(|e| Some((rank_of(e)?, *e)));
+        let found = all.iter().filter_map(|e| Some((of(e)?, *e)));
         found.collect()
     };
-    let mut found = ranked(false);
+    let mut found = by(&|text| rank(&asked, text, false));
     if found.is_empty() {
-        found = ranked(true);
+        found = by(&|text| rank(&asked, text, true));
     }
+    let near = found.is_empty() && asked.len() > 1;
+    if near {
+        // The most of what was asked, and no less than half of it.
+        let whole: u8 = nearness(&asked, &Text::saying(&asked));
+        found = by(&|text| {
+            let has = nearness(&asked, text);
+            (has * 2 >= whole).then(|| u8::MAX - has)
+        });
+        let best = found.iter().map(|(rank, _)| *rank).min();
+        found.retain(|(rank, _)| Some(*rank) == best);
+    }
+    // How much of a set it is for the muscle asked for, most first.
+    let amount = |e: &ExerciseDef| -> i32 {
+        let sets = match group {
+            _ if search.muscle.is_empty() => 0.0,
+            Some(g) => g.credit(&e.trains),
+            None => e.trains.get(&search.muscle).copied().unwrap_or(0.0),
+        };
+        -(sets * 100.0) as i32
+    };
     found.sort_by_cached_key(|(rank, e)| {
         let place = match (e.builtin, catalogue::variation_of(&e.key)) {
             (false, _) => 0,
@@ -260,53 +364,70 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
         };
         // The plainer first: fewer words.
         let length = e.name.split_whitespace().count();
-        (*rank, place, length, e.name.to_lowercase())
+        (*rank, amount(e), place, length, e.name.to_lowercase())
     });
     found
         .into_iter()
         .map(|(_, e)| Found {
             exercise: e,
             variations: variations().get(e.key.as_str()).copied().unwrap_or(0),
+            near,
         })
         .collect()
 }
 
-/// The exercises most like one called `name` that works `trains`, to look at
-/// before making another: those with most of its words in theirs, and most
-/// alike in what they work.
+/// The exercises most like `draft`, to look at before making another: those
+/// that work about what it does and are the same movement by a word of the
+/// name (not what loads it), or work just what it does. One that says no
+/// muscles yet is matched on its name.
 pub fn similar<'a>(program: &'a Program, draft: &ExerciseDef, most: usize) -> Vec<&'a ExerciseDef> {
     let asked = words(&draft.name);
-    if asked.is_empty() {
-        return Vec::new();
-    }
-    let alike = |e: &ExerciseDef| -> f32 {
-        let keys = draft.trains.keys().chain(e.trains.keys());
-        let (mut shared, mut all) = (0.0, 0.0);
-        let mut seen = std::collections::BTreeSet::new();
-        for k in keys.filter(|k| seen.insert(*k)) {
-            let of = |t: &BTreeMap<String, f32>| t.get(k).copied().unwrap_or(0.0);
-            shared += of(&draft.trains).min(of(&e.trains));
-            all += of(&draft.trains).max(of(&e.trains));
-        }
-        if all > 0.0 {
-            shared / all
-        } else {
-            0.0
-        }
-    };
+    let moves: Vec<&String> = asked
+        .iter()
+        .filter(|w| !LOADING.contains(&w.as_str()))
+        .collect();
     let mut scored: Vec<(f32, &ExerciseDef)> = program
         .all_exercises()
         .into_iter()
         .filter(|e| e.key != draft.key)
         .filter_map(|e| {
             let theirs = words(&e.name);
-            let shared = asked.iter().filter(|w| theirs.contains(w)).count() as f32;
-            let of_name = 2.0 * shared / (asked.len() + theirs.len()) as f32;
-            (of_name >= 0.5).then(|| (of_name + 0.5 * alike(e), e))
+            let shared = moves.iter().filter(|w| theirs.contains(w)).count();
+            let of_name = 2.0 * shared as f32 / (moves.len() + theirs.len()).max(1) as f32;
+            let alike = alike(&draft.trains, &e.trains);
+            let is_like = if draft.trains.is_empty() {
+                of_name >= 0.5
+            } else {
+                alike >= 0.8 || alike >= 0.4 && shared > 0
+            };
+            let same_load = if e.equipment == draft.equipment {
+                0.1
+            } else {
+                0.0
+            };
+            is_like.then_some((alike + of_name + same_load, e))
         })
         .collect();
     scored.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.name.cmp(&b.1.name)));
     scored.into_iter().take(most).map(|(_, e)| e).collect()
+}
+
+/// How much of what two exercises work is the same: 1 for all of it.
+fn alike(a: &BTreeMap<String, f32>, b: &BTreeMap<String, f32>) -> f32 {
+    let mut keys: Vec<&String> = a.keys().chain(b.keys()).collect();
+    keys.sort();
+    keys.dedup();
+    let (mut shared, mut all) = (0.0, 0.0);
+    for k in keys {
+        let of = |t: &BTreeMap<String, f32>| t.get(k).copied().unwrap_or(0.0);
+        shared += of(a).min(of(b));
+        all += of(a).max(of(b));
+    }
+    if all > 0.0 {
+        shared / all
+    } else {
+        0.0
+    }
 }
 
 #[cfg(test)]

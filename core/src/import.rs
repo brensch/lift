@@ -25,6 +25,8 @@ mod formats;
 mod matching;
 mod text;
 
+pub use matching::{likely, says_no_muscle};
+
 use crate::collections::{FastMap, FastSet};
 use std::collections::BTreeMap;
 

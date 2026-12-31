@@ -274,3 +274,5 @@ PHevery-field-ungrouped€Š¢Ã±4".š+
 every-field-workoutsquatbench_press
 7Ievery-field-in-order —¨Ã±4"
 Workout —¨Ã±4H
+=Zevery-field-said"%’"
+every-field-said-of2Pull: Added

@@ -256,27 +256,33 @@ pub async fn propose(
             out["changes_nothing"] = json!(changes_nothing(&this.held_by_phase));
         }
     }
-    let others: Vec<Value> = changes
-        .iter()
-        .filter(|c| c.id != change_id && c.state == 0 && (user.me || c.from == from))
-        .map(|c| {
-            let theirs = c.from != from || !user.me;
-            let mut other = json!({ "id": c.id, "does": c
-                .steps
-                .iter()
-                .flat_map(does)
-                .map(|line| super::tools::theirs(&line, theirs))
-                .collect::<Vec<_>>() });
-            if !c.via.is_empty() {
-                other["via"] = super::tools::theirs(&c.via, theirs);
-            }
-            other
-        })
-        .collect();
+    let others = changes.iter().filter(|c| c.id != change_id);
+    let others: Vec<Value> = others.filter_map(|c| waiting(c, user, &from)).collect();
     if !others.is_empty() {
         out["also_waiting"] = json!(others);
     }
     Ok(out)
+}
+
+/// A change waiting on `user`'s account, for the assistant of `from`: what
+/// it does and who made it; None for one it isn't told of, or answered.
+pub(super) fn waiting(c: &schlift_core::pb::Change, user: &User, from: &str) -> Option<Value> {
+    if c.state != 0 || !(user.me || c.from == from) {
+        return None;
+    }
+    let theirs = c.from != from || !user.me;
+    let lines = c.steps.iter().flat_map(does);
+    let lines: Vec<Value> = lines
+        .map(|line| super::tools::theirs(&line, theirs))
+        .collect();
+    let mut out = json!({ "id": c.id, "does": lines });
+    if !c.via.is_empty() {
+        out["via"] = super::tools::theirs(&c.via, theirs);
+    }
+    if !c.note.is_empty() {
+        out["note"] = super::tools::theirs(&c.note, theirs);
+    }
+    Some(out)
 }
 
 /// One of the caller's changes to `user` taken back, before it is answered.

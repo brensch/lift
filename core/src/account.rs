@@ -96,6 +96,8 @@ pub struct Change {
     pub base: u64,
     /// The change that took its place, when it was withdrawn for one.
     pub replaced_by: String,
+    /// What it did, said when it was answered.
+    pub said: Vec<String>,
 }
 
 /// What an empty barbell can weigh: from a light training bar to a heavy
@@ -284,6 +286,7 @@ impl Account {
                     answer: None,
                     base: self.digest(),
                     replaced_by: String::new(),
+                    said: Vec::new(),
                 });
             }
             Fact::ChangeAnswered(answered) => {
@@ -333,6 +336,7 @@ impl Account {
                 let change = &mut self.changes[index];
                 change.answer = Some((answer, at));
                 change.replaced_by.clone_from(&answered.replaced_by);
+                change.said.clone_from(&answered.said);
                 // What it did is in the log: answered, it keeps who sent it
                 // and what it was called, not the programmes it held.
                 change.proposed.ops.clear();

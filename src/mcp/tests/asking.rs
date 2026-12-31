@@ -215,13 +215,27 @@ async fn starting_again_is_said() {
     .await
     .unwrap_err();
     assert!(refused.contains("a change of yours"), "{refused}");
-    let again = tool(
-        &mcp,
-        "set_program",
-        json!({ "from_user": "me", "edits": adds("again"), "note": "Again" }),
-    )
-    .await
-    .unwrap();
+    // Starting again takes back what waits only when it is named: the sender
+    // may not have made it.
+    let mut again = json!({ "from_user": "me", "edits": adds("again"), "note": "Again" });
+    let tried = json!({ "from_user": "me", "edits": adds("again"), "sessions": 0 });
+    let tried = tool(&mcp, "simulate_program", tried).await.unwrap();
+    assert_eq!(tried["waiting"]["id"], change_id(&first));
+    assert!(tried["waiting"]["then"].to_string().contains("replaces"));
+    let refused = tool(&mcp, "set_program", again.clone()).await.unwrap_err();
+    assert!(
+        refused.contains(change_id(&first)) && refused.contains("one: Added"),
+        "{refused}"
+    );
+    let waiting = read_changes(&mcp, "u1").await;
+    assert!(waiting.iter().all(|c| c.answer.is_none()));
+    again["replaces"] = json!(change_id(&first));
+    let again = tool(&mcp, "set_program", again).await.unwrap();
+    let only = json!({ "change": change_id(&first) });
+    let first_is = tool(&mcp, "get_profile", only).await.unwrap();
+    assert_eq!(first_is["change"]["state"], "withdrawn");
+    let why = first_is["change"]["why"].as_str().unwrap();
+    assert!(why.contains(change_id(&again)), "{why}");
     let said = again["replaced"].as_str().unwrap();
     assert!(said.contains(change_id(&first)), "{said}");
     assert_eq!(answer(&mcp, "u1", change_id(&again), true).await, "");

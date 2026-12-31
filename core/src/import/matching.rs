@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 
 use super::Row;
 use crate::pb::{ExerciseDraft, MuscleWeight};
+use crate::program::{catalogue, search};
 use crate::program::{EquipmentStyle, ExerciseDef, Measure as LiftMeasure, Program};
 
 /// An exercise's name in lowercase words, and the equipment its
@@ -804,12 +805,122 @@ pub(super) fn guess_weights(base: &str) -> Vec<(&'static str, f32)> {
             has("back extension") || has("hyperextension"),
             &[("back", 1.0), ("glutes", 0.5), ("hamstrings", 0.5)],
         ),
+        (has("shoulder") || has("delt"), &[("shoulders", 1.0)]),
     ];
     rules
         .iter()
         .find(|(hit, _)| *hit)
         .map(|(_, w)| w.to_vec())
         .unwrap_or_default()
+}
+
+/// Whether nothing in `name` says what it trains.
+pub fn says_no_muscle(name: &str) -> bool {
+    guess_weights(&split_name(name).0).is_empty()
+}
+
+/// A word this many exercises' names have at most says which one it is.
+const DISTINCTIVE: usize = 8;
+
+/// The lifts one called `name` may be, likest first: by the words of its
+/// name that few others have ("viking"), then by the part of the body, and
+/// last by what loads it.
+pub fn likely<'a>(program: &'a Program, name: &str, measure: LiftMeasure) -> Vec<&'a ExerciseDef> {
+    let scored = scored(program, name, measure).into_iter();
+    scored.map(|(_, _, e)| e).collect()
+}
+
+/// [`likely`], each with its score and whether a distinctive word says it.
+fn scored<'a>(
+    program: &'a Program,
+    name: &str,
+    measure: LiftMeasure,
+) -> Vec<(f32, bool, &'a ExerciseDef)> {
+    const PARTS: [(&str, &str); 14] = [
+        ("shoulder", "delt"),
+        ("delt", "delt"),
+        ("chest", "chest"),
+        ("pec", "chest"),
+        ("back", "lat"),
+        ("lat", "lat"),
+        ("trap", "trap"),
+        ("bicep", "bicep"),
+        ("tricep", "tricep"),
+        ("quad", "quad"),
+        ("hamstring", "hamstring"),
+        ("glute", "glute"),
+        ("calf", "calf"),
+        ("ab", "ab"),
+    ];
+    let mut asked = search::words(name);
+    asked.sort();
+    asked.dedup();
+    let lifts: Vec<(&ExerciseDef, Vec<String>)> = program
+        .all_exercises()
+        .into_iter()
+        .filter(|e| !e.unsorted)
+        .map(|e| {
+            let mut all = search::words(&e.name);
+            // A programme of before keeps no other names: the app's has them.
+            let apps = catalogue::exercise(&e.key).filter(|_| e.builtin || !program.small());
+            let also = apps.unwrap_or(e).also_called.iter();
+            all.extend(also.flat_map(|n| search::words(n)));
+            (e, all)
+        })
+        .collect();
+    let having = |w: &String| lifts.iter().filter(|(_, all)| all.contains(w)).count();
+    // Each word asked for: how many have it, and what having it is worth.
+    let worth: Vec<(&String, usize, f32)> = asked
+        .iter()
+        .map(|w| {
+            let n = having(w);
+            let part = PARTS.iter().any(|(said, _)| said == w);
+            let worth = if search::LOADING.contains(&w.as_str()) {
+                0.2
+            } else if part {
+                2.0
+            } else {
+                (lifts.len() as f32 / n.max(1) as f32).ln()
+            };
+            (w, n, worth)
+        })
+        .collect();
+    let mut out: Vec<(f32, bool, &ExerciseDef)> = Vec::new();
+    for (e, all) in &lifts {
+        if e.measure != measure {
+            continue;
+        }
+        let (mut score, mut distinctive, mut says) = (0.0, false, false);
+        for (w, n, worth) in &worth {
+            let loading = search::LOADING.contains(&w.as_str());
+            if all.contains(w) {
+                score += worth;
+                distinctive |= *n <= DISTINCTIVE && !loading;
+                says |= !loading;
+                continue;
+            }
+            // The part of the body, by what it works.
+            let part = PARTS.iter().find(|(said, _)| said == w);
+            let works = part.is_some_and(|(_, muscle)| {
+                let main = e.trains.iter().filter(|(_, amount)| **amount >= 1.0);
+                let mut names = main.filter_map(|(id, _)| catalogue::muscle(id));
+                names.any(|m| {
+                    let mut name = search::words(&m.name).into_iter();
+                    name.any(|t| t == *muscle)
+                })
+            });
+            if works {
+                score += worth * 0.75;
+                says = true;
+            }
+        }
+        if says {
+            let more = all.iter().filter(|w| !asked.contains(w)).count();
+            out.push((score - 0.05 * more as f32, distinctive, e));
+        }
+    }
+    out.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.2.key.cmp(&b.2.key)));
+    out
 }
 
 /// Where a muscle the program doesn't have counts instead: the nearest one
@@ -868,7 +979,29 @@ pub(super) fn draft_for(
         list.iter().any(|d| d.key == m) || program.small() && group()
     };
     let mut weights: Vec<MuscleWeight> = Vec::new();
-    for (muscle, sets) in guess_weights(&base) {
+    // One a word of its name is nearly alone in works what that one does.
+    let scored = if program.small() {
+        scored(program, name, measure)
+    } else {
+        Vec::new()
+    };
+    let like_it = scored.first().filter(|(_, distinctive, _)| *distinctive);
+    if let Some((_, _, e)) = like_it {
+        let works = e.trains.iter().map(|(muscle, sets)| MuscleWeight {
+            muscle: muscle.clone(),
+            sets: *sets,
+        });
+        weights.extend(works);
+    }
+    let guessed = like_it.map_or_else(|| guess_weights(&base), |_| Vec::new());
+    for (muscle, sets) in guessed {
+        if muscle == "shoulders" && program.small() {
+            for (muscle, sets) in [("front_delts", sets), ("side_delts", sets / 2.0)] {
+                let muscle = muscle.to_string();
+                weights.push(MuscleWeight { muscle, sets });
+            }
+            continue;
+        }
         let muscle = if known(muscle) {
             muscle
         } else {
@@ -883,8 +1016,9 @@ pub(super) fn draft_for(
     }
     // A program's lift trains something: a name that says nothing is core,
     // a guess the person can change, rather than a lift the program refuses
-    // (and the whole import with it).
-    if weights.is_empty() {
+    // (and the whole import with it). By small muscles one that isn't sorted
+    // yet may say nothing, and counts for nothing until it does.
+    if weights.is_empty() && !program.small() {
         let fallback = if known("core") {
             Some("core")
         } else {

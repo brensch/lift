@@ -1922,6 +1922,8 @@ message Change {
   // changes isn't there any more), `name_taken` (a muscle group is called
   // that), or "" (only `problem` says).
   string problem_code = 16;
+  // Withdrawn: the change that took its place, if one did.
+  string replaced_by = 17;
 }
 
 message GetChangesRequest {}
@@ -2099,6 +2101,9 @@ message ExerciseInfo {
   // One of the person's own that can be taken away: in no workout of the
   // programme and nothing of it recorded. Only said by GetExercise.
   bool removable = 24;
+  // Of one of the person's own, the app's exercise called the same; of the
+  // app's, theirs called so. The picker says which is which.
+  string twin = 25;
 }
 
 message MuscleWeight {
@@ -2234,6 +2239,8 @@ message SearchExercisesRequest {
 message SearchExercisesResponse {
   // Best first.
   repeated string keys = 1;
+  // Nothing has every word asked for: these have the most of them.
+  bool near = 2;
 }
 
 message GetExerciseRequest {

@@ -53,7 +53,23 @@ fn since() -> Vec<Event> {
     events.push(reverted());
     events.extend(grouped());
     events.push(started_in_order());
+    events.push(said());
     events
+}
+
+/// A change answered with what it did said.
+fn said() -> Event {
+    use schlift_core::events::ChangeAnswered;
+    Event {
+        seq: 90,
+        id: "every-field-said".into(),
+        at_ms: 1,
+        fact: Fact::ChangeAnswered(ChangeAnswered {
+            change_id: "every-field-said-of".into(),
+            said: vec!["Pull: Added".into()],
+            ..Default::default()
+        }),
+    }
 }
 
 fn barbell() -> Event {

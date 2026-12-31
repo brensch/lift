@@ -19,7 +19,7 @@ use crate::history::WorkoutRecord;
 use crate::muscles::MuscleGroups;
 use crate::pb::MuscleVolume;
 use crate::plan::DAY_MS;
-use crate::program::Program;
+use crate::program::{Context, Next, Program, WorkoutDef};
 
 mod suggest;
 #[cfg(test)]
@@ -215,6 +215,38 @@ pub fn sets_given(program: &Program, exercises: &[String]) -> BTreeMap<String, f
         }
         for (muscle, amount) in program.weights(ex) {
             *out.entry(muscle).or_insert(0.0) += amount * per_lift;
+        }
+    }
+    out
+}
+
+/// The sets a normal week of the programme gives each muscle: each day of a
+/// schedule, or its rotation gone round at `workouts` a week, each lift for
+/// the sets its settings say there.
+pub fn normal_week(program: &Program, workouts: f32) -> BTreeMap<String, f32> {
+    let mut times: Vec<(&WorkoutDef, f32)> = Vec::new();
+    if program.next == Next::Schedule && !program.schedule.is_empty() {
+        let days = program.schedule.values();
+        times.extend(days.filter_map(|id| Some((program.workout(id)?, 1.0))));
+    } else {
+        let rotation = program.workouts.iter().filter(|w| w.rotation);
+        let each = workouts / rotation.clone().count().max(1) as f32;
+        times.extend(rotation.map(|w| (w, each)));
+    }
+    let mut out: BTreeMap<String, f32> = BTreeMap::new();
+    for (workout, times) in times {
+        for (i, ex) in workout.exercises.iter().enumerate() {
+            if workout.exercises[..i].contains(ex) {
+                continue;
+            }
+            let context = Context {
+                workout: Some(&workout.id),
+                phase: None,
+            };
+            let sets = program.resolve(ex, context).sets as f32 * times;
+            for (muscle, amount) in program.weights(ex) {
+                *out.entry(muscle).or_insert(0.0) += amount * sets;
+            }
         }
     }
     out

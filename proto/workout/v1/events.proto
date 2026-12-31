@@ -582,6 +582,9 @@ message ChangeAnswered {
   // took its place. One accepted without knowing that (offline) still
   // counts, whole, and withdraws the other.
   string replaced_by = 5;
+  // What it did, in lines, as its card said it: once it is made, nothing
+  // can tell what was there before. Only where small muscles are counted.
+  repeated string said = 6;
 }
 
 // ─── Exercises and muscle groups ─────────────────────────────────────────────

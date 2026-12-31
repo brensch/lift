@@ -136,6 +136,48 @@ pub(super) struct Drafted {
     pub(super) anew: bool,
 }
 
+/// The change waiting that `drafted` goes on from, or starts again without:
+/// what it does.
+pub(super) fn goes_on_from(
+    ctx: &Ctx<'_>,
+    user: &User,
+    account: &Account,
+    drafted: &Drafted,
+) -> Option<Value> {
+    let from = format!("person:{}", ctx.caller);
+    let all = View::new(account, ctx.now).changes();
+    let change = all.iter().find(|c| c.id == drafted.replacing)?;
+    people::waiting(change, user, &from)
+}
+
+/// What waits on the account a draft was tried on, and what sending the
+/// draft would do to it.
+pub(super) fn waiting_said(
+    ctx: &Ctx<'_>,
+    user: &User,
+    account: &Account,
+    drafted: &Drafted,
+    out: &mut Value,
+) {
+    let from = format!("person:{}", ctx.caller);
+    let all = View::new(account, ctx.now).changes();
+    let others = all.iter().filter(|c| c.id != drafted.replacing);
+    let others: Vec<Value> = others
+        .filter_map(|c| people::waiting(c, user, &from))
+        .collect();
+    if !others.is_empty() {
+        out["also_waiting"] = json!(others);
+    }
+    if let Some(mut going) = goes_on_from(ctx, user, account, drafted) {
+        going["then"] = json!(if drafted.anew {
+            "this draft starts again without it: set_program refuses the draft unless `replaces` is its id, which takes it back"
+        } else {
+            "this draft goes on from it: sent, it does what this does too and takes its place, as one change to answer"
+        });
+        out["waiting"] = going;
+    }
+}
+
 /// The sources a draft may start from; at most one.
 const SOURCES: [&str; 4] = ["draft", "program", "plan", "from_user"];
 

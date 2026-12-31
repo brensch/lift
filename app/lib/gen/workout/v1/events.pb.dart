@@ -5304,6 +5304,7 @@ class ChangeAnswered extends $pb.GeneratedMessage {
     $core.bool? withdrawn,
     $core.Iterable<Fact>? facts,
     $core.String? replacedBy,
+    $core.Iterable<$core.String>? said,
   }) {
     final result = create();
     if (changeId != null) result.changeId = changeId;
@@ -5311,6 +5312,7 @@ class ChangeAnswered extends $pb.GeneratedMessage {
     if (withdrawn != null) result.withdrawn = withdrawn;
     if (facts != null) result.facts.addAll(facts);
     if (replacedBy != null) result.replacedBy = replacedBy;
+    if (said != null) result.said.addAll(said);
     return result;
   }
 
@@ -5332,6 +5334,7 @@ class ChangeAnswered extends $pb.GeneratedMessage {
     ..aOB(3, _omitFieldNames ? '' : 'withdrawn')
     ..pPM<Fact>(4, _omitFieldNames ? '' : 'facts', subBuilder: Fact.create)
     ..aOS(5, _omitFieldNames ? '' : 'replacedBy')
+    ..pPS(6, _omitFieldNames ? '' : 'said')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5396,6 +5399,11 @@ class ChangeAnswered extends $pb.GeneratedMessage {
   $core.bool hasReplacedBy() => $_has(4);
   @$pb.TagNumber(5)
   void clearReplacedBy() => $_clearField(5);
+
+  /// What it did, in lines, as its card said it: once it is made, nothing
+  /// can tell what was there before. Only where small muscles are counted.
+  @$pb.TagNumber(6)
+  $pb.PbList<$core.String> get said => $_getList(5);
 }
 
 /// An exercise made, or changed: the person's own, or how they have a

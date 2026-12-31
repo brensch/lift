@@ -406,6 +406,28 @@ pub fn nothing_new(before: &Account, after: &Account, now_ms: i64) -> Option<Not
     if general(&was) != general(&is) || shown(&was) != shown(&is) {
         return None;
     }
+    // What is counted, and what Home shows and suggests by.
+    let counted = |a: &Account| {
+        let p = &a.program;
+        let exercises: Vec<_> = p
+            .exercises
+            .iter()
+            .map(|e| crate::program::ExerciseDef {
+                settings: Default::default(),
+                ..e.clone()
+            })
+            .collect();
+        (
+            a.muscle_groups.clone(),
+            exercises,
+            p.volume.clone(),
+            p.recovery.clone(),
+            (p.next, p.rest_hours, p.schedule.clone()),
+        )
+    };
+    if after.program.small() && counted(before) != counted(after) {
+        return None;
+    }
     let without_phase = |p: &Planner| -> Vec<Resolved> {
         let workouts = p.program.workouts.iter();
         workouts

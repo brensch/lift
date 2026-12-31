@@ -1,6 +1,8 @@
 //! Small muscles, the groups they are looked at in, and the exercises that
 //! work them, for an account that counts by them.
 
+use std::collections::BTreeMap;
+
 use super::*;
 use schlift_core::muscles::MuscleGroup;
 use schlift_core::pb::{
@@ -23,7 +25,13 @@ fn amounts(of: &[MuscleWeight]) -> Value {
 }
 
 /// What an exercise is, on one line of a list.
-fn line(e: &ExerciseDef, groups: &MuscleGroups, variations: usize, mark: bool) -> Value {
+fn line(
+    program: &Program,
+    groups: &MuscleGroups,
+    e: &ExerciseDef,
+    variations: usize,
+    mark: bool,
+) -> Value {
     let credits = groups.credits(&e.trains).into_iter();
     let by_group: serde_json::Map<_, _> = credits
         .map(|(g, sets)| (g.id.clone(), amount(sets)))
@@ -37,6 +45,18 @@ fn line(e: &ExerciseDef, groups: &MuscleGroups, variations: usize, mark: bool) -
     if !e.builtin {
         out["own"] = json!(true);
     }
+    if let Some(twin) = schlift_core::api::twin(program, e) {
+        let field = if e.builtin {
+            "they_have_their_own"
+        } else {
+            "the_app_has_it_too"
+        };
+        out[field] = json!(twin);
+    }
+    let outside = in_no_group(&e.trains, groups);
+    if !outside.is_empty() {
+        out["in_no_group"] = json!(outside);
+    }
     if variations > 0 {
         out["variations"] = json!(variations);
     }
@@ -46,20 +66,36 @@ fn line(e: &ExerciseDef, groups: &MuscleGroups, variations: usize, mark: bool) -
     out
 }
 
+/// The muscles of `trains` that none of the groups holds, by id: what they
+/// get shows in no group.
+fn in_no_group(trains: &BTreeMap<String, f32>, groups: &MuscleGroups) -> Vec<String> {
+    let outside = trains.keys().filter(|m| !groups.iter().any(|g| g.holds(m)));
+    outside.cloned().collect()
+}
+
+/// Why there is no exercise of this key, and what it may have been meant
+/// to be.
+fn no_exercise(program: &Program, key: &str) -> String {
+    let meant = schlift_core::program::search::exercise_meant(program, key);
+    let meant = meant.unwrap_or_else(|| "find it by name with `query`".into());
+    format!("no exercise has the key {key:?}: {meant}")
+}
+
 /// An exercise whole.
 fn whole(account: &Account, now: i64, key: &str, mark: bool) -> Result<Value, String> {
     let program = &account.program;
     let e = program
         .exercise(key)
-        .ok_or_else(|| format!("no exercise has the key {key:?}: find it by name with `query`"))?;
+        .ok_or_else(|| no_exercise(program, key))?;
     let request = schlift_core::pb::GetExerciseRequest { key: key.into() };
     let got = View::new(account, now)
         .get_exercise(request)
         .map_err(|e| e.to_string())?;
     let info = got.exercise.unwrap_or_default();
     let mut out = line(
-        e,
+        program,
         &account.muscle_groups,
+        e,
         info.variations.unsigned_abs() as usize,
         mark,
     );
@@ -176,10 +212,7 @@ pub(super) fn exercises(
         family: text("variations_of"),
     };
     if !wanted.family.is_empty() && !program.knows(&wanted.family) {
-        return Err(format!(
-            "no exercise has the key {:?}: find it by name with `query`",
-            wanted.family
-        ));
+        return Err(no_exercise(program, &wanted.family));
     }
     let limit = int(arguments, "limit", 20, 1, 100) as usize;
     let found = search(program, groups, &wanted);
@@ -187,8 +220,22 @@ pub(super) fn exercises(
     let mut out = json!({
         "found": found.len(),
         "shown": found.len().min(limit),
-        "exercises": shown.map(|f| line(f.exercise, groups, f.variations, mark)).collect::<Vec<_>>(),
+        "exercises": shown.map(|f| {
+            let mut out = line(program, groups, f.exercise, f.variations, mark);
+            // A small muscle asked for: how much of it.
+            if groups.get(&wanted.muscle).is_none() {
+                if let Some(sets) = f.exercise.trains.get(&wanted.muscle) {
+                    out["trains"] = json!({ (wanted.muscle.clone()): amount(*sets) });
+                }
+            }
+            out
+        }).collect::<Vec<_>>(),
     });
+    if found.iter().any(|f| f.near) {
+        out["near"] = json!(
+            "nothing has every word of that: these have the most of them. If none is it, add it (read_guide's exercises)"
+        );
+    }
     if found.is_empty() {
         out["note"] = json!(
             "nothing has all of that. Try fewer words, or `muscle` and `equipment` alone; if it \
@@ -201,6 +248,15 @@ pub(super) fn exercises(
 /// How far behind its group a muscle is said to lag: this share of it.
 const LAGS: f32 = 0.5;
 
+/// What get_muscles was asked for.
+#[derive(Default)]
+pub(super) struct Asked {
+    pub group: Option<String>,
+    pub everything: bool,
+    /// The seven days up to this many weeks ago.
+    pub weeks_ago: i32,
+}
+
 /// get_muscles: how this week stands by group, with the muscles that got
 /// something and those behind the rest of their group; with `all`, every
 /// muscle of every group; with `group`, that one alone, whole, and what its
@@ -208,15 +264,25 @@ const LAGS: f32 = 0.5;
 pub(super) fn standing(
     account: &Account,
     now: i64,
-    group: Option<&str>,
-    everything: bool,
+    asked: &Asked,
     mark: bool,
 ) -> Result<Value, String> {
+    let (group, everything) = (asked.group.as_deref(), asked.everything);
     if !account.program.small() {
         return Err(
             "this account counts by its programme's own muscles: get_program's `muscles`".into(),
         );
     }
+    // An earlier week is the account as it stood at its end.
+    let ago = i64::from(asked.weeks_ago);
+    let now = now - ago * 7 * 86_400_000;
+    let mut then = std::borrow::Cow::Borrowed(account);
+    if ago > 0 {
+        then.to_mut()
+            .workouts
+            .retain(|w| w.workout.started_at_ms <= now);
+    }
+    let account = &*then;
     let groups = &account.muscle_groups;
     let view = View::new(account, now);
     let all = view
@@ -272,7 +338,7 @@ pub(super) fn standing(
                 } else if lags(m) {
                     out["lags"] = json!(true);
                 }
-                if m.hours_left > 0 {
+                if m.hours_left > 0 && ago == 0 {
                     out["hours_left"] = json!(m.hours_left);
                 }
                 out
@@ -285,11 +351,14 @@ pub(super) fn standing(
             "target_sets": [about.target_low, about.target_high],
             "done_percent": percent(stands.completion),
         });
-        if stands.hours_left > 0 {
+        if stands.hours_left > 0 && ago == 0 {
             out["hours_left"] = json!(stands.hours_left);
         }
         if !muscles.is_empty() {
             out["muscles"] = json!(muscles);
+        }
+        if g.id == "traps" && !about.changed {
+            out["is"] = json!("the upper traps; the middle and lower are in back");
         }
         if !about.standard {
             out["own"] = json!(true);
@@ -309,7 +378,11 @@ pub(super) fn standing(
         shown.push(out);
     }
     let mut out = json!({
-        "week": "the last seven days",
+        "week": if ago == 0 {
+            "the last seven days".to_string()
+        } else {
+            format!("the seven days to {}", date(now))
+        },
         "groups": shown,
     });
     if one.is_none() && !everything {
@@ -353,7 +426,7 @@ pub(super) fn effects(
         let each: Vec<Value> = view
             .exercise_effects(after, groups, false)
             .iter()
-            .map(|effect| effected(after, effect, mark))
+            .map(|effect| effected(after, groups, effect, mark))
             .collect();
         if !each.is_empty() {
             out.push(("exercises", json!(each)));
@@ -386,7 +459,7 @@ pub(super) fn effects(
     out
 }
 
-fn effected(after: &Program, effect: &ExerciseEffect, mark: bool) -> Value {
+fn effected(after: &Program, groups: &MuscleGroups, effect: &ExerciseEffect, mark: bool) -> Value {
     let now = effect.after.clone().unwrap_or_default();
     let mut out = json!({
         "key": now.key,
@@ -395,6 +468,11 @@ fn effected(after: &Program, effect: &ExerciseEffect, mark: bool) -> Value {
         "trains": amounts(&now.trains),
         "groups": amounts(&now.weights),
     });
+    let trains = after.exercise(&now.key).map(|e| &e.trains);
+    let outside = trains.map_or(Vec::new(), |trains| in_no_group(trains, groups));
+    if !outside.is_empty() {
+        out["in_no_group"] = json!(outside);
+    }
     if !effect.similar.is_empty() {
         let each = effect.similar.iter().filter_map(|key| {
             let e = after.exercise(key)?;
@@ -415,4 +493,60 @@ pub(super) fn said_with(out: &mut Value, effects: Vec<(&'static str, Value)>) {
     for (field, value) in effects {
         out[field] = value;
     }
+}
+
+/// simulate_program's `normal_week`: what the draft gives in a week done as
+/// planned, beside what their programme gives now. Each group on Home by how
+/// much of its target that is, and by muscle those that move and those asked
+/// for (`muscles`).
+pub(super) fn normal_week(
+    account: &Account,
+    drafted: &Drafted,
+    arguments: &Value,
+    mark: bool,
+) -> Result<Value, String> {
+    let days = int(arguments, "every_days", 2, 1, 14);
+    let a_week = 7.0 / days as f32;
+    let draft = Program::parse(&drafted.doc).ok();
+    let after = draft.as_ref().unwrap_or(&account.program);
+    let groups_now = &account.muscle_groups;
+    let groups = drafted.groups.as_ref().unwrap_or(groups_now);
+    let mut asked = Vec::new();
+    for said in strings(arguments, "muscles").unwrap_or_default() {
+        asked.extend(edit::muscles_meant(&said, groups)?);
+    }
+    let was = schlift_core::volume::normal_week(&account.program, a_week);
+    let is = schlift_core::volume::normal_week(after, a_week);
+    let on_home: Vec<Value> = groups
+        .on_home()
+        .map(|g| {
+            let mut out = json!({
+                "group": g.id,
+                "name": theirs(&g.name, mark && g.standard() != Some(g)),
+                "done_percent": percent(g.completion(after, &is)),
+            });
+            if let Some(before) = groups_now.get(&g.id) {
+                let done = before.completion(&account.program, &was);
+                out["now_percent"] = json!(percent(done));
+            }
+            out
+        })
+        .collect();
+    let sets = |of: &BTreeMap<String, f32>, id: &str| round(of.get(id).copied().unwrap_or(0.0));
+    let shown = catalogue::muscles()
+        .iter()
+        .filter(|m| asked.contains(&m.id) || sets(&was, &m.id) != sets(&is, &m.id));
+    let muscles: Vec<Value> = shown
+        .map(|m| json!({ "id": m.id, "name": m.name, "sets": sets(&is, &m.id), "now": sets(&was, &m.id) }))
+        .collect();
+    let by_day = after.next == schlift_core::program::Next::Schedule;
+    Ok(json!({
+        "of": if by_day {
+            "each day of its schedule done once".to_string()
+        } else {
+            format!("a workout every {days} days (`every_days`), the rotation in turn, every set done")
+        },
+        "groups": on_home,
+        "muscles": muscles,
+    }))
 }

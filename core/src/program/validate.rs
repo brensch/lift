@@ -89,7 +89,7 @@ pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {
         Ok(p) => p,
         Err(e) => {
             let path = error_path(&value, e.path());
-            return (None, vec![Problem::error(path, e.into_inner().to_string())]);
+            return (None, vec![Problem::error(path, in_words(&e.into_inner()))]);
         }
     };
     name_paths(&program, &mut problems);
@@ -196,6 +196,16 @@ pub fn name_key(name: &str) -> String {
 /// Two workouts' names are the same ([`name_key`]).
 pub fn same_name(a: &str, b: &str) -> bool {
     name_key(a) == name_key(b)
+}
+
+/// Why something didn't read, without this code's own names for things.
+pub(super) fn in_words(error: &serde_json::Error) -> String {
+    let said = error.to_string();
+    let Some((before, after)) = said.split_once("struct ") else {
+        return said;
+    };
+    let name = after.split(|c: char| !c.is_alphanumeric()).next();
+    format!("{before}an object{}", &after[name.map_or(0, str::len)..])
 }
 
 /// Every check on a parsed program, paths by name ([`name_paths`]).

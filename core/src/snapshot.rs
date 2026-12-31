@@ -208,6 +208,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
                     answer,
                     base,
                     replaced_by,
+                    said,
                 } = c;
                 SnapshotChange {
                     id: id.clone(),
@@ -219,6 +220,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
                     answered_at_ms: answer.map_or(0, |(_, at)| at),
                     base: *base,
                     replaced_by: replaced_by.clone(),
+                    said: said.clone(),
                 }
             })
             .collect(),
@@ -342,6 +344,7 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
                     answer: c.answered.then_some((answer, c.answered_at_ms)),
                     base: c.base,
                     replaced_by: c.replaced_by,
+                    said: c.said,
                 })
             })
             .collect::<Result<_, String>>()?,

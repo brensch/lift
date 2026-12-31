@@ -201,6 +201,7 @@ mod tests {
                 withdrawn: false,
                 facts: vec![Fact::Unknown],
                 replaced_by: String::new(),
+                said: Vec::new(),
             }),
             ..event(2)
         };

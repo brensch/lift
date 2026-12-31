@@ -883,3 +883,35 @@ fn a_lift_picked_for_a_name_remembers_it() {
             .is_empty());
     }
 }
+
+/// By small muscles, a lift of their own is guessed by the word of its name
+/// few others have; one whose name says nothing counts for nothing.
+#[test]
+fn small_muscles_are_guessed_only_on_evidence() {
+    let mut account = Account::default();
+    account.program = crate::program::Program::builtin_small();
+    let program = &account.program;
+    let guess = |name: &str| {
+        let row = Row {
+            exercise: name.into(),
+            kind: Kind::Working,
+            weight_lb: 70.0,
+            reps: 8,
+            seconds: 0,
+            metres: 0,
+        };
+        let draft = matching::draft_for(program, name, &[&row], &FastSet::default());
+        let weights = draft.weights.into_iter();
+        weights
+            .map(|w| (w.muscle, w.sets))
+            .collect::<HashMap<_, _>>()
+    };
+    let reps = crate::program::Measure::Reps;
+    let first = likely(program, "Viking Shoulder Machine", reps)[0];
+    assert_eq!(first.key, "viking_press");
+    let viking = guess("Viking Shoulder Machine");
+    assert_eq!(viking["deltoid_anterior"], 1.0);
+    assert!(viking.get("core").is_none());
+    assert!(guess("Kettle bell tilt").is_empty());
+    assert!(likely(program, "Barbell thing", reps).is_empty());
+}

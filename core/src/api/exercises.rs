@@ -71,7 +71,31 @@ pub fn exercise_info(program: &Program, groups: &MuscleGroups, e: &ExerciseDef) 
         changed: changed_fields(e),
         last_done_ms: 0,
         removable: false,
+        twin: twin(program, e).unwrap_or_default().to_string(),
     }
+}
+
+/// The exercise called what `e` is: the app's, of one of the person's own;
+/// theirs, of one of the app's.
+pub fn twin<'a>(program: &'a Program, e: &ExerciseDef) -> Option<&'a str> {
+    if !program.small() {
+        return None;
+    }
+    let first = |name: &str| name.chars().next().map(|c| c.to_ascii_lowercase());
+    let letter = first(&e.name);
+    let named = |o: &&ExerciseDef| {
+        o.key != e.key && first(&o.name) == letter && program::same_name(&o.name, &e.name)
+    };
+    let own = || {
+        let own = program.exercises.iter().filter(|o| !o.builtin);
+        own.clone().find(named)
+    };
+    let found = if e.builtin {
+        own()
+    } else {
+        catalogue::exercises().iter().find(named)
+    };
+    found.map(|o| o.key.as_str())
 }
 
 /// The exercise `e` is a variation of.
@@ -168,6 +192,7 @@ impl<'a> View<'a> {
         };
         let found = search::search(self.program(), &self.account.muscle_groups, &wanted);
         Ok(SearchExercisesResponse {
+            near: found.iter().any(|f| f.near),
             keys: found.iter().map(|f| f.exercise.key.clone()).collect(),
         })
     }
@@ -294,7 +319,11 @@ impl<'a> View<'a> {
             words.push(format!("was {}", was.name));
         }
         if was.trains != now.trains {
-            words.push(format!("now works {}", works()));
+            words.extend(moved_words(
+                &was.trains,
+                &now.trains,
+                &self.account.muscle_groups,
+            ));
         }
         if was.form != now.form || was.description != now.description {
             words.push("its form cues".into());
@@ -302,7 +331,12 @@ impl<'a> View<'a> {
         if words.is_empty() {
             words.push("details changed".into());
         }
-        format!("{}: {}", now.name, words.join(", "))
+        let past = if effect.changes_past {
+            ". Past weeks' numbers change too"
+        } else {
+            ""
+        };
+        format!("{}: {}{past}", now.name, words.join("; "))
     }
 
     /// What a change does to the groups, as one step.
@@ -317,7 +351,6 @@ impl<'a> View<'a> {
                 listed(&names_of(&ids, &others, false))
             };
             let Some(was) = now.get(&g.id) else {
-                let (low, high) = g.band(after);
                 let mut home = groups.on_home().skip_while(|other| other.id != g.id);
                 let place = match (home.next(), home.next()) {
                     (None, _) => "not on Home".into(),
@@ -326,8 +359,9 @@ impl<'a> View<'a> {
                 };
                 let holds = names(&g.muscles);
                 lines.push(format!(
-                    "{}: New, {holds}; {low} to {high} sets a week; {place}",
-                    g.name
+                    "{}: New, {holds}; {}; {place}",
+                    g.name,
+                    sets_a_week(g.band(after))
                 ));
                 continue;
             };
@@ -347,8 +381,7 @@ impl<'a> View<'a> {
                 words.push(format!("takes out {}", names(&removed)));
             }
             if was.band(self.program()) != g.band(after) {
-                let (low, high) = g.band(after);
-                words.push(format!("{low} to {high} sets a week"));
+                words.push(sets_a_week(g.band(after)));
             }
             if was.on_home != g.on_home {
                 let to = if g.on_home {
@@ -496,6 +529,49 @@ fn works_words(trains: &[MuscleWeight], groups: &MuscleGroups) -> String {
         out.push(format!("{a_little} more a little"));
     }
     out.join(", ")
+}
+
+/// What moves of what an exercise works, for the person: "triceps from 0.5
+/// to 0.25", "triceps long head no longer counted", "also forearms 0.25".
+/// Muscles that move alike are said together, the most worked first.
+fn moved_words(was: &[MuscleWeight], now: &[MuscleWeight], groups: &MuscleGroups) -> Vec<String> {
+    let of = |all: &[MuscleWeight], id: &str| {
+        let found = all.iter().find(|w| w.muscle == id);
+        found.map_or(0.0, |w| w.sets)
+    };
+    let mut moves: Vec<((f32, f32), Vec<&str>)> = Vec::new();
+    for w in now.iter().chain(was) {
+        let id = w.muscle.as_str();
+        let moved = (of(was, id), of(now, id));
+        if moved.0 == moved.1 || moves.iter().any(|(_, ids)| ids.contains(&id)) {
+            continue;
+        }
+        match moves.iter_mut().find(|(m, _)| *m == moved) {
+            Some((_, ids)) => ids.push(id),
+            None => moves.push((moved, vec![id])),
+        }
+    }
+    moves.sort_by(|(a, _), (b, _)| b.1.total_cmp(&a.1).then(b.0.total_cmp(&a.0)));
+    let said = moves.iter().map(|((from, to), ids)| {
+        let names = listed(&names_of(ids, groups, true));
+        if *from == 0.0 {
+            format!("also {names} {to}")
+        } else if *to == 0.0 {
+            format!("{names} no longer counted")
+        } else {
+            format!("{names} from {from} to {to}")
+        }
+    });
+    said.collect()
+}
+
+/// "10 to 20 sets a week", or "8 sets a week" where both are the same.
+fn sets_a_week((low, high): (i32, i32)) -> String {
+    if low == high {
+        format!("{low} sets a week")
+    } else {
+        format!("{low} to {high} sets a week")
+    }
 }
 
 /// Each exercise of `after` that is new or renamed since `before` and is

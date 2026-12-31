@@ -32,7 +32,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::{catalogue, ExerciseDef, Program};
+use super::{catalogue, search, ExerciseDef, Program};
 use crate::muscles::{standard, MuscleGroup, MuscleGroups};
 
 mod names;
@@ -161,6 +161,28 @@ fn walk<'a>(mut at: &'a mut Value, segs: &[Seg]) -> Result<&'a mut Value, String
     Ok(at)
 }
 
+/// `short_name` made from the name, where none is given: as many of its first
+/// words as fit in 12 characters.
+fn short_name(map: &mut serde_json::Map<String, Value>) {
+    let given = map.get("short_name").and_then(Value::as_str);
+    if given.is_some_and(|short| !short.trim().is_empty()) {
+        return;
+    }
+    let name = map.get("name").and_then(Value::as_str).unwrap_or_default();
+    let mut short = String::new();
+    for word in name.split_whitespace() {
+        let longer = format!("{short} {word}").trim().to_string();
+        if longer.chars().count() > 12 {
+            break;
+        }
+        short = longer;
+    }
+    if short.is_empty() {
+        short = name.trim().chars().take(12).collect();
+    }
+    map.insert("short_name".into(), Value::String(short));
+}
+
 /// A new exercise, muscle or workout's optional fields, filled in.
 fn with_defaults(list_name: Option<&str>, mut value: Value) -> Value {
     let Value::Object(map) = &mut value else {
@@ -176,28 +198,10 @@ fn with_defaults(list_name: Option<&str>, mut value: Value) -> Value {
             if list_name == Some("muscle_groups") {
                 map.entry("on_home").or_insert(Value::Bool(true));
             }
-            let short: String = map
-                .get("name")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .chars()
-                .take(12)
-                .collect::<String>()
-                .trim()
-                .to_string();
-            map.entry("short_name").or_insert(Value::String(short));
+            short_name(map);
         }
         Some("exercises") => {
-            let short: String = map
-                .get("name")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .chars()
-                .take(12)
-                .collect::<String>()
-                .trim()
-                .to_string();
-            map.entry("short_name").or_insert(Value::String(short));
+            short_name(map);
             map.entry("description")
                 .or_insert_with(|| Value::String(String::new()));
         }
@@ -545,6 +549,49 @@ fn in_small(
             "{here}: a programme has no muscles; groups are `muscle_groups[id]`, and a muscle's \
              own recovery is `recovery.hours.<muscle id>`"
         ))),
+        // One there isn't: nothing of it can be set or put back.
+        [list, Seg::Named(key), rest @ ..]
+            if is(list, "exercises")
+                && !(rest.is_empty() && op == "set")
+                && catalogue::exercise(key).is_none()
+                && walk(doc, &segs[..2]).is_err() =>
+        {
+            let at = describe(&segs[..2]);
+            let meant = exercise_meant(doc, key);
+            Some(Err(format!("{at}: there is none named {key:?}: {meant}")))
+        }
+        [list, Seg::Named(id), rest @ ..]
+            if is(list, "muscle_groups")
+                && !(rest.is_empty() && op == "set")
+                && walk(doc, &segs[..2]).is_err() =>
+        {
+            let at = describe(&segs[..2]);
+            let held = doc["muscle_groups"].as_array().into_iter().flatten();
+            let held = held.filter_map(|g| Some((g["id"].as_str()?, g["name"].as_str()?)));
+            let ids: Vec<&str> = held.clone().map(|(id, _)| id).collect();
+            let meant = search::did_you_mean(id, held)
+                .unwrap_or_else(|| format!("there are {}", ids.join(", ")));
+            Some(Err(format!("{at}: there is none named {id:?}: {meant}")))
+        }
+        // Recovery is a muscle's: a group has its muscles'.
+        [first, hours, Seg::Field(said)]
+            if is(first, "recovery")
+                && is(hours, "hours")
+                && op == "set"
+                && catalogue::muscle(said).is_none() =>
+        {
+            let groups = doc["muscle_groups"].clone();
+            let groups: MuscleGroups = serde_json::from_value(groups).unwrap_or_default();
+            Some(Err(match muscles_meant(said, &groups) {
+                Ok(all) if all.len() > 1 => format!(
+                    "{here}: hours are for one muscle, and {said:?} is a group: set those of its \
+                     muscles, {}",
+                    all.join(", ")
+                ),
+                Ok(all) => format!("{here}: name the muscle by its id, {}", all.join(", ")),
+                Err(why) => why,
+            }))
+        }
         [list, Seg::Named(key)] if is(list, "exercises") => {
             let apps = catalogue::exercise(key).is_some();
             let held = walk(doc, segs).ok();
@@ -629,6 +676,26 @@ fn groups_doc(groups: &MuscleGroups) -> Value {
     serde_json::to_value(groups).expect("groups serialise")
 }
 
+/// The path an edit names, whatever else is wrong with it.
+fn path_said(edit: Option<&Value>) -> String {
+    let ops = ["set", "unset", "remove", "move"].into_iter();
+    let mut said = ops.filter_map(|op| edit?.get(op)?.as_str());
+    said.next().unwrap_or_default().to_string()
+}
+
+/// The exercises an edited document has, and the app's: what one named may
+/// have been meant to be.
+fn exercise_meant(doc: &Value, key: &str) -> String {
+    let held = doc["exercises"].as_array().into_iter().flatten();
+    let held = held.filter_map(|e| Some((e["key"].as_str()?, e["name"].as_str().unwrap_or(""))));
+    let apps = catalogue::exercises().iter();
+    let apps = apps.map(|e| (e.key.as_str(), e.name.as_str()));
+    search::did_you_mean(key, held.chain(apps)).map_or_else(
+        || "find it by name with list_exercises, or `set` it whole to add it".into(),
+        |meant| meant,
+    )
+}
+
 /// The keys of the exercises `edits` name in their paths.
 fn exercises_named(edits: &[Value]) -> BTreeSet<String> {
     let paths = edits.iter().flat_map(|e| {
@@ -669,7 +736,7 @@ pub fn apply_all(
 ) -> Result<(Value, MuscleGroups), EditError> {
     let refused = |index: usize, message: String| EditError {
         index,
-        path: String::new(),
+        path: path_said(edits.get(index)),
         message,
     };
     if edits.is_empty() {
@@ -882,6 +949,17 @@ fn read_groups(doc: &Value, program: &Program) -> Result<MuscleGroups, (String, 
     for (i, g) in list.iter().enumerate() {
         let mut g = g.clone();
         let id = g.get("id").and_then(Value::as_str).map(str::to_string);
+        // One number is both ends.
+        if let Some(n) = g.get("target").and_then(Value::as_i64) {
+            g["target"] = serde_json::json!({ "low": n, "high": n });
+        }
+        let odd = g.get("target").filter(|t| !t.is_null() && !t.is_object());
+        if let Some(target) = odd {
+            return Err((
+                format!("muscle_groups[{}].target", id.unwrap_or_default()),
+                format!("{target}: a target is {{\"low\": 10, \"high\": 20}}, sets a week, or one number for both"),
+            ));
+        }
         if let Some(Value::Object(target)) = g.get_mut("target") {
             let (low, high) = (program.volume.target_low, program.volume.target_high);
             let given = |end: &str| target.get(end).and_then(Value::as_i64);
@@ -900,7 +978,7 @@ fn read_groups(doc: &Value, program: &Program) -> Result<MuscleGroups, (String, 
                 } else {
                     format!("{at}.{field}")
                 };
-                (at, e.into_inner().to_string())
+                (at, super::validate::in_words(&e.into_inner()))
             },
         )?;
         out.push(group);
