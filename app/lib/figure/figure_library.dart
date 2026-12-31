@@ -8,6 +8,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'figure_kit.dart';
@@ -120,6 +121,13 @@ class FigureMove {
   );
 
   double get seconds => _when.last.$1;
+
+  /// Enough moments to tell how much room it takes: ten a second, so that the
+  /// top of a jump isn't missed, and never few.
+  List<double> get moments {
+    final count = math.max(12, (seconds * 10).ceil());
+    return [hardest, for (var i = 0; i < count; i++) i / count];
+  }
 
   /// How far along the path it is [phase] (0 to 1) of the way through.
   double _along(double phase) {

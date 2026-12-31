@@ -427,12 +427,7 @@ class FigureRenderer {
 
   _Room get _reached => _room ??= _once
       ? _Room.seen(pose.cloud([pose.move.hardest], mix), yaw, pitch)
-      : _Room.around(
-          pose.cloud([
-            pose.move.hardest,
-            for (var i = 0; i < 12; i++) i / 12,
-          ], mix),
-        );
+      : _Room.around(pose.cloud(pose.move.moments, mix));
 
   /// How much of the figure's world the view's height takes in.
   double spans(double aspect) => 2 * math.tan(_halfView) * _away(aspect);

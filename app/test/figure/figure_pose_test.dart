@@ -232,6 +232,32 @@ void main() {
     expect(left.toSet().intersection(right.toSet()), isEmpty);
   });
 
+  test('all of a quick move is in the picture', () {
+    (List<double>, List<double>) ends(Iterable<List<double>> clouds) {
+      final low = List.filled(3, 1e9);
+      final high = List.filled(3, -1e9);
+      for (final cloud in clouds) {
+        for (final (i, at) in cloud.indexed) {
+          low[i % 3] = math.min(low[i % 3], at);
+          high[i % 3] = math.max(high[i % 3], at);
+        }
+      }
+      return (low, high);
+    }
+
+    for (final key in ['burpee', 'broad_jump', 'tire_flip', 'squat']) {
+      final pose = posed(key);
+      final (low, high) = ends([pose.cloud(pose.move.moments, 0)]);
+      final (lowest, highest) = ends([
+        for (var i = 0; i < 100; i++) placed(pose..set(i / 100, 0), 0),
+      ]);
+      for (var c = 0; c < 3; c++) {
+        expect(low[c] - lowest[c], lessThan(0.08), reason: '$key $c');
+        expect(highest[c] - high[c], lessThan(0.08), reason: '$key $c');
+      }
+    }
+  });
+
   test('where a bar is fixed to the floor is in the picture', () {
     final lab = FigureLibrary.read(
       ByteData.sublistView(

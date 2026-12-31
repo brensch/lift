@@ -20,8 +20,14 @@ const _aroundHeld = 0.85;
 /// least this share of its size.
 const _leaves = 0.75;
 
-/// One in so many of the body's points tells how much room it takes.
+/// One in so many of the body's points tells how much room it takes, at each of
+/// as many as [_moments]; at more, fewer of them, and so no more in all.
 const _apart = 40;
+const _moments = 13;
+
+/// How much further on the next moment starts among the points, so that
+/// between them they take in the ends of hands and feet.
+const _further = 17;
 
 /// The squares [FigurePose.seenBest] looks through, in metres: about as far
 /// apart as the body's points are.
@@ -111,9 +117,15 @@ class FigurePose {
   Float64List cloud(List<double> phases, double mix) {
     final k = scale(mix);
     final out = <double>[];
-    for (final phase in phases) {
+    final apart = _apart * math.max(_moments, phases.length) ~/ _moments;
+    for (final (i, phase) in phases.indexed) {
       set(phase, mix);
-      for (var o = 0; o < body.points.length; o += _apart * pointNumbers) {
+      final first = i * _further % apart;
+      for (
+        var o = first * pointNumbers;
+        o < body.points.length;
+        o += apart * pointNumbers
+      ) {
         _skin(o, mix);
         out
           ..add(_q[0] * k)
