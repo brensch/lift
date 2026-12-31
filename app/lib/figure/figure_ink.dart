@@ -23,7 +23,8 @@ FigureInk figureInk(BuildContext context) {
   );
 }
 
-/// The muscles that can't be seen from any side, and the ones over each.
+/// The muscles that can't be seen from any side, or only as a sliver, and the
+/// ones over each. Measured in the lab, over the exercises that work each most.
 const _over = {
   'transversus_abdominis': ['rectus_abdominis', 'external_oblique'],
   'internal_oblique': ['external_oblique'],
@@ -38,14 +39,17 @@ const _over = {
   'supraspinatus': ['trapezius_upper'],
   'coracobrachialis': ['biceps_brachii_short'],
   'supinator': ['brachioradialis', 'extensor_digitorum'],
-  'pronator_quadratus': ['flexor_digitorum_superficialis'],
   'flexor_digitorum_profundus': ['flexor_digitorum_superficialis'],
   'piriformis': ['gluteus_maximus'],
   'deep_hip_rotators': ['gluteus_maximus'],
   'gluteus_minimus': ['gluteus_medius'],
   'adductor_brevis': ['adductor_longus', 'pectineus'],
   'tibialis_posterior': ['soleus', 'gastrocnemius_medial'],
-  'flexor_hallucis_longus': ['soleus', 'gastrocnemius_lateral'],
+  'iliacus': ['rectus_femoris', 'sartorius'],
+  'psoas_major': ['rectus_femoris', 'sartorius'],
+  'vastus_intermedius': ['rectus_femoris'],
+  'biceps_femoris_short': ['biceps_femoris_long'],
+  'flexor_pollicis_longus': ['flexor_digitorum_superficialis'],
 };
 
 /// How much is lit of what lies over a muscle that can't be seen.
