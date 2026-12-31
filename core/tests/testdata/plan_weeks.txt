@@ -1,0 +1,66 @@
+plan, workouts a week, group: before, now
+stronglifts 3, chest: 75, 60
+stronglifts 3, back: 90, 68
+stronglifts 3, traps: 64, 28
+stronglifts 3, side_delts: 100, 33, met before only
+stronglifts 3, rear_delts: 38, 38
+stronglifts 3, biceps: 38, 34
+stronglifts 3, triceps: 75, 57
+stronglifts 3, quads: 100, 91
+stronglifts 3, hamstrings: 8, 7
+stronglifts 3, glutes: 82, 58
+stronglifts 3, adductors: 82, 46
+stronglifts 3, calves: 0, 0
+stronglifts 3, core: 0, 0
+upper_lower 4, chest: 60, 48
+upper_lower 4, back: 100, 80
+upper_lower 4, traps: 45, 18
+upper_lower 4, side_delts: 90, 26
+upper_lower 4, rear_delts: 30, 30
+upper_lower 4, biceps: 60, 54
+upper_lower 4, triceps: 100, 94
+upper_lower 4, quads: 60, 53
+upper_lower 4, hamstrings: 75, 66
+upper_lower 4, glutes: 100, 71, met before only
+upper_lower 4, adductors: 75, 42
+upper_lower 4, calves: 60, 60
+upper_lower 4, core: 60, 38
+push_pull_legs 3, chest: 60, 40
+push_pull_legs 3, back: 98, 75, met now only
+push_pull_legs 3, traps: 45, 13
+push_pull_legs 3, side_delts: 90, 40
+push_pull_legs 3, rear_delts: 68, 68
+push_pull_legs 3, biceps: 75, 68
+push_pull_legs 3, triceps: 75, 64
+push_pull_legs 3, quads: 60, 54
+push_pull_legs 3, hamstrings: 30, 26
+push_pull_legs 3, glutes: 45, 32
+push_pull_legs 3, adductors: 45, 25
+push_pull_legs 3, calves: 30, 30
+push_pull_legs 3, core: 30, 19
+push_pull_legs 6, chest: 100, 80
+push_pull_legs 6, back: 100, 98
+push_pull_legs 6, traps: 90, 27
+push_pull_legs 6, side_delts: 100, 79
+push_pull_legs 6, rear_delts: 100, 100
+push_pull_legs 6, biceps: 100, 90
+push_pull_legs 6, triceps: 100, 98
+push_pull_legs 6, quads: 100, 92
+push_pull_legs 6, hamstrings: 60, 53
+push_pull_legs 6, glutes: 90, 65
+push_pull_legs 6, adductors: 90, 50
+push_pull_legs 6, calves: 60, 60
+push_pull_legs 6, core: 60, 38
+full_body 3, chest: 90, 72
+full_body 3, back: 90, 76, met now only
+full_body 3, traps: 68, 27
+full_body 3, side_delts: 100, 40, met before only
+full_body 3, rear_delts: 45, 45
+full_body 3, biceps: 100, 90
+full_body 3, triceps: 90, 69
+full_body 3, quads: 90, 80, met now only
+full_body 3, hamstrings: 0, 0
+full_body 3, glutes: 45, 32
+full_body 3, adductors: 45, 25
+full_body 3, calves: 0, 0
+full_body 3, core: 0, 0
