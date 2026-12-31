@@ -25,6 +25,19 @@ impl<'a> Call<'a> {
                 )));
             }
         }
+        if !self.muscle_groups {
+            let had = &self.account.program;
+            if let Some(m) = program.muscles.iter().find(|m| {
+                let own = program::muscles::builtin_parts(&m.key).is_none();
+                own && had.muscle(&m.key).as_ref() != Some(m)
+                    && (!m.parts.is_empty() || !m.id.is_empty())
+            }) {
+                return Err(CoreError::InvalidArgument(format!(
+                    "muscles[{}]: `parts` and `id` aren't available yet",
+                    m.key
+                )));
+            }
+        }
         self.keep_schemes(&mut program)?;
         let mut problems = program::check(&program);
         problems.extend(as_set(self.account, &program, self.now_ms));

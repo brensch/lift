@@ -34,11 +34,13 @@ pub mod edit;
 mod exercises;
 pub mod formula;
 mod loading;
+pub mod muscles;
 mod settings;
 mod validate;
 
 pub use adopt::{adopt, keep_lifts};
 pub use exercises::Exercises;
+pub use muscles::MuscleDef;
 pub use settings::{
     AnswerSteps, Answers, Context, Defaults, Deload, Phase, Reps, Resolved, Settings,
 };
@@ -103,7 +105,10 @@ pub struct Program {
     pub name: String,
     /// Free text: who it is for and why it is the way it is.
     pub notes: String,
-    /// The muscles the account counts, in the order Home shows them.
+    /// The muscle groups the account counts, in the order Home shows them.
+    /// Read by either name: `muscle_groups` is what the document will call
+    /// them once every app reads it.
+    #[serde(alias = "muscle_groups")]
     pub muscles: Vec<MuscleDef>,
     /// In the order the picker shows them.
     pub exercises: Exercises,
@@ -879,119 +884,6 @@ impl Region {
     }
 }
 
-/// One muscle the program counts: its weekly sets against a band, and its
-/// recovery after a workout that trained it.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(from = "StoredMuscle", into = "StoredMuscle")]
-pub struct MuscleDef {
-    /// Lowercase letters, digits and underscores: how exercises' weights
-    /// name it. Never changes meaning.
-    pub key: String,
-    /// A built-in muscle's are the built-in program's, unless the person
-    /// named it: only theirs is stored ([StoredMuscle]).
-    pub name: String,
-    /// What Home's volume rows show.
-    pub short_name: String,
-    pub region: Region,
-    /// Counted on Home and by the suggestion. One not tracked is still
-    /// trained, and still recovers, but nothing aims at it.
-    pub tracked: bool,
-    /// None: `recovery.default_hours`.
-    pub recovery_hours: Option<i64>,
-    /// Its weekly band in sets. None: `volume.target_low`–`target_high`.
-    pub target: Option<Band>,
-}
-
-/// A muscle as stored: a built-in muscle's names only when the person gave
-/// it others, so renaming one in the built-in program renames it in every
-/// program that didn't.
-#[derive(Serialize, Deserialize)]
-struct StoredMuscle {
-    key: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    name: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    short_name: String,
-    region: Region,
-    #[serde(default = "yes", skip_serializing_if = "is_yes")]
-    tracked: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    recovery_hours: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    target: Option<Band>,
-}
-
-/// The built-in muscles' names, by key: name and short name.
-fn builtin_names() -> &'static BTreeMap<String, (String, String)> {
-    static NAMES: std::sync::OnceLock<BTreeMap<String, (String, String)>> =
-        std::sync::OnceLock::new();
-    NAMES.get_or_init(|| {
-        let program: serde_json::Value =
-            serde_json::from_str(DEFAULT_JSON).expect("the default program reads");
-        program["muscles"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|m| {
-                let text = |field: &str| m[field].as_str().unwrap_or_default().to_string();
-                (text("key"), (text("name"), text("short_name")))
-            })
-            .collect()
-    })
-}
-
-impl From<StoredMuscle> for MuscleDef {
-    fn from(m: StoredMuscle) -> Self {
-        let builtin = builtin_names().get(&m.key);
-        let or_builtin = |own: String, pick: fn(&(String, String)) -> &String| {
-            if own.is_empty() {
-                builtin.map(pick).cloned().unwrap_or_default()
-            } else {
-                own
-            }
-        };
-        Self {
-            name: or_builtin(m.name, |b| &b.0),
-            short_name: or_builtin(m.short_name, |b| &b.1),
-            key: m.key,
-            region: m.region,
-            tracked: m.tracked,
-            recovery_hours: m.recovery_hours,
-            target: m.target,
-        }
-    }
-}
-
-impl From<MuscleDef> for StoredMuscle {
-    fn from(m: MuscleDef) -> Self {
-        let builtin = builtin_names().get(&m.key);
-        let own = |name: String, pick: fn(&(String, String)) -> &String| {
-            if crate::skips(builtin.is_some_and(|b| *pick(b) == name)) {
-                String::new()
-            } else {
-                name
-            }
-        };
-        Self {
-            name: own(m.name, |b| &b.0),
-            short_name: own(m.short_name, |b| &b.1),
-            key: m.key,
-            region: m.region,
-            tracked: m.tracked,
-            recovery_hours: m.recovery_hours,
-            target: m.target,
-        }
-    }
-}
-
-fn yes() -> bool {
-    true
-}
-
-fn is_yes(value: &bool) -> bool {
-    crate::skips(*value == yes())
-}
-
 /// What laying a workout's sets out reads from the program it was planned
 /// under: the estimate (a ramp settles by it), the warmup ladder, the
 /// calibration ramp, the rest after an exercise's last set, the equipment,
@@ -1087,8 +979,7 @@ impl Program {
             .filter(|e| !self.knows(&e.key) && !named.contains(&name_key(&e.name)))
             .cloned()
             .map(|mut e| {
-                e.weights
-                    .retain(|muscle, _| self.muscles.iter().any(|m| &m.key == muscle));
+                e.weights = self.weights_here(&e);
                 e
             })
             .filter(|e| !e.weights.is_empty())

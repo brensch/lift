@@ -8,6 +8,8 @@
 /// shown.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../gen/copy.dart';
@@ -86,6 +88,27 @@ class BodyFigure extends StatelessWidget {
     return (0.15 + 0.85 * share).clamp(0.0, 1.0);
   }
 
+  /// The outlines a muscle group is drawn on: its own, or the ones of the
+  /// muscle it is a piece of.
+  static String drawnOn(String key) => switch (key) {
+    'front_delts' || 'side_delts' => 'shoulders',
+    'lower_back' => 'back',
+    _ => key,
+  };
+
+  /// How full each outline is: of groups on the same one, the fullest.
+  static Map<String, double> levels(List<MuscleVolume> volume) {
+    final out = <String, double>{};
+    for (final v in volume) {
+      out.update(
+        drawnOn(v.key),
+        (most) => math.max(most, level(v)),
+        ifAbsent: () => level(v),
+      );
+    }
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -97,12 +120,12 @@ class BodyFigure extends StatelessWidget {
         painter: _BodyPainter(
           chart: chart,
           share: share,
-          focus: focus,
+          focus: focus == null ? null : drawnOn(focus!),
           face: face,
-          levels: {for (final v in volume) v.key: level(v)},
+          levels: levels(volume),
           recovering: {
             for (final r in recovery)
-              if (!r.recovered) r.key,
+              if (!r.recovered) drawnOn(r.key),
           },
           body: t.surfaceHigh,
           fill: t.primary,

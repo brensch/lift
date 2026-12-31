@@ -105,6 +105,31 @@ fn find_named(list: &[Value], name: &str) -> Option<usize> {
     })
 }
 
+/// The two names the muscle groups go by in a document (`Program::muscles`).
+const GROUPS: [&str; 2] = ["muscles", "muscle_groups"];
+
+/// `segs` with the muscle groups by the name `doc` has them under, whichever
+/// of the two the path said: an edit is made to a document of either.
+fn by_its_name(doc: &Value, mut segs: Vec<Seg>) -> Vec<Seg> {
+    if let Some(Seg::Field(first)) = segs.first_mut() {
+        if GROUPS.contains(&first.as_str()) && doc.get(first.as_str()).is_none() {
+            if let Some(name) = GROUPS.into_iter().find(|name| doc.get(name).is_some()) {
+                *first = name.to_string();
+            }
+        }
+    }
+    segs
+}
+
+/// Whether an edit names the muscle groups as `muscle_groups`, which an app
+/// from before both names doesn't read.
+pub fn names_muscle_groups(edit: &Value) -> bool {
+    ["set", "unset", "remove", "move", "before"]
+        .iter()
+        .filter_map(|op| edit.get(op).and_then(Value::as_str))
+        .any(|path| path.trim_start().starts_with(GROUPS[1]))
+}
+
 fn describe(segs: &[Seg]) -> String {
     let mut out = String::new();
     for s in segs {
@@ -158,7 +183,7 @@ fn with_defaults(list_name: Option<&str>, mut value: Value) -> Value {
             map.entry("notes")
                 .or_insert_with(|| Value::String(String::new()));
         }
-        Some("muscles") => {
+        Some("muscles" | "muscle_groups") => {
             let short: String = map
                 .get("name")
                 .and_then(Value::as_str)
@@ -469,7 +494,7 @@ fn apply_one(
     let path =
         path_of(op).ok_or_else(|| (String::new(), format!("{op} is a path, as a string")))?;
     let fail = |m: String| (path.to_string(), m);
-    let segs = parse_path(path).map_err(fail)?;
+    let segs = by_its_name(doc, parse_path(path).map_err(fail)?);
     let allowed: &[&str] = match op {
         "set" => &["set", "value"],
         "unset" => &["unset"],
@@ -499,7 +524,7 @@ fn apply_one(
         _ => {
             let before = match e.get("before") {
                 None | Some(Value::Null) => None,
-                Some(Value::String(b)) => Some(parse_path(b).map_err(fail)?),
+                Some(Value::String(b)) => Some(by_its_name(doc, parse_path(b).map_err(fail)?)),
                 Some(_) => return Err(fail("before is a path, or null for the end".into())),
             };
             moved(doc, &segs, before.as_deref()).map_err(fail)
@@ -614,7 +639,7 @@ pub fn complete(mut doc: Value) -> Value {
 pub fn part(program: &Program, path: &str) -> Result<Value, String> {
     let mut doc =
         crate::with_defaults(|| serde_json::to_value(program)).expect("a program serialises");
-    let segs = parse_path(path)?;
+    let segs = by_its_name(&doc, parse_path(path)?);
     walk(&mut doc, &segs).map(|v| v.clone())
 }
 
