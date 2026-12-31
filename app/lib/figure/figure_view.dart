@@ -1,5 +1,5 @@
-/// The 3D figure doing an exercise: drag to turn it, tap to stop it and to
-/// start it again, pinch or tap twice to come nearer.
+/// The 3D figure doing an exercise, slowly turning: drag to turn it, tap to
+/// stop it and to start it again, pinch or tap twice to come nearer.
 library;
 
 import 'dart:async';
@@ -20,6 +20,11 @@ import 'figure_renderer.dart';
 const _asOpened = 1.0;
 const _nearest = 0.2;
 const _furthest = 1.5;
+
+/// How far it turns by itself in a second, once round in twenty, and how long
+/// it is left as somebody turned it before it goes on.
+const _turning = 2 * math.pi / 20;
+const _leftAlone = 3.0;
 
 /// The longest side of the picture: the first pass is twice it, and 4096 is
 /// the most some phones can draw.
@@ -81,6 +86,14 @@ class _FigureViewState extends State<FigureView>
   /// Whether it stands at its hardest point: it has no move, or the phone is
   /// set to show less.
   bool _still = false;
+
+  /// Whether it turns by itself: not where the phone is set to show less.
+  bool _turns = false;
+
+  /// How much of its own speed it turns at, 0 to 1, and the seconds until it
+  /// starts to.
+  double _pace = 0;
+  double _wait = 0;
 
   /// Whether a tap has stopped it where it is.
   bool _paused = false;
@@ -160,6 +173,7 @@ class _FigureViewState extends State<FigureView>
     };
     const round = 2 * math.pi;
     _spin = 0;
+    _wait = _leftAlone;
     _going = (
       to + round * ((figure.yaw - to) / round).round(),
       move.tilt * math.pi / 180,
@@ -229,9 +243,8 @@ class _FigureViewState extends State<FigureView>
   }
 
   void _hasMove(FigureRenderer figure) {
-    _still =
-        MediaQuery.disableAnimationsOf(context) ||
-        !FigureMoves.has(widget.move ?? '');
+    _turns = !MediaQuery.disableAnimationsOf(context);
+    _still = !_turns || !FigureMoves.has(widget.move ?? '');
     if (_still) _phase = figure.pose.move.hardest;
   }
 
@@ -241,6 +254,27 @@ class _FigureViewState extends State<FigureView>
     _picture.dispose();
     _figure?.dispose();
     super.dispose();
+  }
+
+  /// Whether it is to turn by itself: not once stopped, nor while somebody
+  /// looks at a part of it from near, which would turn out of view.
+  bool _turnsNow(FigureRenderer figure) =>
+      _turns && !_paused && figure.near > _asOpened * 0.9;
+
+  /// Turns it a little further by itself, from standstill and back gently.
+  void _turn(FigureRenderer figure, double passed) {
+    if (_fingers.isNotEmpty || _spin != 0 || _going != null) {
+      _pace = 0;
+      return;
+    }
+    if (!_turnsNow(figure)) {
+      _pace = 0;
+    } else if (_wait > 0) {
+      _wait -= passed;
+    } else {
+      _pace += (1 - _pace) * (1 - math.exp(-2 * passed));
+      figure.yaw += _turning * _pace * passed;
+    }
   }
 
   void _tick(Duration now) {
@@ -256,6 +290,7 @@ class _FigureViewState extends State<FigureView>
       figure.yaw += _spin * passed;
       _spin = _spin.abs() < 0.01 ? 0 : _spin * math.exp(-4 * passed);
     }
+    _turn(figure, passed);
     final seen = (
       _phase,
       figure.yaw,
@@ -269,7 +304,8 @@ class _FigureViewState extends State<FigureView>
     if (seen == _seen) {
       // Until a finger, a size or a colour wakes it: a ticker that runs has
       // the whole app drawn at every beat of the screen.
-      if ((_still || _paused) && _spin == 0 && _going == null) _ticker.stop();
+      final moves = !_still && !_paused || _turnsNow(figure);
+      if (!moves && _spin == 0 && _going == null) _ticker.stop();
       return;
     }
     final dense = _size.height / _box.height;
@@ -367,13 +403,15 @@ class _FigureViewState extends State<FigureView>
     if (event is PointerCancelEvent) return;
     final speed = _speed?.getVelocity().pixelsPerSecond.dx ?? 0;
     _spin = -speed * 2 * math.pi / _box.height;
+    _wait = _leftAlone;
     _wake();
   }
 
   /// Stops where it is, or goes on from there.
   void _tap() {
-    if (_still) return;
+    if (_still && !_turns) return;
     _paused = !_paused;
+    _wait = 0;
     _wake();
   }
 
