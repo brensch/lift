@@ -424,3 +424,78 @@ async fn a_move_is_checked_against_what_the_build_before_folded() {
         assert_eq!(checked.is_ok(), passes, "{checked:?}");
     }
 }
+
+/// The dry run of counting by small muscles: what of an account someone
+/// should look at is said, and the data folder is left as it was.
+#[tokio::test]
+async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
+    use schlift_core::program::{MuscleDef, Program};
+    let mut own = (*Program::builtin()).clone();
+    own.exercises.update("bench_press", |bench| {
+        bench.weights.insert("shoulders".into(), 0.25);
+    });
+    let grip = MuscleDef {
+        key: "grip".into(),
+        name: "Grip".into(),
+        ..own.muscles[0].clone()
+    };
+    own.muscles.push(grip);
+    let dir = dir();
+    drop(open(&dir, holding()).await);
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+        .await
+        .unwrap();
+    for (user, program) in [("own", own), ("plain", (*Program::builtin()).clone())] {
+        let version = schlift_core::account::Account {
+            program: schlift_core::program::ProgramRef::new(program.clone()),
+            ..Default::default()
+        };
+        let mut account = Account::default();
+        let set = Event {
+            seq: 1,
+            id: format!("set-{user}"),
+            at_ms: 1,
+            fact: Fact::ProgramSet(schlift_core::events::ProgramSet {
+                program: version.program,
+                author: "app".into(),
+                note: String::new(),
+            }),
+        };
+        account.apply(&set).unwrap();
+        sqlx::query(
+            "INSERT INTO users (id, username, invite_token, created_at, emoji, color_hex)
+             VALUES (?1, ?1, ?1, 0, '', '')",
+        )
+        .bind(user)
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO account_snapshots (user_id, seq, fold, state, updated_at)
+             VALUES (?, 1, 'some build', ?, 0)",
+        )
+        .bind(user)
+        .bind(schlift_core::snapshot::snapshot(&account, 1))
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    pool.close().await;
+    let before = std::fs::read(dir.join("server.sqlite")).unwrap();
+    let said = crate::db::ledger::small_muscles::dry_run(&dir)
+        .await
+        .unwrap();
+    assert!(
+        said.contains("LOOK AT exercises[bench_press]: they changed its muscles"),
+        "{said}"
+    );
+    assert!(
+        said.contains("their group \"Grip\" is my_grip by its name"),
+        "{said}"
+    );
+    assert!(
+        said.ends_with("things to LOOK AT: 1, would change: 2\n"),
+        "{said}"
+    );
+    assert_eq!(std::fs::read(dir.join("server.sqlite")).unwrap(), before);
+}
