@@ -166,20 +166,39 @@ fn each_groups_largest_amount_is_as_reviewed() {
     assert!(meant.is_empty(), "differences that aren't");
 }
 
-/// The file adds the muscles and the families; everything else of the
-/// first 235 is what the app already says of them.
+/// The seven of the first 235 filed under another base since, each with the
+/// base it has now ("": it is one itself). No other moves.
+const MOVED: [(&str, &str); 7] = [
+    ("side_plank", ""),
+    ("reverse_plank", ""),
+    ("swiss_ball_leg_curl", ""),
+    ("reverse_crunch", ""),
+    ("pike_push_up", ""),
+    ("smith_machine_incline_press", "bench_press"),
+    ("smith_machine_shoulder_press", "overhead_press"),
+];
+
+/// What people's sessions were done by stays as it was for each of the first
+/// 235: what loads it, what it counts, each side or one dumbbell, its
+/// settings and its base. What it is called and how it is described may be
+/// put better. (Its muscles: `what_each_exercise_works_is_written_down`.)
 #[test]
-fn the_first_235_are_otherwise_as_they_were() {
+fn the_first_235_load_and_count_as_they_did() {
     for was in &Program::builtin().exercises {
-        let now = exercise(&was.key).unwrap();
-        let mut same = ExerciseDef {
-            weights: was.weights.clone(),
-            trains: BTreeMap::new(),
-            ..now.clone()
-        };
-        assert_eq!(same.form, crate::program::form(was), "{}", was.key);
-        same.form.clone_from(&was.form);
-        assert_eq!(&same, was);
+        let now = exercise(&was.key).unwrap_or_else(|| panic!("{} is gone", was.key));
+        assert_eq!(now.equipment, was.equipment, "{}: equipment", was.key);
+        assert_eq!(now.measure, was.measure, "{}: measure", was.key);
+        assert_eq!(now.per_side, was.per_side, "{}: per_side", was.key);
+        assert_eq!(now.one_dumbbell, was.one_dumbbell, "{}: dumbbells", was.key);
+        assert_eq!(now.settings, was.settings, "{}: settings", was.key);
+    }
+    let bases = include_str!("../../../tests/testdata/first_exercise_bases.txt");
+    assert_eq!(bases.lines().count(), 235);
+    for line in bases.lines() {
+        let (key, was) = line.split_once('\t').unwrap();
+        let now = variation_of(key).unwrap_or("");
+        let moved = MOVED.contains(&(key, now));
+        assert!(now == was || moved, "{key}: from {was:?} to {now:?}");
     }
 }
 
