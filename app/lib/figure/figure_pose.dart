@@ -123,53 +123,82 @@ class FigurePose {
   /// of something so large that the body would look small.
   Float64List cloud(List<double> phases, double mix) {
     final k = scale(mix);
-    final out = <double>[];
     final apart = _apart * math.max(_moments, phases.length) ~/ _moments;
-    for (final (i, phase) in phases.indexed) {
-      set(phase, mix);
-      final first = i * _further % apart;
+    final step = apart * pointNumbers;
+    final each = math.max(1, kit.joints.length * phases.length ~/ _corners);
+    final numbers = body.points.length;
+    final anchors = _anchors;
+    var most = 6 * anchors.length;
+    for (var i = 0; i < phases.length; i++) {
+      most +=
+          3 * ((numbers - i * _further % apart * pointNumbers) / step).ceil();
+      most += 3 * ((kit.joints.length - i % each) / each).ceil();
+    }
+    final out = Float64List(most);
+    var n = 0;
+    for (var i = 0; i < phases.length; i++) {
+      set(phases[i], mix);
       for (
-        var o = first * pointNumbers;
-        o < body.points.length;
-        o += apart * pointNumbers
+        var o = i * _further % apart * pointNumbers;
+        o < numbers;
+        o += step
       ) {
         _skin(o, mix);
-        out
-          ..add(_q[0] * k)
-          ..add(_q[1] * k)
-          ..add(_q[2] * k);
+        out[n++] = _q[0] * k;
+        out[n++] = _q[1] * k;
+        out[n++] = _q[2] * k;
       }
     }
-    final all = [...out];
-    final low = [for (var c = 0; c < 3; c++) _end(out, c, math.min)];
-    final high = [for (var c = 0; c < 3; c++) _end(out, c, math.max)];
-    final each = math.max(1, kit.joints.length * phases.length ~/ _corners);
-    for (final (moment, phase) in phases.indexed) {
-      set(phase, mix);
+    final whole = _Ends()..take(out, 0, n);
+    final near = _Ends()..take(out, 0, n);
+    final low = Float64List.fromList(near.low);
+    final high = Float64List.fromList(near.high);
+    // All of the kit, and as much of it as is near the body.
+    final kitAt = n;
+    final all = Float64List(kit.joints.isEmpty ? 0 : most - n);
+    final held = [
+      for (var j = 0; j < turns.length ~/ 4; j++) kit.whole.contains(j),
+    ];
+    for (var moment = 0; moment < phases.length; moment++) {
+      if (kit.joints.isEmpty) break;
+      set(phases[moment], mix);
       for (var i = moment % each; i < kit.joints.length; i += each) {
         final joint = 4 * kit.joints[i];
-        final far = kit.whole.contains(kit.joints[i]) ? _aroundHeld : _around;
+        final far = held[kit.joints[i]] ? _aroundHeld : _around;
         for (var c = 0; c < 3; c++) {
           _v[c] = kit.places[3 * i + c];
         }
-        _rotate(turns, joint);
+        _rotateSent(joint);
         for (var c = 0; c < 3; c++) {
           final at = _v[c] + places[joint + c] * k;
-          all.add(at);
-          out.add(at.clamp(low[c] - far, high[c] + far));
+          all[n - kitAt] = at;
+          out[n++] = math.min(math.max(at, low[c] - far), high[c] + far);
         }
       }
     }
-    if (_size(all) * _fits <= _size(out)) out.setAll(0, all);
-    final was = _size(out);
-    for (final anchor in _anchors) {
-      final wider = [...out];
-      for (final gap in const [-0.05, 0.05]) {
-        wider.addAll([for (final c in anchor) c + gap]);
-      }
-      if (_size(wider) * _leaves <= was) out.addAll(wider.skip(out.length));
+    whole.take(all, 0, n - kitAt);
+    near.take(out, kitAt, n);
+    var room = near;
+    if (whole.size * _fits <= near.size) {
+      out.setRange(kitAt, n, all);
+      room = whole;
     }
-    return Float64List.fromList(out);
+    final was = room.size;
+    for (final anchor in anchors) {
+      final from = n;
+      for (final gap in const [-0.05, 0.05]) {
+        for (final c in anchor) {
+          out[n++] = c + gap;
+        }
+      }
+      final wider = _Ends.of(room)..take(out, from, n);
+      if (wider.size * _leaves <= was) {
+        room = wider;
+      } else {
+        n = from;
+      }
+    }
+    return Float64List.sublistView(out, 0, n);
   }
 
   /// How far round to look from to see most of [cells] at [phase]: the first
@@ -238,27 +267,6 @@ class FigurePose {
         [for (var c = 0; c < 3; c++) _value(group.place, c, 0)],
   ];
 
-  /// How large a picture some points need, from any side.
-  static double _size(List<double> points) {
-    double long(int c) => _end(points, c, math.max) - _end(points, c, math.min);
-    return math.max(
-      long(1),
-      math.sqrt(math.pow(long(0), 2) + math.pow(long(2), 2)),
-    );
-  }
-
-  static double _end(
-    List<double> points,
-    int c,
-    double Function(double, double) further,
-  ) {
-    var end = points[c];
-    for (var i = c; i < points.length; i += 3) {
-      end = further(end, points[i]);
-    }
-    return end;
-  }
-
   /// Puts the body's point whose numbers start at [o] in [_q], as the chip
   /// does.
   void _skin(int o, double mix) {
@@ -273,7 +281,7 @@ class FigurePose {
       for (var c = 0; c < 3; c++) {
         _v[c] = p[o + c] + p[o + 3 + c] * mix;
       }
-      _rotate(turns, joint);
+      _rotateSent(joint);
       for (var c = 0; c < 3; c++) {
         _q[c] += weight * (_v[c] + places[joint + c]);
       }
@@ -390,7 +398,7 @@ class FigurePose {
     for (var c = 0; c < 3; c++) {
       _v[c] = _between(body.bind, 3 * j + c, mix);
     }
-    _rotate(turns, s);
+    _rotateSent(s);
     for (var c = 0; c < 3; c++) {
       places[s + c] = _at[3 * j + c] - _v[c];
     }
@@ -448,7 +456,7 @@ class FigurePose {
   }
 
   /// Turns [_v] by the turn at [o].
-  void _rotate(List<double> q, int o) {
+  void _rotate(Float64List q, int o) {
     final x = q[o];
     final y = q[o + 1];
     final z = q[o + 2];
@@ -462,5 +470,62 @@ class FigurePose {
     _v[0] = vx + w * tx + y * tz - z * ty;
     _v[1] = vy + w * ty + z * tx - x * tz;
     _v[2] = vz + w * tz + x * ty - y * tx;
+  }
+
+  /// The same by one of those sent to the chip. Its own, or every number read
+  /// would first be asked what kind of list it is in: thousands of points are
+  /// turned as a page opens.
+  void _rotateSent(int o) {
+    final q = turns;
+    final x = q[o];
+    final y = q[o + 1];
+    final z = q[o + 2];
+    final w = q[o + 3];
+    final vx = _v[0];
+    final vy = _v[1];
+    final vz = _v[2];
+    final tx = 2 * (y * vz - z * vy);
+    final ty = 2 * (z * vx - x * vz);
+    final tz = 2 * (x * vy - y * vx);
+    _v[0] = vx + w * tx + y * tz - z * ty;
+    _v[1] = vy + w * ty + z * tx - x * tz;
+    _v[2] = vz + w * tz + x * ty - y * tx;
+  }
+}
+
+/// The furthest some points are each way.
+class _Ends {
+  final low = Float64List(3)..fillRange(0, 3, double.infinity);
+  final high = Float64List(3)..fillRange(0, 3, double.negativeInfinity);
+
+  _Ends();
+
+  _Ends.of(_Ends other) {
+    low.setAll(0, other.low);
+    high.setAll(0, other.high);
+  }
+
+  /// Those from number [from] of [points] up to [to].
+  void take(Float64List points, int from, int to) {
+    for (var c = 0; c < 3; c++) {
+      var least = low[c];
+      var most = high[c];
+      for (var i = from + c; i < to; i += 3) {
+        final at = points[i];
+        if (at < least) least = at;
+        if (at > most) most = at;
+      }
+      low[c] = least;
+      high[c] = most;
+    }
+  }
+
+  /// How large a picture they need, from any side.
+  double get size {
+    double long(int c) => high[c] - low[c];
+    return math.max(
+      long(1),
+      math.sqrt(math.pow(long(0), 2) + math.pow(long(2), 2)),
+    );
   }
 }

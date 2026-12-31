@@ -153,7 +153,18 @@ class _Room {
   factory _Room.around(Float64List points, double pitch) {
     final down = math.sin(pitch);
     final level = math.cos(pitch);
-    final middle = _middle(points, (i) => points.sublist(i, i + 3));
+    final low = Float64List(3)..fillRange(0, 3, 1e9);
+    final high = Float64List(3)..fillRange(0, 3, -1e9);
+    for (var i = 0; i < points.length; i++) {
+      final at = points[i];
+      final c = i % 3;
+      if (at < low[c]) low[c] = at;
+      if (at > high[c]) high[c] = at;
+    }
+    final middle = Float64List(3);
+    for (var c = 0; c < 3; c++) {
+      middle[c] = (low[c] + high[c]) / 2;
+    }
     var wide = 0.0;
     var tall = 0.0;
     for (var i = 0; i < points.length; i += 3) {
@@ -161,12 +172,12 @@ class _Room {
       final y = points[i + 1] - middle[1];
       final z = points[i + 2] - middle[2];
       final out = math.sqrt(x * x + z * z);
-      wide = math.max(wide, out);
+      if (out > wide) wide = out;
       // It may come round to the near side, where it looks larger and lower.
-      for (final near in [out, -out]) {
-        final up = (y * level - near * down).abs();
-        tall = math.max(tall, up / _reach + near * level + y * down);
-      }
+      final fore = (y * level - out * down).abs() / _reach;
+      final aft = (y * level + out * down).abs() / _reach;
+      tall = math.max(tall, fore + out * level + y * down);
+      tall = math.max(tall, aft - out * level + y * down);
     }
     return _Room._(middle, wide, (aspect) {
       final across = 1 / (_reach * aspect);
