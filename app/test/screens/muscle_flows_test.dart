@@ -29,6 +29,7 @@ import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/widgets/body/body_figure.dart';
+import 'package:schlift/widgets/body/body_figure_picker.dart';
 import 'package:schlift/widgets/exercise_picker.dart';
 import 'package:schlift/screens/workout_tutorial_screen.dart';
 import 'package:schlift/screens/muscles/exercise_editor.dart';
@@ -109,6 +110,40 @@ void main() {
     );
     await tapOn(tester, find.text('go'));
   }
+
+  testWidgets('the body is anywhere from M to F, kept when let go', (
+    tester,
+  ) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    Future<double?> kept() async {
+      final settings = (await tester.runAsync(h.service.getSettings))!;
+      for (final s in settings) {
+        if (s.hasBodyFigure()) return s.bodyFigure.mix;
+      }
+      return null;
+    }
+
+    await pumpSmall(
+      tester,
+      h,
+      const Scaffold(body: Center(child: BodyFigurePicker())),
+    );
+    final slider = find.byType(Slider);
+    expect(tester.widget<Slider>(slider).value, 0);
+    final box = tester.getRect(slider);
+    final held = await tester.startGesture(box.center);
+    await held.moveBy(const Offset(20, 0));
+    await held.moveTo(box.center);
+    await tester.pump();
+    // The figure on its page goes with it; the account's waits.
+    expect(h.settings.bodyMixSlid, closeTo(0.5, 0.02));
+    expect(h.settings.bodyMix, 0);
+    expect(await kept(), isNull);
+    await held.up();
+    await tester.pump();
+    expect(h.settings.bodyMix, closeTo(0.5, 0.02));
+    expect(await kept(), closeTo(0.5, 0.02));
+  });
 
   group('finding one', () {
     Future<List<List<String>>> open(

@@ -22,8 +22,8 @@ class OnboardingDraft {
   final String colorHex;
   final WeightUnit unit;
 
-  /// The body picked, "m" or "f"; null until one is.
-  final String? figure;
+  /// The body picked, from M (0) to F (1); null until one is.
+  final double? body;
 
   /// What they typed, in [unit].
   final String bodyWeight;
@@ -36,7 +36,7 @@ class OnboardingDraft {
     required this.emoji,
     required this.colorHex,
     required this.unit,
-    required this.figure,
+    required this.body,
     required this.bodyWeight,
     required this.libraryIds,
   });
@@ -48,7 +48,11 @@ class OnboardingDraft {
     emoji: json['emoji'] as String,
     colorHex: json['color_hex'] as String,
     unit: WeightUnit.valueOf(json['unit'] as int) ?? WeightUnit.WEIGHT_UNIT_LB,
-    figure: json['figure'] as String?,
+    body: switch (json['body'] ?? json['figure']) {
+      // Kept by an app from before the slider.
+      final String figure => figure == 'f' ? 1 : 0,
+      final Object? mix => (mix as num?)?.toDouble(),
+    },
     bodyWeight: json['body_weight'] as String,
     libraryIds: (json['library_ids'] as List?)?.cast<String>(),
   );
@@ -58,7 +62,7 @@ class OnboardingDraft {
     'emoji': emoji,
     'color_hex': colorHex,
     'unit': unit.value,
-    'figure': figure,
+    'body': body,
     'body_weight': bodyWeight,
     'library_ids': libraryIds,
   };

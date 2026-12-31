@@ -85,9 +85,6 @@ Map<String, double> figureShares(
   };
 }
 
-/// How far between the two bodies [body] is.
-double figureMix(String body) => body == 'f' ? 1 : 0;
-
 /// How wide the lines are in a picture [high] high, and how far around they
 /// are smoothed: a small one has no room for the same lines.
 double figureLine(double high) => 0.9 * (high / 240).clamp(0.35, 1);

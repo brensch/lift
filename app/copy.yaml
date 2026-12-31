@@ -3207,6 +3207,8 @@ muscles:
   # in Settings.
   figure_m: M
   figure_f: F
+  # Where the slider between them is, said to a screen reader.
+  body_mix: "{m}% M, {f}% F"
   row_sub: Which muscles count, their weekly targets and recovery
   title: Your muscles
   # A muscle's line: {low}–{high} sets a week, {hours} to recover.

@@ -98,9 +98,9 @@ pub struct AccountSpec {
     pub emoji: String,
     #[serde(default)]
     pub colour: String,
-    /// The body the muscle charts draw, "m" or "f"; empty keeps the default.
+    /// How far the body is from M (0) to F (1); none keeps the default.
     #[serde(default)]
-    pub body: String,
+    pub body: Option<f32>,
     /// Library workouts in the rotation, in order; the history cycles them.
     pub rotation: Vec<String>,
     /// Library workouts kept in the reserves.
@@ -542,17 +542,18 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
     let now = now_ms();
     let mut account = Account::default();
     let mut events = Vec::new();
-    if !spec.body.is_empty() {
+    if let Some(mix) = spec.body {
         let mut call = Call::new(&mut account, now, Uuid::new_v4().to_string());
         call.set_options = crate::server::set_options();
         call.update_setting(UpdateSettingRequest {
             setting: Some(UserSetting {
                 setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
-                    figure: spec.body.clone(),
+                    mix,
+                    ..Default::default()
                 })),
             }),
         })
-        .expect("the scene's body is m or f");
+        .expect("the scene's body is from 0 to 1");
         events.append(&mut call.events);
     }
     for (ids, in_rotation) in [(&spec.rotation, true), (&spec.reserves, false)] {
@@ -749,7 +750,7 @@ pub async fn seed_demo_user(db: &ServerDb, username: &str) -> DbResult<()> {
         name: username.to_string(),
         emoji: String::new(),
         colour: String::new(),
-        body: String::new(),
+        body: None,
         rotation: vec!["stronglifts_a".into(), "stronglifts_b".into()],
         reserves: Vec::new(),
         weeks: default_weeks(),

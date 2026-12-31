@@ -312,14 +312,16 @@ class Food extends $pb.GeneratedMessage {
   void clearKcal() => $_clearField(2);
 }
 
-/// The body the muscle charts draw: "m" or "f". An account with none set
-/// is drawn "m".
+/// The body the figure is drawn with, and that a lift never done starts by.
+/// An account with none set is drawn at 0.
 class BodyFigureConfig extends $pb.GeneratedMessage {
   factory BodyFigureConfig({
     $core.String? figure,
+    $core.double? mix,
   }) {
     final result = create();
     if (figure != null) result.figure = figure;
+    if (mix != null) result.mix = mix;
     return result;
   }
 
@@ -337,6 +339,7 @@ class BodyFigureConfig extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'figure')
+    ..aD(2, _omitFieldNames ? '' : 'mix', fieldType: $pb.PbFieldType.OF)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -358,6 +361,9 @@ class BodyFigureConfig extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<BodyFigureConfig>(create);
   static BodyFigureConfig? _defaultInstance;
 
+  /// "m" or "f": what apps wrote before `mix`, read as 0 and 1. Nothing
+  /// writes it now; it is reserved once every stored event has been moved to
+  /// `mix` (core/src/rewrite.rs).
   @$pb.TagNumber(1)
   $core.String get figure => $_getSZ(0);
   @$pb.TagNumber(1)
@@ -366,6 +372,16 @@ class BodyFigureConfig extends $pb.GeneratedMessage {
   $core.bool hasFigure() => $_has(0);
   @$pb.TagNumber(1)
   void clearFigure() => $_clearField(1);
+
+  /// How far from M (0) to F (1), anywhere between.
+  @$pb.TagNumber(2)
+  $core.double get mix => $_getN(1);
+  @$pb.TagNumber(2)
+  set mix($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMix() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMix() => $_clearField(2);
 }
 
 /// What the person's empty barbell weighs, in each unit's own scale: 45 lb

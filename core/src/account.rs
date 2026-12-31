@@ -515,13 +515,12 @@ impl Account {
         crate::foods::food(chosen.unwrap_or_default())
     }
 
-    /// The body figure the person picked (`"m"` or `"f"`); empty until
-    /// they pick one.
-    pub fn body_figure(&self) -> &str {
+    /// How far from M (0) to F (1) the person's body is; 0 until they say.
+    pub fn body_mix(&self) -> f32 {
         self.settings
             .iter()
             .find_map(|s| match &s.setting {
-                Some(user_setting::Setting::BodyFigure(c)) => Some(c.figure.as_str()),
+                Some(user_setting::Setting::BodyFigure(c)) => Some(c.mix),
                 _ => None,
             })
             .unwrap_or_default()
@@ -1098,7 +1097,9 @@ impl Account {
         Ok(())
     }
 
-    fn set_setting(&mut self, setting: UserSetting) -> Result<(), CoreError> {
+    fn set_setting(&mut self, mut setting: UserSetting) -> Result<(), CoreError> {
+        // One an older app wrote.
+        crate::rewrite::body_to_mix(&mut setting);
         let kind = setting_kind(&setting).ok_or_else(|| invalid("setting is empty"))?;
         if let Some(user_setting::Setting::Barbell(bar)) = &setting.setting {
             if !BARBELL_LB.contains(&bar.lb) || !BARBELL_KG.contains(&bar.kg) {

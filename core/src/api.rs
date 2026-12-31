@@ -345,10 +345,10 @@ impl<'a> Call<'a> {
             }
         }
         if let Some(user_setting::Setting::BodyFigure(body)) = &setting.setting {
-            if !matches!(body.figure.as_str(), "m" | "f") {
+            if !body.figure.is_empty() || !(0.0..=1.0).contains(&body.mix) {
                 return Err(CoreError::InvalidArgument(format!(
-                    "no body figure {:?}",
-                    body.figure
+                    "a body is from 0 to 1, not {:?} {}",
+                    body.figure, body.mix
                 )));
             }
         }

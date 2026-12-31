@@ -44,11 +44,12 @@ FigureSide sideOf(Iterable<String> muscles) =>
     ? FigureSide.back
     : FigureSide.front;
 
-String _bodyOf(BuildContext context) =>
-    context.select<SettingsProvider?, String>((s) => s?.bodyFigure ?? 'm') ==
-        'f'
-    ? 'f'
-    : 'm';
+double _mixOf(BuildContext context) =>
+    context.select<SettingsProvider?, double>((s) => s?.bodyMix ?? 0);
+
+/// As [_mixOf], but going with the slider as it is moved.
+double _mixSlid(BuildContext context) =>
+    context.select<SettingsProvider?, double>((s) => s?.bodyMixSlid ?? 0);
 
 /// What [exercise] works, for a screen reader.
 String worksText(CatalogExercise exercise) {
@@ -114,6 +115,9 @@ class LiveFigure extends StatefulWidget {
   final Set<String>? focus;
   final FigureSide side;
 
+  /// How far from M (0) to F (1) its body is; the person's when null.
+  final double? mix;
+
   /// What it is, to a screen reader.
   final String label;
   final double height;
@@ -127,6 +131,7 @@ class LiveFigure extends StatefulWidget {
     this.shares = const {},
     this.focus,
     this.side = FigureSide.front,
+    this.mix,
     required this.label,
     required this.height,
     this.onFailed,
@@ -192,7 +197,7 @@ class _LiveFigureState extends State<LiveFigure> {
                 FigureView(
                   move: widget.exercise,
                   shares: widget.shares,
-                  body: _bodyOf(context),
+                  mix: widget.mix ?? _mixSlid(context),
                   focus: widget.focus,
                   side: widget.side,
                   onFailed: () {
@@ -235,9 +240,6 @@ class StillFigure extends StatelessWidget {
   final Set<String>? focus;
   final FigureSide side;
 
-  /// Whose body, "m" or "f"; the person's when null.
-  final String? body;
-
   /// Drawn over the head of one standing, seen from the front: the person's
   /// emoji. None when empty.
   final String face;
@@ -254,7 +256,6 @@ class StillFigure extends StatelessWidget {
     this.shares = const {},
     this.focus,
     this.side = FigureSide.front,
-    this.body,
     this.face = '',
     this.near,
     this.onFailed,
@@ -267,7 +268,7 @@ class StillFigure extends StatelessWidget {
       shares: shares,
       focus: focus,
       side: side,
-      body: body ?? _bodyOf(context),
+      mix: _mixOf(context),
       near: near,
       onFailed: onFailed,
     );

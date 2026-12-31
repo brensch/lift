@@ -242,12 +242,12 @@ impl<'a> Planner<'a> {
 
     /// The weight a lift never done ramps from: the account's starting
     /// weight for it, else what they lift on the exercise it is a variation
-    /// of, else the program's typical one for its body figure.
+    /// of, else the program's typical one for their body.
     fn start(&self, ex: &str) -> Option<f32> {
         let given = |ex: &str| self.account.starting_weights.get(ex).copied();
         let typical = |ex: &str| {
             let calibration = &self.program.calibration;
-            calibration.typical_start(self.account.body_figure(), ex)
+            calibration.typical_start(self.account.body_mix(), ex)
         };
         let base = self.base(ex);
         given(ex)

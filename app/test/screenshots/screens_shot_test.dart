@@ -277,16 +277,17 @@ void main() {
   });
 
   testWidgets('onboarding body step: Next waits for a body', (tester) async {
-    String? figure;
+    double? mix;
     var nexts = 0;
     await pumpAtPhoneSize(
       tester,
       StatefulBuilder(
         builder: (context, setState) => Scaffold(
           body: FigureStep(
-            figure: figure,
+            mix: mix,
+            onSlide: (_) {},
             emoji: '🤸',
-            onPick: (f) => setState(() => figure = f),
+            onPick: (m) => setState(() => mix = m),
             onBack: () {},
             onNext: () => nexts++,
           ),
@@ -300,7 +301,7 @@ void main() {
     expect(nexts, 0, reason: 'nothing picked yet');
     await tester.tap(find.bySemanticsLabel(copy.muscles.figureF));
     await tester.pumpAndSettle();
-    expect(figure, 'f');
+    expect(mix, 1);
     await shoot(tester, 'onboarding_body');
     await tester.tap(find.text(copy.onboarding.next));
     expect(nexts, 1);

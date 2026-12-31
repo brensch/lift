@@ -10,3 +10,4 @@
 - In your programme's settings, the boxes you type a number in line up with the right edge of everything else.
 - Going back from a workout you've changed but not saved asks before your changes are lost.
 - Lifts has an All lifts button, off to begin with: it lists the lifts you've never done too, under the ones you have.
+- Your body is a slider from M to F now, not one or the other. Lifts you have never done start from a weight to match.

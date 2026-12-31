@@ -28,6 +28,7 @@ import '../../services/grpc_client.dart';
 import '../../services/health_service.dart';
 import '../../services/user_service.dart';
 import '../../services/workout_service.dart';
+import '../../logic/exercises.dart' show MuscleCatalog;
 import '../../services/onboarding_draft.dart';
 import '../../services/page_tracker.dart';
 import 'steps/bot_step.dart';
@@ -74,19 +75,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late String _selectedColorHex;
   late WeightUnit _unit;
 
-  /// The body picked here, "m" or "f"; null until one is (the account's
-  /// own, when it has one, shows picked).
-  String? _figure;
+  /// The body picked here, from M (0) to F (1); null until one is (the
+  /// account's own, when it has one, shows picked).
+  double? _mix;
 
-  /// The body to show picked: this setup's, else the account's.
-  String? _shownFigure(SettingsProvider settings) =>
-      _figure ?? (settings.bodyFigureChosen ? settings.bodyFigure : null);
+  /// The body to show picked: this setup's, else the account's, else the
+  /// middle of the slider, or neither of the two.
+  double? _shownBody(SettingsProvider settings) =>
+      _mix ??
+      (settings.bodyChosen
+          ? settings.bodyMix
+          : MuscleCatalog.small
+          ? 0.5
+          : null);
 
   /// The body picked, kept with the account at once: the first plan
   /// starts its lifts from it.
-  void _pickFigure(String figure) {
-    setState(() => _figure = figure);
-    unawaited(context.read<SettingsProvider>().chooseBodyFigure(figure));
+  void _pickBody(double mix) {
+    setState(() => _mix = mix);
+    unawaited(context.read<SettingsProvider>().chooseBody(mix));
   }
 
   final TextEditingController _bodyWeightController = TextEditingController();
@@ -123,7 +130,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         profileColorHexOptions[rng.nextInt(profileColorHexOptions.length)];
     _profileTouched = draft != null;
     _unit = draft?.unit ?? WeightUnit.WEIGHT_UNIT_LB;
-    _figure = draft?.figure;
+    _mix = draft?.body;
     _bodyWeightController.text = draft?.bodyWeight ?? '';
     _body = context.read<BodyProvider>()..addListener(_fillBodyWeight);
     if (_bodyWeightController.text == _knownBodyWeight()) {
@@ -242,7 +249,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           emoji: _selectedEmoji,
           colorHex: _selectedColorHex,
           unit: _unit,
-          figure: _figure,
+          body: _mix,
           bodyWeight: _bodyWeightController.text,
           libraryIds: _ticked ? _selectedLibraryIds.toList() : null,
         ),
@@ -344,8 +351,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       final settings = context.read<SettingsProvider>();
       // The body picked, if a resumed setup kept it but the account
       // doesn't have it yet (nothing happens when it does).
-      final figure = _figure;
-      if (figure != null) await settings.chooseBodyFigure(figure);
+      final mix = _mix;
+      if (mix != null) await settings.chooseBody(mix);
       await service.completeOnboarding(
         unit: _unit,
         libraryIds: _selectedLibraryIds.toList(),
@@ -430,13 +437,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         onNext: () => _goTo(2),
       ),
       FigureStep(
-        figure: _shownFigure(context.watch<SettingsProvider>()),
+        mix: _shownBody(context.watch<SettingsProvider>()),
         emoji: _selectedEmoji,
-        onPick: _pickFigure,
+        onSlide: (mix) => setState(() => _mix = mix),
+        onPick: _pickBody,
         onBack: () => _goTo(1),
         onNext: () {
           // The account's own, shown picked, counts as this setup's.
-          _figure ??= context.read<SettingsProvider>().bodyFigure;
+          final shown = _shownBody(context.read<SettingsProvider>());
+          if (_mix == null && shown != null) _pickBody(shown);
           _goTo(3);
         },
       ),

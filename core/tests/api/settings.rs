@@ -282,31 +282,36 @@ fn onboarding_again_without_a_unit_keeps_it() {
     assert_eq!(app.account.unit(), AppWeightUnit::Kg);
 }
 
-fn figure(figure: &str) -> user_setting::Setting {
+fn body(mix: f32) -> user_setting::Setting {
     user_setting::Setting::BodyFigure(BodyFigureConfig {
-        figure: figure.into(),
+        mix,
+        ..Default::default()
     })
 }
 
-/// The body the muscle charts draw is "m" or "f", kept beside the other
-/// settings; anything else is refused.
+/// A body is anywhere from M to F, kept beside the other settings;
+/// anything else is refused, and so is a letter.
 #[test]
-fn a_body_figure_is_m_or_f() {
+fn a_body_is_from_0_to_1() {
     let mut app = App::new();
     set(&mut app, unit(WeightUnit::Kg));
-    set(&mut app, figure("f"));
-    set(&mut app, figure("m"));
+    set(&mut app, body(1.0));
+    set(&mut app, body(0.35));
     let settings = app.view().get_settings().settings;
     assert_eq!(settings.len(), 3, "{settings:?}");
     assert!(settings.contains(&UserSetting {
-        setting: Some(figure("m"))
+        setting: Some(body(0.35))
     }));
-    for bad in ["", "x", "F"] {
+    let letter = user_setting::Setting::BodyFigure(BodyFigureConfig {
+        figure: "f".into(),
+        ..Default::default()
+    });
+    for bad in [body(-0.1), body(1.1), body(f32::NAN), letter] {
         let refused = app
             .call()
             .update_setting(UpdateSettingRequest {
                 setting: Some(UserSetting {
-                    setting: Some(figure(bad)),
+                    setting: Some(bad.clone()),
                 }),
             })
             .unwrap_err();

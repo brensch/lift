@@ -40,8 +40,9 @@ class SettingsProvider extends ChangeNotifier {
   Map<double, Color> _plateColors = defaultPlateColors();
   WeightUnit _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
   BarbellConfig _barbell = _standardBarbell;
-  String _bodyFigure = 'm';
-  bool _bodyFigureChosen = false;
+  double _bodyMix = 0;
+  double? _bodySlid;
+  bool _bodyChosen = false;
   bool _showFace = true;
   bool _figureHint = false;
   bool _figureMovesHint = false;
@@ -69,13 +70,20 @@ class SettingsProvider extends ChangeNotifier {
   /// What their empty barbell weighs, in [weightUnit].
   double get barWeight => isMetricUnit(_weightUnit) ? _barbell.kg : _barbell.lb;
 
-  /// The body the muscle charts draw: "m" or "f"; "m" for an account that
-  /// never chose.
-  String get bodyFigure => _bodyFigure;
+  /// How far from M (0) to F (1) the person's body is; 0 for an account
+  /// that never said.
+  double get bodyMix => _bodyMix;
 
-  /// Whether the account has a body figure of its own ([bodyFigure] is
-  /// "m" until it does).
-  bool get bodyFigureChosen => _bodyFigureChosen;
+  /// [bodyMix], or where the slider has been moved to and not yet let go:
+  /// for a figure on the page the slider is on, which moves with it.
+  double get bodyMixSlid => _bodySlid ?? _bodyMix;
+
+  /// The nearer of the two bodies there are flat charts and photos of.
+  String get bodyFigure => _bodyMix < 0.5 ? 'm' : 'f';
+
+  /// Whether the account has a body of its own ([bodyMix] is 0 until it
+  /// does).
+  bool get bodyChosen => _bodyChosen;
 
   /// Whether the body charts wear the person's emoji as a face: on until
   /// they turn it off, on this phone.
@@ -146,8 +154,8 @@ class SettingsProvider extends ChangeNotifier {
     }
     var unit = WeightUnit.WEIGHT_UNIT_LB;
     var barbell = _standardBarbell;
-    var figure = 'm';
-    var figureChosen = false;
+    var body = 0.0;
+    var bodyChosen = false;
     var chosen = <double, Color>{};
     for (final setting in settings) {
       if (setting.whichSetting() == UserSetting_Setting.plateColors) {
@@ -157,14 +165,14 @@ class SettingsProvider extends ChangeNotifier {
       } else if (setting.whichSetting() == UserSetting_Setting.barbell) {
         barbell = setting.barbell;
       } else if (setting.whichSetting() == UserSetting_Setting.bodyFigure) {
-        figure = setting.bodyFigure.figure == 'f' ? 'f' : 'm';
-        figureChosen = true;
+        body = setting.bodyFigure.mix;
+        bodyChosen = true;
       }
     }
     _weightUnit = unit;
     _barbell = barbell;
-    _bodyFigure = figure;
-    _bodyFigureChosen = figureChosen;
+    _bodyMix = body;
+    _bodyChosen = bodyChosen;
     _chosenColors = chosen;
     _plateColors = _colorsFor(unit, chosen);
     notifyListeners();
@@ -183,8 +191,9 @@ class SettingsProvider extends ChangeNotifier {
   void clear() {
     _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
     _barbell = _standardBarbell;
-    _bodyFigure = 'm';
-    _bodyFigureChosen = false;
+    _bodyMix = 0;
+    _bodySlid = null;
+    _bodyChosen = false;
     _food = null;
     _chosenColors = {};
     _plateColors = defaultPlateColors(_weightUnit);
@@ -236,27 +245,34 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
-  /// Draws the muscle charts as [figure] ("m" or "f") from now on: shown
-  /// at once, and back to the one before if the core doesn't record it.
-  Future<void> chooseBodyFigure(String figure) async {
-    final before = _bodyFigure;
-    final wasChosen = _bodyFigureChosen;
-    if (before == figure && wasChosen) return;
-    _bodyFigure = figure;
-    _bodyFigureChosen = true;
+  /// Shows [mix] while the slider is held, without keeping it.
+  void slideBody(double mix) {
+    _bodySlid = mix;
+    notifyListeners();
+  }
+
+  /// Draws the figure [mix] of the way from M to F from now on: shown at
+  /// once, and back to the one before if the core doesn't record it.
+  Future<void> chooseBody(double mix) async {
+    final before = _bodyMix;
+    final wasChosen = _bodyChosen;
+    final slid = _bodySlid != null;
+    _bodySlid = null;
+    if (before == mix && wasChosen) {
+      if (slid) notifyListeners();
+      return;
+    }
+    _bodyMix = mix;
+    _bodyChosen = true;
     notifyListeners();
     try {
       await _account.updateSetting(
-        UserSetting(bodyFigure: BodyFigureConfig(figure: figure)),
+        UserSetting(bodyFigure: BodyFigureConfig(mix: mix)),
       );
     } catch (e) {
-      AppLogger.instance.warn(
-        'Settings',
-        'body figure update failed',
-        error: e,
-      );
-      _bodyFigure = before;
-      _bodyFigureChosen = wasChosen;
+      AppLogger.instance.warn('Settings', 'body update failed', error: e);
+      _bodyMix = before;
+      _bodyChosen = wasChosen;
       notifyListeners();
     }
   }

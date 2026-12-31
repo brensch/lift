@@ -54,6 +54,7 @@ fn since() -> Vec<Event> {
     events.extend(grouped());
     events.push(started_in_order());
     events.push(said());
+    events.push(body());
     events
 }
 
@@ -68,6 +69,24 @@ fn said() -> Event {
             change_id: "every-field-said-of".into(),
             said: vec!["Pull: Added".into()],
             ..Default::default()
+        }),
+    }
+}
+
+/// A body between M and F.
+fn body() -> Event {
+    use schlift_core::pb::BodyFigureConfig;
+    Event {
+        seq: 91,
+        id: "every-field-body".into(),
+        at_ms: 1,
+        fact: Fact::SettingUpdated(SettingUpdated {
+            setting: Some(UserSetting {
+                setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+                    mix: 0.35,
+                    ..Default::default()
+                })),
+            }),
         }),
     }
 }

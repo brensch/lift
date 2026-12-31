@@ -98,7 +98,7 @@ fn bodyweight_never_calibrates() {
 fn the_ramp_finds_a_max_and_the_next_plan_follows() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
-    set_figure(&mut app, "f");
+    set_body(&mut app, 1.0);
     let started = {
         let mut call = app.call();
         call.set_options = false;
@@ -469,7 +469,7 @@ fn rungs(sets: &[ProposedSet]) -> Vec<f32> {
 fn a_strong_lifters_ramp_takes_longer_steps() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
-    set_figure(&mut app, "m");
+    set_body(&mut app, 0.0);
     start(&mut app, &["squat"]);
     let mut sets = Vec::new();
     for n in 0..7 {
@@ -492,7 +492,7 @@ fn a_strong_lifters_ramp_takes_longer_steps() {
 fn a_ramp_stays_under_what_was_missed() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
-    set_figure(&mut app, "m");
+    set_body(&mut app, 0.0);
     start(&mut app, &["squat"]);
     let mut short = f32::MAX;
     for (n, reps) in [5, 5, 0, 5, 5, 5, 5].into_iter().enumerate() {

@@ -179,8 +179,8 @@ removes it. A bodyweight lift can carry weight through an override.
 
 A lift **never done** starts from its starting weight (imported history,
 or an older app's strength slider at onboarding; else the program's
-`calibration.typical_start_lb` for the person's body figure, "m" until they
-pick one) and runs the calibration ramp (below). One set by hand skips the
+`calibration.typical_start_lb` as far between M's and F's as their body is, M's until they
+say) and runs the calibration ramp (below). One set by hand skips the
 ramp: its first session is working sets at what was set.
 A bodyweight lift never done starts at the bottom of its range.
 

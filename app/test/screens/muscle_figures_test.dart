@@ -102,8 +102,9 @@ void main() {
 
   const setup = Scaffold(
     body: FigureStep(
-      figure: 'f',
+      mix: 0.4,
       emoji: '',
+      onSlide: _nothing,
       onPick: _nothing,
       onBack: _no,
       onNext: _no,
@@ -261,10 +262,7 @@ void main() {
         }
       }
       await pumpSmall(tester, h, setup);
-      expect(stills(tester, find.byType(FigureStep)).map((s) => s.body), [
-        'm',
-        'f',
-      ]);
+      expect(tester.widget<LiveFigure>(find.byType(LiveFigure)).mix, 0.4);
       await close(tester);
     });
   });
@@ -365,7 +363,8 @@ void main() {
           noHole();
         }
         await pumpSmall(tester, h, setup);
-        expect(find.byType(BodyFigure), findsNWidgets(2));
+        // The nearer of the two.
+        expect(find.byType(BodyFigure), findsOneWidget);
         noHole();
         await close(tester);
       });
@@ -373,5 +372,5 @@ void main() {
   });
 }
 
-void _nothing(String _) {}
+void _nothing(double _) {}
 void _no() {}

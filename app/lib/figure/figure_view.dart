@@ -45,8 +45,8 @@ class FigureView extends StatefulWidget {
   /// How much each muscle works, 0 to 1, by its id.
   final Map<String, double> shares;
 
-  /// 'm' or 'f'.
-  final String body;
+  /// How far from M (0) to F (1) its body is.
+  final double mix;
 
   /// Only these muscles, all the way, in place of [shares].
   final Set<String>? focus;
@@ -61,7 +61,7 @@ class FigureView extends StatefulWidget {
     super.key,
     this.move,
     this.shares = const {},
-    this.body = 'm',
+    this.mix = 0,
     this.focus,
     this.side = FigureSide.front,
     this.onFailed,
@@ -238,7 +238,7 @@ class _FigureViewState extends State<FigureView>
   void _dress(FigureRenderer figure) {
     figure
       ..shares = figureShares(widget.shares, widget.focus)
-      ..mix = figureMix(widget.body);
+      ..mix = widget.mix;
     _painted++;
   }
 

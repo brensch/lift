@@ -32,7 +32,7 @@ const _draft = OnboardingDraft(
   emoji: '🐙',
   colorHex: '#FF0000',
   unit: WeightUnit.WEIGHT_UNIT_KG,
-  figure: 'f',
+  body: 1,
   bodyWeight: '',
   libraryIds: null,
 );
@@ -150,7 +150,7 @@ void main() {
     expect(find.text('kg'), findsOneWidget);
     await tester.tap(find.text(copy.onboarding.back));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(tester.widget<FigureStep>(find.byType(FigureStep)).figure, 'f');
+    expect(tester.widget<FigureStep>(find.byType(FigureStep)).mix, 1);
     await close(tester);
   });
 

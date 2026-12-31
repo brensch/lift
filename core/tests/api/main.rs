@@ -154,14 +154,15 @@ impl Drop for App {
 
 /// Setup's defaults (the StrongLifts workouts), then the built-in rules
 /// again: what most of these tests walk is the estimated max.
-/// The body figure picked (`"m"` or `"f"`), which says where a lift never
-/// done starts.
-fn set_figure(app: &mut App, figure: &str) {
+/// The body picked, from M (0) to F (1), which says where a lift never done
+/// starts.
+fn set_body(app: &mut App, mix: f32) {
     app.call()
         .update_setting(UpdateSettingRequest {
             setting: Some(UserSetting {
                 setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
-                    figure: figure.into(),
+                    mix,
+                    ..Default::default()
                 })),
             }),
         })

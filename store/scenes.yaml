@@ -14,7 +14,7 @@ accounts:
   # rotation and a few workouts in the reserves. Last trained a day ago,
   # so (two days' rest) the next is due tomorrow.
   - name: demo
-    body: f
+    body: 1
     rotation: [butt_stuff, legs, push, pull]
     last_hours_ago: 24
     reserves: [arms, shoulders, chest, back, core]

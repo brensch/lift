@@ -237,3 +237,49 @@ fn a_weight_set_by_hand_is_a_set_weight() {
         })]
     );
 }
+
+/// A body stored as a letter reads as how far it is from M to F, moved
+/// before it folds or as it does; one stored since is as it was.
+#[test]
+fn a_body_stored_as_a_letter_is_a_number() {
+    use schlift_core::events::{wire, SettingUpdated};
+    use schlift_core::pb::{user_setting, BodyFigureConfig, UserSetting};
+    use schlift_core::rewrite::{self, Stored};
+    let event = |figure: &str, mix: f32| Event {
+        seq: 1,
+        id: "body".into(),
+        at_ms: 1,
+        fact: Fact::SettingUpdated(SettingUpdated {
+            setting: Some(UserSetting {
+                setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+                    figure: figure.into(),
+                    mix,
+                })),
+            }),
+        }),
+    };
+    for (stored, mix) in [
+        (event("m", 0.0), 0.0),
+        (event("f", 0.0), 1.0),
+        (event("", 0.35), 0.35),
+        (event("", 0.0), 0.0),
+    ] {
+        let moved = rewrite::read(Stored::Proto(&wire::encode(&stored))).unwrap();
+        assert_eq!(moved, event("", mix));
+        let folded = schlift_core::account::Account::fold([&stored]);
+        assert_eq!(folded.body_mix(), mix);
+        assert_eq!(folded.settings, schlift_core::account::Account::fold([&moved]).settings);
+    }
+}
+
+/// A lift never done starts as far between M's typical weight and F's as
+/// the body is, and at either end from exactly that one.
+#[test]
+fn a_body_between_starts_between() {
+    let calibration = &Program::builtin().calibration;
+    let start = |mix| calibration.typical_start(mix, "squat");
+    assert_eq!(start(0.0), Some(135.0));
+    assert_eq!(start(0.5), Some(105.0));
+    assert_eq!(start(1.0), Some(75.0));
+    assert_eq!(calibration.typical_start(0.5, "no_such_lift"), None);
+}

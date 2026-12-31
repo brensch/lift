@@ -11,9 +11,16 @@
 //!   Every move JSON ever had is made first (`crate::legacy`, which alone
 //!   reads JSON); retired kinds become `Retired`, so no seq moves.
 //!
+//! - The body, "m" or "f", becomes how far it is from one to the other
+//!   ([`body_to_mix`]). Made whenever an event is read here, and as one
+//!   folds. It is named in [`STEPS`], so that the server moves what it has
+//!   stored, once every app out there reads `mix`: an older one draws a body
+//!   with no letter as M.
+//!
 //! An event already in today's shape reads as it is.
 
-use crate::events::{wire, Event};
+use crate::events::{wire, Event, Fact};
+use crate::pb::{user_setting, UserSetting};
 
 /// Every rewrite this core makes, by its name in `ledger_rewrites`: the
 /// JSON moves before 26.52.3 (each made by [read], through
@@ -43,5 +50,24 @@ pub fn read(stored: Stored) -> Result<Event, String> {
             crate::legacy::read(serde_json::from_str(json).map_err(|e| e.to_string())?)
         }
         Stored::Proto(bytes) => wire::decode(bytes),
+    }
+    .map(|mut event| {
+        if let Fact::SettingUpdated(updated) = &mut event.fact {
+            if let Some(setting) = &mut updated.setting {
+                body_to_mix(setting);
+            }
+        }
+        event
+    })
+}
+
+/// A body stored as a letter, as how far it is from M to F.
+pub fn body_to_mix(setting: &mut UserSetting) {
+    if let Some(user_setting::Setting::BodyFigure(body)) = &mut setting.setting {
+        match std::mem::take(&mut body.figure).as_str() {
+            "" => {}
+            "f" => body.mix = 1.0,
+            _ => body.mix = 0.0,
+        }
     }
 }

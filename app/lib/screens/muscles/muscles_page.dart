@@ -66,37 +66,37 @@ class _MusclesPageState extends State<MusclesPage> {
           ),
           FlatSection(
             flush: true,
-            child: Stack(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    LiveFigure(
-                      shares: {
-                        for (final m in home.muscles)
-                          m.id: _recovering ? m.recoveryLeft : m.level,
-                      },
-                      label: c.figure,
-                      height: figureHeight(context, 0.4),
-                      onFailed: () => setState(() => _undrawn = true),
-                    ),
-                    if (!_undrawn) ...[
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: FlatSection.margin,
-                          vertical: 14,
-                        ),
-                        child: _Legend(recovering: _recovering, groups: groups),
-                      ),
-                    ],
-                  ],
+                LiveFigure(
+                  shares: {
+                    for (final m in home.muscles)
+                      m.id: _recovering ? m.recoveryLeft : m.level,
+                  },
+                  label: c.figure,
+                  height: figureHeight(context, 0.4),
+                  onFailed: () => setState(() => _undrawn = true),
                 ),
-                if (!_undrawn)
-                  const Positioned(
-                    top: 6,
-                    right: 10,
+                if (!_undrawn) ...[
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      FlatSection.margin,
+                      6,
+                      FlatSection.margin,
+                      0,
+                    ),
                     child: BodyFigurePicker(),
                   ),
+                  Divider(height: 7, thickness: 1, color: t.hairline),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: FlatSection.margin,
+                      vertical: 14,
+                    ),
+                    child: _Legend(recovering: _recovering, groups: groups),
+                  ),
+                ],
               ],
             ),
           ),
