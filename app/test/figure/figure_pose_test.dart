@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/figure/figure_data.dart';
+import 'package:schlift/figure/figure_library.dart';
 import 'package:schlift/figure/figure_pose.dart';
 
 ByteData _file(String name) =>
@@ -11,6 +13,9 @@ ByteData _file(String name) =>
 
 void main() {
   final body = FigureBody.read(_file('body'));
+  final library = FigureLibrary.read(_file('moves'));
+  FigurePose posed(String? move) =>
+      FigurePose(body, library, library.read(move));
 
   /// Every point where the chip puts it, three numbers each.
   Float64List placed(FigurePose pose, double mix) {
@@ -69,12 +74,12 @@ void main() {
     return math.sqrt(most);
   }
 
-  for (final name in ['squat', 'push_up', 'chin_up', 'crunch', 'side_bend']) {
+  for (final name in ['squat', 'push_up', 'chin_up', 'crunch', 'lunge']) {
     test('$name stretches nothing', () {
       final still = longest(
         (p) => body.points.sublist(p * pointNumbers, p * pointNumbers + 3),
       );
-      final pose = FigurePose(body, FigureMove.read(_file(name), body));
+      final pose = posed(name);
       for (final (phase, mix) in [(0.0, 0.0), (0.45, 0.0), (0.45, 1.0)]) {
         pose.set(phase, mix);
         final at = placed(pose, mix);
@@ -89,8 +94,7 @@ void main() {
 
   for (final mix in [0.0, 0.5, 1.0]) {
     test('it stands on the floor, as tall, at $mix', () {
-      final pose = FigurePose(body, FigureMove.read(_file('squat'), body))
-        ..set(0, mix);
+      final pose = posed('squat')..set(0, mix);
       final (low, high) = stands(pose, mix);
       expect(low, closeTo(0, 0.02));
       expect(high, closeTo(1.71, 0.05));
@@ -99,8 +103,7 @@ void main() {
 
   test('every move poses it, and comes round to where it began', () {
     for (final name in ['squat', 'push_up', 'chin_up', 'crunch']) {
-      final pose = FigurePose(body, FigureMove.read(_file(name), body))
-        ..set(0, 0.3);
+      final pose = posed(name)..set(0, 0.3);
       final began = Float32List.fromList(pose.places);
       pose.set(0.5, 0.3);
       expect(pose.places, isNot(began));
@@ -110,4 +113,94 @@ void main() {
       }
     }
   });
+
+  test('joints and kit are where the lab that made the moves had them', () {
+    final file = File('test/figure/moves_golden.json').readAsStringSync();
+    for (final {
+          'move': String move,
+          'shape': int shape,
+          'phase': num phase,
+          'joints': Map<String, dynamic> joints,
+          'kit': List<dynamic> kit,
+        }
+        in (jsonDecode(file) as List).cast<Map<String, dynamic>>()) {
+      final mix = shape.toDouble();
+      final pose = posed(move)..set(phase.toDouble(), mix);
+      final where = '$move, shape $shape, at $phase';
+      for (final MapEntry(key: joint, value: at) in joints.entries) {
+        final slot = body.slots.indexOf(int.parse(joint));
+        if (slot < 0) continue;
+        final bind = body.bind[shape].sublist(
+          3 * int.parse(joint),
+          3 * int.parse(joint) + 3,
+        );
+        final to = _turned(pose.turns, 4 * slot, bind);
+        for (var c = 0; c < 3; c++) {
+          expect(
+            (to[c] + pose.places[4 * slot + c]) * pose.scale(mix),
+            closeTo((at as List)[c] as num, 0.002),
+            reason: '$where: joint $joint, $c',
+          );
+        }
+      }
+      var next = 4 * body.slots.length + 4;
+      for (final (i, group) in pose.move.groups.indexed) {
+        if (group.parts.isEmpty && group.rope == null) continue;
+        for (var c = 0; c < 3; c++) {
+          expect(
+            pose.places[next + c] * pose.scale(mix),
+            closeTo((kit[i] as List)[c] as num, 0.002),
+            reason: '$where: kit $i, $c',
+          );
+        }
+        next += group.rope == null ? 4 : 8;
+      }
+    }
+  });
+
+  test('an exercise with no move is only standing', () {
+    expect(library.has('no_such_lift'), isFalse);
+    final pose = posed('no_such_lift')..set(0, 0);
+    final (low, high) = stands(pose, 0);
+    expect(low, closeTo(0, 0.02));
+    expect(high, greaterThan(1.65));
+  });
+
+  test('every move can be read, and its kit drawn', () {
+    for (final key in library.keys) {
+      final pose = posed(key);
+      expect(pose.move.hardest, inInclusiveRange(0, 1), reason: key);
+      expect(pose.turns.length, lessThanOrEqualTo(4 * 116), reason: key);
+      final joints = pose.turns.length ~/ 4;
+      expect(pose.kit.joints.every((j) => j < joints), isTrue, reason: key);
+      expect(
+        pose.kit.corners.every((c) => c < pose.kit.joints.length),
+        isTrue,
+        reason: key,
+      );
+      for (final phase in [0.0, 0.3, 0.7, 0.999]) {
+        pose.set(phase, 1);
+        expect(pose.places.every((v) => v.isFinite), isTrue, reason: key);
+      }
+    }
+  });
+
+  test('every muscle colours pieces the body has', () {
+    final cells = body.cells.toSet();
+    for (final MapEntry(key: muscle, value: its) in library.cells.entries) {
+      expect(its.where(cells.contains), isNotEmpty, reason: muscle);
+    }
+  });
+}
+
+List<double> _turned(Float32List q, int o, List<double> v) {
+  final [x, y, z, w] = q.sublist(o, o + 4);
+  final tx = 2 * (y * v[2] - z * v[1]);
+  final ty = 2 * (z * v[0] - x * v[2]);
+  final tz = 2 * (x * v[1] - y * v[0]);
+  return [
+    v[0] + w * tx + y * tz - z * ty,
+    v[1] + w * ty + z * tx - x * tz,
+    v[2] + w * tz + x * ty - y * tx,
+  ];
 }

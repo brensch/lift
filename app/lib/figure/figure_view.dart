@@ -1,73 +1,61 @@
-/// The 3D figure doing a lift: drag to turn it, pinch or tap twice to come
-/// nearer, and a line to change its shape.
+/// The 3D figure doing an exercise: drag to turn it, pinch or tap twice to
+/// come nearer.
 library;
 
 import 'dart:async';
-import 'dart:convert';
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:material_ui/material_ui.dart';
 
 import '../services/app_logger.dart';
-import '../theme/theme_spec.dart';
-import 'figure_data.dart';
 import 'figure_hold.dart';
+import 'figure_ink.dart';
+import 'figure_moves.dart';
 import 'figure_renderer.dart';
-
-const _files = 'assets/figure';
 
 /// How near the view is as it opens, and the nearest and furthest it goes.
 const _asOpened = 0.74;
 const _nearest = 0.14;
 const _furthest = 1.1;
 
-/// How wide the lines are, and how far around they are smoothed, as opened:
-/// nearer by, the model's ragged edges are larger too.
-const _line = 0.9;
-const _smooth = 1.7;
-
 /// The longest side of the picture: the first pass is twice it, and 4096 is
 /// the most some phones can draw.
 const _longest = 2048.0;
 
-/// Read once: every lift's figure is the one body.
-Future<FigureBody>? _body;
+/// All a picture depends on: while it is the same, there is nothing to draw.
+typedef _Seen = (double, double, double, double, double, double, Size, int);
 
-Future<FigureBody> _readBody() async {
-  final bytes = await rootBundle.load('$_files/body.bin');
-  return Isolate.run(() => FigureBody.read(bytes));
-}
-
-Future<FigureRenderer> _open(String move, FigureInk ink) async {
-  final shaders = gpu.ShaderLibrary.fromAsset('$_files/figure.shaderbundle');
-  final file = rootBundle.load('$_files/$move.bin');
-  final use = rootBundle.loadString('$_files/use.json');
-  final body = await (_body ??= _readBody());
-  final uses = (jsonDecode(await use) as Map)[move] as Map? ?? const {};
-  return FigureRenderer(
-    shaders: (await shaders)!,
-    body: body,
-    move: FigureMove.read(await file, body),
-    near: _asOpened,
-    used: {
-      for (final MapEntry(:key, :value) in uses.entries)
-        int.parse(key as String): (value as num).toDouble(),
-    },
-    ink: ink,
-  );
-}
-
+/// Only one is ever on the screen: for lists and cards there is FigureStill.
 class FigureView extends StatefulWidget {
-  final String move;
+  /// The exercise's key; null, or one with no move, is only standing.
+  final String? move;
 
-  const FigureView({super.key, required this.move});
+  /// How much each muscle works, 0 to 1, by its id.
+  final Map<String, double> shares;
+
+  /// 'm' or 'f'.
+  final String body;
+
+  /// Only these muscles, all the way, in place of [shares].
+  final Set<String>? focus;
+  final FigureSide side;
+
+  /// Called when it can't be drawn.
+  final VoidCallback? onFailed;
+
+  const FigureView({
+    super.key,
+    this.move,
+    this.shares = const {},
+    this.body = 'm',
+    this.focus,
+    this.side = FigureSide.front,
+    this.onFailed,
+  });
 
   @override
   State<FigureView> createState() => _FigureViewState();
@@ -77,15 +65,21 @@ class _FigureViewState extends State<FigureView>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_tick);
   final _picture = ValueNotifier<ui.Image?>(null);
-  final _mix = ValueNotifier<double>(0);
   FigureRenderer? _figure;
   late FigureInk _ink;
-  bool _asked = false;
   Size _box = Size.zero;
   Size _size = Size.zero;
   Duration _last = Duration.zero;
   double _phase = 0;
   double _spin = 0;
+
+  /// Whether it stands at its hardest point: it has no move, or the phone is
+  /// set to show less.
+  bool _still = false;
+
+  /// What the last picture was of, and how often its colours have changed.
+  _Seen? _seen;
+  int _painted = 0;
 
   /// Where each finger on it is, and how fast one was turning it.
   final _fingers = <int, Offset>{};
@@ -98,33 +92,72 @@ class _FigureViewState extends State<FigureView>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final t = context.tokens;
-    final dark = t.brightness == Brightness.dark;
-    _ink = FigureInk(
-      paper: Color.lerp(t.background, Colors.white, dark ? 0.9 : 0.65)!,
-      line: dark ? t.background : Color.lerp(t.background, t.text, 0.56)!,
-      little: Color.lerp(t.primary, Colors.white, 0.72)!,
-      some: Color.lerp(t.primary, Colors.white, 0.5)!,
-      most: t.primary,
-    );
-    _figure?.ink = _ink;
-    if (!_asked) {
-      _asked = true;
+    _ink = figureInk(context);
+    if (_figure case final figure?) {
+      figure.ink = _ink;
+      _painted++;
+      _hasMove(figure);
+    } else if (FigureMoves.ready != null) {
+      _begin();
+    } else {
       unawaited(_load());
+    }
+  }
+
+  @override
+  void didUpdateWidget(FigureView old) {
+    super.didUpdateWidget(old);
+    final figure = _figure;
+    if (figure == null) return;
+    if (old.move != widget.move) {
+      figure.dispose();
+      _begin();
+    } else {
+      if (old.side != widget.side) figure.yaw += math.pi;
+      _dress(figure);
     }
   }
 
   Future<void> _load() async {
     try {
-      final figure = await _open(widget.move, _ink);
-      if (!mounted) return figure.dispose();
-      figure.ink = _ink;
-      _figure = figure;
-      unawaited(_ticker.start());
+      await FigureMoves.load();
+      if (mounted && _figure == null) _begin();
     } on Exception catch (e) {
       AppLogger.instance.warn('Figure', 'not drawn', error: e);
       if (!kReleaseMode) debugPrint('figure not drawn: $e');
+      if (mounted) widget.onFailed?.call();
     }
+  }
+
+  void _begin() {
+    final engine = FigureMoves.ready!;
+    final move = engine.library.read(widget.move);
+    final figure = _figure = FigureRenderer(
+      engine,
+      move,
+      shares: const {},
+      ink: _ink,
+    );
+    if (widget.side == FigureSide.back) figure.yaw += math.pi;
+    _dress(figure);
+    _hasMove(figure);
+    _phase = _still ? move.hardest : 0;
+    _going = null;
+    if (!_ticker.isActive) unawaited(_ticker.start());
+  }
+
+  void _dress(FigureRenderer figure) {
+    figure
+      ..shares = figureShares(widget.shares, widget.focus)
+      ..mix = figureMix(widget.body);
+    _painted++;
+  }
+
+  void _hasMove(FigureRenderer figure) {
+    _still =
+        MediaQuery.disableAnimationsOf(context) ||
+        !FigureMoves.has(widget.move ?? '');
+    if (_still) _phase = figure.pose.move.hardest;
   }
 
   @override
@@ -132,7 +165,6 @@ class _FigureViewState extends State<FigureView>
     _ticker.dispose();
     _picture.dispose();
     _figure?.dispose();
-    _mix.dispose();
     super.dispose();
   }
 
@@ -141,18 +173,31 @@ class _FigureViewState extends State<FigureView>
     if (figure == null || _size.isEmpty) return;
     final passed = math.min((now - _last).inMicroseconds / 1e6, 0.05);
     _last = now;
-    _phase = (_phase + passed / figure.pose.move.seconds) % 1;
+    if (!_still) _phase = (_phase + passed / figure.pose.move.seconds) % 1;
     if (_going case final to?) _glide(figure, to, passed);
-    if (_fingers.isEmpty) {
+    if (_fingers.isEmpty && _spin != 0) {
       figure.yaw += _spin * passed;
-      _spin *= math.exp(-4 * passed);
+      _spin = _spin.abs() < 0.01 ? 0 : _spin * math.exp(-4 * passed);
     }
+    final seen = (
+      _phase,
+      figure.yaw,
+      figure.pitch,
+      figure.near,
+      figure.right,
+      figure.up,
+      _size,
+      _painted,
+    );
+    if (seen == _seen) return;
+    _seen = seen;
     final dense = _size.height / _box.height;
     figure
-      ..mix = _mix.value
-      ..line = _line * dense
+      ..line = figureLine(_box.height) * dense
       ..smooth =
-          _smooth * dense * math.max(1, math.sqrt(_asOpened / figure.near));
+          figureSmooth *
+          dense *
+          math.max(1, math.sqrt(_asOpened / figure.near));
     _picture.value = figure.draw(
       _phase,
       _size.width.round(),
@@ -246,57 +291,39 @@ class _FigureViewState extends State<FigureView>
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Column(
-      children: [
-        Expanded(
-          child: RawGestureDetector(
-            behavior: HitTestBehavior.opaque,
-            gestures: {
-              FigureHold: GestureRecognizerFactoryWithHandlers<FigureHold>(
-                FigureHold.new,
-                (hold) => hold
-                  ..onDown = _hold
-                  ..onMove = _drag
-                  ..onUp = _lift,
-              ),
-            },
-            child: GestureDetector(
-              // Once the finger is up: as it lands it is also a hold, which
-              // stops what the view is doing.
-              onDoubleTapDown: (details) => _tapped = details.localPosition,
-              onDoubleTap: _doubleTap,
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final dense = math.min(
-                    MediaQuery.devicePixelRatioOf(context),
-                    math.min(2.5, _longest / box.biggest.longestSide),
-                  );
-                  _box = box.biggest;
-                  _size = _box * dense;
-                  return RepaintBoundary(
-                    child: CustomPaint(
-                      size: box.biggest,
-                      painter: _FigurePainter(_picture),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      gestures: {
+        FigureHold: GestureRecognizerFactoryWithHandlers<FigureHold>(
+          FigureHold.new,
+          (hold) => hold
+            ..onDown = _hold
+            ..onMove = _drag
+            ..onUp = _lift,
         ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 380),
-          child: ValueListenableBuilder(
-            valueListenable: _mix,
-            builder: (context, mix, _) => Slider(
-              value: mix,
-              activeColor: t.text,
-              onChanged: (v) => _mix.value = v,
-            ),
-          ),
+      },
+      child: GestureDetector(
+        // Once the finger is up: as it lands it is also a hold, which
+        // stops what the view is doing.
+        onDoubleTapDown: (details) => _tapped = details.localPosition,
+        onDoubleTap: _doubleTap,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final dense = math.min(
+              MediaQuery.devicePixelRatioOf(context),
+              math.min(2.5, _longest / box.biggest.longestSide),
+            );
+            _box = box.biggest;
+            _size = _box * dense;
+            return RepaintBoundary(
+              child: CustomPaint(
+                size: box.biggest,
+                painter: _FigurePainter(_picture),
+              ),
+            );
+          },
         ),
-      ],
+      ),
     );
   }
 }

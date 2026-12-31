@@ -1,33 +1,80 @@
-/// Where every joint of the figure is at a moment of its move.
+/// Where every joint of the figure, and all its kit, is at a moment of its
+/// move.
 library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'figure_data.dart';
+import 'figure_kit.dart';
+import 'figure_library.dart';
+
+/// How far past the body its kit is still kept in view.
+const _around = 0.35;
 
 class FigurePose {
   final FigureBody body;
+  final FigureLibrary library;
   final FigureMove move;
 
+  /// The kit's shapes, on the joints after the body's.
+  final KitMesh kit;
+
   /// What the chip poses points with, four numbers each: the turn and the
-  /// place of every joint that carries points, then of the one that is still.
+  /// place of every joint that carries points, the body's and then the kit's.
   final Float32List turns;
   final Float32List places;
+
+  /// What moves the kit: the group each kit joint is in, and whether it is at
+  /// the far end of that group's rope.
+  final List<({int group, bool far})> _held;
 
   /// Every joint's turn from its parent, then in the world, and its place.
   final Float64List _own;
   final Float64List _turn;
   final Float64List _at;
+  final Float64List _kitTurn;
+  final Float64List _kitAt;
+  final _moment = FigureMoment();
   final _v = Float64List(3);
+  final _q = Float64List(4);
 
-  FigurePose(this.body, this.move)
-    : turns = Float32List(4 * body.slots.length + 4),
-      places = Float32List(4 * body.slots.length + 4),
+  FigurePose._(this.body, this.library, this.move, this.kit, this._held)
+    : turns = Float32List(4 * (body.slots.length + 1 + _held.length)),
+      places = Float32List(4 * (body.slots.length + 1 + _held.length)),
       _own = Float64List(4 * body.parent.length),
       _turn = Float64List(4 * body.parent.length),
-      _at = Float64List(3 * body.parent.length) {
+      _at = Float64List(3 * body.parent.length),
+      _kitTurn = Float64List(4 * move.groups.length),
+      _kitAt = Float64List(3 * move.groups.length) {
     turns[4 * body.slots.length + 3] = 1;
+    for (var j = 0; j < body.parent.length; j++) {
+      _own[4 * j + 3] = 1;
+    }
+  }
+
+  factory FigurePose(FigureBody body, FigureLibrary library, FigureMove move) {
+    final kit = KitMesh(body.tall[0] / body.tall[1]);
+    final held = <({int group, bool far})>[];
+    final still = body.slots.length;
+    int next() => still + 1 + held.length;
+    for (final part in move.kit) {
+      kit.add(part, still);
+    }
+    for (final (i, group) in move.groups.indexed) {
+      if (group.rope case final rope?) {
+        kit.rope(rope.thick, rope.tint, next(), next() + 1);
+        held
+          ..add((group: i, far: false))
+          ..add((group: i, far: true));
+      } else if (group.parts.isNotEmpty) {
+        for (final part in group.parts) {
+          kit.add(part, next());
+        }
+        held.add((group: i, far: false));
+      }
+    }
+    return FigurePose._(body, library, move, kit, held);
   }
 
   /// Every shape stands as tall as the first: what to scale one by.
@@ -41,17 +88,40 @@ class FigurePose {
     final low = [1e9, 1e9, 1e9];
     final high = [-1e9, -1e9, -1e9];
     final k = scale(mix);
+    void take(List<double> p, int at, double by) {
+      for (var c = 0; c < 3; c++) {
+        low[c] = math.min(low[c], p[at + c] * by);
+        high[c] = math.max(high[c], p[at + c] * by);
+      }
+    }
+
     for (var f = 0; f < 6; f++) {
       set(f / 6, mix);
-      for (var i = 0; i < _at.length; i++) {
-        low[i % 3] = math.min(low[i % 3], _at[i] * k);
-        high[i % 3] = math.max(high[i % 3], _at[i] * k);
+      for (var i = 0; i < _at.length; i += 3) {
+        take(_at, i, k);
+      }
+    }
+    // The kit too, but not all of something large.
+    final least = [for (final v in low) v - _around];
+    final most = [for (final v in high) v + _around];
+    for (var f = 0; f < 6; f++) {
+      set(f / 6, mix);
+      for (var i = 0; i < kit.joints.length; i += 5) {
+        final joint = 4 * kit.joints[i];
+        for (var c = 0; c < 3; c++) {
+          _v[c] = kit.places[3 * i + c];
+        }
+        _rotate(turns, joint);
+        for (var c = 0; c < 3; c++) {
+          _v[c] = (_v[c] + places[joint + c] * k).clamp(least[c], most[c]);
+        }
+        take(_v, 0, 1);
       }
     }
     var far = 0.0;
     final middle = Float64List(3);
     for (var c = 0; c < 3; c++) {
-      final size = high[c] - low[c] + 0.28;
+      final size = high[c] - low[c] + 0.2;
       far += size * size;
       middle[c] = (high[c] + low[c]) / 2;
     }
@@ -61,25 +131,30 @@ class FigurePose {
 
   /// Puts the figure [phase] of the way (0 to 1) through its move.
   void set(double phase, double mix) {
-    final n = move.frames;
-    final at = phase * n;
-    final a = at.floor() % n;
-    final b = (a + 1) % n;
-    final t = at - at.floorToDouble();
-    _turnLive(a, b, t, mix);
-    _turnStill(mix);
-    for (var j = 0; j < body.parent.length; j++) {
-      final up = body.parent[j];
-      for (var c = 0; c < 3; c++) {
-        _v[c] = up < 0
-            ? _root(a, b, t, c, mix)
-            : _between(body.rest, 3 * j + c, mix);
+    move.find(phase, _moment);
+    for (final MapEntry(key: joint, value: turn) in move.turns.entries) {
+      _turnTo(turn, mix, _own, 4 * joint);
+    }
+    if (move.even) {
+      for (final (left, right) in library.mirrored) {
+        final from = 4 * left;
+        _own
+          ..[4 * right] = _own[from]
+          ..[4 * right + 1] = -_own[from + 1]
+          ..[4 * right + 2] = -_own[from + 2]
+          ..[4 * right + 3] = _own[from + 3];
       }
-      _join(j, up);
+    }
+    for (final (joint, of, share) in library.eases) {
+      _ease(4 * joint, 4 * of, share);
+    }
+    for (var j = 0; j < body.parent.length; j++) {
+      _join(j, mix);
     }
     for (var s = 0; s < body.slots.length; s++) {
       _send(s, body.slots[s], mix);
     }
+    _placeKit(mix);
   }
 
   double _between(List<Float32List> ends, int i, double mix) {
@@ -87,71 +162,74 @@ class FigurePose {
     return from + (ends[1][i] - from) * mix;
   }
 
-  double _root(int a, int b, double t, int c, double mix) {
-    final from = _between(move.root, 3 * a + c, mix);
-    return from + (_between(move.root, 3 * b + c, mix) - from) * t;
-  }
-
-  void _turnLive(int a, int b, double t, double mix) {
-    final q = move.turns;
-    final e = move.turnsMore;
-    final width = 4 * move.live.length;
-    for (var i = 0; i < move.live.length; i++) {
-      final p = a * width + 4 * i;
-      final s = b * width + 4 * i;
-      var dot = 0;
-      for (var c = 0; c < 4; c++) {
-        dot += q[p + c] * q[s + c];
-      }
-      final sign = dot < 0 ? -1.0 : 1.0;
-      final o = 4 * move.live[i];
-      var size = 0.0;
-      for (var c = 0; c < 4; c++) {
-        final from = q[p + c] + e[p + c] * mix;
-        final to = (q[s + c] + e[s + c] * mix) * sign;
-        final v = from + (to - from) * t;
-        _own[o + c] = v;
-        size += v * v;
-      }
-      _unit(o, size);
+  /// Number [c] of [curve] at this moment.
+  double _value(FigureCurve curve, int c, double mix) {
+    final FigureCurve(:first, :more, :width) = curve;
+    if (!curve.moves) return first[c] + more[c] * mix;
+    final FigureMoment(:at, :share) = _moment;
+    var sum = 0.0;
+    for (var k = 0; k < 4; k++) {
+      final i = at[k] * width + c;
+      sum += share[k] * (first[i] + more[i] * mix);
     }
+    return sum;
   }
 
-  void _turnStill(double mix) {
-    final [from, to] = move.stillTurns;
-    for (var i = 0; i < move.still.length; i++) {
-      final o = 4 * move.still[i];
-      var size = 0.0;
-      for (var c = 0; c < 4; c++) {
-        final v = from[4 * i + c] + (to[4 * i + c] - from[4 * i + c]) * mix;
-        _own[o + c] = v;
-        size += v * v;
-      }
-      _unit(o, size);
+  /// A turn is kept as four numbers, or fewer where the rest follow: three
+  /// where it is never near half way round, one where it is only about x.
+  void _turnTo(FigureCurve curve, double mix, Float64List out, int o) {
+    var size = 0.0;
+    for (var c = 0; c < curve.width; c++) {
+      final v = _value(curve, c, mix);
+      out[o + c] = v;
+      size += v * v;
     }
-  }
-
-  void _unit(int o, double size) {
-    final k = 1 / math.sqrt(size);
-    for (var c = 0; c < 4; c++) {
-      _own[o + c] *= k;
-    }
-  }
-
-  /// Puts joint [j], [_v] from its parent [up], in the world.
-  void _join(int j, int up) {
-    final q = 4 * j;
-    if (up < 0) {
-      _turn.setRange(q, q + 4, _own, q);
-      _at.setRange(3 * j, 3 * j + 3, _v);
+    if (curve.width < 4) {
+      out[o + 3] = math.sqrt(math.max(0, 1 - size));
       return;
     }
-    final u = 4 * up;
-    _rotate(_turn[u], _turn[u + 1], _turn[u + 2], _turn[u + 3]);
+    final k = 1 / math.sqrt(size);
+    for (var c = 0; c < 4; c++) {
+      out[o + c] *= k;
+    }
+  }
+
+  /// Turns the joint at [o] a [share] of the way the one at [from] is.
+  void _ease(int o, int from, double share) {
+    final way = _own[from + 3] < 0 ? -1.0 : 1.0;
+    final half = math.acos(math.min(1, _own[from + 3] * way));
+    final all = math.sin(half);
+    final k = way * (all < 1e-6 ? share : math.sin(share * half) / all);
+    for (var c = 0; c < 3; c++) {
+      _own[o + c] = _own[from + c] * k;
+    }
+    _own[o + 3] = math.cos(share * half);
+  }
+
+  /// Puts joint [j] in the world.
+  void _join(int j, double mix) {
+    final q = 4 * j;
+    final up = body.parent[j];
+    if (up < 0) {
+      _turn.setRange(q, q + 4, _own, q);
+      final k = scale(mix);
+      for (var c = 0; c < 3; c++) {
+        _at[3 * j + c] = _value(move.root, c, mix) / k;
+      }
+      return;
+    }
+    for (var c = 0; c < 3; c++) {
+      _v[c] = _between(body.rest, 3 * j + c, mix);
+    }
+    _rotate(_turn, 4 * up);
     for (var c = 0; c < 3; c++) {
       _at[3 * j + c] = _at[3 * up + c] + _v[c];
     }
-    _multiply(_turn, u, _own, q, 1, _turn, q);
+    if (library.keeps[j] case final kept?) {
+      _turn.setRange(q, q + 4, _turn, 4 * kept);
+    } else {
+      _multiply(_turn, 4 * up, _own, q, 1, _turn, q);
+    }
   }
 
   /// What takes a point from the pose it was made in to this one.
@@ -161,9 +239,36 @@ class FigurePose {
     for (var c = 0; c < 3; c++) {
       _v[c] = _between(body.bind, 3 * j + c, mix);
     }
-    _rotate(turns[s], turns[s + 1], turns[s + 2], turns[s + 3]);
+    _rotate(turns, s);
     for (var c = 0; c < 3; c++) {
       places[s + c] = _at[3 * j + c] - _v[c];
+    }
+  }
+
+  void _placeKit(double mix) {
+    final k = scale(mix);
+    for (final (i, group) in move.groups.indexed) {
+      _turnTo(group.turn, mix, _q, 0);
+      _kitTurn.setRange(4 * i, 4 * i + 4, _q);
+      for (var c = 0; c < 3; c++) {
+        _kitAt[3 * i + c] = _value(group.place, c, mix) / k;
+      }
+    }
+    var s = 4 * (body.slots.length + 1);
+    for (final (:group, :far) in _held) {
+      for (var c = 0; c < 4; c++) {
+        turns[s + c] = _kitTurn[4 * group + c];
+      }
+      final rope = move.groups[group].rope;
+      for (var c = 0; c < 3; c++) {
+        places[s + c] = !far
+            ? _kitAt[3 * group + c]
+            : switch (rope!.group) {
+                final other? => _kitAt[3 * other + c],
+                null => rope.place[c] / k,
+              };
+      }
+      s += 4;
     }
   }
 
@@ -191,8 +296,12 @@ class FigurePose {
     out[o + 3] = aw * bw - ax * bx - ay * by - az * bz;
   }
 
-  /// Turns [_v].
-  void _rotate(double x, double y, double z, double w) {
+  /// Turns [_v] by the turn at [o].
+  void _rotate(List<double> q, int o) {
+    final x = q[o];
+    final y = q[o + 1];
+    final z = q[o + 2];
+    final w = q[o + 3];
     final vx = _v[0];
     final vy = _v[1];
     final vz = _v[2];
