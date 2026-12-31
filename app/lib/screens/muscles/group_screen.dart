@@ -150,16 +150,13 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
       for (final m in loaded.muscles)
         m.id: m.completion > 0 ? m.completion : figureAsked,
     };
-    final figure = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: LiveFigure(
-        shares: levels,
-        focus: _focus == null ? null : {_focus!},
-        // Turned to where the group is, whatever of it was worked.
-        side: sideOf(_focus == null ? group.muscles : [_focus!]),
-        label: '${group.name}. ${copy.musclePage.figure}',
-        height: figureHeight(context, 0.34),
-      ),
+    final figure = LiveFigure(
+      shares: levels,
+      focus: _focus == null ? null : {_focus!},
+      // Turned to where the group is, whatever of it was worked.
+      side: sideOf(_focus == null ? group.muscles : [_focus!]),
+      label: '${group.name}. ${copy.musclePage.figure}',
+      height: figureHeight(context, 0.34),
     );
     final pinned = pinsFigure(context);
     return Scaffold(

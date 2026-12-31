@@ -222,9 +222,13 @@ List<List<double>> _axes(double yaw, double pitch) {
 /// their way to the screen at once.
 const _ring = 4;
 
-/// How much of the picture's width and height fades out at each side, so a
-/// long cable or post isn't cut off there.
+/// How much of the picture's width and height is left free at each side. A
+/// still fades out there, so a long cable or post isn't cut off; one that moves
+/// is as wide as the page, between two lines, and ends sharp.
 const _soft = 0.03;
+
+/// As good as no fade: the shader divides by it.
+const _sharp = 1e-6;
 
 /// How much of the figure is seen around a muscle come in on, how small a
 /// share of the whole view that has to be to come in at all, and how near.
@@ -539,7 +543,7 @@ class FigureRenderer {
       ..[0] = smooth / width
       ..[1] = smooth / height
       ..[2] = smooth
-      ..[10] = _soft
+      ..[10] = _once ? _soft : _sharp
       ..[3] = line / 2
       ..[8] = 0.25 / width
       ..[9] = 0.25 / height;

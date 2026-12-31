@@ -20,6 +20,7 @@ import '../logic/muscles.dart';
 import '../providers/settings_provider.dart';
 import '../theme/theme_spec.dart';
 import 'body/body_face.dart';
+import 'common/flat.dart';
 
 export '../figure/figure_ink.dart' show FigureSide;
 
@@ -101,7 +102,8 @@ class _FigureOrState extends State<FigureOr> {
 }
 
 /// The figure, turned by a drag, moving through [exercise]'s rep; standing
-/// where there is none, or where its move isn't drawn yet.
+/// where there is none, or where its move isn't drawn yet. It goes from one
+/// side of the screen to the other, between two lines: give it no margins.
 class LiveFigure extends StatefulWidget {
   final String? exercise;
 
@@ -161,7 +163,7 @@ class _LiveFigureState extends State<LiveFigure> {
     final t = context.tokens;
     if (_failed) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.all(FlatSection.margin),
         child: Text(
           copy.liftInfo.noPicture,
           textAlign: TextAlign.center,
@@ -169,9 +171,11 @@ class _LiveFigureState extends State<LiveFigure> {
         ),
       );
     }
-    return SizedBox(
+    return Container(
       height: widget.height,
       width: double.infinity,
+      // Over the picture, which would hide them.
+      foregroundDecoration: BoxDecoration(border: RowLines(t.hairline)),
       child: Semantics(
         // Said by itself, not run into the words beside it.
         container: true,
@@ -201,7 +205,7 @@ class _LiveFigureState extends State<LiveFigure> {
                   Positioned(
                     left: 0,
                     right: 0,
-                    bottom: 0,
+                    bottom: 6,
                     child: IgnorePointer(
                       child: Text(
                         hint,

@@ -137,10 +137,7 @@ class NextLiftScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 20),
             child: Divider(height: 1, color: t.hairline),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: FlatSection.margin),
-            child: LiftInfoBody(exercise: d.exercise),
-          ),
+          LiftInfoBody(exercise: d.exercise),
         ],
       ),
     );

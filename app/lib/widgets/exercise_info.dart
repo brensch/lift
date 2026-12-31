@@ -102,10 +102,7 @@ Future<void> showProposedExercise(BuildContext context, ExerciseInfo would) =>
       name: 'lift-info',
       page: (_) => FlatPage(
         title: would.name,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: FlatSection.margin),
-          child: _Info(exercise: would),
-        ),
+        child: _Info(exercise: would),
       ),
     );
 
@@ -225,13 +222,10 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: FlatSection.margin),
-            child: ExerciseInfoBody(
-              key: ValueKey(_read[widget.exercise]),
-              exercise: widget.exercise,
-              asked: widget.asked,
-            ),
+          ExerciseInfoBody(
+            key: ValueKey(_read[widget.exercise]),
+            exercise: widget.exercise,
+            asked: widget.asked,
           ),
           if (twin.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -521,13 +515,21 @@ class _InfoState extends State<_Info> {
               ),
       ),
     ];
+    // All but the figure keeps to the margins.
+    Widget inset(List<Widget> children) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: FlatSection.margin),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
     // So large that the pills would fill the page: the figure first.
     final under = largeText(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!under) ...pills,
-        const SizedBox(height: 8),
+        if (!under) inset(pills),
+        const SizedBox(height: 12),
         LiveFigure(
           exercise: _exercise.key,
           shares: shares,
@@ -541,27 +543,29 @@ class _InfoState extends State<_Info> {
           height: figureHeight(context, short ? 0.36 : 0.46),
           onFailed: () => setState(() => _undrawn = true),
         ),
-        if (figureHidden(shares) case final hidden
-            when hidden.isNotEmpty && !_undrawn)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              copy.liftInfo.hidden.replaceAll(
-                '{muscles}',
-                hidden.map(Muscles.name).join(', '),
+        inset([
+          if (figureHidden(shares) case final hidden
+              when hidden.isNotEmpty && !_undrawn)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                copy.liftInfo.hidden.replaceAll(
+                  '{muscles}',
+                  hidden.map(Muscles.name).join(', '),
+                ),
+                style: TextStyle(fontSize: t.size.small, color: t.muted),
               ),
-              style: TextStyle(fontSize: t.size.small, color: t.muted),
             ),
-          ),
-        if (under) ...pills,
-        const SizedBox(height: 12),
-        if (description.isNotEmpty)
-          Text(description, style: words.copyWith(color: t.muted)),
-        if (description.isNotEmpty && form.isNotEmpty)
+          if (under) ...pills,
           const SizedBox(height: 12),
-        if (form.isNotEmpty) LiftSteps(form, style: words),
-        if (description.isEmpty && form.isEmpty)
-          Text(copy.liftInfo.noWords, style: words.copyWith(color: t.muted)),
+          if (description.isNotEmpty)
+            Text(description, style: words.copyWith(color: t.muted)),
+          if (description.isNotEmpty && form.isNotEmpty)
+            const SizedBox(height: 12),
+          if (form.isNotEmpty) LiftSteps(form, style: words),
+          if (description.isEmpty && form.isEmpty)
+            Text(copy.liftInfo.noWords, style: words.copyWith(color: t.muted)),
+        ]),
       ],
     );
   }

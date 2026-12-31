@@ -65,6 +65,7 @@ class _MusclesPageState extends State<MusclesPage> {
             onSelect: (i) => setState(() => _recovering = i == 1),
           ),
           FlatSection(
+            flush: true,
             child: Stack(
               children: [
                 Column(
@@ -80,15 +81,20 @@ class _MusclesPageState extends State<MusclesPage> {
                       onFailed: () => setState(() => _undrawn = true),
                     ),
                     if (!_undrawn) ...[
-                      const SizedBox(height: 14),
-                      _Legend(recovering: _recovering, groups: groups),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: FlatSection.margin,
+                          vertical: 14,
+                        ),
+                        child: _Legend(recovering: _recovering, groups: groups),
+                      ),
                     ],
                   ],
                 ),
                 if (!_undrawn)
                   const Positioned(
-                    top: -8,
-                    right: -6,
+                    top: 6,
+                    right: 10,
                     child: BodyFigurePicker(),
                   ),
               ],

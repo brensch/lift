@@ -271,14 +271,12 @@ class LiftInfoPage extends StatelessWidget {
   Widget build(BuildContext context) => FlatPage(
     key: const Key('lift-info'),
     title: exerciseName(exercise),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-      child: LiftInfoBody(exercise: exercise),
-    ),
+    child: LiftInfoBody(exercise: exercise),
   );
 }
 
-/// The guide, then the form cues.
+/// The guide, then the form cues, in the page's margins but for a figure that
+/// moves.
 class LiftInfoBody extends StatelessWidget {
   final String exercise;
 
@@ -296,57 +294,60 @@ class LiftInfoBody extends StatelessWidget {
     );
     final shares =
         ExerciseCatalog.of(exercise)?.weights ?? const <MuscleShare>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // What one working set counts for each muscle it trains, as pills,
-        // under the lift's name.
-        if (shares.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final w in shares)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: t.brSm,
-                    border: Border.all(color: t.hairline),
-                  ),
-                  child: Text.rich(
-                    TextSpan(
-                      text: muscleName(w.muscle),
-                      children: [
-                        TextSpan(
-                          text: '  ${shareText(w.sets)}',
-                          style: TextStyle(color: t.muted),
-                        ),
-                      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: FlatSection.margin),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // What one working set counts for each muscle it trains, as pills,
+          // under the lift's name.
+          if (shares.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final w in shares)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
                     ),
-                    style: TextStyle(
-                      fontSize: t.size.small,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
+                    decoration: BoxDecoration(
+                      borderRadius: t.brSm,
+                      border: Border.all(color: t.hairline),
+                    ),
+                    child: Text.rich(
+                      TextSpan(
+                        text: muscleName(w.muscle),
+                        children: [
+                          TextSpan(
+                            text: '  ${shareText(w.sets)}',
+                            style: TextStyle(color: t.muted),
+                          ),
+                        ],
+                      ),
+                      style: TextStyle(
+                        fontSize: t.size.small,
+                        fontWeight: t.weight.bold,
+                        color: t.text,
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
-        ],
-        if (hasLiftGuide(exercise)) ...[
+              ],
+            ),
+          ],
+          if (hasLiftGuide(exercise)) ...[
+            const SizedBox(height: 12),
+            LiftGuide(exercise: exercise),
+          ],
           const SizedBox(height: 12),
-          LiftGuide(exercise: exercise),
+          if (form.isEmpty)
+            Text(copy.liftInfo.none, style: words.copyWith(color: t.muted))
+          else
+            LiftSteps(form, style: words),
         ],
-        const SizedBox(height: 12),
-        if (form.isEmpty)
-          Text(copy.liftInfo.none, style: words.copyWith(color: t.muted))
-        else
-          LiftSteps(form, style: words),
-      ],
+      ),
     );
   }
 }

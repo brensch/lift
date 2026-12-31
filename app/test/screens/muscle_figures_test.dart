@@ -17,6 +17,7 @@ import 'package:schlift/screens/home/home_screen.dart';
 import 'package:schlift/screens/muscles/group_screen.dart';
 import 'package:schlift/screens/muscles/muscles_page.dart';
 import 'package:schlift/screens/onboarding/steps/figure_step.dart';
+import 'package:schlift/theme/theme_spec.dart' show RowLines;
 import 'package:schlift/widgets/body/body_figure.dart';
 import 'package:schlift/widgets/change_card.dart';
 import 'package:schlift/widgets/exercise_finder.dart';
@@ -201,6 +202,29 @@ void main() {
         expect(focus, isNotEmpty);
         expect(trains.keys, containsAll(focus));
         expect(focus.length, lessThan(trains.length));
+      }
+      await close(tester);
+    });
+
+    testWidgets('from one side of the screen to the other, between lines', (
+      tester,
+    ) async {
+      final h = await bootSmall(tester, lifts: _lifts);
+      for (final page in const <Widget>[
+        ExerciseInfoPage(exercise: 'squat'),
+        MuscleGroupScreen(id: 'chest'),
+        MusclesPage(),
+      ]) {
+        await pumpSmall(tester, h, page);
+        final figure = find.byType(LiveFigure);
+        final screen = tester.getSize(find.byType(Scaffold).last).width;
+        expect(tester.getRect(figure).left, 0, reason: '$page');
+        expect(tester.getRect(figure).right, screen, reason: '$page');
+        final box = tester.widget<Container>(
+          find.descendant(of: figure, matching: find.byType(Container)).first,
+        );
+        final lines = (box.foregroundDecoration! as BoxDecoration).border;
+        expect(lines, isA<RowLines>(), reason: '$page');
       }
       await close(tester);
     });
