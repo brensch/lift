@@ -27,6 +27,7 @@ import 'package:schlift/screens/program_screen.dart';
 import 'package:schlift/screens/settings_screen.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/workout_service.dart';
+import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/widgets/body/body_figure.dart';
 import 'package:schlift/widgets/exercise_picker.dart';
 import 'package:schlift/screens/workout_tutorial_screen.dart';
@@ -233,7 +234,7 @@ void main() {
         find.text(copy.exerciseEditor.newButton).hitTestable(),
         findsNothing,
       );
-      expect(find.byType(ExercisePicture).hitTestable(), findsWidgets);
+      expect(find.byIcon(AppIcons.box).hitTestable(), findsWidgets);
       await shot(tester, 'picker_small_scrolled');
     });
 
