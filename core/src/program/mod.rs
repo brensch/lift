@@ -35,7 +35,9 @@ mod corrections;
 pub mod edit;
 mod exercise_edits;
 mod exercises;
+pub mod fields;
 pub mod formula;
+mod kit;
 mod loading;
 pub mod search;
 mod settings;
@@ -45,13 +47,14 @@ mod validate;
 pub use adopt::{adopt, keep_lifts, under_rules_of};
 pub use exercise_edits::{ExerciseChange, MAX_EXERCISE_JSON_BYTES};
 pub use exercises::Exercises;
+pub use kit::{Held, Kit};
 pub use settings::{
     AnswerSteps, Answers, Context, Defaults, Deload, Phase, Reps, Resolved, Settings,
 };
 
 pub use validate::{
-    check, check_folded, name_key, names_doubled, same_name, valid_key, validate,
-    validate_for_account, Problem,
+    check, check_folded, name_key, names_doubled, not_yet_small, same_name, valid_key, validate,
+    validate_for, validate_for_account, Problem,
 };
 
 /// The schema of a program whose exercises work small muscles: it holds
@@ -69,7 +72,44 @@ pub const SCHEMA_BEFORE: &str = "schlift.program/v2";
 /// there reads them, an account does so only once an event of the new kinds
 /// says so (none is written while this is false), and all else is as it
 /// was. True goes with a MIN_APP_VERSION of the first release to read them.
-pub const SMALL_MUSCLES: bool = false;
+pub const SMALL_MUSCLES: bool = cfg!(feature = "small-muscles");
+
+thread_local! {
+    static BUILT_WITH: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+/// [`SMALL_MUSCLES`], but while a [`BuiltWith`] says otherwise.
+pub fn small_muscles() -> bool {
+    BUILT_WITH
+        .with(std::cell::Cell::get)
+        .unwrap_or(SMALL_MUSCLES)
+}
+
+/// While it's held, this thread is a build whose `SMALL_MUSCLES` is what it
+/// says. A phone and the server are seldom the same build, so what one
+/// writes the other must read, both ways: the tests of that, and the dry run
+/// of the switch, are what this is for.
+#[must_use]
+pub struct BuiltWith {
+    was: Option<bool>,
+    /// Of the thread it was made on.
+    _here: std::marker::PhantomData<*const ()>,
+}
+
+impl BuiltWith {
+    pub fn small_muscles(on: bool) -> Self {
+        Self {
+            was: BUILT_WITH.with(|b| b.replace(Some(on))),
+            _here: std::marker::PhantomData,
+        }
+    }
+}
+
+impl Drop for BuiltWith {
+    fn drop(&mut self) {
+        BUILT_WITH.with(|b| b.set(self.was));
+    }
+}
 
 /// The built-in program's notes since exercises say the muscles they work.
 pub(crate) const NOTES: &str = "The built-in program. Every lift has an estimated max, walked \
@@ -226,6 +266,10 @@ pub struct ExerciseDef {
     pub name: String,
     pub short_name: String,
     pub equipment: EquipmentStyle,
+    /// What is held where it loads as a dumbbell and isn't one. Of the
+    /// schema of small muscles alone: an app from before can't read it.
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub held: Held,
     /// A dumbbell lift done with one dumbbell (a goblet squat, a one-arm
     /// row), not a pair. Its weight is that dumbbell's either way: a pair's
     /// is each dumbbell's, so the app shows a pair's total as twice it.
@@ -1082,6 +1126,10 @@ fn is_yes(value: &bool) -> bool {
 /// program set since — from its own events alone.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Rules {
+    /// The workout is of a programme that counts by small muscles, whatever
+    /// exercises it starts with. (Before this was kept, they alone said so.)
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub small: bool,
     pub estimate: Estimate,
     pub warmups: Warmups,
     pub calibration: Calibration,
@@ -1094,20 +1142,17 @@ impl Rules {
     /// A program that lays out by these rules: the built-in one with them
     /// in place.
     pub fn program(&self) -> Program {
-        // Exercises that work small muscles say so; a start recorded with
-        // none that say anything is laid out the same either way.
-        let small = self.exercises.iter().any(|e| !e.trains.is_empty());
-        let before = self.exercises.iter().any(|e| !e.weights.is_empty());
-        let schema = match (small, before) {
-            (true, _) => SCHEMA.to_string(),
-            (_, true) => SCHEMA_BEFORE.to_string(),
-            _ => builtin_rules().schema.clone(),
-        };
+        // Exercises that work small muscles say so too. A start that says
+        // nothing of them is from before them, and reads so in every build: a
+        // past week is judged by the muscles its programme had.
+        let small = self.small || self.exercises.iter().any(|e| !e.trains.is_empty());
+        let schema = if small { SCHEMA } else { SCHEMA_BEFORE };
+        let of_its_kind = builtin_rules(small);
         // From the built-in rules alone: every workout of a history makes
         // one of these, and the built-in lifts would be copied to be
         // replaced.
         Program {
-            schema,
+            schema: schema.to_string(),
             estimate: self.estimate.clone(),
             warmups: self.warmups.clone(),
             calibration: self.calibration.clone(),
@@ -1115,16 +1160,22 @@ impl Rules {
             equipment: self.equipment.clone(),
             exercises: self.exercises.clone().into(),
             schemes: Program::builtin_before().schemes.clone(),
-            ..builtin_rules().clone()
+            ..of_its_kind.clone()
         }
     }
 }
 
 /// The built-in program's rules ([`Program::rules`]): made once, as the
-/// built-in program is.
-fn builtin_rules() -> &'static Program {
-    static RULES: OnceLock<Program> = OnceLock::new();
-    RULES.get_or_init(|| Program::builtin().rules())
+/// built-in program is. Of the schema a workout was recorded under: what a
+/// past week was judged by is that one's muscles.
+fn builtin_rules(small: bool) -> &'static Program {
+    static BEFORE: OnceLock<Program> = OnceLock::new();
+    static SMALL: OnceLock<Program> = OnceLock::new();
+    if small {
+        SMALL.get_or_init(|| Program::builtin_small().rules())
+    } else {
+        BEFORE.get_or_init(|| Program::builtin_before().rules())
+    }
 }
 
 /// A name for an exercise this version of the app has never heard of, from
@@ -1149,6 +1200,7 @@ fn unknown_exercise() -> &'static ExerciseDef {
         name: String::new(),
         short_name: String::new(),
         equipment: EquipmentStyle::Machine,
+        held: Held::Usual,
         one_dumbbell: false,
         weights: BTreeMap::new(),
         trains: BTreeMap::new(),
@@ -1168,7 +1220,7 @@ fn unknown_exercise() -> &'static ExerciseDef {
 impl Program {
     /// The built-in program: the rules, no workouts.
     pub fn builtin() -> ProgramRef {
-        if SMALL_MUSCLES {
+        if small_muscles() {
             Self::builtin_small()
         } else {
             Self::builtin_before()
@@ -1423,6 +1475,7 @@ impl Program {
     /// The rules laying out a workout of `exercises` reads.
     pub fn rules_for(&self, exercises: &[String]) -> Rules {
         Rules {
+            small: self.small(),
             estimate: self.estimate.clone(),
             warmups: self.warmups.clone(),
             calibration: self.calibration.clone(),

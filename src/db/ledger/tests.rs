@@ -124,6 +124,12 @@ impl Phone {
     }
 }
 
+/// The id of the workout `events` start.
+fn started(events: &[Event]) -> String {
+    let start = |e: &&Event| matches!(e.fact, Fact::WorkoutStarted(_));
+    events.iter().find(start).expect("a start").id.clone()
+}
+
 fn without_heart_rate(account: &Account) -> Account {
     let mut account = account.clone();
     account.without_heart_rate = true;
@@ -353,7 +359,7 @@ async fn heart_rate_is_stored_typed_and_fetched_by_workout() {
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
     let events = phone.workout(now_ms() - 3_600_000, 1, true);
-    let workout = events[0].id.clone();
+    let workout = started(&events);
     db.buffer_events("u", events.clone(), true).await.unwrap();
     written(&db, events.len() as i64).await;
     let beats = db.workout_heart_rate("u", &workout).await.unwrap().unwrap();
@@ -389,7 +395,7 @@ async fn heart_rate_is_listed_and_fetched_in_batches() {
     let head = (first.len() + second.len()) as i64;
     db.buffer_events("u", second.clone(), true).await.unwrap();
     written(&db, head).await;
-    let (a, b) = (first[0].id.clone(), second[0].id.clone());
+    let (a, b) = (started(&first), started(&second));
     let mut listed = db.heart_rate_workouts("u").await.unwrap();
     listed.sort();
     let mut both = vec![a.clone(), b.clone()];
@@ -564,7 +570,7 @@ async fn a_push_planning_more_sets_than_any_workout_holds_is_refused() {
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
     let mut events = phone.workout(now_ms() - 600_000, 0, false);
-    let workout_id = events[0].id.clone();
+    let workout_id = started(&events);
     // Fifty-one adjusts of a hundred sets: past what's held at once.
     for n in 0..51 {
         let mut adjust = events[0].clone();
@@ -591,13 +597,14 @@ async fn a_workout_under_way_reaches_partners_from_its_start_after_a_restart() {
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
     let events = phone.workout(now_ms() - 600_000, 3, false);
-    let workout_id = events[0].id.clone();
+    let workout_id = started(&events);
     let shared: Vec<Event> = events
         .iter()
         .filter(|e| e.workout_id() == Some(workout_id.as_str()) && shared_with_partners(&e.fact))
         .cloned()
         .collect();
-    let (start, rest) = events.split_at(2);
+    let first = events.iter().position(|e| e.id == workout_id).unwrap();
+    let (start, rest) = events.split_at(first + 2);
     let (middle, last) = rest.split_at(rest.len() - 1);
     db.buffer_events("u", start.to_vec(), true).await.unwrap();
     db.flush().await.unwrap();

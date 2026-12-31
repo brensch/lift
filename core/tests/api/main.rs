@@ -12,9 +12,11 @@ use uuid::Uuid;
 mod batches;
 mod body_measures;
 mod body_weight;
+mod builds;
 mod calibration;
 mod changes;
 mod ending;
+mod fields;
 mod heart_rate_fold;
 mod home_and_onboarding;
 mod how_it_went;
@@ -56,22 +58,43 @@ struct App {
     account: Account,
     now_ms: i64,
     log: Vec<Event>,
+    /// How many of those another build wrote.
+    written_before: usize,
+    /// Whether its build counts by small muscles.
+    switched: bool,
 }
 
 impl App {
     fn new() -> Self {
+        Self::of(builds::this())
+    }
+
+    /// One of another build than this test's.
+    fn of(switched: bool) -> Self {
+        builds::be(switched);
         Self {
+            switched,
+            written_before: 0,
             account: Account::default(),
             now_ms: NOW,
             log: Vec::new(),
         }
     }
 
+    /// What was recorded, but for the event that only says the account counts
+    /// by small muscles.
+    fn recorded(&self) -> Vec<&Event> {
+        let says = |e: &&Event| matches!(&e.fact, Fact::MuscleGroupsOrdered(ordered) if ordered.ids.is_empty());
+        self.log.iter().filter(|e| !says(e)).collect()
+    }
+
     fn view(&self) -> View<'_> {
+        builds::be(self.switched);
         View::new(&self.account, self.now_ms)
     }
 
     fn call(&mut self) -> Recording<'_> {
+        builds::be(self.switched);
         let id = Uuid::new_v4().to_string();
         Recording {
             call: Call::new(&mut self.account, self.now_ms, id),
@@ -112,7 +135,9 @@ impl Drop for App {
         if std::thread::panicking() {
             return;
         }
+        builds::be(self.switched);
         assert_eq!(Account::fold(&self.log), self.account, "replay rebuilds it");
+        builds::each_reads(&self.log, self.written_before);
         // The server's fold is the same, less every heart-rate reading.
         let mut server = self.account.clone();
         server.without_heart_rate = true;

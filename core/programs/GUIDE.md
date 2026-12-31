@@ -150,7 +150,7 @@ why.
 <!-- small -->
   phase, a muscle group of the person's own, a list item or a map entry.
   Built-in exercises stay: leave one out of the workouts instead. So do the
-  standard groups: hide one with `on_home` false. A lift taken out of a workout
+  standard groups: leave one out with `on_home` false. A lift taken out of a workout
 <!-- /small -->
   (`workouts[a].exercises[squat]`) takes its settings there and its place
   in a group with it.
@@ -317,7 +317,7 @@ week's figures and older ones, never the sets themselves.
 
 How the person looks at their muscles: Chest, Back, Quads. Groups are the
 person's, not the program's. Changing one changes no exercise and no
-workout, only what Home shows and what `next: "volume"` aims at. Two
+workout, only what Last 7 days shows and what `next: "volume"` aims at. Two
 groups may hold the same muscle.
 
 There are sixteen standard ones (`chest`, `back`, `lower_back`, `traps`,
@@ -344,7 +344,9 @@ person can have others.
   defaults to the name).
 - `muscles`: at least one, by id. A group named here stands for all of its
   muscles.
-- `on_home` (default true): Home shows it and the suggestion aims at it.
+- `on_home` (default true): whether they aim for it: Last 7 days shows it, and
+  the next workout is picked for it. (The app says "Aim for it"; so do you,
+  never "on Home".)
 - `target` (optional): the sets a week each of its muscles is meant to get,
   over `volume.target_low` to `target_high`.
 
@@ -402,6 +404,11 @@ Each one looks like this:
   bodyweight one, with no weight. Make each band a lift of its own and
   link them with `easier` and `harder`.
 <!-- /new -->
+<!-- small -->
+  `kettlebell` and `other` (a sandbag, a stone, whatever they have) are said
+  and found as that, and their weights go up as a dumbbell's do: the
+  document has them as a `dumbbell` with `held`.
+<!-- /small -->
 <!-- groups -->
 - `weights`: what one working set of it counts toward each muscle's weekly
   sets, by the muscle's key: `1` is a whole set, `0.5` half of one, at most
@@ -536,7 +543,7 @@ How Home picks the workout it suggests (the person can always start any):
 <!-- /groups -->
 <!-- small -->
 - `"volume"` (the default): the rotation workout that would add most to how
-  complete the muscle groups on Home are this week (`volume`), skipping one
+  complete the muscle groups they aim for are this week (`volume`), skipping one
   whose first lift's main muscles are still recovering (`recovery`). For
 <!-- /small -->
   a program with no fixed order.
@@ -1113,7 +1120,7 @@ lift's `trains` says; a drop or mini set counts `partial_credit` of that
 (default 0.5).
 
 `next: "volume"` scores each rotation workout by what one pass through it
-would add to how complete the groups on Home are, each lift counting
+would add to how complete the groups they aim for are, each lift counting
 `rotation_check.sets_per_lift` sets. A muscle several groups hold counts
 once, and one still recovering counts nothing. Workouts within
 `tie_fraction` of the best score are tied, and the tie goes to the one done
@@ -1153,7 +1160,7 @@ than `overlap_fraction` of the smaller one's lifts.
 <!-- /groups -->
 <!-- small -->
 Home's check of the rotation's shape. One pass counts each lift as
-`sets_per_lift` sets. It warns of a muscle group on Home that no lift gives at
+`sets_per_lift` sets. It warns of a muscle group they aim for that no lift gives at
 least half a set, and of two workouts sharing more than `overlap_fraction` of
 the smaller one's lifts.
 <!-- /small -->

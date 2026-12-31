@@ -19,7 +19,7 @@ use crate::pb::{
     WorkoutNote,
 };
 use crate::plan::Override;
-use crate::program::{before, catalogue, PerUnit, Program, ProgramRef, SMALL_MUSCLES};
+use crate::program::{before, catalogue, small_muscles, PerUnit, Program, ProgramRef};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
 use crate::workout::{self as reducer, WorkoutError};
 
@@ -91,9 +91,14 @@ pub struct Change {
     pub proposed: ChangeProposed,
     /// How it was answered, and when; None while it waits.
     pub answer: Option<(ChangeAnswer, i64)>,
-    /// The programme it was sent against ([`program_digest`]): another
-    /// now means the programme changed since, in any way.
+    /// Of one that sets a whole programme, the one it was sent against
+    /// ([`Account::digest`]): another now means theirs changed since, in any
+    /// way. It is said of it, and stops nothing. 0 of any other change.
     pub base: u64,
+    /// What `base` is once the account counts by small muscles, so a build
+    /// that counted so when it was sent and one told later say the same of
+    /// it; 0 once it does.
+    pub base_small: u64,
     /// The change that took its place, when it was withdrawn for one.
     pub replaced_by: String,
     /// What it did, said when it was answered.
@@ -113,6 +118,14 @@ pub const MAX_ANSWERED_CHANGES: usize = 20;
 pub fn program_digest(program: &Program) -> u64 {
     let json = serde_json::to_vec(program).expect("a program serialises");
     fnv(0xcbf2_9ce4_8422_2325, &json)
+}
+
+/// A programme's digest with the muscle groups that go with it.
+fn with_groups(program: u64, groups: &MuscleGroups) -> u64 {
+    fnv(
+        program,
+        &serde_json::to_vec(groups).expect("groups serialise"),
+    )
 }
 
 fn fnv(from: u64, bytes: &[u8]) -> u64 {
@@ -279,12 +292,19 @@ impl Account {
                 if !(1..=crate::events::MAX_CHANGE_OPS).contains(&proposed.ops.len()) {
                     return Err(invalid("a change is 1 to 20 things to do"));
                 }
+                // Only a whole programme takes the place of one.
+                let (base, base_small) = if proposed.sets_whole_program() {
+                    (self.digest(), self.digest_small())
+                } else {
+                    (0, 0)
+                };
                 self.changes.push(Change {
                     id: event.id.clone(),
                     at_ms: at,
                     proposed: proposed.clone(),
                     answer: None,
-                    base: self.digest(),
+                    base,
+                    base_small,
                     replaced_by: String::new(),
                     said: Vec::new(),
                 });
@@ -436,15 +456,32 @@ impl Account {
 
     // ── Reads the rules need ──
 
+    /// Whether `fact` holds a programme of small muscles for an account that
+    /// doesn't count by them, while apps are about that can't read one: such
+    /// an app refuses every event it comes with, and stops syncing. Never
+    /// recorded, and refused from a phone.
+    pub fn too_new_for(&self, fact: &Fact) -> bool {
+        !small_muscles() && !self.program.small() && fact.holds_small()
+    }
+
     /// What an assistant's change is made against, as a number: the
     /// programme, and the muscle groups once they are the account's own.
     pub fn digest(&self) -> u64 {
         let program = program_digest(&self.program);
-        if !self.edited_small {
+        if !self.program.small() {
             return program;
         }
-        let groups = serde_json::to_vec(&self.muscle_groups).expect("groups serialise");
-        fnv(program, &groups)
+        with_groups(program, &self.muscle_groups)
+    }
+
+    /// What [`Self::digest`] is once the account counts by small muscles; 0
+    /// when it does.
+    fn digest_small(&self) -> u64 {
+        if self.program.small() {
+            return 0;
+        }
+        let converted = self.converted();
+        with_groups(program_digest(&converted.program), &converted.groups)
     }
 
     /// The unit the user picked; every snap and step rounds in it.
@@ -669,7 +706,7 @@ impl Account {
             .rules
             .as_ref()
             .map(|rules| ProgramRef::new(rules.program()))
-            .unwrap_or_else(Program::builtin);
+            .unwrap_or_else(Program::builtin_before);
         reducer::apply_add_exercises(&mut record, &req.decisions, unit, ids)?;
         let record = Arc::new(record);
         self.under_way = Some(UnderWay {
@@ -933,6 +970,11 @@ impl Account {
     /// checked when recorded (`api::Call::set_program`, and the server for
     /// a pushed one); the fold takes what was recorded.
     fn set_program(&mut self, set: &ProgramSet, id: &str, at: i64) {
+        let cleaned = set.program.as_before().map(|program| ProgramSet {
+            program: ProgramRef::new(program),
+            ..set.clone()
+        });
+        let set = cleaned.as_ref().unwrap_or(set);
         // The history keeps the document as set; what the account lifts by
         // has the built-in lifts added since, too, and is on their barbell.
         let mut program = (*set.program).clone();
@@ -940,7 +982,7 @@ impl Account {
             self.count_by_small_muscles();
         } else {
             let before = program.with_every_builtin();
-            let small = SMALL_MUSCLES || self.edited_small;
+            let small = small_muscles() || self.edited_small;
             self.program_before = small.then(|| ProgramRef::new(before.clone()));
             program = before;
             if small {
@@ -988,12 +1030,22 @@ impl Account {
         if self.program.small() {
             return;
         }
-        let builtin = Program::builtin_before();
-        let document = self.programs.last().map_or(&builtin, |v| &v.program);
-        let converted = before::converted(document, &self.program);
+        let converted = self.converted();
         self.program_before = Some(self.program.clone());
         self.program = ProgramRef::new(converted.program);
         self.muscle_groups = converted.groups;
+        // What each change was made against, read anew: as every build that
+        // counted so when it was sent has it.
+        for change in &mut self.changes {
+            change.base = std::mem::take(&mut change.base_small);
+        }
+    }
+
+    /// The programme and groups once the account counts by small muscles.
+    fn converted(&self) -> before::Converted {
+        let builtin = Program::builtin_before();
+        let document = self.programs.last().map_or(&builtin, |v| &v.program);
+        before::converted(document, &self.program)
     }
 
     /// An exercise of the person's own taken away, unless their history or
@@ -1107,6 +1159,15 @@ impl Account {
     fn import(&mut self, req: &HistoryImported) {
         let mut held: FastSet<String> =
             self.workouts.iter().map(|r| r.workout.id.clone()).collect();
+        // The programme of the schema before, where only this build counts by
+        // small muscles: what these weeks were judged by, as any build says.
+        let under = if self.program.small() && !self.edited_small {
+            let before = self.program_before.clone();
+            let before = before.unwrap_or_else(Program::builtin_before);
+            ProgramRef::new(before.with_workouts(self.program.workouts.clone()))
+        } else {
+            self.program.clone()
+        };
         for imported in &req.workouts {
             let Some(workout) = imported.workout.clone() else {
                 continue;
@@ -1125,7 +1186,7 @@ impl Account {
                 },
                 exercise_logs: imported.exercise_logs.clone(),
                 unit: self.unit(),
-                program: self.program.clone(),
+                program: under.clone(),
                 done_in_order: false,
             }));
         }

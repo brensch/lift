@@ -557,6 +557,7 @@ impl Stream {
                 if !self.by_events {
                     self.untold.extend(events.iter().map(|e| e.id.clone()));
                 }
+                self.none_too_new(&events).await?;
                 // Held: partners have them now, this device once written.
                 self.db
                     .buffer_events(&self.user_id, events, (first || old) && self.by_events)
@@ -575,6 +576,29 @@ impl Stream {
                 Err(Status::invalid_argument("a stream is opened once").into())
             }
         }
+    }
+
+    /// A programme of small muscles for an account that doesn't count by
+    /// them is refused while an app is let in that can't read one: it would
+    /// refuse every event that came with it. No app sends one without saying
+    /// first that the account counts so.
+    async fn none_too_new(&self, events: &[Event]) -> ServerResult<()> {
+        let says = events.iter().position(|e| e.fact.marks_small());
+        let first = events.iter().find(|e| e.fact.holds_small()).cloned();
+        let before = says.unwrap_or(events.len());
+        let Some(event) = first.filter(|_| events[..before].iter().any(|e| e.fact.holds_small()))
+        else {
+            return Ok(());
+        };
+        let too_new = self
+            .db
+            .read_account(&self.user_id, move |a| a.too_new_for(&event.fact))
+            .await
+            .map_err(internal_error)?;
+        if too_new {
+            return Err(Status::invalid_argument("small muscles aren't counted yet").into());
+        }
+        Ok(())
     }
 
     /// The account's events after the last sent, in pieces. With `always`,
@@ -913,6 +937,72 @@ mod stream_tests {
             .collect()
     }
 
+    /// "u1"'s open stream, sent what is written up to `sent`.
+    fn stream(db: &ServerDb, tx: mpsc::Sender<Box<SyncResult>>, sent: i64) -> Stream {
+        Stream {
+            db: db.clone(),
+            user_id: "u1".into(),
+            token: String::new(),
+            tx,
+            session: None,
+            partners: HashMap::new(),
+            workouts: HashMap::new(),
+            sent,
+            last_session: None,
+            last_requests: None,
+            checked: Instant::now(),
+            valid_until: i64::MAX,
+            caught_up: Default::default(),
+            by_events: false,
+            pushed: true,
+            untold: Default::default(),
+        }
+    }
+
+    fn push(events: &[Event]) -> SyncRequest {
+        SyncRequest {
+            kind: Some(sync_request::Kind::Events(pack(events))),
+        }
+    }
+
+    /// A programme of small muscles is taken only after the account says it
+    /// counts by them: an app from before can't read one, and would refuse
+    /// everything it comes with.
+    #[tokio::test]
+    async fn a_programme_too_new_is_refused_from_a_phone() {
+        use schlift_core::program::{Program, SMALL_MUSCLES};
+        let dir = std::env::temp_dir().join(format!("lift-stream-test-{}", uuid::Uuid::new_v4()));
+        let db = ServerDb::new_in_dir(&dir).await.unwrap();
+        db.create_user_with_id("u1", "u1").await.unwrap();
+        let (tx, _rx) = mpsc::channel(16);
+        let mut stream = stream(&db, tx, 0);
+        let event = |id: &str, fact: Fact| Event {
+            seq: 0,
+            id: id.into(),
+            at_ms: now_ms(),
+            fact,
+        };
+        let set = |id: &str| {
+            event(
+                id,
+                Fact::ProgramSet(schlift_core::events::ProgramSet {
+                    program: Program::builtin_small(),
+                    author: "app".into(),
+                    note: String::new(),
+                }),
+            )
+        };
+        let says = event("says", Fact::MuscleGroupsOrdered(Default::default()));
+        let alone = stream.receive(push(&[set("alone")])).await;
+        assert_eq!(alone.is_err(), !SMALL_MUSCLES);
+        let late = stream.receive(push(&[set("late"), says.clone()])).await;
+        assert_eq!(late.is_err(), !SMALL_MUSCLES);
+        assert!(stream.receive(push(&[says, set("said")])).await.is_ok());
+        assert!(stream.receive(push(&[set("after")])).await.is_ok());
+        let taken = db.read_account("u1", |a| a.programs.len()).await.unwrap();
+        assert_eq!(taken, if SMALL_MUSCLES { 4 } else { 2 });
+    }
+
     /// The account sent whole partway through a stream (here, because an old
     /// export came up) covers a push written just before, whose own message
     /// is then passed over: the account names those events as placed.
@@ -926,27 +1016,7 @@ mod stream_tests {
             let old = events("old", 5, 1_000);
             db.push_events("u1", old.clone()).await.unwrap();
             let (tx, mut rx) = mpsc::channel(16);
-            let mut stream = Stream {
-                db: db.clone(),
-                user_id: "u1".into(),
-                token: String::new(),
-                tx,
-                session: None,
-                partners: HashMap::new(),
-                workouts: HashMap::new(),
-                sent: 5,
-                last_session: None,
-                last_requests: None,
-                checked: Instant::now(),
-                valid_until: i64::MAX,
-                caught_up: Default::default(),
-                by_events: false,
-                pushed: true,
-                untold: Default::default(),
-            };
-            let push = |events: &[Event]| SyncRequest {
-                kind: Some(sync_request::Kind::Events(pack(events))),
-            };
+            let mut stream = stream(&db, tx, 5);
             let mut changes = db.watch(Topic::User("u1".into()));
             let recent = events("new", count, now_ms());
             assert!(matches!(stream.receive(push(&recent)).await, Ok(Ok(()))));

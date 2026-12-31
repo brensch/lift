@@ -425,14 +425,71 @@ async fn a_move_is_checked_against_what_the_build_before_folded() {
     }
 }
 
-/// The dry run of counting by small muscles: what of an account someone
+/// Five weeks of every group trained enough, brought in.
+fn five_good_weeks() -> Event {
+    use schlift_core::pb::{CompletedSet, ImportedWorkout, ProposedSet, Workout};
+    use schlift_core::program::{Measure, Program};
+    let app = Program::builtin_before();
+    let lifts: Vec<&str> = app
+        .muscles
+        .iter()
+        .filter(|m| m.tracked)
+        .map(|m| {
+            let all = app.exercises.iter().filter(|e| e.measure == Measure::Reps);
+            let mut whole = all.filter(|e| e.weights.get(&m.key) == Some(&1.0));
+            whole.next().expect("a lift for each").key.as_str()
+        })
+        .collect();
+    let week = |n: i64| {
+        let (id, at_ms) = (format!("w{n}"), 1_790_000_000_000 + n * 7 * 86_400_000);
+        let sets = (0..lifts.len() * 12).map(|set| (set, format!("{id}-{set}")));
+        let proposed_sets = sets.clone().map(|(set, set_id)| ProposedSet {
+            id: set_id,
+            workout_id: id.clone(),
+            exercise: lifts[set / 12].into(),
+            target_reps: 8,
+            target_weight: 50.0,
+            ..Default::default()
+        });
+        let completed_sets = sets.map(|(set, set_id)| CompletedSet {
+            id: format!("{set_id}-done"),
+            workout_id: id.clone(),
+            proposed_set_id: set_id,
+            actual_reps: 8,
+            actual_weight: 50.0,
+            ended_at_ms: at_ms + set as i64 * 60_000,
+            ..Default::default()
+        });
+        ImportedWorkout {
+            proposed_sets: proposed_sets.collect(),
+            completed_sets: completed_sets.collect(),
+            workout: Some(Workout {
+                id: id.clone(),
+                started_at_ms: at_ms,
+                ended_at_ms: at_ms + 86_400_000 / 2,
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
+    };
+    Event {
+        seq: 0,
+        id: "good-weeks".into(),
+        at_ms: 1,
+        fact: Fact::HistoryImported(schlift_core::events::HistoryImported {
+            workouts: (0..5).map(week).collect(),
+            ..Default::default()
+        }),
+    }
+}
+
+/// The dry run of counting by small muscles folds each account's events as
+/// the build before and as the one switched: what of an account someone
 /// should look at is said, and the data folder is left as it was.
 #[tokio::test]
 async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
-    use schlift_core::program::{MuscleDef, Program};
-    if schlift_core::program::SMALL_MUSCLES {
-        return; // Run before the switch: after it there is nothing to compare.
-    }
+    use schlift_core::events::{ChangeOp, ChangeProposed, ProgramSet};
+    use schlift_core::program::{MuscleDef, Program, ProgramRef};
     let mut own = (*Program::builtin_before()).clone();
     own.change_exercise("bench_press", |bench| {
         bench.weights.insert("shoulders".into(), 0.25);
@@ -440,54 +497,53 @@ async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
     let grip = MuscleDef {
         key: "grip".into(),
         name: "Grip".into(),
+        tracked: true,
         ..own.muscles[0].clone()
     };
     own.muscles.push(grip);
     let dir = dir();
-    drop(open(&dir, holding()).await);
-    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
-        .await
-        .unwrap();
+    let db = open(&dir, holding()).await;
     for (user, program) in [
         ("own", own),
         ("plain", (*Program::builtin_before()).clone()),
     ] {
-        let version = schlift_core::account::Account {
-            program: schlift_core::program::ProgramRef::new(program.clone()),
-            ..Default::default()
-        };
-        let mut account = Account::default();
+        db.create_user_with_id(user, user).await.unwrap();
         let set = Event {
-            seq: 1,
+            seq: 0,
             id: format!("set-{user}"),
-            at_ms: 1,
-            fact: Fact::ProgramSet(schlift_core::events::ProgramSet {
-                program: version.program,
+            at_ms: 2,
+            fact: Fact::ProgramSet(ProgramSet {
+                program: ProgramRef::new(program),
                 author: "app".into(),
                 note: String::new(),
             }),
         };
-        account.apply(&set).unwrap();
-        sqlx::query(
-            "INSERT INTO users (id, username, invite_token, created_at, emoji, color_hex)
-             VALUES (?1, ?1, ?1, 0, '', '')",
-        )
-        .bind(user)
-        .execute(&pool)
-        .await
-        .unwrap();
-        sqlx::query(
-            "INSERT INTO account_snapshots (user_id, seq, fold, state, updated_at)
-             VALUES (?, 1, 'some build', ?, 0)",
-        )
-        .bind(user)
-        .bind(schlift_core::snapshot::snapshot(&account, 1))
-        .execute(&pool)
-        .await
-        .unwrap();
+        // Two changes sent, one before the programme they have and one after.
+        let sent = |id: &str| Event {
+            seq: 0,
+            id: format!("{id}-{user}"),
+            at_ms: 3,
+            fact: Fact::ChangeProposed(ChangeProposed {
+                ops: vec![ChangeOp::SetProgram {
+                    program: Program::builtin_before(),
+                    edits: Vec::new(),
+                    note: String::new(),
+                }],
+                from: format!("person:{id}"),
+                ..Default::default()
+            }),
+        };
+        let events = vec![five_good_weeks(), sent("first"), set, sent("last")];
+        db.push_events(user, events).await.unwrap();
     }
-    pool.close().await;
-    let before = std::fs::read(dir.join("server.sqlite")).unwrap();
+    db.flush().await.unwrap();
+    drop(db);
+    let held = || {
+        let mut files = crate::db::ledger::files::list(&dir.join("events")).unwrap();
+        files.sort();
+        (std::fs::read(dir.join("server.sqlite")).unwrap(), files)
+    };
+    let before = held();
     let said = crate::db::ledger::small_muscles::dry_run(&dir)
         .await
         .unwrap();
@@ -501,11 +557,17 @@ async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
     );
     for total in [
         "accounts read: 2",
+        "accounts that don't read or convert: 0",
+        "events one build has a place for and the other not: 0",
+        "accounts the two builds read otherwise, once told: 0",
+        "accounts with no sets done: 0",
+        "accounts whose weeks in a row change: 0",
+        "achievements lost: 0",
         "built-in exercises whose muscles they changed: 1",
         "groups of their own: 1",
         "things to LOOK AT: 1",
     ] {
         assert!(said.contains(&format!("  {total}\n")), "{total}: {said}");
     }
-    assert_eq!(std::fs::read(dir.join("server.sqlite")).unwrap(), before);
+    assert!(held() == before, "nothing written");
 }

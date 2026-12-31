@@ -1,13 +1,17 @@
 //! Finding an exercise by what someone calls it: the one search the app and
 //! an assistant both use.
 //!
-//! Every word asked for must be there, in any order: in its name, its short
-//! name, the other names it goes by, what loads it or a muscle it works.
-//! The gym's abbreviations are read out first ("db" is dumbbell). Those the
-//! words begin the name of come first, then those with them all in the name,
-//! then the rest; within each, those that work the muscle asked for most,
-//! the person's own, then the exercises others are variations of, then the
-//! shorter names. Only when nothing has them is one wrong letter a word let
+//! Every word asked for must be there, in any order: in its name, the other
+//! names it goes by, what loads it or a muscle it works. The gym's
+//! abbreviations are read out first ("db" is dumbbell), a body's everyday
+//! words are the muscles they mean ("butt"), one of several and doing are as
+//! one ("rows", "rowing"), and it doesn't matter where the spaces are ("lat
+//! pull down"). What is called just that comes first, then what is mainly for
+//! it by name, then the rest ([`rank`]); within each, those that work the
+//! muscle asked for most, the person's own, then the lifts most people do
+//! (`programs/search.json`), then the exercises others are variations of,
+//! then the shorter names: asked for nothing, that is the order of the whole
+//! list. Only when nothing has the words is one wrong letter a word let
 //! through; and when still nothing has them all, those with the most of them
 //! are given, marked as near.
 
@@ -15,7 +19,9 @@ use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
 
-use super::{catalogue, EquipmentStyle, ExerciseDef, Program};
+use serde::Deserialize;
+
+use super::{catalogue, ExerciseDef, Kit, Program};
 use crate::muscles::MuscleGroups;
 
 /// What to look for: all of it that is said.
@@ -25,7 +31,7 @@ pub struct Search {
     /// Works this for half a set or more: a muscle's id, or a group's.
     pub muscle: String,
     /// Loaded by one of these; none said: by anything.
-    pub equipment: Vec<EquipmentStyle>,
+    pub equipment: Vec<Kit>,
     /// Works a muscle of this part of the body for half a set or more.
     pub region: String,
     /// Is a variation of this exercise, or is it.
@@ -79,6 +85,97 @@ const SHORT: &[(&str, &str)] = &[
     ("flys", "fly"),
 ];
 
+/// What people call a part of the body, and the muscle's own word: only to
+/// look by, never shown.
+const BODY: &[(&str, &str)] = &[
+    ("butt", "glute"),
+    ("bum", "glute"),
+    ("booty", "glute"),
+    ("ass", "glute"),
+    ("arse", "glute"),
+    ("hammies", "hamstring"),
+    ("hammy", "hamstring"),
+    ("hams", "hamstring"),
+    ("abs", "abdominis"),
+    ("sixpack", "abdominis"),
+    ("tummy", "abdominis"),
+    ("stomach", "abdominis"),
+    ("pecs", "chest"),
+    ("boobs", "chest"),
+    ("guns", "bicep"),
+    ("thigh", "quad"),
+    ("thighs", "quad"),
+];
+
+/// Two words that are one thing, the same way.
+const TOGETHER: [(&str, &str); 5] = [
+    ("inner thigh", "adductor"),
+    ("lower back", "erector"),
+    ("upper back", "rhomboid"),
+    ("six pack", "abdominis"),
+    ("6 pack", "abdominis"),
+];
+
+/// Words that say nothing of which exercise is meant.
+const FILLER: [&str; 6] = [
+    "exercise",
+    "exercises",
+    "workout",
+    "workouts",
+    "training",
+    "for",
+];
+
+/// What the search knows that isn't a word of any exercise.
+#[derive(Deserialize)]
+struct Known {
+    /// The lifts most people do, most first.
+    common: Vec<String>,
+    /// What else people type for one, by its key: only looked by.
+    said: HashMap<String, Vec<String>>,
+}
+
+fn known() -> &'static Known {
+    static KNOWN: OnceLock<Known> = OnceLock::new();
+    KNOWN.get_or_init(|| {
+        serde_json::from_str(include_str!("../../programs/search.json")).expect("search.json reads")
+    })
+}
+
+/// Where a lift is among those most people do; after them all when it isn't.
+fn how_common(e: &ExerciseDef) -> usize {
+    static PLACES: OnceLock<HashMap<&'static str, usize>> = OnceLock::new();
+    let places = PLACES.get_or_init(|| {
+        let all = known().common.iter().enumerate();
+        all.map(|(n, key)| (key.as_str(), n)).collect()
+    });
+    let place = places.get(e.key.as_str()).filter(|_| e.builtin);
+    place.copied().unwrap_or(usize::MAX)
+}
+
+/// [`words`] to look by: doing it as it ("rowing"), one side however it is
+/// said ("1 arm", "one-arm").
+fn terms(text: &str) -> Vec<String> {
+    let plain = |word: String| match word.as_str() {
+        "1" | "one" => "single".to_string(),
+        "calve" => "calf".to_string(),
+        // Nothing one does.
+        "hamstring" => word,
+        _ => match word.strip_suffix("ing") {
+            Some(doing) if doing.len() > 2 && doing.contains(['a', 'e', 'i', 'o', 'u']) => {
+                let twice = doing
+                    .as_bytes()
+                    .windows(2)
+                    .last()
+                    .is_some_and(|w| w[0] == w[1] && !matches!(w[0], b's' | b'l'));
+                doing[..doing.len() - usize::from(twice)].to_string()
+            }
+            _ => word,
+        },
+    };
+    words(text).into_iter().map(plain).collect()
+}
+
 /// Lowercase words, abbreviations read out, one of several as one.
 pub(crate) fn words(text: &str) -> Vec<String> {
     let lower = text.to_lowercase();
@@ -102,56 +199,117 @@ fn singular(word: &str) -> String {
     one.unwrap_or(word).to_string()
 }
 
+/// The most of what someone typed or sent that is looked for. Far more than
+/// any exercise's name; each word is held against every word of a thousand.
+const MOST_ASKED: (usize, usize) = (200, 12);
+
+/// [`terms`] of what someone asks for: the first of them.
+fn asked_words(text: &str) -> Vec<String> {
+    let (letters, most) = MOST_ASKED;
+    let text: String = text.chars().take(letters).collect();
+    let text = text.to_lowercase();
+    let own = |word: &str| match BODY.iter().find(|(said, _)| *said == word) {
+        Some((_, muscle)) => (*muscle).to_string(),
+        // "rdls"
+        None => {
+            let one = word.strip_suffix('s').unwrap_or(word);
+            let short = SHORT.iter().any(|(said, _)| *said == one);
+            (if short { one } else { word }).to_string()
+        }
+    };
+    let mut said: Vec<&str> = text
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect();
+    if said.iter().any(|word| !FILLER.contains(word)) {
+        said.retain(|word| !FILLER.contains(word));
+    }
+    let mut said = said.join(" ");
+    for (words, muscle) in TOGETHER {
+        said = said.replace(words, muscle);
+    }
+    let said: Vec<String> = said.split(' ').map(own).collect();
+    let mut asked = terms(&said.join(" "));
+    asked.truncate(most);
+    asked
+}
+
 /// The words an exercise is found by, each list one text with a space
 /// between: there are a thousand of these held.
 struct Text {
     name: String,
-    /// What stands for a word of its name.
-    said_too: &'static str,
+    /// What stands for a word of its name: the groups and muscles it is
+    /// mainly for, and "bench" of a press for the chest.
+    main: String,
+    /// The parts of the body those are: what "legs" alone asks for.
+    regions: String,
+    /// Its other names, one a line.
+    aliases: String,
     also: String,
 }
 
 impl Text {
     fn of(e: &ExerciseDef) -> Text {
-        let mut also = words(&e.short_name);
-        for name in &e.also_called {
-            also.extend(words(name));
-        }
-        also.extend(words(match e.equipment {
-            EquipmentStyle::Barbell => "barbell",
-            EquipmentStyle::Dumbbell => "dumbbell",
-            EquipmentStyle::Machine => "machine",
-            EquipmentStyle::Cable => "cable",
-            EquipmentStyle::Bodyweight => "bodyweight",
-            EquipmentStyle::Band => "band",
-        }));
-        for (id, _) in e.trains.iter().filter(|(_, amount)| **amount >= 0.5) {
+        let mut names = vec![terms(&e.short_name)];
+        let said = known().said.get(&e.key).filter(|_| e.builtin);
+        let others = e.also_called.iter().chain(said.into_iter().flatten());
+        names.extend(others.map(|name| terms(name)));
+        let mut also: Vec<String> = names.iter().flatten().cloned().collect();
+        also.extend(terms(e.shown_as().word()));
+        let (mut main, mut regions) = (Vec::new(), Vec::new());
+        let groups: Vec<String> = catalogue::standard_groups()
+            .iter()
+            .flat_map(|g| terms(&g.name))
+            .collect();
+        for (id, amount) in e.trains.iter().filter(|(_, amount)| **amount >= 0.5) {
             if let Some(m) = catalogue::muscle(id) {
-                also.extend(words(&m.name));
-                also.extend(words(&m.anatomical_name));
+                let mut of = terms(&m.name);
+                of.extend(terms(&m.anatomical_name));
+                also.extend(of.iter().cloned());
+                if *amount >= 1.0 {
+                    // "Traps" is the group, not the middle of the trapezius.
+                    of.retain(|w| !groups.iter().any(|g| w.starts_with(g.as_str())));
+                    main.extend(of);
+                    regions.extend(terms(m.region.key()));
+                }
             }
         }
-        let name = words(&e.name);
-        let mut said_too = "";
+        let name = terms(&e.name);
         for g in catalogue::standard_groups() {
             let credit = g.credit(&e.trains);
             if credit >= 0.5 {
-                also.extend(words(&g.name));
+                also.extend(terms(&g.name));
+            }
+            if credit >= 1.0 {
+                main.extend(terms(&g.name));
             }
             // "Incline bench": any press for the chest is called that.
             if g.id == "chest" && credit >= 1.0 && name.iter().any(|w| w == "press") {
-                said_too = "bench";
+                main.push("bench".into());
             }
         }
-        also.sort();
-        also.dedup();
+        // A word that says which part, not what.
+        main.retain(|w| !PARTS.contains(&w.as_str()));
+        for list in [&mut also, &mut main, &mut regions] {
+            list.sort();
+            list.dedup();
+        }
+        let aliases: Vec<String> = names.iter().map(|name| name.join(" ")).collect();
         Text {
             name: name.join(" "),
-            said_too,
+            main: main.join(" "),
+            regions: regions.join(" "),
+            aliases: aliases.join("\n"),
             also: also.join(" "),
         }
     }
 }
+
+/// Words of a muscle's name that an exercise's name uses otherwise.
+const PARTS: [&str; 14] = [
+    "front", "side", "rear", "upper", "lower", "middle", "outer", "inner", "deep", "long", "short",
+    "head", "part", "group",
+];
 
 /// The app's exercises' words, worked out once.
 fn texts() -> &'static HashMap<&'static str, Text> {
@@ -195,33 +353,83 @@ fn nearly(a: &str, b: &str) -> bool {
     }
 }
 
-/// How well `text` answers `asked`: lower is better, None not at all.
+/// Whether `said` is there, wherever its spaces are, and if so whether it is
+/// all of it.
+fn runs_on(said: &str, there: &str) -> Option<bool> {
+    let close = |text: &str| text.replace(' ', "");
+    let there = close(there);
+    (said.len() > 2 && there.starts_with(said)).then(|| there == said)
+}
+
+/// How well `text` answers `asked`: lower is better, None not at all. What
+/// is called just that; what is also called that; what is called that and
+/// more; then all of it in its name, or what it is mainly for; in another of
+/// its names; and anywhere.
 fn rank(asked: &[String], text: &Text, typo: bool) -> Option<u8> {
-    let is = |word: &String, there: &str| {
-        there.starts_with(word.as_str()) || (typo && nearly(word, there))
+    let is = |word: &str, there: &str| there.starts_with(word) || (typo && nearly(word, there));
+    // "Pulldown" is a word of "Lat Pull Down" too.
+    let has = |word: &str, name: &str| {
+        let words: Vec<&str> = name.split(' ').collect();
+        words.iter().any(|t| is(word, t))
+            || word.len() > 4
+                && words.windows(2).any(|pair| {
+                    let (first, rest) = (pair[0], word.strip_prefix(pair[0]));
+                    !first.is_empty()
+                        && rest.is_some_and(|r| !r.is_empty() && pair[1].starts_with(r))
+                })
     };
-    let name = || text.name.split(' ');
-    let in_name = |w: &String| name().any(|t| is(w, t)) || is(w, text.said_too);
-    let length = name().count();
-    let begins = asked.len() <= length && asked.iter().zip(name()).all(|(w, t)| is(w, t));
-    if begins && asked.len() == length {
+    // "Lat" isn't the start of "lateral".
+    let main = |word: &str| {
+        let mut of = text.main.split(' ');
+        of.any(|t| t == word || word.len() > 3 && is(word, t))
+    };
+    let named = |asked: &[String], name: &str| {
+        let length = name.split(' ').count();
+        let begins =
+            asked.len() <= length && asked.iter().zip(name.split(' ')).all(|(w, t)| is(w, t));
+        begins.then_some(asked.len() == length)
+    };
+    let close = asked.concat();
+    let whole = |name: &str| match (named(asked, name), runs_on(&close, name)) {
+        (None, None) => None,
+        (a, b) => Some(a == Some(true) || b == Some(true)),
+    };
+    let aliases = || text.aliases.split('\n').filter(|name| !name.is_empty());
+    let name = whole(&text.name);
+    if name == Some(true) {
         return Some(0);
     }
-    if begins {
+    if aliases().any(|alias| whole(alias) == Some(true)) {
         return Some(1);
     }
-    if asked.iter().all(in_name) {
+    let part = asked.len() == 1 && text.regions.split(' ').any(|part| part == asked[0]);
+    if name.is_some() || part || asked.iter().all(|w| main(w)) {
         return Some(2);
     }
-    let anywhere = |w: &String| in_name(w) || text.also.split(' ').any(|t| is(w, t));
-    asked.iter().all(anywhere).then_some(3)
+    // As said, or with two of its words as one ("pull down").
+    let mut ways = vec![asked.to_vec()];
+    ways.extend((1..asked.len()).map(|n| {
+        let mut way = asked.to_vec();
+        let second = way.remove(n);
+        way[n - 1] += &second;
+        way
+    }));
+    let all = |fits: &dyn Fn(&str) -> bool| ways.iter().any(|way| way.iter().all(|w| fits(w)));
+    if all(&|w| has(w, &text.name) || main(w)) {
+        return Some(3);
+    }
+    if aliases().any(|alias| all(&|w| has(w, alias))) {
+        return Some(4);
+    }
+    let also = |w: &str| text.also.split(' ').any(|t| is(w, t));
+    all(&|w| has(w, &text.name) || also(w)).then_some(5)
 }
 
 /// Whether `text` has the word `w`, or one a letter away.
 fn has_word(w: &str, text: &Text) -> bool {
     let mut all = text.name.split(' ').chain(text.also.split(' '));
     all.any(|t| t == w || t.starts_with(w) && w.len() > 3 || nearly(w, t))
-        || text.said_too.starts_with(w)
+        || text.main.split(' ').any(|t| t.starts_with(w))
 }
 
 /// Words that say what loads an exercise.
@@ -242,12 +450,16 @@ pub fn did_you_mean<'a>(
     said: &str,
     among: impl Iterator<Item = (&'a str, &'a str)>,
 ) -> Option<String> {
-    let asked = words(&said.replace('_', " "));
+    let asked = asked_words(&said.replace('_', " "));
+    let close = asked.concat();
     let like = |a: &str, b: &str| a == b || nearly(a, b) || a.len() > 3 && b.starts_with(a);
     let mut scored: Vec<(f32, &str)> = Vec::new();
     for (id, name) in among {
         let of = |text: &str| {
-            let theirs = words(&text.replace('_', " "));
+            let theirs = terms(&text.replace('_', " "));
+            if !close.is_empty() && theirs.concat() == close {
+                return 1.0;
+            }
             let shared = asked.iter().filter(|w| theirs.iter().any(|t| like(w, t)));
             2.0 * shared.count() as f32 / (asked.len() + theirs.len()).max(1) as f32
         };
@@ -285,7 +497,7 @@ pub fn exercise_meant(program: &Program, said: &str) -> Option<String> {
 
 /// Every exercise `search` finds among `program`'s, best first.
 pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) -> Vec<Found<'a>> {
-    let asked = words(&search.words);
+    let asked = asked_words(&search.words);
     let group = groups.get(&search.muscle);
     let family = if search.family.is_empty() {
         ""
@@ -308,7 +520,7 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
         works
             && in_region
             && in_family
-            && (search.equipment.is_empty() || search.equipment.contains(&e.equipment))
+            && (search.equipment.is_empty() || search.equipment.contains(&e.shown_as()))
     };
     let all: Vec<&ExerciseDef> = program.all_exercises().into_iter().filter(fits).collect();
     let by = |rank_of: &dyn Fn(&Text) -> Option<u8>| -> Vec<(u8, &'a ExerciseDef)> {
@@ -378,7 +590,15 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
         };
         // The plainer first: fewer words.
         let length = e.name.split_whitespace().count();
-        (*rank, amount(e), place, length, e.name.to_lowercase())
+        (
+            *rank,
+            amount(e),
+            place > 0,
+            how_common(e),
+            place,
+            length,
+            e.name.to_lowercase(),
+        )
     });
     found
         .into_iter()
@@ -396,7 +616,7 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
 /// alike asks less of the muscles than one word such as "walk", which
 /// movements far apart share. One that says no muscles yet goes by its name.
 pub fn similar<'a>(program: &'a Program, draft: &ExerciseDef, most: usize) -> Vec<&'a ExerciseDef> {
-    let asked = words(&draft.name);
+    let asked = asked_words(&draft.name);
     let moves: Vec<&String> = asked
         .iter()
         .filter(|w| !LOADING.contains(&w.as_str()))
@@ -407,7 +627,7 @@ pub fn similar<'a>(program: &'a Program, draft: &ExerciseDef, most: usize) -> Ve
         .filter(|e| e.key != draft.key)
         .filter(|e| e.equipment == draft.equipment && e.measure == draft.measure)
         .filter_map(|e| {
-            let theirs = words(&e.name);
+            let theirs = terms(&e.name);
             let shared = moves.iter().filter(|w| theirs.contains(w)).count();
             let of_name = 2.0 * shared as f32 / (moves.len() + theirs.len()).max(1) as f32;
             let alike = alike(&draft.trains, &e.trains);

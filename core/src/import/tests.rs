@@ -7,7 +7,8 @@ use crate::api::Call;
 use crate::collections::FastSet;
 use crate::events::Event;
 use crate::pb::{
-    ImportFileRequest, MuscleWeight, PreviewImportRequest, SortExerciseRequest, WeightUnit,
+    EquipmentKind, ImportFileRequest, MuscleWeight, PreviewImportRequest, SortExerciseRequest,
+    WeightUnit,
 };
 
 /// Strong, as an iPhone writes it: no units, durations in words, a warmup,

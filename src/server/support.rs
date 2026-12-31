@@ -303,13 +303,25 @@ mod version_gate_tests {
     /// Counting by small muscles writes what an older app can't read, and
     /// offers exercises it hasn't: it waits for the release that has both
     /// (its version goes here, and in the floor) to be the oldest let in.
+    // A build only the tests switch on is nobody's to wait for.
+    #[cfg(not(feature = "small-muscles"))]
     #[test]
     fn small_muscles_wait_for_the_apps_that_have_them() {
-        const FROM: Option<&str> = None;
-        let let_in = FROM.is_some_and(|from| !version_below(MIN_APP_VERSION_FLOOR, from));
+        // The first release that has them, and when the switch goes out, unix
+        // ms: put it off past that and the weeks counted as before end too soon.
+        const FROM: Option<(&str, i64)> = None;
+        const EIGHT_WEEKS_MS: i64 = 56 * 86_400_000;
+        let let_in = FROM.is_some_and(|(from, switched_ms)| {
+            assert!(
+                switched_ms + EIGHT_WEEKS_MS <= schlift_core::gym_stats::COUNTED_BEFORE_MS,
+                "move COUNTED_BEFORE_MS on: streaks need weeks of both counts"
+            );
+            !version_below(MIN_APP_VERSION_FLOOR, from)
+        });
         assert!(
             let_in || !schlift_core::program::SMALL_MUSCLES,
-            "raise MIN_APP_VERSION_FLOOR to the first release that has them, and say it here"
+            "raise MIN_APP_VERSION_FLOOR to the first release that has them, and say it here, \
+             with when the switch goes out"
         );
     }
 

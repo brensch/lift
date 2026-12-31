@@ -14812,7 +14812,8 @@ class Change extends $pb.GeneratedMessage {
 
   /// What `problem` is, for the app to say in its own words: `gone` (what it
   /// changes isn't there any more), `name_taken` (a muscle group is called
-  /// that), or "" (only `problem` says).
+  /// that), `old_muscles` (it changes a muscle as they were before small ones
+  /// were counted), or "" (only `problem` says).
   @$pb.TagNumber(16)
   $core.String get problemCode => $_getSZ(15);
   @$pb.TagNumber(16)
@@ -16102,6 +16103,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     $core.bool? removable,
     $core.String? twin,
     $core.Iterable<$core.String>? mayBe,
+    EquipmentKind? shownAs,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -16126,6 +16128,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     if (removable != null) result.removable = removable;
     if (twin != null) result.twin = twin;
     if (mayBe != null) result.mayBe.addAll(mayBe);
+    if (shownAs != null) result.shownAs = shownAs;
     return result;
   }
 
@@ -16168,6 +16171,8 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     ..aOB(24, _omitFieldNames ? '' : 'removable')
     ..aOS(25, _omitFieldNames ? '' : 'twin')
     ..pPS(26, _omitFieldNames ? '' : 'mayBe')
+    ..aE<EquipmentKind>(27, _omitFieldNames ? '' : 'shownAs',
+        enumValues: EquipmentKind.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16382,6 +16387,17 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   /// Of an `unsorted` one, the exercises it may be (keys), likeliest first.
   @$pb.TagNumber(26)
   $pb.PbList<$core.String> get mayBe => $_getList(21);
+
+  /// What it is done with, to say and to filter by: `equipment`, which says
+  /// how it loads, but for a kettlebell and for something else held.
+  @$pb.TagNumber(27)
+  EquipmentKind get shownAs => $_getN(22);
+  @$pb.TagNumber(27)
+  set shownAs(EquipmentKind value) => $_setField(27, value);
+  @$pb.TagNumber(27)
+  $core.bool hasShownAs() => $_has(22);
+  @$pb.TagNumber(27)
+  void clearShownAs() => $_clearField(27);
 }
 
 class MuscleWeight extends $pb.GeneratedMessage {
@@ -17561,7 +17577,7 @@ class SearchExercisesRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearMuscle() => $_clearField(2);
 
-  /// Loaded by one of these; none: by anything.
+  /// Done with one of these (ExerciseInfo.shown_as); none: with anything.
   @$pb.TagNumber(3)
   $pb.PbList<EquipmentKind> get equipment => $_getList(2);
 

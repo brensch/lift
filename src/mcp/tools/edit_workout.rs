@@ -295,7 +295,8 @@ fn live(
                 e.index, e.path, e.message
             ))
         })?;
-        let (program, mut found) = schlift_core::program::validate(&doc.to_string());
+        let (program, mut found) =
+            schlift_core::program::validate_for(&doc.to_string(), copy.program.small());
         if let Some(program) = &program {
             found.extend(View::new(&copy, ctx.now).exercise_problems(program));
         }

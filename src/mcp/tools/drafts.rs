@@ -371,7 +371,7 @@ pub(super) async fn source(
     if edits.is_empty() {
         out.edits = chain;
         if base.is_some() {
-            out.doc = schlift_core::with_defaults(|| serde_json::to_string(current))?;
+            out.doc = schlift_core::program::fields::whole(current).to_string();
         }
         return Ok(out);
     }

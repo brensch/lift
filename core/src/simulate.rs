@@ -88,7 +88,8 @@ pub fn simulate_detailed(
     let (draft, problems) = if req.program_json.trim().is_empty() {
         (account.program.clone(), Vec::new())
     } else {
-        let (program, mut problems) = program::validate(&req.program_json);
+        let (program, mut problems) =
+            program::validate_for(&req.program_json, account.program.small());
         if let Some(program) = &program {
             problems.extend(crate::api::as_set(account, program, now_ms));
             problems.extend(crate::api::View::new(account, now_ms).exercise_problems(program));

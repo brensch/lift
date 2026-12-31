@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 use super::Seg;
 use crate::muscles::{MuscleGroup, MuscleGroups};
 use crate::program::catalogue::{self, Muscle};
-use crate::program::{search, EquipmentStyle};
+use crate::program::{search, Kit};
 
 /// The muscles `said` means: a muscle's id, a group's id or name, or a
 /// muscle's plain or anatomical name; case aside, and spaces for
@@ -161,15 +161,17 @@ pub fn written_out(edits: &[Value], groups: &MuscleGroups) -> Result<Vec<Value>,
     Ok(out)
 }
 
-/// What isn't a kind of equipment, said with the kind it is.
-fn equipment_known(value: &Value) -> Result<(), String> {
-    let known = serde_json::from_value::<EquipmentStyle>(value.clone()).is_ok();
-    if known {
-        return Ok(());
+/// A kind of equipment as an exercise stores it: its `equipment` and `held`.
+/// What isn't one is said with the kind it is.
+fn equipment_known(value: &Value) -> Result<(Value, Value), String> {
+    if let Some(kit) = value.as_str().and_then(Kit::from_word) {
+        let (loads, held) = kit.stored();
+        let held = serde_json::to_value(held).unwrap_or_default();
+        return Ok((Kit::Of(loads).word().into(), held));
     }
     Err(format!(
-        "equipment {value}: one of barbell, dumbbell, machine, cable, bodyweight or band, by how \
-         it is loaded: a kettlebell or a loose plate is a dumbbell, an EZ bar, a trap bar or a \
+        "equipment {value}: one of barbell, dumbbell, kettlebell, machine, cable, bodyweight, \
+         band or other, by how it is loaded: a loose plate is a dumbbell, a sandbag other, an EZ bar, a trap bar or a \
          landmine a barbell, a sled a machine, rings bodyweight"
     ))
 }
@@ -200,10 +202,17 @@ fn one_written_out(edit: &Value, groups: &MuscleGroups) -> Result<Vec<Value>, St
             let Some(mut e) = edit.get("value").and_then(object) else {
                 return same();
             };
-            if let Some(equipment) = e.get("equipment") {
-                equipment_known(equipment)?;
+            if let Some(equipment) = e.get("equipment").cloned().as_ref() {
+                let (loads, held) = equipment_known(equipment)?;
+                e.insert("equipment".into(), loads);
+                if e.get("held").is_none() && held != "usual" {
+                    e.insert("held".into(), held);
+                }
             }
-            let given = e.remove("weights").or_else(|| e.remove("trains"));
+            let given = e
+                .remove("weights")
+                .filter(|w| !e.contains_key("trains") || *w != serde_json::json!({}))
+                .or_else(|| e.remove("trains"));
             if let Some(given) = given {
                 let given = given.as_object().cloned().unwrap_or_default();
                 let trains = trains_meant(&given, groups)?;
@@ -213,8 +222,12 @@ fn one_written_out(edit: &Value, groups: &MuscleGroups) -> Result<Vec<Value>, St
             Ok(vec![with(path, Some(Value::Object(e)))])
         }
         [list, _, what] if field(list, "exercises") && field(what, "equipment") && op == "set" => {
-            equipment_known(edit.get("value").unwrap_or(&Value::Null))?;
-            same()
+            let (loads, held) = equipment_known(edit.get("value").unwrap_or(&Value::Null))?;
+            let exercise = super::describe(&segs[..2]);
+            Ok(vec![
+                with(path.to_string(), Some(loads)),
+                with(format!("{exercise}.held"), Some(held)),
+            ])
         }
         // All it works.
         [list, item, what]

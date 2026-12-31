@@ -27,6 +27,10 @@ async fn db() -> ServerDb {
     db
 }
 
+/// How many events go before an account's first: one that says it counts by
+/// small muscles, from a build that is switched.
+const SAID: usize = schlift_core::program::SMALL_MUSCLES as usize;
+
 /// A phone: an account and the events it has recorded.
 struct Phone {
     account: Account,

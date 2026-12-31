@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{catalogue, name_from_key, EquipmentStyle, ExerciseDef, Measure, Settings};
+use super::{catalogue, name_from_key, EquipmentStyle, ExerciseDef, Held, Measure, Settings};
 
 /// Every field but the key may be left out. What an `ExerciseEdited`
 /// holds, too: the fields it changes.
@@ -23,6 +23,8 @@ pub struct StoredExercise {
     pub short_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub equipment: Option<EquipmentStyle>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub held: Option<Held>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub one_dumbbell: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -63,6 +65,7 @@ impl StoredExercise {
             name: new(&was.name, &now.name),
             short_name: new(&was.short_name, &now.short_name),
             equipment: new(&was.equipment, &now.equipment),
+            held: new(&was.held, &now.held),
             one_dumbbell: new(&was.one_dumbbell, &now.one_dumbbell),
             weights: new(&was.weights, &now.weights),
             trains: new(&was.trains, &now.trains),
@@ -104,6 +107,7 @@ impl StoredExercise {
             name: self.name.unwrap_or(under.name),
             short_name: self.short_name.unwrap_or(under.short_name),
             equipment: self.equipment.unwrap_or(under.equipment),
+            held: self.held.unwrap_or(under.held),
             one_dumbbell: self.one_dumbbell.unwrap_or(under.one_dumbbell),
             weights: self.weights.unwrap_or(under.weights),
             trains: self.trains.unwrap_or(under.trains),

@@ -47,6 +47,7 @@ impl<'a> Call<'a> {
         }
         self.keep_schemes(&mut program)?;
         let mut problems = program::check(&program);
+        problems.extend(program::not_yet_small(&program, small));
         problems.extend(as_set(self.account, &program, self.now_ms));
         problems.extend(
             groups
@@ -234,7 +235,8 @@ impl<'a> Call<'a> {
     }
 
     pub fn set_program(&mut self, req: SetProgramRequest) -> Result<SetProgramResponse, CoreError> {
-        let (program, mut problems) = program::validate(&req.program_json);
+        let (program, mut problems) =
+            program::validate_for(&req.program_json, self.account.program.small());
         if let Some(offset) = req.utc_offset_seconds {
             self.utc_offset_seconds = offset;
         }

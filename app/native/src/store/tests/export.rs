@@ -176,8 +176,11 @@ fn an_import_only_adds_and_never_twice() {
     // A phone that lost its copy: the older export, then the newer, then
     // the newer again.
     let mut fresh = Store::open(&temp("import-fresh"), U1, "").unwrap();
-    assert_eq!(fresh.import(&older, 9_000_000).unwrap(), 3);
-    assert_eq!(fresh.import(&newer, 9_000_000).unwrap(), recorded - 3);
+    assert_eq!(fresh.import(&older, 9_000_000).unwrap(), SAID + 3);
+    assert_eq!(
+        fresh.import(&newer, 9_000_000).unwrap(),
+        recorded - SAID - 3
+    );
     assert_eq!(fresh.import(&newer, 9_000_000).unwrap(), 0);
     assert_eq!(fresh.import(&older, 9_000_000).unwrap(), 0);
     assert_eq!(fresh.account, phone.account);
@@ -321,7 +324,7 @@ fn an_export_from_2_0_comes_in_moved() {
     let mut old = Store::open(&path, U1, "una").unwrap();
     onboard(&mut old);
     drop(old);
-    let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+    let mut program = serde_json::to_value(&*Program::builtin_before()).unwrap();
     for muscle in program["muscles"].as_array_mut().unwrap() {
         if muscle["key"] == "glutes" {
             muscle["name"] = "Glutes".into();
@@ -342,8 +345,10 @@ fn an_export_from_2_0_comes_in_moved() {
 
     let mut fresh = Store::open(&temp("import-2-0-fresh"), U1, "").unwrap();
     assert_eq!(fresh.import(&path, 9_000_000).unwrap(), 1);
-    let glutes = fresh.account.program.muscle("glutes").unwrap();
-    let now = Program::builtin().muscle("glutes").unwrap();
+    let document = &fresh.account.programs.last().unwrap().program;
+    let glutes = document.muscle("glutes").unwrap();
+    let builtin = Program::builtin_before();
+    let now = builtin.muscle("glutes").unwrap();
     assert_ne!(now.name, "Glutes");
     assert_eq!(glutes.name, now.name);
     let sent = fresh.pending().unwrap();

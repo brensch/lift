@@ -25,6 +25,7 @@
 
 use crate::pb;
 use crate::pb::ExerciseDecision;
+use crate::program::fields::exercise_is_newer;
 
 mod change;
 mod heart_rate;
@@ -281,6 +282,41 @@ impl Fact {
             Fact::ChangeAnswered(answered) => answered.facts.iter().any(Fact::is_unknown),
             _ => false,
         }
+    }
+
+    /// Whether it holds a programme of small muscles, or a workout's rules
+    /// or an exercise added to one, or anything else in them added since:
+    /// what an app from before them can't read at all, or reads as something
+    /// else. (A kind it doesn't know, it keeps and leaves alone; an edit it
+    /// refuses when it is accepted, by its own checks.)
+    pub fn holds_small(&self) -> bool {
+        match self {
+            Fact::ProgramSet(set) => set.program.is_newer(),
+            Fact::ChangeProposed(proposed) => proposed
+                .ops
+                .iter()
+                .any(|op| matches!(op, ChangeOp::SetProgram { program, .. } if program.is_newer())),
+            Fact::ChangeAnswered(answered) => answered.facts.iter().any(Fact::holds_small),
+            Fact::WorkoutStarted(started) => started
+                .rules
+                .iter()
+                .any(|rules| rules.small || rules.exercises.iter().any(exercise_is_newer)),
+            Fact::ExercisesAdded(added) => added.definitions.iter().any(exercise_is_newer),
+            _ => false,
+        }
+    }
+
+    /// Whether it says by its kind alone that the account counts by small
+    /// muscles.
+    pub fn marks_small(&self) -> bool {
+        matches!(
+            self,
+            Fact::ExerciseEdited(_)
+                | Fact::OwnExerciseRemoved(_)
+                | Fact::MuscleGroupEdited(_)
+                | Fact::MuscleGroupRemoved(_)
+                | Fact::MuscleGroupsOrdered(_)
+        )
     }
 }
 

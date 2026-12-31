@@ -128,7 +128,7 @@ fn small_muscles(tools: &mut Vec<Value>, set_options: bool) {
                 tool["inputSchema"]["properties"]["section"]["description"] = json!("One part, by its heading: editing, exercises, trains, muscle_groups, workouts, settings, defaults, phases, deload, progressions, formula, schemes, override_sets, calibration, volume, recovery, equipment, example, live (any heading works; an unknown one lists them)");
             }
             "get_profile" => {
-                tool["description"] = json!("Their unit, the starting weights of lifts they have done and hand-set weights; how far along each muscle group on Home is this week (done_percent of target_sets) and which are still recovering (get_muscles has it by muscle); and for every lift they have done: sessions, when last, the estimated max, and what the program plans for it next. `changes`: what was sent to the account and waits for a yes, from anyone, and every change your person sent them (waiting, accepted, declined or withdrawn, why one no longer applies, when): look here for what became of yours. For your own person, `people`: the friends who let your person in, whose `user` you may pass.");
+                tool["description"] = json!("Their unit, the starting weights of lifts they have done and hand-set weights; how far along each muscle group they aim for is this week (done_percent of target_sets) and which are still recovering (get_muscles has it by muscle); and for every lift they have done: sessions, when last, the estimated max, and what the program plans for it next. `changes`: what was sent to the account and waits for a yes, from anyone, and every change your person sent them (waiting, accepted, declined or withdrawn, why one no longer applies, when): look here for what became of yours. For your own person, `people`: the friends who let your person in, whose `user` you may pass.");
             }
             "set_program" => {
                 let was = tool["description"].as_str().unwrap_or_default();
@@ -184,8 +184,8 @@ fn find_exercises(set_options: bool) -> Value {
             "equipment": {
                 "description": "Uses this equipment, or any of these (a home gym without cables or machines: [\"barbell\", \"dumbbell\", \"bodyweight\"])",
                 "anyOf": [
-                    { "type": "string", "enum": equipment(set_options) },
-                    { "type": "array", "items": { "type": "string", "enum": equipment(set_options) } }
+                    { "type": "string", "enum": kits(set_options) },
+                    { "type": "array", "items": { "type": "string", "enum": kits(set_options) } }
                 ]
             },
             "variations_of": { "type": "string", "description": "This exercise and its variations, by key: bench_press" },
@@ -416,6 +416,14 @@ fn equipment(set_options: bool) -> &'static [&'static str] {
     } else {
         &ALL[..5]
     }
+}
+
+/// What an exercise is done with, to look for one by.
+fn kits(set_options: bool) -> Vec<&'static str> {
+    use schlift_core::program::{EquipmentStyle, Kit};
+    let known = |kit: &Kit| set_options || *kit != Kit::Of(EquipmentStyle::Band);
+    let all = Kit::ALL.into_iter().filter(known);
+    all.map(Kit::word).collect()
 }
 
 fn edit_workout_schema(set_options: bool) -> Value {

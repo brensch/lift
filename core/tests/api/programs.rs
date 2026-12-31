@@ -41,6 +41,7 @@ fn jefferson() -> ExerciseDef {
         name: "Jefferson Squat".into(),
         short_name: "Jefferson".into(),
         equipment: schlift_core::program::EquipmentStyle::Barbell,
+        held: Default::default(),
         one_dumbbell: false,
         weights: of(if small {
             &[]
