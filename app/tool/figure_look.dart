@@ -12,6 +12,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schlift/figure/figure_ink.dart';
 import 'package:schlift/figure/figure_moves.dart';
+import 'package:schlift/figure/figure_renderer.dart';
 import 'package:schlift/figure/figure_still.dart';
 import 'package:schlift/figure/figure_view.dart';
 import 'package:schlift/theme/app_theme.dart';
@@ -33,6 +34,9 @@ const _seconds = int.fromEnvironment('EACH', defaultValue: 4);
 /// With this, only the moves and stills, so many times over; below nought,
 /// only the stills, once.
 const _again = int.fromEnvironment('ROUNDS');
+
+/// With this, every move there is, six at a time.
+const _every = bool.fromEnvironment('EVERY');
 
 void main() => runApp(const _Look());
 
@@ -108,6 +112,46 @@ class _LookState extends State<_Look> {
     _say('after');
   }
 
+  /// Every move, six on the screen at once: says which, and which took longest
+  /// to read.
+  Future<void> _all(FigureEngine engine, List<String> keys) async {
+    var longest = Duration.zero;
+    var slowest = '';
+    var read = 0;
+    for (final key in keys) {
+      final took = Stopwatch()..start();
+      final move = engine.library.read(key);
+      if (took.elapsed > longest) (longest, slowest) = (took.elapsed, key);
+      if (FigureMoves.has(key) && move.seconds > 0) read++;
+    }
+    _say('read:$read:of:${keys.length}:$slowest:${longest.inMicroseconds}us');
+    for (var i = 0; i < keys.length; i += 6) {
+      final six = keys.skip(i).take(6).toList();
+      _show(
+        GridView.count(
+          crossAxisCount: 2,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (final key in six)
+              FigureView(
+                key: ValueKey(key),
+                move: key,
+                shares: _shares,
+                body: i % 12 == 0 ? 'm' : 'f',
+              ),
+          ],
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      debugPrint('LOOK six ${six.join(' ')}');
+      await Future<void>.delayed(const Duration(milliseconds: 2900));
+    }
+    _say('every');
+    _show(const SizedBox.expand());
+    await _wait(20);
+    _say('after');
+  }
+
   Future<void> _run() async {
     await _wait(6);
     _say('before');
@@ -124,6 +168,7 @@ class _LookState extends State<_Look> {
       return;
     }
     if (_again > 0) return _rounds(keys);
+    if (_every) return _all(engine, keys);
     _show(const FigureView(move: 'squat', shares: _shares));
     await _wait(8);
     _say('open');
