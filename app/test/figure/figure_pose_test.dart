@@ -201,6 +201,37 @@ void main() {
     }
   });
 
+  test('one side works in a move done a side at a time', () {
+    final lab = FigureLibrary.read(
+      ByteData.sublistView(
+        File('test/figure/moves_golden.bin').readAsBytesSync(),
+      ),
+    );
+    final [left, right, ...] = lab.limbs;
+    expect(lab.read('single_arm_cable_row').resting, right.toSet());
+    expect(lab.read('landmine_press').resting, isNotEmpty);
+    expect(lab.read('ex_clean').resting, isEmpty);
+    expect(left.toSet().intersection(right.toSet()), isEmpty);
+  });
+
+  test('where a bar is fixed to the floor is in the picture', () {
+    final lab = FigureLibrary.read(
+      ByteData.sublistView(
+        File('test/figure/moves_golden.bin').readAsBytesSync(),
+      ),
+    );
+    final move = lab.read('landmine_press');
+    final fixed = move.groups.firstWhere(
+      (group) => group.parts.isNotEmpty && !group.place.moves,
+    );
+    final cloud = FigurePose(body, lab, move).cloud([0, 0.5], 0);
+    var far = cloud[2];
+    for (var i = 2; i < cloud.length; i += 3) {
+      far = math.max(far, cloud[i]);
+    }
+    expect(far, greaterThan(fixed.place.first[2]));
+  });
+
   test('every muscle colours pieces the body has', () {
     final cells = body.cells.toSet();
     for (final MapEntry(key: muscle, value: its) in library.cells.entries) {

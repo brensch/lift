@@ -95,6 +95,10 @@ class FigureMove {
   /// The part a small movement opens close on; null opens on all of it.
   final FigureClose? close;
 
+  /// The pieces of the body on the arm or leg that only rests, in an exercise
+  /// done a side at a time.
+  final Set<int> resting;
+
   FigureMove._(
     this._loop,
     this.even,
@@ -104,6 +108,7 @@ class FigureMove {
     this._when,
     this.hardest,
     this.close,
+    this.resting,
     this.turns,
     this.root,
     this.kit,
@@ -210,6 +215,9 @@ class FigureLibrary {
   /// The pieces of the body each muscle is, by the muscle's id.
   final Map<String, List<int>> cells;
 
+  /// The pieces of each limb: the left arm, the right, the left leg, the right.
+  final List<List<int>> limbs;
+
   FigureLibrary._(this._bytes, this._start, Map<String, dynamic> head)
     : _moves = head['moves'] as Map<String, dynamic>,
       _kits = head['kits'] as List,
@@ -229,7 +237,10 @@ class FigureLibrary {
         for (final MapEntry(:key, :value)
             in (head['cells'] as Map<String, dynamic>).entries)
           key: List<int>.from(value as List),
-      };
+      },
+      limbs = [
+        for (final limb in head['limbs'] as List) List<int>.from(limb as List),
+      ];
 
   factory FigureLibrary.read(ByteData bytes) {
     final long = bytes.getUint32(4, Endian.little);
@@ -282,6 +293,10 @@ class FigureLibrary {
       when,
       hardest,
       close,
+      {
+        for (final (i, limb) in limbs.indexed)
+          if (flags & 8 << i != 0) ...limb,
+      },
       turns,
       root,
       still,

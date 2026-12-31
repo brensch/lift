@@ -16,6 +16,10 @@ const _around = 0.35;
 /// of a bar fixed to the floor may run out.
 const _aroundHeld = 0.85;
 
+/// Where a cable or a bar is fixed is in view too, if that leaves the figure at
+/// least this share of its size.
+const _leaves = 0.75;
+
 /// One in so many of the body's points tells how much room it takes.
 const _apart = 40;
 
@@ -131,7 +135,35 @@ class FigurePose {
         }
       }
     }
+    final was = _size(out);
+    for (final anchor in _anchors) {
+      final wider = [...out];
+      for (final gap in const [-0.05, 0.05]) {
+        wider.addAll([for (final c in anchor) c + gap]);
+      }
+      if (_size(wider) * _leaves <= was) out.addAll(wider.skip(out.length));
+    }
     return Float64List.fromList(out);
+  }
+
+  /// The places something that moves is fixed at.
+  List<List<double>> get _anchors => [
+    for (final group in move.groups)
+      if (group.rope case FigureRope(group: null, :final place))
+        [for (final c in place) c]
+      else if (group.rope == null &&
+          group.parts.isNotEmpty &&
+          !group.place.moves)
+        [for (var c = 0; c < 3; c++) _value(group.place, c, 0)],
+  ];
+
+  /// How large a picture some points need, from any side.
+  static double _size(List<double> points) {
+    double long(int c) => _end(points, c, math.max) - _end(points, c, math.min);
+    return math.max(
+      long(1),
+      math.sqrt(math.pow(long(0), 2) + math.pow(long(2), 2)),
+    );
   }
 
   static double _end(

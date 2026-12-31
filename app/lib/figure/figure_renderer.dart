@@ -467,6 +467,7 @@ class FigureRenderer {
     final level = <int, double>{};
     for (final MapEntry(key: muscle, value: share) in shares.entries) {
       for (final cell in _engine.library.cells[muscle] ?? const <int>[]) {
+        if (pose.move.resting.contains(cell)) continue;
         level[cell] = math.max(level[cell] ?? 0, share);
       }
     }
