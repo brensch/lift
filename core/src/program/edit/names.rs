@@ -9,8 +9,9 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value};
 
 use super::Seg;
-use crate::muscles::MuscleGroups;
+use crate::muscles::{MuscleGroup, MuscleGroups};
 use crate::program::catalogue::{self, Muscle};
+use crate::program::EquipmentStyle;
 
 /// The muscles `said` means: a muscle's id, a group's id or name, or a
 /// muscle's plain or anatomical name; case aside, and spaces for
@@ -25,10 +26,16 @@ pub fn muscles_meant(said: &str, groups: &MuscleGroups) -> Result<Vec<String>, S
     if let Some(m) = catalogue::muscle(said) {
         return Ok(vec![m.id.clone()]);
     }
+    let one = |text: &str| text.trim_end_matches('s').to_string();
+    let named = |g: &&MuscleGroup| [&g.name, &g.id].map(|n| plain(n)).contains(&wanted);
+    let nearly = |g: &&MuscleGroup| {
+        let names = [&g.name, &g.id].map(|n| one(&plain(n)));
+        names.contains(&one(&wanted))
+    };
     let group = groups
         .get(said)
-        .or_else(|| groups.iter().find(|g| plain(&g.name) == wanted))
-        .or_else(|| groups.iter().find(|g| plain(&g.id) == wanted));
+        .or_else(|| groups.iter().find(named))
+        .or_else(|| groups.iter().find(nearly));
     if let Some(g) = group {
         return Ok(g.muscles.clone());
     }
@@ -45,6 +52,9 @@ pub fn muscles_meant(said: &str, groups: &MuscleGroups) -> Result<Vec<String>, S
     }
     match found[..] {
         [one] => Ok(vec![one.id.clone()]),
+        [] if one(&wanted) == "shoulder" => {
+            Err("\"shoulders\" are front_delts, side_delts and rear_delts: say which".into())
+        }
         [] => Err(format!(
             "no muscle or group is called {said:?}: get_muscles lists them all, each with its id"
         )),
@@ -123,6 +133,19 @@ pub fn written_out(edits: &[Value], groups: &MuscleGroups) -> Result<Vec<Value>,
     Ok(out)
 }
 
+/// What isn't a kind of equipment, said with the kind it is.
+fn equipment_known(value: &Value) -> Result<(), String> {
+    let known = serde_json::from_value::<EquipmentStyle>(value.clone()).is_ok();
+    if known {
+        return Ok(());
+    }
+    Err(format!(
+        "equipment {value}: one of barbell, dumbbell, machine, cable, bodyweight or band, by how \
+         it is loaded: a kettlebell or a loose plate is a dumbbell, an EZ bar, a trap bar or a \
+         landmine a barbell, a sled a machine, rings bodyweight"
+    ))
+}
+
 fn one_written_out(edit: &Value, groups: &MuscleGroups) -> Result<Vec<Value>, String> {
     let same = || Ok(vec![edit.clone()]);
     let op = ["set", "unset", "remove"]
@@ -149,6 +172,9 @@ fn one_written_out(edit: &Value, groups: &MuscleGroups) -> Result<Vec<Value>, St
             let Some(mut e) = edit.get("value").and_then(object) else {
                 return same();
             };
+            if let Some(equipment) = e.get("equipment") {
+                equipment_known(equipment)?;
+            }
             let given = e.remove("weights").or_else(|| e.remove("trains"));
             if let Some(given) = given {
                 let given = given.as_object().cloned().unwrap_or_default();
@@ -157,6 +183,10 @@ fn one_written_out(edit: &Value, groups: &MuscleGroups) -> Result<Vec<Value>, St
             }
             let path = super::describe(&[list.clone(), item.clone()]);
             Ok(vec![with(path, Some(Value::Object(e)))])
+        }
+        [list, _, what] if field(list, "exercises") && field(what, "equipment") && op == "set" => {
+            equipment_known(edit.get("value").unwrap_or(&Value::Null))?;
+            same()
         }
         // All it works.
         [list, item, what]

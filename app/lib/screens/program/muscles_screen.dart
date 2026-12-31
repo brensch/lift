@@ -38,6 +38,7 @@ String regionName(String key) {
 /// The muscles: which are tracked and the weekly volume each aims for.
 /// The week is counted again on the way back.
 Future<void> editMuscles(BuildContext context) async {
+  if (!canEditMuscles(context)) return;
   final wp = context.read<WorkoutProvider>();
   final auth = context.read<AuthProvider>();
   final loaded = await documentForEditor(context);

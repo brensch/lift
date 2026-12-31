@@ -386,7 +386,10 @@ class WorkoutServiceWrapper {
       ListExercisesRequest(),
       ListExercisesResponse.fromBuffer,
     );
-    MuscleCatalog.set(listed.muscles);
+    MuscleCatalog.set(
+      listed.muscles,
+      small: listed.exercises.any((e) => e.trains.isNotEmpty),
+    );
     ExerciseCatalog.setProgram(listed.exercises.map(CatalogExercise.from));
   }
 

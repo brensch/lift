@@ -111,7 +111,13 @@ class MuscleCatalog {
 
   static final Map<String, pb.MuscleInfo> _byKey = {};
 
-  static void set(Iterable<pb.MuscleInfo> muscles) {
+  /// The account counts its sets for small muscles: its exercises and
+  /// muscle groups aren't in its programme's document, which is all this
+  /// version edits.
+  static bool small = false;
+
+  static void set(Iterable<pb.MuscleInfo> muscles, {bool small = false}) {
+    MuscleCatalog.small = small;
     _byKey
       ..clear()
       ..addEntries(muscles.map((m) => MapEntry(m.key, m)));

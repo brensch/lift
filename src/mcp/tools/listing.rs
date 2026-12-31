@@ -144,8 +144,11 @@ fn small_muscles(tools: &mut Vec<Value>, set_options: bool) {
             }
             "sort_lift" => {
                 let was = tool["description"].as_str().unwrap_or_default();
-                tool["description"] = json!(was.replace("(what one working set counts for each muscle it trains, by the program's muscle keys: 1, 0.5, 0.25)", "(how much of a set each muscle it works gets, 1, 0.5 or 0.25, by a muscle's id or a group's name)"));
-                tool["inputSchema"]["properties"]["weights"] = trains.clone();
+                tool["description"] = json!(was.replace("`weights` (what one working set counts for each muscle it trains, by the program's muscle keys: 1, 0.5, 0.25)", "`trains` (how much of a set each muscle it works gets, 1, 0.5 or 0.25, by a muscle's id or a group's name)"));
+                if let Value::Object(fields) = &mut tool["inputSchema"]["properties"] {
+                    fields.remove("weights");
+                    fields.insert("trains".into(), trains.clone());
+                }
             }
             _ => {}
         }

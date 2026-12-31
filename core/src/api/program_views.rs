@@ -42,7 +42,7 @@ impl<'a> View<'a> {
         let versions = &self.account.programs;
         GetProgramResponse {
             summary: Some(self.program_summary()),
-            program_json: self.program().to_json(),
+            program_json: program::edit::for_editors(self.program()),
             history: versions.iter().rev().skip(1).map(version_summary).collect(),
             guide: GUIDE.to_string(),
         }
@@ -60,7 +60,7 @@ impl<'a> View<'a> {
             .ok_or_else(|| CoreError::NotFound("No such program".into()))?;
         Ok(GetProgramVersionResponse {
             summary: Some(version_summary(version)),
-            program_json: version.program.to_json(),
+            program_json: program::edit::for_editors(&version.program),
         })
     }
 

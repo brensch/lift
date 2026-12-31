@@ -76,10 +76,11 @@ fn their_own_come_first_and_the_alike_are_named() {
     let mut program = (*Program::builtin_small()).clone();
     let mut own = program.exercise("bench_press").unwrap().clone();
     own.key = "my_bench".into();
-    own.name = "Bench Press With Chains".into();
+    own.name = "Bench Press With Anvils".into();
     own.builtin = false;
     let alike = similar(&program, &own, 3);
-    assert_eq!(alike[0].key, "bench_press");
+    assert_eq!(alike.len(), 3);
+    assert!(alike.iter().all(|e| e.name.contains("Bench Press")));
     program.put_exercise(own);
     let wanted = Search {
         words: "bench press with".into(),

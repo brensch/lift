@@ -532,7 +532,8 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                 )));
             }
             let weights = arguments
-                .get("weights")
+                .get("trains")
+                .or_else(|| arguments.get("weights"))
                 .filter(|w| into.is_empty() && w.is_object())
                 .map(|w| serde_json::from_value(w.clone()))
                 .transpose()

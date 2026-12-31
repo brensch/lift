@@ -764,6 +764,36 @@ pub fn as_kept(
     Ok(out)
 }
 
+/// The program's document for the app's own editors: every exercise in it,
+/// so each finds the one it changes. One of the app's the person hasn't
+/// changed says only its name, what loads it and its settings, and reads
+/// back as unchanged.
+pub fn for_editors(program: &Program) -> String {
+    if !program.small() {
+        return program.to_json();
+    }
+    let mut doc = serde_json::to_value(program).unwrap_or_default();
+    let exercises = program.all_exercises().into_iter().map(|e| {
+        let held = program.exercises.get(&e.key);
+        let mut out = held.map_or_else(
+            || serde_json::json!({ "key": e.key, "builtin": true }),
+            |held| {
+                let one = super::Exercises::from(vec![held.clone()]);
+                let list = serde_json::to_value(one).unwrap_or_default();
+                list.get(0).cloned().unwrap_or_default()
+            },
+        );
+        out["name"] = e.name.clone().into();
+        out["short_name"] = e.short_name.clone().into();
+        out["equipment"] = serde_json::to_value(e.equipment).unwrap_or_default();
+        out["measure"] = serde_json::to_value(e.measure).unwrap_or_default();
+        out["settings"] = serde_json::to_value(&e.settings).unwrap_or_default();
+        out
+    });
+    doc["exercises"] = exercises.collect();
+    doc.to_string()
+}
+
 /// The groups as an edited document has them. A target with one end given
 /// takes the other from the programme.
 fn read_groups(doc: &Value, program: &Program) -> Result<MuscleGroups, (String, String)> {

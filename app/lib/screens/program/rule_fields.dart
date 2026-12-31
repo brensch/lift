@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/exercises.dart';
 import '../../logic/say_error.dart';
 import '../../gen/copy.dart';
 import '../../providers/workout_provider.dart';
@@ -127,6 +128,16 @@ class SaveBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Whether this version's editors of exercises and muscles can be opened;
+/// else says why not.
+bool canEditMuscles(BuildContext context) {
+  if (!MuscleCatalog.small) return true;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(copy.exerciseEditor.needsUpdate)));
+  return false;
 }
 
 /// The program's document, read before an editor opens so the editor comes

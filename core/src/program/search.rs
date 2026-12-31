@@ -6,7 +6,7 @@
 //! The gym's abbreviations are read out first ("db" is dumbbell). Those the
 //! words begin the name of come first, then those with them all in the name,
 //! then the rest; within each, the person's own, then the exercises others
-//! are variations of, then by name. Only when nothing has them is one wrong
+//! are variations of, then the shorter names. Only when nothing has them is one wrong
 //! letter a word let through.
 
 use std::collections::{BTreeMap, HashMap};
@@ -92,10 +92,13 @@ fn singular(word: &str) -> String {
     one.unwrap_or(word).to_string()
 }
 
-/// The words an exercise is found by.
+/// The words an exercise is found by, each list one text with a space
+/// between: there are a thousand of these held.
 struct Text {
-    name: Vec<String>,
-    also: Vec<String>,
+    name: String,
+    /// What stands for a word of its name.
+    said_too: &'static str,
+    also: String,
 }
 
 impl Text {
@@ -119,6 +122,7 @@ impl Text {
             }
         }
         let name = words(&e.name);
+        let mut said_too = "";
         for g in catalogue::standard_groups() {
             let credit = g.credit(&e.trains);
             if credit >= 0.5 {
@@ -126,10 +130,16 @@ impl Text {
             }
             // "Incline bench": any press for the chest is called that.
             if g.id == "chest" && credit >= 1.0 && name.iter().any(|w| w == "press") {
-                also.push("bench".into());
+                said_too = "bench";
             }
         }
-        Text { name, also }
+        also.sort();
+        also.dedup();
+        Text {
+            name: name.join(" "),
+            said_too,
+            also: also.join(" "),
+        }
     }
 }
 
@@ -177,13 +187,14 @@ fn nearly(a: &str, b: &str) -> bool {
 
 /// How well `text` answers `asked`: lower is better, None not at all.
 fn rank(asked: &[String], text: &Text, typo: bool) -> Option<u8> {
-    let is = |word: &String, there: &String| {
+    let is = |word: &String, there: &str| {
         there.starts_with(word.as_str()) || (typo && nearly(word, there))
     };
-    let in_name = |w: &String| text.name.iter().any(|t| is(w, t));
-    let begins =
-        asked.len() <= text.name.len() && asked.iter().zip(&text.name).all(|(w, t)| is(w, t));
-    if begins && asked.len() == text.name.len() {
+    let name = || text.name.split(' ');
+    let in_name = |w: &String| name().any(|t| is(w, t)) || is(w, text.said_too);
+    let length = name().count();
+    let begins = asked.len() <= length && asked.iter().zip(name()).all(|(w, t)| is(w, t));
+    if begins && asked.len() == length {
         return Some(0);
     }
     if begins {
@@ -192,7 +203,7 @@ fn rank(asked: &[String], text: &Text, typo: bool) -> Option<u8> {
     if asked.iter().all(in_name) {
         return Some(2);
     }
-    let anywhere = |w: &String| in_name(w) || text.also.iter().any(|t| is(w, t));
+    let anywhere = |w: &String| in_name(w) || text.also.split(' ').any(|t| is(w, t));
     asked.iter().all(anywhere).then_some(3)
 }
 
@@ -239,7 +250,9 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
             (true, None) => 1,
             (true, Some(_)) => 2,
         };
-        (*rank, place, e.name.to_lowercase())
+        // The plainer first: fewer words.
+        let length = e.name.split_whitespace().count();
+        (*rank, place, length, e.name.to_lowercase())
     });
     found
         .into_iter()

@@ -18,12 +18,18 @@ mod traits;
 /// server built from one commit agree, and a change to any of these makes
 /// every snapshot fold again (each when its account is next read).
 ///
+/// Of the exercises (`EXERCISES`), what an account folds by: not their
+/// names or texts, so rewording one refolds nobody.
+///
 /// Not the other protos (the sync stream's messages, the services) or the
 /// lockfile: changing those leaves every snapshot good, so a release that
 /// only touches them doesn't refold every account.
 const FOLD_INPUTS: &[&str] = &[
     "src",
-    "programs",
+    "programs/default.json",
+    "programs/muscle_groups.json",
+    "programs/muscle_parts.json",
+    "programs/shipped_before.json",
     "build.rs",
     "build",
     "Cargo.toml",
@@ -32,6 +38,22 @@ const FOLD_INPUTS: &[&str] = &[
     "../proto/workout/v1/settings.proto",
     "../proto/workout/v1/snapshot.proto",
     "../proto/workout/v1/events.proto",
+];
+
+const EXERCISES: &str = "programs/exercises.json";
+
+/// What of an exercise decides how a workout with it folds, counts and is
+/// planned.
+const EXERCISE_FOLDS_BY: &[&str] = &[
+    "key",
+    // What a variation leaves out it takes from its base.
+    "variation_of",
+    "trains",
+    "equipment",
+    "one_dumbbell",
+    "measure",
+    "per_side",
+    "settings",
 ];
 
 /// Every proto the core compiles.
@@ -67,8 +89,22 @@ fn hash_into(hasher: &mut Sha256, path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-fn fold_stamp() -> std::io::Result<String> {
+/// The exercises as an account folds by them, as text.
+fn exercises_folded_by() -> Result<String, Box<dyn std::error::Error>> {
+    println!("cargo:rerun-if-changed={EXERCISES}");
+    let mut all: serde_json::Value = serde_json::from_slice(&std::fs::read(EXERCISES)?)?;
+    let each = all.as_array_mut().ok_or("exercises.json is a list")?;
+    for exercise in each {
+        if let Some(fields) = exercise.as_object_mut() {
+            fields.retain(|field, _| EXERCISE_FOLDS_BY.contains(&field.as_str()));
+        }
+    }
+    Ok(all.to_string())
+}
+
+fn fold_stamp() -> Result<String, Box<dyn std::error::Error>> {
     let mut hasher = Sha256::new();
+    hasher.update(exercises_folded_by()?);
     for input in FOLD_INPUTS {
         println!("cargo:rerun-if-changed={input}");
         hash_into(&mut hasher, Path::new(input))?;

@@ -10,6 +10,7 @@ mod asking;
 mod connecting;
 mod friends;
 mod from_now_on;
+mod muscles;
 mod programmes;
 mod streams;
 mod workouts;

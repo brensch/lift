@@ -3129,6 +3129,7 @@ exercise_editor:
   edit_title: Edit exercise
   new_button: New exercise
   edit_button: Edit
+  needs_update: This changed in a newer version. Update Schlift to edit it.
   name: Name
   short_name: Short name
   description: How to do it

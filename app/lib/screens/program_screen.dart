@@ -26,7 +26,7 @@ import 'program/phases_screen.dart';
 import 'program/program_rules_screen.dart';
 import 'program/configuration_screen.dart';
 import 'program/workouts_screen.dart';
-import 'program/rule_fields.dart' show documentForEditor;
+import 'program/rule_fields.dart' show canEditMuscles, documentForEditor;
 import '../widgets/dialogs/confirm_dialog.dart';
 import 'program_history_screen.dart';
 import 'open_loaded.dart';
@@ -212,7 +212,10 @@ class _ProgramScreenState extends State<ProgramScreen> {
                   icon: AppIcons.bodyWeight,
                   label: copy.muscles.row,
                   subtitle: copy.muscles.rowSub,
-                  onTap: () => _open((doc) => MusclesScreen(loaded: doc)),
+                  onTap: () {
+                    if (!canEditMuscles(context)) return;
+                    _open((doc) => MusclesScreen(loaded: doc));
+                  },
                 ),
                 FlatRow(
                   icon: AppIcons.progress,

@@ -27,6 +27,7 @@ Future<String?> editExercise(
   BuildContext context, {
   String? exerciseKey,
 }) async {
+  if (!canEditMuscles(context)) return null;
   final loaded = await documentForEditor(context);
   if (!context.mounted) return null;
   return Navigator.of(context).push<String>(

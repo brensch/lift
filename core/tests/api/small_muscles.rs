@@ -483,3 +483,50 @@ fn an_account_from_before_is_as_it_was() {
         .unwrap();
     assert!(search.keys.iter().all(|k| known.contains(k)));
 }
+
+/// The app's hand editors read the whole programme, change what they like of
+/// it and send it back: only what they changed is recorded.
+#[test]
+fn a_whole_document_sent_back_records_what_changed() {
+    let mut app = small(WeightUnit::Lb);
+    made(&mut app, anvil());
+    made(
+        &mut app,
+        json!([{ "set": "exercises[bench_press].name", "value": "Bench" }]),
+    );
+    let sent_back = |app: &mut App, change: &dyn Fn(&mut serde_json::Value)| -> Vec<String> {
+        let mut doc: serde_json::Value =
+            serde_json::from_str(&app.view().get_program().program_json).unwrap();
+        change(&mut doc);
+        let logged = app.log.len();
+        let set = app
+            .call()
+            .set_program(SetProgramRequest {
+                program_json: doc.to_string(),
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(!set.problems.iter().any(|p| p.error), "{:?}", set.problems);
+        let since = app.log[logged..].iter();
+        since.map(|e| e.fact.name().to_string()).collect()
+    };
+    assert_eq!(sent_back(&mut app, &|_| ()), [] as [&str; 0]);
+    let squat = sent_back(&mut app, &|doc| {
+        let all = doc["exercises"].as_array_mut().unwrap();
+        let squat = all.iter_mut().find(|e| e["key"] == "squat").unwrap();
+        squat["settings"]["reps"] = json!(3);
+    });
+    assert_eq!(squat, ["ExerciseEdited"]);
+    let rest = sent_back(&mut app, &|doc| {
+        doc["defaults"]["rest_seconds"] = json!(100)
+    });
+    assert_eq!(rest, ["ProgramSet"]);
+    let keys: Vec<&str> = app
+        .account
+        .program
+        .exercises
+        .iter()
+        .map(|e| e.key.as_str())
+        .collect();
+    assert_eq!(keys, ["anvil_squat", "bench_press", "squat"]);
+}
