@@ -286,7 +286,7 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
         );
   }
 
-  /// "Short on teres major, infraspinatus and teres minor."
+  /// "Short on: teres major, infraspinatus and teres minor."
   static String _shortLine(List<String> short) {
     final c = copy.muscleGroups;
     // One more is named, not counted.

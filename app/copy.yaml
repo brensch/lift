@@ -3367,7 +3367,7 @@ muscle_groups:
   edit: Edit group
   # Under how full it is: what keeps it from being full, {muscles} as a list;
   # {n} is how many more there are than it names.
-  short_on: "Short on {muscles}."
+  short_on: "Short on: {muscles}."
   short_more: "{n} more"
   # Opens the exercises that work those muscles; and the title of that list.
   find: Find exercises for these
