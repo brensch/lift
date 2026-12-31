@@ -17,6 +17,25 @@ int _times(Uint8List all, List<int> what) {
 }
 
 void main() {
+  test('both phones are asked for Flutter GPU, which draws the figure', () {
+    final android = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    expect(
+      android,
+      matches(
+        RegExp(
+          r'<meta-data\s+android:name="io\.flutter\.embedding\.android\.EnableFlutterGPU"\s+android:value="true"\s*/>',
+        ),
+      ),
+    );
+    final iphone = File('ios/Runner/Info.plist').readAsStringSync();
+    expect(
+      iphone,
+      matches(RegExp(r'<key>FLTEnableFlutterGPU</key>\s*<true\s*/>')),
+    );
+  });
+
   test('every shader is there for an iPhone and for both Android paths', () {
     final bundle = File('assets/figure/figure.shaderbundle').readAsBytesSync();
     final sources = Directory('shaders/figure').listSync().length;

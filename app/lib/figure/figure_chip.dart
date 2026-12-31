@@ -225,34 +225,54 @@ class PhoneChip implements FigureChip {
     Float32List scene,
     Float32List cut,
   ) {
+    // All that can fail is worked out before a pass is opened, and a pass
+    // once open is submitted whatever happens: on Vulkan it is open from when
+    // it is made until then, and two open at once crash the phone's driver.
     final _Pass(:pieces, posing: onto, :passing) = pass as _Pass;
+    final target = (frame as _Frame).target;
+    final drawn = [for (final shape in shapes) shape as _Shape];
     gpu.BufferView passed(Float32List numbers) =>
         passing.emplace(ByteData.sublistView(numbers));
     passing.reset();
-    // A submission a pass: on Vulkan a pass is open from when it is made until
-    // it is submitted, and two open at once crash the phone's driver.
-    final posing = gpu.gpuContext.createCommandBuffer();
-    final drawing = posing.createRenderPass(onto)
-      ..bindPipeline(_pipeline)
-      ..setDepthWriteEnable(true)
-      ..setDepthCompareOperation(gpu.CompareFunction.less)
-      ..setCullMode(gpu.CullMode.none)
-      ..bindUniform(_sceneSlot, passed(scene));
-    for (final shape in shapes.cast<_Shape>()) {
+    final seen = passed(scene);
+    final lines = passed(cut);
+    _submitted(onto, (drawing) {
       drawing
-        ..bindVertexBuffer(shape.points)
-        ..bindVertexBuffer(shape.kinds, slot: 1)
-        ..bindIndexBuffer(shape.corners, gpu.IndexType.int16)
-        ..drawIndexed(shape.count);
+        ..bindPipeline(_pipeline)
+        ..setDepthWriteEnable(true)
+        ..setDepthCompareOperation(gpu.CompareFunction.less)
+        ..setCullMode(gpu.CullMode.none)
+        ..bindUniform(_sceneSlot, seen);
+      for (final shape in drawn) {
+        drawing
+          ..bindVertexBuffer(shape.points)
+          ..bindVertexBuffer(shape.kinds, slot: 1)
+          ..bindIndexBuffer(shape.corners, gpu.IndexType.int16)
+          ..drawIndexed(shape.count);
+      }
+    });
+    _submitted(
+      target,
+      (cutting) => cutting
+        ..bindPipeline(_liner)
+        ..bindVertexBuffer(_whole)
+        ..bindUniform(_cutSlot, lines)
+        ..bindTexture(_piecesSlot, pieces)
+        ..draw(3),
+    );
+  }
+
+  /// A pass onto [target], [record]ed and submitted on its own.
+  static void _submitted(
+    gpu.RenderTarget target,
+    void Function(gpu.RenderPass pass) record,
+  ) {
+    final commands = gpu.gpuContext.createCommandBuffer();
+    final pass = commands.createRenderPass(target);
+    try {
+      record(pass);
+    } finally {
+      commands.submit();
     }
-    posing.submit();
-    final cutting = gpu.gpuContext.createCommandBuffer();
-    cutting.createRenderPass((frame as _Frame).target)
-      ..bindPipeline(_liner)
-      ..bindVertexBuffer(_whole)
-      ..bindUniform(_cutSlot, passed(cut))
-      ..bindTexture(_piecesSlot, pieces)
-      ..draw(3);
-    cutting.submit();
   }
 }

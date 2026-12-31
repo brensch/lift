@@ -61,6 +61,9 @@ void main() {
     expect(figureTone(0.01), greaterThan(0.25));
     expect(figureTone(0.5), greaterThan(figureTone(0.25) + 0.1));
     expect(figureTone(1), 1);
+    // One asked about that does nothing: seen, and far from worked.
+    expect(figureTone(figureAsked), greaterThan(0));
+    expect(figureTone(figureAsked), lessThan(figureTone(0.001) / 2));
   });
 
   testWidgets('a picture comes in on a small muscle, not on a large one', (
@@ -308,6 +311,44 @@ void main() {
   });
 
   group('one that cannot be drawn', () {
+    for (final at in ['body', 'kit', 'pass', 'frame', 'draw']) {
+      testWidgets('for want of its $at, first or later, says so and stops', (
+        tester,
+      ) async {
+        for (final late in [false, true]) {
+          FigureMoves.startOver(() async => chip.engine);
+          var failed = 0;
+          void wrong() => chip
+            ..at = at
+            ..wrong = Exception('out of memory')
+            ..times = 1000;
+          chip.times = 0;
+          if (!late) wrong();
+          Widget view(Map<String, double> shares, Size size) => app(
+            FigureView(move: 'squat', shares: shares, onFailed: () => failed++),
+            size: size,
+          );
+          await tester.pumpWidget(view(const {}, const Size(300, 300)));
+          await frames(tester, 5);
+          expect(failed, late ? 0 : 1);
+          if (late) wrong();
+          // Other colours, and another size, ask for all of it but its kit.
+          await tester.pumpWidget(
+            view(const {'soleus': 1}, const Size(200, 260)),
+          );
+          await frames(tester, 5);
+          expect(tester.takeException(), isNull);
+          expect(failed, late && at == 'kit' ? 0 : 1);
+          if (failed == 1) expect(atRest(), isTrue);
+          await tester.pumpWidget(view(const {}, const Size(300, 300)));
+          await frames(tester, 5);
+          expect(failed, lessThanOrEqualTo(1));
+          await close(tester);
+          expect(chip.held, isEmpty);
+        }
+      });
+    }
+
     testWidgets('is read for once, by all that show it', (tester) async {
       FigureMoves.startOver(() async {
         reads++;

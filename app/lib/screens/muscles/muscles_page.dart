@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../figure/figure_ink.dart' show figureInk;
+import '../../figure/figure_moves.dart';
 import '../../figure/figure_renderer.dart' show figureTone;
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
@@ -31,6 +32,9 @@ class MusclesPage extends StatefulWidget {
 
 class _MusclesPageState extends State<MusclesPage> {
   bool _recovering = false;
+
+  /// Whether there is no figure, so no colours to explain.
+  bool _undrawn = FigureMoves.cannot;
 
   @override
   Widget build(BuildContext context) {
@@ -73,9 +77,12 @@ class _MusclesPageState extends State<MusclesPage> {
                       },
                       label: c.figure,
                       height: figureHeight(context, 0.4),
+                      onFailed: () => setState(() => _undrawn = true),
                     ),
-                    const SizedBox(height: 14),
-                    _Legend(recovering: _recovering, groups: groups),
+                    if (!_undrawn) ...[
+                      const SizedBox(height: 14),
+                      _Legend(recovering: _recovering, groups: groups),
+                    ],
                   ],
                 ),
                 const Positioned(top: -8, right: -6, child: BodyFigurePicker()),
@@ -111,10 +118,7 @@ class _MusclesPageState extends State<MusclesPage> {
                   padding: const EdgeInsets.symmetric(
                     horizontal: FlatSection.margin,
                   ),
-                  child: Text(
-                    c.leastDone.replaceAll('{groups}', least.join(', ')),
-                    style: TextStyle(fontSize: t.size.small, color: t.muted),
-                  ),
+                  child: _LeastDone(least),
                 ),
             ],
             Padding(
@@ -143,9 +147,10 @@ class _MusclesPageState extends State<MusclesPage> {
 }
 
 /// The three groups furthest from their weekly sets, least done first; none
-/// that has them.
+/// that has them, and none at all until something is done.
 @visibleForTesting
-List<String> leastDone(List<(MuscleGroup, GroupStanding)> groups) {
+List<MuscleGroup> leastDone(List<(MuscleGroup, GroupStanding)> groups) {
+  if (groups.every((g) => g.$2.completion <= 0)) return const [];
   final short =
       [
         for (final (i, (group, standing)) in groups.indexed)
@@ -154,7 +159,47 @@ List<String> leastDone(List<(MuscleGroup, GroupStanding)> groups) {
         final least = a.$3.compareTo(b.$3);
         return least != 0 ? least : a.$1.compareTo(b.$1);
       });
-  return [for (final (_, group, _) in short.take(3)) group.shortName];
+  return [for (final (_, group, _) in short.take(3)) group];
+}
+
+/// "Least done: Calves, Abs, Traps", each to its own page.
+class _LeastDone extends StatelessWidget {
+  final List<MuscleGroup> groups;
+
+  const _LeastDone(this.groups);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final style = TextStyle(fontSize: t.size.small, color: t.muted);
+    // Taller to the finger than to the eye.
+    Widget line(String text, TextStyle style) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Text(text, style: style),
+    );
+    return Wrap(
+      children: [
+        line(copy.musclePage.leastDone, style),
+        for (final (i, group) in groups.indexed)
+          Semantics(
+            button: true,
+            child: InkWell(
+              key: Key('least-${group.id}'),
+              onTap: () => openMuscleGroup(context, group.id),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 5),
+                child: line(
+                  i < groups.length - 1
+                      ? '${group.shortName},'
+                      : group.shortName,
+                  style.copyWith(fontWeight: t.weight.bold, color: t.text),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// Cells three to a row, two where the text is large, one where it is

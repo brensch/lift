@@ -37,9 +37,17 @@ class FakeChip implements FigureChip {
   /// From where each picture was seen: the shader's view, sixteen numbers.
   final views = <List<double>>[];
 
-  /// Thrown at the next draws, this many times.
+  /// Thrown the next times it is asked for [at], this many times.
   Object? wrong;
+  String at = 'draw';
   int times = 0;
+
+  void _may(String asked) {
+    if (wrong case final wrong? when asked == at && times > 0) {
+      times--;
+      throw wrong;
+    }
+  }
 
   /// Run as a picture is about to be drawn.
   void Function()? onDraw;
@@ -53,20 +61,27 @@ class FakeChip implements FigureChip {
   FigureEngine get engine => FigureEngine(this, _body, _library);
 
   @override
-  FigureShape body(Float32List kinds) => _Shape();
+  FigureShape body(Float32List kinds) {
+    _may('body');
+    return _Shape();
+  }
 
   @override
-  FigureShape kit(Float32List points, Float32List kinds, Uint16List corners) =>
-      _Shape();
+  FigureShape kit(Float32List points, Float32List kinds, Uint16List corners) {
+    _may('kit');
+    return _Shape();
+  }
 
   @override
   FigurePass pass(int width, int height) {
+    _may('pass');
     passes++;
     return _Pass();
   }
 
   @override
   FigureFrame frame(int width, int height) {
+    _may('frame');
     final recorder = ui.PictureRecorder();
     ui.Canvas(recorder);
     final picture = recorder.endRecording();
@@ -85,10 +100,7 @@ class FakeChip implements FigureChip {
     Float32List cut,
   ) {
     onDraw?.call();
-    if (wrong case final wrong? when times > 0) {
-      times--;
-      throw wrong;
-    }
+    _may('draw');
     drawn.add(frame.image);
     views.add(scene.sublist(0, 16));
   }

@@ -1004,6 +1004,8 @@ exercise_picker:
   title: Add exercises
   add_one: Add 1 exercise
   add_many: Add {n} exercises
+  # The same with one, where its sets and reps come next.
+  next_one: "Next: 1 exercise"
   # Asked on the way back with some picked and not added.
   discard_title: Leave without adding them?
   discard_body: The exercises you picked won't be added.
@@ -1012,6 +1014,10 @@ exercise_picker:
   # Headings over what they have done or made, and over everything.
   yours: Yours
   everything: Everything
+  # Over the ones that work the muscles asked for.
+  best_first: Best for these first
+  # Under an exercise there: the muscle it works. "Rotator cuff (back) · Main".
+  works: "{muscle} · {amount}"
   show_all: Show all
   # Under an exercise: opens the ones that are variations of it. {n} is how many.
   more_ways: "{n} more ways"
@@ -1761,6 +1767,8 @@ adjust_weight:
   # weight.
   add_title: "Add {exercise}"
   add_confirm: Add
+  # The same, after the picker's own button.
+  add_to_workout: Add to workout
   add_finding: You haven't done this one yet, so it starts by finding your weight.
 
 # The rows a lift's page and a set's page share. Tapping "Reps" turns it to
@@ -2817,6 +2825,14 @@ lift_info:
   no_picture: Couldn't draw this one.
   # Over the first figure they see, until they touch it.
   figure_hint: Drag to turn it. Double-tap to zoom.
+  # Over the first one that moves.
+  figure_moves_hint: Tap to pause. Drag to turn.
+  # Outside a workout: adds the exercise to one of their workouts, on a page
+  # that lists them.
+  add_to: Add to a workout
+  add_to_title: "Add {exercise} to"
+  add_to_has: Already in it
+  add_to_new: New workout
   # What the figure says to a screen reader; a list's last two are joined
   # by joined.
   works: "{exercise}. Works {main}."
@@ -2864,6 +2880,12 @@ changes:
   # A change that can't be made any more says why, with only this.
   dismiss: Dismiss
   answer_failed: "Couldn't answer that: {error}"
+  # Said once it is answered. {things} are the names of what was added, or
+  # things_count for more than three.
+  added: "Added {things}"
+  things_count: "{n} things"
+  accepted: Accepted
+  denied: Denied
   # Before accepting: it would change nothing in the workouts to come; the
   # same, as the phase running sets it ({phase}: its name); and it was made
   # before other changes to the programme.
@@ -2887,7 +2909,7 @@ changes:
   group_new: New muscle group
   group_changed: Changed muscle group
   # One change that does several things: its card's title, and over Accept.
-  heading_many: "{n} suggestions"
+  heading_many: "{n} changes, together"
   adds_both: Accept adds both.
   adds_all: "Accept adds all {n}."
   makes_both: Accept makes both changes.
@@ -3337,11 +3359,12 @@ muscle_groups:
   target_low: Fewest sets a week for each muscle
   target_high: Most sets a week for each muscle
   target_most_note: Beyond this, more adds little.
-  target_note: The group is full once every muscle in it gets the fewest.
+  target_note: 100% means every muscle got at least the fewest.
   usual: "Back to the usual {low}–{high}"
-  standard: Back to the standard one
-  reset: Back to the standard groups
-  reset_title: Back to the standard groups?
+  # Puts one of Schlift's back as it came. {name} is the group's.
+  standard: "Put {name} back how it was"
+  reset: Use the standard groups again
+  reset_title: Use the standard groups again?
   reset_body: Groups you made go, and the rest get their usual muscles and targets back. Your exercises and history don't change.
   reset_confirm: Reset
   remove: Remove this group
@@ -3357,9 +3380,12 @@ muscle_groups:
   of_target: "of {n} sets for each muscle, last 7 days"
   recovering: until recovered
   each: Muscle by muscle
+  each_hint: Tap one to see it.
   how: "{group} is full once every muscle here gets {n} sets. Big muscles count for more, and extra sets on one don't cover for another."
   how_one: "{group} is full once this gets {n} sets."
   from: Where it came from
+  # With one muscle picked out.
+  from_one: "Where {muscle} came from"
   from_sets: "{n} sets"
   from_sets_one: 1 set
   nothing: Nothing in the last 7 days.
@@ -3385,14 +3411,17 @@ muscle_page:
   rested: Rested
   # What the figure is, to a screen reader.
   figure: Your muscles, last 7 days
+  # On Home in the figures' place, on a phone that can't draw them.
+  no_figure: Tap to see your muscles
   # Under the figure: what its colours mean, end to end, on each tab.
   legend_none: No sets
   legend_full: "{n} sets"
   legend_rested: Rested
   legend_trained: Just trained
-  # Over the groups' bars, and under that the ones furthest from full.
+  # Over the groups' bars, and under that, before the names of the ones
+  # furthest from full.
   how_close: How close each group is to its weekly sets
-  least_done: "Least done: {groups}"
+  least_done: "Least done:"
 
 # Settings → How it works → Credits.
 credits:

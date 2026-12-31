@@ -19,11 +19,13 @@ class Muscles {
   static ListMusclesResponse _all = ListMusclesResponse();
   static Map<String, Muscle> _muscles = const {};
   static Map<String, MuscleGroup> _groups = const {};
+  static Map<String, MuscleGroup> _standard = const {};
 
   static void set(ListMusclesResponse all) {
     _all = all;
     _muscles = {for (final m in all.muscles) m.id: m};
     _groups = {for (final g in all.groups) g.id: g};
+    _standard = {for (final g in all.standardGroups) g.id: g};
   }
 
   static List<Muscle> get all => _all.muscles;
@@ -31,18 +33,18 @@ class Muscles {
   /// The person's groups, in their order.
   static List<MuscleGroup> get groups => _all.groups;
 
-  /// The groups as the app has them.
+  /// The groups as the app has them: what an exercise works is always said
+  /// in these. The person's own are for looking at their week through.
   static List<MuscleGroup> get standard => _all.standardGroups;
 
   static Muscle? of(String id) => _muscles[id];
   static MuscleGroup? group(String id) => _groups[id];
+  static MuscleGroup? standardGroup(String id) => _standard[id];
 
-  static String name(String id) => _muscles[id]?.name ?? readableKey(id);
-
-  /// [name] where others follow it: "Rotator cuff, back" is "Rotator cuff
-  /// (back)", so a list reads right.
-  static String inList(String id) {
-    final said = name(id);
+  /// "Rotator cuff, back" is said "Rotator cuff (back)" everywhere: it reads
+  /// right in a list too.
+  static String name(String id) {
+    final said = _muscles[id]?.name ?? readableKey(id);
     final at = said.indexOf(', ');
     if (at < 0) return said;
     final which = said
@@ -199,15 +201,15 @@ class Amounts {
   double most(Iterable<String> muscles) =>
       muscles.fold(0, (most, m) => math.max(most, this[m]));
 
-  /// By group, most first, then the muscles in none of them: what a line
+  /// By standard group, most first, then the muscles in none of them: what a line
   /// says the exercise works.
   List<(String name, double sets)> named() {
-    final groups = Muscles.groups;
+    final groups = Muscles.standard;
     final out = <(String, double)>[
       for (final g in groups)
         if (most(g.muscles) case final sets when sets > 0) (g.name, sets),
       for (final m in Muscles.outside(groups))
-        if (this[m] > 0) (Muscles.inList(m), this[m]),
+        if (this[m] > 0) (Muscles.name(m), this[m]),
     ];
     return _mostFirst(out);
   }
@@ -241,7 +243,7 @@ List<String> namesOf(
   return [
     ...names,
     for (final m in muscles)
-      if (!said.contains(m)) Muscles.inList(m),
+      if (!said.contains(m)) Muscles.name(m),
   ];
 }
 

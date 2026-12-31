@@ -34,7 +34,7 @@ Future<void> tickWorks(
       hint: copy.exerciseEditor.worksHint,
       note: note,
       groups: [
-        for (final g in Muscles.groups)
+        for (final g in Muscles.standard)
           (
             id: g.id,
             name: g.name,
@@ -139,14 +139,21 @@ class _MuscleTicksState extends State<MuscleTicks> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final figure = SizedBox(
-      height: figureHeight(context, 0.28),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: BothSides(shares: Map.of(widget.amounts.of), near: _near),
+    // Where it can't be drawn the rows say all of it.
+    final figure = FigureOr(
+      figure: (failed) => SizedBox(
+        height: figureHeight(context, 0.28),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: BothSides(
+                shares: Map.of(widget.amounts.of),
+                near: _near,
+                onFailed: failed,
+              ),
+            ),
           ),
         ),
       ),

@@ -37,11 +37,13 @@ import '../../theme/app_icons.dart';
 import '../../widgets/dialogs/workout_page.dart';
 import '../../widgets/common/even_row.dart';
 
-/// Edit [template] (null: a new one): one of the program's workouts.
+/// Edit [template] (null: a new one): one of the program's workouts. It opens
+/// with [adding] put at its end, to be saved.
 Future<void> showTemplateEditor(
   BuildContext context, {
   required WorkoutTemplate? template,
   required WorkoutProvider provider,
+  String? adding,
 }) async {
   // Its supersets are in the programme's document: read first, so the page
   // opens whole.
@@ -59,7 +61,11 @@ Future<void> showTemplateEditor(
       settings: const RouteSettings(name: '/template-editor'),
       builder: (_) => ChangeNotifierProvider.value(
         value: provider,
-        child: _TemplateEditorSheet(template: template, groups: groups),
+        child: _TemplateEditorSheet(
+          template: template,
+          groups: groups,
+          adding: adding,
+        ),
       ),
     ),
   );
@@ -92,7 +98,14 @@ class _TemplateEditorSheet extends StatefulWidget {
   /// shown nor touched).
   final List<Json>? groups;
 
-  const _TemplateEditorSheet({required this.template, required this.groups});
+  /// An exercise to put at its end.
+  final String? adding;
+
+  const _TemplateEditorSheet({
+    required this.template,
+    required this.groups,
+    this.adding,
+  });
 
   @override
   State<_TemplateEditorSheet> createState() => _TemplateEditorSheetState();
@@ -115,7 +128,10 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.template?.name ?? '');
-    _blocks = _blocksOf(widget.template?.exercises ?? const []);
+    _blocks = [
+      ..._blocksOf(widget.template?.exercises ?? const []),
+      if (widget.adding case final lift?) _Block([lift]),
+    ];
   }
 
   @override

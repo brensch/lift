@@ -329,7 +329,11 @@ class _LiftPageState extends State<_LiftPage> {
           onSave: _save,
           doneLabel: c.done,
           onDone: () => Navigator.pop(context),
-          saveLabel: widget.adding ? c.addConfirm : null,
+          saveLabel: !widget.adding
+              ? null
+              : MuscleCatalog.small
+              ? c.addToWorkout
+              : c.addConfirm,
           tooLong: _form.tooLong,
         ),
         child: Column(

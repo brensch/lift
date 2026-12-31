@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../figure/figure_ink.dart' show FigureSide, figureShares;
+import '../figure/figure_moves.dart';
 import '../figure/figure_still.dart';
 import '../figure/figure_view.dart';
 import '../gen/copy.dart';
@@ -52,7 +53,10 @@ String _bodyOf(BuildContext context) =>
 String worksText(CatalogExercise exercise) {
   final c = copy.liftInfo;
   String list(Iterable<MuscleShare> shares) {
-    final names = [for (final w in shares) muscleName(w.muscle)];
+    final names = [
+      for (final w in shares)
+        Muscles.standardGroup(w.muscle)?.name ?? muscleName(w.muscle),
+    ];
     if (names.length < 2) return names.join();
     return c.joined
         .replaceAll('{first}', names.sublist(0, names.length - 1).join(', '))
@@ -66,6 +70,34 @@ String worksText(CatalogExercise exercise) {
       .replaceAll('{exercise}', exercise.name)
       .replaceAll('{main}', main.isEmpty ? helps : main)
       .replaceAll('{helps}', helps);
+}
+
+/// A picture of the figure, and what is there where it can't be drawn (an old
+/// phone, or one out of memory): [instead], or nothing, its room closed up.
+class FigureOr extends StatefulWidget {
+  /// The picture, to call what it is given when it can't be drawn.
+  final Widget Function(VoidCallback onFailed) figure;
+  final Widget instead;
+
+  const FigureOr({
+    super.key,
+    required this.figure,
+    this.instead = const SizedBox.shrink(),
+  });
+
+  @override
+  State<FigureOr> createState() => _FigureOrState();
+}
+
+class _FigureOrState extends State<FigureOr> {
+  bool _failed = false;
+
+  @override
+  Widget build(BuildContext context) => _failed || FigureMoves.cannot
+      ? widget.instead
+      : widget.figure(() {
+          if (mounted) setState(() => _failed = true);
+        });
 }
 
 /// The figure, turned by a drag, moving through [exercise]'s rep; standing
@@ -84,6 +116,9 @@ class LiveFigure extends StatefulWidget {
   final String label;
   final double height;
 
+  /// Called when it can't be drawn, which it says itself in a line.
+  final VoidCallback? onFailed;
+
   const LiveFigure({
     super.key,
     this.exercise,
@@ -92,6 +127,7 @@ class LiveFigure extends StatefulWidget {
     this.side = FigureSide.front,
     required this.label,
     required this.height,
+    this.onFailed,
   });
 
   @override
@@ -99,78 +135,89 @@ class LiveFigure extends StatefulWidget {
 }
 
 class _LiveFigureState extends State<LiveFigure> {
-  bool _failed = false;
+  bool _failed = FigureMoves.cannot;
 
   /// How it is turned, said over the first one until it is touched.
-  bool _hint = false;
+  String? _hint;
 
   @override
   void initState() {
     super.initState();
     final settings = context.read<SettingsProvider?>();
-    if (settings == null || !settings.figureHint) return;
-    _hint = true;
-    unawaited(settings.figureHintSeen());
+    if (_failed || settings == null) return;
+    // One that moves says that it can be stopped, the first time.
+    if (FigureMoves.has(widget.exercise ?? '') && settings.figureMovesHint) {
+      _hint = copy.liftInfo.figureMovesHint;
+      unawaited(settings.figureMovesHintSeen());
+    } else if (settings.figureHint) {
+      _hint = copy.liftInfo.figureHint;
+      unawaited(settings.figureHintSeen());
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    if (_failed) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Text(
+          copy.liftInfo.noPicture,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: t.size.small, color: t.muted),
+        ),
+      );
+    }
     return SizedBox(
       height: widget.height,
       width: double.infinity,
-      child: _failed
-          ? Center(
-              child: Text(
-                copy.liftInfo.noPicture,
-                style: TextStyle(fontSize: t.size.small, color: t.muted),
-              ),
-            )
-          : Semantics(
-              // Said by itself, not run into the words beside it.
-              container: true,
-              image: true,
-              label: widget.label,
-              child: ExcludeSemantics(
-                child: Listener(
-                  onPointerDown: _hint
-                      ? (_) => setState(() => _hint = false)
-                      : null,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      FigureView(
-                        move: widget.exercise,
-                        shares: widget.shares,
-                        body: _bodyOf(context),
-                        focus: widget.focus,
-                        side: widget.side,
-                        onFailed: () {
-                          if (mounted) setState(() => _failed = true);
-                        },
-                      ),
-                      if (_hint)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: IgnorePointer(
-                            child: Text(
-                              copy.liftInfo.figureHint,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: t.size.small,
-                                color: t.muted,
-                                backgroundColor: t.background,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+      child: Semantics(
+        // Said by itself, not run into the words beside it.
+        container: true,
+        image: true,
+        label: widget.label,
+        child: ExcludeSemantics(
+          child: Listener(
+            onPointerDown: _hint == null
+                ? null
+                : (_) => setState(() => _hint = null),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                FigureView(
+                  move: widget.exercise,
+                  shares: widget.shares,
+                  body: _bodyOf(context),
+                  focus: widget.focus,
+                  side: widget.side,
+                  onFailed: () {
+                    if (!mounted) return;
+                    setState(() => _failed = true);
+                    widget.onFailed?.call();
+                  },
                 ),
-              ),
+                if (_hint case final hint?)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: IgnorePointer(
+                      child: Text(
+                        hint,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: t.size.small,
+                          color: t.muted,
+                          backgroundColor: t.background,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -193,6 +240,9 @@ class StillFigure extends StatelessWidget {
   /// A muscle to come in on, where it is a small one.
   final String? near;
 
+  /// Called when it can't be drawn ([FigureOr]).
+  final VoidCallback? onFailed;
+
   const StillFigure({
     super.key,
     this.exercise,
@@ -202,6 +252,7 @@ class StillFigure extends StatelessWidget {
     this.body,
     this.face = '',
     this.near,
+    this.onFailed,
   });
 
   @override
@@ -213,6 +264,7 @@ class StillFigure extends StatelessWidget {
       side: side,
       body: body ?? _bodyOf(context),
       near: near,
+      onFailed: onFailed,
     );
     if (face.isEmpty) return still;
     return LayoutBuilder(
@@ -252,6 +304,9 @@ class BothSides extends StatelessWidget {
   /// A muscle the side it is seen from comes in on, where it is a small one.
   final String? near;
 
+  /// Called when either can't be drawn ([FigureOr]).
+  final VoidCallback? onFailed;
+
   const BothSides({
     super.key,
     this.shares = const {},
@@ -259,6 +314,7 @@ class BothSides extends StatelessWidget {
     this.label,
     this.face = false,
     this.near,
+    this.onFailed,
   });
 
   @override
@@ -274,6 +330,7 @@ class BothSides extends StatelessWidget {
               focus: focus,
               face: face ? bodyFace(context) : '',
               near: _nearFrom(FigureSide.front),
+              onFailed: onFailed,
             ),
           ),
           Expanded(
@@ -282,6 +339,7 @@ class BothSides extends StatelessWidget {
               focus: focus,
               side: FigureSide.back,
               near: _nearFrom(FigureSide.back),
+              onFailed: onFailed,
             ),
           ),
         ],

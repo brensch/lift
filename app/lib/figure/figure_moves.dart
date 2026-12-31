@@ -26,6 +26,10 @@ abstract final class FigureMoves {
   /// What figures are drawn from, once it has been read.
   static FigureEngine? get ready => _engine;
 
+  /// Whether it was read for and this phone can't draw it: no picture will
+  /// come.
+  static bool get cannot => _tried && _engine == null;
+
   /// Reads it, once: null where this phone can't draw it, which stays so
   /// until the app is next started, or every picture would read it all again.
   static Future<FigureEngine?> load() async {

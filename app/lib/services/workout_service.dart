@@ -425,17 +425,20 @@ class WorkoutServiceWrapper {
 
   /// The exercises [query]'s words find, loaded by [equipment] and working
   /// [region] (any when null), best first, by key: the search an assistant's
-  /// is too. Near when nothing has every word.
+  /// is too. Near when nothing has every word. With [shortOf], what gives most
+  /// of those sets first.
   Future<SearchExercisesResponse> searchExercises(
     String query, {
     EquipmentKind? equipment,
     String? region,
+    List<MuscleWeight> shortOf = const [],
   }) => _call(
     'SearchExercises',
     SearchExercisesRequest(
       query: query,
       equipment: [?equipment],
       region: region,
+      shortOf: shortOf,
     ),
     SearchExercisesResponse.fromBuffer,
   );

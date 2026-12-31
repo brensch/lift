@@ -264,11 +264,15 @@ void main() {
 
     /// Time run on by [ms], the app drawn whenever it asks to be; how many
     /// times it did.
+    var at = Clock.now();
     Future<int> run(int ms) async {
       var drawn = 0;
       for (var i = 0; i < ms; i += 10) {
-        Clock.advance(const Duration(milliseconds: 10));
+        // Set, not moved on: a busy machine's own time runs on as well.
+        at = at.add(const Duration(milliseconds: 10));
+        Clock.set(at);
         await tester.binding.delayed(const Duration(milliseconds: 10));
+        Clock.set(at);
         if (!tester.binding.hasScheduledFrame) continue;
         drawn++;
         await tester.pump();
@@ -280,9 +284,10 @@ void main() {
     expect(await run(5000), 0, reason: 'stopped, nothing on it changes');
     timers.toggle(w);
     await tester.pump();
+    // A little past the turn, so none falls between two runs.
+    await run(30);
     for (var left = 89; left > 80; left--) {
       expect(await run(1000), 1, reason: 'once a second');
-      // A little past the turn; the test's own time runs on as well.
       expect(find.text('$left'), findsOneWidget);
     }
     timers.toggle(w);

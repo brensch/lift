@@ -15,7 +15,10 @@ import '../logic/exercises.dart';
 import '../logic/muscles.dart';
 import '../logic/say_error.dart';
 import '../providers/workout_provider.dart';
+import '../screens/home/template_editor.dart' show showTemplateEditor;
+import '../screens/open_loaded.dart';
 import '../screens/program/exercise_edit_screen.dart' show editExercise;
+import '../screens/reload_on_account_change.dart';
 import '../services/app_logger.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
@@ -52,19 +55,28 @@ Future<void> readExerciseQuietly(BuildContext context, String key) async {
   }
 }
 
+/// Other ways to do [key], best first, as last read.
+List<String> waysOf(String key) => _read[key]?.otherWays ?? const [];
+
 /// What a page opened to choose an exercise has at its bottom: [label], for
 /// any that [can] be chosen.
 typedef ExerciseOffer = ({bool Function(String key) can, String label});
 
 /// The page of [key], over the whole app but the workout bar. The exercise
-/// chosen on it, or on one opened from it, where there is an [offer].
+/// chosen on it, or on one opened from it, where there is an [offer]. The
+/// muscles [asked] for are said first of what it works.
 Future<String?> showExerciseInfo(
   BuildContext context,
   String key, {
   ExerciseOffer? offer,
+  Set<String> asked = const {},
 }) async {
   try {
-    await readExercise(context, key);
+    final ready = await readyOnce(
+      'lift-info',
+      () => readExercise(context, key),
+    );
+    if (!ready) return null;
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.maybeOf(context)
@@ -78,7 +90,7 @@ Future<String?> showExerciseInfo(
     context,
     root: true,
     name: 'lift-info',
-    page: (_) => ExerciseInfoPage(exercise: key, offer: offer),
+    page: (_) => ExerciseInfoPage(exercise: key, offer: offer, asked: asked),
   );
 }
 
@@ -101,14 +113,21 @@ class ExerciseInfoPage extends StatefulWidget {
   final String exercise;
 
   final ExerciseOffer? offer;
+  final Set<String> asked;
 
-  const ExerciseInfoPage({super.key, required this.exercise, this.offer});
+  const ExerciseInfoPage({
+    super.key,
+    required this.exercise,
+    this.offer,
+    this.asked = const {},
+  });
 
   @override
   State<ExerciseInfoPage> createState() => _ExerciseInfoPageState();
 }
 
-class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
+class _ExerciseInfoPageState extends State<ExerciseInfoPage>
+    with ReloadOnAccountChange {
   Future<void> _edit() async {
     await editExercise(context, exerciseKey: widget.exercise);
     if (!mounted) return;
@@ -116,7 +135,14 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
     if (ExerciseCatalog.all.every((e) => e.key != widget.exercise)) {
       return Navigator.pop(context);
     }
-    await readExercise(context, widget.exercise);
+    await reload();
+  }
+
+  /// Changed here or on another phone. One taken away there stays as it was
+  /// read: its words are no less true.
+  @override
+  Future<void> reload() async {
+    await readExerciseQuietly(context, widget.exercise);
     if (mounted) setState(() {});
   }
 
@@ -145,15 +171,32 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
     }
   }
 
-  /// Another of its family, chosen from here: this page has done its job.
-  Future<void> _others(List<String> family) async {
-    final chosen = await _openOthers(context, family, widget.offer);
+  /// Another way to do it, chosen from here: this page has done its job.
+  Future<void> _others(List<String> ways) async {
+    final chosen = await _openOthers(context, ways, widget.offer);
     if (chosen != null && mounted) Navigator.pop(context, chosen);
   }
 
+  /// Whether it can go in one of their workouts: with one under way, that is
+  /// the one to add to, from its own page.
+  bool get _canAdd =>
+      !context.read<WorkoutProvider>().hasActiveWorkout &&
+      ExerciseCatalog.all.any((e) => e.key == widget.exercise);
+
+  Widget _button(String label, VoidCallback onPressed, {required Key key}) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          FlatSection.margin,
+          8,
+          FlatSection.margin,
+          16,
+        ),
+        child: FilledButton(key: key, onPressed: onPressed, child: Text(label)),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final family = _read[widget.exercise]?.family ?? const <String>[];
+    final ways = waysOf(widget.exercise);
     final own = ExerciseCatalog.of(widget.exercise);
     final twin = own == null || own.builtin ? '' : own.twin;
     return FlatPage(
@@ -167,18 +210,15 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
         ),
       ],
       footer: switch (widget.offer) {
-        final offer? when offer.can(widget.exercise) => Padding(
-          padding: const EdgeInsets.fromLTRB(
-            FlatSection.margin,
-            8,
-            FlatSection.margin,
-            16,
-          ),
-          child: FilledButton(
-            key: const Key('choose-exercise'),
-            onPressed: () => Navigator.pop(context, widget.exercise),
-            child: Text(offer.label),
-          ),
+        final offer? when offer.can(widget.exercise) => _button(
+          offer.label,
+          () => Navigator.pop(context, widget.exercise),
+          key: const Key('choose-exercise'),
+        ),
+        null when _canAdd => _button(
+          copy.liftInfo.addTo,
+          () => _addTo(context, widget.exercise),
+          key: const Key('add-to-workout'),
         ),
         _ => null,
       },
@@ -190,6 +230,7 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
             child: ExerciseInfoBody(
               key: ValueKey(_read[widget.exercise]),
               exercise: widget.exercise,
+              asked: widget.asked,
             ),
           ),
           if (twin.isNotEmpty) ...[
@@ -206,7 +247,7 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
               ),
             ),
           ],
-          if (family.isNotEmpty) ...[
+          if (ways.isNotEmpty) ...[
             const SizedBox(height: 16),
             DecoratedBox(
               decoration: BoxDecoration(
@@ -214,12 +255,12 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
               ),
               child: FlatRow(
                 label: copy.liftInfo.others,
-                subtitle: family.length == 1
-                    ? exerciseName(family.first)
+                subtitle: ways.length == 1
+                    ? exerciseName(ways.first)
                     : copy.liftInfo.othersSub
-                          .replaceAll('{name}', exerciseName(family.first))
-                          .replaceAll('{n}', '${family.length - 1}'),
-                onTap: () => _others(family),
+                          .replaceAll('{name}', exerciseName(ways.first))
+                          .replaceAll('{n}', '${ways.length - 1}'),
+                onTap: () => _others(ways),
               ),
             ),
           ],
@@ -229,10 +270,51 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
   }
 }
 
-/// The rest of its family: each to its own page. The one chosen on one.
+/// Their workouts, to add [exercise] to one: its editor opens with it in, to
+/// save there.
+Future<void> _addTo(BuildContext context, String exercise) async {
+  final wp = context.read<WorkoutProvider>();
+  final c = copy.liftInfo;
+  final picked = await pushPage<(WorkoutTemplate?,)>(
+    context,
+    root: true,
+    name: 'page/add-to-workout',
+    page: (page) => FlatPage(
+      title: c.addToTitle.replaceAll('{exercise}', exerciseName(exercise)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final w in wp.templates)
+            if (w.exercises.contains(exercise))
+              FlatRow(label: w.name, subtitle: c.addToHas)
+            else
+              FlatRow(
+                label: w.name,
+                subtitle: w.exercises.map(exerciseShortName).join(', '),
+                onTap: () => Navigator.pop(page, (w,)),
+              ),
+          FlatRow(
+            icon: AppIcons.add,
+            label: c.addToNew,
+            onTap: () => Navigator.pop(page, (null,)),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (picked == null || !context.mounted) return;
+  await showTemplateEditor(
+    context,
+    template: picked.$1,
+    provider: wp,
+    adding: exercise,
+  );
+}
+
+/// Other ways to do it: each to its own page. The one chosen on one.
 Future<String?> _openOthers(
   BuildContext context,
-  List<String> family,
+  List<String> ways,
   ExerciseOffer? offer,
 ) => pushPage<String>(
   context,
@@ -243,17 +325,17 @@ Future<String?> _openOthers(
     scrolls: false,
     child: ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
-      itemCount: family.length,
+      itemCount: ways.length,
       itemBuilder: (context, i) {
-        final e = ExerciseCatalog.of(family[i]);
+        final e = ExerciseCatalog.of(ways[i]);
         return FlatRow(
-          label: exerciseName(family[i]),
+          label: exerciseName(ways[i]),
           subtitle: e == null ? null : exerciseSub(e),
           trailing: e == null ? null : ExercisePicture(exercise: e),
           onTap: () async {
             final chosen = await showExerciseInfo(
               context,
-              family[i],
+              ways[i],
               offer: offer,
             );
             if (chosen != null && page.mounted) {
@@ -270,8 +352,13 @@ Future<String?> _openOthers(
 /// here where the page hadn't.
 class ExerciseInfoBody extends StatefulWidget {
   final String exercise;
+  final Set<String> asked;
 
-  const ExerciseInfoBody({super.key, required this.exercise});
+  const ExerciseInfoBody({
+    super.key,
+    required this.exercise,
+    this.asked = const {},
+  });
 
   @override
   State<ExerciseInfoBody> createState() => _ExerciseInfoBodyState();
@@ -298,7 +385,7 @@ class _ExerciseInfoBodyState extends State<ExerciseInfoBody> {
 
   @override
   Widget build(BuildContext context) => switch (_exercise) {
-    final exercise? => _Info(exercise: exercise),
+    final exercise? => _Info(exercise: exercise, asked: widget.asked),
     null => const SizedBox.shrink(),
   };
 }
@@ -308,7 +395,10 @@ class _ExerciseInfoBodyState extends State<ExerciseInfoBody> {
 class _Info extends StatefulWidget {
   final ExerciseInfo exercise;
 
-  const _Info({required this.exercise});
+  /// The muscles it was found for: said first, by name.
+  final Set<String> asked;
+
+  const _Info({required this.exercise, this.asked = const {}});
 
   @override
   State<_Info> createState() => _InfoState();
@@ -321,25 +411,32 @@ class _InfoState extends State<_Info> {
   late final _exercise = CatalogExercise.from(widget.exercise);
   int? _picked;
 
+  /// Whether there is no figure, so nothing hidden on it.
+  bool _undrawn = FigureMoves.cannot;
+
   late final List<_Pill> _pills = () {
     final trains = _exercise.trains;
     final pills = <_Pill>[
       for (final w in _exercise.weights)
         (
-          name: muscleName(w.muscle),
+          name: Muscles.standardGroup(w.muscle)?.name ?? muscleName(w.muscle),
           sets: w.sets,
           muscles: [
             for (final m in trains)
-              if (Muscles.group(w.muscle)?.muscles.contains(m.muscle) ?? false)
+              if (Muscles.standardGroup(w.muscle)?.muscles.contains(m.muscle) ??
+                  false)
                 m,
           ],
         ),
     ];
-    final outside = Muscles.outside(Muscles.groups).toSet();
+    final outside = Muscles.outside(Muscles.standard).toSet();
     return [
+      for (final m in trains)
+        if (widget.asked.contains(m.muscle))
+          (name: Muscles.name(m.muscle), sets: m.sets, muscles: [m]),
       ...pills,
       for (final m in trains)
-        if (outside.contains(m.muscle))
+        if (outside.contains(m.muscle) && !widget.asked.contains(m.muscle))
           (name: Muscles.name(m.muscle), sets: m.sets, muscles: [m]),
     ];
   }();
@@ -403,14 +500,16 @@ class _InfoState extends State<_Info> {
               : sideOf([for (final m in picked.muscles) m.muscle]),
           label: worksText(_exercise),
           height: figureHeight(context, short ? 0.36 : 0.46),
+          onFailed: () => setState(() => _undrawn = true),
         ),
-        if (figureHidden(shares) case final hidden when hidden.isNotEmpty)
+        if (figureHidden(shares) case final hidden
+            when hidden.isNotEmpty && !_undrawn)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
               copy.liftInfo.hidden.replaceAll(
                 '{muscles}',
-                hidden.map(Muscles.inList).join(', '),
+                hidden.map(Muscles.name).join(', '),
               ),
               style: TextStyle(fontSize: t.size.small, color: t.muted),
             ),
@@ -429,7 +528,7 @@ class _InfoState extends State<_Info> {
   }
 
   static String _named(String muscle) {
-    final name = Muscles.inList(muscle);
+    final name = Muscles.name(muscle);
     final said = name.toLowerCase().contains('deep');
     if (said || !(Muscles.of(muscle)?.deep ?? false)) return name;
     return name.endsWith(')')

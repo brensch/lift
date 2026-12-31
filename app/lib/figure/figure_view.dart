@@ -126,15 +126,17 @@ class _FigureViewState extends State<FigureView>
   void didUpdateWidget(FigureView old) {
     super.didUpdateWidget(old);
     final figure = _figure;
-    if (figure == null) return;
-    if (old.move != widget.move) {
-      _begin();
-    } else {
+    if (figure == null || _failed) return;
+    if (old.move != widget.move) return _begin();
+    try {
       if (old.side != widget.side || !setEquals(old.focus, widget.focus)) {
         _face(figure);
       }
       _dress(figure);
       _wake();
+    } catch (e) {
+      FigureMoves.notDrawn(e);
+      _fail();
     }
   }
 
@@ -188,6 +190,11 @@ class _FigureViewState extends State<FigureView>
       _phase = 0;
       _paused = false;
       _hasMove(figure);
+      // A muscle picked out before there was a figure to turn: it opens there.
+      if (widget.focus?.isNotEmpty ?? false) {
+        _face(figure);
+        figure.yaw = _going!.$1;
+      }
       _going = null;
       _wake();
     } catch (e) {

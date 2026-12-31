@@ -9,6 +9,7 @@ import '../screens/muscles/exercise_editor.dart' show equipmentOf, measureOf;
 import 'exercises.dart' show exerciseName, kitOf;
 import 'muscles.dart';
 import 'program_doc.dart' show answersText;
+import 'rotation_text.dart' show joinList;
 import 'session_state.dart' show formatRestClock;
 import 'utils.dart' show dayDate;
 import 'weight_units.dart';
@@ -73,6 +74,20 @@ List<ChangeThing> _groupThings(ChangeStep step) {
   ];
   // Only their order.
   return things.isEmpty ? [(name: copy.changes.order, made: false)] : things;
+}
+
+/// What became of [change] once it was answered: "Added Sled Drag and Push".
+String answeredText(Change change, bool accept) {
+  final c = copy.changes;
+  if (!accept) return c.denied;
+  final things = changeThings(change);
+  if (things.isEmpty || !things.every((t) => t.made)) return c.accepted;
+  return c.added.replaceAll(
+    '{things}',
+    things.length > 3
+        ? c.thingsCount.replaceAll('{n}', '${things.length}')
+        : joinList([for (final t in things) t.name]),
+  );
 }
 
 /// What Accept does, for a change that does several things; '' for one.
@@ -221,7 +236,7 @@ List<ChangeRow> exerciseRows(ExerciseEffect effect) {
   ];
 }
 
-/// What [e] works at each amount, by group where all of one is.
+/// What [e] works at each amount, by standard group where all of one is.
 Map<double, String> _works(ExerciseInfo e) {
   final by = <double, List<String>>{};
   for (final w in e.trains) {
@@ -229,7 +244,7 @@ Map<double, String> _works(ExerciseInfo e) {
   }
   return {
     for (final MapEntry(:key, :value) in by.entries)
-      key: namesOf(value, Muscles.groups, main: true).join(', '),
+      key: namesOf(value, Muscles.standard, main: true).join(', '),
   };
 }
 

@@ -221,12 +221,23 @@ class NextWorkoutSection extends StatelessWidget {
                       padding: const EdgeInsets.all(10),
                       child: Center(
                         child: switch (muscles) {
-                          final muscles? => SizedBox(
-                            height: 124,
-                            child: BothSides(
-                              shares: muscles,
-                              label: copy.musclePage.figure,
-                              face: true,
+                          final muscles? => FigureOr(
+                            figure: (failed) => SizedBox(
+                              height: 124,
+                              child: BothSides(
+                                shares: muscles,
+                                label: copy.musclePage.figure,
+                                face: true,
+                                onFailed: failed,
+                              ),
+                            ),
+                            instead: Text(
+                              copy.musclePage.noFigure,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: t.size.small,
+                                color: t.muted,
+                              ),
                             ),
                           ),
                           null => BodyFigure(

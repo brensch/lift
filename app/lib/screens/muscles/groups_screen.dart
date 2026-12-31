@@ -374,12 +374,17 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
       .firstOrNull;
 
   late String _name = _was?.name ?? '';
-  late String _short = _was?.shortName ?? '';
+
+  /// '' while it is only the name, cut: it goes where the name goes.
+  late String _short = _was == null || _was.shortName == _cut(_was.name)
+      ? ''
+      : _was.shortName;
   late final Amounts _members = _amounts(_was);
   late bool _onHome = _was?.onHome ?? true;
 
   /// Its own sets a week; null: the programme's.
-  late (int, int)? _target = _was != null && _was.ownTarget
+  late (int, int)? _target = _targetWas;
+  late final (int, int)? _targetWas = _was != null && _was.ownTarget
       ? (_was.targetLow, _was.targetHigh)
       : null;
 
@@ -415,9 +420,30 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
 
   String get _shortName {
     final own = _short.trim();
-    final short = own.isEmpty ? _name.trim() : own;
-    return short.characters.take(12).toString().trim();
+    return _cut(own.isEmpty ? _name.trim() : own);
   }
+
+  static String _cut(String name) => name.characters.take(12).toString().trim();
+
+  /// Whether it is, or would be once saved, as the app has it: but for where
+  /// it is shown.
+  bool get _asApps {
+    final apps = _apps!;
+    return _name.trim() == apps.name &&
+        _shortName == apps.shortName &&
+        _members.sameAs(_amounts(apps)) &&
+        _target == null;
+  }
+
+  void _backToApps() => setState(() {
+    final apps = _apps!;
+    _name = apps.name;
+    _short = apps.shortName == _cut(apps.name) ? '' : apps.shortName;
+    _members.of
+      ..clear()
+      ..addAll(_amounts(apps).of);
+    _target = null;
+  });
 
   /// In the core's order, whatever order they were ticked in.
   List<String> get _muscles => [
@@ -461,10 +487,12 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
         else
           {'set': '$at.muscles', 'value': _muscles},
       if (_onHome != was.onHome) {'set': '$at.on_home', 'value': _onHome},
-      if (target != null)
-        {'set': '$at.target', 'value': target}
-      else if (was.ownTarget)
-        {'unset': '$at.target'},
+      // Only when it was changed here: another phone may have meanwhile.
+      if (_target != _targetWas)
+        if (target != null)
+          {'set': '$at.target', 'value': target}
+        else
+          {'unset': '$at.target'},
     ];
   }
 
@@ -570,18 +598,6 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
     );
   }
 
-  Widget _back(String tooltip, VoidCallback undo) => IconButton(
-    tooltip: tooltip,
-    padding: EdgeInsets.zero,
-    constraints: const BoxConstraints(minWidth: 28, minHeight: 44),
-    onPressed: () => setState(undo),
-    icon: Icon(
-      AppIcons.refresh,
-      size: context.tokens.size.title,
-      color: context.tokens.muted,
-    ),
-  );
-
   /// What is in it, by the app's own groups where it has all of one.
   String get _membersLine => namesOf(
     _muscles,
@@ -606,14 +622,6 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
         value: members.isEmpty ? copy.exerciseEditor.musclesPrompt : members,
         wraps: true,
         quiet: members.isEmpty,
-        trailing: _apps == null || _members.sameAs(_amounts(_apps))
-            ? null
-            : _back(
-                c.standard,
-                () => _members.of
-                  ..clear()
-                  ..addAll(_amounts(_apps).of),
-              ),
         onTap: () {
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           tickMembers(
@@ -638,20 +646,14 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
           label: c.targetLow,
           value: low,
           min: 0,
-          max: high,
+          max: 100,
           scale: scale,
           live: true,
           detail: own ? null : m.programmeDefault,
           quiet: !own,
-          trailing: own
-              ? _back(
-                  c.usual
-                      .replaceAll('{low}', '${_usual.$1}')
-                      .replaceAll('{high}', '${_usual.$2}'),
-                  () => _target = null,
-                )
-              : null,
-          onChanged: (v) => setState(() => _target = (v.toInt(), high)),
+          // Past the most, the most goes with it.
+          onChanged: (v) =>
+              setState(() => _target = (v.toInt(), math.max(v.toInt(), high))),
         ),
         NumberLine(
           label: c.targetHigh,
@@ -673,6 +675,25 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
           ),
         ),
       ],
+      // One of the app's has all of it put back at once; their own has only
+      // its target to give back.
+      if (_apps != null && !_asApps)
+        FlatRow(
+          key: const Key('group-back'),
+          icon: AppIcons.refresh,
+          label: c.standard.replaceAll('{name}', _apps.name),
+          chevron: false,
+          onTap: _busy ? null : _backToApps,
+        )
+      else if (_apps == null && _onHome && own)
+        FlatRow(
+          icon: AppIcons.refresh,
+          label: c.usual
+              .replaceAll('{low}', '${_usual.$1}')
+              .replaceAll('{high}', '${_usual.$2}'),
+          chevron: false,
+          onTap: _busy ? null : () => setState(() => _target = null),
+        ),
       if (_was != null && !_was.standard)
         FlatRow(
           icon: AppIcons.delete,

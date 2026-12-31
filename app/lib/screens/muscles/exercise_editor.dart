@@ -14,6 +14,7 @@ import '../../logic/clock.dart';
 import '../../logic/exercises.dart';
 import '../../logic/muscles.dart';
 import '../../logic/program_doc.dart' show keyFor, measureKeys;
+import '../../logic/rotation_text.dart' show joinList;
 import '../../logic/say_error.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
@@ -135,8 +136,12 @@ class _ExerciseEditorState extends State<ExerciseEditor>
   late final Map<String, Object> _now = {
     ..._wasFields,
     if (_isNew) 'name': widget.name.trim(),
+    // Only the name, cut: it goes where the name goes.
+    if (_was != null && _was.shortName == _cut(_was.name)) 'short_name': '',
   };
   late final Amounts _works = _amounts(_was);
+
+  static String _cut(String name) => name.characters.take(12).toString().trim();
 
   bool _busy = false;
 
@@ -209,8 +214,7 @@ class _ExerciseEditorState extends State<ExerciseEditor>
 
   String get _shortName {
     final own = _text('short_name');
-    final short = own.isEmpty ? _text('name') : own;
-    return short.characters.take(12).toString().trim();
+    return _cut(own.isEmpty ? _text('name') : own);
   }
 
   /// Whether its equipment is picked.
@@ -267,11 +271,16 @@ class _ExerciseEditorState extends State<ExerciseEditor>
   /// What it still lacks; null once it can be saved.
   String? get _needs {
     final c = copy.exerciseEditor;
-    final named = _text('name').isNotEmpty;
-    if (_works.isEmpty) return named ? c.tickOne : c.bothNeeded;
-    if (!named) return c.nameNeeded;
-    if (!_works.worksOne) return c.tickMore;
-    return _loaded ? null : c.equipmentNeeded;
+    final needs = [
+      if (_text('name').isEmpty) c.nameNeeded,
+      if (_works.isEmpty) c.tickOne,
+      if (!_loaded) c.equipmentNeeded,
+    ];
+    if (needs.isEmpty) return _works.worksOne ? null : c.tickMore;
+    return joinList([
+      for (final (i, need) in needs.indexed)
+        i == 0 ? need : '${need[0].toLowerCase()}${need.substring(1)}',
+    ]);
   }
 
   Future<void> _save() async {
@@ -408,7 +417,8 @@ class _ExerciseEditorState extends State<ExerciseEditor>
   /// while it is the app's, or for the person's own.
   Widget? _back(String field, [VoidCallback? undo]) {
     final apps = _appsFields?[field];
-    if (undo == null && (apps == null || apps == _now[field])) return null;
+    final now = field == 'short_name' ? _shortName : _now[field];
+    if (undo == null && (apps == null || apps == now)) return null;
     return IconButton(
       tooltip: copy.exerciseEditor.schlifts,
       padding: EdgeInsets.zero,

@@ -215,6 +215,9 @@ class FigureStill extends StatefulWidget {
   /// A muscle to come in on, where it is a small one.
   final String? near;
 
+  /// Called when it can't be drawn.
+  final VoidCallback? onFailed;
+
   const FigureStill({
     super.key,
     this.move,
@@ -223,6 +226,7 @@ class FigureStill extends StatefulWidget {
     this.focus,
     this.side = FigureSide.front,
     this.near,
+    this.onFailed,
   });
 
   @override
@@ -291,6 +295,7 @@ class _FigureStillState extends State<FigureStill> {
       _picture?.dispose();
       _picture = picture;
     });
+    if (picture == null) widget.onFailed?.call();
   }
 
   @override

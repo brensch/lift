@@ -14,6 +14,7 @@ import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/change_rows.dart';
+import '../logic/exercises.dart' show MuscleCatalog;
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/toast.dart';
@@ -74,7 +75,11 @@ class _ChangeCardState extends State<ChangeCard> {
     }
     // Said even with the card gone: one that no longer applies goes as it
     // is answered.
-    if (problem != null) showToast(msg: problem);
+    if (problem != null) {
+      showToast(msg: problem);
+    } else if (MuscleCatalog.small) {
+      showToast(msg: answeredText(widget.change, accept));
+    }
   }
 
   /// A button's word, whole on its one line however large the phone's text.
@@ -154,8 +159,7 @@ class _ChangeCardState extends State<ChangeCard> {
           if (!tight) head,
           if (!tight) rule,
           // Not in the workout bar, where the buttons matter more.
-          if (widget.rowsMaxHeight == null)
-            if (_figure(change) case final figure?) ...[figure, rule],
+          if (widget.rowsMaxHeight == null) ?_figure(change, rule),
           if (widget.rowsMaxHeight case final tallest?)
             ConstrainedBox(
               constraints: BoxConstraints(
@@ -213,24 +217,37 @@ class _ChangeCardState extends State<ChangeCard> {
 }
 
 /// What the one exercise or muscle group [change] is about works, front and
-/// back; null for anything else.
-Widget? _figure(Change change) {
+/// back, over [rule]; null for anything else.
+Widget? _figure(Change change, Widget rule) {
   if (change.steps.length != 1) return null;
   final step = change.steps.single;
   final effect = step.exerciseEffect;
   final group = onlyGroup(step);
   if (!effect.hasAfter() && group == null) return null;
-  return Container(
-    height: 136,
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    alignment: Alignment.center,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 240),
-      child: effect.hasAfter()
-          ? BothSides(
-              shares: {for (final w in effect.after.trains) w.muscle: w.sets},
-            )
-          : BothSides(focus: {...group!.muscles}),
+  // Where it can't be drawn the rows under it name the muscles.
+  return FigureOr(
+    figure: (failed) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: 136,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          alignment: Alignment.center,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: effect.hasAfter()
+                ? BothSides(
+                    shares: {
+                      for (final w in effect.after.trains) w.muscle: w.sets,
+                    },
+                    onFailed: failed,
+                  )
+                : BothSides(focus: {...group!.muscles}, onFailed: failed),
+          ),
+        ),
+        rule,
+      ],
     ),
   );
 }

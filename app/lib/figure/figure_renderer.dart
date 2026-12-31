@@ -24,9 +24,17 @@ const _kitTones = 4;
 /// that does nothing.
 const _least = 0.3;
 
+/// The share of a muscle that does nothing but is one of those asked about: it
+/// is tinted, far paler than one that does anything, so where it is shows.
+const figureAsked = -1.0;
+const _asked = 0.12;
+
 /// How orange a muscle that does [share] of the most is, 0 to 1.
-double figureTone(double share) =>
-    share <= 0 ? 0 : _least + (1 - _least) * math.min(share, 1);
+double figureTone(double share) => switch (share) {
+  < 0 => _asked,
+  0 => 0,
+  _ => _least + (1 - _least) * math.min(share, 1),
+};
 
 /// Where each run of numbers starts in what the shader calls Scene.
 const _colours = 16;
@@ -345,7 +353,7 @@ class FigureRenderer {
     for (final MapEntry(key: muscle, value: share) in shares.entries) {
       for (final cell in _engine.library.cells[muscle] ?? const <int>[]) {
         if (pose.move.resting.contains(cell)) continue;
-        level[cell] = math.max(level[cell] ?? 0, share);
+        level[cell] = math.max(level[cell] ?? share, share);
       }
     }
     // Drawn round as one only where they are the same colour.

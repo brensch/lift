@@ -200,6 +200,8 @@ class _NumberLineState extends State<NumberLine> {
                     children: [
                       Expanded(child: _slider(t)),
                       box,
+                      // To the page's margin.
+                      const SizedBox(width: FlatSection.margin - 8),
                     ],
                   ),
                   if (widget.note case final note?)

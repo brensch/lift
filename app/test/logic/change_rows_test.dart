@@ -63,6 +63,7 @@ void main() {
     );
     expect(titleOfChange(both), 'Sled Drag');
     expect(changeHeading(both), c.headingMany.replaceAll('{n}', '2'));
+    expect(answeredText(both, false), c.denied);
     expect(acceptNote(both), c.addsBoth);
 
     // Two groups made are one step, and two things.

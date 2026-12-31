@@ -40,16 +40,21 @@ class MuscleShare {
   const MuscleShare(this.muscle, this.sets);
 }
 
-/// An exercise as the person's program defines it: the core's answer
-/// (`ListExercises`, and each workout's own lifts), never a list in the app.
 /// What [exercise] is shown and found as being done with: what its weight
 /// goes up like ([pb.ExerciseInfo.equipment]), but for a kettlebell and other
 /// things.
 EquipmentKind kitOf(pb.ExerciseInfo exercise) =>
-    exercise.shownAs == EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED
-    ? exercise.equipment
-    : exercise.shownAs;
+    _kit(exercise.equipment, exercise.shownAs);
 
+/// Only an account that counts by small muscles has names and chips for more
+/// than what weights go up like: in any other, [equipment] is all there is.
+EquipmentKind _kit(EquipmentKind equipment, EquipmentKind shownAs) =>
+    !MuscleCatalog.small || shownAs == EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED
+    ? equipment
+    : shownAs;
+
+/// An exercise as the person's program defines it: the core's answer
+/// (`ListExercises`, and each workout's own lifts), never a list in the app.
 class CatalogExercise {
   final String key;
   final String name;
@@ -60,7 +65,8 @@ class CatalogExercise {
   final EquipmentKind equipment;
 
   /// What it is shown and found as being done with ([kitOf]).
-  final EquipmentKind shownAs;
+  EquipmentKind get shownAs => _kit(equipment, _shownAs);
+  final EquipmentKind _shownAs;
 
   /// Plain words on how to do it: shown for a lift with no picture.
   final String description;
@@ -109,7 +115,7 @@ class CatalogExercise {
     required this.shortName,
     this.weights = const [],
     this.equipment = EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED,
-    this.shownAs = EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED,
+    EquipmentKind shownAs = EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED,
     this.description = '',
     this.form = '',
     this.measure = Measure.MEASURE_UNSPECIFIED,
@@ -125,7 +131,7 @@ class CatalogExercise {
     this.perSide = false,
     this.oneDumbbell = false,
     this.lastDoneMs = 0,
-  });
+  }) : _shownAs = shownAs;
 
   factory CatalogExercise.from(pb.ExerciseInfo proto) => CatalogExercise(
     key: proto.key,
@@ -133,7 +139,7 @@ class CatalogExercise {
     shortName: proto.shortName,
     weights: [for (final w in proto.weights) MuscleShare(w.muscle, w.sets)],
     equipment: proto.equipment,
-    shownAs: kitOf(proto),
+    shownAs: proto.shownAs,
     description: proto.description,
     form: proto.form,
     measure: proto.measure,

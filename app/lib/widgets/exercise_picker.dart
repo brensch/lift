@@ -3,12 +3,15 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
+import '../gen/workout/v1/workout.pb.dart' show MuscleWeight;
+import '../screens/open_loaded.dart';
 import '../screens/program/exercise_edit_screen.dart';
 import '../logic/exercises.dart';
 import '../theme/theme_spec.dart';
 import 'dialogs/confirm_dialog.dart';
 import 'common/flat.dart';
 import 'exercise_finder.dart';
+import 'exercise_info.dart' show readExerciseQuietly, waysOf;
 import 'lift_guide.dart';
 import '../theme/app_icons.dart';
 
@@ -20,18 +23,27 @@ import '../theme/app_icons.dart';
 ///
 /// [already] are the lifts in the workout: not offered (a lift is in a
 /// workout once). [onAdd] gets the picks, in the order they were tapped; with
-/// none, a tap only shows an exercise's page. [muscles] narrow the list to
-/// what works them, for an account that counts by small muscles.
+/// none, a tap only shows an exercise's page. [shortOf] narrows the list to
+/// what works those muscles, and [next] says that picking one goes on to its
+/// sets and reps, for an account that counts by small muscles.
 Future<void> showExercisePicker({
   required BuildContext context,
   required Set<String> already,
   required void Function(List<String> picked)? onAdd,
   String? title,
-  List<String> muscles = const [],
+  List<MuscleWeight> shortOf = const [],
+  bool next = false,
 }) async {
-  final order = MuscleCatalog.small
-      ? await everydayFirst(context)
-      : const <String>[];
+  var order = const <String>[];
+  var best = const <String>[];
+  if (MuscleCatalog.small) {
+    final ready = await readyOnce('picker', () async {
+      order = await everydayFirst(context);
+      if (shortOf.isEmpty || !context.mounted) return;
+      best = await bestFor(context, shortOf);
+    });
+    if (!ready) return;
+  }
   if (!context.mounted) return;
   await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
@@ -41,7 +53,9 @@ Future<void> showExercisePicker({
               already: already,
               onAdd: onAdd,
               title: title,
-              muscles: muscles,
+              shortOf: shortOf,
+              best: best,
+              next: next,
               looks: onAdd == null,
               order: order,
             )
@@ -60,9 +74,15 @@ Future<String?> pickExercise({
   Map<String, String> first = const {},
   String? insteadOf,
 }) async {
-  final order = MuscleCatalog.small
-      ? await everydayFirst(context)
-      : const <String>[];
+  var order = const <String>[];
+  if (MuscleCatalog.small) {
+    final ready = await readyOnce('picker', () async {
+      order = await everydayFirst(context);
+      if (insteadOf == null || !context.mounted) return;
+      await readExerciseQuietly(context, insteadOf);
+    });
+    if (!ready) return null;
+  }
   if (!context.mounted) return null;
   return Navigator.of(context, rootNavigator: true).push<String>(
     MaterialPageRoute<String>(
@@ -72,7 +92,7 @@ Future<String?> pickExercise({
               already: already,
               title: title,
               first: first,
-              insteadOf: insteadOf,
+              ways: waysOf(insteadOf ?? ''),
               order: order,
             )
           : _AddExercisesPage(already: already, title: title, first: first),

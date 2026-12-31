@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
-import '../gen/workout/v1/workout.pbenum.dart';
+import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercises.dart';
 import '../logic/muscles.dart';
 import '../logic/say_error.dart';
@@ -27,11 +27,22 @@ import 'dialogs/confirm_dialog.dart';
 import 'exercise_info.dart';
 import 'figure.dart';
 
-/// What loads [e], then the groups it is for, most first: under its name.
-String exerciseSub(CatalogExercise e) {
+/// What loads [e], then the groups it is for, most first: under its name. With
+/// muscles [asked] for, the one of those it works most, and how much.
+String exerciseSub(CatalogExercise e, {Iterable<String> asked = const []}) {
+  final trained = Amounts.from(e.trains);
+  final most = trained.most(asked);
+  if (most > 0) {
+    return copy.exercisePicker.works
+        .replaceAll(
+          '{muscle}',
+          Muscles.name(asked.firstWhere((m) => trained[m] == most)),
+        )
+        .replaceAll('{amount}', amountText(most));
+  }
   final groups = [
     for (final w in e.weights.where((w) => w.sets >= 0.5).take(3))
-      muscleName(w.muscle),
+      Muscles.standardGroup(w.muscle)?.name ?? muscleName(w.muscle),
   ];
   final works = groups.isEmpty && e.trains.isNotEmpty
       ? Muscles.name(e.trains.first.muscle)
@@ -40,6 +51,24 @@ String exerciseSub(CatalogExercise e) {
     equipmentOf(e.shownAs),
     works,
   ].where((said) => said.isNotEmpty).join(' · ');
+}
+
+/// The keys of what works the muscles [short] of sets, most of what is missing
+/// first.
+Future<List<String>> bestFor(
+  BuildContext context,
+  List<MuscleWeight> short,
+) async {
+  try {
+    final found = await context.read<WorkoutProvider>().service.searchExercises(
+      '',
+      shortOf: short,
+    );
+    return found.keys;
+  } catch (e) {
+    AppLogger.instance.warn('Exercise', 'none found for muscles', error: e);
+    return const [];
+  }
 }
 
 /// Every exercise's key, the person's own and then what most people do first:
@@ -110,16 +139,22 @@ class FindExercisesPage extends StatefulWidget {
   /// Offered over the rest, each with why.
   final Map<String, String> first;
 
-  /// The one being swapped: others of its family are offered next.
-  final String? insteadOf;
+  /// Other ways to do the one being swapped, best first: offered next.
+  final List<String> ways;
 
   /// Every exercise in the core's order, what most people do first
   /// ([everydayFirst]); A to Z for any it hasn't.
   final List<String> order;
 
-  /// Only what works these, what works them most first, until they are put
-  /// out.
-  final List<String> muscles;
+  /// Only what works these, until they are put out: the muscles short of sets,
+  /// and by how many.
+  final List<MuscleWeight> shortOf;
+
+  /// What works them, best first ([bestFor]), read before it opens.
+  final List<String> best;
+
+  /// Whether picking just one goes on to its sets and reps.
+  final bool next;
 
   /// Whether a tap only shows an exercise's page: there is nothing to pick
   /// for.
@@ -131,9 +166,11 @@ class FindExercisesPage extends StatefulWidget {
     this.onAdd,
     this.title,
     this.first = const {},
-    this.insteadOf,
+    this.ways = const [],
     this.order = const [],
-    this.muscles = const [],
+    this.shortOf = const [],
+    this.best = const [],
+    this.next = false,
     this.looks = false,
   });
 
@@ -149,14 +186,14 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   final _picked = <String>{};
   BodyPart? _part;
   EquipmentKind? _equipment;
-  late final _muscles = {...widget.muscles};
+  late final _muscles = {for (final m in widget.shortOf) m.muscle};
 
   /// Bases whose variations are shown.
   final _open = <String>{};
   bool _allYours = false;
 
   /// What the words last typed found, by key; and what went wrong instead.
-  List<String> _found = const [];
+  late List<String> _found = widget.best;
 
   /// Nothing has every word: these have the most of them.
   bool _near = false;
@@ -176,7 +213,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   void initState() {
     super.initState();
     _read();
-    _rows = _browse();
+    _rows = _muscles.isEmpty ? _browse() : _bestRows();
   }
 
   @override
@@ -221,27 +258,6 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
       _muscles.isEmpty ||
       e.trains.any((w) => w.sets >= 0.5 && _muscles.contains(w.muscle));
 
-  /// Every exercise in the page's order; with muscles asked for, those that work the
-  /// most of them first.
-  List<CatalogExercise> get _inOrder {
-    if (_muscles.isEmpty) return _all;
-    final ranked =
-        [
-          for (final (i, e) in _all.indexed)
-            (
-              i,
-              e,
-              e.trains
-                  .where((w) => _muscles.contains(w.muscle))
-                  .fold<double>(0, (sum, w) => sum + w.sets),
-            ),
-        ]..sort((a, b) {
-          final most = b.$3.compareTo(a.$3);
-          return most != 0 ? most : a.$1.compareTo(b.$1);
-        });
-    return [for (final (_, e, _) in ranked) e];
-  }
-
   bool _offered(CatalogExercise e) =>
       !widget.already.contains(e.key) && _matches(e);
 
@@ -249,44 +265,48 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   List<_Row> _browse() {
     final c = copy.exercisePicker;
     final first = _firstRows();
-    final yours = _yours();
-    final everything = _everything();
+    // None is there twice.
+    final said = {
+      for (final row in first)
+        if (row is _One) row.exercise.key,
+    };
+    final yours = _yours().where((e) => !said.contains(e.key)).toList();
+    final shown = _allYours ? yours : yours.take(8).toList();
+    said.addAll([for (final e in shown) e.key]);
+    final everything = _everything(said);
     return [
-      if (widget.muscles.isNotEmpty) const _Is(_Fixed.muscles),
+      if (widget.shortOf.isNotEmpty) const _Is(_Fixed.muscles),
       const _Is(_Fixed.chips),
       const _Is(_Fixed.make),
       ...first,
       if (yours.isNotEmpty) ...[
         _Heading(c.yours),
-        for (final e in _allYours ? yours : yours.take(8)) _One(e),
+        for (final e in shown) ...[_One(e), ..._under(e, said)],
         if (!_allYours && yours.length > 8) const _Is(_Fixed.showAll),
       ],
       if (everything.isNotEmpty) ...[_Heading(c.everything), ...everything],
-      if (first.isEmpty && everything.isEmpty) const _Is(_Fixed.nothing),
+      if (first.isEmpty && yours.isEmpty && everything.isEmpty)
+        const _Is(_Fixed.nothing),
     ];
   }
 
-  /// Easier and harder, then others of its family: those loaded another way,
-  /// which is what a taken machine or an empty rack asks for, and of those the
-  /// ones they have done.
+  /// Easier and harder, then other ways to do it: the plainest for each other
+  /// kind of equipment, which is what a taken machine or an empty rack asks
+  /// for, then the rest, of which what they have done comes first.
   List<_Row> _firstRows() {
-    final was = ExerciseCatalog.of(widget.insteadOf ?? '');
-    final base = was == null || was.variationOf.isEmpty
-        ? was?.key
-        : was.variationOf;
-    final same = [
-      if (base != null)
-        for (final e in _all)
-          if ((e.key == base || e.variationOf == base) &&
-              e.key != was!.key &&
-              !widget.first.containsKey(e.key) &&
-              _offered(e))
-            e,
+    final ways = [
+      for (final (i, key) in widget.ways.indexed)
+        if (!widget.first.containsKey(key))
+          if (ExerciseCatalog.of(key) case final e? when _offered(e))
+            (i < 5, e),
     ];
-    int rank(CatalogExercise e) =>
-        (e.shownAs == was?.shownAs ? 2 : 0) + (e.lastDoneMs > 0 ? 0 : 1);
     final ranked = [
-      for (var r = 0; r < 4; r++) ...same.where((e) => rank(e) == r),
+      for (final (first, e) in ways)
+        if (first) e,
+      for (final (first, e) in ways)
+        if (!first && e.lastDoneMs > 0) e,
+      for (final (first, e) in ways)
+        if (!first && e.lastDoneMs == 0) e,
     ];
     return [
       for (final MapEntry(:key, :value) in widget.first.entries)
@@ -311,9 +331,9 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
 
   /// Each base with its variations folded under it; a variation that
   /// matches where its base doesn't is a row of its own.
-  List<_Row> _everything() {
+  List<_Row> _everything(Set<String> said) {
     final rows = <_Row>[];
-    for (final e in _inOrder) {
+    for (final e in _all) {
       final base = _variations.containsKey(e.key);
       if (!base) {
         final under = ExerciseCatalog.of(e.variationOf);
@@ -321,21 +341,53 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
             under != null &&
             _variations.containsKey(under.key) &&
             _matches(under);
-        if (!folded && _offered(e)) rows.add(_One(e));
+        if (!folded && _offered(e) && !said.contains(e.key)) {
+          rows.add(_One(e));
+        }
         continue;
       }
       if (!_matches(e)) continue;
-      final under = _variations[e.key]!.where(_offered).toList();
+      if (said.contains(e.key)) continue;
+      final under = _under(e, said);
       final had = widget.already.contains(e.key);
       if (had && under.isEmpty) continue;
-      rows.add(_One(e, had: had));
-      if (under.isEmpty) continue;
-      rows.add(_More(e.key, under.length));
-      if (_open.contains(e.key)) {
-        rows.addAll([for (final v in under) _One(v, variation: true)]);
-      }
+      rows
+        ..add(_One(e, had: had))
+        ..addAll(under);
     }
     return rows;
+  }
+
+  /// "11 more ways", and those once it is open, but for any [said] elsewhere;
+  /// nothing under one with none.
+  List<_Row> _under(CatalogExercise e, Set<String> said) {
+    final under = [
+      for (final v in _variations[e.key] ?? const <CatalogExercise>[])
+        if (_offered(v) && !said.contains(v.key)) v,
+    ];
+    return [
+      if (under.isNotEmpty) _More(e.key, under.length),
+      if (_open.contains(e.key))
+        for (final v in under) _One(v, variation: true),
+    ];
+  }
+
+  /// What works the muscles asked for, best first, each on a row of its own.
+  List<_Row> _bestRows() {
+    final found = [
+      for (final key in _found)
+        if (ExerciseCatalog.of(key) case final e? when _offered(e)) e,
+    ];
+    return [
+      const _Is(_Fixed.muscles),
+      const _Is(_Fixed.chips),
+      const _Is(_Fixed.make),
+      if (found.isEmpty)
+        const _Is(_Fixed.nothing)
+      else
+        _Heading(copy.exercisePicker.bestFirst),
+      for (final e in found) _One(e),
+    ];
   }
 
   /// The list for the words typed: what they found, best first, and last
@@ -348,7 +400,9 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
     ];
     bool named(CatalogExercise e) => e.name.toLowerCase() == asked;
     return [
-      if (widget.muscles.isNotEmpty) const _Is(_Fixed.muscles),
+      if (widget.shortOf.isNotEmpty) const _Is(_Fixed.muscles),
+      // What still narrows them.
+      if (_equipment != null) const _Is(_Fixed.chips),
       if (_near && found.isNotEmpty) const _Is(_Fixed.nearest),
       for (final e in found) _One(e, had: widget.already.contains(e.key)),
       if (found.isEmpty) const _Is(_Fixed.nothing),
@@ -360,7 +414,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   /// core has looked the words up.
   Future<void> _narrow() async {
     final asked = ++_asked;
-    if (_words.isEmpty) {
+    if (_words.isEmpty && _muscles.isEmpty) {
       setState(() {
         _error = null;
         _rows = _browse();
@@ -380,6 +434,10 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
             _words,
             equipment: _equipment,
             region: _part == null ? null : regionOf(_part!),
+            shortOf: [
+              for (final m in widget.shortOf)
+                if (_muscles.contains(m.muscle)) m,
+            ],
           );
       found = said.keys;
       near = said.near;
@@ -391,7 +449,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
       _found = found;
       _near = near;
       _error = error;
-      _rows = _results();
+      _rows = _words.isEmpty ? _bestRows() : _results();
     });
     _toTop();
   }
@@ -420,7 +478,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
     widget.onAdd?.call(picked);
   }
 
-  /// Back with exercises picked: asks first.
+  /// Back with exercises picked: asks first, and staying is what stands out.
   Future<void> _askToLeave() async {
     _putKeyboardAway();
     final c = copy.exercisePicker;
@@ -430,6 +488,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
       body: c.discardBody,
       confirm: c.discardConfirm,
       cancel: c.discardCancel,
+      gentle: true,
     );
     if (discard && mounted) Navigator.pop(context);
   }
@@ -467,11 +526,18 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
                   !widget.already.contains(key) && !_picked.contains(key),
               label: widget.onAdd == null ? c.swap : c.pick,
             ),
+      asked: _muscles,
     );
     if (!mounted) return;
     if (chosen != null) {
       if (widget.onAdd == null) return Navigator.pop(context, chosen);
+      final only = _picked.isEmpty;
       _picked.add(chosen);
+      // The only one: straight to its sets and reps.
+      if (only && widget.next) return _add();
+      // Its tick would be out of sight in a folded family.
+      final base = ExerciseCatalog.of(chosen)?.variationOf ?? '';
+      if (base.isNotEmpty) _open.add(base);
     }
     _read();
     _picked.removeWhere((key) => !_all.any((e) => e.key == key));
@@ -569,7 +635,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
                   child: FilledButton(
                     onPressed: _add,
                     child: Text(switch (_picked.length) {
-                      1 => c.addOne,
+                      1 => widget.next ? c.nextOne : c.addOne,
                       final n => c.addMany.replaceAll('{n}', '$n'),
                     }),
                   ),
@@ -588,6 +654,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
       _One(:final exercise) => _ExerciseRow(
         row: row,
         one: widget.onAdd == null,
+        asked: _muscles,
         selected: _picked.contains(exercise.key),
         onTap: row.had && !widget.looks ? null : () => _pick(exercise.key),
         onLook: () => _look(exercise.key),
@@ -603,7 +670,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
       _Is(what: _Fixed.muscles) => FilterChips(
         below: 0,
         children: [
-          for (final m in widget.muscles)
+          for (final MuscleWeight(muscle: m) in widget.shortOf)
             FilterChipBox(
               key: ValueKey('picker-muscle-$m'),
               label: Muscles.name(m),
@@ -738,6 +805,9 @@ class _ExerciseRow extends StatelessWidget {
 
   /// A tap picks it and closes the page: no plus.
   final bool one;
+
+  /// The muscles asked for: it says how much it works one of them.
+  final Set<String> asked;
   final bool selected;
 
   /// Null for one that can't be picked.
@@ -747,6 +817,7 @@ class _ExerciseRow extends StatelessWidget {
   const _ExerciseRow({
     required this.row,
     required this.one,
+    required this.asked,
     required this.selected,
     required this.onTap,
     required this.onLook,
@@ -757,7 +828,7 @@ class _ExerciseRow extends StatelessWidget {
     final t = context.tokens;
     final c = copy.exercisePicker;
     final e = row.exercise;
-    final sub = row.had ? c.inWorkout : exerciseSub(e);
+    final sub = row.had ? c.inWorkout : exerciseSub(e, asked: asked);
     return Semantics(
       // What a plus or a tick says to the eye.
       selected: one || row.had ? null : selected,
@@ -867,15 +938,28 @@ class _ExercisePictureState extends State<ExercisePicture> {
   Widget build(BuildContext context) {
     final e = widget.exercise;
     final shares = {for (final w in e.trains) w.muscle: w.sets};
-    final picture = SizedBox.square(
-      dimension: 56,
-      child: _shown
-          ? StillFigure(
-              exercise: e.key,
-              shares: shares,
-              side: seenFromBehind(shares) ? FigureSide.back : FigureSide.front,
-            )
-          : null,
+    final t = context.tokens;
+    final picture = FigureOr(
+      figure: (failed) => SizedBox.square(
+        dimension: 56,
+        child: _shown
+            ? StillFigure(
+                exercise: e.key,
+                shares: shares,
+                side: seenFromBehind(shares)
+                    ? FigureSide.back
+                    : FigureSide.front,
+                onFailed: failed,
+              )
+            : null,
+      ),
+      // Still the way to its page, where it is one.
+      instead: widget.onTap == null
+          ? const SizedBox.shrink()
+          : SizedBox.square(
+              dimension: 56,
+              child: Icon(AppIcons.info, size: t.size.title, color: t.muted),
+            ),
     );
     if (widget.onTap == null) return ExcludeSemantics(child: picture);
     return Semantics(

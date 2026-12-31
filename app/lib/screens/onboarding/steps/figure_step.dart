@@ -94,6 +94,14 @@ class _Choice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    // Drawn flat: any phone can.
+    final flat = BodyFigure(
+      volume: const [],
+      recovery: const [],
+      figure: figure,
+      frontOnly: true,
+      face: emoji,
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -118,14 +126,15 @@ class _Choice extends StatelessWidget {
               height: _figureHeight,
               child: Center(
                 child: MuscleCatalog.small
-                    ? StillFigure(body: figure, face: emoji)
-                    : BodyFigure(
-                        volume: const [],
-                        recovery: const [],
-                        figure: figure,
-                        frontOnly: true,
-                        face: emoji,
-                      ),
+                    ? FigureOr(
+                        figure: (failed) => StillFigure(
+                          body: figure,
+                          face: emoji,
+                          onFailed: failed,
+                        ),
+                        instead: flat,
+                      )
+                    : flat,
               ),
             ),
           ),

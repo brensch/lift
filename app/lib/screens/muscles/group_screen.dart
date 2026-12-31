@@ -8,6 +8,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../figure/figure_moves.dart';
+import '../../figure/figure_renderer.dart' show figureAsked;
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/exercises.dart';
@@ -142,8 +144,12 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
       );
     }
     final group = loaded.group;
-    // As orange as its bar is long: full at this group's own target.
-    final levels = {for (final m in loaded.muscles) m.id: m.completion};
+    // As orange as its bar is long: full at this group's own target. One with
+    // nothing yet is tinted, so the group shows where it is.
+    final levels = {
+      for (final m in loaded.muscles)
+        m.id: m.completion > 0 ? m.completion : figureAsked,
+    };
     final figure = Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: LiveFigure(
@@ -177,17 +183,34 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
               children: [
                 if (!pinned) figure,
                 _head(loaded),
-                if (_short(loaded).isNotEmpty)
+                if (loaded.shortOf.isNotEmpty)
                   FlatRow(
                     key: const Key('find-exercises'),
                     icon: AppIcons.search,
                     label: c.find,
-                    onTap: () => _find(_short(loaded)),
+                    onTap: () => _find(loaded.shortOf),
                   ),
                 FlatHeading(c.each),
+                if (!FigureMoves.cannot)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      FlatSection.margin,
+                      0,
+                      FlatSection.margin,
+                      10,
+                    ),
+                    child: Text(
+                      c.eachHint,
+                      style: TextStyle(fontSize: t.size.small, color: t.muted),
+                    ),
+                  ),
                 for (final m in _ordered(loaded)) _muscle(m, group),
                 _how(group),
-                FlatHeading(c.from),
+                FlatHeading(
+                  _focus == null
+                      ? c.from
+                      : c.fromOne.replaceAll('{muscle}', Muscles.name(_focus!)),
+                ),
                 ..._sources(loaded),
               ],
             ),
@@ -230,10 +253,10 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
                 if (rest != null) ...[const SizedBox(width: 16), rest],
               ],
             ),
-          if (_short(loaded) case final short when short.isNotEmpty) ...[
+          if (loaded.shortOf.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
-              _shortLine(short),
+              _shortLine([for (final m in loaded.shortOf) m.muscle]),
               style: TextStyle(fontSize: t.size.body, color: t.text),
             ),
             if (_onlySquats(loaded)) ...[
@@ -266,12 +289,6 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
     return [for (final (_, m) in all) m];
   }
 
-  /// The muscles that keep it from being full, least done first.
-  static List<String> _short(GetMuscleGroupResponse loaded) => [
-    for (final m in _ordered(loaded))
-      if (m.completion < 0.9999) m.id,
-  ];
-
   /// Whether the adductors got only what a squat gives them: the big one
   /// worked, and none of those that take the leg inwards.
   static bool _onlySquats(GetMuscleGroupResponse loaded) {
@@ -286,7 +303,8 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
         );
   }
 
-  /// "Short on: teres major, infraspinatus and teres minor."
+  /// "Short on: teres major, infraspinatus and teres minor.", what keeps it
+  /// from being full most first.
   static String _shortLine(List<String> short) {
     final c = copy.muscleGroups;
     // One more is named, not counted.
@@ -294,7 +312,7 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
     return c.shortOn.replaceAll(
       '{muscles}',
       joinList([
-        for (final m in named) _within(Muscles.inList(m)),
+        for (final m in named) _within(Muscles.name(m)),
         if (named.length < short.length)
           c.shortMore.replaceAll('{n}', '${short.length - named.length}'),
       ]),
@@ -307,18 +325,19 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
       ? name
       : '${name[0].toLowerCase()}${name.substring(1)}';
 
-  /// The exercises that work [muscles]: to add to the workout under way, or
+  /// The exercises that work the muscles [short] of sets: to add to the workout under way, or
   /// with none to look at.
-  Future<void> _find(List<String> muscles) {
+  Future<void> _find(List<MuscleWeight> short) {
     final wp = context.read<WorkoutProvider>();
     return showExercisePicker(
       context: context,
       title: copy.muscleGroups.findTitle,
-      muscles: muscles,
+      shortOf: short,
       already: {for (final b in wp.exerciseBlocks) b.exercise},
       onAdd: wp.hasActiveWorkout
           ? (picked) => unawaited(addLifts(context, wp, picked))
           : null,
+      next: wp.setOptions,
     );
   }
 
@@ -441,7 +460,7 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
               ? _setsDone(s.setsDone)
               : [
                   for (final w in _mostFirst(s.counted).take(3))
-                    '${Muscles.inList(w.muscle)} ${setsText(w.sets)}',
+                    '${Muscles.name(w.muscle)} ${setsText(w.sets)}',
                 ].join(' · '),
           trailing: Text.rich(
             t.figuresIn(

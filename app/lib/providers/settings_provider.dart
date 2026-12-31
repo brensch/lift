@@ -44,10 +44,12 @@ class SettingsProvider extends ChangeNotifier {
   bool _bodyFigureChosen = false;
   bool _showFace = true;
   bool _figureHint = false;
+  bool _figureMovesHint = false;
 
   /// Where this phone keeps [showFace].
   static const _showFaceKey = 'schlift-show-face';
   static const _figureHintKey = 'schlift-figure-hint-seen';
+  static const _figureMovesHintKey = 'schlift-figure-moves-hint-seen';
 
   /// What a lifetime's calories can be counted in, the default first, and
   /// the one they are counted in, as the core says.
@@ -95,6 +97,17 @@ class SettingsProvider extends ChangeNotifier {
     await (await SharedPreferences.getInstance()).setBool(_figureHintKey, true);
   }
 
+  /// Whether they have yet to see one that moves, which a tap stops.
+  bool get figureMovesHint => _figureMovesHint;
+
+  Future<void> figureMovesHintSeen() async {
+    _figureMovesHint = false;
+    await (await SharedPreferences.getInstance()).setBool(
+      _figureMovesHintKey,
+      true,
+    );
+  }
+
   /// The food totals are counted in (the core's `Account::food`); null
   /// until the foods are read.
   Food? get food => _food;
@@ -122,6 +135,7 @@ class SettingsProvider extends ChangeNotifier {
     final kept = await SharedPreferences.getInstance();
     _showFace = kept.getBool(_showFaceKey) ?? true;
     _figureHint = !(kept.getBool(_figureHintKey) ?? false);
+    _figureMovesHint = !(kept.getBool(_figureMovesHintKey) ?? false);
     final List<UserSetting> settings;
     try {
       settings = await _account.getSettings();
