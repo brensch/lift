@@ -315,6 +315,25 @@ pub(super) async fn saved_accounts(data_dir: &Path) -> DbResult<Vec<SavedAccount
         .collect())
 }
 
+/// The users of the copy in `data_dir` with no saved state, and how many of
+/// those have events: a state is saved with every event placed, so none.
+pub(super) async fn without_state(data_dir: &Path) -> DbResult<(usize, usize)> {
+    let path = data_dir.join("server.sqlite");
+    let mut conn = SqliteConnectOptions::from_str(&format!("sqlite://{}", path.display()))?
+        .read_only(true)
+        .connect()
+        .await?;
+    let has_events: Vec<bool> = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM event_files f WHERE f.user_id = u.id) FROM users u
+         WHERE NOT EXISTS (SELECT 1 FROM account_snapshots s WHERE s.user_id = u.id)",
+    )
+    .fetch_all(&mut conn)
+    .await?;
+    conn.close().await?;
+    let with = has_events.iter().filter(|has| **has).count();
+    Ok((has_events.len(), with))
+}
+
 /// Accounts and events the index names, read without migrating.
 async fn index_counts(data_dir: &Path) -> DbResult<(i64, i64)> {
     let path = data_dir.join("server.sqlite");

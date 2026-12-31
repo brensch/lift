@@ -28,7 +28,7 @@
 //! in every program, so an assistant is shown only the ones a program adds or changes ([`compact`]) and a
 //! document sent without them gets them back ([`complete`]).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
@@ -738,8 +738,64 @@ pub fn apply_all(
             });
         }
     }
+    if small {
+        amounts_given(current, &doc, edits)?;
+    }
     Ok((doc, after))
 }
+
+/// What an edit says an exercise works: each muscle for a whole set, half
+/// or a quarter, and one of them for half or more. Amounts it had already
+/// stay as they are, whatever they are.
+fn amounts_given(current: &Program, doc: &Value, edits: &[Value]) -> Result<(), EditError> {
+    let list = doc["exercises"].as_array().into_iter().flatten();
+    for e in list {
+        let key = e["key"].as_str().unwrap_or_default();
+        let was = current.exercise(key).map(|was| &was.trains);
+        let given: BTreeMap<String, f64> = e["trains"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter_map(|(m, amount)| Some((m.clone(), amount.as_f64()?)))
+            .collect();
+        let held = |m: &String| was.and_then(|was| was.get(m)).copied();
+        let same = |(m, amount): (&String, &f64)| held(m) == Some(*amount as f32);
+        if was.is_some_and(|was| was.len() == given.len()) && given.iter().all(same) {
+            continue;
+        }
+        let unsorted = e["unsorted"].as_bool().unwrap_or_default();
+        let builtin = e["builtin"].as_bool().unwrap_or_default();
+        let odd = given
+            .iter()
+            .find(|(m, amount)| !AMOUNTS.contains(amount) && !same((m, amount)));
+        let (path, message) = match odd {
+            Some((m, amount)) => (
+                format!("exercises[{key}].trains.{m}"),
+                format!("{amount}: how much of a set is 1, 0.5 or 0.25 (0 for none)"),
+            ),
+            None if unsorted
+                || given.values().any(|amount| *amount >= 0.5)
+                || (builtin && e.get("trains").is_none()) =>
+            {
+                continue
+            }
+            None => (
+                format!("exercises[{key}].trains"),
+                "a set of it counts at least half a set for one muscle: give trains, like {\"vastus_lateralis\": 1, \"gluteus_maximus\": 0.5}".into(),
+            ),
+        };
+        let about = |edit: &Value| exercises_named(std::slice::from_ref(edit)).contains(key);
+        return Err(EditError {
+            index: edits.iter().rposition(about).unwrap_or(0),
+            path,
+            message,
+        });
+    }
+    Ok(())
+}
+
+/// How much of a set a muscle can be said to get.
+const AMOUNTS: [f64; 3] = [1.0, 0.5, 0.25];
 
 /// Which of `edits` (their places in it) leave everything as it was: set to
 /// what it was already, or unset where nothing was set.

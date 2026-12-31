@@ -112,7 +112,8 @@ impl<'a> Call<'a> {
         author: &str,
     ) -> Result<SortExerciseResponse, CoreError> {
         let lift = match self.account.program.exercise(exercise) {
-            Some(lift) if lift.unsorted => lift.clone(),
+            // One of their own can still turn out to be another.
+            Some(lift) if lift.unsorted || !lift.builtin && !into.trim().is_empty() => lift.clone(),
             Some(lift) => {
                 return Err(CoreError::FailedPrecondition(format!(
                     "{} is sorted already",

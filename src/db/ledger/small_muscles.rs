@@ -15,10 +15,11 @@ use schlift_core::events::{Event, Fact};
 use schlift_core::gym_stats::{Known, Training, WEEK_MET};
 use schlift_core::muscles::MuscleGroup;
 use schlift_core::program::before::{converted, muscles_of, Converted};
+use schlift_core::program::stored::StoredExercise;
 use schlift_core::program::{catalogue, check, same_name, Program};
 use schlift_core::volume::weekly_sets;
 
-use super::cli::saved_accounts;
+use super::cli::{saved_accounts, without_state};
 use crate::db::DbResult;
 
 /// `account` once its sets are counted for small muscles: what the first
@@ -43,44 +44,107 @@ fn read_as(account: &Account) -> Converted {
     converted(document, &account.program)
 }
 
+/// What there is of each thing over all accounts, by what it is: no names in
+/// it, so it can be shown to anyone.
+#[derive(Default)]
+struct Totals(BTreeMap<&'static str, usize>);
+
+impl Totals {
+    fn add(&mut self, what: &'static str, n: usize) {
+        *self.0.entry(what).or_default() += n;
+    }
+
+    fn lines(&self) -> String {
+        let all = TOTALS.iter().map(|what| {
+            let n = self.0.get(what).copied().unwrap_or(0);
+            format!("  {what}: {n}\n")
+        });
+        all.collect()
+    }
+}
+
+const READ: &str = "accounts read";
+const UNREADABLE: &str = "accounts that don't read or convert";
+const ALREADY: &str = "accounts that count so already";
+const NO_STATE: &str = "users with no saved state (they never recorded anything)";
+const NO_STATE_EVENTS: &str = "of those, with events all the same (should be 0)";
+const NO_SETS: &str = "accounts with no sets done";
+const MET_BEFORE: &str = "groups on Home met before and not now";
+const MET_NOW: &str = "groups on Home met now and not before";
+const MET_BOTH: &str = "groups on Home met by both";
+const STREAK: &str = "accounts whose weeks in a row change";
+const LOST: &str = "achievements lost";
+const EARNED: &str = "achievements earned";
+const SUGGESTED: &str = "accounts whose suggestion changes";
+const CHANGED: &str = "built-in exercises whose muscles they changed";
+const DETAILS: &str = "built-in exercises they changed anything else of";
+const OWN: &str = "exercises of their own";
+const OWN_LIGHT: &str = "of those, under half a set for every muscle";
+const OWN_NAMED: &str = "of those, called what a built-in one is";
+const OWN_GROUPS: &str = "groups of their own";
+const HOURS: &str = "muscles with recovery hours they set";
+const LOOK: &str = "things to LOOK AT";
+
+/// In the order they are said.
+const TOTALS: [&str; 21] = [
+    READ,
+    UNREADABLE,
+    ALREADY,
+    NO_STATE,
+    NO_STATE_EVENTS,
+    NO_SETS,
+    MET_BEFORE,
+    MET_NOW,
+    MET_BOTH,
+    STREAK,
+    LOST,
+    EARNED,
+    SUGGESTED,
+    CHANGED,
+    DETAILS,
+    OWN,
+    OWN_LIGHT,
+    OWN_NAMED,
+    OWN_GROUPS,
+    HOURS,
+    LOOK,
+];
+
 pub async fn dry_run(copy: &Path) -> DbResult<String> {
     let mut out = String::new();
-    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut totals = Totals::default();
+    let (without, with_events) = without_state(copy).await?;
+    totals.add(NO_STATE, without);
+    totals.add(NO_STATE_EVENTS, with_events);
     for saved in saved_accounts(copy).await? {
         let user = saved.user;
         let _ = writeln!(out, "{user}");
         let account = match saved.account {
             Ok(account) => account,
             Err(e) => {
-                *counts.entry("don't read").or_default() += 1;
+                totals.add(UNREADABLE, 1);
                 let _ = writeln!(out, "  DOESN'T READ: {e}\n");
                 continue;
             }
         };
         if account.program.small() {
-            *counts.entry("already count so").or_default() += 1;
+            totals.add(ALREADY, 1);
             let _ = writeln!(out, "  already counts by small muscles\n");
             continue;
         }
-        *counts.entry("would change").or_default() += 1;
+        totals.add(READ, 1);
         match small(&account) {
             Ok(after) => {
-                let (said, look) = compared(&account, &after);
-                *counts.entry("things to LOOK AT").or_default() += look;
-                out.push_str(&said);
+                out.push_str(&compared(&account, &after, &mut totals));
             }
             Err(e) => {
-                *counts.entry("things to LOOK AT").or_default() += 1;
+                totals.add(UNREADABLE, 1);
                 let _ = writeln!(out, "  LOOK AT: doesn't convert: {e}");
             }
         }
         out.push('\n');
     }
-    let counts: Vec<String> = counts
-        .iter()
-        .map(|(what, n)| format!("{what}: {n}"))
-        .collect();
-    let _ = writeln!(out, "{}", counts.join(", "));
+    let _ = write!(out, "TOTALS\n{}", totals.lines());
     Ok(out)
 }
 
@@ -91,7 +155,12 @@ fn last_set_ms(account: &Account) -> i64 {
 }
 
 /// The groups of `after` that show what the programme's group `key` did.
-fn became<'a>(key: &str, read: &Converted, after: &'a Account) -> Vec<&'a MuscleGroup> {
+fn became<'a>(
+    document: &Program,
+    key: &str,
+    read: &Converted,
+    after: &'a Account,
+) -> Vec<&'a MuscleGroup> {
     let own = read.own_groups.iter().find(|g| g.key == key);
     let all = after.muscle_groups.iter();
     if let Some(own) = own {
@@ -100,13 +169,13 @@ fn became<'a>(key: &str, read: &Converted, after: &'a Account) -> Vec<&'a Muscle
     if after.muscle_groups.get(key).is_some() {
         return all.filter(|g| g.id == key).collect();
     }
-    let muscles = muscles_of(key).unwrap_or_default();
+    let muscles = muscles_of(document, key).unwrap_or_default();
     all.filter(|g| g.muscles.iter().all(|m| muscles.contains(m)))
         .collect()
 }
 
-/// What is different, and how many things of it someone should look at.
-fn compared(before: &Account, after: &Account) -> (String, usize) {
+/// What is different, with what someone should look at marked so.
+fn compared(before: &Account, after: &Account, totals: &mut Totals) -> String {
     let mut out = String::new();
     let mut look = 0;
     let read = read_as(before);
@@ -123,8 +192,8 @@ fn compared(before: &Account, after: &Account) -> (String, usize) {
     for (path, message) in after.muscle_groups.problems() {
         look_at(&mut out, format!("{path}: {message}"));
     }
-    week(&mut out, before, after, &read);
-    gym(&mut out, before, after, &mut look_at);
+    week(&mut out, before, after, &read, totals);
+    gym(&mut out, before, after, &mut look_at, totals);
 
     for g in &read.own_groups {
         let how = if g.by_name {
@@ -154,6 +223,32 @@ fn compared(before: &Account, after: &Account) -> (String, usize) {
             format!("exercises[{key}]: they changed its muscles; {apps:?} is now {trains:?}"),
         );
     }
+    let details = after.program.exercises.iter().filter(|e| e.builtin);
+    for e in details {
+        let Some(apps) = catalogue::exercise(&e.key) else {
+            continue;
+        };
+        let mut fields = StoredExercise::between(apps, e);
+        fields.trains = None;
+        let said = serde_json::to_value(&fields).unwrap_or_default();
+        let fields = said.as_object().into_iter().flatten();
+        let fields: Vec<&str> = fields
+            .map(|(field, _)| field.as_str())
+            .filter(|field| !["key", "builtin"].contains(field))
+            .collect();
+        if !fields.is_empty() {
+            totals.add(DETAILS, 1);
+            let _ = writeln!(
+                out,
+                "  exercises[{}]: their own {}",
+                e.key,
+                fields.join(", ")
+            );
+        }
+    }
+    totals.add(CHANGED, read.changed_muscles.len());
+    totals.add(OWN_GROUPS, read.own_groups.len());
+    totals.add(HOURS, read.hours.len());
     for (muscle, hours) in &read.hours {
         let apps = catalogue::muscle(muscle).map_or(0, |m| m.recovery_hours);
         let _ = writeln!(
@@ -163,10 +258,15 @@ fn compared(before: &Account, after: &Account) -> (String, usize) {
     }
     for e in after.program.exercises.iter().filter(|e| !e.builtin) {
         let _ = writeln!(out, "  their {:?} ({}): {:?}", e.name, e.key, e.trains);
+        totals.add(OWN, 1);
+        if !e.trains.values().any(|amount| *amount >= 0.5) {
+            totals.add(OWN_LIGHT, 1);
+        }
         let same = catalogue::exercises()
             .iter()
             .find(|b| same_name(&b.name, &e.name));
         if let Some(b) = same {
+            totals.add(OWN_NAMED, 1);
             look_at(
                 &mut out,
                 format!(
@@ -179,14 +279,22 @@ fn compared(before: &Account, after: &Account) -> (String, usize) {
             look_at(&mut out, format!("exercises[{}]: works no muscle", e.key));
         }
     }
-    (out, look)
+    totals.add(LOOK, look);
+    out
 }
 
 /// Each group in the week to their last set.
-fn week(out: &mut String, before: &Account, after: &Account, read: &Converted) {
+fn week(
+    out: &mut String,
+    before: &Account,
+    after: &Account,
+    read: &Converted,
+    totals: &mut Totals,
+) {
     let ended = last_set_ms(before);
     if ended == 0 {
         out.push_str("  no sets done\n");
+        totals.add(NO_SETS, 1);
         return;
     }
     let now = ended + 1;
@@ -204,12 +312,21 @@ fn week(out: &mut String, before: &Account, after: &Account, read: &Converted) {
         } else {
             1.0
         };
-        for g in became(&m.key, read, after) {
+        for g in became(&before.program, &m.key, read, after) {
             let done = g.completion(&after.program, &is);
-            let mark = if (part >= 1.0) == (done >= WEEK_MET) {
-                ""
-            } else {
+            let met = match (part >= 1.0, done >= WEEK_MET) {
+                (true, true) => MET_BOTH,
+                (true, false) => MET_BEFORE,
+                (false, true) => MET_NOW,
+                (false, false) => "",
+            };
+            if g.on_home && !met.is_empty() {
+                totals.add(met, 1);
+            }
+            let mark = if [MET_BEFORE, MET_NOW].contains(&met) {
                 " *"
+            } else {
+                ""
             };
             let home = if m.tracked { "" } else { " (not on Home)" };
             let _ = writeln!(
@@ -230,6 +347,7 @@ fn week(out: &mut String, before: &Account, after: &Account, read: &Converted) {
     };
     let (was, is) = (suggested(before), suggested(after));
     if was != is {
+        totals.add(SUGGESTED, 1);
         let _ = writeln!(out, "    suggested then: {was:?} -> {is:?}");
     }
 }
@@ -240,11 +358,13 @@ fn gym(
     before: &Account,
     after: &Account,
     look_at: &mut impl FnMut(&mut String, String),
+    totals: &mut Totals,
 ) {
     let now = last_set_ms(before) + 1;
     let page = |a: &Account| Training::new(a, now, 0).page(&Known::default());
     let (was, is) = (page(before), page(after));
     if was.muscle_streak_weeks != is.muscle_streak_weeks {
+        totals.add(STREAK, 1);
         look_at(
             out,
             format!(
@@ -258,6 +378,8 @@ fn gym(
         all.map(|a| a.key.clone()).collect()
     };
     let (was, is) = (earned(&was), earned(&is));
+    totals.add(LOST, was.difference(&is).count());
+    totals.add(EARNED, is.difference(&was).count());
     for lost in was.difference(&is) {
         look_at(out, format!("achievement {lost}: LOST"));
     }

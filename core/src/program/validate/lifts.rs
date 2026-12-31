@@ -336,8 +336,9 @@ fn check_weights(p: &Program, e: &ExerciseDef, at: &str, c: &mut Checker) {
     }
 }
 
-/// The small muscles it works: `trains` naming the app's, one of them for
-/// half a set or more. One an import left unsorted may work none yet.
+/// The small muscles it works: `trains` naming the app's. How much one is
+/// worked is asked of an edit alone (`edit::apply_all`): what an account
+/// holds from before stays as good as it was.
 fn check_trains(e: &ExerciseDef, at: &str, c: &mut Checker) {
     if !e.weights.is_empty() {
         c.err(
@@ -354,11 +355,5 @@ fn check_trains(e: &ExerciseDef, at: &str, c: &mut Checker) {
             );
         }
         c.above(&at, *amount, 0.0, 1.0);
-    }
-    if !e.unsorted && !e.trains.values().any(|amount| *amount >= 0.5) {
-        c.err(
-            format!("{at}.trains"),
-            "a set of it counts at least half a set for one muscle: give trains, like {\"vastus_lateralis\": 1, \"gluteus_maximus\": 0.5}",
-        );
     }
 }

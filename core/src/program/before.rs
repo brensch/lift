@@ -22,6 +22,7 @@ const SHIPPED_JSON: &str = include_str!("../../programs/shipped_before.json");
 /// ones, or aren't the same muscles.
 const SHOULDERS: &str = "shoulders";
 const TRAPS: &str = "traps";
+const REAR_DELTS: &str = "rear_delts";
 const BACK: &str = "back";
 
 #[derive(Deserialize)]
@@ -77,12 +78,22 @@ pub struct Converted {
     pub hours: Vec<(String, i64)>,
 }
 
-/// The muscles a weight for the built-in group `key` was about.
-pub fn muscles_of(key: &str) -> Option<Vec<String>> {
+/// The muscles a weight for the built-in group `key` was about in
+/// `document`. The first programmes had ten groups: the back held the traps
+/// (their middle and lower parts are what its lifts work) and the shoulders
+/// the rear delts.
+pub fn muscles_of(document: &Program, key: &str) -> Option<Vec<String>> {
     let of = |id: &str| standard(id).map(|g| g.muscles.clone()).unwrap_or_default();
     let middle_and_lower = ["trapezius_middle", "trapezius_lower"];
+    let has = |key: &str| document.muscle(key).is_some();
     Some(match key {
-        SHOULDERS => [of("front_delts"), of("side_delts")].concat(),
+        SHOULDERS => {
+            let mut all = [of("front_delts"), of("side_delts")].concat();
+            if !has(REAR_DELTS) {
+                all.extend(of(REAR_DELTS));
+            }
+            all
+        }
         TRAPS => {
             let mut all = of(TRAPS);
             all.extend(middle_and_lower.map(String::from));
@@ -90,7 +101,7 @@ pub fn muscles_of(key: &str) -> Option<Vec<String>> {
         }
         BACK => {
             let mut all = of(BACK);
-            all.retain(|m| !middle_and_lower.contains(&m.as_str()));
+            all.retain(|m| !has(TRAPS) || !middle_and_lower.contains(&m.as_str()));
             all
         }
         _ => standard(key)?.muscles.clone(),
@@ -217,11 +228,11 @@ pub fn converted(document: &Program, current: &Program) -> Converted {
     let own_groups: Vec<OwnGroup> = document
         .muscles
         .iter()
-        .filter(|m| muscles_of(&m.key).is_none())
+        .filter(|m| muscles_of(document, &m.key).is_none())
         .map(own_group)
         .collect();
     let muscles_in = |group: &str| -> Vec<String> {
-        muscles_of(group)
+        muscles_of(document, group)
             .or_else(|| {
                 let own = own_groups.iter().find(|g| g.key == group);
                 own.map(|g| g.muscles.clone())
@@ -323,12 +334,6 @@ fn changed(
         });
         (!shipped).then(|| theirs.clone())
     }
-    // One shipped before settings had their shape doesn't say them.
-    let said: Vec<StoredExercise> = ways
-        .iter()
-        .filter(|w| w.settings.is_some())
-        .cloned()
-        .collect();
     let equipment = !ways.iter().any(|w| w.equipment == Some(e.equipment));
     // A group the person took out of their programme took its weights with it.
     let counted = |weights: &BTreeMap<String, f32>| -> BTreeMap<String, f32> {
@@ -344,7 +349,13 @@ fn changed(
         .filter_map(|w| w.weights.as_ref().map(counted))
         .collect();
     let trains = (!shipped.contains(&theirs)).then(|| {
-        let last = shipped.last().cloned().unwrap_or_default();
+        // Changed from the one of them most like it, the latest of those.
+        let differs = |way: &&BTreeMap<String, f32>| {
+            let of = |m: &MuscleDef| way.get(&m.key) != theirs.get(&m.key);
+            document.muscles.iter().filter(|m| of(m)).count()
+        };
+        let last = shipped.iter().rev().min_by_key(differs);
+        let last = last.cloned().unwrap_or_default();
         let mut trains = apps.trains.clone();
         for m in &document.muscles {
             let weight = theirs.get(&m.key).copied().unwrap_or(0.0);
@@ -370,7 +381,7 @@ fn changed(
         one_dumbbell: own(&e.one_dumbbell, ways, |w| &w.one_dumbbell),
         weights: None,
         trains: trains.filter(|t| *t != apps.trains),
-        settings: own(&e.settings, &said, |w| &w.settings),
+        settings: own(&e.settings, ways, |w| &w.settings),
         description: own(&e.description, ways, |w| &w.description),
         form: own(&e.form, ways, |w| &w.form),
         measure: own(&e.measure, ways, |w| &w.measure),
@@ -402,11 +413,40 @@ fn hours_set(document: &Program, muscles_in: impl Fn(&str) -> Vec<String>) -> Ve
     hours.into_iter().collect()
 }
 
+/// Whether its groups are the ten the first programmes had, none of them
+/// touched: nobody chose to leave out those that came later.
+fn as_first_shipped(document: &Program) -> bool {
+    const FIRST: [&str; 10] = [
+        "chest",
+        BACK,
+        SHOULDERS,
+        "biceps",
+        "triceps",
+        "quads",
+        "hamstrings",
+        "glutes",
+        "calves",
+        "core",
+    ];
+    let builtin = Program::builtin_before();
+    document.muscles.len() == FIRST.len()
+        && document.muscles.iter().zip(FIRST).all(|(m, key)| {
+            let first = builtin.muscle(key);
+            m.key == key
+                && m.tracked
+                && m.target.is_none()
+                && first.is_some_and(|b| b.name == m.name || m.name.eq_ignore_ascii_case(key))
+        })
+}
+
 /// The account's groups: the programme's in its order, each with the
 /// target, the name and the place on Home it had, and the rest of the
 /// standard ones after, off Home.
 fn groups(document: &Program, own: &[OwnGroup]) -> MuscleGroups {
     let builtin = Program::builtin_before();
+    if as_first_shipped(document) {
+        return MuscleGroups::default();
+    }
     let mut out: Vec<MuscleGroup> = Vec::new();
     let mut push = |g: MuscleGroup| {
         if !out.iter().any(|o| o.id == g.id) {
@@ -437,7 +477,7 @@ fn groups(document: &Program, own: &[OwnGroup]) -> MuscleGroups {
                     short_name: m.short_name.clone(),
                     on_home: m.tracked,
                     target: m.target,
-                    muscles: muscles_of(SHOULDERS).unwrap_or_default(),
+                    muscles: muscles_of(document, SHOULDERS).unwrap_or_default(),
                 });
             }
             push(MuscleGroup {

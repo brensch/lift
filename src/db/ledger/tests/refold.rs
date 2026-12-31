@@ -493,9 +493,13 @@ async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
         said.contains("their group \"Grip\" is my_grip by its name"),
         "{said}"
     );
-    assert!(
-        said.ends_with("things to LOOK AT: 1, would change: 2\n"),
-        "{said}"
-    );
+    for total in [
+        "accounts read: 2",
+        "built-in exercises whose muscles they changed: 1",
+        "groups of their own: 1",
+        "things to LOOK AT: 1",
+    ] {
+        assert!(said.contains(&format!("  {total}\n")), "{total}: {said}");
+    }
     assert_eq!(std::fs::read(dir.join("server.sqlite")).unwrap(), before);
 }
