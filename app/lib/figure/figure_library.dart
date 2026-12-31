@@ -79,6 +79,9 @@ class FigureMove {
 
   /// Which way it is seen from as it opens, in turns of the clock's 360.
   final int view;
+
+  /// How far down on it the camera looks as it opens, in the same.
+  final int tilt;
   final int _legs;
   final int _count;
 
@@ -103,6 +106,7 @@ class FigureMove {
     this._loop,
     this.even,
     this.view,
+    this.tilt,
     this._legs,
     this._count,
     this._when,
@@ -162,6 +166,8 @@ class _Reader {
   int _at;
 
   _Reader(this._bytes, this._at);
+
+  int get small => _bytes.getInt8(_at++);
 
   int get byte => _bytes.getUint8(_at++);
 
@@ -265,6 +271,7 @@ class FigureLibrary {
     final flags = r.byte;
     final loop = flags & 1 == 1;
     final view = r.signed;
+    final tilt = r.small;
     final legs = r.byte;
     final knots = r.byte;
     final count = loop ? knots : knots + 2;
@@ -288,6 +295,7 @@ class FigureLibrary {
       loop,
       flags & 2 != 0,
       view,
+      tilt,
       legs,
       knots,
       when,
