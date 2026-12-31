@@ -35,7 +35,7 @@ Future<GetExerciseResponse> readExercise(
   String key,
 ) async {
   final service = context.read<WorkoutProvider>().service;
-  final figure = precacheFigure(context, key);
+  final figure = precacheFigure();
   final read = await service.getExercise(key);
   await figure;
   if (_read.length > 50) _read.clear();

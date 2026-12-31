@@ -11,7 +11,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../services/app_logger.dart';
 import 'figure_ink.dart';
 import 'figure_moves.dart';
 import 'figure_renderer.dart';
@@ -88,7 +87,11 @@ abstract final class _Pictures {
   static int _shown = 0;
   static Timer? _leaving;
 
+  static bool _watching = false;
+
   static void show() {
+    if (!_watching) WidgetsBinding.instance.addObserver(_MemoryShort());
+    _watching = true;
     _shown++;
     _leaving?.cancel();
     _leaving = null;
@@ -96,13 +99,16 @@ abstract final class _Pictures {
 
   static void hide() {
     if (--_shown > 0 || _kept.isEmpty) return;
-    _leaving = Timer(_keptFor, () {
-      for (final image in _kept.values) {
-        image.dispose();
-      }
-      _kept.clear();
-      _bytes = 0;
-    });
+    _leaving = Timer(_keptFor, letGo);
+  }
+
+  /// Those on the screen stay: each has its own hold on its picture.
+  static void letGo() {
+    for (final image in _kept.values) {
+      image.dispose();
+    }
+    _kept.clear();
+    _bytes = 0;
   }
 
   static int _size(ui.Image image) => 4 * image.width * image.height;
@@ -121,8 +127,12 @@ abstract final class _Pictures {
     return answer.future;
   }
 
-  static void forget(_Subject subject) =>
-      _asked.removeWhere((asked) => identical(asked.$1, subject));
+  static void forget(_Subject subject) => _asked.removeWhere((asked) {
+    final (one, answer) = asked;
+    if (!identical(one, subject)) return false;
+    answer.complete(null);
+    return true;
+  });
 
   static void _next() {
     if (_drawing || _asked.isEmpty) return;
@@ -131,7 +141,13 @@ abstract final class _Pictures {
       _drawing = false;
       if (_asked.isEmpty) return;
       final (subject, answer) = _asked.removeFirst();
-      answer.complete(find(subject) ?? _draw(subject));
+      ui.Image? picture;
+      try {
+        picture = find(subject) ?? _draw(subject);
+      } catch (e) {
+        FigureMoves.notDrawn(e);
+      }
+      answer.complete(picture);
       _next();
     });
   }
@@ -163,6 +179,15 @@ abstract final class _Pictures {
       old.dispose();
     }
     return image.clone();
+  }
+}
+
+/// Lets go of what is only kept to be quick, when the phone asks.
+class _MemoryShort with WidgetsBindingObserver {
+  @override
+  void didHaveMemoryPressure() {
+    _Pictures.letGo();
+    FigureMoves.ready?.letGo();
   }
 }
 
@@ -225,25 +250,27 @@ class _FigureStillState extends State<FigureStill> {
       dense: dense,
     );
     if (subject == _subject) return;
-    if (_subject case final old?) _Pictures.forget(old);
+    final old = _subject;
+    if (old != null) _Pictures.forget(old);
     _subject = subject;
     if (_Pictures.find(subject) case final had?) {
       _picture?.dispose();
       _picture = had;
       return;
     }
+    // Nothing, rather than another exercise. The same one's picture stays
+    // until the one in its new colours is there.
+    if (old?.move != subject.move) {
+      _picture?.dispose();
+      _picture = null;
+    }
     unawaited(_ask(subject));
   }
 
   Future<void> _ask(_Subject subject) async {
-    ui.Image? picture;
-    try {
-      await FigureMoves.load();
-      if (!mounted || !identical(subject, _subject)) return;
-      picture = await _Pictures.ask(subject);
-    } on Exception catch (e) {
-      AppLogger.instance.warn('Figure', 'no picture', error: e);
-    }
+    await FigureMoves.load();
+    if (!mounted || !identical(subject, _subject)) return;
+    final picture = await _Pictures.ask(subject);
     if (!mounted || !identical(subject, _subject)) {
       picture?.dispose();
       return;

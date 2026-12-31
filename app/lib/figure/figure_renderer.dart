@@ -5,11 +5,12 @@ library;
 
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter_gpu/gpu.dart' as gpu;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
+import 'figure_chip.dart';
 import 'figure_data.dart';
 import 'figure_library.dart';
 import 'figure_pose.dart';
@@ -54,107 +55,24 @@ class FigureInk {
       other is FigureInk &&
       other.paper == paper &&
       other.most == most &&
-      other.line == line;
+      other.line == line &&
+      listEquals(other.kit, kit);
 
   @override
-  int get hashCode => Object.hash(paper, most, line);
+  int get hashCode => Object.hash(paper, most, line, Object.hashAll(kit));
 }
 
-/// All that every figure shares: the body, the moves, and how they are drawn.
+/// All that every figure shares: the body, the moves, and what draws them.
 class FigureEngine {
+  final FigureChip chip;
   final FigureBody body;
   final FigureLibrary library;
-  final gpu.RenderPipeline _pipeline;
-  final gpu.RenderPipeline _liner;
-  final gpu.UniformSlot _sceneSlot;
-  final gpu.UniformSlot _cutSlot;
-  final gpu.UniformSlot _piecesSlot;
-  final gpu.BufferView _points;
-  final gpu.BufferView _corners;
-  final gpu.BufferView _whole = _upload(
-    Float32List.fromList([-1, -1, 3, -1, -1, 3]),
-  );
 
   /// What closed figures drew on, one that moves and one for stills, and when
   /// it is let go.
   final _spare = <bool, (_Canvas, Timer)>{};
 
-  FigureEngine._(
-    this.body,
-    this.library,
-    this._pipeline,
-    this._liner,
-    gpu.Shader vertex,
-    gpu.Shader cut,
-  ) : _sceneSlot = vertex.getUniformSlot('Scene'),
-      _cutSlot = cut.getUniformSlot('Cut'),
-      _piecesSlot = cut.getUniformSlot('pieces'),
-      _points = _upload(body.points),
-      _corners = _upload(body.corners);
-
-  factory FigureEngine(
-    gpu.ShaderLibrary shaders,
-    FigureBody body,
-    FigureLibrary library,
-  ) {
-    final vertex = shaders['FigureVertex']!;
-    final cut = shaders['CutFragment']!;
-    final fragment = shaders['FigureFragment']!;
-    final pipeline = gpu.gpuContext.createRenderPipeline(
-      vertex,
-      fragment,
-      vertexLayout: const gpu.VertexLayout(
-        buffers: [
-          gpu.VertexBuffer(
-            strideInBytes: 4 * pointNumbers,
-            attributes: [
-              gpu.VertexAttribute(
-                name: 'place',
-                format: gpu.VertexFormat.float32x3,
-              ),
-              gpu.VertexAttribute(
-                name: 'more',
-                format: gpu.VertexFormat.float32x3,
-                offsetInBytes: 12,
-              ),
-              gpu.VertexAttribute(
-                name: 'joints',
-                format: gpu.VertexFormat.float32x4,
-                offsetInBytes: 24,
-              ),
-            ],
-          ),
-          gpu.VertexBuffer(
-            strideInBytes: 4,
-            attributes: [
-              gpu.VertexAttribute(
-                name: 'kind',
-                format: gpu.VertexFormat.float32,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-    final cutter = gpu.gpuContext.createRenderPipeline(
-      shaders['CutVertex']!,
-      cut,
-      vertexLayout: const gpu.VertexLayout(
-        buffers: [
-          gpu.VertexBuffer(
-            strideInBytes: 8,
-            attributes: [
-              gpu.VertexAttribute(
-                name: 'corner',
-                format: gpu.VertexFormat.float32x2,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-    return FigureEngine._(body, library, pipeline, cutter, vertex, cut);
-  }
+  FigureEngine(this.chip, this.body, this.library);
 
   _Canvas _take(int width, int height, {required bool once}) {
     if (_spare.remove(once) case (final canvas, final letGo)?) {
@@ -162,7 +80,7 @@ class FigureEngine {
       if (canvas.width == width && canvas.height == height) return canvas;
       canvas.dispose();
     }
-    return _Canvas(width, height, once: once);
+    return _Canvas(chip, width, height, once: once);
   }
 
   void _leave(_Canvas canvas) {
@@ -176,6 +94,9 @@ class FigureEngine {
       canvas.dispose();
     }
   }
+
+  /// Lets go what waits for the next figure: the phone is short of memory.
+  void letGo() => _spare.keys.toList().forEach(_drop);
 }
 
 /// How much room what is drawn takes, and from how far it is all seen.
@@ -275,36 +196,6 @@ List<List<double>> _axes(double yaw, double pitch) {
   ];
 }
 
-class _Shape {
-  final gpu.BufferView points;
-  final gpu.BufferView kinds;
-  final gpu.BufferView corners;
-  final int count;
-
-  const _Shape(this.points, this.kinds, this.corners, this.count);
-}
-
-/// A picture to draw into, and what it is drawn through.
-class _Frame {
-  final ui.Image image;
-  final gpu.RenderTarget target;
-
-  const _Frame(this.image, this.target);
-
-  factory _Frame.of(int width, int height) {
-    final picture = gpu.gpuContext.createTexture(
-      gpu.StorageMode.devicePrivate,
-      width,
-      height,
-      format: gpu.gpuContext.defaultColorFormat,
-    );
-    return _Frame(
-      picture.asImage(),
-      gpu.RenderTarget.singleColor(gpu.ColorAttachment(texture: picture)),
-    );
-  }
-}
-
 /// How many pictures are drawn into in turn: more than Flutter ever has on
 /// their way to the screen at once.
 const _ring = 4;
@@ -320,89 +211,64 @@ const _spared = Duration(seconds: 30);
 /// chip's memory back, whenever it next runs, so a figure hands this on to the
 /// next instead of leaving it behind: twenty megabytes a figure at least.
 class _Canvas {
+  final FigureChip _chip;
   final int width;
   final int height;
 
   /// Whether each picture is drawn once and kept, not shown in turn.
   final bool once;
 
-  /// The first pass's picture, twice as wide and high as what is shown: a
-  /// colour and a piece a pixel.
-  final gpu.Texture pieces;
-  final gpu.RenderTarget posing;
-  final gpu.HostBuffer passing = gpu.gpuContext.createHostBuffer(
-    blockLengthInBytes: 16384,
-  );
+  final FigurePass pass;
 
   /// The pictures drawn into, round and round: while one is on its way to
   /// the screen the next is drawn. Flutter's own surface makes a new one
   /// whenever Dart hasn't collected the last, which at 120 a second is
-  /// gigabytes.
-  final List<_Frame> _frames;
+  /// gigabytes. One given away is made again when its turn comes.
+  final List<FigureFrame?> _frames;
   int _at = 0;
 
-  _Canvas._(this.width, this.height, this.once, this.pieces)
-    : posing = gpu.RenderTarget.singleColor(
-        gpu.ColorAttachment(texture: pieces),
-        depthStencilAttachment: gpu.DepthStencilAttachment(
-          // On the chip only: never in the phone's memory.
-          texture: gpu.gpuContext.createTexture(
-            gpu.StorageMode.deviceTransient,
-            2 * width,
-            2 * height,
-            format: gpu.gpuContext.defaultDepthStencilFormat,
-            enableShaderReadUsage: false,
-          ),
-          depthClearValue: 1,
-        ),
-      ),
+  _Canvas(this._chip, this.width, this.height, {required this.once})
+    : pass = _chip.pass(width, height),
       _frames = [
         if (!once)
-          for (var i = 0; i < _ring; i++) _Frame.of(width, height),
+          for (var i = 0; i < _ring; i++) _chip.frame(width, height),
       ];
 
-  factory _Canvas(int width, int height, {required bool once}) => _Canvas._(
-    width,
-    height,
-    once,
-    gpu.gpuContext.createTexture(
-      gpu.StorageMode.devicePrivate,
-      2 * width,
-      2 * height,
-    ),
-  );
+  FigureFrame next() {
+    if (once) return _chip.frame(width, height);
+    _at = (_at + 1) % _frames.length;
+    return _frames[_at] ??= _chip.frame(width, height);
+  }
 
-  _Frame next() => once
-      ? _Frame.of(width, height)
-      : _frames[_at = (_at + 1) % _frames.length];
+  /// The picture drawn last, no longer this one's to draw over or let go.
+  ui.Image? give() {
+    final last = _frames[_at];
+    _frames[_at] = null;
+    return last?.image;
+  }
 
   void dispose() {
     for (final frame in _frames) {
-      frame.image.dispose();
+      frame?.image.dispose();
     }
   }
-}
-
-gpu.BufferView _upload(TypedData data) {
-  final bytes = ByteData.sublistView(data);
-  return gpu.BufferView(
-    gpu.gpuContext.createDeviceBufferWithCopy(bytes),
-    offsetInBytes: 0,
-    lengthInBytes: bytes.lengthInBytes,
-  );
 }
 
 class FigureRenderer {
   final FigureEngine _engine;
   final FigurePose pose;
-  late _Shape _body;
-  final _Shape? _kit;
+  late FigureShape _body;
+  final FigureShape? _kit;
 
   /// Whether it is drawn only once.
   final bool _once;
   final _scene = Float32List(_places + 4 * _mostJoints);
 
+  /// What it draws on, its last picture the one shown.
   _Canvas? _canvas;
+
+  /// The picture shown while it [rest]s.
+  ui.Image? _kept;
   final _cut = Float32List(12);
   _Room? _room;
   double _mix = 0;
@@ -439,22 +305,18 @@ class FigureRenderer {
   }) {
     final pose = FigurePose(engine.body, engine.library, move, least: least);
     final kit = pose.kit;
-    final corners = kit.corners;
     return FigureRenderer._(
         engine,
         pose,
         kit.isEmpty
             ? null
-            : _Shape(
-                _upload(kit.points),
-                _upload(
-                  Float32List.fromList([
-                    for (final tint in kit.tints)
-                      256.0 * (_steps + tint) + _kitPiece + tint,
-                  ]),
-                ),
-                _upload(corners),
-                corners.length,
+            : engine.chip.kit(
+                kit.points,
+                Float32List.fromList([
+                  for (final tint in kit.tints)
+                    256.0 * (_steps + tint) + _kitPiece + tint,
+                ]),
+                kit.corners,
               ),
         once,
       )
@@ -489,12 +351,7 @@ class FigureRenderer {
     for (var i = 0; i < kinds.length; i++) {
       kinds[i] = kindOf[body.parts[i]];
     }
-    _body = _Shape(
-      _engine._points,
-      _upload(kinds),
-      _engine._corners,
-      body.corners.length,
-    );
+    _body = _engine.chip.body(kinds);
   }
 
   /// Which body it is: 0 the first shape, 1 the second.
@@ -566,29 +423,43 @@ class FigureRenderer {
   }
 
   /// Draws the move at [phase] and answers the picture, [width] by [height].
-  /// The picture is the renderer's own: it is drawn over in turn.
+  /// The picture is the renderer's own: it is drawn over in turn. When this
+  /// throws, what was drawn before is as it was.
   ui.Image draw(double phase, int width, int height) {
-    final canvas = _size(width, height);
-    final frame = canvas.next();
-    gpu.BufferView passed(Float32List numbers) =>
-        canvas.passing.emplace(ByteData.sublistView(numbers));
-    final middle = _middle(width / height);
+    final had = _canvas;
+    final fits = had != null && had.width == width && had.height == height;
+    final canvas = fits ? had : _engine._take(width, height, once: _once);
+    final FigureFrame frame;
+    try {
+      frame = canvas.next();
+      _paint(canvas.pass, frame, phase, width, height);
+    } catch (_) {
+      if (!fits) canvas.dispose();
+      rethrow;
+    }
+    _canvas = canvas;
+    if (had != null && !fits) _afterThis(had.dispose);
+    if (_kept case final kept?) _afterThis(kept.dispose);
+    _kept = null;
+    return frame.image;
+  }
+
+  /// Lets go a picture once the one in its place is on the screen: gone while
+  /// it is still shown stops an iPhone's screen for good.
+  static void _afterThis(ui.VoidCallback letGo) =>
+      SchedulerBinding.instance.addPostFrameCallback((_) => letGo());
+
+  void _paint(
+    FigurePass pass,
+    FigureFrame frame,
+    double phase,
+    int width,
+    int height,
+  ) {
+    final aspect = width / height;
+    final middle = _middle(aspect);
     pose.set(phase, mix);
-    _look(middle, width / height);
-    canvas.passing.reset();
-    // A submission a pass: on Vulkan a pass is open from when it is made until
-    // it is submitted, and two open at once crash the phone's driver.
-    final posing = gpu.gpuContext.createCommandBuffer();
-    final pass = posing.createRenderPass(canvas.posing);
-    pass
-      ..bindPipeline(_engine._pipeline)
-      ..setDepthWriteEnable(true)
-      ..setDepthCompareOperation(gpu.CompareFunction.less)
-      ..setCullMode(gpu.CullMode.none)
-      ..bindUniform(_engine._sceneSlot, passed(_scene));
-    _drawShape(pass, _body);
-    if (_kit case final kit?) _drawShape(pass, kit);
-    posing.submit();
+    _look(middle, aspect);
     _cut
       ..[0] = smooth / width
       ..[1] = smooth / height
@@ -597,15 +468,7 @@ class FigureRenderer {
       ..[3] = line / 2
       ..[8] = 0.25 / width
       ..[9] = 0.25 / height;
-    final cutting = gpu.gpuContext.createCommandBuffer();
-    cutting.createRenderPass(frame.target)
-      ..bindPipeline(_engine._liner)
-      ..bindVertexBuffer(_engine._whole)
-      ..bindUniform(_engine._cutSlot, passed(_cut))
-      ..bindTexture(_engine._piecesSlot, canvas.pieces)
-      ..draw(3);
-    cutting.submit();
-    return frame.image;
+    _engine.chip.draw(pass, frame, [_body, ?_kit], _scene, _cut);
   }
 
   /// A picture for whoever asks to keep: drawn for nothing else.
@@ -617,37 +480,34 @@ class FigureRenderer {
     return image;
   }
 
-  void _drawShape(gpu.RenderPass pass, _Shape shape) {
-    pass
-      ..bindVertexBuffer(shape.points)
-      ..bindVertexBuffer(shape.kinds, slot: 1)
-      ..bindIndexBuffer(shape.corners, gpu.IndexType.int16)
-      ..drawIndexed(shape.count);
-  }
-
-  _Canvas _size(int width, int height) {
-    if (_canvas case final had?
-        when had.width == width && had.height == height) {
-      return had;
-    }
-    _canvas?.dispose();
-    return _canvas = _engine._take(width, height, once: _once);
-  }
-
   /// Draws on what [before] drew on, whose last picture stays good until this
-  /// one's first: a picture let go while it is still on the screen stops an
-  /// iPhone's screen for good.
+  /// one's first is in its place.
   void follow(FigureRenderer before) {
     // A still draws on something else.
     assert(before._once == _once);
     _canvas = before._canvas;
-    before._canvas = null;
+    _kept = before._kept;
+    before
+      .._canvas = null
+      .._kept = null;
+  }
+
+  /// Keeps only the picture shown and leaves what it drew on to the next
+  /// figure, until it draws again: another page is over it.
+  void rest() {
+    final canvas = _canvas;
+    if (canvas == null) return;
+    _kept = canvas.give();
+    _canvas = null;
+    _engine._leave(canvas);
   }
 
   /// Leaves what it drew on to the next figure.
   void dispose() {
     if (_canvas case final canvas?) _engine._leave(canvas);
     _canvas = null;
+    _kept?.dispose();
+    _kept = null;
   }
 
   void _look(Float64List middle, double aspect) {

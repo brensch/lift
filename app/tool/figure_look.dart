@@ -112,7 +112,7 @@ class _LookState extends State<_Look> {
     await _wait(6);
     _say('before');
     await _wait(3);
-    final engine = await FigureMoves.load();
+    final engine = (await FigureMoves.load())!;
     final keys = engine.library.keys.where((k) => !k.startsWith('_')).toList();
     await _wait(4);
     _say('loaded');

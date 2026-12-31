@@ -1,0 +1,91 @@
+/// The figure without a graphics chip: every picture blank, all that is asked
+/// of the chip counted. The renderer and the widgets are the app's own.
+library;
+
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:schlift/figure/figure_chip.dart';
+import 'package:schlift/figure/figure_data.dart';
+import 'package:schlift/figure/figure_library.dart';
+import 'package:schlift/figure/figure_renderer.dart';
+
+ByteData _file(String name) =>
+    ByteData.sublistView(File('assets/figure/$name.bin').readAsBytesSync());
+
+final _body = FigureBody.read(_file('body'));
+final _library = FigureLibrary.read(_file('moves'));
+
+class _Shape implements FigureShape {}
+
+class _Pass implements FigurePass {}
+
+class _Frame implements FigureFrame {
+  @override
+  final ui.Image image;
+
+  _Frame(this.image);
+}
+
+class FakeChip implements FigureChip {
+  /// Every picture made, and every one drawn into, in turn.
+  final made = <ui.Image>[];
+  final drawn = <ui.Image>[];
+  int passes = 0;
+
+  /// Thrown at the next draws, this many times.
+  Object? wrong;
+  int times = 0;
+
+  /// Run as a picture is about to be drawn.
+  void Function()? onDraw;
+
+  /// The pictures not let go.
+  List<ui.Image> get held => [
+    for (final image in made)
+      if (!image.debugDisposed) image,
+  ];
+
+  FigureEngine get engine => FigureEngine(this, _body, _library);
+
+  @override
+  FigureShape body(Float32List kinds) => _Shape();
+
+  @override
+  FigureShape kit(Float32List points, Float32List kinds, Uint16List corners) =>
+      _Shape();
+
+  @override
+  FigurePass pass(int width, int height) {
+    passes++;
+    return _Pass();
+  }
+
+  @override
+  FigureFrame frame(int width, int height) {
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    made.add(image);
+    return _Frame(image);
+  }
+
+  @override
+  void draw(
+    FigurePass pass,
+    FigureFrame frame,
+    List<FigureShape> shapes,
+    Float32List scene,
+    Float32List cut,
+  ) {
+    onDraw?.call();
+    if (wrong case final wrong? when times > 0) {
+      times--;
+      throw wrong;
+    }
+    drawn.add(frame.image);
+  }
+}

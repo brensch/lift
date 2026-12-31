@@ -6,12 +6,10 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../services/app_logger.dart';
 import 'figure_hold.dart';
 import 'figure_ink.dart';
 import 'figure_moves.dart';
@@ -63,7 +61,7 @@ class FigureView extends StatefulWidget {
 
 class _FigureViewState extends State<FigureView>
     with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker(_tick);
+  late final Ticker _ticker;
   final _picture = ValueNotifier<ui.Image?>(null);
   FigureRenderer? _figure;
   late FigureInk _ink;
@@ -76,6 +74,9 @@ class _FigureViewState extends State<FigureView>
   /// Whether it stands at its hardest point: it has no move, or the phone is
   /// set to show less.
   bool _still = false;
+
+  /// Whether it couldn't be drawn, and isn't tried again.
+  bool _failed = false;
 
   /// What the last picture was of, and how often its colours have changed.
   _Seen? _seen;
@@ -90,13 +91,22 @@ class _FigureViewState extends State<FigureView>
   (double, double, double)? _going;
 
   @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _ink = figureInk(context);
+    // Another page is over it: its last picture is all it needs.
+    if (!TickerMode.valuesOf(context).enabled) _figure?.rest();
     if (_figure case final figure?) {
       figure.ink = _ink;
       _painted++;
       _hasMove(figure);
+      _wake();
     } else if (FigureMoves.ready != null) {
       _begin();
     } else {
@@ -111,39 +121,57 @@ class _FigureViewState extends State<FigureView>
     if (figure == null) return;
     if (old.move != widget.move) {
       _begin();
-      _figure!.follow(figure);
     } else {
       if (old.side != widget.side) figure.yaw += math.pi;
       _dress(figure);
+      _wake();
     }
   }
 
   Future<void> _load() async {
-    try {
-      await FigureMoves.load();
-      if (mounted && _figure == null) _begin();
-    } on Exception catch (e) {
-      AppLogger.instance.warn('Figure', 'not drawn', error: e);
-      if (!kReleaseMode) debugPrint('figure not drawn: $e');
-      if (mounted) widget.onFailed?.call();
+    final engine = await FigureMoves.load();
+    if (!mounted || _figure != null) return;
+    if (engine == null) {
+      _fail();
+    } else {
+      _begin();
     }
   }
 
   void _begin() {
-    final engine = FigureMoves.ready!;
-    final move = engine.library.read(widget.move);
-    final figure = _figure = FigureRenderer(
-      engine,
-      move,
-      shares: const {},
-      ink: _ink,
-    );
-    if (widget.side == FigureSide.back) figure.yaw += math.pi;
-    _dress(figure);
-    _hasMove(figure);
-    _phase = _still ? move.hardest : 0;
-    _going = null;
-    if (!_ticker.isActive) unawaited(_ticker.start());
+    if (_failed) return;
+    try {
+      final engine = FigureMoves.ready!;
+      final move = engine.library.read(widget.move);
+      final figure = FigureRenderer(engine, move, shares: const {}, ink: _ink);
+      if (widget.side == FigureSide.back) figure.yaw += math.pi;
+      _dress(figure);
+      if (_figure case final before?) figure.follow(before);
+      _figure = figure;
+      _phase = 0;
+      _hasMove(figure);
+      _going = null;
+      _wake();
+    } catch (e) {
+      FigureMoves.notDrawn(e);
+      _fail();
+    }
+  }
+
+  /// Stops trying, and says so once what is being built is built.
+  void _fail() {
+    _failed = true;
+    _ticker.stop();
+    scheduleMicrotask(() {
+      if (mounted) widget.onFailed?.call();
+    });
+  }
+
+  /// Draws again, for as long as there is something new to draw.
+  void _wake() {
+    if (_failed || _figure == null || _ticker.isActive) return;
+    _last = Duration.zero;
+    unawaited(_ticker.start());
   }
 
   void _dress(FigureRenderer figure) {
@@ -170,7 +198,7 @@ class _FigureViewState extends State<FigureView>
 
   void _tick(Duration now) {
     final figure = _figure;
-    if (figure == null || _size.isEmpty) return;
+    if (figure == null || _size.isEmpty) return _ticker.stop();
     final passed = math.min((now - _last).inMicroseconds / 1e6, 0.05);
     _last = now;
     if (!_still) _phase = (_phase + passed / figure.pose.move.seconds) % 1;
@@ -189,8 +217,12 @@ class _FigureViewState extends State<FigureView>
       _size,
       _painted,
     );
-    if (seen == _seen) return;
-    _seen = seen;
+    if (seen == _seen) {
+      // Until a finger, a size or a colour wakes it: a ticker that runs has
+      // the whole app drawn at every beat of the screen.
+      if (_still && _spin == 0 && _going == null) _ticker.stop();
+      return;
+    }
     final dense = _size.height / _box.height;
     figure
       ..line = figureLine(_box.height) * dense
@@ -198,11 +230,17 @@ class _FigureViewState extends State<FigureView>
           figureSmooth *
           dense *
           math.max(1, math.sqrt(_asOpened / figure.near));
-    _picture.value = figure.draw(
-      _phase,
-      _size.width.round(),
-      _size.height.round(),
-    );
+    try {
+      _picture.value = figure.draw(
+        _phase,
+        _size.width.round(),
+        _size.height.round(),
+      );
+      _seen = seen;
+    } catch (e) {
+      FigureMoves.notDrawn(e);
+      _fail();
+    }
   }
 
   void _glide(
@@ -238,12 +276,14 @@ class _FigureViewState extends State<FigureView>
         ..yaw -= by.dx * turn
         ..pitch = (figure.pitch + by.dy * turn).clamp(-0.5, 1.2);
       _fingers[event.pointer] = event.localPosition;
+      _wake();
       return;
     }
     final (before, apart) = _pinch();
     _fingers[event.pointer] = event.localPosition;
     final (after, now) = _pinch();
     if (apart > 0 && now > 0) _zoom(figure, apart / now, before, after);
+    _wake();
   }
 
   /// The middle of the first two fingers, and how far apart they are.
@@ -274,6 +314,7 @@ class _FigureViewState extends State<FigureView>
     if (event is PointerCancelEvent) return;
     final speed = _speed?.getVelocity().pixelsPerSecond.dx ?? 0;
     _spin = -speed * 2 * math.pi / _box.height;
+    _wake();
   }
 
   /// Comes in on what was tapped, or goes back to where it was.
@@ -282,7 +323,7 @@ class _FigureViewState extends State<FigureView>
     if (figure == null) return;
     if (figure.near < _asOpened * 0.9) {
       _going = (_asOpened, 0, 0);
-      return;
+      return _wake();
     }
     final (near, right, up) = (figure.near, figure.right, figure.up);
     _zoom(figure, 0.45, _tapped, _box.center(Offset.zero));
@@ -291,6 +332,7 @@ class _FigureViewState extends State<FigureView>
       ..near = near
       ..right = right
       ..up = up;
+    _wake();
   }
 
   @override
@@ -318,7 +360,10 @@ class _FigureViewState extends State<FigureView>
               math.min(2.5, _longest / box.biggest.longestSide),
             );
             _box = box.biggest;
-            _size = _box * dense;
+            if (_size != _box * dense) {
+              _size = _box * dense;
+              _wake();
+            }
             return RepaintBoundary(
               child: CustomPaint(
                 size: box.biggest,
