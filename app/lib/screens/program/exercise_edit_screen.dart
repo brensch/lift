@@ -17,17 +17,21 @@ import '../../theme/theme_spec.dart';
 import '../../widgets/common/choice.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/program_lines.dart';
+import '../muscles/exercise_editor.dart';
 import 'muscles_screen.dart';
 import 'rule_fields.dart';
 import '../../logic/exercises.dart';
 
-/// Open the editor: for [exerciseKey], or a new lift when null. The lift's
-/// key when it was saved.
+/// Open the editor: for [exerciseKey], or a new lift when null, called
+/// [name] to begin with. The lift's key when it was saved.
 Future<String?> editExercise(
   BuildContext context, {
   String? exerciseKey,
+  String name = '',
 }) async {
-  if (!canEditMuscles(context)) return null;
+  if (MuscleCatalog.small) {
+    return openExerciseEditor(context, exerciseKey: exerciseKey, name: name);
+  }
   final loaded = await documentForEditor(context);
   if (!context.mounted) return null;
   return Navigator.of(context).push<String>(
@@ -45,6 +49,7 @@ String equipmentName(String key) {
     'dumbbell' => n.dumbbell,
     'cable' => n.cable,
     'bodyweight' => n.bodyweight,
+    'band' => n.band,
     _ => n.machine,
   };
 }

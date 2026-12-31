@@ -15,7 +15,10 @@ import '../logic/change_rows.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/toast.dart';
+import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import 'exercise_info.dart' show showProposedExercise;
+import 'figure.dart';
 import 'user_square.dart';
 
 /// Who sent [change], as its From line names them: "Sam", "Sam's Claude",
@@ -143,6 +146,9 @@ class _ChangeCardState extends State<ChangeCard> {
             ),
           ),
           rule,
+          // Not in the workout bar, where the buttons matter more.
+          if (widget.rowsMaxHeight == null)
+            if (_figure(change) case final figure?) ...[figure, rule],
           if (widget.rowsMaxHeight case final tallest?)
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: tallest),
@@ -183,6 +189,29 @@ class _ChangeCardState extends State<ChangeCard> {
   }
 }
 
+/// What the one exercise or muscle group [change] is about works, front and
+/// back; null for anything else.
+Widget? _figure(Change change) {
+  if (change.steps.length != 1) return null;
+  final step = change.steps.single;
+  final effect = step.exerciseEffect;
+  final group = onlyGroup(step);
+  if (!effect.hasAfter() && group == null) return null;
+  return Container(
+    height: 136,
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    alignment: Alignment.center,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 240),
+      child: effect.hasAfter()
+          ? BothSides(
+              shares: {for (final w in effect.after.trains) w.muscle: w.sets},
+            )
+          : BothSides(focus: {...group!.muscles}),
+    ),
+  );
+}
+
 /// What a change does, a row for each thing, under its headings.
 class ChangeRows extends StatelessWidget {
   final Change change;
@@ -203,10 +232,28 @@ class ChangeRows extends StatelessWidget {
       color: muted ? t.muted : t.text,
     );
     final rule = Divider(height: 1, thickness: 1, color: t.hairline);
-    final all = changeRows(change, unit);
+    final exercises = [
+      for (final s in change.steps)
+        if (s.hasExerciseEffect()) s.exerciseEffect,
+    ];
+    final all = [
+      for (final s in change.steps)
+        if (s.kind == 'muscle_groups') ...groupRows(s),
+      ...changeRows(change, unit),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        for (final effect in exercises) ...[
+          _ExerciseName(effect, text),
+          rule,
+          // Of many, their names: each opens.
+          if (exercises.length <= 6)
+            for (final row in exerciseRows(effect)) ...[
+              _ChangeRow(row, text),
+              rule,
+            ],
+        ],
         for (final (i, row) in all.indexed) ...[
           if (row.heading.isNotEmpty &&
               (i == 0 || all[i - 1].heading != row.heading)) ...[
@@ -229,6 +276,58 @@ class ChangeRows extends StatelessWidget {
           rule,
         ],
       ],
+    );
+  }
+}
+
+/// An exercise a change makes, changes or takes away, over what becomes of
+/// it: a tap opens its page as it would be.
+class _ExerciseName extends StatelessWidget {
+  final ExerciseEffect effect;
+  final TextStyle style;
+
+  const _ExerciseName(this.effect, this.style);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = copy.changes;
+    final (name, what) = !effect.hasAfter()
+        ? (effect.before.name, c.workoutRemoved)
+        : effect.hasBefore()
+        ? (effect.after.name, c.workoutChanged)
+        : (effect.after.name, c.workoutAdded);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: effect.hasAfter()
+            ? () => showProposedExercise(context, effect.after)
+            : null,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  name,
+                  style: style.copyWith(
+                    fontWeight: t.weight.bold,
+                    color: style.color == t.muted ? t.muted : t.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Text(what, style: style),
+              if (effect.hasAfter())
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Icon(AppIcons.forward, size: 18, color: t.muted),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -117,6 +117,8 @@ rotation:
   # most behind. {muscles} is "chest 2/10" or "chest 2/10 and back 0/10".
   rested_one: "{muscles} this week, rested"
   rested_two: "{muscles} this week, both rested"
+  # The same when part of one of them is still recovering, said after it.
+  behind: "{muscles} this week"
   # Joins the last two of a list.
   and: and
   # A muscle that would have counted but isn't ready.
@@ -1001,6 +1003,24 @@ exercise_picker:
   discard_body: The exercises you picked won't be added.
   discard_confirm: Leave
   discard_cancel: Keep picking
+  # Headings over what they have done or made, and over everything.
+  yours: Yours
+  everything: Everything
+  show_all: Show all
+  # Under an exercise: opens the ones that are variations of it. {n} is how many.
+  more_ways: "{n} more ways"
+  more_ways_one: 1 more way
+  # Swapping an exercise: the tag on others of the same base.
+  same_idea: Same idea
+  in_workout: Already in this workout
+  # Nothing found, and with a body part or equipment picked too.
+  nothing_called: Nothing called that.
+  nothing_filtered: Nothing here with those filters.
+  # Over what a search found when nothing has all the words asked for.
+  nearest: Nothing with all of that. These are the nearest.
+  clear: Clear
+  # The last row of a search: makes an exercise called what was typed.
+  make: "Make “{name}” your own"
 
 # The live heart-rate chart on the workout screen.
 heart_rate:
@@ -2645,6 +2665,10 @@ maths:
   tonnage_label: What about tonnage?
   tonnage_title: Volume and calorie burn
   tonnage_body: "Tonnage (sets × reps × weight lifted) does predict calorie expenditure during strength training. A 2006 study by Haddock & Wilkin (Int J Sports Med 27(2):143–8) found that 3-set protocols burned ~2.8× more calories than 1-set protocols of the same exercise.\n\nHowever, when normalised per minute of actual exercise time, calorie rate is roughly constant, meaning total duration already captures most of the tonnage effect. More volume → longer sessions → more calories, which the MET × duration formula handles automatically.\n\nA 2020 regression study found that session time and volume load together explained ~61% of energy expenditure variance (R² = 0.61). The remaining 39% is individual variation in rest periods, exercise selection, and body composition that no formula can capture without direct measurement."
+  # Shown once sets count for small muscles.
+  muscles_label: Muscles
+  muscles_title: How much an exercise works each muscle
+  muscles_body: That's our judgement, not a measurement. Change it on the exercise if you disagree.
   accuracy_label: Accuracy
   accuracy_title: Why this is an estimate
   accuracy_body: "Resistance training has a large anaerobic component (up to 40% of total energy expenditure) that standard indirect calorimetry cannot fully capture, and no phone app can measure it at all. A 2024 systematic review (PMC11393209) found no gold-standard method for resistance training energy expenditure. The MET formula gives a reasonable population-average estimate, accurate to perhaps ±25% for any individual session.\n\nIf no bodyweight is set, we fall back to a flat 5 kcal/min, roughly the midpoint of the 4–10 kcal/min range observed across studies."
@@ -2761,6 +2785,29 @@ exercise_log:
 lift_info:
   open: How to do it
   none: No form notes for this lift yet. Add some by editing it.
+  no_words: No notes on this one yet. Add some by editing it.
+  # Under a figure that can't show what the exercise is for. {muscles} are
+  # their names: "Deep abs".
+  hidden: "{muscles}: hidden under the muscles lit here."
+  # A muscle under others, that the figure can't show.
+  deep: "{muscle} (deep)"
+  # The row to its variations, and under it: "Bench Press + 12 more".
+  others: Other ways to do it
+  others_sub: "{name} + {n} more"
+  # On one of their own that the app has one called the same as.
+  twin: Schlift has this one too
+  twin_sub: Move yours into it
+  twin_title: "Move yours into Schlift's {name}?"
+  twin_body: "Every workout with yours counts for Schlift's from now on: its sets, progress and history. Yours leaves your exercises."
+  twin_confirm: Move it
+  twin_cancel: Cancel
+  # In the figure's place when the phone can't draw it.
+  no_picture: Couldn't draw this one.
+  # What the figure says to a screen reader; a list's last two are joined
+  # by joined.
+  works: "{exercise}. Works {main}."
+  works_helped: "{exercise}. Works {main}, helped by {helps}."
+  joined: "{first} and {last}"
 
 # Changes a friend or an assistant (theirs, or the person's own) sent,
 # waiting for a yes: one line per sender on Home, a card each on the page
@@ -2783,6 +2830,10 @@ changes:
   heading_phase: Programme phase suggestion
   heading_discard: Delete workout suggestion
   heading_sort: Matching exercise suggestion
+  heading_exercise: New exercise suggestion
+  heading_exercise_update: Exercise update suggestion
+  heading_exercise_remove: Remove exercise suggestion
+  heading_groups: Muscle group suggestion
   heading_other: Update suggestion
   # The parts of a change that does more than one thing: the workout under
   # way, and what stays in the programme, in one workout or anywhere.
@@ -2812,6 +2863,24 @@ changes:
   workout_added: New
   workout_changed: Changed
   workout_removed: Removed
+  # On Home's line, an exercise or a muscle group someone proposes.
+  made: "{name}: new"
+  # An exercise, or a muscle group, someone proposes: its rows.
+  members: Muscles
+  target: Target
+  target_value: "{low}–{high} sets a week for each muscle"
+  on_home: On Home
+  order: Another order
+  equipment: Equipment
+  # Its words are in it, or changed: read by opening it.
+  words: How to do it
+  words_changed: Changed
+  # An exercise a change makes that is much like one there is.
+  similar: "You already have {name}, which works much the same muscles."
+  counts_past: Sets you've already done count this way too.
+  exercise_taken: You already have an exercise called that.
+  group_taken: You already have a group called that.
+  gone: That's not there any more.
   rule_new_lift: New to you
   # A lift's own rest, changed. {before} and {after} are m:ss.
   rule_rest: "Rest {before} → {after}"
@@ -3047,7 +3116,6 @@ phases:
   remove_cancel: Keep it
 
 
-
 # Back from an editor with changes not saved.
 unsaved:
   title: Leave without saving?
@@ -3129,7 +3197,6 @@ exercise_editor:
   edit_title: Edit exercise
   new_button: New exercise
   edit_button: Edit
-  needs_update: This changed in a newer version. Update Schlift to edit it.
   name: Name
   short_name: Short name
   description: How to do it
@@ -3142,6 +3209,7 @@ exercise_editor:
     machine: Machine
     cable: Cable
     bodyweight: Bodyweight
+    band: Band
   # What its number is: reps, seconds or metres.
   measure: Counted in
   measure_names:
@@ -3163,6 +3231,125 @@ exercise_editor:
   remove_muscle: Take this muscle off
   muscles_needed: Give it at least one muscle
   name_needed: Give it a name
+  # The editor for an account that counts by small muscles.
+  what_it_is: What it is
+  how_to: How to do it
+  works_heading: What it works
+  works_hint: Tick what it works. A fair guess is fine.
+  # On one done in the last 7 days: changing its muscles changes those too.
+  works_past: Sets you've already done count this way too.
+  tick_one: Tick at least one muscle
+  # On a line still to fill in: one that must be, and one that needn't.
+  muscles_prompt: Tick some
+  optional: Optional
+  # Over Save while it can't be pressed, with both of them missing.
+  both_needed: Give it a name and tick at least one muscle
+  tick_more: At least one has to be Main or Helps
+  name_taken: You already have one called that.
+  # Under a name that is taken, and what the row does.
+  exists: "There's already an exercise called {name}"
+  exists_use: Use that one
+  schlifts: Back to Schlift's
+  remove: Remove this exercise
+  remove_title: "Remove {name}?"
+  remove_body: You've never done it and it's in no workout, so nothing else changes.
+  remove_confirm: Remove
+  cancel: Cancel
+  has_history: You've done this one, so it has to stay.
+  failed: Couldn't save that. Check it and try again.
+
+# Ticking muscles, for an exercise or a group.
+muscle_ticks:
+  amounts:
+    main: Main
+    helps: Helps
+    bit: A bit
+    none: None
+  amounts_sub:
+    main: A whole set
+    helps: Half a set
+    bit: A quarter of a set
+  # What is worked that much, on a line: "Main: Chest · Helps: Triceps".
+  worked: "{amount}: {muscles}"
+  # Beside a group whose muscles aren't all the same.
+  mixed: Mixed
+  other: Other muscles
+  deep: Too deep to see
+  # A row's arrow, to a screen reader. {name} is the group.
+  open: "Show the muscles in {name}"
+  close: "Hide the muscles in {name}"
+
+# Your muscle groups: the list, and one being made or changed.
+muscle_groups:
+  title: Muscle groups
+  hint: Drag to change the order, or to take one off Home.
+  on_home: On Home
+  off_home: Not on Home
+  drop_here: Drag a group here
+  group_sub: "{low}–{high} sets each · {n} muscles"
+  group_sub_one: "{low}–{high} sets · 1 muscle"
+  off_sub: "{n} muscles"
+  off_sub_one: 1 muscle
+  add: New group
+  new_title: New group
+  members: Muscles
+  members_title: What's in it
+  members_hint: Tick what counts for it.
+  members_needed: Tick at least one muscle
+  on_home_detail: The next workout aims for it
+  # The targets, and under them.
+  target_low: Fewest sets a week for each muscle
+  target_high: Most sets a week for each muscle
+  target_note: The group is full once every muscle in it gets the fewest.
+  standard: Back to the standard one
+  reset: Back to the standard groups
+  reset_title: Back to the standard groups?
+  reset_body: Groups you made go, and the rest get their usual muscles and targets back. Your exercises and history don't change.
+  reset_confirm: Reset
+  remove: Remove this group
+  remove_title: "Remove {name}?"
+  remove_body: Your exercises and history don't change.
+  remove_confirm: Remove
+  cancel: Cancel
+  name_taken: You already have a group called that.
+  failed: Couldn't save that. Check it and try again.
+  # One opened: how full it is, and what each of its muscles got.
+  of_target: "of {n} sets for each muscle, last 7 days"
+  recovering: until recovered
+  each: Muscle by muscle
+  how: "{group} is full once every muscle here gets {n} sets. Big muscles count for more, and extra sets on one don't cover for another."
+  how_one: "{group} is full once this gets {n} sets."
+  from: Where it came from
+  from_sets: "{n} sets"
+  from_sets_one: 1 set
+  nothing: Nothing in the last 7 days.
+  all_deep: These sit too deep to see on the figure.
+  edit: Edit group
+
+# The muscles page: every muscle's last 7 days.
+muscle_page:
+  title: Last 7 days
+  edit: Edit groups
+  worked: Worked
+  recovering: Recovering
+  no_groups: No groups on Home.
+  rested: Rested
+  # What the figure is, to a screen reader.
+  figure: Your muscles, last 7 days
+  # Under the figure: what its colours mean, end to end, on each tab.
+  legend_none: No sets
+  legend_full: "{n} sets"
+  legend_rested: Rested
+  legend_trained: Just trained
+
+# Settings → How it works → Credits.
+credits:
+  title: Credits
+  row_sub: Whose work the app is built on
+  figure: The figure
+  # The licence's own words: change none of them.
+  figure_by: "human-muscle-rig © 2026 Robin Neubauer, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Adapted from BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/)."
+  figure_changed: "Changed: simplified, blended and animated by Schlift."
 
 # Bringing in a Strong, Hevy or StrongLifts export: what it holds, then each of its
 # exercises matched to one of yours or made one of your own.
@@ -3219,7 +3406,7 @@ next:
     picked_heading: Why
     behind_heading: Behind
     recovering_heading: Recovering
-    sets_of_target: "{sets}/{target} sets"
+    sets_of_target: "{standing} sets"
     hours_left: "{hours}h left"
     # A progression's kind, after its name.
     kinds:

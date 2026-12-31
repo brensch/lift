@@ -8,6 +8,7 @@ import '../logic/exercises.dart';
 import '../theme/theme_spec.dart';
 import 'dialogs/confirm_dialog.dart';
 import 'common/flat.dart';
+import 'exercise_finder.dart';
 import 'lift_guide.dart';
 import '../theme/app_icons.dart';
 
@@ -26,22 +27,32 @@ Future<void> showExercisePicker({
 }) => Navigator.of(context, rootNavigator: true).push(
   MaterialPageRoute<void>(
     settings: const RouteSettings(name: 'page/add-exercises'),
-    builder: (_) => _AddExercisesPage(already: already, onAdd: onAdd),
+    builder: (_) => MuscleCatalog.small
+        ? FindExercisesPage(already: already, onAdd: onAdd)
+        : _AddExercisesPage(already: already, onAdd: onAdd),
   ),
 );
 
 /// Pick one lift, on the same page: a tap picks it and closes. [first] are
-/// shown over the rest, each with what it is ("Easier"). Null when put away.
+/// shown over the rest, each with what it is ("Easier"), then others of the
+/// family of the one it is picked [insteadOf]. Null when put away.
 Future<String?> pickExercise({
   required BuildContext context,
   required String title,
   required Set<String> already,
   Map<String, String> first = const {},
+  String? insteadOf,
 }) => Navigator.of(context, rootNavigator: true).push<String>(
   MaterialPageRoute<String>(
     settings: const RouteSettings(name: 'page/swap-exercise'),
-    builder: (_) =>
-        _AddExercisesPage(already: already, title: title, first: first),
+    builder: (_) => MuscleCatalog.small
+        ? FindExercisesPage(
+            already: already,
+            title: title,
+            first: first,
+            insteadOf: insteadOf,
+          )
+        : _AddExercisesPage(already: already, title: title, first: first),
   ),
 );
 
@@ -303,9 +314,9 @@ class _ExerciseRow extends StatelessWidget {
                       spacing: 5,
                       runSpacing: 5,
                       children: [
-                        if (tag case final tag?) _Tag(tag),
+                        if (tag case final tag?) ExerciseTag(tag),
                         for (final part in info.bodyParts)
-                          _Tag(bodyPartLabels[part]!),
+                          ExerciseTag(bodyPartLabels[part]!),
                       ],
                     ),
                   ],
@@ -329,33 +340,6 @@ class _ExerciseRow extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A body part it trains, or why it is offered first: a plain pill, one colour for all.
-class _Tag extends StatelessWidget {
-  final String text;
-
-  const _Tag(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        borderRadius: t.brSm,
-        border: Border.all(color: t.hairline),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: t.size.caption,
-          fontWeight: t.weight.bold,
-          color: t.muted,
         ),
       ),
     );

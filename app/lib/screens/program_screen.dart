@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../gen/copy.dart';
+import '../logic/exercises.dart' show MuscleCatalog;
 import '../gen/workout/v1/workout.pb.dart';
 import '../providers/workout_provider.dart';
 import '../theme/app_icons.dart';
@@ -26,7 +27,7 @@ import 'program/phases_screen.dart';
 import 'program/program_rules_screen.dart';
 import 'program/configuration_screen.dart';
 import 'program/workouts_screen.dart';
-import 'program/rule_fields.dart' show canEditMuscles, documentForEditor;
+import 'program/rule_fields.dart' show documentForEditor;
 import '../widgets/dialogs/confirm_dialog.dart';
 import 'program_history_screen.dart';
 import 'open_loaded.dart';
@@ -208,15 +209,15 @@ class _ProgramScreenState extends State<ProgramScreen> {
                   subtitle: copy.rules.homeRowSub,
                   onTap: () => _open((doc) => ProgramRulesScreen(loaded: doc)),
                 ),
-                FlatRow(
-                  icon: AppIcons.bodyWeight,
-                  label: copy.muscles.row,
-                  subtitle: copy.muscles.rowSub,
-                  onTap: () {
-                    if (!canEditMuscles(context)) return;
-                    _open((doc) => MusclesScreen(loaded: doc));
-                  },
-                ),
+                // By small muscles, the groups are the person's own, not
+                // the programme's: the Muscles page has them.
+                if (!MuscleCatalog.small)
+                  FlatRow(
+                    icon: AppIcons.bodyWeight,
+                    label: copy.muscles.row,
+                    subtitle: copy.muscles.rowSub,
+                    onTap: () => _open((doc) => MusclesScreen(loaded: doc)),
+                  ),
                 FlatRow(
                   icon: AppIcons.progress,
                   label: copy.workouts.row,

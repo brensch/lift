@@ -158,9 +158,12 @@ class NextWorkoutScreen extends StatelessWidget {
                   for (final m in reason.behind)
                     (
                       muscleName(m.key),
-                      w.setsOfTarget
-                          .replaceAll('{sets}', _sets(m.sets7d))
-                          .replaceAll('{target}', '${m.target}'),
+                      MuscleCatalog.small
+                          ? standingOf(m)
+                          : w.setsOfTarget.replaceAll(
+                              '{standing}',
+                              standingOf(m),
+                            ),
                     ),
                 ]),
               ),
@@ -168,9 +171,9 @@ class NextWorkoutScreen extends StatelessWidget {
               line(
                 w.recoveringHeading,
                 muscles([
-                  for (final m in reason.recovering)
+                  for (final m in waitingOf(reason))
                     (
-                      muscleName(m.key),
+                      m.muscle.isEmpty ? muscleName(m.key) : waitingName(m),
                       w.hoursLeft.replaceAll('{hours}', '${m.hoursRemaining}'),
                     ),
                 ]),
@@ -190,8 +193,4 @@ class NextWorkoutScreen extends StatelessWidget {
       ),
     );
   }
-
-  static String _sets(double sets) => sets == sets.roundToDouble()
-      ? '${sets.toInt()}'
-      : sets.toStringAsFixed(1);
 }

@@ -23,6 +23,10 @@ class NumberLine extends StatefulWidget {
   final num min;
   final num max;
   final num step;
+
+  /// The slider's own ends, where they are wider than [min] to [max]: two
+  /// lines that hold each other in are drawn on one scale.
+  final (num, num)? scale;
   final String Function(num)? show;
   final ValueChanged<num> onChanged;
   final String? detail;
@@ -37,6 +41,7 @@ class NumberLine extends StatefulWidget {
     required this.max,
     required this.onChanged,
     this.step = 1,
+    this.scale,
     this.show,
     this.detail,
     this.trailing,
@@ -63,7 +68,9 @@ class _NumberLineState extends State<NumberLine> {
   /// Whole numbers only: a whole step from a whole start.
   bool get _whole => widget.step is int && widget.min is int;
 
-  int get _stops => ((widget.max - widget.min) / widget.step).round();
+  (num, num) get _ends => widget.scale ?? (widget.min, widget.max);
+
+  int get _stops => ((_ends.$2 - _ends.$1) / widget.step).round();
 
   bool get _slides => _stops > 0 && _stops <= NumberLine.sliderStops;
 
@@ -128,7 +135,7 @@ class _NumberLineState extends State<NumberLine> {
 
   /// A slider's place, on the nearest step.
   num _snap(double v) => _tidy(
-    widget.min + ((v - widget.min) / widget.step).round() * widget.step,
+    _clamp(_ends.$1 + ((v - _ends.$1) / widget.step).round() * widget.step),
   );
 
   @override
@@ -187,8 +194,8 @@ class _NumberLineState extends State<NumberLine> {
   }
 
   Widget _slider(ThemeSpec t) {
-    final min = widget.min.toDouble();
-    final max = widget.max.toDouble();
+    final min = _ends.$1.toDouble();
+    final max = _ends.$2.toDouble();
     final at = _clamp(_shown).toDouble();
     return SliderTheme(
       data: SliderTheme.of(context).copyWith(

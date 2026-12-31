@@ -1,0 +1,617 @@
+/// What the small-muscle screens do, on the real core: finding an exercise,
+/// making and changing one, making and ordering groups, and what an
+/// assistant proposes.
+library;
+
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:schlift/gen/copy.dart';
+import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/exercises.dart';
+import 'package:schlift/logic/muscles.dart';
+import 'package:schlift/screens/workout_tutorial_screen.dart';
+import 'package:schlift/screens/muscles/group_screen.dart';
+import 'package:schlift/screens/muscles/groups_screen.dart';
+import 'package:schlift/widgets/change_card.dart';
+import 'package:schlift/widgets/exercise_finder.dart';
+import 'package:schlift/widgets/exercise_info.dart';
+
+import '../support/packed.dart';
+import '../support/provider_harness.dart';
+import '../support/small_muscles.dart';
+
+const _lifts = {
+  'bench_press': (185.0, 8),
+  'cable_fly': (40.0, 12),
+  'squat': (225.0, 5),
+};
+
+void main() {
+  final p = copy.exercisePicker;
+
+  Future<void> tapOn(WidgetTester tester, Finder what) async {
+    if (what.hitTestable().evaluate().isEmpty) {
+      await tester.ensureVisible(what);
+      await tester.pump();
+    }
+    await tester.tap(what);
+    await turn(tester);
+  }
+
+  Future<void> search(WidgetTester tester, String words) async {
+    await tester.enterText(find.byType(TextField).first, words);
+    await turn(tester);
+  }
+
+  /// Types [words] on the page [row] opens, and keeps them.
+  Future<void> fill(WidgetTester tester, String row, String words) async {
+    await tapOn(tester, find.text(row));
+    await tester.enterText(find.byType(TextField).last, words);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await turn(tester);
+  }
+
+  group('finding one', () {
+    Future<List<List<String>>> open(
+      WidgetTester tester, {
+      Set<String> already = const {},
+    }) async {
+      final h = await bootSmall(tester, lifts: _lifts);
+      final added = <List<String>>[];
+      await pumpSmall(
+        tester,
+        h,
+        FindExercisesPage(already: already, onAdd: added.add),
+      );
+      return added;
+    }
+
+    testWidgets('theirs first, then everything with its variations folded', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(find.text(p.yours), findsOneWidget);
+      expect(find.text('Cable Fly'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Bench Press', skipOffstage: false),
+        400,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Close-Grip Bench Press'), findsNothing);
+      await shot(tester, 'picker_everything');
+    });
+
+    testWidgets('a chip leaves only what matches', (tester) async {
+      await open(tester);
+      await tapOn(tester, find.byKey(const ValueKey('picker-filter-cable')));
+      expect(find.text('Cable Fly'), findsWidgets);
+      expect(find.text('Bench Press'), findsNothing);
+      await shot(tester, 'picker_filtered');
+      // Off again.
+      await tapOn(tester, find.byKey(const ValueKey('picker-filter-cable')));
+      expect(find.text('Bench Press'), findsWidgets);
+    });
+
+    testWidgets('words find by the core, and what is not there can be made', (
+      tester,
+    ) async {
+      await open(tester);
+      await search(tester, 'rdl');
+      expect(find.text('Romanian Deadlift'), findsOneWidget);
+      expect(find.text(p.yours), findsNothing);
+      await shot(tester, 'picker_search');
+
+      await search(tester, 'quux flail');
+      expect(find.text(p.nothingCalled), findsOneWidget);
+      expect(
+        find.text(p.make.replaceAll('{name}', 'quux flail')),
+        findsOneWidget,
+      );
+      await shot(tester, 'picker_nothing');
+    });
+
+    testWidgets('with no match for every word, the nearest are said to be so', (
+      tester,
+    ) async {
+      await open(tester);
+      await search(tester, 'bench press quux');
+      expect(find.text(p.nearest), findsOneWidget);
+      expect(find.text('Bench Press'), findsOneWidget);
+      await shot(tester, 'picker_nearest');
+      await search(tester, 'bench press');
+      expect(find.text(p.nearest), findsNothing);
+    });
+
+    testWidgets('one in the workout is said to be, not offered', (
+      tester,
+    ) async {
+      final added = await open(tester, already: {'bench_press'});
+      await search(tester, 'bench press');
+      expect(find.text(p.inWorkout), findsOneWidget);
+      await tapOn(tester, find.text('Bench Press').first);
+      expect(find.text(p.title), findsWidgets);
+      expect(added, isEmpty);
+    });
+
+    testWidgets('picks are added in the order tapped', (tester) async {
+      final added = await open(tester);
+      await tapOn(tester, find.text('Squat').first);
+      await tapOn(tester, find.text('Cable Fly').first);
+      await shot(tester, 'picker_picked');
+      await tapOn(tester, find.text(p.addMany.replaceAll('{n}', '2')));
+      expect(added.single, ['squat', 'cable_fly']);
+    });
+
+    testWidgets('swapping offers others of its family first', (tester) async {
+      final h = await bootSmall(tester, lifts: _lifts);
+      await pumpSmall(
+        tester,
+        h,
+        FindExercisesPage(
+          already: const {'bench_press'},
+          title: 'Swap Bench Press',
+          first: {'push_up': copy.adjustWeight.easier},
+          insteadOf: 'bench_press',
+        ),
+      );
+      expect(find.text(p.sameIdea), findsWidgets);
+      expect(find.text(copy.adjustWeight.easier), findsOneWidget);
+      await shot(tester, 'picker_swap');
+    });
+  });
+
+  testWidgets('a tutorial gives the exercises back when it closes', (
+    tester,
+  ) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    List<String> done() => [
+      for (final e in ExerciseCatalog.all)
+        if (e.lastDoneMs > 0) e.key,
+    ];
+    final mine = done();
+    expect(mine, isNotEmpty);
+    await pumpSmall(
+      tester,
+      h,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => openWorkoutTutorial(context),
+          child: const Text('go'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    for (
+      var i = 0;
+      i < 200 && find.byType(WorkoutTutorialScreen).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(MuscleCatalog.small && done().join() == mine.join(), isFalse);
+    Navigator.of(tester.element(find.byType(WorkoutTutorialScreen))).pop();
+    for (var i = 0; i < 200 && done().join() != mine.join(); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(done(), mine);
+    expect(MuscleCatalog.small, isTrue);
+  });
+
+  testWidgets('one is made from a search and is theirs', (tester) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    final added = <List<String>>[];
+    final e = copy.exerciseEditor;
+    await pumpSmall(
+      tester,
+      h,
+      FindExercisesPage(already: const {}, onAdd: added.add),
+    );
+    await search(tester, 'Quux flail');
+    await tapOn(tester, find.byKey(const Key('picker-new-exercise')));
+    expect(find.text(e.newTitle), findsOneWidget);
+
+    // Not without a muscle, which is said.
+    final save = find.ancestor(
+      of: find.text(copy.rules.save),
+      matching: find.byType(FilledButton),
+    );
+    expect(find.text(e.tickOne), findsOneWidget);
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+    await tapOn(tester, find.text(e.muscles));
+    await tapOn(tester, find.byKey(const Key('tick-chest')));
+    await tapOn(tester, find.byKey(const Key('tick-triceps')));
+    await shot(tester, 'ticks_two');
+    await tester.pageBack();
+    await turn(tester);
+    expect(find.text('Main: Chest · Helps: Triceps'), findsOneWidget);
+    expect(find.text(e.tickOne), findsNothing);
+    await tapOn(tester, find.text(copy.rules.save));
+
+    // Back at the list, picked, and first of theirs.
+    expect(find.text(p.addOne), findsOneWidget);
+    expect(find.text('Quux flail'), findsWidgets);
+    final made = ExerciseCatalog.all.firstWhere((e) => e.name == 'Quux flail');
+    expect(made.builtin, isFalse);
+    expect(made.trains, isNotEmpty);
+    await shot(tester, 'picker_own');
+    await tapOn(tester, find.text(p.addOne));
+    expect(added.single, [made.key]);
+
+    // Taken away again from its own page.
+    await pumpSmall(tester, h, const SizedBox());
+    await pumpSmall(
+      tester,
+      h,
+      FindExercisesPage(already: const {}, onAdd: (_) {}),
+    );
+    await tapOn(tester, find.byKey(Key('look-${made.key}')).first);
+    await shot(tester, 'info_own');
+    await tapOn(tester, find.byTooltip(e.editButton));
+    await tapOn(tester, find.text(e.remove));
+    await tapOn(tester, find.text(e.removeConfirm));
+    await turn(tester);
+    expect(ExerciseCatalog.all.any((e) => e.key == made.key), isFalse);
+    expect(find.text('Quux flail'), findsNothing);
+  });
+
+  testWidgets("one of the app's is changed, and put back", (tester) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    final e = copy.exerciseEditor;
+    await tester.runAsync(
+      () => h.provider.editProgram([
+        {'set': 'exercises[bench_press].name', 'value': 'Flat Bench'},
+      ]),
+    );
+    await pumpSmall(tester, h, const ExerciseInfoPage(exercise: 'bench_press'));
+    expect(find.text('Flat Bench'), findsOneWidget);
+    await tapOn(tester, find.byTooltip(e.editButton));
+    await shot(tester, 'editor_changed');
+    await tapOn(tester, find.byTooltip(e.schlifts));
+    await tapOn(tester, find.text(copy.rules.save));
+    expect(find.text('Bench Press'), findsWidgets);
+    expect(find.text('Flat Bench'), findsNothing);
+    expect(ExerciseCatalog.of('bench_press')!.changed, isEmpty);
+  });
+
+  testWidgets("theirs, called what one of the app's is, moves into it", (
+    tester,
+  ) async {
+    final h = await bootSmall(tester);
+    await tester.runAsync(() async {
+      await h.core.receive(
+        packed([
+          event(2, 'mine', 2, {
+            'exerciseEdited': {
+              'exercise': 'my_chin_negative',
+              'create': true,
+              'changesJson': jsonEncode({
+                'name': 'Chin-Up Negative',
+                'short_name': 'Chin neg',
+                'equipment': 'bodyweight',
+                'trains': {'latissimus_dorsi': 1},
+              }),
+            },
+          }),
+        ]),
+      );
+      await h.provider.refreshHome();
+    });
+    await pumpSmall(
+      tester,
+      h,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showExerciseInfo(context, 'my_chin_negative'),
+          child: const Text('open'),
+        ),
+      ),
+    );
+    await tapOn(tester, find.text('open'));
+    await shot(tester, 'info_twin');
+    await tapOn(tester, find.byKey(const Key('fold-twin')));
+    await shot(tester, 'info_twin_asks');
+    await tapOn(tester, find.text(copy.liftInfo.twinConfirm));
+    await shot(tester, 'info_twin_moved');
+    expect(
+      ExerciseCatalog.all.any((e) => e.key == 'my_chin_negative'),
+      isFalse,
+    );
+    expect(ExerciseCatalog.of('chin_up_negative'), isNotNull);
+    expect(find.text('Chin-Up Negative'), findsOneWidget);
+    expect(find.byKey(const Key('fold-twin')), findsNothing);
+  });
+
+  testWidgets('a pill shows its muscles, by name and amount', (tester) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    await pumpSmall(tester, h, const ExerciseInfoPage(exercise: 'bench_press'));
+    expect(find.textContaining('Middle chest'), findsNothing);
+    await tapOn(tester, find.textContaining('Chest').first);
+    expect(
+      find.textContaining(RegExp('^Main: .*Middle chest')),
+      findsOneWidget,
+    );
+    await shot(tester, 'info_pill');
+  });
+
+  testWidgets('what the figure cannot show is said under it', (tester) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    final said = find.textContaining(
+      copy.liftInfo.hidden.replaceAll('{muscles}', ''),
+    );
+    await pumpSmall(
+      tester,
+      h,
+      const ExerciseInfoPage(exercise: 'stomach_vacuum'),
+    );
+    expect(said, findsOneWidget);
+    expect(find.textContaining('Deep abs:'), findsOneWidget);
+    await shot(tester, 'info_hidden');
+    await pumpSmall(tester, h, const ExerciseInfoPage(exercise: 'bench_press'));
+    expect(said, findsNothing);
+  });
+
+  testWidgets('a group is made, leaves Home, and is removed', (tester) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    final g = copy.muscleGroups;
+    await pumpSmall(tester, h, const MuscleGroupsScreen());
+    await tapOn(tester, find.text(g.add));
+    await fill(tester, copy.muscles.name, 'Push');
+    await tapOn(tester, find.text(g.members));
+    for (final id in ['chest', 'front_delts', 'triceps']) {
+      await tapOn(tester, find.byKey(Key('tick-$id')));
+    }
+    await shot(tester, 'members');
+    await tester.pageBack();
+    await turn(tester);
+    expect(find.text('Chest, Front delts, Triceps'), findsOneWidget);
+    await shot(tester, 'group_push');
+    await tapOn(tester, find.text(copy.rules.save));
+    final push = Muscles.group('my_push')!;
+    expect(push.onHome, isTrue);
+    expect(Muscles.groups.last.id == 'my_push' || push.onHome, isTrue);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('my_push')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapOn(tester, find.byKey(const ValueKey('my_push')));
+    await tapOn(tester, find.text(copy.rules.off));
+    await tapOn(tester, find.text(copy.rules.save));
+    expect(Muscles.group('my_push')!.onHome, isFalse);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('my_push')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await shot(tester, 'groups_end');
+    await tapOn(tester, find.byKey(const ValueKey('my_push')));
+    await tapOn(tester, find.text(g.remove));
+    await tapOn(tester, find.text(g.removeConfirm));
+    expect(Muscles.group('my_push'), isNull);
+  });
+
+  testWidgets('a group dragged goes where it is dropped', (tester) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    await pumpSmall(tester, h, const MuscleGroupsScreen());
+    expect(Muscles.groups.first.id, 'chest');
+    final handle = find.descendant(
+      of: find.byKey(const ValueKey('chest')),
+      matching: find.byType(ReorderableDragStartListener),
+    );
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump(const Duration(milliseconds: 200));
+    for (var i = 0; i < 12; i++) {
+      await drag.moveBy(const Offset(0, 9));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    await drag.up();
+    await turn(tester);
+    await shot(tester, 'groups_dragged');
+    expect(Muscles.groups.first.id, isNot('chest'));
+    expect(Muscles.groups.indexWhere((g) => g.id == 'chest'), 2);
+  });
+
+  testWidgets('where a set came from narrows to a muscle', (tester) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    await pumpSmall(tester, h, const MuscleGroupScreen(id: 'chest'));
+    final row = find.byKey(
+      const Key('group-muscle-pectoralis_major_sternocostal'),
+    );
+    await tapOn(tester, row);
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await turn(tester);
+    expect(find.text('Bench Press'), findsOneWidget);
+    await shot(tester, 'group_muscle');
+  });
+
+  group('an assistant proposes', () {
+    Future<ProviderHarness> propose(
+      WidgetTester tester,
+      List<Map<String, Object>> edits,
+    ) async {
+      final h = await bootSmall(tester, lifts: _lifts);
+      await tester.runAsync(() async {
+        final program = await h.service.getProgram();
+        await h.core.receive(
+          packed([
+            event(2, 'c1', DateTime.now().millisecondsSinceEpoch, {
+              'changeProposed': {
+                'ops': [
+                  {
+                    'setProgram': {
+                      'programJson': program.programJson,
+                      'editsJson': [for (final e in edits) jsonEncode(e)],
+                    },
+                  },
+                ],
+                'note': 'For the carries you asked about.',
+                'from': 'person:test',
+                'fromName': 'Test',
+                'via': 'Claude',
+              },
+            }),
+          ]),
+        );
+        await h.provider.refreshChanges();
+      });
+      await pumpSmall(
+        tester,
+        h,
+        Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              spacing: 12,
+              children: [
+                for (final change in h.provider.pendingChanges)
+                  ChangeCard(
+                    change: change,
+                    onAnswer: h.provider.answerChanges,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return h;
+    }
+
+    Map<String, Object> own(String key, String name) => {
+      'set': 'exercises[$key]',
+      'value': {
+        'name': name,
+        'short_name': 'Yoke',
+        'equipment': 'barbell',
+        'measure': 'metres',
+        'trains': {
+          'rectus_abdominis': 1,
+          'gluteus_maximus': 0.5,
+          'trapezius_upper': 0.25,
+        },
+        'description': 'Walking with a yoke.',
+        'form': 'Brace.\nWalk.',
+      },
+    };
+
+    testWidgets('an exercise, to be looked at first', (tester) async {
+      await propose(tester, [own('yoke_walk', 'Yoke Wander')]);
+      expect(find.text(copy.changes.headingExercise), findsOneWidget);
+      expect(find.text(Amount.main.label), findsOneWidget);
+      await shot(tester, 'change_exercise');
+      await tapOn(tester, find.text('Yoke Wander'));
+      expect(find.text('Walking with a yoke.'), findsOneWidget);
+      await shot(tester, 'change_exercise_open');
+    });
+
+    testWidgets('many, by name alone', (tester) async {
+      await propose(tester, [
+        for (var i = 0; i < 7; i++) own('yoke_$i', 'Yoke Wander $i'),
+      ]);
+      expect(find.text('Yoke Wander 6'), findsOneWidget);
+      expect(find.text(Amount.main.label), findsNothing);
+    });
+
+    testWidgets('a change to one says what it was', (tester) async {
+      await propose(tester, [
+        {'set': 'exercises[bench_press].name', 'value': 'Flat Bench'},
+        {
+          'set': 'exercises[bench_press].trains',
+          'value': {'pectoralis_major_sternocostal': 1},
+        },
+      ]);
+      expect(find.text(copy.changes.headingExerciseUpdate), findsOneWidget);
+      expect(find.text('Was: Bench Press'), findsOneWidget);
+      expect(find.textContaining(copy.changes.countsPast), findsOneWidget);
+      await shot(tester, 'change_exercise_update');
+    });
+
+    testWidgets('a group', (tester) async {
+      await propose(tester, [
+        {
+          'set': 'muscle_groups[my_push]',
+          'value': {
+            'name': 'Push',
+            'short_name': 'Push',
+            'on_home': true,
+            'muscles': [
+              'pectoralis_major_sternocostal',
+              'deltoid_anterior',
+              'triceps_long',
+            ],
+          },
+        },
+      ]);
+      expect(find.text(copy.changes.headingGroups), findsOneWidget);
+      expect(find.text('Push'), findsOneWidget);
+      await shot(tester, 'change_group');
+    });
+
+    testWidgets('one that can no longer be made says why', (tester) async {
+      final h = await propose(tester, [
+        {'set': 'muscle_groups[my_gone].name', 'value': 'Pull'},
+      ]);
+      final change = h.provider.pendingChanges.single;
+      expect(change.problem, isNotEmpty);
+      expect(find.text(copy.changes.gone), findsOneWidget);
+      expect(find.text(copy.changes.accept), findsNothing);
+      await shot(tester, 'change_gone');
+    });
+  });
+
+  test('ticks: all, some, shared and an old share', () {
+    TickGroup group(String id, List<String> muscles, [List<String>? main]) =>
+        (id: id, name: id, muscles: muscles, main: main ?? muscles);
+    final arms = group('arms', ['a', 'b', 'c'], ['a', 'b']);
+    final other = group('other', ['b', 'd']);
+    final works = Amounts();
+    expect(works.state(arms), TickState.off);
+
+    // The first is what it's for, on the group's main muscles alone.
+    works.toggle(arms);
+    expect(works.of, {'a': 1, 'b': 1});
+    expect(works.state(arms), TickState.on);
+    // One muscle of it is in another group, which so is worked in part.
+    expect(works.state(other), TickState.mixed);
+
+    works.setGroup(other, Amount.helps.sets);
+    expect(works.of, {'a': 1, 'b': 0.5, 'd': 0.5});
+    expect(works.state(arms), TickState.mixed);
+
+    // A share from before that is none of the amounts stays as it was.
+    works.setAll(['a', 'b'], 0.3);
+    expect(works.same(arms), 0.3);
+    expect(Amount.of(0.3), isNull);
+    expect(works.state(arms), TickState.on);
+
+    works.toggle(arms);
+    expect(works.of, {'d': 0.5});
+  });
+
+  test('a completion never rounds to what it is not', () {
+    expect(percentText(0), '0%');
+    expect(percentText(0.001), '1%');
+    expect(percentText(0.997), '99%');
+    expect(percentText(1), '100%');
+  });
+
+  testWidgets('without small muscles nothing of them shows', (tester) async {
+    final h = (await tester.runAsync(ProviderHarness.boot))!;
+    addTearDown(h.dispose);
+    await tester.runAsync(h.provider.refreshHome);
+    expect(MuscleCatalog.small, isFalse);
+    expect(Muscles.groups, isEmpty);
+    expect(h.provider.home!.smallMuscles, isFalse);
+    expect(h.provider.home, isA<GetHomeResponse>());
+  });
+}

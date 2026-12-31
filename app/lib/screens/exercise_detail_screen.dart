@@ -206,7 +206,15 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
               icon: const Icon(AppIcons.edit),
               onPressed: () async {
                 await editExercise(context, exerciseKey: widget.exercise);
-                if (mounted) setState(() {});
+                if (!context.mounted) return;
+                // Taken away: there is no page of it.
+                if (MuscleCatalog.small &&
+                    ExerciseCatalog.all.every(
+                      (e) => e.key != widget.exercise,
+                    )) {
+                  return Navigator.pop(context);
+                }
+                setState(() {});
               },
             ),
         ],

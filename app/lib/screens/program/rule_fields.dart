@@ -8,7 +8,6 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../logic/exercises.dart';
 import '../../logic/say_error.dart';
 import '../../gen/copy.dart';
 import '../../providers/workout_provider.dart';
@@ -87,16 +86,37 @@ class SaveBar extends StatelessWidget {
   /// Whether there is anything to save.
   final bool edited;
 
+  /// What is still to fill in before it can be saved, said over the button;
+  /// null for nothing.
+  final String? needs;
+
   const SaveBar({
     super.key,
     required this.onSave,
     required this.edited,
     this.busy = false,
+    this.needs,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final button = SizedBox(
+      height: 54,
+      child: FilledButton(
+        onPressed: busy || !edited || needs != null ? null : onSave,
+        child: busy
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text(
+                copy.rules.save,
+                style: TextStyle(fontWeight: t.weight.heavy),
+              ),
+      ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(border: RowLines(t.hairline, under: false)),
       child: SafeArea(
@@ -108,36 +128,26 @@ class SaveBar extends StatelessWidget {
             FlatSection.margin,
             12,
           ),
-          child: SizedBox(
-            height: 54,
-            child: FilledButton(
-              onPressed: busy || !edited ? null : onSave,
-              child: busy
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      copy.rules.save,
-                      style: TextStyle(fontWeight: t.weight.heavy),
-                    ),
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (needs case final needs?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    needs,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: t.size.small, color: t.muted),
+                  ),
+                ),
+              button,
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-/// Whether this version's editors of exercises and muscles can be opened;
-/// else says why not.
-bool canEditMuscles(BuildContext context) {
-  if (!MuscleCatalog.small) return true;
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(copy.exerciseEditor.needsUpdate)));
-  return false;
 }
 
 /// The program's document, read before an editor opens so the editor comes

@@ -252,6 +252,7 @@ class _LiftPageState extends State<_LiftPage> {
         if (info != null && info.easier.isNotEmpty) info.easier: c.easier,
         if (info != null && info.harder.isNotEmpty) info.harder: c.harder,
       },
+      insteadOf: _exercise,
     );
     if (to == null || !mounted) return;
     await _make([

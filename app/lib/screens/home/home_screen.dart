@@ -289,6 +289,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       : () => openNextWorkout(context, suggested),
                   volume: home.volume,
                   recovery: home.recovery,
+                  muscles: home.smallMuscles
+                      ? {for (final m in home.muscles) m.id: m.level}
+                      : null,
                   phase: home.hasPhase() ? home.phase : null,
                   laterDueAtMs: [
                     for (final u in home.upcoming.skip(1)) u.dueAtMs.toInt(),

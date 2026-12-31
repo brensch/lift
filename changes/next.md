@@ -1,4 +1,6 @@
+- With large text, a row in your programme puts its name over its value, so neither is cut short.
 - Groundwork for counting your sets by each muscle, and for muscle groups of your own: nothing looks different yet.
 - Large text no longer splits the dates on Home's calendar over two lines.
 - On Home, "No favourites yet" opens your workouts, so you can pick some.
 - With large text, the figures at the top of Lifts and of each lift no longer run off the screen.
+- After a tutorial, the list of exercises shows your own again straight away.

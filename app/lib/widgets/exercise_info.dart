@@ -1,0 +1,427 @@
+/// How to do an exercise, for an account that counts by small muscles: what
+/// it works, the figure doing it, what it is and its cues. The same from a
+/// workout, the picker and its history page; and of one an assistant
+/// proposes, before it is accepted.
+library;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../figure/figure_ink.dart' show figureHidden;
+import '../figure/figure_moves.dart';
+import '../gen/copy.dart';
+import '../gen/workout/v1/workout.pb.dart';
+import '../logic/exercises.dart';
+import '../logic/muscles.dart';
+import '../logic/say_error.dart';
+import '../providers/workout_provider.dart';
+import '../screens/program/exercise_edit_screen.dart' show editExercise;
+import '../services/app_logger.dart';
+import '../theme/app_icons.dart';
+import '../theme/theme_spec.dart';
+import 'common/flat.dart';
+import 'dialogs/confirm_dialog.dart';
+import 'exercise_finder.dart' show ExercisePicture, exerciseSub;
+import 'figure.dart';
+import 'lift_guide.dart' show LiftSteps;
+
+/// Exercises read whole, so a page that has read one opens with it.
+final _read = <String, GetExerciseResponse>{};
+
+/// [key] whole, its words and its family; kept for the page about to open,
+/// with the figure ready to move.
+Future<GetExerciseResponse> readExercise(
+  BuildContext context,
+  String key,
+) async {
+  final service = context.read<WorkoutProvider>().service;
+  final figure = precacheFigure(context, key);
+  final read = await service.getExercise(key);
+  await figure;
+  if (_read.length > 50) _read.clear();
+  return _read[key] = read;
+}
+
+/// [readExercise] ahead of a page that shows it, which reads it itself when
+/// this couldn't.
+Future<void> readExerciseQuietly(BuildContext context, String key) async {
+  try {
+    await readExercise(context, key);
+  } catch (e) {
+    AppLogger.instance.warn('Exercise', 'not read ahead', error: e);
+  }
+}
+
+/// The page of [key], over the whole app but the workout bar.
+Future<void> showExerciseInfo(BuildContext context, String key) async {
+  try {
+    await readExercise(context, key);
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(sayError(e))));
+    }
+    return;
+  }
+  if (!context.mounted) return;
+  await pushPage<void>(
+    context,
+    root: true,
+    name: 'lift-info',
+    page: (_) => ExerciseInfoPage(exercise: key),
+  );
+}
+
+/// The page of one someone proposes, as it would be.
+Future<void> showProposedExercise(BuildContext context, ExerciseInfo would) =>
+    pushPage<void>(
+      context,
+      root: true,
+      name: 'lift-info',
+      page: (_) => FlatPage(
+        title: would.name,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: FlatSection.margin),
+          child: _Info(exercise: would),
+        ),
+      ),
+    );
+
+class ExerciseInfoPage extends StatefulWidget {
+  final String exercise;
+
+  const ExerciseInfoPage({super.key, required this.exercise});
+
+  @override
+  State<ExerciseInfoPage> createState() => _ExerciseInfoPageState();
+}
+
+class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
+  Future<void> _edit() async {
+    await editExercise(context, exerciseKey: widget.exercise);
+    if (!mounted) return;
+    // Taken away: there is no page of it.
+    if (ExerciseCatalog.all.every((e) => e.key != widget.exercise)) {
+      return Navigator.pop(context);
+    }
+    await readExercise(context, widget.exercise);
+    if (mounted) setState(() {});
+  }
+
+  /// Theirs counted as the app's, called the same: asks, then its page.
+  Future<void> _fold(String into) async {
+    final c = copy.liftInfo;
+    final sure = await confirmDialog(
+      context,
+      title: c.twinTitle.replaceAll('{name}', exerciseName(widget.exercise)),
+      body: c.twinBody,
+      confirm: c.twinConfirm,
+      cancel: c.twinCancel,
+    );
+    if (!sure || !mounted) return;
+    try {
+      await context.read<WorkoutProvider>().sortExercise(widget.exercise, into);
+      if (!mounted) return;
+      Navigator.pop(context);
+      await showExerciseInfo(context, into);
+    } catch (e) {
+      AppLogger.instance.error('Exercise', 'not moved', error: e);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(sayError(e))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final family = _read[widget.exercise]?.family ?? const <String>[];
+    final own = ExerciseCatalog.of(widget.exercise);
+    final twin = own == null || own.builtin ? '' : own.twin;
+    return FlatPage(
+      key: const Key('lift-info'),
+      title: exerciseName(widget.exercise),
+      actions: [
+        IconButton(
+          tooltip: copy.exerciseEditor.editButton,
+          onPressed: _edit,
+          icon: Icon(AppIcons.edit, size: context.tokens.size.title),
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: FlatSection.margin),
+            child: ExerciseInfoBody(
+              key: ValueKey(_read[widget.exercise]),
+              exercise: widget.exercise,
+            ),
+          ),
+          if (twin.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: RowLines(context.tokens.hairline, under: false),
+              ),
+              child: FlatRow(
+                key: const Key('fold-twin'),
+                label: copy.liftInfo.twin,
+                subtitle: copy.liftInfo.twinSub,
+                onTap: () => _fold(twin),
+              ),
+            ),
+          ],
+          if (family.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: RowLines(context.tokens.hairline, under: false),
+              ),
+              child: FlatRow(
+                label: copy.liftInfo.others,
+                subtitle: family.length == 1
+                    ? exerciseName(family.first)
+                    : copy.liftInfo.othersSub
+                          .replaceAll('{name}', exerciseName(family.first))
+                          .replaceAll('{n}', '${family.length - 1}'),
+                onTap: () => _openOthers(context, family),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The rest of its family: each to its own page.
+Future<void> _openOthers(BuildContext context, List<String> family) =>
+    pushPage<void>(
+      context,
+      root: true,
+      name: 'page/other-ways',
+      page: (page) => FlatPage(
+        title: copy.liftInfo.others,
+        scrolls: false,
+        child: ListView.builder(
+          padding: const EdgeInsets.only(bottom: 24),
+          itemCount: family.length,
+          itemBuilder: (context, i) {
+            final e = ExerciseCatalog.of(family[i]);
+            return FlatRow(
+              label: exerciseName(family[i]),
+              subtitle: e == null ? null : exerciseSub(e),
+              trailing: e == null ? null : ExercisePicture(exercise: e),
+              onTap: () => showExerciseInfo(context, family[i]),
+            );
+          },
+        ),
+      ),
+    );
+
+/// [_Info] of an exercise by its key: as it was read for the page, or read
+/// here where the page hadn't.
+class ExerciseInfoBody extends StatefulWidget {
+  final String exercise;
+
+  const ExerciseInfoBody({super.key, required this.exercise});
+
+  @override
+  State<ExerciseInfoBody> createState() => _ExerciseInfoBodyState();
+}
+
+class _ExerciseInfoBodyState extends State<ExerciseInfoBody> {
+  late ExerciseInfo? _exercise = _read[widget.exercise]?.exercise;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_exercise == null) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final read = await readExercise(context, widget.exercise);
+      if (mounted) setState(() => _exercise = read.exercise);
+    } catch (e) {
+      // A partner's own exercise isn't in this account: nothing to show.
+      AppLogger.instance.warn('Exercise', 'not read', error: e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => switch (_exercise) {
+    final exercise? => _Info(exercise: exercise),
+    null => const SizedBox.shrink(),
+  };
+}
+
+/// What it works as pills, the figure, and its words. A tap on a pill shows
+/// that group alone on the figure, and each of its muscles by name.
+class _Info extends StatefulWidget {
+  final ExerciseInfo exercise;
+
+  const _Info({required this.exercise});
+
+  @override
+  State<_Info> createState() => _InfoState();
+}
+
+/// A group, or a muscle in none of them, and how much it is worked.
+typedef _Pill = ({String name, double sets, List<MuscleShare> muscles});
+
+class _InfoState extends State<_Info> {
+  late final _exercise = CatalogExercise.from(widget.exercise);
+  int? _picked;
+
+  late final List<_Pill> _pills = () {
+    final trains = _exercise.trains;
+    final pills = <_Pill>[
+      for (final w in _exercise.weights)
+        (
+          name: muscleName(w.muscle),
+          sets: w.sets,
+          muscles: [
+            for (final m in trains)
+              if (Muscles.group(w.muscle)?.muscles.contains(m.muscle) ?? false)
+                m,
+          ],
+        ),
+    ];
+    final outside = Muscles.outside(Muscles.groups).toSet();
+    return [
+      ...pills,
+      for (final m in trains)
+        if (outside.contains(m.muscle))
+          (name: Muscles.name(m.muscle), sets: m.sets, muscles: [m]),
+    ];
+  }();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final words = TextStyle(
+      fontSize: t.size.bodyLg,
+      height: 1.4,
+      color: t.text,
+    );
+    final picked = _picked == null ? null : _pills[_picked!];
+    final description = _exercise.description.trim();
+    final form = _exercise.form.trim();
+    final shares = {for (final w in _exercise.trains) w.muscle: w.sets};
+    // Over a workout its bar takes some of the screen.
+    final short = MediaQuery.viewPaddingOf(context).bottom > 60;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_pills.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            children: [for (final (i, p) in _pills.indexed) _pill(i, p)],
+          ),
+        ],
+        // The muscles of the pill tapped, and what each is worked.
+        AnimatedSize(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 150),
+          alignment: Alignment.topLeft,
+          child: picked == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    amountsLine([
+                      for (final m in picked.muscles)
+                        (_named(m.muscle), m.sets),
+                    ]),
+                    style: TextStyle(fontSize: t.size.small, color: t.muted),
+                  ),
+                ),
+        ),
+        const SizedBox(height: 8),
+        LiveFigure(
+          exercise: _exercise.key,
+          shares: shares,
+          focus: picked == null
+              ? null
+              : {for (final m in picked.muscles) m.muscle},
+          side: seenFromBehind(shares) ? FigureSide.back : FigureSide.front,
+          label: worksText(_exercise),
+          height: figureHeight(context, short ? 0.36 : 0.46),
+        ),
+        if (figureHidden(shares) case final hidden when hidden.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              copy.liftInfo.hidden.replaceAll(
+                '{muscles}',
+                hidden.map(Muscles.name).join(', '),
+              ),
+              style: TextStyle(fontSize: t.size.small, color: t.muted),
+            ),
+          ),
+        const SizedBox(height: 12),
+        if (description.isNotEmpty)
+          Text(description, style: words.copyWith(color: t.muted)),
+        if (description.isNotEmpty && form.isNotEmpty)
+          const SizedBox(height: 12),
+        if (form.isNotEmpty) LiftSteps(form, style: words),
+        if (description.isEmpty && form.isEmpty)
+          Text(copy.liftInfo.noWords, style: words.copyWith(color: t.muted)),
+      ],
+    );
+  }
+
+  static String _named(String muscle) {
+    final name = Muscles.name(muscle);
+    return Muscles.of(muscle)?.deep ?? false
+        ? copy.liftInfo.deep.replaceAll('{muscle}', name)
+        : name;
+  }
+
+  Widget _pill(int i, _Pill p) {
+    final t = context.tokens;
+    final on = i == _picked;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _picked = on ? null : i),
+        // Taller to the finger than to the eye.
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: on ? t.surfaceHigh : null,
+              borderRadius: t.brSm,
+              border: Border.all(color: on ? t.outline : t.hairline),
+            ),
+            child: Text.rich(
+              TextSpan(
+                text: p.name,
+                children: [
+                  TextSpan(
+                    text: '  ${amountText(p.sets)}',
+                    style: TextStyle(color: t.muted),
+                  ),
+                ],
+              ),
+              style: TextStyle(
+                fontSize: t.size.small,
+                fontWeight: t.weight.bold,
+                color: t.text,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -14,6 +14,7 @@ void main() {
     num min = 0,
     num max = 20,
     num step = 1,
+    (num, num)? scale,
   }) async {
     final kept = <num>[];
     var now = value;
@@ -28,6 +29,7 @@ void main() {
               min: min,
               max: max,
               step: step,
+              scale: scale,
               onChanged: (v) => redraw(() {
                 kept.add(v);
                 now = v;
@@ -42,6 +44,15 @@ void main() {
 
   String shown(WidgetTester tester) =>
       tester.widget<TextField>(box).controller!.text;
+
+  testWidgets('on a wider scale it still stops at its range', (tester) async {
+    final kept = await pump(tester, min: 10, max: 20, scale: (0, 40));
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    expect((slider.min, slider.max), (0, 40));
+    await tester.drag(find.byType(Slider), const Offset(900, 0));
+    await tester.pumpAndSettle();
+    expect(kept, [20]);
+  });
 
   testWidgets('a drag is kept once, when it lets go', (tester) async {
     final kept = await pump(tester);

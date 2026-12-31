@@ -219,6 +219,63 @@ class ProgramLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final body = TextStyle(fontSize: t.size.body, fontWeight: t.weight.bold);
+    // Text so large that a label's column cuts it short: over its value.
+    final large = MediaQuery.textScalerOf(context).scale(10) >= 16;
+    final name = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: body.copyWith(color: strongLabel ? t.text : t.muted),
+    );
+    final note = detail == null
+        ? null
+        : Text(
+            detail!,
+            maxLines: large ? null : 2,
+            overflow: large ? null : TextOverflow.ellipsis,
+            style: TextStyle(fontSize: t.size.small, color: t.muted),
+          );
+    final what = control != null
+        // The control whole, smaller where it is wider than the
+        // room; the detail in what it leaves.
+        ? LayoutBuilder(
+            builder: (context, room) => Row(
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: room.maxWidth),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: control,
+                  ),
+                ),
+                if (note != null && !large)
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: note,
+                    ),
+                  ),
+              ],
+            ),
+          )
+        : Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: value,
+                  style: body.copyWith(color: quiet ? t.muted : t.text),
+                ),
+                if (detail case final detail?)
+                  TextSpan(
+                    text: '  $detail',
+                    style: TextStyle(fontSize: t.size.small, color: t.muted),
+                  ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          );
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -230,57 +287,28 @@ class ProgramLine extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: labelWidth,
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: body.copyWith(color: strongLabel ? t.text : t.muted),
-              ),
-            ),
             Expanded(
-              child: control != null
-                  ? Row(
-                      children: [
-                        control!,
-                        if (detail case final detail?) ...[
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              detail,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: t.size.small,
-                                color: t.muted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    )
-                  : Text.rich(
-                      TextSpan(
+              child: large
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          TextSpan(
-                            text: value,
-                            style: body.copyWith(
-                              color: quiet ? t.muted : t.text,
-                            ),
-                          ),
-                          if (detail case final detail?)
-                            TextSpan(
-                              text: '  $detail',
-                              style: TextStyle(
-                                fontSize: t.size.small,
-                                color: t.muted,
-                              ),
+                          name,
+                          what,
+                          if (control != null && note != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: note,
                             ),
                         ],
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    )
+                  : Row(
+                      children: [
+                        SizedBox(width: labelWidth, child: name),
+                        Expanded(child: what),
+                      ],
                     ),
             ),
             ...tags,

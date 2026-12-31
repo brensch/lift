@@ -6,6 +6,7 @@ library;
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import 'exercises.dart';
+import 'muscles.dart' show Muscles, percentText;
 
 /// At most this many muscles on each side of the reason line.
 const _shown = 2;
@@ -21,6 +22,26 @@ String joinList(List<String> items) {
 
 String _sets(double sets) =>
     sets % 1 == 0 ? sets.toStringAsFixed(0) : sets.toStringAsFixed(1);
+
+/// How far along [m] is: "2/10"; a group of small muscles, whose sets are
+/// how full it is of its target, "20%".
+String standingOf(SuggestionMuscle m) => MuscleCatalog.small && m.target > 0
+    ? percentText(m.sets7d / m.target)
+    : '${_sets(m.sets7d)}/${m.target}';
+
+/// What is still recovering: the small muscle, where they count, since the
+/// rest of its group may be ready; else the group.
+String waitingName(RecoveringMuscle m) =>
+    m.muscle.isEmpty ? _muscle(m.key) : Muscles.name(m.muscle);
+
+/// Each muscle [reason] waits for, once: one in two groups comes with both.
+List<RecoveringMuscle> waitingOf(SuggestionReason reason) {
+  final seen = <String>{};
+  return [
+    for (final m in reason.recovering)
+      if (seen.add(m.muscle.isEmpty ? m.key : m.muscle)) m,
+  ];
+}
 
 String _sentence(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
@@ -45,7 +66,7 @@ String suggestionLine(SuggestionReason reason) {
   if (reason.hasFirstLiftRecovering()) {
     final waiting = reason.firstLiftRecovering;
     return r.firstLift
-        .replaceAll('{muscle}', _muscle(waiting.key))
+        .replaceAll('{muscle}', waitingName(waiting))
         .replaceAll('{hours}', '${waiting.hoursRemaining}');
   }
   final parts = <String>[];
@@ -56,17 +77,22 @@ String suggestionLine(SuggestionReason reason) {
     if (behind.isNotEmpty) {
       final muscles = joinList([
         for (final m in behind)
-          '${_muscle(m.key).toLowerCase()} ${_sets(m.sets7d)}/${m.target}',
+          '${_muscle(m.key).toLowerCase()} ${standingOf(m)}',
       ]);
-      final template = behind.length == 1 ? r.restedOne : r.restedTwo;
+      final waiting = {for (final m in reason.recovering) m.key};
+      final template = behind.any((m) => waiting.contains(m.key))
+          ? r.behind
+          : behind.length == 1
+          ? r.restedOne
+          : r.restedTwo;
       parts.add(template.replaceAll('{muscles}', muscles));
     }
   }
-  final recovering = reason.recovering
+  final recovering = waitingOf(reason)
       .take(_shown)
       .map(
         (m) => r.recovering
-            .replaceAll('{muscle}', _muscle(m.key).toLowerCase())
+            .replaceAll('{muscle}', waitingName(m).toLowerCase())
             .replaceAll('{hours}', '${m.hoursRemaining}'),
       );
   parts.addAll(recovering);

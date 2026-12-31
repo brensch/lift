@@ -1286,6 +1286,17 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// The account's own exercises, back in the catalogs a tutorial's account
+  /// had filled with its own.
+  Future<void> reloadExercises() async {
+    try {
+      await _service.loadExercises();
+      notifyListeners();
+    } catch (e) {
+      AppLogger.instance.warn('Workout', 'exercises not reloaded', error: e);
+    }
+  }
+
   // ── Templates and plans ──
 
   /// The program: who set it and why, and the ones before it.
@@ -1305,6 +1316,20 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final errors = res.problems.where((p) => p.error).toList();
     if (errors.isEmpty) await refreshHome();
     return errors;
+  }
+
+  /// [edits] to exercises and muscle groups, made at once
+  /// ([WorkoutServiceWrapper.editProgram]), then Home again. The errors that
+  /// stopped them, if any; none when made.
+  Future<List<EditProblem>> editProgram(
+    List<Map<String, Object?>> edits,
+  ) async {
+    final made = await _service.editProgram(edits);
+    if (made.saved) await refreshHome();
+    return [
+      for (final p in made.problems)
+        if (p.error) p,
+    ];
   }
 
   /// What setting [document] would meet: its errors and warnings.

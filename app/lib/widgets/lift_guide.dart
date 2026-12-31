@@ -14,7 +14,7 @@ import '../logic/guide_frames.dart';
 import '../providers/settings_provider.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
-import 'figure_trial.dart';
+import 'exercise_info.dart';
 
 /// The lifts with a guide, by key.
 const _guides = {
@@ -153,7 +153,9 @@ AssetImage _guide(String exercise, String? figure) {
 /// Done before such a page opens, and for the lifts Home shows, while it
 /// shows them; a lift without one is nothing to do.
 Future<void> precacheLiftGuide(BuildContext context, String exercise) =>
-    hasLiftGuide(exercise)
+    MuscleCatalog.small
+    ? readExerciseQuietly(context, exercise)
+    : hasLiftGuide(exercise)
     ? precacheImage(
         _guide(exercise, context.read<SettingsProvider?>()?.bodyFigure),
         context,
@@ -207,13 +209,6 @@ class LiftGuide extends StatelessWidget {
     final figure = context.select<SettingsProvider?, String?>(
       (s) => s?.bodyFigure,
     );
-    if (size == null && FigureTrial.shows(exercise)) {
-      return SizedBox(
-        width: double.infinity,
-        height: 460,
-        child: FigureTrial(exercise: exercise),
-      );
-    }
     // An animated image plays only while its ticker runs: held off, it
     // shows its first frame.
     return SizedBox(
@@ -243,6 +238,8 @@ String liftForm(String exercise) {
 
 /// Whether [exercise] has anything for its info page: a guide or words.
 bool hasLiftInfo(String exercise) =>
+    // By small muscles, every exercise has a page.
+    (MuscleCatalog.small && ExerciseCatalog.of(exercise) != null) ||
     hasLiftGuide(exercise) ||
     liftForm(exercise).isNotEmpty ||
     (ExerciseCatalog.of(exercise)?.weights.isNotEmpty ?? false);
@@ -251,6 +248,7 @@ bool hasLiftInfo(String exercise) =>
 /// cues under it. The same from a workout and from the lift's page; over
 /// the whole app but the workout bar, which stays under it.
 Future<void> showLiftInfo(BuildContext context, String exercise) async {
+  if (MuscleCatalog.small) return showExerciseInfo(context, exercise);
   await precacheLiftGuide(context, exercise);
   if (!context.mounted) return;
   await pushPage<void>(
@@ -285,6 +283,7 @@ class LiftInfoBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (MuscleCatalog.small) return ExerciseInfoBody(exercise: exercise);
     final t = context.tokens;
     final form = liftForm(exercise);
     final words = TextStyle(

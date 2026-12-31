@@ -7,8 +7,10 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../gen/copy.dart';
+import '../../../logic/exercises.dart' show MuscleCatalog;
 import '../../../theme/theme_spec.dart';
 import '../../../widgets/body/body_figure.dart';
+import '../../../widgets/figure.dart';
 import '../widgets/onboarding_page.dart';
 
 class FigureStep extends StatelessWidget {
@@ -115,13 +117,15 @@ class _Choice extends StatelessWidget {
             child: SizedBox(
               height: _figureHeight,
               child: Center(
-                child: BodyFigure(
-                  volume: const [],
-                  recovery: const [],
-                  figure: figure,
-                  frontOnly: true,
-                  face: emoji,
-                ),
+                child: MuscleCatalog.small
+                    ? StillFigure(body: figure, face: emoji)
+                    : BodyFigure(
+                        volume: const [],
+                        recovery: const [],
+                        figure: figure,
+                        frontOnly: true,
+                        face: emoji,
+                      ),
               ),
             ),
           ),

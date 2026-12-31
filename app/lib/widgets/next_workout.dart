@@ -17,6 +17,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import 'body/body_face.dart';
 import 'body/body_figure.dart';
 import 'common/flat.dart';
+import 'figure.dart';
 import 'phase_strip.dart' show phaseLine;
 import 'common/even_row.dart';
 
@@ -47,6 +48,7 @@ class NextWorkoutSection extends StatelessWidget {
     this.onOpenBody,
     this.volume = const [],
     this.recovery = const [],
+    this.muscles,
     this.phase,
   });
 
@@ -65,6 +67,10 @@ class NextWorkoutSection extends StatelessWidget {
   /// The muscles' week and recovery, for the body.
   final List<MuscleVolume> volume;
   final List<MuscleRecoveryStatus> recovery;
+
+  /// How much of its orange each small muscle has; null for an account that
+  /// doesn't count by them, whose body is drawn from the two above.
+  final Map<String, double>? muscles;
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -214,14 +220,24 @@ class NextWorkoutSection extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(10),
                       child: Center(
-                        child: BodyFigure(
-                          volume: volume,
-                          recovery: recovery,
-                          figure: context.select<SettingsProvider, String>(
-                            (s) => s.bodyFigure,
+                        child: switch (muscles) {
+                          final muscles? => SizedBox(
+                            height: 124,
+                            child: BothSides(
+                              shares: muscles,
+                              label: copy.musclePage.figure,
+                              face: true,
+                            ),
                           ),
-                          face: bodyFace(context),
-                        ),
+                          null => BodyFigure(
+                            volume: volume,
+                            recovery: recovery,
+                            figure: context.select<SettingsProvider, String>(
+                              (s) => s.bodyFigure,
+                            ),
+                            face: bodyFace(context),
+                          ),
+                        },
                       ),
                     ),
                   ),

@@ -9,6 +9,7 @@ import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
 import '../logic/exercises.dart';
+import '../logic/muscles.dart';
 import '../widgets/heart_rate/models.dart' show PhaseBand, phaseBands;
 
 /// One working set as done: its weight (lb; 0 for bodyweight), its reps,
@@ -393,6 +394,11 @@ class ShareWorkout {
         top[p.exercise] = (c.actualWeight, c.actualReps);
       }
       for (final w in ExerciseCatalog.of(p.exercise)?.weights ?? const []) {
+        // Of the person's groups, those they look at.
+        if (MuscleCatalog.small &&
+            !(Muscles.group(w.muscle)?.onHome ?? false)) {
+          continue;
+        }
         muscleSets[w.muscle] = (muscleSets[w.muscle] ?? 0) + w.sets;
       }
     }

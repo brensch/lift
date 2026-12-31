@@ -12,6 +12,7 @@ import '../gen/copy.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../widgets/common/filter_chips.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/sort_table.dart';
 import 'exercise_detail_screen.dart';
@@ -463,70 +464,28 @@ class _FilterChips extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final n = copy.exerciseEditor.equipmentNames;
-    Widget chip(String key, String label, bool on, VoidCallback onTap) =>
-        Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: GestureDetector(
-            key: ValueKey('lifts-filter-$key'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: on ? t.text : Colors.transparent,
-                borderRadius: t.brSm,
-                border: Border.all(color: on ? t.text : t.hairline),
-              ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: t.size.small,
-                  fontWeight: t.weight.bold,
-                  color: on ? Theme.of(context).colorScheme.surface : t.muted,
-                ),
-              ),
-            ),
-          ),
-        );
-    final kinds = [
-      (EquipmentKind.EQUIPMENT_KIND_BARBELL, 'barbell', n.barbell),
-      (EquipmentKind.EQUIPMENT_KIND_DUMBBELL, 'dumbbell', n.dumbbell),
-      (EquipmentKind.EQUIPMENT_KIND_MACHINE, 'machine', n.machine),
-      (EquipmentKind.EQUIPMENT_KIND_CABLE, 'cable', n.cable),
-      (EquipmentKind.EQUIPMENT_KIND_BODYWEIGHT, 'bodyweight', n.bodyweight),
-    ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 10, 10, 4),
-      child: Row(
-        children: [
-          chip(
-            'up',
-            copy.lifts.trendUp,
-            gaining == true,
-            () => onGaining(true),
-          ),
-          chip(
-            'flat',
-            copy.lifts.trendFlat,
-            gaining == false,
-            () => onGaining(false),
-          ),
-          Container(
-            width: 1,
-            height: 20,
-            margin: const EdgeInsets.only(right: 6),
-            color: t.hairline,
-          ),
-          for (final (kind, key, label) in kinds)
-            chip(key, label, equipment == kind, () => onEquipment(kind)),
-        ],
+  Widget build(BuildContext context) => FilterChips(
+    children: [
+      FilterChipBox(
+        key: const ValueKey('lifts-filter-up'),
+        label: copy.lifts.trendUp,
+        on: gaining == true,
+        onTap: () => onGaining(true),
       ),
-    );
-  }
+      FilterChipBox(
+        key: const ValueKey('lifts-filter-flat'),
+        label: copy.lifts.trendFlat,
+        on: gaining == false,
+        onTap: () => onGaining(false),
+      ),
+      const FilterDivider(),
+      ...equipmentChips(
+        chosen: equipment,
+        onTap: onEquipment,
+        keyPrefix: 'lifts-filter',
+      ),
+    ],
+  );
 }
 
 /// How many lifts the filters leave of the span's, and a way to clear

@@ -95,6 +95,9 @@ class ChoiceLine<T> extends StatelessWidget {
   final bool quiet;
   final String? detail;
 
+  /// At the line's end, in place of its arrow.
+  final Widget? trailing;
+
   const ChoiceLine({
     super.key,
     required this.label,
@@ -105,6 +108,7 @@ class ChoiceLine<T> extends StatelessWidget {
     required this.onPicked,
     this.quiet = false,
     this.detail,
+    this.trailing,
   });
 
   @override
@@ -121,6 +125,7 @@ class ChoiceLine<T> extends StatelessWidget {
       quiet: quiet,
       detail: detail,
       control: toggle,
+      trailing: trailing,
       onTap: open,
     ),
   );
