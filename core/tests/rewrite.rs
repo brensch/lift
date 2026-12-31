@@ -268,7 +268,10 @@ fn a_body_stored_as_a_letter_is_a_number() {
         assert_eq!(moved, event("", mix));
         let folded = schlift_core::account::Account::fold([&stored]);
         assert_eq!(folded.body_mix(), mix);
-        assert_eq!(folded.settings, schlift_core::account::Account::fold([&moved]).settings);
+        assert_eq!(
+            folded.settings,
+            schlift_core::account::Account::fold([&moved]).settings
+        );
     }
 }
 
