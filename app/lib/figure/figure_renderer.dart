@@ -1,6 +1,6 @@
 /// Draws the figure with the phone's graphics chip, straight into a Flutter
 /// image: the chip mixes the two shapes and poses every point, each muscle in one
-/// flat colour, then cuts a thin gap between every two.
+/// flat colour, then draws a clean line wherever two meet.
 library;
 
 import 'dart:math' as math;
@@ -32,6 +32,7 @@ const _halfView = 14 * math.pi / 180;
 /// What the figure is drawn in.
 class FigureInk {
   final ui.Color paper;
+  final ui.Color line;
 
   /// A muscle by what it does in the lift.
   final ui.Color little;
@@ -40,6 +41,7 @@ class FigureInk {
 
   const FigureInk({
     required this.paper,
+    required this.line,
     required this.little,
     required this.some,
     required this.most,
@@ -81,7 +83,7 @@ gpu.BufferView _upload(TypedData data) {
 class FigureRenderer {
   final FigurePose pose;
   final gpu.RenderPipeline _pipeline;
-  final gpu.RenderPipeline _cutter;
+  final gpu.RenderPipeline _liner;
   final gpu.UniformSlot _sceneSlot;
   final gpu.UniformSlot _cutSlot;
   final gpu.UniformSlot _piecesSlot;
@@ -101,10 +103,11 @@ class FigureRenderer {
   /// gigabytes.
   final _frames = <_Frame>[];
 
-  /// The first pass's picture: a colour and a piece a pixel.
+  /// The first pass's picture, twice as wide and high as what is shown: a
+  /// colour and a piece a pixel.
   gpu.Texture? _pieces;
   gpu.RenderTarget? _posing;
-  final _reachOut = Float32List(4);
+  final _cut = Float32List(12);
   int _frame = 0;
   (Float64List, double)? _reach;
 
@@ -114,8 +117,10 @@ class FigureRenderer {
   double near;
   double mix = 0;
 
-  /// How wide the gap between two muscles is, in the picture's pixels.
-  double gap = 3;
+  /// How wide the lines are, and how far around a pixel is looked at to
+  /// smooth them, in the picture's pixels.
+  double line = 2;
+  double smooth = 4;
 
   /// Where the view's middle is from the figure's, right and up.
   double right = 0;
@@ -124,7 +129,7 @@ class FigureRenderer {
   FigureRenderer._(
     this.pose,
     this._pipeline,
-    this._cutter,
+    this._liner,
     gpu.Shader vertex,
     gpu.Shader cut,
     this._body,
@@ -257,6 +262,7 @@ class FigureRenderer {
       ..[at] = c.r
       ..[at + 1] = c.g
       ..[at + 2] = c.b;
+    put(_cut, 4, ink.line);
     final tones = [ink.paper, ink.little, ink.some, ink.most];
     for (var t = 0; t < _tones; t++) {
       put(_scene, _colours + 4 * t, tones[t]);
@@ -301,14 +307,18 @@ class FigureRenderer {
     _drawShape(pass, _body);
     if (_kit case final kit?) _drawShape(pass, kit);
     posing.submit();
-    _reachOut
-      ..[0] = gap / 2 / width
-      ..[1] = gap / 2 / height;
+    _cut
+      ..[0] = smooth / width
+      ..[1] = smooth / height
+      ..[2] = smooth
+      ..[3] = line / 2
+      ..[8] = 0.25 / width
+      ..[9] = 0.25 / height;
     final cutting = gpu.gpuContext.createCommandBuffer();
     cutting.createRenderPass(frame.target)
-      ..bindPipeline(_cutter)
+      ..bindPipeline(_liner)
       ..bindVertexBuffer(_whole)
-      ..bindUniform(_cutSlot, _pass(_reachOut))
+      ..bindUniform(_cutSlot, _pass(_cut))
       ..bindTexture(_piecesSlot, _pieces!)
       ..draw(3);
     cutting.submit();
@@ -335,8 +345,8 @@ class FigureRenderer {
     final context = gpu.gpuContext;
     final pieces = _pieces = context.createTexture(
       gpu.StorageMode.devicePrivate,
-      width,
-      height,
+      2 * width,
+      2 * height,
     );
     _posing = gpu.RenderTarget.singleColor(
       gpu.ColorAttachment(texture: pieces),
@@ -344,8 +354,8 @@ class FigureRenderer {
         // On the chip only: never in the phone's memory.
         texture: context.createTexture(
           gpu.StorageMode.deviceTransient,
-          width,
-          height,
+          2 * width,
+          2 * height,
           format: context.defaultDepthStencilFormat,
           enableShaderReadUsage: false,
         ),

@@ -28,8 +28,14 @@ const _asOpened = 0.74;
 const _nearest = 0.14;
 const _furthest = 1.1;
 
-/// How wide the gap between two muscles is.
-const _gap = 1.3;
+/// How wide the lines are, and how far around they are smoothed, as opened:
+/// nearer by, the model's ragged edges are larger too.
+const _line = 0.9;
+const _smooth = 1.7;
+
+/// The longest side of the picture: the first pass is twice it, and 4096 is
+/// the most some phones can draw.
+const _longest = 2048.0;
 
 /// Read once: every lift's figure is the one body.
 Future<FigureBody>? _body;
@@ -95,9 +101,10 @@ class _FigureViewState extends State<FigureView>
     final t = context.tokens;
     final dark = t.brightness == Brightness.dark;
     _ink = FigureInk(
-      paper: Color.lerp(t.background, Colors.white, dark ? 0.12 : 0.65)!,
+      paper: Color.lerp(t.background, Colors.white, dark ? 0.9 : 0.65)!,
+      line: dark ? t.background : Color.lerp(t.background, t.text, 0.62)!,
       little: Color.lerp(t.primary, Colors.white, 0.72)!,
-      some: Color.lerp(t.primary, Colors.white, 0.42)!,
+      some: Color.lerp(t.primary, Colors.white, 0.5)!,
       most: t.primary,
     );
     _figure?.ink = _ink;
@@ -140,9 +147,12 @@ class _FigureViewState extends State<FigureView>
       figure.yaw += _spin * passed;
       _spin *= math.exp(-4 * passed);
     }
+    final dense = _size.height / _box.height;
     figure
       ..mix = _mix.value
-      ..gap = _gap * _size.height / _box.height;
+      ..line = _line * dense
+      ..smooth =
+          _smooth * dense * math.max(1, math.sqrt(_asOpened / figure.near));
     _picture.value = figure.draw(
       _phase,
       _size.width.round(),
@@ -260,7 +270,7 @@ class _FigureViewState extends State<FigureView>
                 builder: (context, box) {
                   final dense = math.min(
                     MediaQuery.devicePixelRatioOf(context),
-                    2.5,
+                    math.min(2.5, _longest / box.biggest.longestSide),
                   );
                   _box = box.biggest;
                   _size = _box * dense;
