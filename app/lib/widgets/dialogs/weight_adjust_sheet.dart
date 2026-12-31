@@ -69,6 +69,8 @@ Future<void> addLifts(
       add: LiveAdd(lift: LiftAsk(exercise: lift)),
     ),
   ]);
+  // Its step and what loads it, which the page shows.
+  await wp.planLifts([lift]);
   if (!context.mounted) return;
   if (after == null || !after.hasWorkoutState()) {
     return wp.addPrescribedExercises(picked);

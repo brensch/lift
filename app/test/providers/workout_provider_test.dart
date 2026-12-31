@@ -147,7 +147,16 @@ void main() {
     );
     expect(h.provider.dumbbellsOf(raise), Dumbbells.pair);
     expect(h.provider.dumbbellsOf(squat), Dumbbells.none);
+    // Never done and in no workout: planned once it is in one.
     await h.start(['goblet_squat']);
+    for (
+      var i = 0;
+      i < 100 && h.provider.planFor('goblet_squat') == null;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(h.provider.weightStepOf('goblet_squat'), greaterThan(0));
     expect(h.provider.dumbbellsOf('goblet_squat'), Dumbbells.one);
   });
 

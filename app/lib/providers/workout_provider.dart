@@ -336,6 +336,27 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       ..clear()
       ..addAll(blocksFromSets(_proposed));
     _showLiveStatus();
+    if (hasActiveWorkout) {
+      unawaited(planLifts(_proposed.map((s) => s.exercise)));
+    }
+  }
+
+  /// Plans of lifts Home has none for, by lift ([planLifts]).
+  final _otherPlans = <String, ExercisePlan>{};
+
+  /// Have a plan for each of [lifts], for its step and what loads it: Home
+  /// has those in use, not one about to be done for the first time.
+  Future<void> planLifts(Iterable<String> lifts) async {
+    final missing = lifts.where((l) => planFor(l) == null).toSet().toList();
+    if (_home == null || missing.isEmpty) return;
+    try {
+      for (final plan in (await planTemplate(missing)).plans) {
+        _otherPlans[plan.decision.exercise] = plan;
+      }
+      notifyListeners();
+    } catch (e) {
+      AppLogger.instance.warn('Workout', 'lifts not planned', error: e);
+    }
   }
 
   /// Keep the live status (LiveStatus) saying what the workout is at: the
@@ -814,16 +835,16 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// One lap of the rotation: sets per muscle and what is wrong with it.
   RotationCheck? get rotationCheck => _home?.rotationCheck;
 
-  /// Every exercise in the catalog, planned at the home's now on its own.
+  /// The exercises in use, each planned at the home's now on its own.
   List<ExercisePlan> get plans => _home?.plans ?? const [];
 
-  /// One exercise's plan. The home has one for every exercise, so this only
-  /// misses before the first load.
+  /// One exercise's plan; null before the first load, and for one not in use
+  /// until [planLifts] has been asked for it.
   ExercisePlan? planFor(String exercise) {
     for (final plan in plans) {
       if (plan.decision.exercise == exercise) return plan;
     }
-    return null;
+    return _otherPlans[exercise];
   }
 
   /// How [exercise] is loaded (barbell, dumbbell, bodyweight, …).
