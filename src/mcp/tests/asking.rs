@@ -393,6 +393,7 @@ async fn a_lift_waits_to_be_sorted() {
         program.exercises.push(schlift_core::program::ExerciseDef {
             key: "sled".into(),
             name: "Sled".into(),
+            builtin: false,
             unsorted: true,
             ..like
         });

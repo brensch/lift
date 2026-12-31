@@ -436,11 +436,10 @@ async fn their_own_is_folded_into_the_apps_of_the_same_name() {
         let sets = account.workouts.iter().flat_map(|w| &w.proposed_sets);
         sets.filter(|s| s.exercise == key).count()
     };
-    // Its key is the one the app gave its own since.
-    assert_eq!(
-        (mine.as_str(), done("chin_up_negative")),
-        ("chin_up_negative", 2)
-    );
+    // Made before the app had one, its key is the one the app's took since.
+    let before = !schlift_core::program::Program::builtin().small();
+    assert_eq!(mine == "chin_up_negative", before);
+    assert_eq!(done("chin_up_negative"), 2);
     let found = tool(&mcp, "list_exercises", query).await.unwrap();
     let apps = &found["exercises"][0];
     assert_eq!(apps["key"], "chin_up_negative");
@@ -550,4 +549,74 @@ async fn a_carry_of_their_own_gets_heavier() {
         }
         assert!(last.1 > 0);
     }
+}
+
+/// A change waiting isn't dropped by one that starts again: the draft says
+/// what waits, and it goes only when named.
+#[tokio::test]
+async fn what_waits_goes_only_by_name() {
+    let mcp = small().await;
+    let edits = json!([{ "set": "exercises[bench_press].trains.triceps_long", "value": 0.5 }]);
+    let first = json!({ "note": "x", "edits": edits });
+    let first = tool(&mcp, "set_program", first).await.unwrap();
+    let id = change_id(&first);
+
+    let again = json!({ "from_user": "me", "sessions": 0, "edits": [
+        { "set": "exercises[squat].settings.reps", "value": 6 } ] });
+    let draft = tool(&mcp, "simulate_program", again).await.unwrap();
+    assert_eq!(draft["waiting"]["change_id"], id, "{draft}");
+    let sent = json!({ "note": "y", "draft": draft["draft"] });
+    let refused = tool(&mcp, "set_program", sent.clone()).await.unwrap_err();
+    assert!(refused.contains("still waiting"), "{refused}");
+    let one = json!({ "change": id });
+    let told = tool(&mcp, "get_profile", one.clone()).await.unwrap();
+    assert_eq!(told["change"]["state"], "waiting");
+
+    let mut named = sent;
+    named["replaces"] = json!(id);
+    tool(&mcp, "set_program", named).await.unwrap();
+    let told = tool(&mcp, "get_profile", one).await.unwrap();
+    assert_ne!(told["change"]["state"], "waiting", "{told}");
+}
+
+/// A set that counts for nothing says why, and a weight the app starts a
+/// lift from isn't told of one never done.
+#[tokio::test]
+async fn what_doesnt_count_says_why() {
+    let mcp = small().await;
+    let mut account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    let at_ms = crate::time::now_ms() - 3_600_000;
+    let mut call = schlift_core::api::Call::new(&mut account, at_ms, "ramp");
+    let started = call
+        .start_workout(schlift_core::pb::StartWorkoutRequest {
+            exercises: vec!["squat".into()],
+            started_at_ms: at_ms,
+            ..Default::default()
+        })
+        .unwrap();
+    let rung = &started.proposed_sets[0];
+    assert!(rung.calibration, "never done: a ramp");
+    let done = schlift_core::pb::CompleteSetRequest {
+        workout_id: started.id.clone(),
+        proposed_set_id: rung.id.clone(),
+        actual_reps: rung.target_reps,
+        actual_weight: rung.target_weight,
+        completed_at_ms: at_ms + 60_000,
+    };
+    let done = schlift_core::pb::workout_mutation::Mutation::CompleteSet(done);
+    call.append_workout_mutations(schlift_core::pb::AppendWorkoutMutationsRequest {
+        mutations: vec![schlift_core::pb::WorkoutMutation {
+            mutation: Some(done),
+        }],
+    })
+    .unwrap();
+    let events = std::mem::take(&mut call.events);
+    mcp.db.push_events("u1", events).await.unwrap();
+    let workout = newest_workout(&mcp).await.to_string();
+    assert!(workout.contains("it finds what they can lift"), "{workout}");
+    let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    let weights = profile["starting_weights_lb"].as_object().unwrap();
+    assert!(weights.keys().all(|lift| lift == "squat"), "{profile}");
+    let program = tool(&mcp, "get_program", json!({})).await.unwrap();
+    assert!(!program.to_string().contains("by its weights"));
 }

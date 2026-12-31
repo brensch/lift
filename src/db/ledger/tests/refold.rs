@@ -430,7 +430,10 @@ async fn a_move_is_checked_against_what_the_build_before_folded() {
 #[tokio::test]
 async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
     use schlift_core::program::{MuscleDef, Program};
-    let mut own = (*Program::builtin()).clone();
+    if schlift_core::program::SMALL_MUSCLES {
+        return; // Run before the switch: after it there is nothing to compare.
+    }
+    let mut own = (*Program::builtin_before()).clone();
     own.change_exercise("bench_press", |bench| {
         bench.weights.insert("shoulders".into(), 0.25);
     });
@@ -445,7 +448,10 @@ async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
     let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
         .await
         .unwrap();
-    for (user, program) in [("own", own), ("plain", (*Program::builtin()).clone())] {
+    for (user, program) in [
+        ("own", own),
+        ("plain", (*Program::builtin_before()).clone()),
+    ] {
         let version = schlift_core::account::Account {
             program: schlift_core::program::ProgramRef::new(program.clone()),
             ..Default::default()

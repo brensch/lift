@@ -750,3 +750,35 @@ fn a_weight_for_no_lift_is_refused() {
     });
     assert!(set.is_err());
 }
+
+/// A variation never done ramps from what they lift on its base, where both
+/// load alike.
+#[test]
+fn a_variation_starts_from_its_base() {
+    let mut app = small(WeightUnit::Lb);
+    let before = plan(&app, "pause_squat");
+    import_session(&mut app, "squat", 300.0, 5, &[5, 5, 5], NOW - DAY);
+    let paused = plan(&app, "pause_squat");
+    assert!(before.calibration && paused.calibration, "still a ramp");
+    assert_eq!(paused.weight, 180.0, "60% of 300");
+    assert!(before.weight < paused.weight);
+    // With a dumbbell in the hand it says nothing.
+    let goblet = plan(&app, "dumbbell_squat");
+    assert!(goblet.weight < 100.0, "{}", goblet.weight);
+}
+
+/// Changing what an exercise they've done works says the weeks before count
+/// differently; one never done has none to.
+#[test]
+fn past_weeks_are_said_to_change() {
+    for (lift, says) in [("squat", true), ("front_squat", false)] {
+        let mut app = small(WeightUnit::Lb);
+        import_session(&mut app, "squat", 300.0, 5, &[5, 5, 5], NOW - DAY);
+        let path = format!("exercises[{lift}].trains.gluteus_maximus");
+        let id = propose(&mut app, &json!([{ "set": path, "value": 0.25 }]));
+        let changes = app.view().changes();
+        let waiting = changes.iter().find(|c| c.id == id).unwrap();
+        let said = format!("{:?}", waiting.steps);
+        assert_eq!(said.contains("count differently"), says, "{said}");
+    }
+}

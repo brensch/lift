@@ -241,13 +241,38 @@ impl<'a> Planner<'a> {
     }
 
     /// The weight a lift never done ramps from: the account's starting
-    /// weight for it, else the program's typical one for its body figure.
+    /// weight for it, else what they lift on the exercise it is a variation
+    /// of, else the program's typical one for its body figure.
     fn start(&self, ex: &str) -> Option<f32> {
-        self.account.starting_weights.get(ex).copied().or_else(|| {
-            self.program
-                .calibration
-                .typical_start(self.account.body_figure(), ex)
-        })
+        let given = |ex: &str| self.account.starting_weights.get(ex).copied();
+        let typical = |ex: &str| {
+            let calibration = &self.program.calibration;
+            calibration.typical_start(self.account.body_figure(), ex)
+        };
+        let base = self.base(ex);
+        given(ex)
+            .or_else(|| self.walk(base?).last_weight.or_else(|| given(base?)))
+            .or_else(|| typical(ex))
+            .or_else(|| typical(base?))
+    }
+
+    /// The exercise `ex` is a variation of, when a weight on one says
+    /// something of the other: loaded and counted the same way. The ramp
+    /// still finds what they can do, from well under it.
+    fn base(&self, ex: &str) -> Option<&'static str> {
+        let base = crate::program::catalogue::variation_of(ex);
+        let base = base.filter(|_| self.program.small())?;
+        let (a, b) = (self.program.exercise(ex)?, self.program.exercise(base)?);
+        let loaded = |e: &crate::program::ExerciseDef| {
+            (
+                e.builtin,
+                e.equipment,
+                e.measure,
+                e.one_dumbbell,
+                e.per_side,
+            )
+        };
+        (loaded(a) == loaded(b)).then_some(base)
     }
 
     fn inputs<'w>(&'w self, ex: &'w str, planned: &'w Planned) -> LiftInputs<'w> {

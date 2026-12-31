@@ -11,6 +11,7 @@ built, it is called out explicitly under "Not implemented".
 | [backend.md](backend.md) | Rust module layout, the event store, DB access model, schema changes, RPC surface, the MCP server for assistants |
 | [data-model.md](data-model.md) | The event log, what an export contains, the server schema and its migrations |
 | [workout-lifecycle.md](workout-lifecycle.md) | The program, then template → planned at the start → completed: progressions, the estimated max, sets per lift, decisions and their reasons, the set state machine, the weight log |
+| [muscles.md](muscles.md) | What an exercise works, muscle groups and how far along a week each is, recovery, and the calls the app and assistants use for them |
 | [multiplayer.md](multiplayer.md) | Sessions, invites, participant status over the Sync stream |
 | [app.md](app.md) | Flutter layer boundaries, providers, the core on the phone |
 | [wearable.md](wearable.md) | Watch ↔ phone protocol for Wear OS and watchOS |

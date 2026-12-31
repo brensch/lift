@@ -101,6 +101,11 @@ async fn an_assistant_changes_the_program_by_edits() {
 #[tokio::test]
 async fn helpers_find_exercises_and_the_library() {
     let mcp = mcp().await;
+    let library = tool(&mcp, "list_library", json!({})).await.unwrap();
+    assert!(!library["workouts"].as_array().unwrap().is_empty());
+    if mcp.small_muscles {
+        return; // By small muscles: `muscles::exercises_are_found_and_read`.
+    }
     let found = tool(
         &mcp,
         "list_exercises",
@@ -148,8 +153,6 @@ async fn helpers_find_exercises_and_the_library() {
         .unwrap();
     assert_eq!(grip["exercises"][0]["key"], "farmer_hold");
     assert_eq!(grip["exercises"][0]["weights"]["traps"], 0.5);
-    let library = tool(&mcp, "list_library", json!({})).await.unwrap();
-    assert!(!library["workouts"].as_array().unwrap().is_empty());
 }
 
 /// Feedback is one short line, kept for the admin page with whose assistant
@@ -542,7 +545,7 @@ async fn exercises_filter_by_several_kinds_of_equipment() {
 #[tokio::test]
 async fn a_simulation_is_only_so_long() {
     let mcp = mcp().await;
-    let keys: Vec<String> = schlift_core::program::Program::builtin()
+    let keys: Vec<String> = schlift_core::program::Program::builtin_before()
         .exercises
         .iter()
         .map(|e| e.key.clone())
@@ -734,10 +737,15 @@ async fn an_assistant_sorts_an_imports_lifts() {
     .await;
     let tilt = tool(&mcp, "list_unsorted_lifts", json!({})).await.unwrap()["lifts"][0].clone();
     let tilt_key = tilt["key"].as_str().unwrap().to_string();
+    let shoulders = if mcp.small_muscles {
+        "side_delts"
+    } else {
+        "shoulders"
+    };
     accepted(
         &mcp,
         "sort_lift",
-        json!({ "exercise": tilt_key, "weights": { "shoulders": 1 }, "equipment": "dumbbell" }),
+        json!({ "exercise": tilt_key, "weights": { shoulders: 1 }, "equipment": "dumbbell" }),
     )
     .await;
 
@@ -752,7 +760,9 @@ async fn an_assistant_sorts_an_imports_lifts() {
     assert_eq!(pressed, 2);
     let tilt = account.program.exercise(&tilt_key).unwrap();
     assert!(!tilt.unsorted);
-    assert_eq!(tilt.weights.get("shoulders"), Some(&1.0));
+    let works = tilt.weights.get("shoulders");
+    let works = works.or(tilt.trains.get("deltoid_lateral"));
+    assert_eq!(works, Some(&1.0));
     let none = tool(&mcp, "list_unsorted_lifts", json!({})).await.unwrap();
     assert_eq!(none["waiting"], 0);
     assert!(tool(&mcp, "sort_lift", json!({ "exercise": tilt_key }))

@@ -832,7 +832,6 @@ fn names_people_type() {
         assert_eq!(m(name).as_deref(), Some(key), "{name}");
     }
     for name in [
-        "Squat (Dumbbell)",
         "Chin Up (Assisted)",
         "Chest Fly",
         "Curl",
@@ -843,9 +842,13 @@ fn names_people_type() {
     ] {
         assert_eq!(m(name), None, "{name}");
     }
-    // Its own exercise once the app has it.
-    let machine = p.small().then_some("machine_pulldown");
-    assert_eq!(m("Lat Pulldown (Machine)").as_deref(), machine);
+    // Exercises of their own once the app has them.
+    for (name, key) in [
+        ("Lat Pulldown (Machine)", "machine_pulldown"),
+        ("Squat (Dumbbell)", "dumbbell_squat"),
+    ] {
+        assert_eq!(m(name).as_deref(), p.small().then_some(key), "{name}");
+    }
 }
 
 /// A lift picked in the preview for a name the import gave another (or

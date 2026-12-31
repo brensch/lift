@@ -550,8 +550,8 @@ struct Called<'a> {
     said: Said,
     /// It is its own name, not another it goes by.
     by_name: bool,
-    /// It is another name the app gives it.
-    also: bool,
+    /// The name is only it with every word: nothing of it may be left out.
+    whole: bool,
     /// The equipment the export must name (the other apps' names say).
     must: Option<EquipmentStyle>,
 }
@@ -567,7 +567,9 @@ fn called(program: &Program) -> Vec<Called<'_>> {
                 def,
                 said: said(text),
                 by_name: by_name && program.small(),
-                also: n > 1 && program.small() && def.builtin,
+                whole: program.small()
+                    && def.builtin
+                    && (n > 1 || catalogue::variation_of(&def.key).is_some()),
                 must: None,
             });
         }
@@ -578,7 +580,7 @@ fn called(program: &Program) -> Vec<Called<'_>> {
                 def,
                 said: said(alias),
                 by_name: false,
-                also: false,
+                whole: false,
                 must: *style,
             });
         }
@@ -635,7 +637,8 @@ fn find(program: &Program, lifts: &[Called], name: &str, measure: LiftMeasure) -
         return Some(key);
     }
     let it = said(name);
-    if it.equip == Some(Equip::Assisted) || it.words.is_empty() {
+    let named = name.chars().any(char::is_alphabetic);
+    if it.equip == Some(Equip::Assisted) || it.words.is_empty() || !named {
         return None;
     }
     // The equipment the name says is the lift's; a name saying none is
@@ -663,9 +666,10 @@ fn find(program: &Program, lifts: &[Called], name: &str, measure: LiftMeasure) -
     let bare = placeless(&it.words);
     let placed = bare.len() != it.words.len();
     let loose = |s: &Said, typo: bool| !placed && same_words(&placeless(&s.words), &bare, typo);
-    // Another name of one of the app's is only it whole: "Triceps Extension"
-    // isn't the skull crusher for being called the lying one.
-    let loose = |c: &Called, typo: bool| !c.also && loose(&c.said, typo);
+    // Of the app's thousand, another name is only it whole ("Triceps
+    // Extension" isn't the skull crusher for being called the lying one), and
+    // so is a variation's ("Curl" isn't the strict one).
+    let loose = |c: &Called, typo: bool| !c.whole && loose(&c.said, typo);
     let tiers: [&dyn Fn(&Called) -> bool; 4] = [
         &|c| same_words(&c.said.words, &it.words, false),
         &|c| same_words(&c.said.words, &bare, false),

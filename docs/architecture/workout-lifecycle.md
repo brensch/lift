@@ -101,6 +101,10 @@ and [backend.md](backend.md#mcp-assistants).
 are laid out by, so a program set later, or placed
 earlier by sync, never changes a workout already started.
 
+Muscles as described here (a program's own `muscles` and a lift's `weights`)
+are how an account counts until it counts by small muscles
+([muscles.md](muscles.md)).
+
 ## Objects
 
 ```mermaid
@@ -314,6 +318,13 @@ The score adds muscles up, so a short template whose muscles a bigger one
 also trains (StrongLifts A inside Full Body, StrongLifts B beside Lower)
 seldom comes within 20% of it and can go weeks unsuggested; the rotation
 check's overlap warning names a pair that shares most of its lifts.
+
+An account that counts by small muscles is suggested to by the same steps
+with one difference: a template scores what it would add to the completion of
+the groups on Home, each muscle once
+([muscles.md](muscles.md#groups-that-overlap)), and only its recovered
+muscles count. The scenario lifter who follows Home for three weeks over five
+templates is given the same twelve workouts either way.
 
 `GetHome` also checks the rotation (`core/src/rotation.rs`,
 `RotationCheck`, the program's `rotation_check`): one lap of it, each

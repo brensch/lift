@@ -91,7 +91,7 @@ mod tests {
     }
 
     fn reps(measure: Measure) -> Program {
-        let mut program = (*Program::builtin()).clone();
+        let mut program = (*Program::builtin_before()).clone();
         program.exercises.update("plank", |e| e.measure = measure);
         program
     }
@@ -135,6 +135,16 @@ mod tests {
         };
         db.push_events("none", vec![onboarded]).await.unwrap();
 
+        if Program::builtin().small() {
+            // Counted by small muscles, the app's exercises are read as they
+            // are now: right with nothing set.
+            assert_eq!(db.correct_programs().await.unwrap(), 1);
+            for user in ["own", "none", "right", "new"] {
+                assert_eq!(plank(&db, user).await.0, Measure::Seconds, "{user}");
+            }
+            assert_eq!(db.correct_programs().await.unwrap(), 0);
+            return;
+        }
         assert_eq!(db.correct_programs().await.unwrap(), 2);
         assert_eq!(plank(&db, "own").await, (Measure::Seconds, 2));
         assert_eq!(plank(&db, "none").await, (Measure::Seconds, 1));
