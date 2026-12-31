@@ -50,9 +50,15 @@ jobs:
             grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$d/tunnel.log" && break
             sleep 1
           done
-          echo "user $(whoami)"
-          ssh-keygen -lf "$d/host.pub"
-          cat "$d/host.pub"
+          { grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$d/tunnel.log" | head -1
+            whoami
+            cat "$d/host.pub"; } | tee where.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: where
+          path: where.txt
+          retention-days: 1
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
