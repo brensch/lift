@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use schlift_core::muscles::{percent_done, MuscleGroup};
+use schlift_core::muscles::{percent_done, standard_groups, MuscleGroup};
 use schlift_core::pb::{
     ExerciseEffect, GetMuscleGroupRequest, ListMusclesRequest, MuscleStanding, MuscleWeight,
 };
@@ -13,6 +13,12 @@ use schlift_core::program::{catalogue, ExerciseDef, Kit};
 
 /// How many exercises `keys` reads whole.
 const MOST_WHOLE: usize = 20;
+
+/// How many ways to do one otherwise are named, the likeliest first.
+const MOST_WAYS: usize = 6;
+
+/// How many of the muscles a group is short on are named beside the others.
+const MOST_SHORT: usize = 3;
 
 /// Whose sets a group's target is.
 const EACH: &str = "a week for each of its muscles";
@@ -27,7 +33,9 @@ fn amounts(of: &[MuscleWeight]) -> Value {
     Value::Object(each.collect())
 }
 
-/// What an exercise is, on one line of a list.
+/// What an exercise is, on one line of a list. What it counts for is by the
+/// app's own groups: one of the person's ("Push") is how they look at their
+/// week, not something an exercise works.
 fn line(
     program: &Program,
     groups: &MuscleGroups,
@@ -35,7 +43,7 @@ fn line(
     variations: usize,
     mark: bool,
 ) -> Value {
-    let credits = groups.credits(&e.trains).into_iter();
+    let credits = standard_groups().credits(&e.trains).into_iter();
     let by_group: serde_json::Map<_, _> = credits
         .map(|(g, sets)| (g.id.clone(), amount(sets)))
         .collect();
@@ -131,6 +139,11 @@ fn whole(account: &Account, now: i64, key: &str, mark: bool) -> Result<Value, St
             out[field] = json!(other);
         }
     }
+    let ways = got.other_ways.iter().take(MOST_WAYS);
+    let ways: Vec<&String> = ways.collect();
+    if !ways.is_empty() {
+        out["other_ways"] = json!(ways);
+    }
     let within = program
         .workouts
         .iter()
@@ -215,6 +228,7 @@ pub(super) fn exercises(
         equipment: equipment(arguments)?,
         region: String::new(),
         family: text("variations_of"),
+        short_of: short_of(account, now, &text("short_of"))?,
     };
     if !wanted.family.is_empty() && !program.knows(&wanted.family) {
         return Err(no_exercise(program, &wanted.family));
@@ -248,6 +262,37 @@ pub(super) fn exercises(
         );
     }
     Ok(out)
+}
+
+/// What the group a call names is short of this week: none named, nothing.
+fn short_of(account: &Account, now: i64, said: &str) -> Result<Vec<(String, f32)>, String> {
+    if said.is_empty() {
+        return Ok(Vec::new());
+    }
+    let id = group_called(&account.muscle_groups, said)?.id.clone();
+    let got = View::new(account, now)
+        .get_muscle_group(GetMuscleGroupRequest { id })
+        .map_err(|e| e.to_string())?;
+    if got.short_of.is_empty() {
+        return Err(format!(
+            "{said} is full this week: `muscle` finds what works it"
+        ));
+    }
+    Ok(got
+        .short_of
+        .into_iter()
+        .map(|w| (w.muscle, w.sets))
+        .collect())
+}
+
+/// The group of this id or name.
+fn group_called<'a>(groups: &'a MuscleGroups, said: &str) -> Result<&'a MuscleGroup, String> {
+    let plain = |text: &str| text.trim().to_lowercase();
+    let named = |g: &&MuscleGroup| g.id == said || plain(&g.name) == plain(said);
+    groups.iter().find(named).ok_or_else(|| {
+        let ids: Vec<&str> = groups.iter().map(|g| g.id.as_str()).collect();
+        format!("no group is called {said:?}: {}", ids.join(", "))
+    })
 }
 
 /// How far behind its group a muscle is said to lag: this share of it.
@@ -295,15 +340,7 @@ pub(super) fn standing(
         .map_err(|e| e.to_string())?;
     let one = match group {
         None => None,
-        Some(said) => {
-            let plain = |text: &str| text.trim().to_lowercase();
-            let named = |g: &&MuscleGroup| g.id == said || plain(&g.name) == plain(said);
-            let found = groups.iter().find(named).ok_or_else(|| {
-                let ids: Vec<&str> = groups.iter().map(|g| g.id.as_str()).collect();
-                format!("no group is called {said:?}: {}", ids.join(", "))
-            })?;
-            Some(found.id.clone())
-        }
+        Some(said) => Some(group_called(groups, said)?.id.clone()),
     };
     let info = |id: &str| all.muscles.iter().find(|m| m.id == id);
     let mut shown = Vec::new();
@@ -361,6 +398,16 @@ pub(super) fn standing(
         }
         if !muscles.is_empty() {
             out["muscles"] = json!(muscles);
+        }
+        // What would fill it most, first: all of it of one asked for, by
+        // name alone beside the others.
+        if one.is_some() {
+            let short = got.short_of.iter();
+            let short = short.map(|w| json!({ "id": w.muscle, "sets_missing": round(w.sets) }));
+            out["short_of"] = short.collect();
+        } else if g.on_home && stands.completion > 0.0 && !got.short_of.is_empty() {
+            let short = got.short_of.iter().take(MOST_SHORT);
+            out["short_of"] = short.map(|w| json!(w.muscle)).collect();
         }
         if g.id == "traps" && !about.changed {
             out["is"] = json!("the upper traps; the middle and lower are in back");
@@ -430,7 +477,7 @@ pub(super) fn effects(
     if let Some(after) = &after {
         let view = View::new(account, now);
         let each: Vec<Value> = view
-            .exercise_effects(after, groups, false)
+            .exercise_effects(after, false)
             .iter()
             .map(|effect| effected(after, groups, effect, mark))
             .collect();

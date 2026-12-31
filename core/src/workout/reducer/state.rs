@@ -217,9 +217,7 @@ fn workout_exercises(active: &WorkoutRecord) -> Vec<crate::pb::ExerciseInfo> {
         .program
         .definitions(&keys)
         .iter()
-        .map(|def| {
-            crate::api::exercise_info(&active.program, crate::muscles::standard_groups(), def)
-        })
+        .map(|def| crate::api::exercise_info(&active.program, def))
         .collect()
 }
 

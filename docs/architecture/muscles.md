@@ -33,7 +33,7 @@ of those. A **muscle group** is only the person's way of looking at them.
 |---|---|
 | `core/programs/muscle_parts.json` | The 92 small muscles: id, plain and anatomical name, region, whether it is deep, `size`, `recovery_hours` |
 | `core/programs/muscle_groups.json` | The 16 standard groups: id, names, muscles, whether they aim for it to begin with (`on_home`), and which of its muscles are only `helpers` |
-| `core/programs/search.json` | The lifts most people do, most first (what a list without a word begins with), and what else people type for one |
+| `core/programs/search.json` | The lifts most people do, most first (what a list without a word begins with), what else people type for one, and each movement with every kind of equipment (`ways`: what is offered in an exercise's place) |
 | `core/programs/fields_before.txt` | Every field a programme of the old schema may hold, as the apps let in read it (26.52.10): never added to |
 | `core/programs/exercises.json` | The built-in exercises, each with `trains` (muscle id to 1, 0.5 or 0.25 of a set), its settings, words and other names. A variation names its base (`variation_of`) and says only what differs |
 
@@ -164,8 +164,10 @@ then.
 
 | Screen | Call |
 |---|---|
-| Finding an exercise | `ListExercises` with `light` once, then `SearchExercises` as words are typed or a filter tapped (`query`, `muscle`, `region`, `equipment`, `family`). `near` says nothing had every word |
+| Finding an exercise | `ListExercises` with `light` once, then `SearchExercises` as words are typed or a filter tapped (`query`, `muscle`, `region`, `equipment`, `family`). `near` says nothing had every word. With `short_of`, what gives the most of the missing sets is first. Words that are only a muscle or a group rank by how much each works it |
 | An exercise's page | `GetExercise`: its words, `trains`, the groups it counts for, its variations |
+| What to do in its place | `GetExercise`'s `other_ways`: the plainest with each other kind of equipment, then its family |
+| What a group is short of | `GetMuscleGroup`'s `short_of`: its muscles by size and sets missing, to send back to `SearchExercises` |
 | Making or changing one | `EditProgram` with `check` for the effect as they edit, then without. `twin` on an exercise of their own is the app's of the same name |
 | Sorting what an import brought | `ListExercises`: `may_be` on each `unsorted` one, then `SortExercise` |
 | Reading the programme's document | `GetProgramVersion` with no id: what it holds itself. `GetProgram`'s lists all 1000 exercises, for editors |

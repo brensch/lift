@@ -2,7 +2,7 @@
 //! called, made and changed.
 
 use super::*;
-use crate::muscles::MuscleGroup;
+use crate::muscles::{standard_groups, MuscleGroup};
 use crate::pb::{
     EditProblem, EditProgramRequest, EditProgramResponse, ExerciseEffect, GetExerciseRequest,
     GetExerciseResponse, ListExercisesRequest, SearchExercisesRequest, SearchExercisesResponse,
@@ -14,8 +14,10 @@ use crate::program::{catalogue, EquipmentStyle, ExerciseDef, Kit};
 /// How many exercises like one being made are named.
 const SIMILAR: usize = 3;
 
-/// An exercise as every screen shows it.
-pub fn exercise_info(program: &Program, groups: &MuscleGroups, e: &ExerciseDef) -> ExerciseInfo {
+/// An exercise as every screen shows it. What it counts for is said by the
+/// app's own groups: "Push" is how the person looks at their week, not a
+/// muscle a pec deck works.
+pub fn exercise_info(program: &Program, e: &ExerciseDef) -> ExerciseInfo {
     let weights = |of: Vec<(String, f32)>| {
         let each = of.into_iter();
         each.map(|(muscle, sets)| MuscleWeight { muscle, sets })
@@ -36,7 +38,7 @@ pub fn exercise_info(program: &Program, groups: &MuscleGroups, e: &ExerciseDef) 
             crate::program::form(e).to_string()
         },
         weights: weights(if small {
-            groups
+            standard_groups()
                 .credits(&e.trains)
                 .into_iter()
                 .map(by_group)
@@ -129,7 +131,7 @@ fn changed_fields(e: &ExerciseDef) -> Vec<String> {
 
 impl<'a> View<'a> {
     fn info(&self, e: &ExerciseDef) -> ExerciseInfo {
-        exercise_info(self.program(), &self.account.muscle_groups, e)
+        exercise_info(self.program(), e)
     }
 
     /// When each exercise was last done.
@@ -201,6 +203,11 @@ impl<'a> View<'a> {
                 .collect(),
             region: req.region,
             family: req.family,
+            short_of: req
+                .short_of
+                .into_iter()
+                .map(|w| (w.muscle, w.sets))
+                .collect(),
         };
         let found = search::search(self.program(), &self.account.muscle_groups, &wanted);
         Ok(SearchExercisesResponse {
@@ -230,20 +237,19 @@ impl<'a> View<'a> {
             exercise: Some(info),
             app: apps.map(|apps| self.info(apps)),
             family,
+            other_ways: if program.small() {
+                search::other_ways(program, &e.key)
+            } else {
+                Vec::new()
+            },
         })
     }
 
     /// What `after` makes of each exercise it makes or changes, but for its
     /// settings, which are how the programme does it.
-    pub fn exercise_effects(
-        &self,
-        after: &Program,
-        groups_after: &MuscleGroups,
-        settings_too: bool,
-    ) -> Vec<ExerciseEffect> {
+    pub fn exercise_effects(&self, after: &Program, settings_too: bool) -> Vec<ExerciseEffect> {
         let now = self.program();
         let used = self.account.exercises_used();
-        let groups = &self.account.muscle_groups;
         let mut keys: Vec<&String> = after.exercises.iter().map(|e| &e.key).collect();
         let put_back = now.exercises.iter().map(|e| &e.key);
         keys.extend(put_back.filter(|key| after.exercises.get(key).is_none()));
@@ -270,8 +276,8 @@ impl<'a> View<'a> {
                 Vec::new()
             };
             out.push(ExerciseEffect {
-                before: was.map(|e| exercise_info(now, groups, e)),
-                after: Some(exercise_info(after, groups_after, then)),
+                before: was.map(|e| exercise_info(now, e)),
+                after: Some(exercise_info(after, then)),
                 similar: similar.iter().map(|e| e.key.clone()).collect(),
                 changes_past: was.is_some_and(|w| w.trains != then.trains) && used.contains(key),
             });
@@ -280,12 +286,8 @@ impl<'a> View<'a> {
     }
 
     /// Each exercise a change makes or changes, as a step of its own.
-    pub(super) fn exercise_steps(
-        &self,
-        after: &Program,
-        groups_after: &MuscleGroups,
-    ) -> Vec<ChangeStep> {
-        let effects = self.exercise_effects(after, groups_after, false);
+    pub(super) fn exercise_steps(&self, after: &Program) -> Vec<ChangeStep> {
+        let effects = self.exercise_effects(after, false);
         let taken = names_taken(self.program(), after);
         let steps = effects.into_iter().map(|effect| {
             let now = effect.after.clone().unwrap_or_default();
@@ -323,7 +325,7 @@ impl<'a> View<'a> {
     fn effect_line(&self, after: &Program, effect: &ExerciseEffect) -> String {
         let now = effect.after.clone().unwrap_or_default();
         let Some(was) = &effect.before else {
-            let works = works_words(&now.trains, &self.account.muscle_groups);
+            let works = works_words(&now.trains);
             let settings = after.resolve(&now.key, Default::default());
             let sets = super::set_words::settings_words(after, &now.key, &settings);
             let mut out = format!("{}: new exercise. {works}. {}", now.name, sets.join(", "));
@@ -338,11 +340,7 @@ impl<'a> View<'a> {
             words.push(format!("was {}", was.name));
         }
         if was.trains != now.trains {
-            words.extend(moved_words(
-                &was.trains,
-                &now.trains,
-                &self.account.muscle_groups,
-            ));
+            words.extend(moved_words(&was.trains, &now.trains));
         }
         if was.form != now.form || was.description != now.description {
             words.push("its form cues".into());
@@ -372,7 +370,7 @@ impl<'a> View<'a> {
         for g in groups.iter() {
             let names = |ids: &[String]| -> String {
                 let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
-                let mut others = groups.clone();
+                let mut others = standard_groups().clone();
                 others.0.retain(|other| other.id != g.id);
                 listed(&names_of(&ids, &others, false))
             };
@@ -543,13 +541,13 @@ fn heads_together<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
     said.collect()
 }
 
-/// The names of `muscles`, a standard group's in place of those of it where
+/// The names of `muscles`, one of the app's `groups`' in place of those of it where
 /// they are all there (`main`: all it stands for of an exercise); in a
 /// sentence, so not capitals (but "TFL").
 fn names_of(muscles: &[&str], groups: &MuscleGroups, main: bool) -> Vec<String> {
     let mut left: Vec<&str> = muscles.to_vec();
     let mut out = Vec::new();
-    for g in groups.iter().filter(|g| g.standard().is_some()) {
+    for g in groups.iter() {
         let of = if main { g.main() } else { g.muscles.clone() };
         if of.len() > 1 && of.iter().all(|m| left.contains(&m.as_str())) {
             left.retain(|m| !g.holds(m));
@@ -593,7 +591,7 @@ fn amount_word(amount: f32) -> String {
 
 /// What an exercise works, for the person: "Main: upper chest. Helps: front
 /// delts and triceps. A bit: 3 more".
-fn works_words(trains: &[MuscleWeight], groups: &MuscleGroups) -> String {
+fn works_words(trains: &[MuscleWeight]) -> String {
     let mut amounts: Vec<f32> = trains.iter().map(|w| w.sets).collect();
     amounts.sort_by(|a, b| b.total_cmp(a));
     amounts.dedup();
@@ -601,7 +599,7 @@ fn works_words(trains: &[MuscleWeight], groups: &MuscleGroups) -> String {
     for amount in amounts {
         let at = trains.iter().filter(|w| w.sets == amount);
         let at: Vec<&str> = at.map(|w| w.muscle.as_str()).collect();
-        let names = names_of(&at, groups, true);
+        let names = names_of(&at, standard_groups(), true);
         let said = if amount < 0.5 && !out.is_empty() && names.len() > 2 {
             format!("{} more", names.len())
         } else {
@@ -623,7 +621,7 @@ fn works_words(trains: &[MuscleWeight], groups: &MuscleGroups) -> String {
 /// helps to a bit", "triceps long head no longer counted", "forearms now a
 /// bit".
 /// Muscles that move alike are said together, the most worked first.
-fn moved_words(was: &[MuscleWeight], now: &[MuscleWeight], groups: &MuscleGroups) -> Vec<String> {
+fn moved_words(was: &[MuscleWeight], now: &[MuscleWeight]) -> Vec<String> {
     let of = |all: &[MuscleWeight], id: &str| {
         let found = all.iter().find(|w| w.muscle == id);
         found.map_or(0.0, |w| w.sets)
@@ -642,7 +640,7 @@ fn moved_words(was: &[MuscleWeight], now: &[MuscleWeight], groups: &MuscleGroups
     }
     moves.sort_by(|(a, _), (b, _)| b.1.total_cmp(&a.1).then(b.0.total_cmp(&a.0)));
     let said = moves.iter().map(|((from, to), ids)| {
-        let names = listed(&names_of(ids, groups, true));
+        let names = listed(&names_of(ids, standard_groups(), true));
         if *from == 0.0 {
             format!("{names} now {}", amount_word(*to))
         } else if *to == 0.0 {
@@ -754,7 +752,7 @@ impl<'a> Call<'a> {
         if let Some(program) = &program {
             problems.extend(view.exercise_problems(program));
             problems.extend(as_set(self.account, program, self.now_ms));
-            out.exercises = view.exercise_effects(program, &groups, true);
+            out.exercises = view.exercise_effects(program, true);
             if groups != self.account.muscle_groups {
                 out.groups = group_protos(program, &groups);
             }

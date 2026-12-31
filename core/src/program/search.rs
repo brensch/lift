@@ -24,7 +24,7 @@ use serde::Deserialize;
 
 use super::catalogue::{self, Muscle};
 use super::{ExerciseDef, Kit, Program};
-use crate::muscles::MuscleGroups;
+use crate::muscles::{MuscleGroup, MuscleGroups};
 
 /// What to look for: all of it that is said.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -38,6 +38,9 @@ pub struct Search {
     pub region: String,
     /// Is a variation of this exercise, or is it.
     pub family: String,
+    /// Works one of these muscles (by id) for half a set or more: what gives
+    /// the most of the sets each is missing first.
+    pub short_of: Vec<(String, f32)>,
 }
 
 /// An exercise found.
@@ -139,6 +142,9 @@ struct Known {
     /// called before, where the name now says where it is in words many
     /// exercises have ("knee", "shoulder").
     muscles: HashMap<String, Vec<String>>,
+    /// One movement with each kind of equipment, the plainest of each, what
+    /// to offer first first.
+    ways: Vec<Vec<String>>,
 }
 
 /// What a muscle is looked by, but for its anatomical name.
@@ -451,6 +457,123 @@ fn rank(asked: &[String], text: &Text, typo: bool) -> Option<u8> {
     all(&|w| has(w, &text.name) || also(w)).then_some(5)
 }
 
+/// A muscle, a group or a few muscles ("rotator cuff"), as someone asks for
+/// what works them by name alone.
+enum Named<'a> {
+    Group(&'a MuscleGroup),
+    Muscles(Vec<&'static Muscle>),
+}
+
+impl Named<'_> {
+    /// How much of a set `trains` is for it: the most any of it gets.
+    fn amount(&self, trains: &BTreeMap<String, f32>) -> f32 {
+        match self {
+            Named::Group(g) => g.credit(trains),
+            Named::Muscles(all) => {
+                let each = all.iter().filter_map(|m| trains.get(&m.id));
+                each.copied().fold(0.0, f32::max)
+            }
+        }
+    }
+}
+
+/// Several muscles said by the one word their names end with.
+const KINDS: [&str; 3] = ["oblique", "delt", "neck"];
+
+/// What of the body `asked` is all of, if it is.
+fn muscles_asked<'a>(asked: &[String], groups: &'a MuscleGroups) -> Option<Named<'a>> {
+    if asked.is_empty() {
+        return None;
+    }
+    let is = |name: &str| asked_words(name) == asked;
+    if let Some(g) = groups.iter().find(|g| is(&g.name) || is(&g.id)) {
+        return Some(Named::Group(g));
+    }
+    // "Rotator cuff, back" is one of the rotator cuff, "Psoas (hip flexor)"
+    // a hip flexor.
+    let parts = |name: &str| {
+        let ends = name.split([',', '(', ')']).map(str::trim);
+        let whole = asked.len() > 1 || KINDS.contains(&asked[0].as_str());
+        ends.filter(|part| !part.is_empty()).any(|part| {
+            let words = asked_words(part);
+            let one = words == asked;
+            let ends = whole && KINDS.contains(&asked[asked.len() - 1].as_str());
+            one && !PARTS.contains(&part) || ends && words.ends_with(asked)
+        })
+    };
+    let muscles = catalogue::muscles().iter().filter(|m| {
+        let mut names = muscle_words(m);
+        names.extend([m.name.as_str(), &m.anatomical_name]);
+        names.into_iter().any(|name| is(name) || parts(name))
+    });
+    let muscles: Vec<&Muscle> = muscles.collect();
+    (!muscles.is_empty()).then_some(Named::Muscles(muscles))
+}
+
+/// What to do in place of an exercise, by key: the plainest way to do it
+/// with each other kind of equipment (`programs/search.json`), of the
+/// movement it is or else the one it varies; then the rest of its family,
+/// what most people do first. One of the person's own has what it is most
+/// like.
+pub fn other_ways(program: &Program, key: &str) -> Vec<String> {
+    let Some(e) = program.exercise(key) else {
+        return Vec::new();
+    };
+    if !e.builtin {
+        return like_it(program, e);
+    }
+    let base = catalogue::variation_of(key).unwrap_or(key);
+    let rows = &known().ways;
+    // Its own row before one it is only among: a machine dip is offered for
+    // the close grip bench press too.
+    let led = |key: &str| rows.iter().find(|row| row[0] == key);
+    let among = |key: &str| rows.iter().find(|row| row.iter().any(|k| k == key));
+    let row = led(key)
+        .or_else(|| among(key))
+        .or_else(|| led(base))
+        .or_else(|| among(base));
+    let mut out: Vec<String> = row.cloned().unwrap_or_default();
+    let mut rest: Vec<&ExerciseDef> = catalogue::exercises()
+        .iter()
+        .filter(|o| o.key == base || catalogue::variation_of(&o.key) == Some(base))
+        .collect();
+    // With no row, what is done with something else is what is wanted.
+    let same = |o: &ExerciseDef| row.is_none() && o.shown_as() == e.shown_as();
+    rest.sort_by_key(|o| (same(o), how_common(o), o.name.split(' ').count()));
+    out.extend(rest.into_iter().map(|o| o.key.clone()));
+    let mut had = std::collections::HashSet::new();
+    out.retain(|k| k != key && had.insert(k.clone()));
+    out
+}
+
+/// How many are named for one of their own.
+const LIKE_THEIRS: usize = 12;
+
+/// The app's exercises most like one of the person's own, that count the
+/// same thing; none where nothing is much like it.
+fn like_it(program: &Program, own: &ExerciseDef) -> Vec<String> {
+    let mut scored: Vec<(f32, usize, &str)> = program
+        .all_exercises()
+        .into_iter()
+        .filter(|e| e.key != own.key && e.measure == own.measure)
+        .map(|e| (alike(&own.trains, &e.trains), how_common(e), e.key.as_str()))
+        .filter(|(alike, ..)| *alike >= 0.6)
+        .collect();
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let most = scored.into_iter().take(LIKE_THEIRS);
+    most.map(|(_, _, key)| key.to_string()).collect()
+}
+
+/// Of the sets missing, how much one set of an exercise gives: its share
+/// for each muscle by that one's size and the sets it is missing.
+fn fills(short_of: &[(String, f32)], trains: &BTreeMap<String, f32>) -> f32 {
+    let each = short_of.iter().filter_map(|(id, missing)| {
+        let size = catalogue::muscle(id)?.size as f32;
+        Some(trains.get(id)? * size * missing.max(0.0))
+    });
+    each.sum()
+}
+
 /// Whether `text` has the word `w`, or one a letter away.
 fn has_word(w: &str, text: &Text) -> bool {
     let mut all = text.name.split(' ').chain(text.also.split(' '));
@@ -543,7 +666,13 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
                 let region = catalogue::muscle(id).map(|m| m.region.key());
                 *n >= 0.5 && region == Some(search.region.as_str())
             });
+        let fills_it = search.short_of.is_empty()
+            || search
+                .short_of
+                .iter()
+                .any(|(id, _)| e.trains.get(id).is_some_and(|n| *n >= 0.5));
         works
+            && fills_it
             && in_region
             && in_family
             && (search.equipment.is_empty() || search.equipment.contains(&e.shown_as()))
@@ -599,9 +728,35 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
             (enough && share >= 0.8).then_some(((1.0 - share) * 100.0) as u8)
         });
     }
+    // All that was typed is a muscle: what works it, most first, before what
+    // only has the words in its name.
+    let body = muscles_asked(&asked, groups).filter(|_| !near);
+    let for_it = |e: &ExerciseDef| body.as_ref().map_or(0.0, |body| body.amount(&e.trains));
+    if body.is_some() {
+        let mut held: std::collections::HashSet<&str> =
+            found.iter().map(|(_, e)| e.key.as_str()).collect();
+        for e in &all {
+            if for_it(e) >= 0.5 && held.insert(&e.key) {
+                found.push((2, e));
+            }
+        }
+    }
+    // Of the sets missing, how much each gives, in tenths of what the best
+    // does: within one, what most people do is first.
+    let most = found
+        .iter()
+        .map(|(_, e)| fills(&search.short_of, &e.trains));
+    let most = most.fold(0.0, f32::max);
+    let filled = |e: &ExerciseDef| -> i32 {
+        if most <= 0.0 {
+            return 0;
+        }
+        -((fills(&search.short_of, &e.trains) / most * 10.0).ceil() as i32)
+    };
     // How much of a set it is for the muscle asked for, most first.
     let amount = |e: &ExerciseDef| -> i32 {
         let sets = match group {
+            _ if body.is_some() => for_it(e),
             _ if search.muscle.is_empty() => 0.0,
             Some(g) => g.credit(&e.trains),
             None => e.trains.get(&search.muscle).copied().unwrap_or(0.0),
@@ -616,17 +771,29 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
         };
         // The plainer first: fewer words.
         let length = e.name.split_whitespace().count();
+        let mut within = 0;
         // The bench dip before the dip negative: one most people do, or of
         // their own, needn't begin with what was typed.
         let known = place == 0 || how_common(e) < usize::MAX;
         let rank = match rank {
-            2 | 3 if !near && !known => rank + 2,
-            4.. if !near => rank + 2,
+            2.. if body.is_some() => {
+                if for_it(e) >= 0.5 {
+                    2
+                } else {
+                    rank + 2
+                }
+            }
+            2 | 3 if !near => {
+                within = if known { *rank } else { rank + 2 };
+                2
+            }
             _ => *rank,
         };
         (
             rank,
+            filled(e),
             amount(e),
+            within,
             place > 0,
             how_common(e),
             place,

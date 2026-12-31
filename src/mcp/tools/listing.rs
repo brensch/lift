@@ -162,7 +162,7 @@ fn small_muscles(tools: &mut Vec<Value>, set_options: bool) {
     tools.insert(at.unwrap_or(tools.len()), json!({
         "name": "get_muscles",
         "title": "Get the muscles and this week",
-        "description": "How the last seven days stand for each muscle group: how much of its weekly target it has (done_percent: the average of its muscles', the bigger ones weighing more), the sets of each muscle in it that got any, those that lag behind the rest of it, and the hours left until each has recovered. `group` gives one group whole, with the exercises its sets came from. `all` gives every small muscle by id and plain name, in its groups or in none: the ids an exercise's `trains` and a group's `muscles` take. Change a group with set_program's `edits`.",
+        "description": "How the last seven days stand for each muscle group: how much of its weekly target it has (done_percent: the average of its muscles', the bigger ones weighing more), the sets of each muscle in it that got any, those that lag behind the rest of it, the muscles it is short of (`short_of`, what would fill it most first: list_exercises' `short_of` finds what gives them), and the hours left until each has recovered. `group` gives one group whole, with the exercises its sets came from. `all` gives every small muscle by id and plain name, in its groups or in none: the ids an exercise's `trains` and a group's `muscles` take. Change a group with set_program's `edits`.",
         "inputSchema": schema(json!({
             "group": { "type": "string", "description": "One group, by id or name: back, chest, or one of their own" },
             "all": { "type": "boolean", "description": "Every muscle, with its id" },
@@ -177,7 +177,7 @@ fn find_exercises(set_options: bool) -> Value {
     json!({
         "name": "list_exercises",
         "title": "Find exercises",
-        "description": "Find an exercise, the app's or their own, before you put it in a workout or add one. `query` is any words of it in any order, and common short forms work (\"db incline press\", \"rdl\", \"lat machine\"); the best match is first, and a plain exercise before its variations. Each comes as a line: key, name, equipment, what one set of it counts for each muscle group (`groups`: 1 a whole set), how many variations of it there are, or which it is a variation of. `keys` reads up to 20 whole instead: the small muscles it works (`trains`), how to do it, its settings, when it was last done.",
+        "description": "Find an exercise, the app's or their own, before you put it in a workout or add one. `query` is any words of it in any order, and common short forms work (\"db incline press\", \"rdl\", \"lat machine\"); the best match is first, and a plain exercise before its variations. Each comes as a line: key, name, equipment, what one set of it counts for each of the app's own muscle groups (`groups`: 1 a whole set), how many variations of it there are, or which it is a variation of. `keys` reads up to 20 whole instead: the small muscles it works (`trains`), how to do it, what to do in its place (`other_ways`, the plainest with each other kind of equipment first), its settings, when it was last done.",
         "inputSchema": schema(json!({
             "query": { "type": "string", "description": "Words of its name, what loads it or a muscle it works, in any order: \"close grip bench\", \"cable rear delt\"" },
             "muscle": { "type": "string", "description": "Works this for half a set or more, most first: a muscle's id (soleus; each line then says how much of it) or a group (calves)" },
@@ -189,6 +189,7 @@ fn find_exercises(set_options: bool) -> Value {
                 ]
             },
             "variations_of": { "type": "string", "description": "This exercise and its variations, by key: bench_press" },
+            "short_of": { "type": "string", "description": "What would fill a muscle group (id or name) this week: works a muscle it is short of (get_muscles' `short_of`), and what gives the most of the missing sets first" },
             "keys": { "type": "array", "items": { "type": "string" }, "description": "Read exactly these whole, at most 20; nothing else is needed with it" },
             "limit": { "type": "integer", "minimum": 1, "maximum": 100, "description": "At most this many lines (default 20); `found` says how many there are" }
         }), &[]),
