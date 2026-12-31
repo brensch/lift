@@ -349,7 +349,7 @@ fn an_assistants_change_is_the_apps_edit() {
     let mut steps = change.steps.iter();
     let new = steps.find(|s| s.exercise == "anvil_squat").unwrap();
     assert!(
-        new.lines[0].starts_with("Anvil Squat: New. Main:"),
+        new.lines[0].starts_with("Anvil Squat: new exercise. Main:"),
         "{:?}",
         new.lines
     );
@@ -659,7 +659,10 @@ fn a_target_is_a_change() {
         .iter()
         .flat_map(schlift_core::api::does)
         .collect();
-    assert_eq!(lines, ["Calves: 8 sets a week for each muscle"]);
+    assert_eq!(
+        lines,
+        ["Calves: muscle group changed. 8 sets a week for each muscle"]
+    );
 }
 
 /// Folding theirs into the app's, whatever its key: every workout done, and
@@ -803,4 +806,92 @@ fn past_weeks_are_said_to_change() {
         let said = format!("{:?}", waiting.steps);
         assert_eq!(said.contains("count differently"), says, "{said}");
     }
+}
+
+/// What people type finds what they mean, first or among the first three.
+#[test]
+fn everyday_words_find_the_everyday_lift() {
+    let app = small(WeightUnit::Lb);
+    let phrases = include_str!("../testdata/gym_phrases.txt").lines();
+    let mut wrong = Vec::new();
+    for line in phrases.filter(|line| !line.starts_with('#')) {
+        let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+        let (query, within, key) = match parts[..] {
+            [query, key] => (query, 1, key),
+            [query, within, key] => (query, within.parse().unwrap(), key),
+            _ => panic!("{line}"),
+        };
+        let keys = app
+            .view()
+            .search_exercises(SearchExercisesRequest {
+                query: query.into(),
+                ..Default::default()
+            })
+            .unwrap()
+            .keys;
+        if !keys.iter().take(within).any(|k| k == key) {
+            wrong.push(format!(
+                "{query}: {key}, not {:?}",
+                &keys[..keys.len().min(5)]
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A kettlebell is shown and found as one, and goes up in a dumbbell's steps;
+/// so is one of their own, and what is neither.
+#[test]
+fn a_kettlebell_is_shown_as_one_and_loads_as_a_dumbbell() {
+    use schlift_core::pb::EquipmentKind;
+    use schlift_core::program::EquipmentStyle;
+    let mut app = small(WeightUnit::Lb);
+    let kind = |app: &App, key: &str| {
+        let list = app.view().list_exercises();
+        let e = list.exercises.into_iter().find(|e| e.key == key);
+        let e = e.expect("it is there");
+        (e.equipment(), e.shown_as())
+    };
+    let dumbbell = EquipmentKind::Dumbbell;
+    assert_eq!(
+        kind(&app, "kettlebell_swing"),
+        (dumbbell, EquipmentKind::Kettlebell)
+    );
+    assert_eq!(kind(&app, "dumbbell_row"), (dumbbell, dumbbell));
+    let own = |key: &str, equipment: &str| {
+        json!({ "set": format!("exercises[{key}]"), "value": {
+            "name": key.replace('_', " "), "equipment": equipment, "trains": { "glutes": 1 } } })
+    };
+    made(
+        &mut app,
+        json!([own("odd_swing", "kettlebell"), own("stone_lift", "other")]),
+    );
+    assert_eq!(
+        kind(&app, "odd_swing"),
+        (dumbbell, EquipmentKind::Kettlebell)
+    );
+    assert_eq!(kind(&app, "stone_lift"), (dumbbell, EquipmentKind::Other));
+    let loads = |app: &App, key: &str| app.account.program.exercise(key).unwrap().equipment;
+    assert_eq!(loads(&app, "stone_lift"), EquipmentStyle::Dumbbell);
+
+    let found = |app: &App, kind: EquipmentKind| {
+        let asked = SearchExercisesRequest {
+            equipment: vec![kind as i32],
+            ..Default::default()
+        };
+        app.view().search_exercises(asked).unwrap().keys
+    };
+    let kettlebells = found(&app, EquipmentKind::Kettlebell);
+    assert!(kettlebells.iter().any(|k| k == "odd_swing"));
+    assert!(kettlebells.iter().any(|k| k == "kettlebell_swing"));
+    assert_eq!(found(&app, EquipmentKind::Other), ["stone_lift"]);
+    let dumbbells = found(&app, dumbbell);
+    assert!(!dumbbells.iter().any(|k| kettlebells.contains(k)));
+
+    let turned = |to: &str| json!({ "set": "exercises[stone_lift].equipment", "value": to });
+    made(&mut app, json!([turned("barbell")]));
+    let barbell = EquipmentKind::Barbell;
+    assert_eq!(kind(&app, "stone_lift"), (barbell, barbell));
+    made(&mut app, json!([turned("dumbbell")]));
+    assert_eq!(kind(&app, "stone_lift"), (dumbbell, dumbbell));
 }

@@ -32,7 +32,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::{catalogue, search, ExerciseDef, Program};
+use super::{catalogue, search, ExerciseDef, Held, Program};
 use crate::muscles::{standard, MuscleGroup, MuscleGroups};
 
 mod names;
@@ -645,25 +645,24 @@ fn in_small(
             let apps = catalogue::exercise(key).is_some();
             let held = walk(doc, segs).ok();
             let own = held.is_some_and(|e| e.get("builtin") != Some(&Value::Bool(true)));
+            let says_builtin = value.and_then(|v| v.get("builtin")) == Some(&Value::Bool(true));
             match op {
                 "unset" if apps && !own => Some(remove_named(doc, "exercises", key)),
                 "remove" if apps && !own => Some(Err(format!(
                     "{here}: a built-in exercise can't be removed; leave it out of the workouts, \
                      or put it back as the app has it with {{\"unset\": {here:?}}}"
                 ))),
-                "set" if apps && !own => Some(Err(format!(
+                // One read whole and sent back says it is the app's.
+                "set" if apps && !own && !says_builtin => Some(Err(format!(
                     "{here}: the app has {key:?} already ({}): use it as it is, change a field \
                      of it ({here}.trains, {here}.settings.reps), or give yours another key",
                     catalogue::exercise(key).map_or("", |e| &e.name),
                 ))),
-                "set" => {
-                    let builtin = value.and_then(|v| v.get("builtin"));
-                    (builtin == Some(&Value::Bool(true))).then(|| {
-                        Err(format!(
-                            "{here}: the app has no exercise {key:?}: leave `builtin` out"
-                        ))
-                    })
-                }
+                "set" => (says_builtin && (own || !apps)).then(|| {
+                    Err(format!(
+                        "{here}: the app has no exercise {key:?}: leave `builtin` out"
+                    ))
+                }),
                 _ => None,
             }
         }
@@ -699,8 +698,8 @@ fn in_small(
         [list, Seg::Named(id)] if is(list, "muscle_groups") && op == "remove" => {
             standard(id).map(|_| {
                 Err(format!(
-                    "{here}: a standard group can't be removed; to hide it, set {here}.on_home \
-                     to false"
+                    "{here}: a standard group can't be removed; not to aim for it, set \
+                     {here}.on_home to false"
                 ))
             })
         }
@@ -1132,9 +1131,17 @@ pub fn part(program: &Program, path: &str) -> Result<Value, String> {
     let mut doc = super::fields::whole(program);
     let segs = parse_path(path)?;
     if let [Seg::Field(list), Seg::Named(key), rest @ ..] = &segs[..] {
-        if let ("exercises", Some(e)) = (list.as_str(), program.exercise(key)) {
+        // The app's aren't in a document that counts by small muscles.
+        let named = program.exercise(key).filter(|_| program.small());
+        if let ("exercises", Some(e)) = (list.as_str(), named) {
             let whole = crate::with_defaults(|| serde_json::to_value(e));
             let mut whole = whole.expect("an exercise serialises");
+            if let Value::Object(whole) = &mut whole {
+                whole.remove("weights");
+                if e.held == Held::Usual {
+                    whole.remove("held");
+                }
+            }
             return walk(&mut whole, rest).map(|v| v.clone());
         }
     }

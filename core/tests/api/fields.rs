@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::*;
 use schlift_core::events::{ChangeOp, ChangeProposed, ExercisesAdded, ProgramSet};
-use schlift_core::program::{ExerciseDef, Program, ProgramRef};
+use schlift_core::program::{edit, validate_for, ExerciseDef, Program, ProgramRef};
 use serde_json::{json, Value};
 
 /// The types a programme is made of.
@@ -148,6 +148,7 @@ fn a_value(path: &str, of: &str) -> Value {
         "String" | "Option<String>" => json!("something"),
         "BTreeMap<String, f32>" => json!({ "gluteus_maximus": 1.0 }),
         "BTreeMap<String, i64>" => json!({ "gluteus_maximus": 30 }),
+        "Held" => json!("kettlebell"),
         _ => panic!("say what {path}, a {of}, may hold"),
     }
 }
@@ -185,15 +186,20 @@ fn with(doc: &Value, place: &str, value: &Value) -> Value {
 
 /// An account of the build before, with an exercise of its own.
 fn of_before() -> App {
-    let mut app = App::of(false);
+    of_build(false)
+}
+
+fn of_build(on: bool) -> App {
+    let mut app = App::of(on);
     onboard(&mut app, WeightUnit::Lb);
     let mut program = (*app.account.program).clone();
-    let squat = program.exercises.get("squat").expect("it").clone();
+    let squat = program.exercise("squat").expect("it").clone();
     program.exercises.push(ExerciseDef {
         key: "my_lift".into(),
         name: "My lift".into(),
         short_name: "Mine".into(),
         also_called: Vec::new(),
+        builtin: false,
         ..squat
     });
     set(&mut app, &program.to_json()).expect("it is taken");
@@ -359,6 +365,53 @@ fn a_field_left_out_is_no_trouble_to_apps_from_before() {
         holder.as_object_mut().unwrap().remove(&field);
         if set(&mut app, &less.to_string()).is_ok() {
             trains(&mut app);
+        }
+    }
+}
+
+/// Any part of a programme an assistant reads can be sent back as it is, and
+/// changes nothing: in the build before small muscles and in the one after.
+#[test]
+fn a_part_read_can_be_set_back() {
+    for on in [false, true] {
+        let mut app = of_build(on);
+        if on {
+            // One the person changed, and one held that isn't a dumbbell.
+            for edit in [
+                json!({ "set": "exercises[squat].trains.soleus", "value": 0.25 }),
+                json!({ "set": "exercises[my_lift].equipment", "value": "other" }),
+            ] {
+                let made = app.call().edit_program(EditProgramRequest {
+                    edits_json: vec![edit.to_string()],
+                    check: false,
+                });
+                assert!(made.unwrap().saved);
+            }
+        }
+        let program = &app.account.program;
+        let groups = &app.account.muscle_groups;
+        let doc: Value = serde_json::from_str(&program.to_json()).unwrap();
+        let mut parts: Vec<String> = doc.as_object().unwrap().keys().cloned().collect();
+        let exercises = program.all_exercises();
+        parts.extend(exercises.iter().map(|e| format!("exercises[{}]", e.key)));
+        let fields = ["name", "equipment", "settings", "description"];
+        parts.extend(fields.map(|field| format!("exercises[squat].{field}")));
+        let workouts = program.workouts.iter();
+        parts.extend(workouts.map(|w| format!("workouts[{}]", w.id)));
+        let small = program.small();
+        assert_eq!(small, on);
+        for path in parts {
+            let value = edit::part(program, &path).unwrap();
+            let back = json!({ "set": path, "value": value });
+            let (doc, _) = edit::apply_all(program, groups, &[back])
+                .unwrap_or_else(|e| panic!("{path}: {}", e.message));
+            let (after, problems) = validate_for(&doc.to_string(), small);
+            let wrong: Vec<_> = problems.iter().filter(|p| p.error).collect();
+            assert!(wrong.is_empty(), "{path}: {wrong:?}");
+            assert!(
+                after.as_ref() == Some(&**program),
+                "{path} changed something"
+            );
         }
     }
 }

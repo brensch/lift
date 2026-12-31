@@ -159,23 +159,23 @@ async fn what_a_change_does_is_said_by_muscle() {
             json!([{ "set": "exercises[landmine_press].trains", "value": {
                 "pectoralis_major_clavicular": 1, "pectoralis_major_sternocostal": 0.25,
                 "front_delts": 0.5, "triceps": 0.5 } }]),
-            "Landmine Press: upper chest from helps to main; front delts from main to helps; triceps long head from a bit to helps; core, side delts and serratus no longer counted",
+            "Landmine Press: exercise changed. Upper chest from helps to main; front delts from main to helps; triceps long head from a bit to helps; core, side delts and serratus no longer counted",
         ),
         (
             json!([{ "set": "exercises[hanging_swing]", "value": {
                 "name": "Hanging Swing", "equipment": "bodyweight",
                 "trains": { "psoas_major": 1, "core": 0.5 } } }]),
-            "Hanging Swing: New. Main: psoas (hip flexor). Helps: core. 3 × 8–12. In no workout yet",
+            "Hanging Swing: new exercise. Main: psoas (hip flexor). Helps: core. 3 × 8–12. In no workout yet",
         ),
         (
             json!([{ "set": "workouts[pull]", "value": {
                 "name": "Pull", "exercises": ["lat_pulldown", "barbell_curl"] } }]),
-            "Pull: Added, Lat Pulldown 3 × 8–12; Barbell Curl 3 × 8–12",
+            "Pull: new workout, Lat Pulldown 3 × 8–12; Barbell Curl 3 × 8–12",
         ),
         (
             json!([{ "set": "muscle_groups[my_arms]", "value": {
                 "name": "Arms", "muscles": ["biceps", "triceps"] } }]),
-            "Arms: New, biceps and triceps; 10–20 sets a week for each muscle; last on Home",
+            "Arms: new muscle group. Biceps and triceps. 10–20 sets a week for each muscle; you aim for it",
         ),
     ] {
         let arguments = json!({ "note": "x", "draft": null, "edits": edits });
@@ -211,8 +211,8 @@ async fn a_refusal_names_the_way() {
             "exercises[bench_press]",
         ),
         (
-            exercise("Thing", "kettlebell", json!({ "chest": 1 })),
-            "a kettlebell or a loose plate is a dumbbell",
+            exercise("Thing", "sandbag", json!({ "chest": 1 })),
+            "a loose plate is a dumbbell, a sandbag other",
         ),
         (
             exercise("Thing", "barbell", json!({ "wibble": 1 })),
@@ -627,4 +627,20 @@ async fn what_doesnt_count_says_why() {
     assert!(weights.keys().all(|lift| lift == "squat"), "{profile}");
     let program = tool(&mcp, "get_program", json!({})).await.unwrap();
     assert!(!program.to_string().contains("by its weights"));
+}
+
+/// What people call an exercise finds it for an assistant as for the app.
+#[tokio::test]
+async fn everyday_words_find_the_everyday_lift() {
+    let mcp = small().await;
+    let phrases = include_str!("../../../core/tests/testdata/gym_phrases.txt").lines();
+    for line in phrases.filter(|line| !line.starts_with('#')) {
+        let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+        let (query, key) = (parts[0], parts[parts.len() - 1]);
+        let limit = if parts.len() == 3 { 3 } else { 1 };
+        let asked = json!({ "query": query, "limit": limit });
+        let found = tool(&mcp, "list_exercises", asked).await.unwrap();
+        let keys = each(&found["exercises"], "key");
+        assert!(keys.contains(&key), "{query}: {keys:?}");
+    }
 }

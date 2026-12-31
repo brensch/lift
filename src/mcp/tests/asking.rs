@@ -224,7 +224,7 @@ async fn starting_again_is_said() {
     assert!(tried["waiting"]["then"].to_string().contains("replaces"));
     let refused = tool(&mcp, "set_program", again.clone()).await.unwrap_err();
     assert!(
-        refused.contains(change_id(&first)) && refused.contains("one: Added"),
+        refused.contains(change_id(&first)) && refused.contains("one: new workout"),
         "{refused}"
     );
     let waiting = read_changes(&mcp, "u1").await;

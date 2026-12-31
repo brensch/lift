@@ -16,6 +16,10 @@ enum EquipmentKind {
   EQUIPMENT_KIND_BODYWEIGHT = 5;
   // A resistance band: like bodyweight, no weight to load.
   EQUIPMENT_KIND_BAND = 6;
+  // Only what an exercise is shown and looked for as (ExerciseInfo.shown_as):
+  // both load as a dumbbell.
+  EQUIPMENT_KIND_KETTLEBELL = 7;
+  EQUIPMENT_KIND_OTHER = 8;
 }
 
 message User {
@@ -2109,6 +2113,9 @@ message ExerciseInfo {
   string twin = 25;
   // Of an `unsorted` one, the exercises it may be (keys), likeliest first.
   repeated string may_be = 26;
+  // What it is done with, to say and to filter by: `equipment`, which says
+  // how it loads, but for a kettlebell and for something else held.
+  EquipmentKind shown_as = 27;
 }
 
 message MuscleWeight {
@@ -2233,7 +2240,7 @@ message SearchExercisesRequest {
   string query = 1;
   // Works this for half a set or more: a muscle's id or a group's.
   string muscle = 2;
-  // Loaded by one of these; none: by anything.
+  // Done with one of these (ExerciseInfo.shown_as); none: with anything.
   repeated EquipmentKind equipment = 3;
   // This exercise and its variations.
   string family = 4;

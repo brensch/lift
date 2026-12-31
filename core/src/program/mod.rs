@@ -37,6 +37,7 @@ mod exercise_edits;
 mod exercises;
 pub mod fields;
 pub mod formula;
+mod kit;
 mod loading;
 pub mod search;
 mod settings;
@@ -46,6 +47,7 @@ mod validate;
 pub use adopt::{adopt, keep_lifts, under_rules_of};
 pub use exercise_edits::{ExerciseChange, MAX_EXERCISE_JSON_BYTES};
 pub use exercises::Exercises;
+pub use kit::{Held, Kit};
 pub use settings::{
     AnswerSteps, Answers, Context, Defaults, Deload, Phase, Reps, Resolved, Settings,
 };
@@ -264,6 +266,10 @@ pub struct ExerciseDef {
     pub name: String,
     pub short_name: String,
     pub equipment: EquipmentStyle,
+    /// What is held where it loads as a dumbbell and isn't one. Of the
+    /// schema of small muscles alone: an app from before can't read it.
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub held: Held,
     /// A dumbbell lift done with one dumbbell (a goblet squat, a one-arm
     /// row), not a pair. Its weight is that dumbbell's either way: a pair's
     /// is each dumbbell's, so the app shows a pair's total as twice it.
@@ -1137,7 +1143,8 @@ impl Rules {
     /// in place.
     pub fn program(&self) -> Program {
         // Exercises that work small muscles say so too. A start that says
-        // nothing of them is from before them, and reads so in every build: a past week is judged by the muscles its programme had.
+        // nothing of them is from before them, and reads so in every build: a
+        // past week is judged by the muscles its programme had.
         let small = self.small || self.exercises.iter().any(|e| !e.trains.is_empty());
         let schema = if small { SCHEMA } else { SCHEMA_BEFORE };
         let of_its_kind = builtin_rules(small);
@@ -1193,6 +1200,7 @@ fn unknown_exercise() -> &'static ExerciseDef {
         name: String::new(),
         short_name: String::new(),
         equipment: EquipmentStyle::Machine,
+        held: Held::Usual,
         one_dumbbell: false,
         weights: BTreeMap::new(),
         trains: BTreeMap::new(),

@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 
 use serde_json::Value;
 
-use super::{ExerciseDef, Program, SCHEMA_BEFORE};
+use super::{ExerciseDef, Held, Program, SCHEMA_BEFORE};
 
 fn read_before() -> &'static HashSet<&'static str> {
     static FIELDS: OnceLock<HashSet<&'static str>> = OnceLock::new();
@@ -94,7 +94,7 @@ impl Program {
     /// says any of it: a build between took that, and a workout from such a
     /// programme can't be recorded. None is taken any more ([`newer_fields`]).
     pub(crate) fn as_before(&self) -> Option<Program> {
-        let newer = |e: &ExerciseDef| e.builtin || !e.trains.is_empty();
+        let newer = |e: &ExerciseDef| e.builtin || !e.trains.is_empty() || e.held != Held::Usual;
         let usual = &Program::builtin_before().recovery;
         let recovery = &self.recovery;
         if self.small()
@@ -110,6 +110,7 @@ impl Program {
         out.exercises.edit(|list| {
             for e in list.iter_mut().filter(|e| newer(e)) {
                 e.builtin = false;
+                e.held = Held::Usual;
                 e.trains.clear();
                 if e.weights.is_empty() {
                     let apps = Program::builtin_before();

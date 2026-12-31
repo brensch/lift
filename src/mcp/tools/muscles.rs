@@ -9,7 +9,7 @@ use schlift_core::pb::{
     ExerciseEffect, GetMuscleGroupRequest, ListMusclesRequest, MuscleStanding, MuscleWeight,
 };
 use schlift_core::program::search::{search, Search};
-use schlift_core::program::{catalogue, EquipmentStyle, ExerciseDef};
+use schlift_core::program::{catalogue, ExerciseDef, Kit};
 
 /// How many exercises `keys` reads whole.
 const MOST_WHOLE: usize = 20;
@@ -42,7 +42,7 @@ fn line(
     let mut out = json!({
         "key": e.key,
         "name": lift_name(&e.key, &e.name, mark),
-        "equipment": e.equipment,
+        "equipment": e.shown_as().word(),
         "groups": by_group,
     });
     if !e.builtin {
@@ -149,7 +149,7 @@ fn whole(account: &Account, now: i64, key: &str, mark: bool) -> Result<Value, St
 }
 
 /// The kinds of equipment a call names.
-fn equipment(arguments: &Value) -> Result<Vec<EquipmentStyle>, String> {
+fn equipment(arguments: &Value) -> Result<Vec<Kit>, String> {
     let given = match arguments.get("equipment") {
         None | Some(Value::Null) => return Ok(Vec::new()),
         Some(Value::Array(all)) => all.clone(),
@@ -158,9 +158,11 @@ fn equipment(arguments: &Value) -> Result<Vec<EquipmentStyle>, String> {
     given
         .into_iter()
         .map(|one| {
-            serde_json::from_value(one.clone()).map_err(|_| {
+            let kit = one.as_str().and_then(Kit::from_word);
+            kit.ok_or_else(|| {
                 format!(
-                    "equipment {one}: one of barbell, dumbbell, machine, cable, bodyweight or band"
+                    "equipment {one}: one of {}",
+                    Kit::ALL.map(Kit::word).join(", ")
                 )
             })
         })
@@ -501,7 +503,7 @@ pub(super) fn said_with(out: &mut Value, effects: Vec<(&'static str, Value)>) {
 }
 
 /// simulate_program's `normal_week`: what the draft gives in a week done as
-/// planned, beside what their programme gives now. Each group on Home by how
+/// planned, beside what their programme gives now. Each group aimed for by how
 /// much of its target that is, and by muscle those that move and those asked
 /// for (`muscles`).
 pub(super) fn normal_week(

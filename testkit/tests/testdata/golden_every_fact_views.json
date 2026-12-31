@@ -2985,6 +2985,7 @@
             "key": "squat",
             "name": "Squat",
             "short_name": "Squat",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "quads",
@@ -10313,6 +10314,7 @@
             "key": "lateral_raise",
             "name": "Lateral Raise",
             "short_name": "Lat Raise",
+            "shown_as": 2,
             "weights": [
               {
                 "muscle": "shoulders",
@@ -10327,6 +10329,7 @@
             "key": "squat",
             "name": "Squat",
             "short_name": "Squat",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "quads",
@@ -10345,6 +10348,7 @@
             "key": "bench_press",
             "name": "Bench Press",
             "short_name": "Bench",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "chest",
@@ -10367,6 +10371,7 @@
             "key": "barbell_row",
             "name": "Barbell Row",
             "short_name": "Row",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "back",
@@ -10385,6 +10390,7 @@
             "key": "dumbbell_curl",
             "name": "Dumbbell Curl",
             "short_name": "DB Curl",
+            "shown_as": 2,
             "weights": [
               {
                 "muscle": "biceps",
@@ -17546,6 +17552,7 @@
             "key": "bench_press",
             "name": "Bench Press",
             "short_name": "Bench",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "chest",
@@ -17568,6 +17575,7 @@
             "key": "overhead_press",
             "name": "Overhead Press",
             "short_name": "OHP",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "shoulders",
@@ -17586,6 +17594,7 @@
             "key": "incline_dumbbell_press",
             "name": "Incline Dumbbell Press",
             "short_name": "Inc DB",
+            "shown_as": 2,
             "weights": [
               {
                 "muscle": "chest",
@@ -17608,6 +17617,7 @@
             "key": "lateral_raise",
             "name": "Lateral Raise",
             "short_name": "Lat Raise",
+            "shown_as": 2,
             "weights": [
               {
                 "muscle": "shoulders",
@@ -17622,6 +17632,7 @@
             "key": "skull_crusher",
             "name": "Skull Crusher",
             "short_name": "Skullcr",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "triceps",
@@ -18035,6 +18046,7 @@
             "key": "squat",
             "name": "Squat",
             "short_name": "Squat",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "quads",
@@ -18053,6 +18065,7 @@
             "key": "bench_press",
             "name": "Bench Press",
             "short_name": "Bench",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "chest",
@@ -18075,6 +18088,7 @@
             "key": "barbell_row",
             "name": "Barbell Row",
             "short_name": "Row",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "back",
@@ -18405,6 +18419,7 @@
             "key": "squat",
             "name": "Squat",
             "short_name": "Squat",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "quads",
@@ -18625,6 +18640,7 @@
             "key": "squat",
             "name": "Squat",
             "short_name": "Squat",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "quads",
@@ -18849,6 +18865,7 @@
             "key": "squat",
             "name": "Squat",
             "short_name": "Squat",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "quads",
@@ -18867,6 +18884,7 @@
             "key": "bench_press",
             "name": "Bench Press",
             "short_name": "Bench",
+            "shown_as": 1,
             "weights": [
               {
                 "muscle": "chest",

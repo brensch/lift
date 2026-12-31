@@ -197,6 +197,7 @@ fn whole(w: &Written, base: Option<&Written>) -> Result<ExerciseDef, String> {
     let settings: Settings =
         serde_json::from_value(settings.into()).map_err(|e| format!("{}: settings: {e}", w.key))?;
     Ok(ExerciseDef {
+        held: super::Held::Usual,
         key: w.key.clone(),
         builtin: true,
         name: w.name.clone(),

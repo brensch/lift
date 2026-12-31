@@ -383,6 +383,7 @@ fn changed(
         name: own(&e.name, ways, |w| &w.name),
         short_name: own(&e.short_name, ways, |w| &w.short_name),
         equipment: equipment.then_some(e.equipment),
+        held: None,
         one_dumbbell: own(&e.one_dumbbell, ways, |w| &w.one_dumbbell),
         weights: None,
         trains: trains.filter(|t| *t != apps.trains),

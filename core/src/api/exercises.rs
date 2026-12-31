@@ -9,7 +9,7 @@ use crate::pb::{
 };
 use crate::program::search::{self, Search};
 use crate::program::stored::StoredExercise;
-use crate::program::{catalogue, EquipmentStyle, ExerciseDef};
+use crate::program::{catalogue, EquipmentStyle, ExerciseDef, Kit};
 
 /// How many exercises like one being made are named.
 const SIMILAR: usize = 3;
@@ -28,6 +28,7 @@ pub fn exercise_info(program: &Program, groups: &MuscleGroups, e: &ExerciseDef) 
         name: e.name.clone(),
         short_name: e.short_name.clone(),
         equipment: e.equipment.to_proto() as i32,
+        shown_as: e.shown_as().to_proto() as i32,
         description: e.description.clone(),
         form: if small {
             e.form.clone()
@@ -121,7 +122,9 @@ fn changed_fields(e: &ExerciseDef) -> Vec<String> {
     let changes = serde_json::to_value(StoredExercise::between(apps, e));
     let fields = changes.ok().and_then(|v| v.as_object().cloned());
     let named = fields.into_iter().flatten().map(|(field, _)| field);
-    named.filter(|f| f != "key" && f != "builtin").collect()
+    named
+        .filter(|f| f != "key" && f != "builtin" && f != "held")
+        .collect()
 }
 
 impl<'a> View<'a> {
@@ -194,7 +197,7 @@ impl<'a> View<'a> {
             equipment: req
                 .equipment
                 .iter()
-                .filter_map(|kind| EquipmentStyle::from_proto(*kind))
+                .filter_map(|kind| Kit::from_proto(*kind))
                 .collect(),
             region: req.region,
             family: req.family,
@@ -307,7 +310,7 @@ impl<'a> View<'a> {
             .chain(gone.map(|e| ChangeStep {
                 kind: "exercise".into(),
                 exercise: e.key.clone(),
-                lines: vec![format!("{}: Removed", e.name)],
+                lines: vec![format!("{}: exercise removed", e.name)],
                 exercise_effect: Some(ExerciseEffect {
                     before: Some(self.info(e)),
                     ..Default::default()
@@ -323,7 +326,7 @@ impl<'a> View<'a> {
             let works = works_words(&now.trains, &self.account.muscle_groups);
             let settings = after.resolve(&now.key, Default::default());
             let sets = super::set_words::settings_words(after, &now.key, &settings);
-            let mut out = format!("{}: New. {works}. {}", now.name, sets.join(", "));
+            let mut out = format!("{}: new exercise. {works}. {}", now.name, sets.join(", "));
             let held = |w: &crate::program::WorkoutDef| w.exercises.contains(&now.key);
             if !after.workouts.iter().any(held) {
                 out.push_str(". In no workout yet");
@@ -347,7 +350,11 @@ impl<'a> View<'a> {
         if words.is_empty() {
             words.push("details changed".into());
         }
-        let mut out = format!("{}: {}", now.name, words.join("; "));
+        let mut out = format!(
+            "{}: exercise changed. {}",
+            now.name,
+            capital(&words.join("; "))
+        );
         if effect.changes_past {
             out.push_str(". Past weeks count differently too");
             let settings = |p: &Program| p.exercise(&now.key).map(|e| e.settings.clone());
@@ -370,17 +377,13 @@ impl<'a> View<'a> {
                 listed(&names_of(&ids, &others, false))
             };
             let Some(was) = now.get(&g.id) else {
-                let mut home = groups.on_home().skip_while(|other| other.id != g.id);
-                let place = match (home.next(), home.next()) {
-                    (None, _) => "not on Home".into(),
-                    (_, Some(next)) => format!("on Home before {}", next.name),
-                    _ => "last on Home".to_string(),
-                };
                 let holds = names(&g.muscles);
                 lines.push(format!(
-                    "{}: New, {holds}; {}; {place}",
+                    "{}: new muscle group. {}. {}; {}",
                     g.name,
-                    sets_a_week(g.band(after))
+                    capital(&holds),
+                    sets_a_week(g.band(after)),
+                    aimed_for(g.on_home),
                 ));
                 continue;
             };
@@ -403,19 +406,18 @@ impl<'a> View<'a> {
                 words.push(sets_a_week(g.band(after)));
             }
             if was.on_home != g.on_home {
-                let to = if g.on_home {
-                    "shown on Home"
-                } else {
-                    "off Home"
-                };
-                words.push(to.into());
+                words.push(aimed_for(g.on_home).into());
             }
             if !words.is_empty() {
-                lines.push(format!("{}: {}", g.name, words.join(", ")));
+                lines.push(format!(
+                    "{}: muscle group changed. {}",
+                    g.name,
+                    capital(&words.join("; "))
+                ));
             }
         }
         for g in now.iter().filter(|g| groups.get(&g.id).is_none()) {
-            lines.push(format!("{}: Removed", g.name));
+            lines.push(format!("{}: muscle group removed", g.name));
         }
         if lines.is_empty() {
             lines.push("Muscle groups: In another order".into());
@@ -492,6 +494,23 @@ impl<'a> View<'a> {
 }
 
 /// Names in a sentence: "upper chest, front delts and triceps".
+/// Whether they aim for a group: Last 7 days shows it, and the next workout
+/// is picked for it.
+fn aimed_for(on_home: bool) -> &'static str {
+    if on_home {
+        "you aim for it"
+    } else {
+        "not aimed for"
+    }
+}
+
+/// `text` as a sentence begins.
+fn capital(text: &str) -> String {
+    let mut letters = text.chars();
+    let first = letters.next().into_iter().flat_map(char::to_uppercase);
+    first.chain(letters).collect()
+}
+
 fn listed(names: &[String]) -> String {
     match names {
         [] => String::new(),
@@ -540,6 +559,14 @@ fn names_of(muscles: &[&str], groups: &MuscleGroups, main: bool) -> Vec<String> 
     let named = left.iter().filter_map(|id| catalogue::muscle(id));
     out.extend(heads_together(named.map(|m| m.name.as_str())));
     let inside = |name: String| {
+        // Among others, "Finger flexors, deep" would read as two.
+        let name = match name.split_once(", ") {
+            Some((of, which)) => {
+                let which = which.replace(" (", ", ").replace(')', "");
+                format!("{of} ({which})")
+            }
+            None => name,
+        };
         let mut letters = name.chars();
         match (letters.next(), letters.clone().next()) {
             (Some(first), Some(second)) if !second.is_uppercase() => {

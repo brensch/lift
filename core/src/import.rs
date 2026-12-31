@@ -33,10 +33,10 @@ use std::collections::BTreeMap;
 use crate::history::WorkoutRecord;
 use crate::ids::derived_id;
 use crate::pb::{
-    CompletedSet, EquipmentKind, ExerciseDraft, ImportedExercise, ImportedWorkout, Measure,
-    ProposedSet, SetRole, Workout,
+    CompletedSet, ExerciseDraft, ImportedExercise, ImportedWorkout, Measure, ProposedSet, SetRole,
+    Workout,
 };
-use crate::program::{EquipmentStyle, ExerciseDef, Measure as LiftMeasure, Program};
+use crate::program::{EquipmentStyle, ExerciseDef, Held, Kit, Measure as LiftMeasure, Program};
 use crate::weight_units::AppWeightUnit;
 
 use formats::{Reading, FORMATS};
@@ -418,14 +418,8 @@ pub fn learned(
 /// A lift of the account's own from a draft, for `program`: its usual
 /// settings those of the lift it's done like.
 pub fn exercise_from_draft(program: &Program, draft: &ExerciseDraft) -> ExerciseDef {
-    let equipment = match EquipmentKind::try_from(draft.equipment) {
-        Ok(EquipmentKind::Barbell) => EquipmentStyle::Barbell,
-        Ok(EquipmentKind::Dumbbell) => EquipmentStyle::Dumbbell,
-        Ok(EquipmentKind::Cable) => EquipmentStyle::Cable,
-        Ok(EquipmentKind::Bodyweight) => EquipmentStyle::Bodyweight,
-        Ok(EquipmentKind::Band) => EquipmentStyle::Band,
-        _ => EquipmentStyle::Machine,
-    };
+    let kit = Kit::from_proto(draft.equipment);
+    let (equipment, held) = kit.map_or((EquipmentStyle::Machine, Held::Usual), Kit::stored);
     let measure = match Measure::try_from(draft.measure) {
         Ok(Measure::Seconds) => LiftMeasure::Seconds,
         Ok(Measure::Metres) => LiftMeasure::Metres,
@@ -437,6 +431,8 @@ pub fn exercise_from_draft(program: &Program, draft: &ExerciseDraft) -> Exercise
         name: draft.name.trim().to_string(),
         short_name: draft.short_name.trim().to_string(),
         equipment,
+        // One from before small muscles is only how it loads.
+        held: if program.small() { held } else { Held::Usual },
         one_dumbbell: false,
         trains: BTreeMap::new(),
         weights: draft

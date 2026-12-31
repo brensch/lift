@@ -39,9 +39,9 @@ pub fn does(step: &ChangeStep) -> Vec<String> {
     };
     lines.extend(diff.workouts.iter().map(|w| {
         let verb = match ChangeVerb::try_from(w.verb) {
-            Ok(ChangeVerb::Add) => "Added",
-            Ok(ChangeVerb::Remove) => "Removed",
-            _ => "Changed",
+            Ok(ChangeVerb::Add) => "new workout",
+            Ok(ChangeVerb::Remove) => "workout removed",
+            _ => "workout changed",
         };
         let with = w.exercises_done.join("; ");
         if with.is_empty() {

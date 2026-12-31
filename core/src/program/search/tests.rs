@@ -120,3 +120,29 @@ fn nearly_is_one_letter() {
         assert!(!nearly(a, b), "{a} {b}");
     }
 }
+
+/// Everything there is, looked through without a word: the lifts most
+/// people do come first, as the list has them, and every one of them is an
+/// exercise.
+#[test]
+fn the_everyday_lifts_come_first() {
+    let known = known();
+    for key in known.common.iter().chain(known.said.keys()) {
+        assert!(catalogue::exercise(key).is_some(), "no exercise {key}");
+    }
+    let mut once = known.common.clone();
+    once.sort();
+    once.dedup();
+    assert_eq!(once.len(), known.common.len(), "one is there twice");
+    let program = Program::builtin_small();
+    let found = search(&program, standard_groups(), &Search::default());
+    let keys: Vec<&str> = found.iter().map(|f| f.exercise.key.as_str()).collect();
+    assert_eq!(keys[..known.common.len()], known.common);
+    let after = &keys[known.common.len()..];
+    let first_base = after.iter().map(|key| catalogue::variation_of(key));
+    let bases = first_base.take_while(Option::is_none).count();
+    let rest = &after[bases..];
+    assert!(rest
+        .iter()
+        .all(|key| catalogue::variation_of(key).is_some()));
+}
