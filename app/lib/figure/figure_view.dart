@@ -110,8 +110,8 @@ class _FigureViewState extends State<FigureView>
     final figure = _figure;
     if (figure == null) return;
     if (old.move != widget.move) {
-      figure.dispose();
       _begin();
+      _figure!.follow(figure);
     } else {
       if (old.side != widget.side) figure.yaw += math.pi;
       _dress(figure);

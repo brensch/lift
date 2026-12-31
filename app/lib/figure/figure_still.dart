@@ -19,6 +19,13 @@ import 'figure_renderer.dart';
 /// How much memory the kept pictures may take.
 const _mostBytes = 12 * 1024 * 1024;
 
+/// How high a picture is, about, in metres.
+const _tall = 3.2;
+
+/// What the lines are smoothed over leaves out all that is thinner than this
+/// share of it, and draws in bits what is hardly thicker.
+const _seen = 0.95;
+
 /// How long pictures are kept once none is shown.
 const _keptFor = Duration(seconds: 30);
 
@@ -133,18 +140,20 @@ abstract final class _Pictures {
     final engine = FigureMoves.ready;
     if (engine == null) return null;
     final move = engine.library.read(subject.move);
+    final high = subject.height / subject.dense;
+    final smooth = figureSmooth * (high / 240).clamp(0.65, 1) * subject.dense;
     final figure = FigureRenderer(
       engine,
       move,
       shares: subject.shares,
       ink: subject.ink,
       once: true,
+      least: _tall / subject.height * _seen * smooth / 2,
     )..mix = subject.mix;
     if (subject.side == FigureSide.back) figure.yaw += math.pi;
-    final high = subject.height / subject.dense;
     figure
       ..line = figureLine(high) * subject.dense
-      ..smooth = figureSmooth * subject.dense;
+      ..smooth = smooth;
     final image = figure.keep(move.hardest, subject.width, subject.height);
     _kept[subject] = image;
     _bytes += _size(image);

@@ -38,7 +38,17 @@ class KitMesh {
   /// to stand as tall as the first.
   final double _more;
 
-  KitMesh(double secondScale) : _more = 1 / secondScale - 1;
+  /// Half of how thick the thinnest rod or rope is made: in a small picture a
+  /// thinner one is drawn in bits.
+  final double _least;
+
+  /// The joints of what is held, or moves some other way, but not the ropes:
+  /// what has to be seen whole.
+  final whole = <int>{};
+
+  KitMesh(double secondScale, {double least = 0})
+    : _more = 1 / secondScale - 1,
+      _least = least;
 
   bool get isEmpty => _corners.isEmpty;
 
@@ -99,8 +109,9 @@ class KitMesh {
       case KitShape.rod:
         final (from, to) = ((n[0], n[1], n[2]), (n[3], n[4], n[5]));
         final (u, w) = _across(_less(to, from));
-        final many = _sides(math.max(n[6], n[7]));
-        _tube(_circle(from, u, w, n[6], many), _circle(to, u, w, n[7], many));
+        final (start, end) = (math.max(n[6], _least), math.max(n[7], _least));
+        final many = _sides(math.max(start, end));
+        _tube(_circle(from, u, w, start, many), _circle(to, u, w, end, many));
       case KitShape.ball:
         _ball(n);
       case KitShape.ring:
@@ -109,7 +120,8 @@ class KitMesh {
   }
 
   /// A rope from one joint to another, both turned to point along it.
-  void rope(double thick, int tint, int from, int to) {
+  void rope(double size, int tint, int from, int to) {
+    final thick = math.max(size, _least);
     _tint = tint;
     const u = (1.0, 0.0, 0.0);
     const w = (0.0, 0.0, 1.0);
@@ -220,7 +232,8 @@ class KitMesh {
   void _ring(List<double> n) {
     const around = 28;
     const over = 8;
-    final [x, y, z, ax, ay, az, size, thick] = n;
+    final [x, y, z, ax, ay, az, size, thin] = n;
+    final thick = math.max(thin, _least);
     final d = _unit((ax, ay, az));
     final (u, w) = _across(d);
     final first = _joints.length;

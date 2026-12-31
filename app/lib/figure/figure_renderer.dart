@@ -222,7 +222,8 @@ class _Room {
       final z = points[i + 2] - middle[2];
       final out = math.sqrt(x * x + z * z);
       wide = math.max(wide, out);
-      tall = math.max(tall, y.abs() / _reach + out / 2);
+      // It may come round to the near side, where it looks larger.
+      tall = math.max(tall, y.abs() / _reach + out);
     }
     return _Room._(middle, wide, (aspect) {
       final across = 1 / (_reach * aspect);
@@ -307,6 +308,10 @@ class _Frame {
 /// How many pictures are drawn into in turn: more than Flutter ever has on
 /// their way to the screen at once.
 const _ring = 4;
+
+/// How much of the picture's width and height fades out at each side, so a
+/// long cable or post isn't cut off there.
+const _soft = 0.03;
 
 /// How long what a closed figure drew on waits for the next one.
 const _spared = Duration(seconds: 30);
@@ -419,7 +424,8 @@ class FigureRenderer {
   FigureRenderer._(this._engine, this.pose, this._kit, this._once)
     : yaw = pose.move.view * math.pi / 180 {
     if (pose.kit.isEmpty) return;
-    assert(pose.turns.length <= 4 * _mostJoints, 'too much kit to draw');
+    // Else it is more kit than the chip has room for.
+    assert(pose.turns.length <= 4 * _mostJoints);
   }
 
   factory FigureRenderer(
@@ -428,8 +434,9 @@ class FigureRenderer {
     required Map<String, double> shares,
     required FigureInk ink,
     bool once = false,
+    double least = 0,
   }) {
-    final pose = FigurePose(engine.body, engine.library, move);
+    final pose = FigurePose(engine.body, engine.library, move, least: least);
     final kit = pose.kit;
     final corners = kit.corners;
     return FigureRenderer._(
@@ -509,7 +516,7 @@ class FigureRenderer {
   }
 
   /// How far the camera is, for a view [aspect] times as wide as high.
-  double _away(double aspect) => near * _opens(aspect) * 1.04;
+  double _away(double aspect) => near * _opens(aspect) / (1 - 2 * _soft);
 
   /// How far the camera is as it opens.
   double _opens(double aspect) => switch (pose.move.close) {
@@ -539,7 +546,12 @@ class FigureRenderer {
 
   _Room get _reached => _room ??= _once
       ? _Room.seen(pose.cloud([pose.move.hardest], mix), yaw, pitch)
-      : _Room.around(pose.cloud([for (var i = 0; i < 6; i++) i / 6], mix));
+      : _Room.around(
+          pose.cloud([
+            pose.move.hardest,
+            for (var i = 0; i < 12; i++) i / 12,
+          ], mix),
+        );
 
   /// How much of the figure's world the view's height takes in.
   double spans(double aspect) => 2 * math.tan(_halfView) * _away(aspect);
@@ -579,6 +591,7 @@ class FigureRenderer {
       ..[0] = smooth / width
       ..[1] = smooth / height
       ..[2] = smooth
+      ..[10] = _soft
       ..[3] = line / 2
       ..[8] = 0.25 / width
       ..[9] = 0.25 / height;
@@ -595,7 +608,8 @@ class FigureRenderer {
 
   /// A picture for whoever asks to keep: drawn for nothing else.
   ui.Image keep(double phase, int width, int height) {
-    assert(_once, 'the picture would be drawn over');
+    // Any other's picture is drawn over.
+    assert(_once);
     final image = draw(phase, width, height);
     dispose();
     return image;
@@ -616,6 +630,16 @@ class FigureRenderer {
     }
     _canvas?.dispose();
     return _canvas = _engine._take(width, height, once: _once);
+  }
+
+  /// Draws on what [before] drew on, whose last picture stays good until this
+  /// one's first: a picture let go while it is still on the screen stops an
+  /// iPhone's screen for good.
+  void follow(FigureRenderer before) {
+    // A still draws on something else.
+    assert(before._once == _once);
+    _canvas = before._canvas;
+    before._canvas = null;
   }
 
   /// Leaves what it drew on to the next figure.

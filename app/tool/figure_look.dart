@@ -30,7 +30,8 @@ const _shares = {
 
 const _seconds = int.fromEnvironment('EACH', defaultValue: 4);
 
-/// With this, only the moves and stills, so many times over.
+/// With this, only the moves and stills, so many times over; below nought,
+/// only the stills, once.
 const _again = int.fromEnvironment('ROUNDS');
 
 void main() => runApp(const _Look());
@@ -82,10 +83,15 @@ class _LookState extends State<_Look> {
     debugPrint('LOOK $step ${ProcessInfo.currentRss ~/ (1 << 20)} MB$times');
   }
 
+  /// Spread over the whole file: its neighbours are each other's variations.
+  List<String> _some(List<String> keys, int count) => [
+    for (var i = 0; i < count; i++) keys[i * keys.length ~/ count],
+  ];
+
   /// The same moves and stills over and over: does memory level off?
   Future<void> _rounds(List<String> keys) async {
     for (var round = 1; round <= _again; round++) {
-      for (final (i, key) in keys.take(25).indexed) {
+      for (final (i, key) in _some(keys, 25).indexed) {
         _show(
           FigureView(move: key, shares: _shares, body: i.isEven ? 'm' : 'f'),
         );
@@ -108,6 +114,15 @@ class _LookState extends State<_Look> {
     await _wait(3);
     final engine = await FigureMoves.load();
     final keys = engine.library.keys.where((k) => !k.startsWith('_')).toList();
+    await _wait(4);
+    _say('loaded');
+    await _wait(3);
+    if (_again < 0) {
+      _show(_stills(keys));
+      await _wait(8);
+      _say('stills');
+      return;
+    }
     if (_again > 0) return _rounds(keys);
     _show(const FigureView(move: 'squat', shares: _shares));
     await _wait(8);
@@ -122,7 +137,7 @@ class _LookState extends State<_Look> {
     await _wait(4);
     _say('reopened');
     await _wait(3);
-    for (final (i, key) in keys.take(25).indexed) {
+    for (final (i, key) in _some(keys, 25).indexed) {
       debugPrint('LOOK move $key');
       _show(FigureView(move: key, shares: _shares, body: i.isEven ? 'm' : 'f'));
       await _wait();
@@ -149,6 +164,29 @@ class _LookState extends State<_Look> {
     );
     await _wait(6);
     _say('dark');
+    for (final key in [
+      'band_ankle_eversion',
+      'hand_gripper',
+      'neck_side_raise',
+      'wrist_curl',
+      'squat',
+      'pallof_press',
+      'overhead_shrug',
+      'landmine_squat',
+      'deadlift',
+    ]) {
+      _show(
+        Center(
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: FigureView(move: key, shares: _shares),
+          ),
+        ),
+      );
+      await _wait(1);
+      debugPrint('LOOK move $key');
+      await _wait();
+    }
     await _wait(3);
     _show(_stills(keys));
     await _wait(6);
@@ -175,7 +213,7 @@ class _LookState extends State<_Look> {
         ),
       Wrap(
         children: [
-          for (final key in keys.take(30))
+          for (final key in _some(keys, 30))
             SizedBox.square(
               dimension: 56,
               child: FigureStill(move: key, shares: _shares),

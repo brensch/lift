@@ -12,6 +12,10 @@ import 'figure_library.dart';
 /// How far past the body its kit is still kept in view.
 const _around = 0.35;
 
+/// The same for what is held: a barbell is seen to its ends, but the far end
+/// of a bar fixed to the floor may run out.
+const _aroundHeld = 0.85;
+
 /// One in so many of the body's points tells how much room it takes.
 const _apart = 40;
 
@@ -56,8 +60,14 @@ class FigurePose {
     }
   }
 
-  factory FigurePose(FigureBody body, FigureLibrary library, FigureMove move) {
-    final kit = KitMesh(body.tall[0] / body.tall[1]);
+  /// [least] is half of how thick the thinnest of the kit is made.
+  factory FigurePose(
+    FigureBody body,
+    FigureLibrary library,
+    FigureMove move, {
+    double least = 0,
+  }) {
+    final kit = KitMesh(body.tall[0] / body.tall[1], least: least);
     final held = <({int group, bool far})>[];
     final still = body.slots.length;
     int next() => still + 1 + held.length;
@@ -71,6 +81,7 @@ class FigurePose {
           ..add((group: i, far: false))
           ..add((group: i, far: true));
       } else if (group.parts.isNotEmpty) {
+        kit.whole.add(next());
         for (final part in group.parts) {
           kit.add(part, next());
         }
@@ -102,18 +113,21 @@ class FigurePose {
           ..add(_q[2] * k);
       }
     }
-    final low = [for (var c = 0; c < 3; c++) _end(out, c, math.min) - _around];
-    final high = [for (var c = 0; c < 3; c++) _end(out, c, math.max) + _around];
+    final low = [for (var c = 0; c < 3; c++) _end(out, c, math.min)];
+    final high = [for (var c = 0; c < 3; c++) _end(out, c, math.max)];
     for (final phase in phases) {
       set(phase, mix);
       for (var i = 0; i < kit.joints.length; i += 3) {
         final joint = 4 * kit.joints[i];
+        final far = kit.whole.contains(kit.joints[i]) ? _aroundHeld : _around;
         for (var c = 0; c < 3; c++) {
           _v[c] = kit.places[3 * i + c];
         }
         _rotate(turns, joint);
         for (var c = 0; c < 3; c++) {
-          out.add((_v[c] + places[joint + c] * k).clamp(low[c], high[c]));
+          out.add(
+            (_v[c] + places[joint + c] * k).clamp(low[c] - far, high[c] + far),
+          );
         }
       }
     }
