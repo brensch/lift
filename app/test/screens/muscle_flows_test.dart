@@ -674,6 +674,40 @@ void main() {
     expect(equipmentOf(ExerciseCatalog.of('tyre')!.shownAs), n.other);
   });
 
+  testWidgets("one's own come once at the top, not again right below", (
+    tester,
+  ) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    await tester.runAsync(
+      () => h.provider.editProgram([
+        {
+          'set': 'exercises[tyre]',
+          'value': {
+            'name': 'Tyre Flip Again',
+            'short_name': 'Tyre',
+            'equipment': 'other',
+            'trains': {'gluteus_maximus': 1},
+          },
+        },
+      ]),
+    );
+    await pumpSmall(
+      tester,
+      h,
+      const FindExercisesPage(already: {}, order: ['tyre', 'squat']),
+    );
+    // The first row under Everything is what most people do.
+    final under = tester.getTopLeft(find.text(copy.exercisePicker.everything));
+    final below = [
+      for (final name in ['Squat', 'Tyre Flip Again'])
+        for (final at in find.text(name).evaluate())
+          if (tester.getTopLeft(find.byElementPredicate((e) => e == at)).dy >
+              under.dy)
+            name,
+    ];
+    expect(below, ['Squat']);
+  });
+
   testWidgets('how to turn the figure is said once', (tester) async {
     final h = await bootSmall(tester, lifts: _lifts);
     FigureMoves.startOver(() async => FakeChip().engine);

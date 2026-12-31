@@ -188,10 +188,13 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
 
   void _read() {
     final places = {for (final (i, key) in widget.order.indexed) key: i};
+    // The person's own are under Yours, right above: here they come last.
+    int placeOf(CatalogExercise e) =>
+        e.builtin ? places[e.key] ?? places.length : places.length + 1;
     final named =
         [
           for (final e in ExerciseCatalog.all)
-            (places[e.key] ?? places.length, e.name.toLowerCase(), e),
+            (placeOf(e), e.name.toLowerCase(), e),
         ]..sort((a, b) {
           final place = a.$1.compareTo(b.$1);
           return place != 0 ? place : a.$2.compareTo(b.$2);
