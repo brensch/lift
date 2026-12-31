@@ -333,6 +333,10 @@ fn set(doc: &mut Value, segs: &[Seg], value: Value) -> Result<(), String> {
             }
         }
         (Seg::Field(_), _) => return Err(format!("{here}: its parent is not an object")),
+        (Seg::Named(n), Value::Object(_)) => {
+            let parent = describe(&segs[..segs.len() - 1]);
+            return Err(format!("{here}: name it with a dot, {parent}.{n}"));
+        }
         (_, _) => return Err(format!("{here}: its parent is not a list")),
     }
     Ok(())
@@ -377,6 +381,10 @@ fn remove(doc: &mut Value, segs: &[Seg], builtin: &BTreeSet<String>) -> Result<(
             list.remove(*i);
         }
         (Seg::Field(_), _) => return Err(format!("{here}: its parent is not an object")),
+        (Seg::Named(n), Value::Object(_)) => {
+            let parent = describe(&segs[..segs.len() - 1]);
+            return Err(format!("{here}: name it with a dot, {parent}.{n}"));
+        }
         (_, _) => return Err(format!("{here}: its parent is not a list")),
     }
     Ok(())
@@ -721,10 +729,9 @@ fn exercise_meant(doc: &Value, key: &str) -> String {
     let held = held.filter_map(|e| Some((e["key"].as_str()?, e["name"].as_str().unwrap_or(""))));
     let apps = catalogue::exercises().iter();
     let apps = apps.map(|e| (e.key.as_str(), e.name.as_str()));
-    search::did_you_mean(key, held.chain(apps)).map_or_else(
-        || "find it by name with list_exercises, or `set` it whole to add it".into(),
-        |meant| meant,
-    )
+    search::did_you_mean(key, held.chain(apps)).unwrap_or_else(|| {
+        "find it by name with list_exercises, or `set` it whole to add it".into()
+    })
 }
 
 /// The keys of the exercises `edits` name in their paths.

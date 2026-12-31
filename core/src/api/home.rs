@@ -158,8 +158,7 @@ impl<'a> View<'a> {
         // The next six weeks' workouts, as many as rest lets in: Home's
         // week and Schedule's calendar.
         let upcoming = crate::volume::upcoming(
-            program,
-            groups,
+            (program, groups),
             &self.account.workouts,
             &week.recovery,
             self.now_ms..self.now_ms + UPCOMING_DAYS * crate::plan::DAY_MS,

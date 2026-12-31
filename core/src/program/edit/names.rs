@@ -280,7 +280,7 @@ fn one_written_out(edit: &Value, groups: &MuscleGroups) -> Result<Vec<Value>, St
                 .into_iter()
                 .map(|m| {
                     let path = format!("{at}.muscles[{m}]");
-                    with(path, (op == "set").then(|| Value::String(m)))
+                    with(path, (op == "set").then_some(Value::String(m)))
                 })
                 .collect())
         }

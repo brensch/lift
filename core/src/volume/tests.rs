@@ -446,8 +446,7 @@ fn upcoming_chains_each_on_the_last() {
     program.next = Next::Sequence;
     let last = FastMap::from_iter([("b".to_string(), now - 10 * H)]);
     let got = upcoming(
-        &program,
-        crate::muscles::standard_groups(),
+        (&program, crate::muscles::standard_groups()),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -470,8 +469,7 @@ fn upcoming_chains_each_on_the_last() {
     program.rest_hours = 24;
     program.next = Next::Volume;
     let got = upcoming(
-        &program,
-        crate::muscles::standard_groups(),
+        (&program, crate::muscles::standard_groups()),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -500,8 +498,7 @@ fn upcoming_weeks_ahead_keeps_the_rhythm() {
     program.next = Next::Volume;
     let end = now + 42 * DAY_MS;
     let got = upcoming(
-        &program,
-        crate::muscles::standard_groups(),
+        (&program, crate::muscles::standard_groups()),
         &[] as &[WorkoutRecord],
         &[],
         now..end,
@@ -540,8 +537,7 @@ fn upcoming_without_rest_and_after_freestyle() {
     program.next = Next::Sequence;
     let last = FastMap::from_iter([("b".to_string(), now - 10 * H)]);
     let ids: Vec<String> = upcoming(
-        &program,
-        crate::muscles::standard_groups(),
+        (&program, crate::muscles::standard_groups()),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -560,8 +556,7 @@ fn upcoming_without_rest_and_after_freestyle() {
         (String::new(), now - 10 * H),
     ]);
     let got = upcoming(
-        &program,
-        crate::muscles::standard_groups(),
+        (&program, crate::muscles::standard_groups()),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,

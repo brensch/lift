@@ -235,6 +235,10 @@ async fn a_refusal_names_the_way() {
             "1, 0.5 or 0.25",
         ),
         (
+            json!({ "set": "exercises[bench_press].trains[triceps_long]", "value": 0.5 }),
+            "exercises[bench_press].trains.triceps_long",
+        ),
+        (
             json!({ "unset": "exercises[bench_pres].trains" }),
             "did you mean bench_press",
         ),
@@ -564,7 +568,7 @@ async fn what_waits_goes_only_by_name() {
     let again = json!({ "from_user": "me", "sessions": 0, "edits": [
         { "set": "exercises[squat].settings.reps", "value": 6 } ] });
     let draft = tool(&mcp, "simulate_program", again).await.unwrap();
-    assert_eq!(draft["waiting"]["change_id"], id, "{draft}");
+    assert_eq!(draft["waiting"]["id"], id, "{draft}");
     let sent = json!({ "note": "y", "draft": draft["draft"] });
     let refused = tool(&mcp, "set_program", sent.clone()).await.unwrap_err();
     assert!(refused.contains("still waiting"), "{refused}");

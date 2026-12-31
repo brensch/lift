@@ -358,7 +358,7 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
         let enough = best > 0.0 && best >= 0.25 * worth.iter().sum::<f32>();
         found = by(&|text| {
             let share = of(text) / best.max(f32::MIN_POSITIVE);
-            (enough && share >= 0.8).then(|| ((1.0 - share) * 100.0) as u8)
+            (enough && share >= 0.8).then_some(((1.0 - share) * 100.0) as u8)
         });
     }
     // How much of a set it is for the muscle asked for, most first.

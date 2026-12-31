@@ -901,8 +901,10 @@ fn a_lift_picked_for_a_name_remembers_it() {
 /// few others have; one whose name says nothing counts for nothing.
 #[test]
 fn small_muscles_are_guessed_only_on_evidence() {
-    let mut account = Account::default();
-    account.program = crate::program::Program::builtin_small();
+    let account = Account {
+        program: crate::program::Program::builtin_small(),
+        ..Account::default()
+    };
     let program = &account.program;
     let guess = |name: &str| {
         let row = Row {
@@ -924,7 +926,7 @@ fn small_muscles_are_guessed_only_on_evidence() {
     assert_eq!(first.key, "viking_press");
     let viking = guess("Viking Shoulder Machine");
     assert_eq!(viking["deltoid_anterior"], 1.0);
-    assert!(viking.get("core").is_none());
+    assert!(!viking.contains_key("core"));
     assert!(guess("Kettle bell tilt").is_empty());
     assert!(likely(program, "Barbell thing", reps).is_empty());
 }

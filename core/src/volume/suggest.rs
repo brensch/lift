@@ -102,8 +102,7 @@ pub fn suggest_template(
 /// it as it moves on, so the picks stay true weeks ahead. From `span`'s
 /// start (now) up to `count` of them, none due at or after its end.
 pub fn upcoming(
-    program: &Program,
-    groups: &MuscleGroups,
+    (program, groups): (&Program, &MuscleGroups),
     history: &[impl AsRef<WorkoutRecord>],
     recovery: &[MuscleRecovery],
     span: Range<i64>,

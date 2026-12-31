@@ -169,7 +169,7 @@ impl<'a> Call<'a> {
             };
             dry.run_ops(&change, false)?;
             dry.run_ops(&change, true)?;
-            if same_standing(&self.account, &copy) {
+            if same_standing(self.account, &copy) {
                 return Err(CoreError::FailedPrecondition(NOTHING_CHANGES.into()));
             }
         }
@@ -653,17 +653,16 @@ pub(super) fn program_sent(
     Ok((program, groups.clone()))
 }
 
+/// What a change makes of a programme and groups, and its edits.
+type MadeOver<'a> = (
+    Result<(Program, MuscleGroups), CoreError>,
+    &'a [serde_json::Value],
+);
+
 impl crate::account::Change {
     /// The programme it makes of `now`, and the edits it makes it with
     /// (none: a whole one); None when it sets none.
-    pub fn program_over(
-        &self,
-        now: &Program,
-        groups: &MuscleGroups,
-    ) -> Option<(
-        Result<(Program, MuscleGroups), CoreError>,
-        &[serde_json::Value],
-    )> {
+    pub fn program_over(&self, now: &Program, groups: &MuscleGroups) -> Option<MadeOver<'_>> {
         self.proposed.ops.iter().find_map(|op| match op {
             ChangeOp::SetProgram { program, edits, .. } => {
                 Some((program_sent(now, groups, program, edits), edits.as_slice()))
