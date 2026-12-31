@@ -435,6 +435,7 @@ pub fn exercise_from_draft(program: &Program, draft: &ExerciseDraft) -> Exercise
         short_name: draft.short_name.trim().to_string(),
         equipment,
         one_dumbbell: false,
+        trains: BTreeMap::new(),
         weights: draft
             .weights
             .iter()

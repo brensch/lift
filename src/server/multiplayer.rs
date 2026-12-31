@@ -423,7 +423,6 @@ impl MultiplayerService for ServerMultiplayerService {
         };
         let mut call = schlift_core::api::Call::new(&mut account, now, event_id);
         call.set_options = set_options();
-        call.muscle_groups = super::muscle_groups();
         call.propose_change(
             ChangeProposed {
                 ops: vec![ChangeOp::SetProgram {

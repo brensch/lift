@@ -2083,20 +2083,6 @@ message MuscleInfo {
   bool own_target = 8;
   int64 recovery_hours = 9;
   bool own_recovery = 10;
-  // The parts of the body it is made of, by id (MusclePart). None for one of
-  // the person's own from before parts.
-  repeated string parts = 11;
-}
-
-// One small muscle of the figure: what muscle groups are made of. The same
-// list for everyone.
-message MusclePart {
-  // Permanent: never renamed or given to another.
-  string id = 1;
-  string name = 2;
-  string anatomical_name = 3;
-  // Under others: not seen from outside.
-  bool deep = 4;
 }
 
 // Bar and plates in one unit's own scale, heaviest plate first.
@@ -2113,8 +2099,6 @@ message ListExercisesResponse {
   PlateProfile kg = 3;
   // In Home's order.
   repeated MuscleInfo muscles = 4;
-  // Every part a muscle group can be made of.
-  repeated MusclePart muscle_parts = 6;
   reserved 5;
   reserved "classes";
 }

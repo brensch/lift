@@ -60,9 +60,6 @@ pub struct Mcp {
     /// Every app that can call reads what only 26.52.4 on does
     /// (`crate::server::set_options`): assistants may write it.
     pub set_options: bool,
-    /// The same of a muscle group's parts and id
-    /// (`crate::server::muscle_groups`).
-    pub muscle_groups: bool,
     /// Where people reach this server: `https://schlift.com`.
     pub origin: String,
     /// Registrations each address may make: open to anyone, and the cap
@@ -130,7 +127,6 @@ impl Mcp {
         Self {
             db,
             set_options: crate::server::set_options(),
-            muscle_groups: crate::server::muscle_groups(),
             origin: origin.trim_end_matches('/').to_string(),
             registrations: std::sync::Arc::new(crate::rate::Limiter::new(
                 REGISTRATIONS_BURST,

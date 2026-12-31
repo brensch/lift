@@ -245,13 +245,10 @@ class ProgramDoc {
     return {for (final f in settingFields) f: from(f, levels).$1};
   }
 
-  /// The muscle groups it counts, in its order, under whichever of their
-  /// two names the core wrote. A program from before muscles were listed
-  /// has them filled in by the core when read.
-  List<dynamic> get _muscles =>
-      (doc['muscle_groups'] ?? (doc['muscles'] ??= <dynamic>[])) as List;
-
-  List<Json> get muscles => _muscles.cast<Json>();
+  /// The muscles it counts, in its order. A program from before muscles
+  /// were listed has them filled in by the core when read.
+  List<Json> get muscles =>
+      ((doc['muscles'] ??= <dynamic>[]) as List).cast<Json>();
 
   Json? muscle(String key) {
     for (final m in muscles) {
@@ -270,7 +267,7 @@ class ProgramDoc {
       'region': region,
       'tracked': true,
     };
-    _muscles.add(m);
+    (doc['muscles'] as List).add(m);
     return m;
   }
 

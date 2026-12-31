@@ -211,7 +211,6 @@ pub async fn propose(
     let from = format!("person:{caller}");
     let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
     call.set_options = mcp.set_options;
-    call.muscle_groups = mcp.muscle_groups;
     for id in &sent.withdraw {
         call.withdraw_change(&from, id)
             .map_err(|e| Failure::Tool(format!("not sent: {e}")))?;

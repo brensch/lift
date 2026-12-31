@@ -496,7 +496,6 @@ impl Call<'_> {
         let mut copy = self.account.clone();
         let mut trial = Call::new(&mut copy, self.now_ms, self.event_id.clone());
         trial.set_options = self.set_options;
-        trial.muscle_groups = self.muscle_groups;
         trial.utc_offset_seconds = self.utc_offset_seconds;
         let mut edits = LiveEdits::new(trial, &req.workout_id)?;
         edits.matched()?;

@@ -107,18 +107,6 @@ pub fn revert_changes() -> bool {
         .map_or(true, |set| !version_below(least(&set), REVERT_CHANGES_FROM))
 }
 
-/// The first app that keeps a muscle group's parts and id, and reads the
-/// groups as `muscle_groups`: an older one drops them from a programme it
-/// saves.
-const MUSCLE_GROUPS_FROM: &str = "26.53.0";
-
-/// Whether every app this server lets in keeps them, so they may be
-/// written, as [`set_options`].
-pub fn muscle_groups() -> bool {
-    std::env::var("MIN_APP_VERSION")
-        .map_or(true, |set| !version_below(least(&set), MUSCLE_GROUPS_FROM))
-}
-
 /// Whether the caller is an app older than `min`.
 fn too_old(metadata: &tonic::metadata::MetadataMap, min: &str) -> bool {
     let header = |name: &str| metadata.get(name).and_then(|v| v.to_str().ok());

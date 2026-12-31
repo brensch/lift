@@ -608,33 +608,3 @@ fn a_muscle_of_its_own() {
     assert_eq!(got.template_id, "grip");
     assert_eq!(keys(&got.reason.behind, |m| &m.key), ["forearms"]);
 }
-
-/// A group inside another counts once: chest work closes the chest's gap,
-/// not the chest's and the upper chest's. Both are still said to be behind.
-#[test]
-fn groups_that_share_parts_score_once() {
-    let mut program = Program::builtin().with_workouts(vec![template("press", &["bench_press"])]);
-    let press = |program: &Program| {
-        suggest_template(program, &[], &[], 1_000_000, &FastMap::default(), 0)
-            .unwrap()
-            .reason
-    };
-    let score = press(&program).score;
-
-    let chest = program.muscles[0].clone();
-    program.muscles.push(crate::program::MuscleDef {
-        key: "upper_chest".into(),
-        parts: vec![chest.parts[0].clone()],
-        ..chest
-    });
-    program.exercises.update("bench_press", |lift| {
-        lift.weights.insert("upper_chest".into(), 1.0)
-    });
-    let now = press(&program);
-    assert_eq!(now.score, score);
-    assert!(now.behind.iter().any(|m| m.key == "upper_chest"));
-
-    // One that shares nothing counts beside it.
-    program.muscles.last_mut().unwrap().parts = vec!["serratus_anterior".into()];
-    assert!(press(&program).score > score);
-}

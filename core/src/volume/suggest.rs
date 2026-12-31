@@ -28,9 +28,6 @@ pub struct Suggestion {
 ///         that have recovered of min(deficit, the sets it gives them),
 ///         deficit = max(0, target_low − sets so far)
 ///
-/// Groups that share parts (Upper chest inside Chest) count once, by the
-/// one that adds more (`Program::counted_once`).
-///
 /// A template whose first lift's main muscle is still recovering is left
 /// out. Of the rest, every template within `volume.tie_fraction` of the
 /// best score is tied; the tie goes to the one started least recently
@@ -284,7 +281,7 @@ fn by_volume(
     let mut ruled_out: Vec<String> = Vec::new();
     for (index, template) in program.workouts.iter().filter(|t| t.rotation).enumerate() {
         let mut behind = Vec::new();
-        let mut closes = Vec::new();
+        let mut score = 0.0;
         for (muscle, gives) in trained_muscles(program, &template.exercises) {
             let gap = deficit(&muscle);
             if gap <= 0.0 {
@@ -295,16 +292,10 @@ fn by_volume(
                     ruled_out.push(muscle);
                 }
             } else {
-                closes.push((muscle.clone(), gap.min(gives)));
+                score += gap.min(gives);
                 behind.push(muscle);
             }
         }
-        let score = program
-            .counted_once(&closes)
-            .into_iter()
-            .zip(&closes)
-            .filter(|(counted, _)| *counted)
-            .fold(0.0, |sum, (_, (_, adds))| sum + adds);
         behind.sort_by(by_deficit);
         let first = template
             .exercises

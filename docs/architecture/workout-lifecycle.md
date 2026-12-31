@@ -37,7 +37,7 @@ Every training rule is one JSON document the account holds, its
 
 | Part | Holds |
 |---|---|
-| `muscles` | The muscle groups the program counts, by `key`: name, short name, region, whether Home tracks it, its own `recovery_hours` and weekly `target` band (else the defaults in `recovery` and `volume`), and for one of the person's own its `parts` and permanent `id` (see [Muscle groups](#muscle-groups)) |
+| `muscles` | The muscles the program counts, by `key`: name, short name, region, whether Home tracks it, its own `recovery_hours` and weekly `target` band (else the defaults in `recovery` and `volume`) |
 | `exercises` | Each lift by its `key` (`squat`, `bench_press`, or one the program adds): names, equipment (one of five kinds), `weights` (what one working set counts for each muscle it trains, by the muscle's key: 1 a whole set, 0.5 half), class, optionally its own progression, a description |
 | `workouts` | The templates, in the user's order: `id`, name, exercise keys, `rotation` (in the rotation or a reserve), notes |
 | `classes` | Per class: rep range, rest, warmups, the progression its lifts follow |
@@ -100,29 +100,6 @@ and [backend.md](backend.md#mcp-assistants).
 **A workout keeps its program.** The start records the `rules` its sets
 are laid out by, so a program set later, or placed
 earlier by sync, never changes a workout already started.
-
-### Muscle groups
-
-A lift's `weights` name muscle groups, and a group is a set of **parts**: the
-small muscles the figure is drawn from (`core/programs/muscle_parts.json`, one
-list for everyone, `core/src/program/muscles.rs`). A part's id is permanent:
-never renamed, removed or given to another muscle
-(`core/tests/testdata/muscle_part_ids.txt` lists every one there has been). A
-new part is an app release and a `MIN_APP_VERSION` bump before anything names
-it, since an app refuses a group with a part it doesn't know.
-
-The built-in groups' parts (`core/programs/muscle_groups.json`) are filled in
-as a program is read and never stored; the app gets them in
-`MuscleInfo.parts`, and the parts themselves in
-`ListExercisesResponse.muscle_parts`.
-
-**Not implemented yet:** that file has the sixteen groups the program will
-count (the shoulders split into front and side delts, the lower back out of
-the back). This core reads a program that has them, and one that calls the
-list `muscle_groups`, but still writes `muscles` and the fourteen. A group's
-`parts` and `id` are refused from assistants (`Call.muscle_groups`) until
-`MIN_APP_VERSION` is `MUSCLE_GROUPS_FROM` (`src/server/support.rs`): an older
-app drops them from a program it saves.
 
 ## Objects
 
@@ -317,8 +294,7 @@ their own section labels.
    have recovered, of how much of each one's gap to the low end of its
    weekly band (its `target`, else `volume.target_low`: 10 hard sets) one
    pass through it closes (`rotation_check.sets_per_lift` sets a lift,
-   counted by `weights`). Groups that share parts count once, by the one
-   that adds more (`Program::counted_once`); the built-in ones share none.
+   counted by `weights`).
 4. Every template within 20% of the best score is tied (`volume.tie_fraction`). The tie goes to
    the template started least recently (never started first).
 5. When no template left in scores above 0, the suggestion is the one

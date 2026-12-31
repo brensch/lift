@@ -39,22 +39,22 @@ use crate::pb::{
     ImportFileResponse, ImportHistory, ImportHistoryResponse, ImportedWorkout, LibraryPlan,
     LibraryTemplate, LiftAnswer, LiftAnswered, LiftRuleChange, ListExerciseNotesRequest,
     ListExerciseNotesResponse, ListExercisesResponse, ListFoodsResponse,
-    ListTemplateLibraryResponse, ListWorkoutSummariesResponse, MuscleInfo, MusclePart,
-    MuscleRecoveryStatus, MuscleWeight, NextTime, NumberChange, OverrideSet, PastNote,
-    PersonalRecord, PhaseResume, PhaseStarted, PhaseStatus, PlateProfile, PreviewImportRequest,
-    PreviewImportResponse, ProgramDiff, ProgramProblem, ProgramSummary, RecordBodyWeightRequest,
-    RecordBodyWeightResponse, RecordKind, RecordMeasurementsRequest, RecordMeasurementsResponse,
-    RemoveBodyMeasureRequest, RemoveBodyMeasureResponse, ReorderTemplatesRequest,
-    ReorderTemplatesResponse, RepsLeft, ResetProgramRequest, ResetProgramResponse, RuleSummary,
-    RungAnswered, SaveTemplateRequest, SaveTemplateResponse, SessionSet, SetCompleted, SetEdited,
-    SetOverrideRequest, SetOverrideResponse, SetPlan, SetPlanned, SetProgramRequest,
-    SetProgramResponse, SetStarted, SetUndone, SetsPlanned, SettingUpdated, SimulateProgramRequest,
-    SimulateProgramResponse, SortExerciseRequest, SortExerciseResponse, StartPhaseRequest,
-    StartPhaseResponse, StartWorkoutRequest, StartWorkoutResponse, TemplateOffer, TemplatePlan,
-    UpcomingWorkout, UpdateSettingRequest, UpdateSettingResponse, UserSetting,
-    ValidateProgramRequest, ValidateProgramResponse, WarmupsSkipped, Workout, WorkoutChange,
-    WorkoutDiscarded, WorkoutEndMoved, WorkoutEnded, WorkoutHeartRatePoint, WorkoutLeft,
-    WorkoutMutation, WorkoutNoted, WorkoutTemplate, WorkoutWithSummary, WriteWorkoutNoteRequest,
+    ListTemplateLibraryResponse, ListWorkoutSummariesResponse, MuscleInfo, MuscleRecoveryStatus,
+    MuscleWeight, NextTime, NumberChange, OverrideSet, PastNote, PersonalRecord, PhaseResume,
+    PhaseStarted, PhaseStatus, PlateProfile, PreviewImportRequest, PreviewImportResponse,
+    ProgramDiff, ProgramProblem, ProgramSummary, RecordBodyWeightRequest, RecordBodyWeightResponse,
+    RecordKind, RecordMeasurementsRequest, RecordMeasurementsResponse, RemoveBodyMeasureRequest,
+    RemoveBodyMeasureResponse, ReorderTemplatesRequest, ReorderTemplatesResponse, RepsLeft,
+    ResetProgramRequest, ResetProgramResponse, RuleSummary, RungAnswered, SaveTemplateRequest,
+    SaveTemplateResponse, SessionSet, SetCompleted, SetEdited, SetOverrideRequest,
+    SetOverrideResponse, SetPlan, SetPlanned, SetProgramRequest, SetProgramResponse, SetStarted,
+    SetUndone, SetsPlanned, SettingUpdated, SimulateProgramRequest, SimulateProgramResponse,
+    SortExerciseRequest, SortExerciseResponse, StartPhaseRequest, StartPhaseResponse,
+    StartWorkoutRequest, StartWorkoutResponse, TemplateOffer, TemplatePlan, UpcomingWorkout,
+    UpdateSettingRequest, UpdateSettingResponse, UserSetting, ValidateProgramRequest,
+    ValidateProgramResponse, WarmupsSkipped, Workout, WorkoutChange, WorkoutDiscarded,
+    WorkoutEndMoved, WorkoutEnded, WorkoutHeartRatePoint, WorkoutLeft, WorkoutMutation,
+    WorkoutNoted, WorkoutTemplate, WorkoutWithSummary, WriteWorkoutNoteRequest,
 };
 use crate::plan::Planner;
 use crate::program::{self, GroupDef, Problem, Program, ProgramRef, WorkoutDef, GUIDE};
@@ -120,9 +120,6 @@ pub struct Call<'a> {
     /// Every app reads a change taken back (`ChangeReverted`): one may be
     /// written.
     pub revert_changes: bool,
-    /// Every app keeps a muscle group's parts and id: a program may gain
-    /// them. As `set_options`, never asked of what it holds already.
-    pub muscle_groups: bool,
     pub event_id: String,
     /// What this call recorded, for the host to store and sync.
     pub events: Vec<Event>,
@@ -145,7 +142,6 @@ impl<'a> Call<'a> {
             account,
             set_options: true,
             revert_changes: true,
-            muscle_groups: true,
             now_ms,
             utc_offset_seconds,
             event_id: event_id.into(),

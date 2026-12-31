@@ -369,55 +369,6 @@ fn a_draft_for_a_name_that_says_nothing() {
     assert_eq!(cuff.weights[0].muscle, "shoulders");
 }
 
-/// The shoulders and the back count whole or split, as the programme has
-/// them.
-#[test]
-fn a_draft_counts_for_the_groups_the_programme_has() {
-    let whole = Program::builtin();
-    let mut split = (*whole).clone();
-    let shoulders = split.muscles.iter().position(|m| m.key == "shoulders");
-    let shoulders = split.muscles.remove(shoulders.unwrap());
-    for key in ["front_delts", "side_delts", "lower_back"] {
-        split.muscles.push(crate::program::MuscleDef {
-            key: key.into(),
-            ..shoulders.clone()
-        });
-    }
-    let weights = |p: &Program, name: &str| -> Vec<(String, f32)> {
-        let draft = draft_for(p, name, &[], &FastSet::default());
-        let weights = draft.weights.into_iter();
-        weights.map(|w| (w.muscle, w.sets)).collect()
-    };
-    let of = |weights: &[(&str, f32)]| -> Vec<(String, f32)> {
-        weights.iter().map(|(m, w)| (m.to_string(), *w)).collect()
-    };
-    for (name, before, after) in [
-        (
-            "Military Log",
-            of(&[("shoulders", 1.0), ("triceps", 0.5)]),
-            of(&[("front_delts", 1.0), ("triceps", 0.5), ("side_delts", 0.5)]),
-        ),
-        (
-            "Seated Lateral Raise Thing",
-            of(&[("shoulders", 1.0)]),
-            of(&[("side_delts", 1.0)]),
-        ),
-        (
-            "Axle Deadlift",
-            of(&[("back", 1.0), ("hamstrings", 0.5), ("glutes", 0.5)]),
-            of(&[
-                ("lower_back", 1.0),
-                ("hamstrings", 0.5),
-                ("glutes", 0.5),
-                ("back", 0.5),
-            ]),
-        ),
-    ] {
-        assert_eq!(weights(&whole, name), before, "{name}");
-        assert_eq!(weights(&split, name), after, "{name}");
-    }
-}
-
 #[test]
 fn a_draft_for_what_no_lift_is() {
     let p = Program::builtin();

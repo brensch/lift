@@ -20,7 +20,6 @@ impl<'a> Call<'a> {
         let mut trial = Call {
             set_options: self.set_options,
             revert_changes: self.revert_changes,
-            muscle_groups: self.muscle_groups,
             account: &mut account,
             now_ms: self.now_ms,
             utc_offset_seconds: self.utc_offset_seconds,
@@ -135,27 +134,11 @@ impl<'a> Call<'a> {
                 MAX_CHANGE_PROGRAM_BYTES / 1000
             )));
         }
-        // Its edits are made again where it's accepted: by an app that may
-        // know the groups by their old name only.
-        if !self.muscle_groups {
-            let new_name = |op: &ChangeOp| match op {
-                ChangeOp::SetProgram { edits, .. } => {
-                    edits.iter().any(program::edit::names_muscle_groups)
-                }
-                _ => false,
-            };
-            if proposed.ops.iter().any(new_name) {
-                return Err(CoreError::InvalidArgument(
-                    "`muscle_groups` isn't available yet: call them `muscles`".into(),
-                ));
-            }
-        }
         // Each op as it would be made now, on a copy: nothing is kept.
         {
             let mut copy = self.account.clone();
             let mut dry = Call::new(&mut copy, self.now_ms, self.event_id.clone());
             dry.set_options = self.set_options;
-            dry.muscle_groups = self.muscle_groups;
             dry.utc_offset_seconds = self.utc_offset_seconds;
             let change = crate::account::Change {
                 id: String::new(),
@@ -473,7 +456,6 @@ impl<'a> Call<'a> {
             // Decided when it was sent: accepting it asks nothing more.
             set_options: true,
             revert_changes: true,
-            muscle_groups: true,
             account: &mut copy,
             now_ms: self.now_ms,
             utc_offset_seconds: self.utc_offset_seconds,

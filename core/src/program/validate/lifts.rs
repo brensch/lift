@@ -168,7 +168,6 @@ pub(super) fn check_muscles(p: &Program, c: &mut Checker) {
         c.err("muscles", format!("more than {MAX_MUSCLES}"));
     }
     let mut keys = BTreeSet::new();
-    let mut ids = BTreeSet::new();
     for (i, m) in p.muscles.iter().enumerate() {
         let at = format!("muscles[{i}]");
         if !valid_key(&m.key) {
@@ -198,53 +197,6 @@ pub(super) fn check_muscles(p: &Program, c: &mut Checker) {
             if band.high < band.low {
                 c.err(format!("{at}.target.high"), "under low");
             }
-        }
-        check_parts(m, &at, c);
-        if !m.id.is_empty() {
-            if muscles::builtin_parts(&m.key).is_some() {
-                c.err(
-                    format!("{at}.id"),
-                    "a built-in muscle group's key is its id",
-                );
-            } else if !valid_group_id(&m.id) {
-                c.err(
-                    format!("{at}.id"),
-                    "1 to 64 lowercase letters, digits, dashes and underscores",
-                );
-            } else if !ids.insert(m.id.as_str()) {
-                c.err(format!("{at}.id"), format!("{:?} is used twice", m.id));
-            }
-        }
-    }
-}
-
-fn valid_group_id(id: &str) -> bool {
-    id.len() <= 64
-        && id
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
-}
-
-/// A group's parts: ones there are, each once, and a built-in group's its
-/// own.
-fn check_parts(m: &MuscleDef, at: &str, c: &mut Checker) {
-    let builtin = muscles::builtin_parts(&m.key);
-    if builtin.is_some_and(|parts| parts != m.parts) {
-        c.err(
-            format!("{at}.parts"),
-            "a built-in muscle group's parts are fixed: make a group of your own with the parts you want",
-        );
-        return;
-    }
-    let mut seen = BTreeSet::new();
-    for (i, part) in m.parts.iter().enumerate() {
-        if !muscles::is_part(part) {
-            c.err(format!("{at}.parts[{i}]"), format!("no part {part:?}"));
-        } else if !seen.insert(part) {
-            c.err(
-                format!("{at}.parts[{i}]"),
-                format!("{part:?} is named twice"),
-            );
         }
     }
 }

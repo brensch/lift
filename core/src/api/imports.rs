@@ -272,7 +272,8 @@ fn same_lift(program: &Program, theirs: &program::ExerciseDef) -> Option<String>
 fn brought_lift(program: &Program, theirs: &program::ExerciseDef) -> program::ExerciseDef {
     let mut lift = theirs.clone();
     lift.settings = Default::default();
-    lift.weights = program.weights_here(theirs);
+    lift.weights
+        .retain(|muscle, _| program.muscles.iter().any(|m| &m.key == muscle));
     let name_taken = |name: &str| {
         let name = name.to_lowercase();
         program

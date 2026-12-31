@@ -34,7 +34,6 @@ pub fn name_paths(p: &Program, problems: &mut [Problem]) {
         ("exercises", names("exercises")),
         ("workouts", names("workouts")),
         ("phases", names("phases")),
-        ("muscle_groups", muscles.clone()),
         ("muscles", muscles),
     ];
     for problem in problems.iter_mut() {

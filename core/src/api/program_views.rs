@@ -127,15 +127,6 @@ impl<'a> View<'a> {
                 plates: plates.kg.clone(),
             }),
             muscles: muscle_infos(program),
-            muscle_parts: program::muscles::parts()
-                .iter()
-                .map(|p| MusclePart {
-                    id: p.id.clone(),
-                    name: p.name.clone(),
-                    anatomical_name: p.anatomical_name.clone(),
-                    deep: p.deep,
-                })
-                .collect(),
         }
     }
 }
@@ -158,7 +149,6 @@ pub fn muscle_infos(program: &Program) -> Vec<MuscleInfo> {
                 own_target: m.target.is_some(),
                 recovery_hours: m.recovery_hours.unwrap_or(program.recovery.default_hours),
                 own_recovery: m.recovery_hours.is_some(),
-                parts: m.parts.clone(),
             }
         })
         .collect()
