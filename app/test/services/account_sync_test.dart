@@ -11,6 +11,7 @@ import 'package:schlift/gen/workout/v1/group.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/grpc_client.dart';
+import 'package:schlift/services/workout_service.dart';
 
 import '../support/packed.dart';
 import '../support/provider_harness.dart';
@@ -513,6 +514,98 @@ void main() {
     sync.redial();
     await _until(() => opens.length == 4);
     expect(opens.last.afterSeq.toInt(), 3);
+    await sync.signOut();
+  });
+
+  test('accepted with the server gone, it goes up once when it is back, the '
+      'app started again between', () async {
+    final before = _Scripted();
+    var sync = await serve(before);
+    await sync.signIn('u1', 'Me');
+    await _until(() => before.streams.length == 1);
+    final proposed = event(1, 'c1', DateTime.now().millisecondsSinceEpoch, {
+      'changeProposed': {
+        'ops': [
+          {
+            'setWeight': {'exercise': 'squat', 'weight': 225.0, 'reps': 5},
+          },
+        ],
+        'title': 'A change',
+        'from': 'person:u2',
+        'fromName': 'Sam',
+        'via': 'Claude',
+      },
+    });
+    before.streams.first.add(
+      SyncResponse(
+        events: Events(head: Int64(1), packed: packed([proposed])),
+      ),
+    );
+    await _until(() => sync.isReady && sync.connected);
+
+    // Gone: not only the network, the server itself, and its stream with it.
+    await before.streams.single.close();
+    await _until(() => !sync.connected);
+    await server!.shutdown();
+    final answer = await WorkoutServiceWrapper(
+      sync,
+    ).answerChanges(['c1'], true);
+    expect(answer.problem, isEmpty);
+    final waiting = await sync.core!.pendingIds();
+    expect(waiting, isNotEmpty);
+
+    // The app shut and opened again, the server still gone.
+    await sync.signOut();
+    sync.dispose();
+    final after = _Scripted();
+    final sent = <List<int>>[];
+    after.onRequest = (r) {
+      if (r.hasEvents()) sent.add(r.events);
+    };
+    sync = await serve(after);
+    addTearDown(sync.dispose);
+    var up = false;
+    sync.canDial = () => up;
+    await sync.signIn('u1', 'Me');
+    await _until(() => sync.isReady);
+    expect(await sync.core!.pendingIds(), waiting);
+    final (held, _) = await sync.core!.outbox(0);
+    Future<ChangeState> state() async {
+      final now = await WorkoutServiceWrapper(sync).getChanges();
+      return now.changes.singleWhere((c) => c.id == 'c1').state;
+    }
+
+    expect(await state(), ChangeState.CHANGE_STATE_ACCEPTED);
+
+    // Back: all that waited goes up, as it was kept, and only once.
+    up = true;
+    sync.redial();
+    await _until(() => after.streams.length == 1);
+    after.streams.last.add(SyncResponse(events: Events(head: Int64(1))));
+    await _until(() => sent.isNotEmpty);
+    expect(sent, [held]);
+    after.streams.last.add(
+      SyncResponse(
+        events: Events(
+          head: Int64(1 + waiting.length),
+          packed: packed([
+            for (final (i, id) in waiting.indexed) later(2 + i, id),
+          ]),
+        ),
+      ),
+    );
+    for (var i = 0; i < 100 && await sync.core!.pendingCount() > 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(await sync.core!.pendingIds(), isEmpty);
+    // Dialled again, there is nothing more to send.
+    sync.redial();
+    await _until(() => after.streams.length == 2);
+    after.streams.last.add(
+      SyncResponse(events: Events(head: Int64(1 + waiting.length))),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(sent, hasLength(1));
     await sync.signOut();
   });
 

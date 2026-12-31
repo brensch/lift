@@ -2833,6 +2833,10 @@ lift_info:
   add_to_title: "Add {exercise} to"
   add_to_has: Already in it
   add_to_new: New workout
+  # Once the workout is saved with it in.
+  added_to: "Added to {workout}"
+  # In place of the groups it works a bit: "+2 a bit"; a tap shows them.
+  more: "+{n}"
   # What the figure says to a screen reader; a list's last two are joined
   # by joined.
   works: "{exercise}. Works {main}."
@@ -2917,7 +2921,7 @@ changes:
   # An exercise, or a muscle group, someone proposes: its rows.
   members: Muscles
   target: Target
-  target_value: "{low}–{high} sets a week for each muscle"
+  target_value: "{sets} sets a week for each muscle"
   on_home: Aim for it
   order: Another order
   equipment: Equipment
@@ -3343,8 +3347,10 @@ muscle_groups:
   aimed: Aiming for
   not_aimed: Not aiming for
   drop_here: Drag a group here
-  group_sub: "{low}–{high} sets each · {n} muscles"
-  group_sub_one: "{low}–{high} sets · 1 muscle"
+  # {sets} is range, or one number where the fewest is the most.
+  group_sub: "{sets} sets each · {n} muscles"
+  group_sub_one: "{sets} sets · 1 muscle"
+  range: "{low}–{high}"
   off_sub: "{n} muscles"
   off_sub_one: 1 muscle
   add: New group
@@ -3360,7 +3366,7 @@ muscle_groups:
   target_high: Most sets a week for each muscle
   target_most_note: Beyond this, more adds little.
   target_note: 100% means every muscle got at least the fewest.
-  usual: "Back to the usual {low}–{high}"
+  usual: "Back to the usual {sets}"
   # Puts one of Schlift's back as it came. {name} is the group's.
   standard: "Put {name} back how it was"
   reset: Use the standard groups again

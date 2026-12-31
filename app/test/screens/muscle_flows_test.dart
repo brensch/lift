@@ -290,7 +290,10 @@ void main() {
         best.keys.take(find.byType(ExercisePicture).evaluate().length),
       );
       final name = Muscles.name('teres_minor');
-      expect(find.text('$name · ${Amount.main.label}'), findsWidgets);
+      expect(
+        find.textContaining(' · $name · ${Amount.main.label}'),
+        findsWidgets,
+      );
       // And first on the page of one opened from there.
       await tapOn(tester, find.byKey(Key('look-${best.keys.first}')));
       expect(find.textContaining('$name  '), findsOneWidget);
@@ -476,14 +479,53 @@ void main() {
     await shot(tester, 'info_add_to');
     await tapOn(tester, find.byKey(const Key('add-to-workout')));
     await shot(tester, 'add_to_workout');
+    final t = copy.templateEditor;
     await tapOn(tester, find.text('Leg day'));
     expect(find.text('Leg Press'), findsWidgets);
-    await tapOn(tester, find.text(copy.templateEditor.save));
+    // Back without saving asks, and staying is what stands out.
+    await tester.pageBack();
+    await turn(tester);
+    await shot(tester, 'add_to_workout_asks');
+    expect(find.text(copy.unsaved.title), findsOneWidget);
+    await tapOn(
+      tester,
+      find.ancestor(
+        of: find.text(copy.unsaved.stay),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(find.text(t.editTitle), findsOneWidget);
+    await tester.pageBack();
+    await turn(tester);
+    await tapOn(tester, find.text(copy.unsaved.leave));
+    expect(find.text(t.editTitle), findsNothing);
+    expect(
+      h.provider.templates.firstWhere((w) => w.name == 'Leg day').exercises,
+      ['squat'],
+    );
+    // Taken out again, there is nothing to ask about.
+    await tapOn(tester, find.byKey(const Key('add-to-workout')));
+    await tapOn(tester, find.text('Leg day'));
+    await tapOn(tester, find.byTooltip(t.removeLift).last);
+    await tester.pageBack();
+    await turn(tester);
+    expect(find.text(copy.unsaved.title), findsNothing);
+    expect(find.text(t.editTitle), findsNothing);
+
+    await tapOn(tester, find.byKey(const Key('add-to-workout')));
+    await tapOn(tester, find.text('Leg day'));
+    await tapOn(tester, find.text(t.save));
+    expect(
+      find.text(copy.liftInfo.addedTo.replaceAll('{workout}', 'Leg day')),
+      findsOneWidget,
+    );
     expect(
       h.provider.templates.firstWhere((w) => w.name == 'Leg day').exercises,
       ['squat', 'leg_press'],
     );
     // Back on its page, and there once.
+    await tester.pump(const Duration(seconds: 6));
+    await turn(tester);
     await tapOn(tester, find.byKey(const Key('add-to-workout')));
     expect(find.text(copy.liftInfo.addToHas), findsOneWidget);
   });
@@ -597,6 +639,49 @@ void main() {
     await tapOn(tester, find.text(copy.exerciseEditor.muscles));
     expect(find.byKey(const Key('tick-chest')), findsOneWidget);
     expect(find.byKey(const Key('tick-my_push')), findsNothing);
+  });
+
+  testWidgets("an exercise's short name goes where its name goes", (
+    tester,
+  ) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    Future<void> change(String at, Object value) => tester.runAsync(
+      () => h.provider.editProgram([
+        {'set': 'exercises[my_walk]$at', 'value': value},
+      ]),
+    );
+    Future<(String, String)> rename(String name) async {
+      await tapOn(tester, find.text('go'));
+      await fill(tester, copy.exerciseEditor.name, name);
+      await tapOn(tester, find.text(copy.rules.save));
+      final walk = ExerciseCatalog.of('my_walk')!;
+      return (walk.name, walk.shortName);
+    }
+
+    // As it is cut from the name.
+    await change('', {
+      'name': 'Heavy yoke walk',
+      'short_name': 'Heavy yoke w',
+      'equipment': 'machine',
+      'trains': {'soleus': 1},
+    });
+    await pumpSmall(
+      tester,
+      h,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => openExerciseEditor(context, exerciseKey: 'my_walk'),
+          child: const Text('go'),
+        ),
+      ),
+    );
+    expect(await rename('Farmer carry there'), (
+      'Farmer carry there',
+      'Farmer carry',
+    ));
+    // One given stays.
+    await change('.short_name', 'Yoke');
+    expect(await rename('Farmer walk'), ('Farmer walk', 'Yoke'));
   });
 
   testWidgets('a short name that is the name goes where it goes', (
@@ -865,6 +950,41 @@ void main() {
     expect(find.byKey(const Key('fold-twin')), findsNothing);
   });
 
+  testWidgets('the pills go by amount, those worked a bit in one', (
+    tester,
+  ) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    final a = copy.muscleTicks.amounts;
+    List<String> pills() => [
+      for (final e
+          in find
+              .descendant(
+                of: find.byType(Wrap).first,
+                matching: find.byType(RichText),
+              )
+              .evaluate())
+        (e.widget as RichText).text.toPlainText(),
+    ];
+    for (final key in ['deadlift', 'push_up', 'squat']) {
+      await pumpSmall(tester, h, const SizedBox());
+      await pumpSmall(tester, h, ExerciseInfoPage(exercise: key));
+      final shown = pills();
+      final folded = find.textContaining(RegExp(r'^\+\d+  '));
+      if (key == 'deadlift') {
+        expect(shown.last, matches(RegExp(r'^\+[2-9]  a bit$')));
+        await tapOn(tester, folded);
+        expect(folded, findsNothing);
+        expect(pills().length, greaterThan(shown.length));
+      }
+      final ranks = [
+        for (final p in pills())
+          [a.main, a.helps, a.bit].indexWhere((said) => p.endsWith(said)),
+      ];
+      expect(ranks, [...ranks]..sort(), reason: key);
+      expect(ranks, isNot(contains(-1)), reason: key);
+    }
+  });
+
   testWidgets('a pill shows its muscles, by name and amount', (tester) async {
     final h = await bootSmall(tester, lifts: _lifts);
     await pumpSmall(tester, h, const ExerciseInfoPage(exercise: 'bench_press'));
@@ -976,6 +1096,25 @@ void main() {
     for (final slider in tester.widgetList<Slider>(find.byType(Slider))) {
       expect(slider.value, 80);
     }
+    // Put right, the most is what it was before.
+    (double, double) ends() {
+      final [low, high] = tester
+          .widgetList<Slider>(find.byType(Slider))
+          .toList();
+      return (low.value, high.value);
+    }
+
+    for (final (typed, most) in [('8', 20), ('30', 30)]) {
+      await tester.enterText(find.byType(TextField).first, typed);
+      await tester.pump();
+      expect(ends(), (double.parse(typed), most));
+    }
+    // Left at that, it is the most from then on.
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).first, '12');
+    await tester.pump();
+    expect(ends(), (12, 30));
     // The two boxes are told apart aloud.
     final said = [
       for (final box in find.byType(TextField).evaluate())

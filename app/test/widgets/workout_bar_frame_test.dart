@@ -264,15 +264,13 @@ void main() {
 
     /// Time run on by [ms], the app drawn whenever it asks to be; how many
     /// times it did.
-    var at = Clock.now();
+    Clock.hold(Clock.now());
     Future<int> run(int ms) async {
       var drawn = 0;
       for (var i = 0; i < ms; i += 10) {
-        // Set, not moved on: a busy machine's own time runs on as well.
-        at = at.add(const Duration(milliseconds: 10));
-        Clock.set(at);
+        // Held between: a busy machine's own time isn't in it.
+        Clock.advance(const Duration(milliseconds: 10));
         await tester.binding.delayed(const Duration(milliseconds: 10));
-        Clock.set(at);
         if (!tester.binding.hasScheduledFrame) continue;
         drawn++;
         await tester.pump();

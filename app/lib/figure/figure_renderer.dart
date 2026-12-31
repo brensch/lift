@@ -148,8 +148,11 @@ class _Room {
     ]);
   }
 
-  /// For a figure that is turned round: from every side.
-  factory _Room.around(Float64List points) {
+  /// For a figure that is turned round: from every side, looked down on by
+  /// [pitch] as it opens.
+  factory _Room.around(Float64List points, double pitch) {
+    final down = math.sin(pitch);
+    final level = math.cos(pitch);
     final middle = _middle(points, (i) => points.sublist(i, i + 3));
     var wide = 0.0;
     var tall = 0.0;
@@ -159,8 +162,11 @@ class _Room {
       final z = points[i + 2] - middle[2];
       final out = math.sqrt(x * x + z * z);
       wide = math.max(wide, out);
-      // It may come round to the near side, where it looks larger.
-      tall = math.max(tall, y.abs() / _reach + out);
+      // It may come round to the near side, where it looks larger and lower.
+      for (final near in [out, -out]) {
+        final up = (y * level - near * down).abs();
+        tall = math.max(tall, up / _reach + near * level + y * down);
+      }
     }
     return _Room._(middle, wide, (aspect) {
       final across = 1 / (_reach * aspect);
@@ -427,7 +433,11 @@ class FigureRenderer {
 
   _Room get _reached => _room ??= _once
       ? _Room.seen(pose.cloud([pose.move.hardest], mix), yaw, pitch)
-      : _Room.around(pose.cloud(pose.move.moments, mix));
+      : _Room.around(
+          pose.cloud(pose.move.moments, mix),
+          // As it opens, or it would grow and shrink as it is tipped.
+          pose.move.tilt * math.pi / 180,
+        );
 
   /// How much of the figure's world the view's height takes in.
   double spans(double aspect) => 2 * math.tan(_halfView) * _away(aspect);

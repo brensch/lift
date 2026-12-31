@@ -303,12 +303,18 @@ Future<void> _addTo(BuildContext context, String exercise) async {
     ),
   );
   if (picked == null || !context.mounted) return;
-  await showTemplateEditor(
+  final saved = await showTemplateEditor(
     context,
     template: picked.$1,
     provider: wp,
     adding: exercise,
   );
+  if (saved == null || !context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(c.addedTo.replaceAll('{workout}', saved))),
+    );
 }
 
 /// Other ways to do it: each to its own page. The one chosen on one.
@@ -431,15 +437,34 @@ class _InfoState extends State<_Info> {
     ];
     final outside = Muscles.outside(Muscles.standard).toSet();
     final found = askedMuscle(_exercise, widget.asked);
+    pills.addAll([
+      for (final m in trains)
+        // In none of the groups and hardly worked, it isn't worth a pill.
+        if (outside.contains(m.muscle) &&
+            m.muscle != found?.muscle &&
+            !_little(m.sets))
+          (name: Muscles.name(m.muscle), sets: m.sets, muscles: [m]),
+    ]);
+    bool main(_Pill p) => p.sets >= Amount.main.sets;
     return [
       if (found != null)
         (name: Muscles.name(found.muscle), sets: found.sets, muscles: [found]),
-      ...pills,
-      for (final m in trains)
-        if (outside.contains(m.muscle) && m.muscle != found?.muscle)
-          (name: Muscles.name(m.muscle), sets: m.sets, muscles: [m]),
+      ...pills.where(main),
+      ...pills.where((p) => !main(p) && !_little(p.sets)),
+      ...pills.where((p) => _little(p.sets)),
     ];
   }();
+
+  static bool _little(double sets) => sets < Amount.helps.sets;
+
+  /// Whether those hardly worked have a pill each, not one for them all.
+  bool _all = false;
+
+  /// How many go in that one: none where it would save no room.
+  int get _folded {
+    final little = _pills.skip(1).where((p) => _little(p.sets)).length;
+    return _all || little < 2 ? 0 : little;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -460,7 +485,21 @@ class _InfoState extends State<_Info> {
         const SizedBox(height: 8),
         Wrap(
           spacing: 6,
-          children: [for (final (i, p) in _pills.indexed) _pill(i, p)],
+          children: [
+            for (final (i, p) in _pills.take(_pills.length - _folded).indexed)
+              _pill(
+                p.name,
+                amountText(p.sets),
+                on: i == _picked,
+                onTap: () => _picked = i == _picked ? null : i,
+              ),
+            if (_folded > 0)
+              _pill(
+                copy.liftInfo.more.replaceAll('{n}', '$_folded'),
+                Amount.bit.label.toLowerCase(),
+                onTap: () => _all = true,
+              ),
+          ],
         ),
       ],
       // The muscles of the pill tapped, and what each is worked.
@@ -539,15 +578,19 @@ class _InfoState extends State<_Info> {
         : copy.liftInfo.deep.replaceAll('{muscle}', name);
   }
 
-  Widget _pill(int i, _Pill p) {
+  Widget _pill(
+    String name,
+    String amount, {
+    required VoidCallback onTap,
+    bool on = false,
+  }) {
     final t = context.tokens;
-    final on = i == _picked;
     return Semantics(
       button: true,
       selected: on,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _picked = on ? null : i),
+        onTap: () => setState(onTap),
         // Taller to the finger than to the eye.
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -561,10 +604,10 @@ class _InfoState extends State<_Info> {
             ),
             child: Text.rich(
               TextSpan(
-                text: p.name,
+                text: name,
                 children: [
                   TextSpan(
-                    text: '  ${amountText(p.sets)}',
+                    text: '  $amount',
                     style: TextStyle(color: t.muted),
                   ),
                 ],

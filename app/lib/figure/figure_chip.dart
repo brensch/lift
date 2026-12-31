@@ -271,8 +271,13 @@ class PhoneChip implements FigureChip {
     final pass = commands.createRenderPass(target);
     try {
       record(pass);
-    } finally {
-      commands.submit();
+    } catch (_) {
+      // Still closed; but what went wrong first is what is told.
+      try {
+        commands.submit();
+      } catch (_) {}
+      rethrow;
     }
+    commands.submit();
   }
 }

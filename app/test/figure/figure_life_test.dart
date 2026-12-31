@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schlift/figure/figure_ink.dart' show FigureSide;
 import 'package:schlift/figure/figure_moves.dart';
+import 'package:schlift/figure/figure_pose.dart';
 import 'package:schlift/figure/figure_renderer.dart';
 import 'package:schlift/figure/figure_still.dart';
 import 'package:schlift/figure/figure_view.dart';
@@ -153,6 +155,76 @@ void main() {
       expectView(behind);
       await look({'biceps_brachii_long'}, FigureSide.front);
       expectView(front);
+      await close(tester);
+    });
+
+    testWidgets('all of it is in the frame from every side, looked down on', (
+      tester,
+    ) async {
+      final engine = chip.engine;
+      for (final key in ['calf_raise', 'cable_fly', 'prone_swimmer']) {
+        final move = engine.library.read(key);
+        await tester.pumpWidget(
+          app(
+            FigureView(key: Key(key), move: key),
+            size: const Size(600, 300),
+          ),
+        );
+        await frames(tester, 5);
+        final m = chip.views.last;
+        final pose = FigurePose(engine.body, engine.library, move);
+        final points = pose.cloud(move.moments, 0);
+        double middle(int c) {
+          final its = [for (var i = c; i < points.length; i += 3) points[i]];
+          return (its.reduce(math.min) + its.reduce(math.max)) / 2;
+        }
+
+        final (mx, mz) = (middle(0), middle(2));
+        var most = 0.0;
+        for (var i = 0; i < points.length; i += 3) {
+          final (x, z) = (points[i] - mx, points[i + 2] - mz);
+          for (var turn = 0.0; turn < 2 * math.pi; turn += math.pi / 12) {
+            final (s, c) = (math.sin(turn), math.cos(turn));
+            final at = [mx + x * c + z * s, points[i + 1], mz + z * c - x * s];
+            double seen(int r) =>
+                m[r] * at[0] + m[r + 4] * at[1] + m[r + 8] * at[2] + m[r + 12];
+            most = math.max(
+              most,
+              math.max(seen(0).abs(), seen(1).abs()) / seen(3),
+            );
+          }
+        }
+        expect(most, inInclusiveRange(0.85, 1.001), reason: key);
+      }
+      await close(tester);
+    });
+
+    testWidgets('a muscle picked out before it is read is what it opens on', (
+      tester,
+    ) async {
+      const picked = {'latissimus_dorsi'};
+      await tester.pumpWidget(app(const FigureView()));
+      await frames(tester, 5);
+      await tester.pumpWidget(app(const FigureView(focus: picked)));
+      await frames(tester, 120);
+      final turned = chip.views.last;
+      await close(tester);
+
+      final read = Completer<void>();
+      final late = FakeChip();
+      FigureMoves.startOver(() async {
+        await read.future;
+        return late.engine;
+      });
+      await tester.pumpWidget(app(const FigureView()));
+      await tester.pumpWidget(app(const FigureView(focus: picked)));
+      await frames(tester, 5);
+      expect(late.views, isEmpty);
+      read.complete();
+      await frames(tester, 3);
+      for (final (i, n) in late.views.first.indexed) {
+        expect(n, closeTo(turned[i], 0.02), reason: '$i');
+      }
       await close(tester);
     });
 

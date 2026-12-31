@@ -12,7 +12,10 @@ import 'figure_library.dart';
 /// How far past the body its kit is still kept in view.
 const _around = 0.35;
 
-/// The same for what is held: a barbell is seen to its ends, but the far end
+/// All of the kit is, where the figure stays at least this share of its size.
+const _fits = 0.85;
+
+/// The same as [_around] for what is held: a barbell is seen to its ends, but the far end
 /// of a bar fixed to the floor may run out.
 const _aroundHeld = 0.85;
 
@@ -113,7 +116,7 @@ class FigurePose {
 
   /// Some of the points of all that is drawn at [phases], three numbers each:
   /// enough to tell how much room it takes. The kit is there too, but not all
-  /// of something much larger than the body.
+  /// of something so large that the body would look small.
   Float64List cloud(List<double> phases, double mix) {
     final k = scale(mix);
     final out = <double>[];
@@ -133,6 +136,7 @@ class FigurePose {
           ..add(_q[2] * k);
       }
     }
+    final all = [...out];
     final low = [for (var c = 0; c < 3; c++) _end(out, c, math.min)];
     final high = [for (var c = 0; c < 3; c++) _end(out, c, math.max)];
     for (final phase in phases) {
@@ -145,12 +149,13 @@ class FigurePose {
         }
         _rotate(turns, joint);
         for (var c = 0; c < 3; c++) {
-          out.add(
-            (_v[c] + places[joint + c] * k).clamp(low[c] - far, high[c] + far),
-          );
+          final at = _v[c] + places[joint + c] * k;
+          all.add(at);
+          out.add(at.clamp(low[c] - far, high[c] + far));
         }
       }
     }
+    if (_size(all) * _fits <= _size(out)) out.setAll(0, all);
     final was = _size(out);
     for (final anchor in _anchors) {
       final wider = [...out];

@@ -258,6 +258,35 @@ void main() {
     }
   });
 
+  test('kit is whole where that costs little', () {
+    for (final (key, whole) in [('cable_fly', true), ('battle_ropes', false)]) {
+      final pose = posed(key);
+      final cloud = pose.cloud(pose.move.moments, 0);
+      double end(int c, double Function(double, double) further) =>
+          [for (var i = c; i < cloud.length; i += 3) cloud[i]].reduce(further);
+      final low = [for (var c = 0; c < 3; c++) end(c, math.min)];
+      final high = [for (var c = 0; c < 3; c++) end(c, math.max)];
+      var missed = 0.0;
+      for (final moment in pose.move.moments) {
+        pose.set(moment, 0);
+        for (var i = 0; i < pose.kit.joints.length; i += 3) {
+          final joint = 4 * pose.kit.joints[i];
+          final at = _turned(pose.turns, joint, [
+            for (var c = 0; c < 3; c++) pose.kit.places[3 * i + c],
+          ]);
+          for (var c = 0; c < 3; c++) {
+            final place = at[c] + pose.places[joint + c] * pose.scale(0);
+            missed = math.max(
+              missed,
+              math.max(low[c] - place, place - high[c]),
+            );
+          }
+        }
+      }
+      expect(missed, whole ? lessThan(0.001) : greaterThan(0.1), reason: key);
+    }
+  });
+
   test('where a bar is fixed to the floor is in the picture', () {
     final lab = FigureLibrary.read(
       ByteData.sublistView(

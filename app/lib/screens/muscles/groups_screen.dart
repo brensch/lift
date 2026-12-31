@@ -193,8 +193,7 @@ class _MuscleGroupsScreenState extends State<MuscleGroupsScreen> {
         ? (n == 1 ? c.groupSubOne : c.groupSub)
         : (n == 1 ? c.offSubOne : c.offSub);
     return said
-        .replaceAll('{low}', '${g.targetLow}')
-        .replaceAll('{high}', '${g.targetHigh}')
+        .replaceAll('{sets}', weekText(g.targetLow, g.targetHigh))
         .replaceAll('{n}', '$n');
   }
 
@@ -387,6 +386,10 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
   late final (int, int)? _targetWas = _was != null && _was.ownTarget
       ? (_was.targetLow, _was.targetHigh)
       : null;
+
+  /// The most as it was when the fewest began to be typed: a figure on the
+  /// way to another moves the most only for as long as it stands.
+  int? _mostWas;
 
   bool _busy = false;
 
@@ -642,18 +645,25 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
       ),
       // Off Home nothing aims for it.
       if (_onHome) ...[
-        NumberLine(
-          label: c.targetLow,
-          value: low,
-          min: 0,
-          max: 100,
-          scale: scale,
-          live: true,
-          detail: own ? null : m.programmeDefault,
-          quiet: !own,
-          // Past the most, the most goes with it.
-          onChanged: (v) =>
-              setState(() => _target = (v.toInt(), math.max(v.toInt(), high))),
+        Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (typing) => _mostWas = typing ? high : null,
+          child: NumberLine(
+            label: c.targetLow,
+            value: low,
+            min: 0,
+            max: 100,
+            scale: scale,
+            live: true,
+            detail: own ? null : m.programmeDefault,
+            quiet: !own,
+            // Past the most, the most goes with it.
+            onChanged: (v) => setState(
+              () =>
+                  _target = (v.toInt(), math.max(v.toInt(), _mostWas ?? high)),
+            ),
+          ),
         ),
         NumberLine(
           label: c.targetHigh,
@@ -688,9 +698,7 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
       else if (_apps == null && _onHome && own)
         FlatRow(
           icon: AppIcons.refresh,
-          label: c.usual
-              .replaceAll('{low}', '${_usual.$1}')
-              .replaceAll('{high}', '${_usual.$2}'),
+          label: c.usual.replaceAll('{sets}', weekText(_usual.$1, _usual.$2)),
           chevron: false,
           onTap: _busy ? null : () => setState(() => _target = null),
         ),

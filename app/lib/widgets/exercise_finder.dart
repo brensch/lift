@@ -38,24 +38,28 @@ MuscleShare? askedMuscle(CatalogExercise e, Iterable<String> asked) {
 }
 
 /// What loads [e], then the groups it is for, most first: under its name. With
-/// muscles [asked] for, the one of those it works most, and how much.
-String exerciseSub(CatalogExercise e, {Iterable<String> asked = const []}) {
-  if (askedMuscle(e, asked) case final found?) {
-    return copy.exercisePicker.works
-        .replaceAll('{muscle}', Muscles.name(found.muscle))
-        .replaceAll('{amount}', amountText(found.sets));
-  }
+/// muscles [asked] for, the one of those it works most in the groups' place,
+/// and how much.
+String exerciseSub(CatalogExercise e, {Iterable<String> asked = const []}) => [
+  equipmentOf(e.shownAs),
+  switch (askedMuscle(e, asked)) {
+    final found? =>
+      copy.exercisePicker.works
+          .replaceAll('{muscle}', Muscles.name(found.muscle))
+          .replaceAll('{amount}', amountText(found.sets)),
+    null => _worksFor(e),
+  },
+].where((said) => said.isNotEmpty).join(' · ');
+
+/// The groups [e] is for, most first, or the muscle it works most.
+String _worksFor(CatalogExercise e) {
   final groups = [
     for (final w in e.weights.where((w) => w.sets >= 0.5).take(3))
       Muscles.standardGroup(w.muscle)?.name ?? muscleName(w.muscle),
   ];
-  final works = groups.isEmpty && e.trains.isNotEmpty
+  return groups.isEmpty && e.trains.isNotEmpty
       ? Muscles.name(e.trains.first.muscle)
       : groups.join(', ');
-  return [
-    equipmentOf(e.shownAs),
-    works,
-  ].where((said) => said.isNotEmpty).join(' · ');
 }
 
 /// The keys of what works the muscles [short] of sets, most of what is missing

@@ -29,7 +29,7 @@ import '../../widgets/connect_ai.dart';
 import '../../logic/program_doc.dart';
 import '../program/settings_screen.dart';
 import '../../widgets/common/number_line.dart';
-import '../program/rule_fields.dart' show saveDocument;
+import '../program/rule_fields.dart' show Unsaved, saveDocument;
 import '../../theme/theme_spec.dart';
 import '../../widgets/exercise_picker.dart';
 import '../../widgets/template_row.dart' show SelectBox;
@@ -38,8 +38,9 @@ import '../../widgets/dialogs/workout_page.dart';
 import '../../widgets/common/even_row.dart';
 
 /// Edit [template] (null: a new one): one of the program's workouts. It opens
-/// with [adding] put at its end, to be saved.
-Future<void> showTemplateEditor(
+/// with [adding] put at its end, to be saved; the name of the workout it was
+/// saved in, if it was.
+Future<String?> showTemplateEditor(
   BuildContext context, {
   required WorkoutTemplate? template,
   required WorkoutProvider provider,
@@ -55,9 +56,9 @@ Future<void> showTemplateEditor(
       AppLogger.instance.warn('Templates', 'supersets not read', error: e);
     }
   }
-  if (!context.mounted) return;
-  await Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute<void>(
+  if (!context.mounted) return null;
+  return Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<String>(
       settings: const RouteSettings(name: '/template-editor'),
       builder: (_) => ChangeNotifierProvider.value(
         value: provider,
@@ -111,7 +112,8 @@ class _TemplateEditorSheet extends StatefulWidget {
   State<_TemplateEditorSheet> createState() => _TemplateEditorSheetState();
 }
 
-class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
+class _TemplateEditorSheetState extends State<_TemplateEditorSheet>
+    with Unsaved {
   late final TextEditingController _nameController;
   late List<_Block> _blocks;
 
@@ -128,10 +130,15 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.template?.name ?? '');
-    _blocks = [
-      ..._blocksOf(widget.template?.exercises ?? const []),
-      if (widget.adding case final lift?) _Block([lift]),
-    ];
+    _blocks = _blocksOf(widget.template?.exercises ?? const []);
+    // As it is saved; what it was opened to add is a change to it.
+    edited;
+    if (widget.adding case final lift?) {
+      _blocks = [
+        ..._blocks,
+        _Block([lift]),
+      ];
+    }
   }
 
   @override
@@ -139,6 +146,12 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
     _nameController.dispose();
     super.dispose();
   }
+
+  @override
+  Object? get editing => [
+    _nameController.text.trim(),
+    for (final b in _blocks) b.json,
+  ];
 
   List<String> get _exercises => [for (final b in _blocks) ...b.lifts];
 
@@ -290,7 +303,12 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
       );
       _id = saved.id;
       if (!mounted) return;
-      if (await _saveGroups() && mounted) Navigator.pop(context);
+      if (await _saveGroups() && mounted) {
+        Navigator.pop(
+          context,
+          _exercises.contains(widget.adding) ? name : null,
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -388,125 +406,133 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
     final ticked = _ticked;
     final canSave =
         _nameController.text.trim().isNotEmpty && _exercises.isNotEmpty;
-    return Scaffold(
-      appBar: AppBar(
-        title: PageTitle(_isNew ? c.newTitle : c.editTitle),
-        actions: const [AiButton()],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const LetAiDoIt(),
-          Expanded(
-            child: ReorderableListView.builder(
-              buildDefaultDragHandles: false,
-              padding: const EdgeInsets.only(bottom: 24),
-              header: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _name(context),
-                  if (_exercises.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(FlatSection.margin),
-                      child: Text(
-                        c.empty,
-                        style: TextStyle(fontSize: t.size.body, color: t.muted),
-                      ),
-                    ),
-                ],
-              ),
-              footer: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_ticked == null) ...[
-                    FlatRow(
-                      icon: AppIcons.add,
-                      label: c.addExercises,
-                      onTap: _addExercises,
-                    ),
-                    if (widget.groups != null &&
-                        _blocks.where((b) => !b.joined).length > 1)
-                      FlatRow(
-                        icon: AppIcons.link,
-                        label: c.superset,
-                        subtitle: c.supersetSub,
-                        chevron: false,
-                        onTap: () => setState(() => _ticked = {}),
+    return guardUnsaved(
+      Scaffold(
+        appBar: AppBar(
+          title: PageTitle(_isNew ? c.newTitle : c.editTitle),
+          actions: const [AiButton()],
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const LetAiDoIt(),
+            Expanded(
+              child: ReorderableListView.builder(
+                buildDefaultDragHandles: false,
+                padding: const EdgeInsets.only(bottom: 24),
+                header: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _name(context),
+                    if (_exercises.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(FlatSection.margin),
+                        child: Text(
+                          c.empty,
+                          style: TextStyle(
+                            fontSize: t.size.body,
+                            color: t.muted,
+                          ),
+                        ),
                       ),
                   ],
-                ],
-              ),
-              itemCount: _blocks.length,
-              // newIndex is already adjusted for the removed item.
-              onReorderItem: (from, to) => setState(() {
-                final next = List.of(_blocks);
-                next.insert(to, next.removeAt(from));
-                _blocks = next;
-              }),
-              itemBuilder: (context, index) {
-                final block = _blocks[index];
-                return _BlockRow(
-                  key: ValueKey(block.lifts.first),
-                  index: index,
-                  block: block,
-                  ticked: _ticked,
-                  onTick: (lift) => setState(() {
-                    if (!_ticked!.remove(lift)) _ticked!.add(lift);
-                  }),
-                  onOpen: _openLift,
-                  onRemove: (lift) {
-                    final left = [
-                      for (final l in block.lifts)
-                        if (l != lift) l,
-                    ];
-                    _replace(block, [
-                      if (left.isNotEmpty)
-                        _Block(left, left.length > 1 ? block.group : const {}),
-                    ]);
-                  },
-                  onSuperset: () => _editSuperset(block),
-                );
-              },
-            ),
-          ),
-          SafeArea(
-            top: false,
-            minimum: const EdgeInsets.only(bottom: 16),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                FlatSection.margin,
-                8,
-                FlatSection.margin,
-                0,
-              ),
-              child: ticked == null
-                  ? FilledButton(
-                      onPressed: canSave && !_isSaving ? _save : null,
-                      child: Text(c.save),
-                    )
-                  : Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => setState(() => _ticked = null),
-                            child: Text(c.supersetCancel),
-                          ),
+                ),
+                footer: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_ticked == null) ...[
+                      FlatRow(
+                        icon: AppIcons.add,
+                        label: c.addExercises,
+                        onTap: _addExercises,
+                      ),
+                      if (widget.groups != null &&
+                          _blocks.where((b) => !b.joined).length > 1)
+                        FlatRow(
+                          icon: AppIcons.link,
+                          label: c.superset,
+                          subtitle: c.supersetSub,
+                          chevron: false,
+                          onTap: () => setState(() => _ticked = {}),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: FilledButton(
-                            // At most 8 in one (the programme's rule).
-                            onPressed: ticked.length < 2 || ticked.length > 8
-                                ? null
-                                : _join,
-                            child: Text(c.supersetJoin),
+                    ],
+                  ],
+                ),
+                itemCount: _blocks.length,
+                // newIndex is already adjusted for the removed item.
+                onReorderItem: (from, to) => setState(() {
+                  final next = List.of(_blocks);
+                  next.insert(to, next.removeAt(from));
+                  _blocks = next;
+                }),
+                itemBuilder: (context, index) {
+                  final block = _blocks[index];
+                  return _BlockRow(
+                    key: ValueKey(block.lifts.first),
+                    index: index,
+                    block: block,
+                    ticked: _ticked,
+                    onTick: (lift) => setState(() {
+                      if (!_ticked!.remove(lift)) _ticked!.add(lift);
+                    }),
+                    onOpen: _openLift,
+                    onRemove: (lift) {
+                      final left = [
+                        for (final l in block.lifts)
+                          if (l != lift) l,
+                      ];
+                      _replace(block, [
+                        if (left.isNotEmpty)
+                          _Block(
+                            left,
+                            left.length > 1 ? block.group : const {},
                           ),
-                        ),
-                      ],
-                    ),
+                      ]);
+                    },
+                    onSuperset: () => _editSuperset(block),
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: 16),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  FlatSection.margin,
+                  8,
+                  FlatSection.margin,
+                  0,
+                ),
+                child: ticked == null
+                    ? FilledButton(
+                        onPressed: canSave && !_isSaving ? _save : null,
+                        child: Text(c.save),
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => setState(() => _ticked = null),
+                              child: Text(c.supersetCancel),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: FilledButton(
+                              // At most 8 in one (the programme's rule).
+                              onPressed: ticked.length < 2 || ticked.length > 8
+                                  ? null
+                                  : _join,
+                              child: Text(c.supersetJoin),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -258,9 +258,8 @@ List<ChangeRow> groupRows(ChangeStep step) {
     g.muscles,
     Muscles.standard.where((s) => s.id != g.id),
   ).join(', ');
-  String target(MuscleGroup g) => c.targetValue
-      .replaceAll('{low}', '${g.targetLow}')
-      .replaceAll('{high}', '${g.targetHigh}');
+  String target(MuscleGroup g) =>
+      c.targetValue.replaceAll('{sets}', weekText(g.targetLow, g.targetHigh));
   String onHome(MuscleGroup g) => g.onHome ? copy.rules.on : copy.rules.off;
   final rows = <ChangeRow>[];
   for (final g in step.groupsAfter) {

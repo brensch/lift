@@ -116,6 +116,13 @@ typedef TickGroup = ({
 /// [sets] in the one set of words for it: "Helps".
 String amountText(double sets) => Amount.of(sets)?.label ?? shareText(sets);
 
+/// A group's sets a week: "10–20", or "25" where the fewest is the most.
+String weekText(int low, int high) => low == high
+    ? '$low'
+    : copy.muscleGroups.range
+          .replaceAll('{low}', '$low')
+          .replaceAll('{high}', '$high');
+
 /// What is worked how much, by amount, in the order it comes: "Main: Chest ·
 /// Helps: Triceps, Front delts".
 String amountsLine(Iterable<(String name, double sets)> worked) {

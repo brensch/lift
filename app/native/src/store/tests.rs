@@ -736,3 +736,78 @@ fn the_servers_word_on_set_options_is_kept() {
     assert!(ask(&mut store, None));
     assert!(!ask(&mut store, Some(false)));
 }
+
+/// A change accepted while the server is gone: kept in the file, and placed
+/// once however often it is sent (an answer lost on the way, the app started
+/// again between).
+#[test]
+fn a_change_accepted_with_the_server_gone_is_placed_once() {
+    use schlift_core::events::{ChangeOp, ChangeProposed, Fact, OverrideSet};
+    use schlift_core::pb::{AnswerChangeRequest, AnswerChangeResponse};
+
+    let path = temp("accepted");
+    let mut store = Store::open(&path, U1, "").unwrap();
+    onboard(&mut store);
+    let mut server = place(store.pending().unwrap(), 0);
+    let change = Event {
+        seq: server.len() as i64 + 1,
+        id: "c1".into(),
+        at_ms: 2_000,
+        fact: Fact::ChangeProposed(ChangeProposed {
+            ops: vec![ChangeOp::SetWeight(OverrideSet {
+                exercise: "squat".into(),
+                weight: 225.0,
+                reps: 5,
+                sets: None,
+                clear_sets: false,
+            })],
+            from: "person:u2".into(),
+            from_name: "Sam".into(),
+            ..Default::default()
+        }),
+    };
+    server.push(change);
+    store.receive(server.clone()).unwrap();
+
+    let answer = AnswerChangeRequest {
+        change_id: "c1".into(),
+        accept: true,
+        ..Default::default()
+    };
+    let said = store
+        .call("AnswerChange", &answer.encode_to_vec(), 3_000)
+        .unwrap();
+    assert_eq!(
+        AnswerChangeResponse::decode(said.as_slice())
+            .unwrap()
+            .problem,
+        ""
+    );
+    let after = store.account.clone();
+    let kept = store.pending().unwrap();
+    assert!(!kept.is_empty());
+
+    // Sent each time it opens until it hears back, which it does the third.
+    for heard in [false, false, true] {
+        drop(store);
+        store = Store::open(&path, U1, "").unwrap();
+        assert_eq!(store.account, after);
+        let sent = store.pending().unwrap();
+        assert_eq!(sent, kept);
+        for event in sent {
+            if server.iter().all(|e| e.id != event.id) {
+                let seq = server.len() as i64 + 1;
+                server.push(Event { seq, ..event });
+            }
+        }
+        if heard {
+            let from = store.confirmed().unwrap() as usize;
+            store.receive(server[from..].to_vec()).unwrap();
+        }
+    }
+    assert_eq!(store.pending().unwrap(), Vec::new());
+    assert_eq!(store.account, after);
+    let answers = |e: &&Event| matches!(&e.fact, Fact::ChangeAnswered(a) if a.accepted);
+    assert_eq!(server.iter().filter(answers).count(), 1);
+    assert_eq!(store.placed().unwrap(), server);
+}
