@@ -23,12 +23,13 @@ impl Program {
         self.exercise_or_unknown(key).measure == Measure::Reps
     }
 
-    /// Whether a lift planned by `rule` is carried or pushed further and then
-    /// heavier: metres, climbing by a double progression. Its ramp tries the
-    /// distance the lift starts at, its distances are round, and one missed
-    /// again and again gets lighter. Only since small muscles.
+    /// Whether a lift planned by `rule` is carried further or held longer and
+    /// then heavier: metres or seconds with a weight, climbing by a double
+    /// progression. Its ramp tries the distance or time the lift starts at,
+    /// those it is given are round, and one missed again and again gets
+    /// lighter. Only since small muscles.
     pub fn goes_further(&self, key: &str, rule: &str) -> bool {
-        self.small() && rule == "double" && self.exercise_or_unknown(key).measure == Measure::Metres
+        self.small() && rule == "double" && !self.counts_reps(key) && !self.is_bodyweight(key)
     }
 
     pub fn is_bodyweight(&self, key: &str) -> bool {

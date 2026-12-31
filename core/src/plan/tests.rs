@@ -1234,6 +1234,24 @@ fn a_carry_goes_further_and_then_heavier() {
     assert_eq!(next(50.0, 40), (55.0, 20));
 }
 
+/// A hold lasts five seconds longer each time and then takes more weight.
+#[test]
+fn a_hold_lasts_longer_and_then_gets_heavier() {
+    let p = carry();
+    let next = |weight, seconds| {
+        let done = session("w1", 1, vec![set(weight, seconds, true); 3]);
+        let d = plan_by(&p, "barbell_hold", &[done], 3, 3 * DAY_MS);
+        (d.weight, d.reps)
+    };
+    assert_eq!(next(135.0, 20), (135.0, 25));
+    assert_eq!(next(135.0, 55), (135.0, 60));
+    let (weight, seconds) = next(135.0, 60);
+    assert!(weight > 135.0);
+    assert_eq!(seconds, 20);
+    // One held against a band has no weight to go by.
+    assert!(!p.goes_further("spanish_squat_hold", "double"));
+}
+
 /// Left after its ramp, a carry goes on from the rung's weight: the metres
 /// it went say nothing of a max.
 #[test]

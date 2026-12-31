@@ -97,7 +97,8 @@ costs more than missing a small one. With a target of 10:
 A set counts for a *group*, where one number is needed for an exercise, what
 the group's most worked muscle gets.
 
-**A week is met at 75%** (`WEEK_MET`), for the muscle streak and its
+**A week is met at 75%** (`WEEK_MET`), by the whole number everyone is shown
+(`muscles::percent_done`), for the muscle streak and its
 achievements only, over the standard groups that start on Home, but for
 Adductors, at the standard target. Squats, lunges and hinges work only the
 adductor magnus, 56% of that group, so asking for it would make hip adduction

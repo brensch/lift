@@ -7,7 +7,7 @@ use std::sync::Arc;
 use super::*;
 use crate::ids::derived_id;
 use crate::pb::{BodyWeightReading, CompletedSet, ProposedSet};
-use crate::program::{Band, ProgramRef, Weekday};
+use crate::program::{catalogue, Band, ProgramRef, Weekday};
 
 /// Monday 2026-12-21, noon UTC.
 const MONDAY: i64 = 1_797_854_400_000;
@@ -1238,7 +1238,7 @@ fn the_muscle_streak_asks_nothing_of_the_inner_thighs() {
     let each = crate::volume::sets_done(&Program::builtin_small(), &done.workouts, 0);
     let short: Vec<&str> = standard_groups()
         .iter()
-        .filter(|g| g.on_home && g.completion(&Program::builtin_small(), &each) < WEEK_MET)
+        .filter(|g| g.on_home && !week_met(g.completion(&Program::builtin_small(), &each)))
         .map(|g| g.id.as_str())
         .collect();
     assert_eq!(short, [NOT_FOR_STREAK]);
@@ -1249,4 +1249,37 @@ fn the_muscle_streak_asks_nothing_of_the_inner_thighs() {
         .copied()
         .collect();
     assert_eq!(week(&no_calves), 0, "every other group it asks for");
+}
+
+/// A week is met by the number they are shown: at an even 75% and at what
+/// rounds up to it, not at what is shown as 74%.
+#[test]
+fn a_week_shown_as_met_is_met() {
+    for (completion, shown, met) in [
+        (0.7449, 74, false),
+        (0.7451, 75, true),
+        (0.7499, 75, true),
+        (0.75, 75, true),
+        (0.004, 1, false),
+        (0.998, 99, true),
+        (1.0, 100, true),
+    ] {
+        assert_eq!(percent_done(completion), shown, "{completion}");
+        assert_eq!(week_met(completion), met, "{completion}");
+    }
+    // The streak too: every group well over but one, that one a hair either
+    // side of the edge.
+    let calves = standard_groups().iter().find(|g| g.id == "calves").unwrap();
+    let week = |of_calves: f32| {
+        let sets: BTreeMap<String, f32> = catalogue::muscles()
+            .iter()
+            .map(|m| {
+                let share = if calves.holds(&m.id) { of_calves } else { 1.0 };
+                (m.id.clone(), 10.0 * share)
+            })
+            .collect();
+        met_by(&sets)
+    };
+    assert!(week(0.7451) && week(0.75));
+    assert!(!week(0.7449));
 }

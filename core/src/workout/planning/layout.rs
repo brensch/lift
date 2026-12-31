@@ -135,8 +135,8 @@ pub fn calibration_set(
     set
 }
 
-/// [`calibration_set`] as `decision` does the lift: a carry's rung is the
-/// distance it starts at, since five metres say nothing of twenty.
+/// [`calibration_set`] as `decision` does the lift: a carry's or a hold's rung is the
+/// distance or time it starts at, since five metres say nothing of twenty.
 pub fn rung(
     program: &Program,
     workout_id: &str,

@@ -52,7 +52,12 @@ fn meant(
     if let Some(g) = group {
         return Ok(of(g));
     }
-    let names = |m: &Muscle| [plain(&m.id), plain(&m.name), plain(&m.anatomical_name)];
+    // By what it was called before, too.
+    let names = |m: &Muscle| {
+        let before = search::muscle_words(m).into_iter();
+        let all = before.chain([m.id.as_str(), &m.name, &m.anatomical_name]);
+        all.map(plain).collect::<Vec<_>>()
+    };
     let exactly = |m: &&Muscle| names(m).contains(&wanted);
     let partly = |m: &&Muscle| {
         let words = |text: &String| wanted.split(' ').all(|w| text.contains(w));
@@ -71,8 +76,9 @@ fn meant(
         [] => {
             let muscles = catalogue::muscles().iter();
             let muscles = muscles.flat_map(|m| {
-                let names = [&m.name, &m.anatomical_name];
-                names.map(|name| (m.id.as_str(), name.as_str()))
+                let names = search::muscle_words(m).into_iter();
+                let names = names.chain([m.name.as_str(), &m.anatomical_name]);
+                names.map(|name| (m.id.as_str(), name))
             });
             let all = groups.iter().map(|g| (g.id.as_str(), g.name.as_str()));
             let meant = search::did_you_mean(said, all.chain(muscles));

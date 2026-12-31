@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use schlift_core::muscles::MuscleGroup;
+use schlift_core::muscles::{percent_done, MuscleGroup};
 use schlift_core::pb::{
     ExerciseEffect, GetMuscleGroupRequest, ListMusclesRequest, MuscleStanding, MuscleWeight,
 };
@@ -335,7 +335,7 @@ pub(super) fn standing(
                     "id": m.id,
                     "name": info(&m.id).map(|i| i.name.as_str()),
                     "sets": round(m.sets),
-                    "done_percent": percent(m.completion),
+                    "done_percent": percent_done(m.completion),
                 });
                 if whole_group {
                     let share = size(&m.id) as f32 / whole.max(1) as f32;
@@ -354,7 +354,7 @@ pub(super) fn standing(
             "name": theirs(&g.name, mark && (!about.standard || about.changed)),
             "on_home": g.on_home,
             "target_sets": [about.target_low, about.target_high],
-            "done_percent": percent(stands.completion),
+            "done_percent": percent_done(stands.completion),
         });
         if stands.hours_left > 0 && ago == 0 {
             out["hours_left"] = json!(stands.hours_left);
@@ -530,11 +530,11 @@ pub(super) fn normal_week(
             let mut out = json!({
                 "group": g.id,
                 "name": theirs(&g.name, mark && g.standard() != Some(g)),
-                "done_percent": percent(g.completion(after, &is)),
+                "done_percent": percent_done(g.completion(after, &is)),
             });
             if let Some(before) = groups_now.get(&g.id) {
                 let done = before.completion(&account.program, &was);
-                out["now_percent"] = json!(percent(done));
+                out["now_percent"] = json!(percent_done(done));
             }
             out
         })

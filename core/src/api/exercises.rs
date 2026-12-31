@@ -519,7 +519,7 @@ fn listed(names: &[String]) -> String {
     }
 }
 
-/// Heads of one muscle said as one: "Triceps lateral and medial heads".
+/// Heads of one muscle said as one: "Triceps outer and deep heads".
 fn heads_together<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
     let mut out: Vec<(Option<&str>, Vec<&str>)> = Vec::new();
     for name in names {

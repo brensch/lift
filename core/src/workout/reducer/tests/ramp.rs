@@ -741,13 +741,25 @@ fn a_correction_adds_nothing_twice() {
 /// of it as too heavy, and settles on a round distance.
 #[test]
 fn a_carrys_ramp_goes_its_distance() {
+    a_ramp_goes_as_long_as_the_lift("goblet_carry", crate::pb::Measure::Metres);
+}
+
+/// A hold's the same, by its seconds: five of them say nothing of twenty.
+#[test]
+fn a_holds_ramp_lasts_its_time() {
+    for hold in ["barbell_hold", "farmers_hold"] {
+        a_ramp_goes_as_long_as_the_lift(hold, crate::pb::Measure::Seconds);
+    }
+}
+
+fn a_ramp_goes_as_long_as_the_lift(lift: &str, measure: crate::pb::Measure) {
     let program = crate::program::Program::builtin_small();
     let decision = crate::pb::ExerciseDecision {
-        exercise: "goblet_carry".to_string(),
+        exercise: lift.to_string(),
         rep_low: 20,
         rep_high: 40,
         progression_kind: "double".to_string(),
-        measure: crate::pb::Measure::Metres as i32,
+        measure: measure as i32,
         ..ramp_decision(50.0)
     };
     let lb = AppWeightUnit::Lb;

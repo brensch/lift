@@ -148,6 +148,19 @@ pub fn complete(sets: f32, target: i32) -> f32 {
     }
 }
 
+/// How complete a week is, 0 to 1, as every screen and an assistant say it:
+/// a whole number out of a hundred, never 100 before it is all done, nor 0
+/// once there is something. (The app's `percentText` says it alike.)
+pub fn percent_done(completion: f32) -> i32 {
+    if completion >= 0.9999 {
+        100
+    } else if completion <= 0.0 {
+        0
+    } else {
+        ((f64::from(completion) * 100.0).round() as i32).clamp(1, 99)
+    }
+}
+
 /// The standard group with this id.
 pub fn standard(id: &str) -> Option<&'static MuscleGroup> {
     catalogue::standard_groups().iter().find(|g| g.id == id)

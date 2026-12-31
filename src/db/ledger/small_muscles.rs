@@ -14,7 +14,7 @@ use std::path::Path;
 use schlift_core::account::Account;
 use schlift_core::api::View;
 use schlift_core::events::{Event, Fact};
-use schlift_core::gym_stats::{Known, Training, WEEK_MET};
+use schlift_core::gym_stats::{week_met, Known, Training};
 use schlift_core::muscles::MuscleGroup;
 use schlift_core::program::before::{converted, muscles_of, Converted};
 use schlift_core::program::stored::StoredExercise;
@@ -365,7 +365,7 @@ fn week(
         };
         for g in became(&before.program, &m.key, read, after) {
             let done = g.completion(&after.program, &is);
-            let met = match (part >= 1.0, done >= WEEK_MET) {
+            let met = match (part >= 1.0, week_met(done)) {
                 (true, true) => MET_BOTH,
                 (true, false) => MET_BEFORE,
                 (false, true) => MET_NOW,

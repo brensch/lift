@@ -63,7 +63,7 @@ stored between workouts.
 | `estimated_max` | `sets.per_lift` | from the walked max in the class's rep range (below) |
 | `fixed` | given | given; never ramps |
 | `linear` | given, or `sets.per_lift` | fixed reps; a step (or `increment_lb`) heavier after every rep hit, the same after a miss, `deload_factor` of it after `deload_after_fails` misses in a row |
-| `double` | given, or `sets.per_lift` | reps climb one `rep_step` a session from `rep_low` to `rep_high` with every rep hit; past the top, a step heavier and back to `rep_low`. By small muscles, a lift counted in metres missed three times in a row at one weight goes a step lighter |
+| `double` | given, or `sets.per_lift` | reps climb one `rep_step` a session from `rep_low` to `rep_high` with every rep hit; past the top, a step heavier and back to `rep_low`. By small muscles, a loaded lift counted in metres or seconds missed three times in a row at one weight goes a step lighter |
 | `cycle` | per step | one step a session, round and round: sets × reps at a fraction of the max |
 | `formula` | an expression, or `sets.per_lift` | expressions over the last session, the max, days off and the like (`core/src/program/formula.rs`: deterministic f64, no loops, state, clock or I/O, limits on length and depth) |
 
@@ -526,7 +526,7 @@ the equipment's opener. The numbers are the program's `calibration`
 `step_down`, `max_jump_fraction`, the three answers' reserves), as the
 workout's recorded `rules` have them. Its Done decides what is appended
 straight after it (`would_append`). By small muscles, a lift that goes up by
-metres and then weight (`Program::goes_further`: a carry, a sled) has rungs of
+metres and then weight (`Program::goes_further`: a carry, a sled, a loaded hold by its seconds) has rungs of
 its `rep_low` instead, too heavy under the same share of them (12 of 20 m),
 and settles on a distance rounded down to 5 m:
 

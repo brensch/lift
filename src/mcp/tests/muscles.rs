@@ -159,7 +159,7 @@ async fn what_a_change_does_is_said_by_muscle() {
             json!([{ "set": "exercises[landmine_press].trains", "value": {
                 "pectoralis_major_clavicular": 1, "pectoralis_major_sternocostal": 0.25,
                 "front_delts": 0.5, "triceps": 0.5 } }]),
-            "Landmine Press: exercise changed. Upper chest from helps to main; front delts from main to helps; triceps long head from a bit to helps; core, side delts and serratus no longer counted",
+            "Landmine Press: exercise changed. Upper chest from helps to main; front delts from main to helps; triceps long head from a bit to helps; core, side delts and side of the ribs (serratus) no longer counted",
         ),
         (
             json!([{ "set": "exercises[hanging_swing]", "value": {
