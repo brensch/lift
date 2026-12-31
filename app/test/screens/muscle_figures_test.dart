@@ -209,6 +209,7 @@ void main() {
     testWidgets('from one side of the screen to the other, between lines', (
       tester,
     ) async {
+      chip();
       final h = await bootSmall(tester, lifts: _lifts);
       for (final page in const <Widget>[
         ExerciseInfoPage(exercise: 'squat'),
