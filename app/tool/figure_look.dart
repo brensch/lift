@@ -113,7 +113,6 @@ class _LookState extends State<_Look> {
       Theme(
         data: AppTheme.build(
           schliftSpec.copyWith(
-            brightness: Brightness.dark,
             background: const Color(0xFF161614),
             text: Colors.white,
           ),

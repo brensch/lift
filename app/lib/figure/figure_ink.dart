@@ -17,7 +17,7 @@ FigureInk figureInk(BuildContext context) {
     paper: Color.lerp(t.background, Colors.white, dark ? 0.9 : 0.65)!,
     most: t.primary,
     line: dark ? t.background : between(0.56),
-    kit: [between(0.34), between(0.5), between(0.2), between(0.42)],
+    kit: [between(0.27), between(0.4), between(0.15), between(0.34)],
   );
 }
 

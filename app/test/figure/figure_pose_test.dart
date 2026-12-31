@@ -116,6 +116,11 @@ void main() {
 
   test('joints and kit are where the lab that made the moves had them', () {
     final file = File('test/figure/moves_golden.json').readAsStringSync();
+    final made = FigureLibrary.read(
+      ByteData.sublistView(
+        File('test/figure/moves_golden.bin').readAsBytesSync(),
+      ),
+    );
     for (final {
           'move': String move,
           'shape': int shape,
@@ -125,7 +130,8 @@ void main() {
         }
         in (jsonDecode(file) as List).cast<Map<String, dynamic>>()) {
       final mix = shape.toDouble();
-      final pose = posed(move)..set(phase.toDouble(), mix);
+      final pose = FigurePose(body, made, made.read(move))
+        ..set(phase.toDouble(), mix);
       final where = '$move, shape $shape, at $phase';
       for (final MapEntry(key: joint, value: at) in joints.entries) {
         final slot = body.slots.indexOf(int.parse(joint));

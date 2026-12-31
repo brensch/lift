@@ -18,9 +18,9 @@ import 'figure_moves.dart';
 import 'figure_renderer.dart';
 
 /// How near the view is as it opens, and the nearest and furthest it goes.
-const _asOpened = 0.74;
-const _nearest = 0.14;
-const _furthest = 1.1;
+const _asOpened = 1.0;
+const _nearest = 0.2;
+const _furthest = 1.5;
 
 /// The longest side of the picture: the first pass is twice it, and 4096 is
 /// the most some phones can draw.
