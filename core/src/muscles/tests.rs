@@ -1,7 +1,7 @@
 use super::*;
 use crate::account::Account;
 use crate::api::Call;
-use crate::gym_stats::WEEK_MET;
+use crate::gym_stats::week_met;
 use crate::pb::ApplyLibraryPlanRequest;
 use crate::program::before;
 use crate::volume::normal_week;
@@ -129,16 +129,16 @@ fn a_normal_week_of_each_plan() {
             let low = old.volume.target_low;
             let before = complete(was.get(key).copied().unwrap_or(0.0), low);
             let after = group.completion(&small, &now);
-            let changed = match (before >= 1.0, after >= WEEK_MET) {
+            let changed = match (before >= 1.0, week_met(after)) {
                 (true, false) => ", met before only",
                 (false, true) => ", met now only",
                 _ => "",
             };
             out.push_str(&format!(
-                "{plan} {a_week}, {}: {:.0}, {:.0}{changed}\n",
+                "{plan} {a_week}, {}: {}, {}{changed}\n",
                 group.id,
-                before * 100.0,
-                after * 100.0
+                percent_done(before),
+                percent_done(after)
             ));
         }
     }

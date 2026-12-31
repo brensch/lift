@@ -437,7 +437,7 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
         })).collect::<Vec<_>>(),
         "this_week": if program.small() { home.groups.iter().map(|g| json!({
             "group": g.id,
-            "done_percent": percent(g.completion),
+            "done_percent": schlift_core::muscles::percent_done(g.completion),
             "target_sets": g.target,
         })).collect::<Vec<_>>() } else { home.volume.iter().map(|v| json!({
             "muscle": v.key, "hard_sets": round(v.completed_sets_7d), "target": [v.target_low, v.target_high],

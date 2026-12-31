@@ -14,14 +14,14 @@ stronglifts 3, calves: 0, 0
 stronglifts 3, core: 0, 0
 upper_lower 4, chest: 60, 48
 upper_lower 4, back: 100, 80
-upper_lower 4, traps: 45, 22
+upper_lower 4, traps: 45, 23
 upper_lower 4, side_delts: 90, 26
 upper_lower 4, rear_delts: 30, 30
 upper_lower 4, biceps: 60, 60
 upper_lower 4, triceps: 100, 94
 upper_lower 4, quads: 60, 53
 upper_lower 4, hamstrings: 75, 66
-upper_lower 4, glutes: 100, 75, met before only
+upper_lower 4, glutes: 100, 75
 upper_lower 4, adductors: 75, 42
 upper_lower 4, calves: 60, 60
 upper_lower 4, core: 60, 38
@@ -32,7 +32,7 @@ push_pull_legs 3, side_delts: 90, 40
 push_pull_legs 3, rear_delts: 68, 68
 push_pull_legs 3, biceps: 75, 75, met now only
 push_pull_legs 3, triceps: 75, 64
-push_pull_legs 3, quads: 60, 54
+push_pull_legs 3, quads: 60, 55
 push_pull_legs 3, hamstrings: 30, 26
 push_pull_legs 3, glutes: 45, 34
 push_pull_legs 3, adductors: 45, 25
