@@ -11,7 +11,8 @@ uniform Cut {
   vec4 around; // how far a pixel's surroundings go across and down, and in
                // pixels, and half the line's width in pixels
   vec4 line;   // its colour
-  vec4 middle; // to the middle of one of the first pass's pixels
+  vec4 middle; // to the middle of one of the first pass's pixels, and how much
+               // of the picture fades out at each side
 } cut;
 
 uniform sampler2D pieces;
@@ -142,5 +143,7 @@ void main() {
     drawn = clamp(cut.around.w + 0.5 - off, 0.0, 1.0);
   }
   float solid = step(0.002, most.a);
-  colour = mix(vec4(most.rgb * solid, solid), vec4(cut.line.rgb, 1.0), drawn);
+  vec2 inside = min(v_at, vec2(1.0) - v_at) / cut.middle.z;
+  float shown = smoothstep(0.0, 1.0, min(inside.x, inside.y));
+  colour = shown * mix(vec4(most.rgb * solid, solid), vec4(cut.line.rgb, 1.0), drawn);
 }
