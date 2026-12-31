@@ -488,7 +488,7 @@ fn five_good_weeks() -> Event {
 /// should look at is said, and the data folder is left as it was.
 #[tokio::test]
 async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
-    use schlift_core::events::ProgramSet;
+    use schlift_core::events::{ChangeOp, ChangeProposed, ProgramSet};
     use schlift_core::program::{MuscleDef, Program, ProgramRef};
     let mut own = (*Program::builtin_before()).clone();
     own.change_exercise("bench_press", |bench| {
@@ -518,9 +518,23 @@ async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
                 note: String::new(),
             }),
         };
-        db.push_events(user, vec![five_good_weeks(), set])
-            .await
-            .unwrap();
+        // Two changes sent, one before the programme they have and one after.
+        let sent = |id: &str| Event {
+            seq: 0,
+            id: format!("{id}-{user}"),
+            at_ms: 3,
+            fact: Fact::ChangeProposed(ChangeProposed {
+                ops: vec![ChangeOp::SetProgram {
+                    program: Program::builtin_before(),
+                    edits: Vec::new(),
+                    note: String::new(),
+                }],
+                from: format!("person:{id}"),
+                ..Default::default()
+            }),
+        };
+        let events = vec![five_good_weeks(), sent("first"), set, sent("last")];
+        db.push_events(user, events).await.unwrap();
     }
     db.flush().await.unwrap();
     drop(db);

@@ -195,6 +195,7 @@ async fn an_expired_stream_hears_nothing_of_another_device() {
 /// as they are placed.
 #[tokio::test]
 async fn a_device_catches_up_and_hears_the_others() {
+    let said = SAID as i64;
     let db = db().await;
     let channel = serve(db.clone()).await;
     let (gil, token) = db
@@ -221,15 +222,15 @@ async fn a_device_catches_up_and_hears_the_others() {
 
     // A fresh install: everything, in pieces, in order.
     let mut tablet = Link::open(channel.clone(), &token).await;
-    let all = tablet.events_through(1_201).await;
+    let all = tablet.events_through(1_201 + said).await;
     assert_eq!(
         all.iter().map(|e| e.seq).collect::<Vec<_>>(),
-        (1..=1_201).collect::<Vec<_>>()
+        (1..=1_201 + said).collect::<Vec<_>>()
     );
     assert_eq!(Account::fold(&all), phone.account);
     // A device that holds most of it: only the rest.
-    let mut laptop = Link::open_after(channel, &token, 1_199).await;
-    assert_eq!(laptop.events_through(1_201).await.len(), 2);
+    let mut laptop = Link::open_after(channel, &token, 1_199 + said).await;
+    assert_eq!(laptop.events_through(1_201 + said).await.len(), 2);
 
     // The phone writes; both other devices hear it.
     let (_, end) = phone.write(now_ms(), |call| {
@@ -241,8 +242,8 @@ async fn a_device_catches_up_and_hears_the_others() {
         .unwrap()
     });
     db.push_events(&gil.id, end).await.unwrap();
-    assert_eq!(tablet.events_through(1_202).await.len(), 1);
-    assert_eq!(laptop.events_through(1_202).await.len(), 1);
+    assert_eq!(tablet.events_through(1_202 + said).await.len(), 1);
+    assert_eq!(laptop.events_through(1_202 + said).await.len(), 1);
 }
 
 /// A server restored from an older backup holds less than the phone.

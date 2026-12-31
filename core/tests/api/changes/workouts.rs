@@ -394,7 +394,7 @@ fn a_late_accept_counts_however_often_it_was_replaced() {
     };
     let first = from(&mut app, "me", vec![add("deadlift")]).unwrap();
     let mut phone = App {
-        _build: builds::this(),
+        switched: builds::this(),
         written_before: 0,
         account: app.account.clone(),
         now_ms: app.now_ms,

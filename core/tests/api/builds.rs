@@ -8,16 +8,32 @@
 //! log goes through [`each_reads`] when it ends, so each write path is here
 //! by having a test at all.
 
+use std::cell::RefCell;
+
 use super::*;
 use schlift_core::events::{wire, ChangeOp, ChangeProposed, ProgramSet};
 use schlift_core::gym_stats::{Known, Training};
-use schlift_core::program::Measure;
-use schlift_core::program::{small_muscles, MuscleDef, Program, ProgramRef, SMALL_MUSCLES};
+use schlift_core::program::{edit, small_muscles, MuscleDef, Program, ProgramRef, SMALL_MUSCLES};
+use schlift_core::program::{BuiltWith, Measure};
 use schlift_core::sync::{pack, unpack_raw};
 
-/// The build these tests are of.
-pub fn this() -> BuiltWith {
-    BuiltWith::small_muscles(SMALL_MUSCLES || env!("CARGO_CRATE_NAME") == "api_switched")
+/// Whether the build these tests are of counts by small muscles.
+pub fn this() -> bool {
+    SMALL_MUSCLES || env!("CARGO_CRATE_NAME") == "api_switched"
+}
+
+thread_local! {
+    static BEING: RefCell<Option<BuiltWith>> = const { RefCell::new(None) };
+}
+
+/// This test's thread is the build with small muscles `on` until told
+/// otherwise: whichever of its phones is in hand.
+pub fn be(on: bool) {
+    BEING.with(|being| {
+        // One at a time: each puts back what was before it.
+        drop(being.borrow_mut().take());
+        *being.borrow_mut() = Some(BuiltWith::small_muscles(on));
+    });
 }
 
 /// `log`'s bytes, folded by a build with small muscles `on`: the account,
@@ -40,16 +56,10 @@ fn read_by(on: bool, packed: &[u8]) -> (Account, Vec<String>) {
 /// only its muscles are read.)
 fn assert_same(one: &Account, other: &Account) {
     let lines = |account: &Account| {
-        let mut account = Account {
+        let account = Account {
             program_before: None,
             ..account.clone()
         };
-        // The programme a change was made against, as a number of the build's
-        // own: what matters is whether it is still this one.
-        let now = account.digest();
-        for change in &mut account.changes {
-            change.base = u64::from(change.answer.is_none() && change.base == now);
-        }
         format!("{account:#?}")
     };
     let (one, other) = (lines(one), lines(other));
@@ -125,7 +135,7 @@ fn every_kind_is_read_by_both() {
 
 /// Another device of the account's, of a build with small muscles `on`.
 fn device(of: &App, on: bool) -> App {
-    let mut app = App::of(BuiltWith::small_muscles(on));
+    let mut app = App::of(on);
     app.account = Account::fold(&of.log);
     app.now_ms = of.now_ms;
     app.log = of.log.clone();
@@ -135,7 +145,7 @@ fn device(of: &App, on: bool) -> App {
 
 /// An account of the build before, with a session done.
 fn from_before() -> App {
-    let mut app = App::of(BuiltWith::small_muscles(false));
+    let mut app = App::of(false);
     onboard(&mut app, WeightUnit::Lb);
     let first = start(&mut app, &STRONGLIFTS_A);
     app.now_ms = finish(&mut app, &first, |s| s.target_reps, NOW + 60_000);
@@ -210,7 +220,7 @@ fn a_switch_can_be_gone_back_on() {
 /// not sent to it. What it should be is said in the account's own words.
 #[test]
 fn a_programme_too_new_is_refused() {
-    let mut app = App::of(BuiltWith::small_muscles(false));
+    let mut app = App::of(false);
     onboard(&mut app, WeightUnit::Lb);
     let logged = app.log.len();
     let new = Program::builtin_small();
@@ -427,32 +437,112 @@ fn weeks_in_a_row_outlast_the_switch() {
     }
 }
 
-/// A change that waits over the switch isn't said to be of a programme that
-/// changed since: by the new build, or by the old one once it is told.
-#[test]
-fn a_change_waiting_over_the_switch_is_of_the_same_programme() {
-    let mut old = from_before();
-    let mut program = (*old.account.program).clone();
-    program.defaults.rest_seconds = 95;
+/// A change with `ops`, sent by the person's assistant.
+fn send(app: &mut App, ops: Vec<ChangeOp>) -> String {
     let proposed = ChangeProposed {
-        ops: vec![ChangeOp::SetProgram {
-            program: ProgramRef::new(program),
-            edits: Vec::new(),
-            note: String::new(),
-        }],
-        from: "person:me".into(),
+        ops,
+        // Each by another: one of the same sender's waits for the last.
+        from: format!("person:{}", app.log.len()),
         ..Default::default()
     };
-    old.call().propose_change(proposed, "").unwrap();
-    let moved = |app: &App| app.view().get_changes().changes[0].program_moved;
-    assert!(!moved(&old));
-    let mut new = device(&old, true);
-    assert!(!moved(&new));
-    new.call()
-        .start_workout(StartWorkoutRequest::default())
+    app.now_ms += 1_000;
+    app.call().propose_change(proposed, "").unwrap()
+}
+
+/// The programme as it is with `edits` made: whole, or as those edits.
+fn programme(app: &App, edits: serde_json::Value, whole: bool) -> ChangeOp {
+    let edits = vec![edits];
+    let program = &app.account.program;
+    let made = serde_json::from_value(edit::apply(program, &edits).unwrap()).unwrap();
+    ChangeOp::SetProgram {
+        program: ProgramRef::new(made),
+        edits: if whole { Vec::new() } else { edits },
+        note: String::new(),
+    }
+}
+
+fn answer(app: &mut App, id: &str) {
+    app.now_ms += 1_000;
+    app.call()
+        .answer_change(AnswerChangeRequest {
+            change_id: id.into(),
+            accept: true,
+            ..Default::default()
+        })
         .unwrap();
-    assert!(!moved(&new));
-    assert!(!moved(&device(&new, false)));
+}
+
+fn waiting(app: &App, id: &str) -> Change {
+    let changes = app.view().get_changes().changes;
+    changes.into_iter().find(|c| c.id == id).unwrap()
+}
+
+/// Changes sent in one build and answered in the other, over the switch
+/// (`forward`) and back over it, with the programme changed in between: each
+/// can be accepted, does what it says, and both builds say the same of it.
+fn answered_over_the_switch(forward: bool) {
+    let mut from = from_before();
+    if !forward {
+        from = device(&from, true);
+        sets_rest(&mut from, 150);
+        assert!(from.account.edited_small);
+    }
+    let reps = serde_json::json!({ "set": "exercises[squat].settings.reps", "value": 7 });
+    let whole = programme(&from, reps.clone(), true);
+    let whole = send(&mut from, vec![whole]);
+    let row = serde_json::json!({ "set": "exercises[barbell_row].settings.reps", "value": 9 });
+    let edits = programme(&from, row, false);
+    let edits = send(&mut from, vec![edits]);
+    let weight = ChangeOp::BodyWeight {
+        weight_kg: 80.0,
+        measured_at_ms: 0,
+    };
+    let weight = send(&mut from, vec![weight]);
+    let started = from.account.program.defaults.rest_seconds;
+
+    let mut to = device(&from, !forward);
+    to = device(&to, forward);
+    for id in [&whole, &edits, &weight] {
+        let (then, now) = (waiting(&from, id), waiting(&to, id));
+        assert_eq!((then.problem, then.program_moved), (String::new(), false));
+        assert_eq!((now.problem, now.program_moved), (String::new(), false));
+    }
+    // Theirs changes, and a build that hears of it only now says so too.
+    sets_rest(&mut to, 200);
+    let back = device(&to, !forward);
+    for app in [&to, &back] {
+        assert!(waiting(app, &whole).program_moved);
+        assert!(!waiting(app, &edits).program_moved);
+    }
+    // Put back as it was, it's what the change was made against again.
+    sets_rest(&mut to, started);
+    let back = device(&to, !forward);
+    for app in [&to, &back] {
+        assert!(!waiting(app, &whole).program_moved);
+    }
+    sets_rest(&mut to, 210);
+    let reps_of = |app: &App, key: &str| plan(app, key).rep_low;
+    answer(&mut to, &edits);
+    assert_eq!(reps_of(&to, "barbell_row"), 9);
+    assert_eq!(to.account.program.defaults.rest_seconds, 210);
+    answer(&mut to, &weight);
+    assert_eq!(to.account.body_weights.len(), 1);
+    // The whole programme is the one that was sent, answered by the other.
+    let mut last = device(&to, !forward);
+    answer(&mut last, &whole);
+    assert_eq!(reps_of(&last, "squat"), 7);
+    assert_eq!(last.account.program.defaults.rest_seconds, started);
+    assert_same(&device(&last, true).account, &device(&last, false).account);
+}
+
+#[test]
+fn a_change_sent_before_the_switch_is_answered_after() {
+    answered_over_the_switch(true);
+}
+
+#[test]
+fn a_change_sent_after_the_switch_is_answered_by_the_build_before() {
+    answered_over_the_switch(false);
 }
 
 /// Edits to a muscle as they were, waiting over the switch, can't be made: the

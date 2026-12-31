@@ -91,9 +91,14 @@ pub struct Change {
     pub proposed: ChangeProposed,
     /// How it was answered, and when; None while it waits.
     pub answer: Option<(ChangeAnswer, i64)>,
-    /// The programme it was sent against ([`program_digest`]): another
-    /// now means the programme changed since, in any way.
+    /// Of one that sets a whole programme, the one it was sent against
+    /// ([`Account::digest`]): another now means theirs changed since, in any
+    /// way. It is said of it, and stops nothing. 0 of any other change.
     pub base: u64,
+    /// What `base` is once the account counts by small muscles, so a build
+    /// that counted so when it was sent and one told later say the same of
+    /// it; 0 once it does.
+    pub base_small: u64,
     /// The change that took its place, when it was withdrawn for one.
     pub replaced_by: String,
     /// What it did, said when it was answered.
@@ -113,6 +118,14 @@ pub const MAX_ANSWERED_CHANGES: usize = 20;
 pub fn program_digest(program: &Program) -> u64 {
     let json = serde_json::to_vec(program).expect("a program serialises");
     fnv(0xcbf2_9ce4_8422_2325, &json)
+}
+
+/// A programme's digest with the muscle groups that go with it.
+fn with_groups(program: u64, groups: &MuscleGroups) -> u64 {
+    fnv(
+        program,
+        &serde_json::to_vec(groups).expect("groups serialise"),
+    )
 }
 
 fn fnv(from: u64, bytes: &[u8]) -> u64 {
@@ -279,12 +292,19 @@ impl Account {
                 if !(1..=crate::events::MAX_CHANGE_OPS).contains(&proposed.ops.len()) {
                     return Err(invalid("a change is 1 to 20 things to do"));
                 }
+                // Only a whole programme takes the place of one.
+                let (base, base_small) = if proposed.sets_whole_program() {
+                    (self.digest(), self.digest_small())
+                } else {
+                    (0, 0)
+                };
                 self.changes.push(Change {
                     id: event.id.clone(),
                     at_ms: at,
                     proposed: proposed.clone(),
                     answer: None,
-                    base: self.digest(),
+                    base,
+                    base_small,
                     replaced_by: String::new(),
                     said: Vec::new(),
                 });
@@ -451,8 +471,17 @@ impl Account {
         if !self.program.small() {
             return program;
         }
-        let groups = serde_json::to_vec(&self.muscle_groups).expect("groups serialise");
-        fnv(program, &groups)
+        with_groups(program, &self.muscle_groups)
+    }
+
+    /// What [`Self::digest`] is once the account counts by small muscles; 0
+    /// when it does.
+    fn digest_small(&self) -> u64 {
+        if self.program.small() {
+            return 0;
+        }
+        let converted = self.converted();
+        with_groups(program_digest(&converted.program), &converted.groups)
     }
 
     /// The unit the user picked; every snap and step rounds in it.
@@ -996,20 +1025,22 @@ impl Account {
         if self.program.small() {
             return;
         }
-        let was = self.digest();
-        let builtin = Program::builtin_before();
-        let document = self.programs.last().map_or(&builtin, |v| &v.program);
-        let converted = before::converted(document, &self.program);
+        let converted = self.converted();
         self.program_before = Some(self.program.clone());
         self.program = ProgramRef::new(converted.program);
         self.muscle_groups = converted.groups;
-        // It is the same programme, read anew: a change waiting that was made
-        // against it still is.
-        let now = self.digest();
-        let waiting = self.changes.iter_mut().filter(|c| c.answer.is_none());
-        for change in waiting.filter(|c| c.base == was) {
-            change.base = now;
+        // What each change was made against, read anew: as every build that
+        // counted so when it was sent has it.
+        for change in &mut self.changes {
+            change.base = std::mem::take(&mut change.base_small);
         }
+    }
+
+    /// The programme and groups once the account counts by small muscles.
+    fn converted(&self) -> before::Converted {
+        let builtin = Program::builtin_before();
+        let document = self.programs.last().map_or(&builtin, |v| &v.program);
+        before::converted(document, &self.program)
     }
 
     /// An exercise of the person's own taken away, unless their history or

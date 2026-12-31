@@ -142,12 +142,9 @@ impl<'a> View<'a> {
             problem_code: problem_code.into(),
             nothing_new: nothing_new.is_some(),
             held_by_phase: nothing_new.map(|n| n.phase).unwrap_or_default(),
-            // Only while it waits, and only for a whole programme: one made
-            // as edits goes on the programme as it is.
+            // Only while it waits, and only for a whole programme.
             program_moved: c.answer.is_none()
-                && p.ops
-                    .iter()
-                    .any(|op| matches!(op, ChangeOp::SetProgram { edits, .. } if edits.is_empty()))
+                && p.sets_whole_program()
                 && c.base != self.account.digest(),
             replaced_by: c.replaced_by.clone(),
             steps: self.steps_of(c),

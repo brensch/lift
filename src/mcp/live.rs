@@ -323,6 +323,11 @@ impl Follow {
     /// to one is left out, and a programme set or workout thrown
     /// away from someone else's change comes without who or why.
     async fn for_this_stream<'a>(&self, event: &'a Event) -> Option<Cow<'a, Event>> {
+        // One that only says the account counts by small muscles is nothing
+        // they did.
+        if matches!(&event.fact, Fact::MuscleGroupsOrdered(o) if o.ids.is_empty()) {
+            return None;
+        }
         if self.owner.me {
             return Some(Cow::Borrowed(event));
         }

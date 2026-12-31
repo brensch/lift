@@ -42,8 +42,8 @@ async fn a_partners_progress_arrives_as_it_happens() {
     let (started, events) = phone.start_squats(now_ms());
     alice_link.push(events).await;
     assert_eq!(
-        alice_link.events_through(1).await.len(),
-        1,
+        alice_link.events_through(SAID as i64 + 1).await.len(),
+        SAID + 1,
         "her own, placed"
     );
     let seen = bob_link

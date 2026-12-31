@@ -714,6 +714,7 @@ class SnapshotChange extends $pb.GeneratedMessage {
     $2.ChangeProposed? proposed,
     $core.String? replacedBy,
     $core.Iterable<$core.String>? said,
+    $fixnum.Int64? baseSmall,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -726,6 +727,7 @@ class SnapshotChange extends $pb.GeneratedMessage {
     if (proposed != null) result.proposed = proposed;
     if (replacedBy != null) result.replacedBy = replacedBy;
     if (said != null) result.said.addAll(said);
+    if (baseSmall != null) result.baseSmall = baseSmall;
     return result;
   }
 
@@ -754,6 +756,9 @@ class SnapshotChange extends $pb.GeneratedMessage {
         subBuilder: $2.ChangeProposed.create)
     ..aOS(10, _omitFieldNames ? '' : 'replacedBy')
     ..pPS(11, _omitFieldNames ? '' : 'said')
+    ..a<$fixnum.Int64>(
+        12, _omitFieldNames ? '' : 'baseSmall', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -829,8 +834,8 @@ class SnapshotChange extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   void clearAnsweredAtMs() => $_clearField(7);
 
-  /// The programme it was sent against, as a digest: another now means the
-  /// programme changed since.
+  /// A whole programme: the one it was sent against, as a digest. Another now
+  /// means the programme changed since.
   @$pb.TagNumber(8)
   $fixnum.Int64 get base => $_getI64(6);
   @$pb.TagNumber(8)
@@ -864,6 +869,16 @@ class SnapshotChange extends $pb.GeneratedMessage {
   /// ChangeAnswered.said.
   @$pb.TagNumber(11)
   $pb.PbList<$core.String> get said => $_getList(9);
+
+  /// What `base` is once the account counts by small muscles; 0 once it does.
+  @$pb.TagNumber(12)
+  $fixnum.Int64 get baseSmall => $_getI64(10);
+  @$pb.TagNumber(12)
+  set baseSmall($fixnum.Int64 value) => $_setInt64(10, value);
+  @$pb.TagNumber(12)
+  $core.bool hasBaseSmall() => $_has(10);
+  @$pb.TagNumber(12)
+  void clearBaseSmall() => $_clearField(12);
 }
 
 const $core.bool _omitFieldNames =

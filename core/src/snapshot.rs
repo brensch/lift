@@ -207,6 +207,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
                     proposed,
                     answer,
                     base,
+                    base_small,
                     replaced_by,
                     said,
                 } = c;
@@ -219,6 +220,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
                     withdrawn: matches!(answer, Some((ChangeAnswer::Withdrawn, _))),
                     answered_at_ms: answer.map_or(0, |(_, at)| at),
                     base: *base,
+                    base_small: *base_small,
                     replaced_by: replaced_by.clone(),
                     said: said.clone(),
                 }
@@ -343,6 +345,7 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
                     proposed: ChangeProposed::from_message(c.proposed.unwrap_or_default())?,
                     answer: c.answered.then_some((answer, c.answered_at_ms)),
                     base: c.base,
+                    base_small: c.base_small,
                     replaced_by: c.replaced_by,
                     said: c.said,
                 })

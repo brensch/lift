@@ -10,7 +10,7 @@ use serde_json::json;
 /// An onboarded account that counts by small muscles: because it says so,
 /// or, in the build that is switched, with nothing saying so yet.
 fn small(unit: WeightUnit) -> App {
-    let mut old = App::of(BuiltWith::small_muscles(false));
+    let mut old = App::of(false);
     onboard(&mut old, unit);
     let log = std::mem::take(&mut old.log);
     old.account = Account::default();
@@ -332,7 +332,7 @@ fn an_assistants_change_is_the_apps_edit() {
     ]);
     let mut asked = small(WeightUnit::Lb);
     let mut direct = App {
-        _build: builds::this(),
+        switched: builds::this(),
         written_before: 0,
         account: asked.account.clone(),
         now_ms: asked.now_ms,

@@ -51,6 +51,14 @@ pub const MAX_CHANGE_MUTATIONS: usize = 100;
 pub const MAX_CHANGE_PROGRAM_BYTES: usize = 200_000;
 
 impl ChangeProposed {
+    /// Whether it sets a programme whole: one made as edits goes on the
+    /// programme as it is.
+    pub fn sets_whole_program(&self) -> bool {
+        self.ops
+            .iter()
+            .any(|op| matches!(op, ChangeOp::SetProgram { edits, .. } if edits.is_empty()))
+    }
+
     /// Within the caps, and every programme in it one the core would set.
     pub fn is_sane(&self) -> bool {
         (1..=MAX_CHANGE_OPS).contains(&self.ops.len())

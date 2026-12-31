@@ -164,6 +164,7 @@ impl<'a> Call<'a> {
                 proposed: proposed.clone(),
                 answer: None,
                 base: 0,
+                base_small: 0,
                 replaced_by: String::new(),
                 said: Vec::new(),
             };

@@ -7,7 +7,6 @@ use schlift_core::api::{Call, View};
 use schlift_core::events::{Event, Fact, WorkoutStarted};
 use schlift_core::pb::workout_mutation::Mutation;
 use schlift_core::pb::*;
-use schlift_core::program::BuiltWith;
 use uuid::Uuid;
 
 mod batches;
@@ -60,8 +59,8 @@ struct App {
     log: Vec<Event>,
     /// How many of those another build wrote.
     written_before: usize,
-    /// The build this test is of. Dropped last.
-    _build: BuiltWith,
+    /// Whether its build counts by small muscles.
+    switched: bool,
 }
 
 impl App {
@@ -70,9 +69,10 @@ impl App {
     }
 
     /// One of another build than this test's.
-    fn of(build: BuiltWith) -> Self {
+    fn of(switched: bool) -> Self {
+        builds::be(switched);
         Self {
-            _build: build,
+            switched,
             written_before: 0,
             account: Account::default(),
             now_ms: NOW,
@@ -88,10 +88,12 @@ impl App {
     }
 
     fn view(&self) -> View<'_> {
+        builds::be(self.switched);
         View::new(&self.account, self.now_ms)
     }
 
     fn call(&mut self) -> Recording<'_> {
+        builds::be(self.switched);
         let id = Uuid::new_v4().to_string();
         Recording {
             call: Call::new(&mut self.account, self.now_ms, id),
@@ -132,6 +134,7 @@ impl Drop for App {
         if std::thread::panicking() {
             return;
         }
+        builds::be(self.switched);
         assert_eq!(Account::fold(&self.log), self.account, "replay rebuilds it");
         builds::each_reads(&self.log, self.written_before);
         // The server's fold is the same, less every heart-rate reading.

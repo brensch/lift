@@ -99,9 +99,11 @@ message SnapshotChange {
   bool accepted = 5;
   bool withdrawn = 6;
   int64 answered_at_ms = 7;
-  // The programme it was sent against, as a digest: another now means the
-  // programme changed since.
+  // A whole programme: the one it was sent against, as a digest. Another now
+  // means the programme changed since.
   uint64 base = 8;
+  // What `base` is once the account counts by small muscles; 0 once it does.
+  uint64 base_small = 12;
   // ChangeAnswered.replaced_by.
   string replaced_by = 10;
   // ChangeAnswered.said.
