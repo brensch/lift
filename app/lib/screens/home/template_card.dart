@@ -2,13 +2,18 @@
 /// starts with, how long it takes, and Start.
 library;
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/exercises.dart';
 import '../../logic/plan_text.dart';
+import '../../providers/settings_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../../tutorial/tutorial_target.dart';
 import '../next_lift_screen.dart';
@@ -165,14 +170,38 @@ class _Duration extends StatelessWidget {
 /// name has the rest of the row, and wraps rather than being cut.
 /// Tapped, a lift's page: why, its rule and how it's done. A superset's
 /// lifts are joined by a line at the left.
-class _ExerciseTable extends StatelessWidget {
+class _ExerciseTable extends StatefulWidget {
   final List<ExercisePlan> plans;
   final WeightUnit unit;
 
   const _ExerciseTable({required this.plans, required this.unit});
 
   @override
+  State<_ExerciseTable> createState() => _ExerciseTableState();
+}
+
+class _ExerciseTableState extends State<_ExerciseTable> {
+  /// What was read ahead: the lifts, and whose body their guides show.
+  List<String>? _ahead;
+
+  /// Each lift's page shows its guide: read them now, so it opens moving.
+  /// Once for the lifts it shows, not each time Home is drawn.
+  void _readAhead() {
+    final lifts = [for (final p in widget.plans) p.decision.exercise];
+    final body = context.select<SettingsProvider?, String>(
+      (s) => s?.bodyFigure ?? '',
+    );
+    final ahead = [body, ...lifts];
+    if (listEquals(ahead, _ahead)) return;
+    _ahead = ahead;
+    for (final lift in lifts) {
+      unawaited(precacheLiftGuide(context, lift));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _ExerciseTable(:plans, :unit) = widget;
     final t = context.tokens;
     final style = t.mono(
       TextStyle(
@@ -182,10 +211,7 @@ class _ExerciseTable extends StatelessWidget {
         color: t.text.withValues(alpha: 0.7),
       ),
     );
-    // Each lift's page shows its guide: read them now, so it opens moving.
-    for (final p in plans) {
-      precacheLiftGuide(context, p.decision.exercise);
-    }
+    _readAhead();
     final scaler = MediaQuery.textScalerOf(context);
     double width(String text) {
       if (text.isEmpty) return 0;
