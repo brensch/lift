@@ -244,9 +244,18 @@ class _DayCell extends StatelessWidget {
 
   const _DayCell({required this.day, required this.today, required this.mark});
 
+  static const _unseen = Colors.transparent;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final date = t.mono(
+      TextStyle(
+        fontSize: t.size.small,
+        fontWeight: t.weight.bold,
+        color: t.text,
+      ),
+    );
     return Container(
       margin: const EdgeInsets.all(1),
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -256,14 +265,18 @@ class _DayCell extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(
-            '${day.day}',
-            style: t.mono(
-              TextStyle(
-                fontSize: t.size.small,
-                fontWeight: t.weight.bold,
-                color: t.text,
-              ),
+          // Room for two figures whatever the day, so where large text makes
+          // them wider than the day all of them shrink alike.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                ExcludeSemantics(
+                  child: Text('00', style: date.copyWith(color: _unseen)),
+                ),
+                Text('${day.day}', style: date),
+              ],
             ),
           ),
           const SizedBox(height: 3),

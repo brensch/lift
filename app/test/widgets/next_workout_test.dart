@@ -21,6 +21,48 @@ class _NoAccount implements CoreSource {
 }
 
 void main() {
+  testWidgets('a date stays on one line, in large text on a small phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360 * 3, 900 * 3);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    final now = DateTime(2026, 12, 21, 12);
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: SettingsProvider(WorkoutServiceWrapper(_NoAccount())),
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(360, 900),
+              textScaler: TextScaler.linear(1.6),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: NextWorkoutSection(
+                  dueAtMs: now.millisecondsSinceEpoch,
+                  workout: 'Lower',
+                  startedAtMs: const [],
+                  now: now,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    // One figure and two are the same height: neither wraps, and neither
+    // shrinks more than the other.
+    final heights = {
+      for (final day in ['9', '21', '31'])
+        if (find.text(day).evaluate().isNotEmpty)
+          tester.getRect(find.text(day).first).height.round(),
+    };
+    expect(heights, hasLength(1));
+    expect(heights.single, lessThan(16 * 1.6 * 1.6));
+  });
+
   testWidgets('the calendar is in the middle of its half', (tester) async {
     tester.view.physicalSize = const Size(412 * 3, 900 * 3);
     tester.view.devicePixelRatio = 3.0;

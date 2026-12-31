@@ -1,1 +1,2 @@
 - Groundwork for counting your sets by each muscle, and for muscle groups of your own: nothing looks different yet.
+- Large text no longer splits the dates on Home's calendar over two lines.
