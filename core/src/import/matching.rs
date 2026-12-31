@@ -744,7 +744,12 @@ pub(super) fn guess_weights(base: &str) -> Vec<(&'static str, f32)> {
         ),
         (
             has("deadlift"),
-            &[("back", 1.0), ("hamstrings", 0.5), ("glutes", 0.5)],
+            &[
+                ("lower_back", 1.0),
+                ("hamstrings", 0.5),
+                ("glutes", 0.5),
+                ("back", 0.5),
+            ],
         ),
         (
             has("thrust") || has("glute") || has("bridge") || (has("kickback") && !has("tricep")),
@@ -768,15 +773,17 @@ pub(super) fn guess_weights(base: &str) -> Vec<(&'static str, f32)> {
             &[("back", 1.0), ("biceps", 0.5), ("rear_delts", 0.5)],
         ),
         (
+            has("front raise") || has("raise to face"),
+            &[("front_delts", 1.0)],
+        ),
+        (
             has("lateral raise")
-                || has("front raise")
                 || has("upright")
                 || has("rotator")
                 || has("rotation")
                 || has("full can")
-                || has("raise to face")
                 || has("side lying"),
-            &[("shoulders", 1.0)],
+            &[("side_delts", 1.0)],
         ),
         (
             has("overhead press")
@@ -784,7 +791,7 @@ pub(super) fn guess_weights(base: &str) -> Vec<(&'static str, f32)> {
                 || has("military")
                 || has("arnold")
                 || has("push press"),
-            &[("shoulders", 1.0), ("triceps", 0.5)],
+            &[("front_delts", 1.0), ("triceps", 0.5), ("side_delts", 0.5)],
         ),
         (
             has("tricep") || has("skull") || has("pushdown") || has("close grip"),
@@ -798,11 +805,11 @@ pub(super) fn guess_weights(base: &str) -> Vec<(&'static str, f32)> {
         (has("fly") || has("pec"), &[("chest", 1.0)]),
         (
             has("bench") || has("chest") || has("push up") || has("dip") || has("press"),
-            &[("chest", 1.0), ("triceps", 0.5), ("shoulders", 0.5)],
+            &[("chest", 1.0), ("triceps", 0.5), ("front_delts", 0.5)],
         ),
         (
             has("back extension") || has("hyperextension"),
-            &[("back", 1.0), ("glutes", 0.5), ("hamstrings", 0.5)],
+            &[("lower_back", 1.0), ("glutes", 0.5), ("hamstrings", 0.5)],
         ),
     ];
     rules
@@ -817,7 +824,8 @@ pub(super) fn guess_weights(base: &str) -> Vec<(&'static str, f32)> {
 pub(super) fn nearest(muscle: &str) -> &str {
     match muscle {
         "traps" => "back",
-        "rear_delts" => "shoulders",
+        "lower_back" => "back",
+        "rear_delts" | "front_delts" | "side_delts" => "shoulders",
         "forearms" => "biceps",
         "adductors" => "quads",
         other => other,
