@@ -570,6 +570,13 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '7');
     await tester.pump();
     expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    // More than the most sets is as many as those, at once.
+    await tester.enterText(find.byType(TextField).first, '80');
+    await tester.pump();
+    expect(
+      tester.widget<Slider>(find.byType(Slider).first).value,
+      Muscles.groups.first.targetHigh,
+    );
     // The two boxes are told apart aloud.
     final said = [
       for (final box in find.byType(TextField).evaluate())

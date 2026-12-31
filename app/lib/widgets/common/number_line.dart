@@ -36,8 +36,8 @@ class NumberLine extends StatefulWidget {
   /// Under the slider, small: what the number means.
   final String? note;
 
-  /// Whether a number typed is passed on with each figure, once it is one
-  /// [min] to [max] allow, not only when the box is left.
+  /// Whether a number typed is passed on with each figure, not only when the
+  /// box is left: as near to it as [min] to [max] allow.
   final bool live;
 
   const NumberLine({
@@ -134,9 +134,11 @@ class _NumberLineState extends State<NumberLine> {
 
   /// A figure typed in the box, which is left as it is.
   void _typing(String text) {
-    final v = num.tryParse(text.trim());
-    if (v == null || v < widget.min || v > widget.max || v == _passed) return;
-    setState(() => _shown = _passed = _tidy(v));
+    final typed = num.tryParse(text.trim());
+    if (typed == null) return;
+    final v = _tidy(typed.clamp(widget.min, widget.max));
+    if (v == _passed) return;
+    setState(() => _shown = _passed = v);
     widget.onChanged(_shown);
   }
 

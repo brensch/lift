@@ -393,6 +393,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
 
   /// Back with exercises picked: asks first.
   Future<void> _askToLeave() async {
+    _putKeyboardAway();
     final c = copy.exercisePicker;
     final discard = await confirmDialog(
       context,
@@ -404,10 +405,14 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
     if (discard && mounted) Navigator.pop(context);
   }
 
+  /// The search would have its keyboard up again once the page about to open
+  /// is closed.
+  static void _putKeyboardAway() =>
+      FocusManager.instance.primaryFocus?.unfocus();
+
   /// One of their own, called what was typed, made in the editor and picked.
   Future<void> _make() async {
-    // The search would have its keyboard up again once this is saved.
-    FocusManager.instance.primaryFocus?.unfocus();
+    _putKeyboardAway();
     final key = await openExerciseEditor(context, name: _words);
     if (key == null || !mounted) return;
     if (widget.onAdd == null && !widget.looks) {
@@ -421,6 +426,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
 
   /// Its page, where it can be changed or taken away.
   Future<void> _look(String key) async {
+    _putKeyboardAway();
     final c = copy.exercisePicker;
     final chosen = await showExerciseInfo(
       context,

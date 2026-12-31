@@ -480,6 +480,11 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
   }
 
   Future<void> _save() async {
+    // What is in a box still being typed in counts, and its keyboard doesn't
+    // come back with the page underneath.
+    FocusManager.instance
+      ..primaryFocus?.unfocus()
+      ..applyFocusChangesIfNeeded();
     final before = {for (final g in Muscles.groups) g.id};
     await _sendAndClose(
       _edits(),
@@ -493,9 +498,6 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
     List<Map<String, Object?>> edits, [
     String? Function()? saved,
   ]) async {
-    // A box still being typed in would bring its keyboard back with the page
-    // underneath.
-    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _busy = true);
     final made = await _send(context, edits);
     if (!mounted) return;
