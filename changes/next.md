@@ -1,1 +1,2 @@
 - Groundwork for counting your sets by each muscle, and for muscle groups of your own: nothing looks different yet.
+- Carries, sled work and the plate pinch go up by distance or time first and then by weight, instead of dropping to a light weight after the first go.
