@@ -98,7 +98,9 @@ class _LookState extends State<_Look> {
     await _wait(4);
     _say('reopened');
     await _wait(3);
-    for (final (i, key) in keys.take(25).indexed) {
+    // Spread over the whole file: its neighbours are each other's variations.
+    final some = [for (var i = 0; i < 25; i++) keys[i * keys.length ~/ 25]];
+    for (final (i, key) in some.indexed) {
       debugPrint('LOOK move $key');
       _show(FigureView(move: key, shares: _shares, body: i.isEven ? 'm' : 'f'));
       await _wait();
@@ -151,10 +153,13 @@ class _LookState extends State<_Look> {
         ),
       Wrap(
         children: [
-          for (final key in keys.take(30))
+          for (var i = 0; i < 30; i++)
             SizedBox.square(
               dimension: 56,
-              child: FigureStill(move: key, shares: _shares),
+              child: FigureStill(
+                move: keys[i * keys.length ~/ 30],
+                shares: _shares,
+              ),
             ),
         ],
       ),
