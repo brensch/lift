@@ -1,1 +1,1 @@
-- There are now 1000 exercises to choose from, up from 235, each with what it is, how to do it and the muscles it works.
+- Groundwork for counting your sets by each muscle, and for muscle groups of your own: nothing looks different yet.

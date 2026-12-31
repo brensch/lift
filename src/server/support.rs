@@ -300,6 +300,19 @@ mod version_gate_tests {
         assert!(!too_old(&with(&[("x-grpc-web", "1")]), "1.0.0"));
     }
 
+    /// Counting by small muscles writes what an older app can't read, and
+    /// offers exercises it hasn't: it waits for the release that has both
+    /// (its version goes here, and in the floor) to be the oldest let in.
+    #[test]
+    fn small_muscles_wait_for_the_apps_that_have_them() {
+        const FROM: Option<&str> = None;
+        let let_in = FROM.is_some_and(|from| !version_below(MIN_APP_VERSION_FLOOR, from));
+        assert!(
+            let_in || !schlift_core::program::SMALL_MUSCLES,
+            "raise MIN_APP_VERSION_FLOOR to the first release that has them, and say it here"
+        );
+    }
+
     /// A setting lower than the floor is the floor; one higher stands.
     #[test]
     fn the_gate_never_lets_in_an_app_before_protobuf_events() {
