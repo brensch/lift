@@ -15,7 +15,7 @@ import '../support/provider_harness.dart';
 void main() {
   const pullUp = 'pull_up';
 
-  testWidgets('a weighted pull-up reads as reps', (tester) async {
+  Future<void> open(WidgetTester tester) async {
     final h = (await tester.runAsync(() async {
       final h = await ProviderHarness.boot();
       await h.seedHistory({pullUp: (25, 8)});
@@ -44,7 +44,21 @@ void main() {
       );
       await tester.pump();
     }
+  }
 
+  testWidgets('large text on a small phone fits the head', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text(copy.exercise.estimatedMax), findsOneWidget);
+  });
+
+  testWidgets('a weighted pull-up reads as reps', (tester) async {
+    await open(tester);
     expect(find.text(copy.exercise.reps.replaceAll('{n}', '8')), findsWidgets);
   });
 }

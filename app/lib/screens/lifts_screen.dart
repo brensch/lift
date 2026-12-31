@@ -364,16 +364,24 @@ class _SummaryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    // Large text puts what doesn't fit on a line of its own.
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      spacing: 24,
+      runSpacing: 8,
       children: [
-        HeadStat('$workoutCount', copy.lifts.workouts),
-        const SizedBox(width: 24),
-        HeadStat(
-          compactVolume(totalVolume, unit),
-          copy.lifts.lifted.replaceAll('{unit}', weightUnitSuffix(unit)),
+        Wrap(
+          spacing: 24,
+          runSpacing: 8,
+          children: [
+            HeadStat('$workoutCount', copy.lifts.workouts),
+            HeadStat(
+              compactVolume(totalVolume, unit),
+              copy.lifts.lifted.replaceAll('{unit}', weightUnitSuffix(unit)),
+            ),
+          ],
         ),
-        const Spacer(),
         Padding(
           padding: const EdgeInsets.only(bottom: 2),
           child: Text(

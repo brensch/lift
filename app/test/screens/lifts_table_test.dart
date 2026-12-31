@@ -23,7 +23,7 @@ void main() {
     'barbell_curl': (65.0, 10),
   };
 
-  Future<void> boot(WidgetTester tester) async {
+  Future<void> boot(WidgetTester tester, {bool smallLarge = false}) async {
     final grpc = GrpcClient(host: '127.0.0.1', port: 1);
     final auth = AuthProvider(
       authService: AuthService(grpcClient: grpc),
@@ -41,6 +41,11 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
+    if (smallLarge) {
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -77,6 +82,12 @@ void main() {
   }
 
   String short(String k) => exerciseName(k);
+
+  testWidgets('large text on a small phone fits the head', (tester) async {
+    await boot(tester, smallLarge: true);
+    expect(tester.takeException(), isNull);
+    expect(find.text(copy.lifts.workouts), findsOneWidget);
+  });
 
   testWidgets('a column sorts, and again reverses', (tester) async {
     await boot(tester);

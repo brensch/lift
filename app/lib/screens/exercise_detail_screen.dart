@@ -252,8 +252,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       // Headline: the heaviest set last time, and on the right the
       // estimated max now, in the chart's colours.
       FlatSection(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        // Large text puts the second under the first.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: 24,
+          runSpacing: 12,
           children: [
             HeadStat(
               bodyweight
@@ -266,7 +270,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
               size: context.tokens.size.headlineLg,
               color: liftedColor,
             ),
-            const Spacer(),
             HeadStat(
               maxText(maxNow, unit, bodyweight: bodyweight),
               copy.exercise.estimatedMax,
@@ -426,12 +429,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       else ...[
         // Totals over the span.
         FlatSection(
-          child: Row(
+          child: Wrap(
+            spacing: 18,
+            runSpacing: 8,
             children: [
               _footStat(copy.exercise.sessions, '${inSpan.length}', cs),
-              const SizedBox(width: 18),
               _footStat(copy.exercise.totalSets, '$totalSets', cs),
-              const SizedBox(width: 18),
               _footStat(
                 copy.exercise.volume,
                 '${compactVolume(totalVolume, unit)} $suffix',
