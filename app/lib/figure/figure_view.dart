@@ -93,6 +93,7 @@ class _FigureViewState extends State<FigureView>
   void dispose() {
     _ticker.dispose();
     _picture.dispose();
+    _figure?.dispose();
     _mix.dispose();
     super.dispose();
   }

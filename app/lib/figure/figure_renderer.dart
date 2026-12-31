@@ -27,6 +27,20 @@ class _Shape {
   const _Shape(this.points, this.tones, this.corners, this.type, this.count);
 }
 
+/// The body's points and corners on the chip, once for every lift's figure.
+final _bodies = Expando<(gpu.BufferView, gpu.BufferView)>();
+
+/// A picture to draw into, and what it is drawn through.
+class _Frame {
+  final ui.Image image;
+  final gpu.RenderTarget target;
+
+  const _Frame(this.image, this.target);
+}
+
+/// More than Flutter ever has on their way to the screen at once.
+const _ring = 4;
+
 gpu.BufferView _upload(TypedData data) {
   final bytes = ByteData.sublistView(data);
   return gpu.BufferView(
@@ -42,14 +56,20 @@ class FigureRenderer {
   final gpu.UniformSlot _sceneSlot;
   final gpu.UniformSlot _poseSlot;
   final gpu.UniformSlot _lightSlot;
-  final gpu.HostBuffer _passing = gpu.gpuContext.createHostBuffer();
+  final gpu.HostBuffer _passing = gpu.gpuContext.createHostBuffer(
+    blockLengthInBytes: 16384,
+  );
   final _Shape _body;
   final _Shape? _kit;
   final _scene = Float32List(16 + 16 + 16 + 4 * _tones);
   final _light = Float32List(16 + 12);
-  gpu.GpuImageSurface? _surface;
-  gpu.Texture? _colour;
-  gpu.Texture? _depth;
+
+  /// The pictures drawn into, round and round: while one is on its way to
+  /// the screen the next is drawn. Flutter's own surface makes a new one
+  /// whenever Dart hasn't collected the last, which at 120 a second is
+  /// gigabytes.
+  final _frames = <_Frame>[];
+  int _frame = 0;
   (Float64List, double)? _reach;
 
   /// The turn and tilt of the view, and how near it is.
@@ -77,7 +97,7 @@ class FigureRenderer {
     required FigureMove move,
     required Map<int, double> used,
     required List<double> studio,
-    double near = 0.67,
+    double near = 0.74,
   }) {
     final vertex = shaders['FigureVertex']!;
     final fragment = shaders['FigureFragment']!;
@@ -125,6 +145,10 @@ class FigureRenderer {
     for (var i = 0; i < tones.length; i++) {
       tones[i] = toneOf[body.parts[i]];
     }
+    final (points, corners) = _bodies[body] ??= (
+      _upload(body.points),
+      _upload(body.corners),
+    );
     final kit = move.kit;
     final r = FigureRenderer._(
       FigurePose(body, move),
@@ -132,9 +156,9 @@ class FigureRenderer {
       vertex,
       fragment,
       _Shape(
-        _upload(body.points),
+        points,
         _upload(tones),
-        _upload(body.corners),
+        corners,
         gpu.IndexType.int32,
         body.corners.length,
       ),
@@ -179,27 +203,16 @@ class FigureRenderer {
   }
 
   /// Draws the move at [phase] and answers the picture, [width] by [height].
-  ui.Image? draw(double phase, int width, int height) {
-    final surface = _sized(width, height);
+  /// The picture is the renderer's own: it is drawn over in turn.
+  ui.Image draw(double phase, int width, int height) {
+    _size(width, height);
+    final frame = _frames[_frame = (_frame + 1) % _ring];
     final (middle, reach) = _reach ??= pose.reach(mix);
     pose.set(phase, mix);
     _look(middle, reach, width / height);
     _passing.reset();
-    final frame = surface.acquireNextFrame();
     final commands = gpu.gpuContext.createCommandBuffer();
-    final pass = commands.createRenderPass(
-      gpu.RenderTarget.singleColor(
-        gpu.ColorAttachment(
-          texture: _colour!,
-          resolveTexture: frame.colorTexture,
-          storeAction: gpu.StoreAction.multisampleResolve,
-        ),
-        depthStencilAttachment: gpu.DepthStencilAttachment(
-          texture: _depth!,
-          depthClearValue: 1,
-        ),
-      ),
-    );
+    final pass = commands.createRenderPass(frame.target);
     pass
       ..bindPipeline(_pipeline)
       ..setDepthWriteEnable(true)
@@ -209,9 +222,8 @@ class FigureRenderer {
       ..bindUniform(_lightSlot, _pass(_light));
     _drawShape(pass, _body, kit: false);
     if (_kit case final kit?) _drawShape(pass, kit, kit: true);
-    frame.present(commands);
     commands.submit();
-    return surface.currentImage;
+    return frame.image;
   }
 
   gpu.BufferView _pass(Float32List numbers) =>
@@ -227,10 +239,14 @@ class FigureRenderer {
       ..drawIndexed(shape.count);
   }
 
-  gpu.GpuImageSurface _sized(int width, int height) {
-    final had = _surface;
-    if (had != null && had.width == width && had.height == height) return had;
+  void _size(int width, int height) {
+    if (_frames.firstOrNull?.image case final had?
+        when had.width == width && had.height == height) {
+      return;
+    }
+    dispose();
     final context = gpu.gpuContext;
+    // Four samples a pixel, on the chip only: never in the phone's memory.
     gpu.Texture layer(gpu.PixelFormat format) => context.createTexture(
       gpu.StorageMode.deviceTransient,
       width,
@@ -239,10 +255,40 @@ class FigureRenderer {
       sampleCount: 4,
       enableShaderReadUsage: false,
     );
-    _colour = layer(context.defaultColorFormat);
-    _depth = layer(context.defaultDepthStencilFormat);
-    if (had != null) return had..resize(width, height);
-    return _surface = context.createImageSurface(width, height);
+    final colour = layer(context.defaultColorFormat);
+    final depth = layer(context.defaultDepthStencilFormat);
+    for (var i = 0; i < _ring; i++) {
+      final picture = context.createTexture(
+        gpu.StorageMode.devicePrivate,
+        width,
+        height,
+        format: context.defaultColorFormat,
+      );
+      _frames.add(
+        _Frame(
+          picture.asImage(),
+          gpu.RenderTarget.singleColor(
+            gpu.ColorAttachment(
+              texture: colour,
+              resolveTexture: picture,
+              storeAction: gpu.StoreAction.multisampleResolve,
+            ),
+            depthStencilAttachment: gpu.DepthStencilAttachment(
+              texture: depth,
+              depthClearValue: 1,
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  /// Lets its pictures go.
+  void dispose() {
+    for (final frame in _frames) {
+      frame.image.dispose();
+    }
+    _frames.clear();
   }
 
   void _look(Float64List middle, double reach, double aspect) {
