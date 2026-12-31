@@ -41,6 +41,16 @@ void main() {
     ),
   );
 
+  /// On a phone set to show less, where it doesn't turn by itself.
+  Widget calm(Widget child) => app(
+    Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child,
+      ),
+    ),
+  );
+
   Future<void> frames(WidgetTester tester, int count) async {
     for (var i = 0; i < count; i++) {
       await tester.pump(_step);
@@ -122,11 +132,55 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('turns by itself, but not once touched, stopped or neared', (
+      tester,
+    ) async {
+      final figure = find.byType(FigureView);
+      Future<bool> turns(int count) async {
+        await frames(tester, 2);
+        final before = chip.views.last[0];
+        await frames(tester, count);
+        return (chip.views.last[0] - before).abs() > 0.02;
+      }
+
+      Future<void> tap(int times) async {
+        for (var i = 0; i < times; i++) {
+          await tester.tap(figure);
+          await tester.pump(const Duration(milliseconds: 60));
+        }
+        await tester.pump(const Duration(milliseconds: 400));
+        await frames(tester, 60);
+      }
+
+      for (final move in [null, 'squat']) {
+        await tester.pumpWidget(app(FigureView(key: UniqueKey(), move: move)));
+        expect(await turns(120), isTrue);
+        // Left for a while as somebody turned it.
+        await tester.drag(figure, const Offset(20, 0));
+        await frames(tester, 60);
+        expect(await turns(60), isFalse);
+        await frames(tester, 120);
+        expect(await turns(120), isTrue);
+        await tap(1);
+        expect(await turns(300), isFalse);
+        expect(atRest(), isTrue);
+        await tap(1);
+        expect(await turns(120), isTrue);
+        await tap(2);
+        await frames(tester, 200);
+        expect(await turns(120), isFalse);
+        await tap(2);
+        await frames(tester, 60);
+        expect(await turns(120), isTrue);
+      }
+      await close(tester);
+    });
+
     testWidgets('a muscle picked out turns it there, and all in view', (
       tester,
     ) async {
       Future<void> look(Set<String>? focus, FigureSide side) async {
-        await tester.pumpWidget(app(FigureView(focus: focus, side: side)));
+        await tester.pumpWidget(calm(FigureView(focus: focus, side: side)));
         await frames(tester, 120);
       }
 
@@ -232,10 +286,10 @@ void main() {
       tester,
     ) async {
       Future<List<double>> look(Widget figure) async {
-        await tester.pumpWidget(app(figure));
+        await tester.pumpWidget(calm(figure));
         await frames(tester, 5);
         final seen = chip.views.last;
-        await tester.pumpWidget(app(const SizedBox()));
+        await tester.pumpWidget(calm(const SizedBox()));
         return seen;
       }
 
@@ -336,7 +390,7 @@ void main() {
 
   group('one that stands', () {
     testWidgets('draws once and then leaves the app alone', (tester) async {
-      await tester.pumpWidget(app(const FigureView()));
+      await tester.pumpWidget(calm(const FigureView()));
       await frames(tester, 5);
       expect(chip.drawn, hasLength(1));
       expect(atRest(), isTrue);
@@ -347,7 +401,7 @@ void main() {
       final size = ValueNotifier(const Size(300, 300));
       addTearDown(size.dispose);
       await tester.pumpWidget(
-        app(
+        calm(
           Center(
             child: ValueListenableBuilder(
               valueListenable: size,
@@ -368,7 +422,7 @@ void main() {
     });
 
     testWidgets('draws again when touched or coloured', (tester) async {
-      await tester.pumpWidget(app(const FigureView()));
+      await tester.pumpWidget(calm(const FigureView()));
       await frames(tester, 5);
 
       Future<void> draws(String why, Future<void> Function() act) async {
@@ -392,12 +446,12 @@ void main() {
       });
       await draws(
         'coloured',
-        () => tester.pumpWidget(app(const FigureView(shares: {'soleus': 1}))),
+        () => tester.pumpWidget(calm(const FigureView(shares: {'soleus': 1}))),
       );
       await draws(
         'given a move',
         () => tester.pumpWidget(
-          app(
+          calm(
             const MediaQuery(
               data: MediaQueryData(disableAnimations: true),
               child: FigureView(move: 'squat'),
