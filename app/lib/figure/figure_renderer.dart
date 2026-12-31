@@ -409,7 +409,7 @@ class FigureRenderer {
 
   /// The turn and tilt of the view, and how near it is.
   double yaw;
-  double pitch = 0.08;
+  double pitch;
   double near = 1;
 
   /// How wide the lines are, and how far around a pixel is looked at to
@@ -422,7 +422,8 @@ class FigureRenderer {
   double up = 0;
 
   FigureRenderer._(this._engine, this.pose, this._kit, this._once)
-    : yaw = pose.move.view * math.pi / 180 {
+    : yaw = pose.move.view * math.pi / 180,
+      pitch = pose.move.tilt * math.pi / 180 {
     if (pose.kit.isEmpty) return;
     // Else it is more kit than the chip has room for.
     assert(pose.turns.length <= 4 * _mostJoints);

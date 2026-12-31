@@ -127,6 +127,7 @@ void main() {
           'phase': num phase,
           'close': List<dynamic>? close,
           'view': int view,
+          'tilt': int tilt,
           'joints': Map<String, dynamic> joints,
           'kit': List<dynamic> kit,
         }
@@ -136,6 +137,7 @@ void main() {
         ..set(phase.toDouble(), mix);
       final where = '$move, shape $shape, at $phase';
       expect(pose.move.view, view, reason: where);
+      expect(pose.move.tilt, tilt, reason: where);
       final opens = pose.move.close;
       expect(opens == null, close == null, reason: where);
       if (opens != null && close != null) {
