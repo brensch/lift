@@ -431,9 +431,13 @@ class _InfoState extends State<_Info> {
   static String _named(String muscle) {
     final name = Muscles.inList(muscle);
     final said = name.toLowerCase().contains('deep');
-    return !said && (Muscles.of(muscle)?.deep ?? false)
-        ? copy.liftInfo.deep.replaceAll('{muscle}', name)
-        : name;
+    if (said || !(Muscles.of(muscle)?.deep ?? false)) return name;
+    return name.endsWith(')')
+        ? copy.liftInfo.deepToo.replaceAll(
+            '{muscle}',
+            name.substring(0, name.length - 1),
+          )
+        : copy.liftInfo.deep.replaceAll('{muscle}', name);
   }
 
   Widget _pill(int i, _Pill p) {

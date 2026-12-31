@@ -2800,6 +2800,9 @@ lift_info:
   hidden: "{muscles}: hidden under the muscles lit here."
   # A muscle under others, that the figure can't show.
   deep: "{muscle} (deep)"
+  # The same for a name that ends in brackets, {muscle} without the last one:
+  # "Under the chest (pec minor, deep)".
+  deep_too: "{muscle}, deep)"
   # The row to its variations, and under it: "Bench Press + 12 more".
   others: Other ways to do it
   others_sub: "{name} + {n} more"

@@ -485,6 +485,10 @@ void main() {
       find.textContaining(RegExp('^Main: .*Middle chest')),
       findsOneWidget,
     );
+    expect(
+      find.textContaining('Under the chest (pec minor, deep)'),
+      findsOneWidget,
+    );
     await shot(tester, 'info_pill');
   });
 
