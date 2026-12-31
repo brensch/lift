@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use crate::pb::EquipmentKind;
 use crate::weight_units::AppWeightUnit;
 
-mod adopt;
+pub mod adopt;
 pub mod before;
 pub mod catalogue;
 mod corrections;

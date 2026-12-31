@@ -19,7 +19,7 @@ use crate::pb::{
     WorkoutNote,
 };
 use crate::plan::Override;
-use crate::program::{before, PerUnit, Program, ProgramRef, SMALL_MUSCLES};
+use crate::program::{before, catalogue, PerUnit, Program, ProgramRef, SMALL_MUSCLES};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
 use crate::workout::{self as reducer, WorkoutError};
 
@@ -1001,9 +1001,13 @@ impl Account {
     fn remove_exercise(&mut self, key: &str) {
         let own = self.program.exercises.get(key).is_some_and(|e| !e.builtin);
         let in_workout = |w: &crate::program::WorkoutDef| w.exercises.iter().any(|e| e == key);
+        // With the app's of the same key there, what was done and what is
+        // planned are of that one from now on.
+        let apps = catalogue::exercise(key);
         if !own
-            || self.exercises_used().contains(key)
-            || self.program.workouts.iter().any(in_workout)
+            || apps.is_none()
+                && (self.exercises_used().contains(key)
+                    || self.program.workouts.iter().any(in_workout))
         {
             return;
         }

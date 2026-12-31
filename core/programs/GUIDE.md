@@ -434,7 +434,9 @@ Each one looks like this:
 - `measure` (optional): what its number counts: `"reps"` (the default),
   `"seconds"` (a plank, a hang) or `"metres"` (a carry, a sled push). Its
   rule, scheme and history all count that: a `double` from 30 to 60 with
-  `rep_step` 5 climbs a hold five seconds a session. It walks like a
+  `rep_step` 5 climbs a hold five seconds a session.
+  A new one that says no reps and no progression is given that: 20 to 60
+  seconds, or 20 to 40 metres, then heavier. It walks like a
   bodyweight lift: its max is the most it has shown.
 - `per_side` (optional): the number is for each side (single-leg,
   single-arm work). The app says "each side".

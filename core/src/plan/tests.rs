@@ -665,9 +665,7 @@ fn sets_are_the_settings() {
     let mut p = (*builtin()).clone();
     assert_eq!(p.resolve("barbell_curl", Default::default()).sets, 3);
     p.defaults.sets = 5;
-    p.exercises
-        .update("lateral_raise", |e| e.settings.sets = Some(1))
-        .unwrap();
+    p.change_exercise("lateral_raise", |e| e.settings.sets = Some(1));
     assert_eq!(p.resolve("barbell_curl", Default::default()).sets, 5);
     assert_eq!(p.resolve("lateral_raise", Default::default()).sets, 1);
 }
@@ -767,14 +765,12 @@ fn learned_timings_replace_the_defaults_at_ten() {
 /// The built-in program with `ex` done by `settings` (over its own).
 fn with_settings(ex: &str, settings: Settings) -> Program {
     let mut p = (*builtin()).clone();
-    p.exercises
-        .update(ex, |e| {
-            let own = &mut e.settings;
-            own.sets = settings.sets.or(own.sets);
-            own.reps = settings.reps.or(own.reps);
-            own.progression = settings.progression.or(own.progression.take());
-        })
-        .unwrap();
+    p.change_exercise(ex, |e| {
+        let own = &mut e.settings;
+        own.sets = settings.sets.or(own.sets);
+        own.reps = settings.reps.or(own.reps);
+        own.progression = settings.progression.or(own.progression.take());
+    });
     p
 }
 

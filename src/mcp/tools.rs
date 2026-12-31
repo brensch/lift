@@ -53,7 +53,7 @@ use reads::{
 use reads::{history, percent, plan, problems, shown};
 pub use schlift_core::api::does;
 use simulate::simulate;
-use waiting::{weigh, Before};
+use waiting::{still_waiting, weigh, Before};
 
 pub enum Failure {
     Unknown,
@@ -617,6 +617,28 @@ async fn make(ctx: &Ctx<'_>, user: &User, op: ChangeOp) -> Result<Value, Failure
 /// set_program: the draft sent to be `user`'s programme.
 async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Value, Failure> {
     let account = ctx.mcp.db.read_account(&user.id, Clone::clone).await?;
+    let replaces = arguments["replaces"].as_str().unwrap_or_default().trim();
+    if !replaces.is_empty() {
+        still_waiting(ctx, &account, replaces)?;
+        // Nothing in its place: only taken back, whatever kind it is.
+        let says = [
+            "edits",
+            "draft",
+            "program",
+            "plan",
+            "from_user",
+            "starting_weights",
+        ];
+        let nothing = |v: &Value| match v {
+            Value::Null => true,
+            Value::Array(list) => list.is_empty(),
+            Value::String(text) => text.trim().is_empty(),
+            _ => false,
+        };
+        if says.iter().all(|k| nothing(&arguments[*k])) {
+            return people::withdraw(ctx.mcp, ctx.caller, user, replaces).await;
+        }
+    }
     let drafted = source(ctx, user, &account, arguments, true).await?;
     if drafted.doc.is_empty() {
         return Err(Failure::Tool(
@@ -625,13 +647,12 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
     }
     // What waits is taken back only by name: the sender may not know of it
     // (another conversation of theirs made it).
-    let replaces = arguments["replaces"].as_str().unwrap_or_default().trim();
     let going = drafts::goes_on_from(ctx, user, &account, &drafted);
     if drafted.anew && replaces != drafted.replacing {
         return Err(Failure::Tool(
             serde_json::to_string_pretty(&json!({
                 "sent": false,
-                "problem": "a programme change from here is still waiting for their yes, and this draft starts again without it. Send `edits` alone to go on from it (the two become one), or this draft with `replaces`: its id to take it back. If you didn't make it, ask your person first",
+                "problem": "a programme change from here is still waiting for their yes, and this draft starts again without it. Send `edits` alone to go on from it (the two become one), or this draft with `replaces`: its id to put this in its place; set_program with `replaces` alone only takes it back. If you didn't make it, ask your person first",
                 "waiting": going,
             }))
             .unwrap_or_default(),
@@ -679,6 +700,16 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
     let weights = before.with_weights(weights);
     ops.extend(weights.into_iter().map(ChangeOp::SetWeight));
     ops.extend(workout);
+    // It leaves things as they are: what waited is taken back, and nothing
+    // is put in its place.
+    let same = matches!(&ops[..], [ChangeOp::SetProgram { program, .. }] if *program == account.program)
+        && drafted
+            .groups
+            .as_ref()
+            .is_none_or(|g| *g == account.muscle_groups);
+    if same && !drafted.replacing.is_empty() {
+        return people::withdraw(ctx.mcp, ctx.caller, user, &drafted.replacing).await;
+    }
     let sent = people::Sent {
         ops,
         note: if drafted.anew {

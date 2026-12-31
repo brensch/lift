@@ -58,14 +58,15 @@ pub(super) async fn simulate(
     };
     let mut out = if arguments.get("sessions").and_then(Value::as_i64) == Some(0) {
         // Only checked.
-        if drafted.doc.is_empty() {
-            return Err(Failure::Tool(
-                "send a source or edits to check (sessions: 0 only checks a draft)".into(),
-            ));
-        }
-        let checked = View::new(&account, now).validate_program(ValidateProgramRequest {
-            program_json: drafted.doc.clone(),
-        })?;
+        // With no draft, their programme as it is.
+        let same = drafted.doc.is_empty();
+        let program_json = if same {
+            account.program.to_json()
+        } else {
+            drafted.doc.clone()
+        };
+        let checked =
+            View::new(&account, now).validate_program(ValidateProgramRequest { program_json })?;
         let ok = !checked.problems.iter().any(|p| p.error);
         let mut out = json!({
             "ok": ok,
@@ -73,7 +74,10 @@ pub(super) async fn simulate(
             "problems": problems(&checked.problems),
             "checked_only": "sessions: 0 only checks the draft; give sessions to run it",
         });
-        if ok {
+        if same {
+            out["no_draft"] =
+                json!("no source or edits were sent: this is their programme as it is");
+        } else if ok {
             out["draft"] = json!(keep(&drafted));
         }
         out

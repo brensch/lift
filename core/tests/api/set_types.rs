@@ -36,7 +36,7 @@ fn trained(lifts: &[(&str, f32)]) -> App {
 
 fn scheme_on(app: &mut App, lift: &str, scheme: &str) {
     let mut p = current(app);
-    p.exercises.update(lift, |e| {
+    p.change_exercise(lift, |e| {
         e.settings.scheme = Some(scheme.into());
     });
     set_program(app, &p);
@@ -449,7 +449,7 @@ fn a_new_weight_keeps_each_share() {
 fn a_timed_lift_says_what_it_counts() {
     let mut app = trained(&[]);
     let mut p = current(&app);
-    p.exercises.update("plank", |e| {
+    p.change_exercise("plank", |e| {
         e.measure = Measure::Seconds;
         e.per_side = true;
         e.tempo = "hold".into();

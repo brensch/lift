@@ -167,6 +167,24 @@ impl<'a> View<'a> {
         all.flat_map(|op| self.change_steps(op)).collect()
     }
 
+    /// A lift said to be another all along, and what that does to the past.
+    fn folded_line(&self, exercise: &str, into: &str, lift: &dyn Fn(&str) -> String) -> String {
+        let mut out = format!("{}: The same lift as {}", lift(exercise), lift(into));
+        let has = |r: &&std::sync::Arc<crate::history::WorkoutRecord>| {
+            r.proposed_sets.iter().any(|s| s.exercise == exercise)
+        };
+        let done = self.account.workouts.iter().filter(has).count();
+        if done > 0 {
+            let workouts = if done == 1 { "workout" } else { "workouts" };
+            out.push_str(&format!(". Its {done} {workouts} become {}'s", lift(into)));
+            let program = self.program();
+            if program.weights(exercise) != program.weights(into) {
+                out.push_str(", so past weeks count differently too");
+            }
+        }
+        out
+    }
+
     /// What one change to a workout does, in words.
     pub(super) fn mutation_words(
         &self,
@@ -359,7 +377,7 @@ impl<'a> View<'a> {
                 lines: vec![if into.is_empty() {
                     format!("{}: A lift of its own", lift(exercise))
                 } else {
-                    format!("{}: The same lift as {}", lift(exercise), lift(into))
+                    self.folded_line(exercise, into, &lift)
                 }],
                 exercise: exercise.clone(),
                 ..Default::default()

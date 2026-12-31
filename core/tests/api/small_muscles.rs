@@ -338,7 +338,7 @@ fn an_assistants_change_is_the_apps_edit() {
     let mut steps = change.steps.iter();
     let new = steps.find(|s| s.exercise == "anvil_squat").unwrap();
     assert!(
-        new.lines[0].starts_with("Anvil Squat: New, works"),
+        new.lines[0].starts_with("Anvil Squat: New. Main:"),
         "{:?}",
         new.lines
     );
@@ -630,5 +630,57 @@ fn a_target_is_a_change() {
         .iter()
         .flat_map(schlift_core::api::does)
         .collect();
-    assert_eq!(lines, ["Calves: 8 sets a week"]);
+    assert_eq!(lines, ["Calves: 8 sets a week for each muscle"]);
+}
+
+/// Folding theirs into the app's, whatever its key: every workout done, and
+/// every workout they have, is of the app's from then on.
+#[test]
+fn their_own_is_folded_into_the_apps() {
+    for key in ["my_chin_negative", "chin_up_negative"] {
+        let mut app = small(WeightUnit::Lb);
+        let event = Event {
+            seq: 0,
+            id: Uuid::new_v4().to_string(),
+            at_ms: app.now_ms,
+            fact: Fact::ExerciseEdited(ExerciseEdited {
+                exercise: key.into(),
+                create: true,
+                changes_json: json!({
+                    "name": "Chin-Up Negative", "short_name": "Chin neg",
+                    "equipment": "bodyweight", "trains": { "latissimus_dorsi": 0.25 }
+                })
+                .to_string(),
+                ..Default::default()
+            }),
+        };
+        app.account.apply(&event).unwrap();
+        app.log.push(event);
+        import_session(&mut app, key, 0.0, 5, &[5, 5], NOW - DAY);
+        made(
+            &mut app,
+            json!([{ "set": "workouts[pull]", "value": { "name": "Pull", "exercises": [key, "squat"] } }]),
+        );
+        let mine = app.account.program.exercise(key).unwrap();
+        assert!(!mine.builtin && mine.trains["latissimus_dorsi"] == 0.25);
+        let twin = schlift_core::api::twin(&app.account.program, mine);
+        assert_eq!(twin, Some("chin_up_negative"));
+        let sorted = app
+            .call()
+            .sort_exercise(SortExerciseRequest {
+                exercise: key.into(),
+                into: "chin_up_negative".into(),
+            })
+            .unwrap();
+        assert_eq!(sorted.workouts, 1);
+        let program = &app.account.program;
+        assert!(program.exercises.iter().all(|e| e.builtin), "{key}");
+        let apps = program.exercise("chin_up_negative").unwrap();
+        assert!(apps.builtin && apps.trains["latissimus_dorsi"] == 1.0);
+        let pull = program.workout("pull").unwrap();
+        assert_eq!(pull.exercises, ["chin_up_negative", "squat"]);
+        let done = app.account.workouts.iter().flat_map(|w| &w.proposed_sets);
+        assert!(done.clone().count() > 0);
+        assert!(done.clone().all(|s| s.exercise == "chin_up_negative"));
+    }
 }

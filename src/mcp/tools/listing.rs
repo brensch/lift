@@ -281,7 +281,7 @@ fn all_tools(set_options: bool, small: bool) -> Vec<Value> {
                 "plan": plan_property(),
                 "from_user": from_user_property(),
                 "starting_weights": starting_weights_property(),
-                "replaces": { "type": "string", "description": "Only with a source that starts again (from_user \"me\", `program`): the id of the programme change still waiting, to take it back. You may not have made it: simulate_program's `waiting` says what it does" },
+                "replaces": { "type": "string", "description": "To take back a change of yours still waiting, of any kind: its id here and nothing else (nothing is sent in its place). With a source that starts again (from_user \"me\", `program`), the id of the programme change this one takes the place of. You may not have made it: simulate_program's `waiting` says what it does" },
                 "note": { "type": "string", "maxLength": 300, "description": "One line, to the person, on why" }
             }), &["note"]),
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false },

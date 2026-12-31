@@ -299,5 +299,18 @@ pub async fn withdraw(mcp: &Mcp, caller: &str, user: &User, id: &str) -> Result<
     let events = std::mem::take(&mut call.events);
     drop(call);
     mcp.db.push_events(&user.id, events).await?;
-    Ok(json!({ "status": "withdrawn", "change_id": id }))
+    let account = mcp.db.read_account(&user.id, Clone::clone).await?;
+    let changes = View::new(&account, crate::time::now_ms()).changes();
+    let from = format!("person:{caller}");
+    let others = changes.iter().filter_map(|c| waiting(c, user, &from));
+    let others: Vec<Value> = others.collect();
+    let mut out = json!({
+        "status": "withdrawn",
+        "change_id": id,
+        "then": "It is taken back, and nothing was sent in its place.",
+    });
+    if !others.is_empty() {
+        out["also_waiting"] = json!(others);
+    }
+    Ok(out)
 }

@@ -282,7 +282,7 @@ async fn an_assistant_connects_and_sets_a_program() {
         &mcp,
         call(
             "set_program",
-            json!({ "program": program, "note": "Again" }),
+            json!({ "edits": [{ "set": "notes", "value": "Again" }], "note": "Again" }),
         ),
     )
     .await;

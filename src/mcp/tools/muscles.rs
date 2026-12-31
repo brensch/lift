@@ -14,6 +14,9 @@ use schlift_core::program::{catalogue, EquipmentStyle, ExerciseDef};
 /// How many exercises `keys` reads whole.
 const MOST_WHOLE: usize = 20;
 
+/// Whose sets a group's target is.
+const EACH: &str = "a week for each of its muscles";
+
 /// An amount of a set, as it was given.
 fn amount(sets: f32) -> Value {
     json!(f64::from((sets * 1000.0).round()) / 1000.0)
@@ -378,6 +381,7 @@ pub(super) fn standing(
         shown.push(out);
     }
     let mut out = json!({
+        "target_sets": EACH,
         "week": if ago == 0 {
             "the last seven days".to_string()
         } else {
@@ -442,6 +446,7 @@ pub(super) fn effects(
                     "name": theirs(&g.name, mark),
                     "on_home": g.on_home,
                     "target_sets": [g.band(program).0, g.band(program).1],
+                    "target_is": EACH,
                     "muscles": g.muscles,
                     "is": if was.get(&g.id).is_some() { "changed" } else { "new" },
                 })
@@ -542,9 +547,9 @@ pub(super) fn normal_week(
     let by_day = after.next == schlift_core::program::Next::Schedule;
     Ok(json!({
         "of": if by_day {
-            "each day of its schedule done once".to_string()
+            "a typical week, not this one: each day of the schedule done once. now_percent is their programme today, done_percent the draft".to_string()
         } else {
-            format!("a workout every {days} days (`every_days`), the rotation in turn, every set done")
+            format!("a typical week, not this one: a workout every {days} days (`every_days`), the rotation in turn, every set done. now_percent is their programme today, done_percent the draft")
         },
         "groups": on_home,
         "muscles": muscles,

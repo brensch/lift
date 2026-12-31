@@ -9,6 +9,24 @@ use crate::account::ChangeAnswer;
 /// count of their own, so a friend's never keep out the person's own.
 pub const MAX_WAITING_PER_SENDER: usize = 20;
 
+/// Why a change that does nothing isn't kept for the person to answer.
+pub const NOTHING_CHANGES: &str = "It changes nothing: all of it is so already";
+
+/// Whether two accounts stand the same: all but what was sent to them and
+/// the history of their programmes.
+fn same_standing(a: &Account, b: &Account) -> bool {
+    a.program == b.program
+        && a.muscle_groups == b.muscle_groups
+        && a.settings == b.settings
+        && a.starting_weights == b.starting_weights
+        && a.overrides == b.overrides
+        && a.workouts == b.workouts
+        && a.active_workout_id == b.active_workout_id
+        && a.body_weights == b.body_weights
+        && a.measures == b.measures
+        && a.phase_start == b.phase_start
+}
+
 impl<'a> Call<'a> {
     /// Run `f` on a copy of the account: what it records is kept only if
     /// it succeeds; on an error the account and the call are as they were.
@@ -151,6 +169,9 @@ impl<'a> Call<'a> {
             };
             dry.run_ops(&change, false)?;
             dry.run_ops(&change, true)?;
+            if same_standing(&self.account, &copy) {
+                return Err(CoreError::FailedPrecondition(NOTHING_CHANGES.into()));
+            }
         }
         self.all_or_none(|call| {
             let one_waits = call.set_options && goes_on(call.account, &proposed);

@@ -155,7 +155,7 @@ pub fn keep_lifts(program: &mut Program, from: &Program, keep: impl IntoIterator
 }
 
 /// Lift `from` called `to` everywhere the programme names it.
-fn rename_lift(program: &mut Program, from: &str, to: &str) {
+pub fn rename_lift(program: &mut Program, from: &str, to: &str) {
     let swap = |key: &mut String| {
         if key == from {
             *key = to.to_string();

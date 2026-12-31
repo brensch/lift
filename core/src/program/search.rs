@@ -11,6 +11,7 @@
 //! through; and when still nothing has them all, those with the most of them
 //! are given, marked as near.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
 
@@ -52,6 +53,9 @@ const SHORT: &[(&str, &str)] = &[
     ("sldl", "stiff leg deadlift"),
     ("dl", "deadlift"),
     ("ohp", "overhead press"),
+    ("trx", "suspension"),
+    ("tyre", "tire"),
+    ("tyres", "tire"),
     ("bp", "bench press"),
     ("cgbp", "close grip bench press"),
     ("ghr", "glute ham raise"),
@@ -108,15 +112,6 @@ struct Text {
 }
 
 impl Text {
-    /// One that has every one of these words.
-    fn saying(asked: &[String]) -> Text {
-        Text {
-            name: asked.join(" "),
-            said_too: "",
-            also: String::new(),
-        }
-    }
-
     fn of(e: &ExerciseDef) -> Text {
         let mut also = words(&e.short_name);
         for name in &e.also_called {
@@ -222,16 +217,11 @@ fn rank(asked: &[String], text: &Text, typo: bool) -> Option<u8> {
     asked.iter().all(anywhere).then_some(3)
 }
 
-/// How many of the words asked for `text` has: for when nothing has them
-/// all. What only says how it is loaded counts for less.
-fn nearness(asked: &[String], text: &Text) -> u8 {
-    let has = |w: &&String| {
-        let mut all = text.name.split(' ').chain(text.also.split(' '));
-        all.any(|t| t.starts_with(w.as_str()) || nearly(w, t))
-            || text.said_too.starts_with(w.as_str())
-    };
-    let worth = |w: &String| if LOADING.contains(&w.as_str()) { 1 } else { 2 };
-    asked.iter().filter(has).map(worth).sum()
+/// Whether `text` has the word `w`, or one a letter away.
+fn has_word(w: &str, text: &Text) -> bool {
+    let mut all = text.name.split(' ').chain(text.also.split(' '));
+    all.any(|t| t == w || t.starts_with(w) && w.len() > 3 || nearly(w, t))
+        || text.said_too.starts_with(w)
 }
 
 /// Words that say what loads an exercise.
@@ -338,14 +328,38 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
     }
     let near = found.is_empty() && asked.len() > 1;
     if near {
-        // The most of what was asked, and no less than half of it.
-        let whole: u8 = nearness(&asked, &Text::saying(&asked));
-        found = by(&|text| {
-            let has = nearness(&asked, text);
-            (has * 2 >= whole).then(|| u8::MAX - has)
+        // Each word is worth more the fewer have it, and what only says how
+        // it is loaded little; those with much less than the best has are
+        // left out.
+        let held = by(&|_| Some(0));
+        let worth: Vec<f32> = asked
+            .iter()
+            .map(|w| {
+                let n = by(&|text| has_word(w, text).then_some(0)).len();
+                let rare = (held.len() as f32 / n.max(1) as f32).ln();
+                if LOADING.contains(&w.as_str()) {
+                    rare / 4.0
+                } else {
+                    rare
+                }
+            })
+            .collect();
+        let of = |text: &Text| -> f32 {
+            let has = asked.iter().zip(&worth);
+            has.filter(|(w, _)| has_word(w, text)).map(|(_, n)| n).sum()
+        };
+        let best = Cell::new(0.0f32);
+        by(&|text| {
+            best.set(best.get().max(of(text)));
+            None
         });
-        let best = found.iter().map(|(rank, _)| *rank).min();
-        found.retain(|(rank, _)| Some(*rank) == best);
+        let best = best.get();
+        // One small word of many is no evidence.
+        let enough = best > 0.0 && best >= 0.25 * worth.iter().sum::<f32>();
+        found = by(&|text| {
+            let share = of(text) / best.max(f32::MIN_POSITIVE);
+            (enough && share >= 0.8).then(|| ((1.0 - share) * 100.0) as u8)
+        });
     }
     // How much of a set it is for the muscle asked for, most first.
     let amount = |e: &ExerciseDef| -> i32 {

@@ -431,7 +431,7 @@ async fn a_move_is_checked_against_what_the_build_before_folded() {
 async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
     use schlift_core::program::{MuscleDef, Program};
     let mut own = (*Program::builtin()).clone();
-    own.exercises.update("bench_press", |bench| {
+    own.change_exercise("bench_press", |bench| {
         bench.weights.insert("shoulders".into(), 0.25);
     });
     let grip = MuscleDef {

@@ -806,10 +806,10 @@ mod muscles {
     #[test]
     fn weights_and_muscles_are_checked() {
         let mut p = Program::clone(&Program::builtin());
-        p.exercises.update("squat", |squat| {
+        p.change_exercise("squat", |squat| {
             squat.weights = BTreeMap::from([("quads".into(), 1.5), ("lats".into(), 0.5)]);
         });
-        p.exercises.update("bench_press", |bench| {
+        p.change_exercise("bench_press", |bench| {
             bench.weights = BTreeMap::from([("chest".into(), 0.0)]);
         });
         p.muscles[1].key = "chest".into();

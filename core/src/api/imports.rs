@@ -174,15 +174,31 @@ impl<'a> Call<'a> {
             self.program_or_refused(next, author, &note)?;
             return Ok(SortExerciseResponse { workouts: 0 });
         }
-        let target = program
-            .exercise(into)
-            .filter(|e| e.key != lift.key)
-            .ok_or_else(|| CoreError::InvalidArgument(format!("no other lift {into:?}")))?;
+        // Theirs may have the key the app has since given its own.
+        let same_key = into == lift.key && program.small() && !lift.builtin;
+        let target = if same_key {
+            program::catalogue::exercise(into)
+        } else {
+            program.exercise(into).filter(|e| e.key != lift.key)
+        };
+        let target =
+            target.ok_or_else(|| CoreError::InvalidArgument(format!("no other lift {into:?}")))?;
         if target.measure != lift.measure {
             return Err(CoreError::InvalidArgument(format!(
                 "{} and {} count different things",
                 lift.name, target.name
             )));
+        }
+        if same_key {
+            // What was done and planned names it already: with theirs gone,
+            // all of it is the app's.
+            let note = format!("{} is the app's", lift.name);
+            let done = self.account.workouts.iter();
+            let done = done.filter(|r| r.proposed_sets.iter().any(|s| s.exercise == into));
+            let workouts = done.count() as i32;
+            next.exercises.remove(index);
+            self.program_or_refused(next, author, &note)?;
+            return Ok(SortExerciseResponse { workouts });
         }
         let key = lift.key.clone();
         let uses = |r: &WorkoutRecord| r.proposed_sets.iter().any(|s| s.exercise == key);
@@ -206,6 +222,20 @@ impl<'a> Call<'a> {
             )));
         }
         next.exercises.remove(index);
+        if program.small() {
+            // Their workouts do the other in its place, once.
+            for w in &mut next.workouts {
+                if w.exercises.contains(&target.key) {
+                    w.exercises.retain(|e| *e != key);
+                    w.lifts.remove(&key);
+                    for g in &mut w.groups {
+                        g.exercises.retain(|e| *e != key);
+                    }
+                    w.groups.retain(|g| g.exercises.len() > 1);
+                }
+            }
+            program::adopt::rename_lift(&mut next, &key, &target.key);
+        }
         // The lift it goes into remembers what the import called it: the
         // next import of that name is that lift.
         let names: Vec<String> = std::iter::once(lift.name.clone())

@@ -170,7 +170,7 @@ pub(super) fn waiting_said(
     }
     if let Some(mut going) = goes_on_from(ctx, user, account, drafted) {
         going["then"] = json!(if drafted.anew {
-            "this draft starts again without it: set_program refuses the draft unless `replaces` is its id, which takes it back"
+            "this draft starts again without it: set_program refuses the draft unless `replaces` is its id, which puts this in its place (`replaces` alone only takes it back)"
         } else {
             "this draft goes on from it: sent, it does what this does too and takes its place, as one change to answer"
         });

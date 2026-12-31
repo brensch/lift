@@ -71,7 +71,7 @@ fn linear() -> Settings {
 
 /// `p` with `lift` on [linear].
 fn with_linear(mut p: Program, lift: &str) -> Program {
-    p.exercises.update(lift, |e| {
+    p.change_exercise(lift, |e| {
         e.settings = linear();
     });
     p

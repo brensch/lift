@@ -75,9 +75,9 @@ pub fn exercise_info(program: &Program, groups: &MuscleGroups, e: &ExerciseDef) 
     }
 }
 
-/// The exercise called what `e` is: the app's, of one of the person's own;
-/// theirs, of one of the app's.
-pub fn twin<'a>(program: &'a Program, e: &ExerciseDef) -> Option<&'a str> {
+/// The exercise called what `e` is, or of its key: the app's, of one of the
+/// person's own; theirs, of one of the app's.
+pub fn twin<'a>(program: &'a Program, e: &'a ExerciseDef) -> Option<&'a str> {
     if !program.small() {
         return None;
     }
@@ -90,6 +90,9 @@ pub fn twin<'a>(program: &'a Program, e: &ExerciseDef) -> Option<&'a str> {
         let own = program.exercises.iter().filter(|o| !o.builtin);
         own.clone().find(named)
     };
+    if !e.builtin && catalogue::exercise(&e.key).is_some() {
+        return Some(&e.key);
+    }
     let found = if e.builtin {
         own()
     } else {
@@ -284,7 +287,7 @@ impl<'a> View<'a> {
                 other: other.map_or(String::new(), |(_, other)| other.key.clone()),
                 kind: "exercise".into(),
                 exercise: now.key.clone(),
-                lines: vec![self.effect_line(&effect)],
+                lines: vec![self.effect_line(after, &effect)],
                 exercise_effect: Some(effect),
                 ..Default::default()
             }
@@ -308,11 +311,18 @@ impl<'a> View<'a> {
             .collect()
     }
 
-    fn effect_line(&self, effect: &ExerciseEffect) -> String {
+    fn effect_line(&self, after: &Program, effect: &ExerciseEffect) -> String {
         let now = effect.after.clone().unwrap_or_default();
-        let works = || works_words(&now.trains, &self.account.muscle_groups);
         let Some(was) = &effect.before else {
-            return format!("{}: New, works {}", now.name, works());
+            let works = works_words(&now.trains, &self.account.muscle_groups);
+            let settings = after.resolve(&now.key, Default::default());
+            let sets = super::set_words::settings_words(after, &now.key, &settings);
+            let mut out = format!("{}: New. {works}. {}", now.name, sets.join(", "));
+            let held = |w: &crate::program::WorkoutDef| w.exercises.contains(&now.key);
+            if !after.workouts.iter().any(held) {
+                out.push_str(". In no workout yet");
+            }
+            return out;
         };
         let mut words = Vec::new();
         if was.name != now.name {
@@ -331,12 +341,15 @@ impl<'a> View<'a> {
         if words.is_empty() {
             words.push("details changed".into());
         }
-        let past = if effect.changes_past {
-            ". Past weeks' numbers change too"
-        } else {
-            ""
-        };
-        format!("{}: {}{past}", now.name, words.join("; "))
+        let mut out = format!("{}: {}", now.name, words.join("; "));
+        if effect.changes_past {
+            out.push_str(". Past weeks count differently too");
+            let settings = |p: &Program| p.exercise(&now.key).map(|e| e.settings.clone());
+            if was.measure == now.measure && settings(after) == settings(self.program()) {
+                out.push_str(". Your weights and reps stay the same");
+            }
+        }
+        out
     }
 
     /// What a change does to the groups, as one step.
@@ -481,6 +494,30 @@ fn listed(names: &[String]) -> String {
     }
 }
 
+/// Heads of one muscle said as one: "Triceps lateral and medial heads".
+fn heads_together<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut out: Vec<(Option<&str>, Vec<&str>)> = Vec::new();
+    for name in names {
+        let head = name
+            .strip_suffix(" head")
+            .and_then(|name| name.rsplit_once(' '));
+        let (of, which) = head.map_or((None, name), |(of, which)| (Some(of), which));
+        match out.iter_mut().find(|(o, _)| o.is_some() && *o == of) {
+            Some((_, all)) => all.push(which),
+            None => out.push((of, vec![which])),
+        }
+    }
+    let said = out.into_iter().map(|(of, which)| match (of, &which[..]) {
+        (None, _) => which.concat(),
+        (Some(of), [one]) => format!("{of} {one} head"),
+        (Some(of), _) => {
+            let which: Vec<String> = which.iter().map(ToString::to_string).collect();
+            format!("{of} {} heads", listed(&which))
+        }
+    });
+    said.collect()
+}
+
 /// The names of `muscles`, a standard group's in place of those of it where
 /// they are all there (`main`: all it stands for of an exercise); in a
 /// sentence, so not capitals (but "TFL").
@@ -495,7 +532,7 @@ fn names_of(muscles: &[&str], groups: &MuscleGroups, main: bool) -> Vec<String> 
         }
     }
     let named = left.iter().filter_map(|id| catalogue::muscle(id));
-    out.extend(named.map(|m| m.name.clone()));
+    out.extend(heads_together(named.map(|m| m.name.as_str())));
     let inside = |name: String| {
         let mut letters = name.chars();
         match (letters.next(), letters.clone().next()) {
@@ -508,31 +545,50 @@ fn names_of(muscles: &[&str], groups: &MuscleGroups, main: bool) -> Vec<String> 
     out.into_iter().map(inside).collect()
 }
 
-/// What an exercise works, for the person: "upper chest 1, front delts and
-/// triceps 0.5, 3 more a little".
+/// How much of a set, as the exercise page's choices are called.
+fn amount_word(amount: f32) -> String {
+    if amount == 1.0 {
+        "main".into()
+    } else if amount == 0.5 {
+        "helps".into()
+    } else if amount == 0.25 {
+        "a bit".into()
+    } else {
+        format!("{amount} of a set")
+    }
+}
+
+/// What an exercise works, for the person: "Main: upper chest. Helps: front
+/// delts and triceps. A bit: 3 more".
 fn works_words(trains: &[MuscleWeight], groups: &MuscleGroups) -> String {
     let mut amounts: Vec<f32> = trains.iter().map(|w| w.sets).collect();
     amounts.sort_by(|a, b| b.total_cmp(a));
     amounts.dedup();
-    let mut out = Vec::new();
-    let mut a_little = 0;
+    let mut out: Vec<String> = Vec::new();
     for amount in amounts {
         let at = trains.iter().filter(|w| w.sets == amount);
         let at: Vec<&str> = at.map(|w| w.muscle.as_str()).collect();
-        if amount < 0.5 && !out.is_empty() {
-            a_little += at.len();
+        let names = names_of(&at, groups, true);
+        let said = if amount < 0.5 && !out.is_empty() && names.len() > 2 {
+            format!("{} more", names.len())
         } else {
-            out.push(format!("{} {amount}", listed(&names_of(&at, groups, true))));
+            listed(&names)
+        };
+        let mut word = amount_word(amount);
+        if let Some(first) = word.get_mut(..1) {
+            first.make_ascii_uppercase();
         }
+        out.push(format!("{word}: {said}"));
     }
-    if a_little > 0 {
-        out.push(format!("{a_little} more a little"));
+    if out.is_empty() {
+        return "Counts for no muscle".into();
     }
-    out.join(", ")
+    out.join(". ")
 }
 
-/// What moves of what an exercise works, for the person: "triceps from 0.5
-/// to 0.25", "triceps long head no longer counted", "also forearms 0.25".
+/// What moves of what an exercise works, for the person: "triceps from
+/// helps to a bit", "triceps long head no longer counted", "forearms now a
+/// bit".
 /// Muscles that move alike are said together, the most worked first.
 fn moved_words(was: &[MuscleWeight], now: &[MuscleWeight], groups: &MuscleGroups) -> Vec<String> {
     let of = |all: &[MuscleWeight], id: &str| {
@@ -555,22 +611,28 @@ fn moved_words(was: &[MuscleWeight], now: &[MuscleWeight], groups: &MuscleGroups
     let said = moves.iter().map(|((from, to), ids)| {
         let names = listed(&names_of(ids, groups, true));
         if *from == 0.0 {
-            format!("also {names} {to}")
+            format!("{names} now {}", amount_word(*to))
         } else if *to == 0.0 {
             format!("{names} no longer counted")
         } else {
-            format!("{names} from {from} to {to}")
+            format!(
+                "{names} from {} to {}",
+                amount_word(*from),
+                amount_word(*to)
+            )
         }
     });
     said.collect()
 }
 
-/// "10 to 20 sets a week", or "8 sets a week" where both are the same.
+/// "10 to 20 sets a week for each muscle", or "8 sets a week for each
+/// muscle" where both are the same: the target is each one's, not theirs
+/// together.
 fn sets_a_week((low, high): (i32, i32)) -> String {
     if low == high {
-        format!("{low} sets a week")
+        format!("{low} sets a week for each muscle")
     } else {
-        format!("{low} to {high} sets a week")
+        format!("{low} to {high} sets a week for each muscle")
     }
 }
 

@@ -26,6 +26,11 @@ fn each<'a>(list: &'a Value, field: &str) -> Vec<&'a str> {
     list.map(|one| one[field].as_str().unwrap()).collect()
 }
 
+async fn program(mcp: &Mcp) -> schlift_core::program::ProgramRef {
+    let read = mcp.db.read_account("u1", |a| a.program.clone());
+    read.await.unwrap()
+}
+
 fn anvil() -> Value {
     json!({ "set": "exercises[anvil_squat]", "value": {
         "name": "Anvil Squat", "equipment": "barbell", "description": "Hug an anvil.",
@@ -150,13 +155,13 @@ async fn what_a_change_does_is_said_by_muscle() {
             json!([{ "set": "exercises[landmine_press].trains", "value": {
                 "pectoralis_major_clavicular": 1, "pectoralis_major_sternocostal": 0.25,
                 "front_delts": 0.5, "triceps": 0.5 } }]),
-            "Landmine Press: upper chest from 0.5 to 1; front delts from 1 to 0.5; triceps long head from 0.25 to 0.5; core, side delts and serratus no longer counted",
+            "Landmine Press: upper chest from helps to main; front delts from main to helps; triceps long head from a bit to helps; core, side delts and serratus no longer counted",
         ),
         (
             json!([{ "set": "exercises[hanging_swing]", "value": {
                 "name": "Hanging Swing", "equipment": "bodyweight",
                 "trains": { "psoas_major": 1, "core": 0.5 } } }]),
-            "Hanging Swing: New, works psoas (hip flexor) 1, core 0.5",
+            "Hanging Swing: New. Main: psoas (hip flexor). Helps: core. 3 × 8–12. In no workout yet",
         ),
         (
             json!([{ "set": "workouts[pull]", "value": {
@@ -166,7 +171,7 @@ async fn what_a_change_does_is_said_by_muscle() {
         (
             json!([{ "set": "muscle_groups[my_arms]", "value": {
                 "name": "Arms", "muscles": ["biceps", "triceps"] } }]),
-            "Arms: New, biceps and triceps; 10 to 20 sets a week; last on Home",
+            "Arms: New, biceps and triceps; 10 to 20 sets a week for each muscle; last on Home",
         ),
     ] {
         let arguments = json!({ "note": "x", "draft": null, "edits": edits });
@@ -297,7 +302,7 @@ async fn an_accepted_change_keeps_what_it_did() {
     let arguments = json!({ "note": "x", "edits": edits });
     let sent = tool(&mcp, "set_program", arguments).await.unwrap();
     let does = sent["does"].clone();
-    assert!(does[0].as_str().unwrap().contains("from 0.5 to 0.25"));
+    assert!(does[0].as_str().unwrap().contains("from helps to a bit"));
     assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
     let one = json!({ "change": change_id(&sent) });
     let told = tool(&mcp, "get_profile", one).await.unwrap();
@@ -354,4 +359,195 @@ async fn the_nearest_are_given() {
     let short = json!({ "muscle": "biceps_femoris_short" });
     let found = tool(&mcp, "list_exercises", short).await.unwrap();
     assert_eq!(found["exercises"][0]["trains"]["biceps_femoris_short"], 1.0);
+}
+
+/// An exercise of their own that the app has since too, folded into the
+/// app's: its workouts go with it, and theirs is gone.
+#[tokio::test]
+async fn their_own_is_folded_into_the_apps_of_the_same_name() {
+    use schlift_core::api::Call;
+    use schlift_core::pb::{ImportFileRequest, PreviewImportRequest, SortExerciseRequest};
+    // Made and sorted before the app had one, and before small muscles.
+    let mut mcp = mcp().await;
+    let csv = "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE\n\
+               2024-03-04 18:00:00,Pull,1h,Chin-Up Negative,1,0,5,0,0,,,\n\
+               2024-03-06 18:00:00,Pull,1h,Chin-Up Negative,1,0,6,0,0,,,\n";
+    let mut account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    let mut call = Call::new(&mut account, 1_800_000_000_000, "import".to_string());
+    let preview = PreviewImportRequest {
+        csv: csv.into(),
+        ..Default::default()
+    };
+    let preview = call.view().preview_import(preview).unwrap();
+    let draft = preview.exercises[0].draft.clone().unwrap();
+    let mine = draft.key.clone();
+    let name = preview.exercises[0].name.clone();
+    call.import_file(ImportFileRequest {
+        csv: csv.into(),
+        exercises: [(name, mine.clone())].into_iter().collect(),
+        new_exercises: vec![draft],
+        ..Default::default()
+    })
+    .unwrap();
+    call.sort_exercise(SortExerciseRequest {
+        exercise: mine.clone(),
+        into: String::new(),
+    })
+    .unwrap();
+    let mut events = std::mem::take(&mut call.events);
+    events.push(schlift_core::events::Event {
+        seq: 0,
+        id: "small".into(),
+        at_ms: 1_800_000_000_001,
+        fact: schlift_core::events::Fact::MuscleGroupsOrdered(Default::default()),
+    });
+    mcp.db.push_events("u1", events).await.unwrap();
+    mcp.small_muscles = true;
+
+    let query = json!({ "query": "chin-up negative" });
+    let found = tool(&mcp, "list_exercises", query.clone()).await.unwrap();
+    let theirs = &found["exercises"][0];
+    assert_eq!(theirs["key"], mine);
+    assert_eq!(theirs["the_app_has_it_too"], "chin_up_negative");
+    let names = each(&found["exercises"], "name").into_iter();
+    assert_eq!(names.filter(|n| *n == "Chin-Up Negative").count(), 1);
+
+    let lost = json!({ "exercise": mine, "into": "chin_up_negativ" });
+    let refused = tool(&mcp, "sort_lift", lost).await.unwrap_err();
+    assert!(refused.contains("chin_up_negative"), "{refused}");
+    // One of the app's is never folded away.
+    let apps = json!({ "exercise": "squat", "into": "front_squat" });
+    let refused = tool(&mcp, "sort_lift", apps).await.unwrap_err();
+    assert!(refused.contains("not a lift waiting"), "{refused}");
+
+    let into = json!({ "exercise": mine, "into": "chin_up_negative" });
+    accepted(&mcp, "sort_lift", into).await;
+    let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    assert_eq!(
+        account
+            .program
+            .exercises
+            .iter()
+            .filter(|e| !e.builtin)
+            .count(),
+        0
+    );
+    let done = |key: &str| {
+        let sets = account.workouts.iter().flat_map(|w| &w.proposed_sets);
+        sets.filter(|s| s.exercise == key).count()
+    };
+    // Its key is the one the app gave its own since.
+    assert_eq!(
+        (mine.as_str(), done("chin_up_negative")),
+        ("chin_up_negative", 2)
+    );
+    let found = tool(&mcp, "list_exercises", query).await.unwrap();
+    let apps = &found["exercises"][0];
+    assert_eq!(apps["key"], "chin_up_negative");
+    assert!(apps["the_app_has_it_too"].is_null() && apps["they_have_their_own"].is_null());
+}
+
+/// Taking back what waits is one act for every kind of change, and leaves
+/// nothing waiting; and nothing that changes nothing waits for a yes.
+#[tokio::test]
+async fn taking_back_leaves_nothing_waiting() {
+    let mcp = small().await;
+    let target = |n: i64| json!([{ "set": "muscle_groups[calves].target", "value": n }]);
+    let sends = [
+        ("set_program", json!({ "note": "x", "edits": [anvil()] })),
+        ("set_program", json!({ "note": "x", "edits": target(8) })),
+        (
+            "set_weight",
+            json!({ "lift": "squat", "weight_lb": 100, "reps": 5 }),
+        ),
+    ];
+    let waiting = |changes: Vec<schlift_core::account::Change>| {
+        changes.iter().filter(|c| c.answer.is_none()).count()
+    };
+    for (name, arguments) in sends {
+        let sent = tool(&mcp, name, arguments).await.unwrap();
+        let back = json!({ "note": "never mind", "replaces": change_id(&sent) });
+        let back = tool(&mcp, "set_program", back).await.unwrap();
+        assert_eq!(back["status"], "withdrawn", "{back}");
+        assert_eq!(waiting(read_changes(&mcp, "u1").await), 0, "{name}");
+    }
+    // The same by starting again from what they have, and by undoing it.
+    for undo in [true, false] {
+        let was = program(&mcp).await;
+        let edits = json!([{ "set": "exercises[squat].settings.sets", "value": 7 }]);
+        let sent = json!({ "note": "x", "edits": edits });
+        let sent = tool(&mcp, "set_program", sent).await.unwrap();
+        let back = if undo {
+            json!({ "note": "x", "edits": [{ "unset": "exercises[squat].settings.sets" }] })
+        } else {
+            json!({ "note": "x", "from_user": "me", "replaces": change_id(&sent) })
+        };
+        let back = tool(&mcp, "set_program", back).await.unwrap();
+        assert_eq!(back["status"], "withdrawn", "{undo}: {back}");
+        assert_eq!(waiting(read_changes(&mcp, "u1").await), 0);
+        assert_eq!(program(&mcp).await, was);
+    }
+    let same = json!([{ "set": "muscle_groups[back].on_home", "value": true }]);
+    let same = json!({ "note": "x", "edits": same });
+    let refused = tool(&mcp, "set_program", same).await.unwrap_err();
+    assert!(refused.contains("changes nothing"), "{refused}");
+    assert_eq!(waiting(read_changes(&mcp, "u1").await), 0);
+}
+
+/// Words people use that no name has find what they mean; and when nothing
+/// has every word, the rare one leads and the rest is left out.
+#[tokio::test]
+async fn rare_words_lead() {
+    let mcp = small().await;
+    let find = |query: &str| {
+        let query = json!({ "query": query });
+        let mcp = mcp.clone();
+        async move { tool(&mcp, "list_exercises", query).await.unwrap() }
+    };
+    for (said, key) in [("tyre flip", "tire_flip"), ("tire flip", "tire_flip")] {
+        assert_eq!(find(said).await["exercises"][0]["key"], key);
+    }
+    let trx = find("trx row").await;
+    assert!(trx.to_string().contains("uspension"), "{trx}");
+    assert!(!trx.to_string().to_lowercase().contains("trx"), "{trx}");
+    let near = find("trx flurbo bulgarian split squat with band").await;
+    assert!(near["near"].is_string(), "{near}");
+    assert!(near["found"].as_i64().unwrap() <= 40, "{near}");
+    let first = near["exercises"][0]["name"].as_str().unwrap();
+    assert!(first.contains("Split Squat") || first.contains("Suspension"));
+}
+
+/// A carry of their own climbs in metres and then in weight, never lighter
+/// for being longer.
+#[tokio::test]
+async fn a_carry_of_their_own_gets_heavier() {
+    let mcp = small().await;
+    for (measure, equipment, range) in [
+        ("metres", "dumbbell", [20, 40]),
+        ("seconds", "dumbbell", [20, 60]),
+        ("seconds", "bodyweight", [20, 60]),
+    ] {
+        let edits = json!([
+            { "set": "exercises[odd_carry]", "value": {
+                "name": "Odd Carry", "equipment": equipment, "measure": measure,
+                "trains": { "forearms": 1 } } },
+            { "set": "workouts[carries]", "value": { "name": "Carries", "exercises": ["odd_carry"] } },
+        ]);
+        let run = json!({ "edits": edits, "sessions": 14, "template_id": "carries",
+            "maxes": { "odd_carry": 80 } });
+        let run = tool(&mcp, "simulate_program", run).await.unwrap();
+        let mut last = (0.0, 0);
+        for session in run["workouts"].as_array().unwrap().iter().skip(1) {
+            let set = &session["lifts"][0]["done"];
+            let now = (
+                set["weight_lb"].as_f64().unwrap_or_default(),
+                set["reps"].as_i64().unwrap(),
+            );
+            assert!(now.0 >= last.0, "{measure}: {last:?} then {now:?}");
+            assert!(now.0 > last.0 || now.1 >= last.1, "{last:?} then {now:?}");
+            assert!((range[0]..=range[1]).contains(&now.1), "{now:?}");
+            last = now;
+        }
+        assert!(last.1 > 0);
+    }
 }

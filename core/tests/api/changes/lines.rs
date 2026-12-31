@@ -278,10 +278,10 @@ fn a_change_to_one_set_names_it_and_all_that_changes() {
         ),
         (
             SetPlan {
-                target_reps: Some(8),
+                target_reps: Some(9),
                 ..bare.clone()
             },
-            "8 reps",
+            "9 reps",
         ),
         (
             SetPlan {
@@ -294,11 +294,11 @@ fn a_change_to_one_set_names_it_and_all_that_changes() {
         ),
         (
             SetPlan {
-                target_reps: Some(6),
+                target_reps: Some(7),
                 amrap: Some(false),
                 ..bare.clone()
             },
-            "6 reps, a plain set",
+            "7 reps, a plain set",
         ),
         (
             SetPlan {

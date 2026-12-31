@@ -161,6 +161,36 @@ fn walk<'a>(mut at: &'a mut Value, segs: &[Seg]) -> Result<&'a mut Value, String
     Ok(at)
 }
 
+/// A new exercise counted in seconds or metres climbs through a range of
+/// them, five at a time, and then gets heavier, where nothing else is said:
+/// the default 8 to 12 are reps, and a max can't be told from a hold.
+fn held_or_carried(map: &mut serde_json::Map<String, Value>) {
+    let range = match map.get("measure").and_then(Value::as_str) {
+        Some("seconds") => [20, 60],
+        Some("metres") => [20, 40],
+        _ => return,
+    };
+    let settings = map
+        .entry("settings")
+        .or_insert_with(|| serde_json::json!({}));
+    if let Value::Object(settings) = settings {
+        let said = |settings: &serde_json::Map<String, Value>, field: &str| {
+            settings.get(field).is_some_and(|v| !v.is_null())
+        };
+        if !said(settings, "reps") {
+            settings.insert("reps".into(), serde_json::json!(range));
+        }
+        if !said(settings, "rest_seconds") {
+            settings.insert("rest_seconds".into(), 90.into());
+        }
+        if !said(settings, "progression") && !said(settings, "scheme") {
+            let climbs =
+                serde_json::json!({ "kind": "double", "increment_lb": 0.0, "rep_step": 5 });
+            settings.insert("progression".into(), climbs);
+        }
+    }
+}
+
 /// `short_name` made from the name, where none is given: as many of its first
 /// words as fit in 12 characters.
 fn short_name(map: &mut serde_json::Map<String, Value>) {
@@ -204,6 +234,7 @@ fn with_defaults(list_name: Option<&str>, mut value: Value) -> Value {
             short_name(map);
             map.entry("description")
                 .or_insert_with(|| Value::String(String::new()));
+            held_or_carried(map);
         }
         _ => {}
     }
