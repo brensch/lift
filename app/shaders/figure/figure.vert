@@ -1,21 +1,21 @@
 #version 460 core
 // Schlift's figure: a body between two shapes posed by its joints, and what
-// it stands at. The oldest graphics a phone can have (OpenGL ES 2's shaders)
+// it holds and stands at. The oldest graphics a phone can have (OpenGL ES 2's shaders)
 // takes no whole numbers and few uniforms, so every number is a float, some
 // two bytes in one, and a joint is a turn and a place: 256 rows are the most
 // every phone has. See figure_data.dart for what is packed where.
 uniform Scene {
   mat4 view_projection;
-  vec4 tones[8];   // the colours a point can be
+  vec4 tones[6];   // a muscle doing nothing, one doing the most, and the kit's
   vec4 shape;      // the mix, and what every shape is scaled by to stand as tall
-  vec4 turns[108]; // a quaternion a joint
-  vec4 places[108];
+  vec4 turns[116]; // a quaternion a joint
+  vec4 places[116];
 } scene;
 
 in vec3 place;
 in vec3 more;     // what the other shape adds
 in vec4 joints;   // two joints, two joints, their two weights, two weights
-in float kind;    // its piece, and its tone
+in float kind;    // its piece, and its tone: 0 to 31, or the kit's from 32
 
 out vec4 v_piece;
 
@@ -42,6 +42,9 @@ void main() {
   vec3 at = hung(joint.x, weight.x, p) + hung(joint.y, weight.y, p) +
       hung(joint.z, weight.z, p) + hung(joint.w, weight.w, p);
   vec2 what = pair(kind);
-  v_piece = vec4(scene.tones[int(what.y + 0.5)].rgb, what.x / 255.0);
+  vec3 tone = what.y < 31.5
+      ? mix(scene.tones[0].rgb, scene.tones[1].rgb, what.y / 31.0)
+      : scene.tones[int(what.y - 29.5)].rgb;
+  v_piece = vec4(tone, what.x / 255.0);
   gl_Position = scene.view_projection * vec4(at * scene.shape.y, 1.0);
 }

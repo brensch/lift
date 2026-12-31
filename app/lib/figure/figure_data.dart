@@ -1,6 +1,6 @@
-/// The figure's files: one body between two shapes, and a file a move.
+/// The figure's body, between two shapes: how it is stored.
 ///
-/// A file is a JSON header (its length first), then the lists the header
+/// The file is a JSON header (its length first), then the lists the header
 /// names. A list is stored a component at a time, each number less the one
 /// before it, which squeezes to about a third.
 library;
@@ -72,11 +72,11 @@ class _File {
 const pointNumbers = 10;
 
 /// Points packed for the graphics chip, each a run of [pointNumbers].
-class _Points {
+class PointList {
   final Float32List out;
   int _at = 0;
 
-  _Points(int count) : out = Float32List(count * pointNumbers);
+  PointList(int count) : out = Float32List(count * pointNumbers);
 
   void add(double v) => out[_at++] = v;
 
@@ -132,7 +132,7 @@ class FigureBody {
     final step = f.number('s');
     final mixStep = f.number('ds');
     final count = f.head['n'] as int;
-    final out = _Points(count);
+    final out = PointList(count);
     for (var i = 0; i < count; i++) {
       for (var c = 0; c < 3; c++) {
         out.add(p[3 * i + c] * step + centre[c]);
@@ -148,76 +148,4 @@ class FigureBody {
     }
     return FigureBody._(f, out.out, Uint8List.fromList(f.list('part')));
   }
-}
-
-/// What a move stands at or hangs from. It hangs on a joint of its own, the
-/// one after the body's, that never moves.
-class FigureKit {
-  final Float32List points;
-  final Uint16List corners;
-
-  /// Each point's colour, and the colours, three numbers each.
-  final List<int> tints;
-  final Float32List colours;
-
-  FigureKit._(_File f, this.points)
-    : corners = Uint16List.fromList(f.list('ki')),
-      tints = f.list('kt'),
-      colours = _File.flat(f.head['kcols']);
-
-  factory FigureKit._read(_File f, int joint) {
-    final p = f.list('kp');
-    final d = f.list('kd');
-    final centre = _File.flat(f.head['kc']);
-    final step = f.number('ks');
-    final mixStep = f.number('kds');
-    final count = p.length ~/ 3;
-    final out = _Points(count);
-    for (var i = 0; i < count; i++) {
-      for (var c = 0; c < 3; c++) {
-        out.add(p[3 * i + c] * step + centre[c]);
-      }
-      for (var c = 0; c < 3; c++) {
-        out.add(d[3 * i + c] * mixStep);
-      }
-      out
-        ..pair(joint, 0)
-        ..pair(0, 0)
-        ..pair(255, 0)
-        ..pair(0, 0);
-    }
-    return FigureKit._(f, out.out);
-  }
-}
-
-class FigureMove {
-  final int frames;
-  final double seconds;
-
-  /// The joints that turn, and those that hold one turn throughout.
-  final List<int> live;
-  final List<int> still;
-
-  /// Four numbers a live joint a frame at one end, and what the other adds.
-  final Int16List turns;
-  final Int16List turnsMore;
-  final List<Float32List> stillTurns;
-
-  /// Where the whole body is, three numbers a frame, at each end.
-  final List<Float32List> root;
-  final FigureKit? kit;
-
-  FigureMove._(_File f, FigureBody body)
-    : frames = f.head['frames'] as int,
-      seconds = f.number('seconds'),
-      live = List<int>.from(f.head['live'] as List),
-      still = List<int>.from(f.head['still'] as List),
-      turns = Int16List.fromList(f.list('q')),
-      turnsMore = Int16List.fromList(f.list('e')),
-      stillTurns = _File.ends(f.head['qs']),
-      root = _File.ends(f.head['root']),
-      kit = f.has('kp') ? FigureKit._read(f, body.slots.length) : null;
-
-  factory FigureMove.read(ByteData bytes, FigureBody body) =>
-      FigureMove._(_File(bytes), body);
 }

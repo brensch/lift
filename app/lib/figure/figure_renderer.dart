@@ -10,145 +10,90 @@ import 'dart:ui' as ui;
 import 'package:flutter_gpu/gpu.dart' as gpu;
 
 import 'figure_data.dart';
+import 'figure_library.dart';
 import 'figure_pose.dart';
 
-/// The colours a point can be: what a muscle does in a lift, least first,
-/// then the kit's own.
-const _tones = 4;
+/// How many steps there are from a muscle that does nothing to one that does
+/// the most; the kit's colours come after.
+const _steps = 32;
+const _kitTones = 4;
 
 /// Where each run of numbers starts in what the shader calls Scene.
 const _colours = 16;
-const _shape = 48;
-const _turns = 52;
-const _mostJoints = 108;
+const _shape = _colours + 4 * (2 + _kitTones);
+const _turns = _shape + 4;
+const _mostJoints = 116;
 const _places = _turns + 4 * _mostJoints;
 
-/// The kit's piece, after any of the body's.
-const _kitPiece = 255;
+/// The kit's first piece, after any of the body's: one a colour.
+const _kitPiece = 256 - _kitTones;
 
 /// Half the camera's angle of view.
 const _halfView = 14 * math.pi / 180;
 
 /// What the figure is drawn in.
 class FigureInk {
+  /// A muscle that does nothing, and one that does the most.
   final ui.Color paper;
+  final ui.Color most;
   final ui.Color line;
 
-  /// A muscle by what it does in the lift.
-  final ui.Color little;
-  final ui.Color some;
-  final ui.Color most;
+  /// Its kit: steel, what is dark, pads, and marks.
+  final List<ui.Color> kit;
 
   const FigureInk({
     required this.paper,
-    required this.line,
-    required this.little,
-    required this.some,
     required this.most,
-  });
+    required this.line,
+    required this.kit,
+  }) : assert(kit.length == _kitTones);
+
+  @override
+  bool operator ==(Object other) =>
+      other is FigureInk &&
+      other.paper == paper &&
+      other.most == most &&
+      other.line == line;
+
+  @override
+  int get hashCode => Object.hash(paper, most, line);
 }
 
-class _Shape {
-  final gpu.BufferView points;
-  final gpu.BufferView kinds;
-  final gpu.BufferView corners;
-  final int count;
-
-  const _Shape(this.points, this.kinds, this.corners, this.count);
-}
-
-/// The body's points and corners on the chip, once for every lift's figure.
-final _bodies = Expando<(gpu.BufferView, gpu.BufferView)>();
-
-/// A picture to draw into, and what it is drawn through.
-class _Frame {
-  final ui.Image image;
-  final gpu.RenderTarget target;
-
-  const _Frame(this.image, this.target);
-}
-
-/// More than Flutter ever has on their way to the screen at once.
-const _ring = 4;
-
-gpu.BufferView _upload(TypedData data) {
-  final bytes = ByteData.sublistView(data);
-  return gpu.BufferView(
-    gpu.gpuContext.createDeviceBufferWithCopy(bytes),
-    offsetInBytes: 0,
-    lengthInBytes: bytes.lengthInBytes,
-  );
-}
-
-class FigureRenderer {
-  final FigurePose pose;
+/// All that every figure shares: the body, the moves, and how they are drawn.
+class FigureEngine {
+  final FigureBody body;
+  final FigureLibrary library;
   final gpu.RenderPipeline _pipeline;
   final gpu.RenderPipeline _liner;
   final gpu.UniformSlot _sceneSlot;
   final gpu.UniformSlot _cutSlot;
   final gpu.UniformSlot _piecesSlot;
+  final gpu.BufferView _points;
+  final gpu.BufferView _corners;
   final gpu.BufferView _whole = _upload(
     Float32List.fromList([-1, -1, 3, -1, -1, 3]),
   );
-  final gpu.HostBuffer _passing = gpu.gpuContext.createHostBuffer(
-    blockLengthInBytes: 16384,
-  );
-  final _Shape _body;
-  final _Shape? _kit;
-  final _scene = Float32List(_places + 4 * _mostJoints);
 
-  /// The pictures drawn into, round and round: while one is on its way to
-  /// the screen the next is drawn. Flutter's own surface makes a new one
-  /// whenever Dart hasn't collected the last, which at 120 a second is
-  /// gigabytes.
-  final _frames = <_Frame>[];
-
-  /// The first pass's picture, twice as wide and high as what is shown: a
-  /// colour and a piece a pixel.
-  gpu.Texture? _pieces;
-  gpu.RenderTarget? _posing;
-  final _cut = Float32List(12);
-  int _frame = 0;
-  (Float64List, double)? _reach;
-
-  /// The turn and tilt of the view, and how near it is.
-  double yaw = 0.49;
-  double pitch = 0.08;
-  double near;
-  double mix = 0;
-
-  /// How wide the lines are, and how far around a pixel is looked at to
-  /// smooth them, in the picture's pixels.
-  double line = 2;
-  double smooth = 4;
-
-  /// Where the view's middle is from the figure's, right and up.
-  double right = 0;
-  double up = 0;
-
-  FigureRenderer._(
-    this.pose,
+  FigureEngine._(
+    this.body,
+    this.library,
     this._pipeline,
     this._liner,
     gpu.Shader vertex,
     gpu.Shader cut,
-    this._body,
-    this._kit,
-    this.near,
   ) : _sceneSlot = vertex.getUniformSlot('Scene'),
       _cutSlot = cut.getUniformSlot('Cut'),
-      _piecesSlot = cut.getUniformSlot('pieces');
+      _piecesSlot = cut.getUniformSlot('pieces'),
+      _points = _upload(body.points),
+      _corners = _upload(body.corners);
 
-  /// [used] is each small muscle's share of the lift, by the body's cells.
-  factory FigureRenderer({
-    required gpu.ShaderLibrary shaders,
-    required FigureBody body,
-    required FigureMove move,
-    required Map<int, double> used,
-    required FigureInk ink,
-    double near = 0.74,
-  }) {
+  factory FigureEngine(
+    gpu.ShaderLibrary shaders,
+    FigureBody body,
+    FigureLibrary library,
+  ) {
     final vertex = shaders['FigureVertex']!;
+    final cut = shaders['CutFragment']!;
     final fragment = shaders['FigureFragment']!;
     final pipeline = gpu.gpuContext.createRenderPipeline(
       vertex,
@@ -186,7 +131,6 @@ class FigureRenderer {
         ],
       ),
     );
-    final cut = shaders['CutFragment']!;
     final cutter = gpu.gpuContext.createRenderPipeline(
       shaders['CutVertex']!,
       cut,
@@ -204,66 +148,161 @@ class FigureRenderer {
         ],
       ),
     );
-    final kinds = Float32List(body.parts.length);
-    final toneOf = [
-      for (final cell in body.cells)
-        switch (used[cell] ?? 0) {
-          > 0.9 => 3.0,
-          > 0.4 => 2.0,
-          > 0.1 => 1.0,
-          _ => 0.0,
-        },
-    ];
+    return FigureEngine._(body, library, pipeline, cutter, vertex, cut);
+  }
+}
+
+class _Shape {
+  final gpu.BufferView points;
+  final gpu.BufferView kinds;
+  final gpu.BufferView corners;
+  final int count;
+
+  const _Shape(this.points, this.kinds, this.corners, this.count);
+}
+
+/// A picture to draw into, and what it is drawn through.
+class _Frame {
+  final ui.Image image;
+  final gpu.RenderTarget target;
+
+  const _Frame(this.image, this.target);
+}
+
+/// How many pictures are drawn into in turn: more than Flutter ever has on
+/// their way to the screen at once.
+const _ring = 4;
+
+gpu.BufferView _upload(TypedData data) {
+  final bytes = ByteData.sublistView(data);
+  return gpu.BufferView(
+    gpu.gpuContext.createDeviceBufferWithCopy(bytes),
+    offsetInBytes: 0,
+    lengthInBytes: bytes.lengthInBytes,
+  );
+}
+
+class FigureRenderer {
+  final FigureEngine _engine;
+  final FigurePose pose;
+  final gpu.HostBuffer _passing = gpu.gpuContext.createHostBuffer(
+    blockLengthInBytes: 16384,
+  );
+  late _Shape _body;
+  final _Shape? _kit;
+
+  /// Whether it is drawn only once.
+  final bool _once;
+  final _scene = Float32List(_places + 4 * _mostJoints);
+
+  /// The pictures drawn into, round and round: while one is on its way to
+  /// the screen the next is drawn. Flutter's own surface makes a new one
+  /// whenever Dart hasn't collected the last, which at 120 a second is
+  /// gigabytes.
+  final _frames = <_Frame>[];
+
+  /// The first pass's picture, twice as wide and high as what is shown: a
+  /// colour and a piece a pixel.
+  gpu.Texture? _pieces;
+  gpu.RenderTarget? _posing;
+  final _cut = Float32List(12);
+  int _frame = 0;
+  (Float64List, double)? _reach;
+  double _mix = 0;
+
+  /// The turn and tilt of the view, and how near it is.
+  double yaw;
+  double pitch = 0.08;
+  double near = 0.74;
+
+  /// How wide the lines are, and how far around a pixel is looked at to
+  /// smooth them, in the picture's pixels.
+  double line = 2;
+  double smooth = 4;
+
+  /// Where the view's middle is from the figure's, right and up.
+  double right = 0;
+  double up = 0;
+
+  FigureRenderer._(this._engine, this.pose, this._kit, this._once)
+    : yaw = pose.move.view * math.pi / 180 {
+    if (pose.kit.isEmpty) return;
+    assert(pose.turns.length <= 4 * _mostJoints, 'too much kit to draw');
+  }
+
+  factory FigureRenderer(
+    FigureEngine engine,
+    FigureMove move, {
+    required Map<String, double> shares,
+    required FigureInk ink,
+    bool once = false,
+  }) {
+    final pose = FigurePose(engine.body, engine.library, move);
+    final kit = pose.kit;
+    final corners = kit.corners;
+    return FigureRenderer._(
+        engine,
+        pose,
+        kit.isEmpty
+            ? null
+            : _Shape(
+                _upload(kit.points),
+                _upload(
+                  Float32List.fromList([
+                    for (final tint in kit.tints)
+                      256.0 * (_steps + tint) + _kitPiece + tint,
+                  ]),
+                ),
+                _upload(corners),
+                corners.length,
+              ),
+        once,
+      )
+      ..shares = shares
+      ..ink = ink;
+  }
+
+  /// How much of the work each muscle does, 0 to 1, by the muscle's id.
+  set shares(Map<String, double> shares) {
+    final body = _engine.body;
+    final level = <int, double>{};
+    for (final MapEntry(key: muscle, value: share) in shares.entries) {
+      for (final cell in _engine.library.cells[muscle] ?? const <int>[]) {
+        level[cell] = math.max(level[cell] ?? 0, share);
+      }
+    }
     // Drawn round as one only where they are the same colour.
-    final rounds = <(int, double), int>{};
+    final rounds = <(int, int), int>{};
     final kindOf = [
-      for (final (piece, tone) in toneOf.indexed)
-        256 * tone +
-            rounds.putIfAbsent((
-              body.lines[piece],
-              tone,
-            ), () => rounds.length + 1),
+      for (final (piece, cell) in body.cells.indexed)
+        () {
+          final tone = ((level[cell] ?? 0).clamp(0, 1) * (_steps - 1)).round();
+          final round = rounds.putIfAbsent((
+            body.lines[piece],
+            tone,
+          ), () => rounds.length + 1);
+          return 256.0 * tone + round;
+        }(),
     ];
+    final kinds = Float32List(body.parts.length);
     for (var i = 0; i < kinds.length; i++) {
       kinds[i] = kindOf[body.parts[i]];
     }
-    final (points, corners) = _bodies[body] ??= (
-      _upload(body.points),
-      _upload(body.corners),
+    _body = _Shape(
+      _engine._points,
+      _upload(kinds),
+      _engine._corners,
+      body.corners.length,
     );
-    final kit = move.kit;
-    final r = FigureRenderer._(
-      FigurePose(body, move),
-      pipeline,
-      cutter,
-      vertex,
-      cut,
-      _Shape(points, _upload(kinds), corners, body.corners.length),
-      kit == null
-          ? null
-          : _Shape(
-              _upload(kit.points),
-              _upload(
-                Float32List.fromList([
-                  for (final tint in kit.tints)
-                    256.0 * (_tones + tint) + _kitPiece,
-                ]),
-              ),
-              _upload(kit.corners),
-              kit.corners.length,
-            ),
-      near,
-    );
-    r._kitColours(kit);
-    r.ink = ink;
-    return r;
   }
 
-  void _kitColours(FigureKit? kit) {
-    if (kit == null) return;
-    for (var i = 0; i < kit.colours.length; i++) {
-      _scene[_colours + 4 * _tones + i ~/ 3 * 4 + i % 3] = kit.colours[i];
-    }
+  /// Which body it is: 0 the first shape, 1 the second.
+  double get mix => _mix;
+
+  set mix(double mix) {
+    if (mix == _mix) return;
+    _mix = mix;
+    _reach = null;
   }
 
   set ink(FigureInk ink) {
@@ -272,9 +311,8 @@ class FigureRenderer {
       ..[at + 1] = c.g
       ..[at + 2] = c.b;
     put(_cut, 4, ink.line);
-    final tones = [ink.paper, ink.little, ink.some, ink.most];
-    for (var t = 0; t < _tones; t++) {
-      put(_scene, _colours + 4 * t, tones[t]);
+    for (final (i, tone) in [ink.paper, ink.most, ...ink.kit].indexed) {
+      put(_scene, _colours + 4 * i, tone);
     }
   }
 
@@ -298,7 +336,7 @@ class FigureRenderer {
   /// The picture is the renderer's own: it is drawn over in turn.
   ui.Image draw(double phase, int width, int height) {
     _size(width, height);
-    final frame = _frames[_frame = (_frame + 1) % _ring];
+    final frame = _frames[_frame = (_frame + 1) % _frames.length];
     final (middle, _) = _reached;
     pose.set(phase, mix);
     _look(middle, width / height);
@@ -308,11 +346,11 @@ class FigureRenderer {
     final posing = gpu.gpuContext.createCommandBuffer();
     final pass = posing.createRenderPass(_posing!);
     pass
-      ..bindPipeline(_pipeline)
+      ..bindPipeline(_engine._pipeline)
       ..setDepthWriteEnable(true)
       ..setDepthCompareOperation(gpu.CompareFunction.less)
       ..setCullMode(gpu.CullMode.none)
-      ..bindUniform(_sceneSlot, _pass(_scene));
+      ..bindUniform(_engine._sceneSlot, _pass(_scene));
     _drawShape(pass, _body);
     if (_kit case final kit?) _drawShape(pass, kit);
     posing.submit();
@@ -325,13 +363,20 @@ class FigureRenderer {
       ..[9] = 0.25 / height;
     final cutting = gpu.gpuContext.createCommandBuffer();
     cutting.createRenderPass(frame.target)
-      ..bindPipeline(_liner)
-      ..bindVertexBuffer(_whole)
-      ..bindUniform(_cutSlot, _pass(_cut))
-      ..bindTexture(_piecesSlot, _pieces!)
+      ..bindPipeline(_engine._liner)
+      ..bindVertexBuffer(_engine._whole)
+      ..bindUniform(_engine._cutSlot, _pass(_cut))
+      ..bindTexture(_engine._piecesSlot, _pieces!)
       ..draw(3);
     cutting.submit();
     return frame.image;
+  }
+
+  /// The picture last drawn, kept by whoever asks: drawn for nothing else.
+  ui.Image keep(double phase, int width, int height) {
+    final image = draw(phase, width, height).clone();
+    dispose();
+    return image;
   }
 
   gpu.BufferView _pass(Float32List numbers) =>
@@ -371,7 +416,7 @@ class FigureRenderer {
         depthClearValue: 1,
       ),
     );
-    for (var i = 0; i < _ring; i++) {
+    for (var i = 0; i < (_once ? 1 : _ring); i++) {
       final picture = context.createTexture(
         gpu.StorageMode.devicePrivate,
         width,

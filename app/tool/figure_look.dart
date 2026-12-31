@@ -1,7 +1,7 @@
-/// Everything about the figure a machine with nobody at it can check: each
-/// move held a while for a screenshot, the exercise sheet with it in, its
-/// frames timed, and the figure opened and closed twenty times with the
-/// memory said each time. `flutter run -t tool/figure_look.dart`.
+/// Only the figure, going through all it does by itself: to see and measure it
+/// on an emulator or a simulator with nobody signed in.
+/// `flutter run --profile -t tool/figure_look.dart`. The log says which step
+/// it is at.
 library;
 
 import 'dart:async';
@@ -10,39 +10,27 @@ import 'dart:ui' show FramePhase;
 
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:schlift/figure/figure_ink.dart';
+import 'package:schlift/figure/figure_moves.dart';
+import 'package:schlift/figure/figure_still.dart';
 import 'package:schlift/figure/figure_view.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/theme/schlift_spec.dart';
-import 'package:schlift/widgets/lift_guide.dart';
 
-void main() {
-  runApp(const _Look());
-  SchedulerBinding.instance.addTimingsCallback(_timed);
-}
+/// Colours to look at: what a squat works, near enough.
+const _shares = {
+  'vastus_lateralis': 1.0,
+  'vastus_medialis': 1.0,
+  'gluteus_maximus': 1.0,
+  'adductor_magnus': 0.5,
+  'rectus_femoris': 0.25,
+  'soleus': 0.25,
+  'erector_spinae': 0.25,
+};
 
-final _spans = <FrameTiming>[];
+const _seconds = int.fromEnvironment('EACH', defaultValue: 4);
 
-void _timed(List<FrameTiming> timings) {
-  _spans.addAll(timings);
-  if (_spans.length < 240) return;
-  int at(Duration Function(FrameTiming) of, double share) {
-    final all = [for (final f in _spans) of(f).inMicroseconds]..sort();
-    return all[((all.length - 1) * share).round()];
-  }
-
-  final starts = [
-    for (final f in _spans) f.timestampInMicroseconds(FramePhase.vsyncStart),
-  ];
-  final fps = (starts.length - 1) * 1e6 / (starts.last - starts.first);
-  debugPrint(
-    'LOOK fps ${fps.toStringAsFixed(1)} '
-    'build ${at((f) => f.buildDuration, .5)}/${at((f) => f.buildDuration, .99)} '
-    'raster ${at((f) => f.rasterDuration, .5)}/${at((f) => f.rasterDuration, .99)} us',
-  );
-  _spans.clear();
-}
-
-String get _memory => '${ProcessInfo.currentRss ~/ (1 << 20)} MB';
+void main() => runApp(const _Look());
 
 class _Look extends StatefulWidget {
   const _Look();
@@ -53,55 +41,126 @@ class _Look extends StatefulWidget {
 
 class _LookState extends State<_Look> {
   Widget _shown = const SizedBox.expand();
+  final _spans = <FrameTiming>[];
 
   @override
   void initState() {
     super.initState();
-    unawaited(_go());
+    SchedulerBinding.instance.addTimingsCallback(_spans.addAll);
+    unawaited(_run());
   }
 
-  Future<void> _show(String name, Widget what, int ms) async {
-    if (!mounted) return;
-    setState(() => _shown = what);
-    await Future<void>.delayed(Duration(milliseconds: ms * 3 ~/ 4));
-    debugPrint('LOOK at $name $_memory');
-    await Future<void>.delayed(Duration(milliseconds: ms ~/ 4));
-  }
+  Future<void> _wait([int seconds = _seconds]) =>
+      Future.delayed(Duration(seconds: seconds));
 
-  Future<void> _go() async {
-    await _show('nothing', const SizedBox.expand(), 4000);
-    for (final move in ['squat', 'chin_up', 'push_up', 'crunch']) {
-      await _show(move, FigureView(key: ValueKey(move), move: move), 8000);
+  void _show(Widget shown) => setState(() => _shown = shown);
+
+  void _say(String step) {
+    final spans = _spans.toList();
+    _spans.clear();
+    var times = '';
+    if (spans.length > 20) {
+      final starts = [
+        for (final f in spans) f.timestampInMicroseconds(FramePhase.vsyncStart),
+      ];
+      int at(Duration Function(FrameTiming) of, double share) {
+        final all = [for (final f in spans) of(f).inMicroseconds]..sort();
+        return all[((all.length - 1) * share).round()];
+      }
+
+      final fps = (starts.length - 1) * 1e6 / (starts.last - starts.first);
+      times =
+          ' fps ${fps.toStringAsFixed(1)} '
+          'build ${at((f) => f.buildDuration, .5)}/'
+          '${at((f) => f.buildDuration, .99)} '
+          'raster ${at((f) => f.rasterDuration, .5)}/'
+          '${at((f) => f.rasterDuration, .99)} us';
     }
-    await _show('sheet', const LiftInfoPage(exercise: 'squat'), 8000);
-    await _show(
-      'dark',
+    debugPrint('LOOK $step ${ProcessInfo.currentRss ~/ (1 << 20)} MB$times');
+  }
+
+  Future<void> _run() async {
+    await _wait(6);
+    _say('before');
+    await _wait(3);
+    final engine = await FigureMoves.load();
+    final keys = engine.library.keys.where((k) => !k.startsWith('_')).toList();
+    _show(const FigureView(move: 'squat', shares: _shares));
+    await _wait(8);
+    _say('open');
+    await _wait(3);
+    for (var i = 0; i < 20; i++) {
+      _show(const SizedBox.expand());
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      _show(FigureView(key: ValueKey(i), move: 'squat', shares: _shares));
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+    }
+    await _wait(4);
+    _say('reopened');
+    await _wait(3);
+    for (final (i, key) in keys.take(25).indexed) {
+      debugPrint('LOOK move $key');
+      _show(FigureView(move: key, shares: _shares, body: i.isEven ? 'm' : 'f'));
+      await _wait();
+    }
+    _say('moves');
+    await _wait(3);
+    _show(const FigureView(shares: _shares));
+    await _wait(3);
+    _say('standing');
+    await _wait(3);
+    _show(
       Theme(
         data: AppTheme.build(
           schliftSpec.copyWith(
+            brightness: Brightness.dark,
             background: const Color(0xFF161614),
             text: Colors.white,
           ),
         ),
         child: const ColoredBox(
           color: Color(0xFF161614),
-          child: FigureView(key: ValueKey('dark'), move: 'chin_up'),
+          child: FigureView(move: 'squat', shares: _shares),
         ),
       ),
-      8000,
     );
-    for (var i = 1; i <= 20; i++) {
-      await _show('nothing', const SizedBox.expand(), 700);
-      await _show('open $i', FigureView(key: ValueKey(i), move: 'squat'), 2000);
-    }
-    await _show('nothing', const SizedBox.expand(), 12000);
-    debugPrint('LOOK done');
-    await _show(
-      'left on',
-      const FigureView(key: ValueKey('on'), move: 'squat'),
-      1000,
-    );
+    await _wait(6);
+    _say('dark');
+    await _wait(3);
+    _show(_stills(keys));
+    await _wait(6);
+    _say('stills');
+    await _wait(4);
+    _show(const SizedBox.expand());
+    await _wait(6);
+    _say('after');
   }
+
+  Widget _stills(List<String> keys) => Column(
+    children: [
+      for (final side in FigureSide.values)
+        SizedBox(
+          height: 220,
+          child: Row(
+            children: [
+              for (final body in ['m', 'f'])
+                Expanded(
+                  child: FigureStill(shares: _shares, side: side, body: body),
+                ),
+            ],
+          ),
+        ),
+      Wrap(
+        children: [
+          for (final key in keys.take(30))
+            SizedBox.square(
+              dimension: 56,
+              child: FigureStill(move: key, shares: _shares),
+            ),
+        ],
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) => MaterialApp(

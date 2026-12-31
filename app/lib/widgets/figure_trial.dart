@@ -8,16 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../figure/figure_moves.dart';
 import '../figure/figure_view.dart';
-
-/// The figure's move for a lift.
-const _moves = {
-  'squat': 'squat',
-  'bodyweight_squat': 'squat',
-  'push_up': 'push_up',
-  'chin_up': 'chin_up',
-  'crunch': 'crunch',
-};
 
 class FigureTrial extends StatefulWidget {
   final String exercise;
@@ -25,7 +17,7 @@ class FigureTrial extends StatefulWidget {
   const FigureTrial({super.key, required this.exercise});
 
   static bool shows(String exercise) =>
-      !kReleaseMode && _moves.containsKey(exercise);
+      !kReleaseMode && FigureMoves.has(exercise);
 
   @override
   State<FigureTrial> createState() => _FigureTrialState();
@@ -72,6 +64,5 @@ class _FigureTrialState extends State<FigureTrial> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      FigureView(move: _moves[widget.exercise]!);
+  Widget build(BuildContext context) => FigureView(move: widget.exercise);
 }
