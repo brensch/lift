@@ -152,6 +152,102 @@ class FigureEngine {
   }
 }
 
+/// How much room what is drawn takes, and from how far it is all seen.
+class _Room {
+  final Float64List middle;
+
+  /// The furthest anything is from the middle, about upright.
+  final double wide;
+
+  /// How far off each point needs the camera to be, for its height and for
+  /// its place across a square view.
+  final double Function(double aspect) away;
+
+  const _Room._(this.middle, this.wide, this.away);
+
+  static final _reach = math.tan(_halfView);
+
+  static Float64List _middle(
+    Float64List points,
+    List<double> Function(int) of,
+  ) {
+    final low = [1e9, 1e9, 1e9];
+    final high = [-1e9, -1e9, -1e9];
+    for (var i = 0; i < points.length; i += 3) {
+      final at = of(i);
+      for (var c = 0; c < 3; c++) {
+        low[c] = math.min(low[c], at[c]);
+        high[c] = math.max(high[c], at[c]);
+      }
+    }
+    return Float64List.fromList([
+      for (var c = 0; c < 3; c++) (low[c] + high[c]) / 2,
+    ]);
+  }
+
+  /// For a figure that is turned round: from every side.
+  factory _Room.around(Float64List points) {
+    final middle = _middle(points, (i) => points.sublist(i, i + 3));
+    var wide = 0.0;
+    var tall = 0.0;
+    for (var i = 0; i < points.length; i += 3) {
+      final x = points[i] - middle[0];
+      final y = points[i + 1] - middle[1];
+      final z = points[i + 2] - middle[2];
+      final out = math.sqrt(x * x + z * z);
+      wide = math.max(wide, out);
+      tall = math.max(tall, y.abs() / _reach + out / 2);
+    }
+    return _Room._(middle, wide, (aspect) {
+      final across = 1 / (_reach * aspect);
+      return math.max(tall, wide * math.sqrt(across * across + 1));
+    });
+  }
+
+  /// For one picture from one side.
+  factory _Room.seen(Float64List points, double yaw, double pitch) {
+    final axes = _axes(yaw, pitch);
+    List<double> seen(int i) => [
+      for (final axis in axes)
+        axis[0] * points[i] + axis[1] * points[i + 1] + axis[2] * points[i + 2],
+    ];
+    final at = _middle(points, seen);
+    final middle = Float64List.fromList([
+      for (var c = 0; c < 3; c++)
+        axes[0][c] * at[0] + axes[1][c] * at[1] + axes[2][c] * at[2],
+    ]);
+    var wide = 0.0;
+    final tall = <double>[];
+    final across = <(double, double)>[];
+    for (var i = 0; i < points.length; i += 3) {
+      final [x, y, z] = seen(i);
+      wide = math.max(wide, (x - at[0]).abs());
+      tall.add((y - at[1]).abs() / _reach + z - at[2]);
+      across.add(((x - at[0]).abs() / _reach, z - at[2]));
+    }
+    final high = tall.reduce(math.max);
+    return _Room._(
+      middle,
+      wide,
+      (aspect) =>
+          across.fold(high, (far, p) => math.max(far, p.$1 / aspect + p.$2)),
+    );
+  }
+}
+
+/// Which way is across the view, up it and towards the eye.
+List<List<double>> _axes(double yaw, double pitch) {
+  final cy = math.cos(yaw);
+  final sy = math.sin(yaw);
+  final cp = math.cos(pitch);
+  final sp = math.sin(pitch);
+  return [
+    [cy, 0, -sy],
+    [-sp * sy, cp, -sp * cy],
+    [sy * cp, sp, cy * cp],
+  ];
+}
+
 class _Shape {
   final gpu.BufferView points;
   final gpu.BufferView kinds;
@@ -207,13 +303,13 @@ class FigureRenderer {
   gpu.RenderTarget? _posing;
   final _cut = Float32List(12);
   int _frame = 0;
-  (Float64List, double)? _reach;
+  _Room? _room;
   double _mix = 0;
 
   /// The turn and tilt of the view, and how near it is.
   double yaw;
   double pitch = 0.08;
-  double near = 0.74;
+  double near = 1;
 
   /// How wide the lines are, and how far around a pixel is looked at to
   /// smooth them, in the picture's pixels.
@@ -302,7 +398,7 @@ class FigureRenderer {
   set mix(double mix) {
     if (mix == _mix) return;
     _mix = mix;
-    _reach = null;
+    _room = null;
   }
 
   set ink(FigureInk ink) {
@@ -317,17 +413,18 @@ class FigureRenderer {
   }
 
   /// How far the camera is, for a view [aspect] times as wide as high.
-  double _away(double aspect) =>
-      near * _reached.$2 / math.sin(_halfView) / math.min(1, aspect * 1.15);
+  double _away(double aspect) => near * _reached.away(aspect) * 1.04;
 
-  (Float64List, double) get _reached => _reach ??= pose.reach(mix);
+  _Room get _reached => _room ??= _once
+      ? _Room.seen(pose.cloud([pose.move.hardest], mix), yaw, pitch)
+      : _Room.around(pose.cloud([for (var i = 0; i < 6; i++) i / 6], mix));
 
   /// How much of the figure's world the view's height takes in.
   double spans(double aspect) => 2 * math.tan(_halfView) * _away(aspect);
 
   /// Keeps the middle of the view on the figure.
   void keepNear() {
-    final far = _reached.$2;
+    final far = _reached.wide;
     right = right.clamp(-far, far);
     up = up.clamp(-far, far);
   }
@@ -337,7 +434,7 @@ class FigureRenderer {
   ui.Image draw(double phase, int width, int height) {
     _size(width, height);
     final frame = _frames[_frame = (_frame + 1) % _frames.length];
-    final (middle, _) = _reached;
+    final middle = _reached.middle;
     pose.set(phase, mix);
     _look(middle, width / height);
     _passing.reset();
@@ -443,13 +540,8 @@ class FigureRenderer {
   void _look(Float64List middle, double aspect) {
     final focal = 1 / math.tan(_halfView);
     final away = _away(aspect);
-    final cy = math.cos(yaw);
-    final sy = math.sin(yaw);
-    final cp = math.cos(pitch);
-    final sp = math.sin(pitch);
-    final back = [sy * cp, sp, cy * cp];
-    final across = [cy, 0.0, -sy];
-    final over = [-sp * sy, cp, -sp * cy];
+    final axes = _axes(yaw, pitch);
+    final [across, over, back] = axes;
     final eye = [
       for (var c = 0; c < 3; c++)
         middle[c] + across[c] * right + over[c] * up + back[c] * away,
@@ -460,7 +552,6 @@ class FigureRenderer {
     final far = away * 4;
     final sx = focal / aspect;
     final depth = far / (close - far);
-    final axes = [across, over, back];
     for (var c = 0; c < 4; c++) {
       double view(int r) => c < 3 ? axes[r][c] : -dot(axes[r], eye);
       _scene

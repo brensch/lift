@@ -12,6 +12,9 @@ import 'figure_library.dart';
 /// How far past the body its kit is still kept in view.
 const _around = 0.35;
 
+/// One in so many of the body's points tells how much room it takes.
+const _apart = 40;
+
 class FigurePose {
   final FigureBody body;
   final FigureLibrary library;
@@ -83,50 +86,71 @@ class FigurePose {
     return a / (a + (body.tall[1] - a) * mix);
   }
 
-  /// The middle of all the move passes through, and how far out it reaches.
-  (Float64List, double) reach(double mix) {
-    final low = [1e9, 1e9, 1e9];
-    final high = [-1e9, -1e9, -1e9];
+  /// Some of the points of all that is drawn at [phases], three numbers each:
+  /// enough to tell how much room it takes. The kit is there too, but not all
+  /// of something much larger than the body.
+  Float64List cloud(List<double> phases, double mix) {
     final k = scale(mix);
-    void take(List<double> p, int at, double by) {
-      for (var c = 0; c < 3; c++) {
-        low[c] = math.min(low[c], p[at + c] * by);
-        high[c] = math.max(high[c], p[at + c] * by);
+    final out = <double>[];
+    for (final phase in phases) {
+      set(phase, mix);
+      for (var o = 0; o < body.points.length; o += _apart * pointNumbers) {
+        _skin(o, mix);
+        out
+          ..add(_q[0] * k)
+          ..add(_q[1] * k)
+          ..add(_q[2] * k);
       }
     }
-
-    for (var f = 0; f < 6; f++) {
-      set(f / 6, mix);
-      for (var i = 0; i < _at.length; i += 3) {
-        take(_at, i, k);
-      }
-    }
-    // The kit too, but not all of something large.
-    final least = [for (final v in low) v - _around];
-    final most = [for (final v in high) v + _around];
-    for (var f = 0; f < 6; f++) {
-      set(f / 6, mix);
-      for (var i = 0; i < kit.joints.length; i += 5) {
+    final low = [for (var c = 0; c < 3; c++) _end(out, c, math.min) - _around];
+    final high = [for (var c = 0; c < 3; c++) _end(out, c, math.max) + _around];
+    for (final phase in phases) {
+      set(phase, mix);
+      for (var i = 0; i < kit.joints.length; i += 3) {
         final joint = 4 * kit.joints[i];
         for (var c = 0; c < 3; c++) {
           _v[c] = kit.places[3 * i + c];
         }
         _rotate(turns, joint);
         for (var c = 0; c < 3; c++) {
-          _v[c] = (_v[c] + places[joint + c] * k).clamp(least[c], most[c]);
+          out.add((_v[c] + places[joint + c] * k).clamp(low[c], high[c]));
         }
-        take(_v, 0, 1);
       }
     }
-    var far = 0.0;
-    final middle = Float64List(3);
-    for (var c = 0; c < 3; c++) {
-      final size = high[c] - low[c] + 0.2;
-      far += size * size;
-      middle[c] = (high[c] + low[c]) / 2;
+    return Float64List.fromList(out);
+  }
+
+  static double _end(
+    List<double> points,
+    int c,
+    double Function(double, double) further,
+  ) {
+    var end = points[c];
+    for (var i = c; i < points.length; i += 3) {
+      end = further(end, points[i]);
     }
-    middle[1] += 0.03;
-    return (middle, math.sqrt(far) / 2);
+    return end;
+  }
+
+  /// Puts the body's point whose numbers start at [o] in [_q], as the chip
+  /// does.
+  void _skin(int o, double mix) {
+    final p = body.points;
+    _q.fillRange(0, 4, 0);
+    for (var k = 0; k < 4; k++) {
+      final joints = p[o + 6 + k ~/ 2].toInt();
+      final weights = p[o + 8 + k ~/ 2].toInt();
+      final joint = 4 * (k.isEven ? joints & 255 : joints >> 8);
+      final weight = (k.isEven ? weights & 255 : weights >> 8) / 255;
+      if (weight == 0) continue;
+      for (var c = 0; c < 3; c++) {
+        _v[c] = p[o + c] + p[o + 3 + c] * mix;
+      }
+      _rotate(turns, joint);
+      for (var c = 0; c < 3; c++) {
+        _q[c] += weight * (_v[c] + places[joint + c]);
+      }
+    }
   }
 
   /// Puts the figure [phase] of the way (0 to 1) through its move.
