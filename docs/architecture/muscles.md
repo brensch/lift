@@ -82,8 +82,10 @@ A set counts for a *group*, where one number is needed for an exercise, what
 the group's most worked muscle gets.
 
 **A week is met at 75%** (`WEEK_MET`), for the muscle streak and its
-achievements only, over the standard groups that start on Home at the
-standard target. A bar still fills to 100%. All of it would ask for whole
+achievements only, over the standard groups that start on Home, but for
+Adductors, at the standard target. Squats, lunges and hinges work only the
+adductor magnus, 56% of that group, so asking for it would make hip adduction
+a condition of every streak. A bar still fills to 100%. All of it would ask for whole
 sets of every small muscle in the group: ten sets of rows, a good week for a
 back, are 82%. At 80%, a push/pull/legs week done once (75%) and three full
 body days (76%) wouldn't count for the back, which they work about as much
@@ -130,8 +132,10 @@ Each muscle has its own hours (`recovery_hours`, or the programme's own for
 it). Its clock starts at a workout that gave it at least
 `recovery.min_sets` counted sets (2), so a set or two of help doesn't put a
 muscle to rest. A group shows as resting until half of it, by size, has
-recovered. A workout is left out of the suggestion while a muscle its first
-lift works whole is still recovering.
+recovered. A workout is left out of the suggestion on the
+same terms: while over half, by size, of what its first lift works whole is
+still recovering. Middle traps and rhomboids tired from face pulls (42% of a
+row's) leave the lats to row with; pull-ups (76%) don't.
 
 ## The calls
 

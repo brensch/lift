@@ -59,7 +59,21 @@ impl Estimate {
     }
 }
 
+/// The metres a distance found by a ramp is rounded down to.
+const ROUND_METRES: i32 = 5;
+
 impl Calibration {
+    /// Whether a rung of `target` stopped at `reps` was too heavy to say
+    /// anything: under `too_heavy_reps`, or that share of a longer rung (the
+    /// metres of a carry).
+    pub fn too_heavy(&self, reps: i32, target: i32, metres: bool) -> bool {
+        if metres {
+            reps.saturating_mul(self.reps.max(1)) < target.saturating_mul(self.too_heavy_reps)
+        } else {
+            reps < self.too_heavy_reps
+        }
+    }
+
     /// The reps in reserve a ramp rung's answer to "how many more could you
     /// have done?" counts (`RepsLeft`). None when unanswered, answered
     /// with a specific jump, or just right: a set then counts the usual
@@ -83,6 +97,18 @@ impl Program {
             .filter(|t| days >= t.days)
             .max_by_key(|t| t.days)
             .map_or(1.0, |t| t.factor)
+    }
+
+    /// The weight and reps a ramp's `max` starts `d` at: [`Program::choose`]
+    /// with no last weight, a carry's distance rounded down to one a person
+    /// would measure.
+    pub fn start_from(&self, d: &ExerciseDecision, max: f32, unit: AppWeightUnit) -> (f32, i32) {
+        let (weight, reps) = self.choose(&d.exercise, max, None, Shape::of(d), unit);
+        if !self.goes_further(&d.exercise, &d.progression_kind) {
+            return (weight, reps);
+        }
+        let round = reps / ROUND_METRES * ROUND_METRES;
+        (weight, round.max(d.rep_low))
     }
 
     /// The weight and reps a max gives, in order:

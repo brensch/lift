@@ -162,7 +162,7 @@ fn walk<'a>(mut at: &'a mut Value, segs: &[Seg]) -> Result<&'a mut Value, String
 }
 
 /// A new exercise counted in seconds or metres climbs through a range of
-/// them, five at a time, and then gets heavier, where nothing else is said:
+/// them, a step at a time, and then gets heavier, where nothing else is said:
 /// the default 8 to 12 are reps, and a max can't be told from a hold.
 fn held_or_carried(map: &mut serde_json::Map<String, Value>) {
     let range = match map.get("measure").and_then(Value::as_str) {
@@ -170,6 +170,8 @@ fn held_or_carried(map: &mut serde_json::Map<String, Value>) {
         Some("metres") => [20, 40],
         _ => return,
     };
+    let equipment = map.get("equipment").and_then(Value::as_str);
+    let carried = range == [20, 40] && !matches!(equipment, Some("bodyweight" | "band") | None);
     let settings = map
         .entry("settings")
         .or_insert_with(|| serde_json::json!({}));
@@ -184,8 +186,12 @@ fn held_or_carried(map: &mut serde_json::Map<String, Value>) {
             settings.insert("rest_seconds".into(), 90.into());
         }
         if !said(settings, "progression") && !said(settings, "scheme") {
-            let climbs =
-                serde_json::json!({ "kind": "double", "increment_lb": 0.0, "rep_step": 5 });
+            // Something carried goes ten metres further, then a little
+            // heavier, as the app's own carries do.
+            let (increment_lb, rep_step) = if carried { (5.0, 10) } else { (0.0, 5) };
+            let climbs = serde_json::json!({
+                "kind": "double", "increment_lb": increment_lb, "rep_step": rep_step
+            });
             settings.insert("progression".into(), climbs);
         }
     }

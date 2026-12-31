@@ -1175,3 +1175,80 @@ fn a_set_just_right_moves_the_max_as_no_answer_does() {
     assert!(max_after(RepsLeft::ZeroToOne) < unanswered);
     assert!(max_after(RepsLeft::FivePlus) > unanswered);
 }
+
+/// A carry of small muscles, by distance and then weight.
+fn carry() -> Program {
+    Program::clone(&Program::builtin_small())
+}
+
+/// Three misses in a row at one distance and weight take a carry one step
+/// lighter, since it has no max to come down by; two hold it.
+#[test]
+fn a_carry_missed_three_times_gets_a_step_lighter() {
+    let p = carry();
+    let missed = |id, day| {
+        session(
+            id,
+            day,
+            vec![SetDone {
+                target: 30,
+                ..set(70.0, 25, false)
+            }],
+        )
+    };
+    let all = [missed("w1", 1), missed("w2", 3), missed("w3", 5)];
+    let next = |n: usize| plan_by(&p, "goblet_carry", &all[..n], 3, 7 * DAY_MS);
+    assert_eq!((next(2).weight, next(2).reps), (70.0, 30));
+    let d = next(3);
+    assert_eq!((d.weight, d.reps), (65.0, 30));
+    let deload = d
+        .reasons
+        .iter()
+        .find(|r| r.kind == PlanReasonKind::Deload as i32);
+    assert_eq!(deload.unwrap().count, 3);
+    // Lighter, it starts counting again.
+    let mut four = all.to_vec();
+    four.push(session(
+        "w4",
+        7,
+        vec![SetDone {
+            target: 30,
+            ..set(65.0, 25, false)
+        }],
+    ));
+    let d = plan_by(&p, "goblet_carry", &four, 3, 9 * DAY_MS);
+    assert_eq!((d.weight, d.reps), (65.0, 30));
+}
+
+/// It goes ten metres further and then five pounds heavier.
+#[test]
+fn a_carry_goes_further_and_then_heavier() {
+    let p = carry();
+    let next = |weight, metres| {
+        let done = session("w1", 1, vec![set(weight, metres, true); 3]);
+        let d = plan_by(&p, "goblet_carry", &[done], 3, 3 * DAY_MS);
+        (d.weight, d.reps)
+    };
+    assert_eq!(next(50.0, 20), (50.0, 30));
+    assert_eq!(next(50.0, 30), (50.0, 40));
+    assert_eq!(next(50.0, 40), (55.0, 20));
+}
+
+/// Left after its ramp, a carry goes on from the rung's weight: the metres
+/// it went say nothing of a max.
+#[test]
+fn a_ramp_alone_gives_a_carry_its_weight() {
+    let p = carry();
+    let rung = |weight, metres, hit| SetDone {
+        target: 20,
+        ..set(weight, metres, hit)
+    };
+    let mut ramp = session("w1", 1, Vec::new());
+    ramp.rungs = vec![
+        rung(50.0, 20, true),
+        rung(60.0, 20, true),
+        rung(80.0, 8, false),
+    ];
+    let d = plan_by(&p, "goblet_carry", &[ramp], 3, 3 * DAY_MS);
+    assert_eq!((d.weight, d.reps), (60.0, 20));
+}

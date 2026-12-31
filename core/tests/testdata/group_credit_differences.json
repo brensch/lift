@@ -100,5 +100,15 @@
   {"exercise": "z_press", "group": "traps", "reviewed": 0, "now": 0.25, "why": "every overhead press turns the shoulder blades up, sitting or standing: upper and lower traps help a little"},
   {"exercise": "reverse_plank", "group": "core", "reviewed": 0.5, "now": 0.25, "why": "face up, the back of the body holds you; the deep stomach only braces lightly"},
   {"exercise": "thruster", "group": "back", "reviewed": 0, "now": 0.25, "why": "every overhead press turns the shoulder blades up, sitting or standing: upper and lower traps help a little"},
-  {"exercise": "thruster", "group": "traps", "reviewed": 0, "now": 0.25, "why": "every overhead press turns the shoulder blades up, sitting or standing: upper and lower traps help a little"}
+  {"exercise": "thruster", "group": "traps", "reviewed": 0, "now": 0.25, "why": "every overhead press turns the shoulder blades up, sitting or standing: upper and lower traps help a little"},
+  {"exercise": "deadlift", "group": "quads", "reviewed": 0, "now": 0.25, "why": "the knees straighten as the bar leaves the floor: small but real work"},
+  {"exercise": "deadlift", "group": "glutes", "reviewed": 0.5, "now": 1, "why": "standing up from the floor is finished by the hips, as in every other deadlift here"},
+  {"exercise": "step_up", "group": "adductors", "reviewed": 0, "now": 0.25, "why": "it helps the hip straighten as you stand up on the box"},
+  {"exercise": "sumo_deadlift", "group": "quads", "reviewed": 0.25, "now": 0.5, "why": "a wide stance keeps the chest higher and bends the knees more, so the legs push more than in the ordinary deadlift"},
+  {"exercise": "sumo_squat", "group": "quads", "reviewed": 0.5, "now": 1, "why": "you sit straight down with the chest up, so the knees bend as far as in any squat"},
+  {"exercise": "pistol_squat", "group": "adductors", "reviewed": 0, "now": 0.25, "why": "a deep squat on one leg: the inner thigh helps the hip straighten, less than under a barbell"},
+  {"exercise": "rack_pull", "group": "glutes", "reviewed": 0.5, "now": 1, "why": "the top of a deadlift is where the hips finish the lift"},
+  {"exercise": "deficit_deadlift", "group": "quads", "reviewed": 0.25, "now": 0.5, "why": "you start lower, with the knees bent more, so the legs push further than in the ordinary deadlift"},
+  {"exercise": "deficit_deadlift", "group": "glutes", "reviewed": 0.5, "now": 1, "why": "standing up from the floor is finished by the hips, as in every other deadlift here"},
+  {"exercise": "dead_hang", "group": "back", "reviewed": 0.25, "now": 0, "why": "hanging only stretches the lats"}
 ]

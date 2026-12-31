@@ -20,7 +20,7 @@
   {"id": "intercostals", "name": "Intercostal muscles", "anatomical_name": "Intercostal muscles", "deep": true, "region": "core", "size": 15, "recovery_hours": 48},
   {"id": "sternocleidomastoid", "name": "Front of neck", "anatomical_name": "Sternocleidomastoid", "region": "back", "size": 5, "recovery_hours": 48},
   {"id": "scalenes", "name": "Scalene muscles", "anatomical_name": "Scalene muscles", "region": "back", "size": 3, "recovery_hours": 48},
-  {"id": "levator_scapulae", "name": "Levator scapulae", "anatomical_name": "Levator scapulae", "deep": true, "region": "back", "size": 4, "recovery_hours": 48},
+  {"id": "levator_scapulae", "name": "Levator scapulae", "anatomical_name": "Levator scapulae", "deep": true, "region": "back", "size": 2, "recovery_hours": 48},
   {"id": "splenius", "name": "Back of neck", "anatomical_name": "Splenius", "region": "back", "size": 4, "recovery_hours": 48},
   {"id": "semispinalis_capitis", "name": "Semispinalis capitis", "anatomical_name": "Semispinalis capitis", "deep": true, "region": "back", "size": 4, "recovery_hours": 48},
   {"id": "infrahyoid_muscles", "name": "Infrahyoid muscles", "anatomical_name": "Infrahyoid muscles", "region": "back", "size": 1, "recovery_hours": 48},

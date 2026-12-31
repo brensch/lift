@@ -299,7 +299,7 @@ finer numbers are judgement.) At least one muscle gets 0.5 or more.
 
 A muscle group's id or name (`quads`, `lower_back`) is short for its main
 muscles, each at that amount. That leaves out the small helpers a standard
-group also holds (`biceps` isn't the coracobrachialis): name those yourself
+group also holds (`glutes` isn't the gluteus minimus): name those yourself
 when the lift works them. A muscle named beside its group has its own
 amount: `{"triceps": 1, "triceps_long": 0.5}`. What is stored is the muscles,
 so changing a group later never changes an exercise. The answer
@@ -810,6 +810,12 @@ through the settings' `reps` range. Past the top, the weight goes up a
 step (`increment_lb`, where 0 means the equipment's step) and reps go back
 to the bottom. A miss holds both. A bodyweight lift with `increment_lb` 0
 stays at the top.
+<!-- small -->
+
+A loaded carry or sled (`measure` `"metres"`) is best at `rep_step` 10 and
+`increment_lb` 5: ten metres further, then a little heavier. Three misses in
+a row at one weight and distance take it one step lighter.
+<!-- /small -->
 
 #### `cycle`
 
@@ -1065,6 +1071,10 @@ The ramp a loaded lift never done finds its max with:
 - `too_heavy_reps`: a rung with fewer reps than this was too heavy to say
   anything. The next rung is `step_down` of it, but never back at or under
   a rung done in full.
+<!-- small -->
+  A carry on a `double` tries the low end of its `reps` on each rung, not
+  `reps` metres here, and too heavy is the same share of that.
+<!-- /small -->
 - `max_rungs`: the ramp stops by then whatever happened.
 - `five_plus_factor` (default 1, at most 2): after a rung with five or more
   left, the next is at least this much heavier.

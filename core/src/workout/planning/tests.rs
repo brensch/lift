@@ -12,7 +12,7 @@ fn builtin() -> crate::program::ProgramRef {
 }
 
 fn calibration_set(workout_id: &str, exercise: &str, weight: f32) -> ProposedSet {
-    super::calibration_set(&builtin(), workout_id, exercise, weight)
+    super::layout::calibration_set(&builtin(), workout_id, exercise, weight)
 }
 
 fn next_calibration_weight(exercise: &str, weight: f32, unit: AppWeightUnit) -> f32 {

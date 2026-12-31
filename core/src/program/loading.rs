@@ -4,7 +4,7 @@
 //! in and out; each is rounded in the user's unit, so it reads as a clean
 //! loadable number in that unit.
 
-use super::{amounts, ordered_weights, EquipmentStyle, Program};
+use super::{amounts, catalogue, ordered_weights, EquipmentStyle, Measure, Program};
 use crate::weight_units::{round_to_unit_increment, snap_barbell, snap_loadable, AppWeightUnit};
 
 impl Program {
@@ -20,7 +20,15 @@ impl Program {
 
     /// Whether its number is reps, not seconds or metres.
     pub fn counts_reps(&self, key: &str) -> bool {
-        self.exercise_or_unknown(key).measure == super::Measure::Reps
+        self.exercise_or_unknown(key).measure == Measure::Reps
+    }
+
+    /// Whether a lift planned by `rule` is carried or pushed further and then
+    /// heavier: metres, climbing by a double progression. Its ramp tries the
+    /// distance the lift starts at, its distances are round, and one missed
+    /// again and again gets lighter. Only since small muscles.
+    pub fn goes_further(&self, key: &str, rule: &str) -> bool {
+        self.small() && rule == "double" && self.exercise_or_unknown(key).measure == Measure::Metres
     }
 
     pub fn is_bodyweight(&self, key: &str) -> bool {
@@ -68,6 +76,10 @@ impl Program {
     pub fn opener_lb(&self, key: &str, unit: AppWeightUnit) -> f32 {
         let style = self.equipment_of(key);
         let loading = self.loading(style);
+        let own = catalogue::opener_lb(key).filter(|_| self.small());
+        if let Some(lb) = own.filter(|_| loading.opener.is_some()) {
+            return self.snap_lb(key, lb, unit);
+        }
         match style {
             EquipmentStyle::Barbell => {
                 let bar = self.equipment.plates.bar(unit);

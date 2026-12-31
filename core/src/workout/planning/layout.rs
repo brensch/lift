@@ -2,7 +2,6 @@
 //! the working sets its scheme says, or the opening rung of a ramp.
 
 use super::*;
-use crate::plan::Shape;
 use crate::weight_units::simplest_loadable_near;
 
 #[cfg(test)]
@@ -136,6 +135,21 @@ pub fn calibration_set(
     set
 }
 
+/// [`calibration_set`] as `decision` does the lift: a carry's rung is the
+/// distance it starts at, since five metres say nothing of twenty.
+pub fn rung(
+    program: &Program,
+    workout_id: &str,
+    decision: &ExerciseDecision,
+    weight: f32,
+) -> ProposedSet {
+    let mut set = calibration_set(program, workout_id, &decision.exercise, weight);
+    if program.goes_further(&decision.exercise, &decision.progression_kind) {
+        set.target_reps = decision.rep_low;
+    }
+    dress(set, decision)
+}
+
 /// The working sets a ramp settles on: the decision's sets, the weight and
 /// reps the found `max` gives in its rep range (`Program::choose`, no last
 /// weight), its rest.
@@ -146,7 +160,7 @@ pub fn working_sets_after_calibration(
     max: f32,
     unit: AppWeightUnit,
 ) -> Vec<ProposedSet> {
-    let (weight, reps) = program.choose(&decision.exercise, max, None, Shape::of(decision), unit);
+    let (weight, reps) = program.start_from(decision, max, unit);
     working_sets(program, workout_id, decision, weight, reps, unit)
 }
 
@@ -262,10 +276,7 @@ pub(super) fn block_sets(
     ids: &mut Ids,
 ) -> Vec<ProposedSet> {
     let mut sets = if decision.calibration {
-        vec![dress(
-            calibration_set(program, workout_id, &decision.exercise, decision.weight),
-            decision,
-        )]
+        vec![rung(program, workout_id, decision, decision.weight)]
     } else {
         let mut sets = if decision.warmups {
             warmup_sets(

@@ -1203,3 +1203,50 @@ fn a_years_achievements_are_those_earned_in_it() {
     assert!(!keys.contains(&"n00b"), "earned the year before: {keys:?}");
     assert!(keys.contains(&"prodigal_bro"), "{keys:?}");
 }
+
+/// Squats and hinges never fill the inner thighs' group, so the streak
+/// doesn't ask it: a week that fills the rest counts.
+#[test]
+fn the_muscle_streak_asks_nothing_of_the_inner_thighs() {
+    let lifts = [
+        "bench_press",
+        "incline_bench_press",
+        "barbell_row",
+        "pull_up",
+        "shrug",
+        "lateral_raise",
+        "face_pull",
+        "rear_delt_fly",
+        "barbell_curl",
+        "overhead_tricep_extension",
+        "squat",
+        "leg_curl",
+        "romanian_deadlift",
+        "hip_thrust",
+        "calf_raise",
+        "crunch",
+        "cable_wood_chop",
+        "plank",
+    ];
+    let sets: Vec<(&str, f32, i32)> = lifts.iter().flat_map(|l| [(*l, 100.0, 8); 20]).collect();
+    let week = |sets: &[(&str, f32, i32)]| {
+        let mut account = account(vec![workout(MONDAY, sets, 120, 120)]);
+        account.program = Program::builtin_small();
+        small_muscle_weeks(&account, |_| 0).len()
+    };
+    let done = account(vec![workout(MONDAY, &sets, 120, 120)]);
+    let each = crate::volume::sets_done(&Program::builtin_small(), &done.workouts, 0);
+    let short: Vec<&str> = standard_groups()
+        .iter()
+        .filter(|g| g.on_home && g.completion(&Program::builtin_small(), &each) < WEEK_MET)
+        .map(|g| g.id.as_str())
+        .collect();
+    assert_eq!(short, [NOT_FOR_STREAK]);
+    assert_eq!(week(&sets), 1);
+    let no_calves: Vec<_> = sets
+        .iter()
+        .filter(|s| s.0 != "calf_raise")
+        .copied()
+        .collect();
+    assert_eq!(week(&no_calves), 0, "every other group it asks for");
+}

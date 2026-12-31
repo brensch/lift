@@ -54,6 +54,7 @@ const EXERCISE_FOLDS_BY: &[&str] = &[
     "measure",
     "per_side",
     "settings",
+    "opener_lb",
 ];
 
 /// Every proto the core compiles.

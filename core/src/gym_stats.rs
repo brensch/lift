@@ -347,14 +347,23 @@ pub const WEEK_MET: f32 = 0.75;
 /// as they were counted before small muscles: 2027-03-01.
 const COUNTED_BEFORE_MS: i64 = 1_803_859_200_000;
 
-/// The weeks each standard group that starts on Home was at least
-/// [`WEEK_MET`] complete, at the standard target, each with when the last of
+/// A standard group on Home that the streak doesn't ask for: only its largest
+/// muscle works in squats, lunges and hinges, which never take it past 56%,
+/// so asking would make inner thigh work a condition of every streak.
+const NOT_FOR_STREAK: &str = "adductors";
+
+/// The weeks each standard group that starts on Home, but for
+/// [`NOT_FOR_STREAK`], was at least [`WEEK_MET`] complete, at the standard
+/// target, each with when the last of
 /// them was. Whatever the person makes of their own groups: a streak is the
 /// same thing for everyone.
 fn small_muscle_weeks(account: &Account, week: impl Fn(i64) -> i64) -> BTreeMap<i64, i64> {
     let program = &account.program;
     let standard = Program::builtin_small();
-    let groups: Vec<&MuscleGroup> = standard_groups().iter().filter(|g| g.on_home).collect();
+    let groups: Vec<&MuscleGroup> = standard_groups()
+        .iter()
+        .filter(|g| g.on_home && g.id != NOT_FOR_STREAK)
+        .collect();
     let met = |sets: &BTreeMap<String, f32>| {
         let mut all = groups.iter();
         all.all(|g| g.completion(&standard, sets) >= WEEK_MET)

@@ -961,3 +961,15 @@ fn a_barbell_goes_under_the_bar_on_fixed_barbells() {
     // Other equipment is as it was.
     assert_eq!(p.snap_lb("dumbbell_bench_press", 12.0, lb), 12.5);
 }
+
+/// A kettlebell held upside down opens far lighter than one in the hand,
+/// once muscles are small ones.
+#[test]
+fn a_bottoms_up_carry_opens_light() {
+    let p = Program::builtin_small();
+    for unit in [AppWeightUnit::Lb, AppWeightUnit::Kg] {
+        let light = p.opener_lb("bottoms_up_kettlebell_carry", unit);
+        let usual = p.opener_lb("kettlebell_farmers_carry", unit);
+        assert!(light > 0.0 && light * 2.0 <= usual, "{light} {usual}");
+    }
+}

@@ -62,6 +62,10 @@ struct Written {
     one_dumbbell: Option<bool>,
     description: String,
     form: Option<Vec<String>>,
+    /// What a loaded one is first tried at, under what its equipment opens
+    /// with (pounds): for one done far lighter than others with the same.
+    #[serde(default)]
+    opener_lb: Option<f32>,
     #[serde(default)]
     also_called: Vec<String>,
     #[serde(default)]
@@ -100,7 +104,7 @@ pub fn standard_groups() -> &'static [MuscleGroup] {
 
 /// The muscles of a standard group that saying the group for an exercise
 /// doesn't mean: small ones in it that the lifts for the group seldom work
-/// hard (the coracobrachialis, of the biceps). Judgement, from how the app's
+/// hard (the gluteus minimus, of the glutes). Judgement, from how the app's
 /// own exercises work each.
 pub fn helpers(group: &str) -> &'static [String] {
     #[derive(Deserialize)]
@@ -121,6 +125,8 @@ struct Catalogue {
     exercises: Exercises,
     /// By a variation's key, its base's.
     bases: HashMap<String, String>,
+    /// By key, what one is first tried at, for those that say.
+    openers: HashMap<String, f32>,
 }
 
 fn catalogue() -> &'static Catalogue {
@@ -144,12 +150,20 @@ pub fn variation_of(key: &str) -> Option<&'static str> {
     catalogue().bases.get(key).map(String::as_str)
 }
 
+/// What a built-in exercise is first tried at (pounds), when that is lighter
+/// than its equipment opens with.
+pub fn opener_lb(key: &str) -> Option<f32> {
+    catalogue().openers.get(key).copied()
+}
+
 fn read(json: &str) -> Result<Catalogue, String> {
     let written: Vec<Written> = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let by_key: HashMap<&str, &Written> = written.iter().map(|w| (w.key.as_str(), w)).collect();
     let mut exercises = Vec::with_capacity(written.len());
     let mut bases = HashMap::new();
+    let mut openers = HashMap::new();
     for w in &written {
+        openers.extend(w.opener_lb.map(|lb| (w.key.clone(), lb)));
         let base = match w.variation_of.as_str() {
             "" => None,
             key => {
@@ -168,6 +182,7 @@ fn read(json: &str) -> Result<Catalogue, String> {
     Ok(Catalogue {
         exercises: exercises.into(),
         bases,
+        openers,
     })
 }
 

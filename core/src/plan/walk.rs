@@ -73,8 +73,10 @@ pub fn walk<'r>(
 ) -> Walk<'r> {
     // A lift counted in seconds or metres walks like a bodyweight one: its
     // max is the most it showed of its number.
+    let rule = |s: &SessionOutcome| s.track.progression == "double";
     let walker = Walker {
         program,
+        metres: sessions.iter().any(rule) && program.goes_further(ex, "double"),
         bodyweight: program.is_bodyweight(ex)
             || program
                 .exercise(ex)
@@ -126,6 +128,8 @@ fn recent(sessions: &[SessionOutcome]) -> Option<(f32, i32)> {
 struct Walker<'a> {
     program: &'a Program,
     bodyweight: bool,
+    /// Carried or pushed further, then heavier (`Program::goes_further`).
+    metres: bool,
 }
 
 impl Walker<'_> {
@@ -252,7 +256,7 @@ impl Walker<'_> {
     ) -> Option<(f32, &'s str)> {
         let c = &self.program.calibration;
         let e = self.estimate();
-        let too_heavy = |r: &SetDone| !r.hit && r.reps < c.too_heavy_reps;
+        let too_heavy = |r: &SetDone| !r.hit && c.too_heavy(r.reps, r.target, self.metres);
         let missed = rungs.iter().find(|r| !r.hit && !too_heavy(r));
         let last = rungs.last()?;
         let last_fair = rungs.iter().rev().find(|r| !too_heavy(r));
@@ -372,7 +376,12 @@ impl Walker<'_> {
             ..Default::default()
         });
         walk.max = Some(after);
-        walk.last_weight = session.goes_on_from();
+        // What a ramp alone finds in metres is no weight: its rung is.
+        let rung = || {
+            let id = ramp.filter(|_| self.metres)?.1;
+            Some(session.rungs.iter().find(|r| r.set_id == id)?.weight)
+        };
+        walk.last_weight = session.goes_on_from().or_else(rung);
         walk.last_at_ms = session.at_ms;
         walk.from_override = false;
         walk.points.push((session.workout_id, after));
