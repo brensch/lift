@@ -195,8 +195,8 @@ pub fn upcoming(
 
 /// When [s] is due (unix ms; 0 when nothing has been done: due now). By
 /// the day: the start of its day. Otherwise `rest_hours` after the last
-/// workout started, and by volume no sooner than its first lift's muscle
-/// has recovered.
+/// workout started, and by volume no sooner than what its first lift is for
+/// has recovered ([`waits_for`]).
 fn due_at(
     program: &Program,
     s: &Suggestion,
@@ -219,18 +219,10 @@ fn due_at(
     if s.reason.rule == NextRule::Sequence as i32 {
         return rested;
     }
-    // By volume: its first lift's main muscle, recovered.
-    let recovered = program
-        .workout(&s.template_id)
-        .map(|t| first_muscles(program, t))
-        .into_iter()
-        .flatten()
-        .filter_map(|m| recovery.iter().find(|r| r.muscle == m))
-        .filter(|r| r.last_trained_at_ms > 0)
-        .map(|r| r.recovered_at_ms)
-        .max()
-        .unwrap_or(0);
-    rested.max(recovered)
+    // By volume: what its first lift is for, recovered.
+    let first = program.workout(&s.template_id);
+    let first = first.map(|t| first_muscles(program, t)).unwrap_or_default();
+    rested.max(waits_for(&first, recovery).map_or(0, |r| r.recovered_at_ms))
 }
 
 /// `next: sequence`: the rotation workout after the last one started, round
@@ -301,6 +293,21 @@ fn first_muscles(program: &Program, workout: &WorkoutDef) -> Vec<String> {
             .into_iter()
             .collect()
     }
+}
+
+/// What the first lift of a workout waits for: of the muscles it is mainly
+/// for, the one that makes half of them by size rested
+/// ([`crate::muscles::half_rested`]). A small one still tired after face
+/// pulls doesn't keep the lats from a row. None when nothing was trained.
+fn waits_for<'a>(first: &[String], recovery: &'a [MuscleRecovery]) -> Option<&'a MuscleRecovery> {
+    let trained = recovery.iter().filter(|r| r.last_trained_at_ms > 0);
+    let trained: Vec<&MuscleRecovery> = trained.filter(|r| first.contains(&r.muscle)).collect();
+    let at = crate::muscles::half_rested(first.iter().map(|m| {
+        let of = trained.iter().find(|r| r.muscle == *m);
+        let size = crate::program::catalogue::muscle(m).map_or(1, |m| m.size);
+        (of.map_or(0, |r| r.recovered_at_ms), size)
+    }));
+    trained.into_iter().find(|r| r.recovered_at_ms == at)
 }
 
 fn recovering_muscle(r: &MuscleRecovery, now_ms: i64) -> RecoveringMuscle {
@@ -406,10 +413,7 @@ fn by_completion(
         behind.sort_by(|a, b| completion[a.as_str()].total_cmp(&completion[b.as_str()]));
         let first = first_muscles(program, template);
         scored.push(Scored {
-            blocked: first
-                .iter()
-                .filter_map(|m| recovering(m))
-                .max_by_key(|r| r.recovered_at_ms),
+            blocked: waits_for(&first, recovery).filter(|r| !r.is_recovered(now_ms)),
             template,
             index,
             started: last_started.get(&template.id).copied().unwrap_or(0),

@@ -628,3 +628,55 @@ fn a_muscle_of_its_own() {
     assert_eq!(got.template_id, "grip");
     assert_eq!(keys(&got.reason.behind, |m| &m.key), ["forearms"]);
 }
+
+/// The workout suggested by small muscles, `hours` after `lifts` were done.
+fn suggest_small(templates: &[WorkoutDef], lifts: &[(&str, usize)], hours: i64) -> Suggestion {
+    let now_ms = 1_000_000_000_000;
+    let program = Program::builtin_small().with_workouts(templates.to_vec());
+    let sets: Vec<(&str, bool)> = lifts
+        .iter()
+        .flat_map(|(ex, n)| std::iter::repeat_n((*ex, false), *n))
+        .collect();
+    // Recovery counts from when a workout started, an hour before its end.
+    let history = vec![record_with_sets(now_ms - (hours - 1) * 3_600_000, &sets)];
+    let groups = MuscleGroups::default();
+    let week = weekly_sets(&program, &history, now_ms);
+    let standing = Standing {
+        program: &program,
+        groups: &groups,
+        sets: &week,
+        recovery: &per_muscle_recovery(&program, &history),
+    };
+    super::suggest(standing, now_ms, &FastMap::default(), 0).unwrap()
+}
+
+/// A workout waits while over half of what its first lift is for recovers,
+/// by size: the middle traps and rhomboids tired from face pulls leave the
+/// lats to row with; pull-ups don't, nor the bench another bench.
+#[test]
+fn a_small_tired_muscle_keeps_nobody_from_their_row() {
+    let push = template("push", &["bench_press", "overhead_press"]);
+    let pull = template("pull", &["barbell_row", "barbell_curl"]);
+    let both = [push.clone(), pull.clone()];
+    let day = |lifts: &[(&str, usize)]| suggest_small(&both, lifts, 24);
+
+    let got = day(&[("bench_press", 4), ("face_pull", 4)]);
+    assert_eq!(got.template_id, "pull");
+    assert!(got.reason.first_lift_recovering.is_none());
+
+    // Alone, it is due as soon as its lats are, and not when the last of
+    // the small ones is.
+    let got = suggest_small(std::slice::from_ref(&pull), &[("face_pull", 4)], 24);
+    assert!(got.reason.first_lift_recovering.is_none());
+    assert!(got.reason.due_at_ms <= 1_000_000_000_000);
+
+    // Both of these rule their own day out.
+    assert_eq!(day(&[("pull_up", 4)]).template_id, "push");
+    assert_eq!(day(&[("bench_press", 4)]).template_id, "pull");
+    for (only, done) in [(pull, "pull_up"), (push, "bench_press")] {
+        let got = suggest_small(&[only], &[(done, 4)], 24);
+        let waiting = got.reason.first_lift_recovering.expect("says so");
+        assert_eq!(waiting.hours_remaining, 24, "{}", waiting.key);
+        assert_eq!(got.reason.due_at_ms, 1_000_000_000_000 + 24 * 3_600_000);
+    }
+}

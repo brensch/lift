@@ -118,18 +118,24 @@ impl MuscleGroup {
     /// When as much as half of it, by size, has rested, given when each of
     /// its muscles has (ms; absent or 0: rested).
     pub fn rested_at(&self, muscle_at: impl Fn(&str) -> i64) -> i64 {
-        let mut at: Vec<(i64, u32)> = self.known().map(|m| (muscle_at(&m.id), m.size)).collect();
-        at.sort_unstable();
-        let all: u32 = at.iter().map(|(_, size)| size).sum();
-        let mut so_far = 0;
-        for (when, size) in at {
-            so_far += size;
-            if so_far * 2 >= all {
-                return when;
-            }
-        }
-        0
+        half_rested(self.known().map(|m| (muscle_at(&m.id), m.size)))
     }
+}
+
+/// When as much as half of some muscles, by size, has rested: `each` is when
+/// one has (0: it has) and its size.
+pub fn half_rested(each: impl Iterator<Item = (i64, u32)>) -> i64 {
+    let mut at: Vec<(i64, u32)> = each.collect();
+    at.sort_unstable();
+    let all: u32 = at.iter().map(|(_, size)| size).sum();
+    let mut so_far = 0;
+    for (when, size) in at {
+        so_far += size;
+        if so_far * 2 >= all {
+            return when;
+        }
+    }
+    0
 }
 
 /// How much of `target` sets `sets` are, at most all of it. A target of
