@@ -30,6 +30,9 @@ const _shares = {
 
 const _seconds = int.fromEnvironment('EACH', defaultValue: 4);
 
+/// With this, only the moves and stills, so many times over.
+const _again = int.fromEnvironment('ROUNDS');
+
 void main() => runApp(const _Look());
 
 class _Look extends StatefulWidget {
@@ -79,12 +82,33 @@ class _LookState extends State<_Look> {
     debugPrint('LOOK $step ${ProcessInfo.currentRss ~/ (1 << 20)} MB$times');
   }
 
+  /// The same moves and stills over and over: does memory level off?
+  Future<void> _rounds(List<String> keys) async {
+    for (var round = 1; round <= _again; round++) {
+      for (final (i, key) in keys.take(25).indexed) {
+        _show(
+          FigureView(move: key, shares: _shares, body: i.isEven ? 'm' : 'f'),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
+      }
+      _show(_stills(keys));
+      await _wait(4);
+      _show(const SizedBox.expand());
+      await _wait(8);
+      _say('round$round');
+      await _wait(3);
+    }
+    await _wait(40);
+    _say('after');
+  }
+
   Future<void> _run() async {
     await _wait(6);
     _say('before');
     await _wait(3);
     final engine = await FigureMoves.load();
     final keys = engine.library.keys.where((k) => !k.startsWith('_')).toList();
+    if (_again > 0) return _rounds(keys);
     _show(const FigureView(move: 'squat', shares: _shares));
     await _wait(8);
     _say('open');

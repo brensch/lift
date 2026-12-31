@@ -17,7 +17,10 @@ import 'figure_moves.dart';
 import 'figure_renderer.dart';
 
 /// How much memory the kept pictures may take.
-const _mostBytes = 24 * 1024 * 1024;
+const _mostBytes = 12 * 1024 * 1024;
+
+/// How long pictures are kept once none is shown.
+const _keptFor = Duration(seconds: 30);
 
 /// What a picture is of: two alike are one picture.
 @immutable
@@ -75,6 +78,25 @@ abstract final class _Pictures {
   static final _asked = Queue<(_Subject, Completer<ui.Image?>)>();
   static int _bytes = 0;
   static bool _drawing = false;
+  static int _shown = 0;
+  static Timer? _leaving;
+
+  static void show() {
+    _shown++;
+    _leaving?.cancel();
+    _leaving = null;
+  }
+
+  static void hide() {
+    if (--_shown > 0 || _kept.isEmpty) return;
+    _leaving = Timer(_keptFor, () {
+      for (final image in _kept.values) {
+        image.dispose();
+      }
+      _kept.clear();
+      _bytes = 0;
+    });
+  }
 
   static int _size(ui.Image image) => 4 * image.width * image.height;
 
@@ -167,9 +189,16 @@ class _FigureStillState extends State<FigureStill> {
   ui.Image? _picture;
 
   @override
+  void initState() {
+    super.initState();
+    _Pictures.show();
+  }
+
+  @override
   void dispose() {
     if (_subject case final subject?) _Pictures.forget(subject);
     _picture?.dispose();
+    _Pictures.hide();
     super.dispose();
   }
 
