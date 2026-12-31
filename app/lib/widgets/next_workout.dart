@@ -217,21 +217,35 @@ class NextWorkoutSection extends StatelessWidget {
                   flex: 2,
                   child: _Opens(
                     onTap: onOpenBody,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Center(
-                        child: switch (muscles) {
-                          final muscles? => FigureOr(
-                            figure: (failed) => SizedBox(
-                              height: 124,
-                              child: BothSides(
-                                shares: muscles,
-                                label: copy.musclePage.figure,
-                                face: true,
-                                onFailed: failed,
+                    child: switch (muscles) {
+                      final muscles? => FigureOr(
+                        // As tall as the calendar makes the row.
+                        figure: (failed) => Stack(
+                          children: [
+                            const SizedBox(height: 144, width: double.infinity),
+                            Positioned.fill(
+                              top: 5,
+                              bottom: 5,
+                              child: Center(
+                                // The two as far from each other as from
+                                // the sides.
+                                child: AspectRatio(
+                                  aspectRatio: 0.95,
+                                  child: BothSides(
+                                    shares: muscles,
+                                    label: copy.musclePage.figure,
+                                    face: true,
+                                    onFailed: failed,
+                                  ),
+                                ),
                               ),
                             ),
-                            instead: Text(
+                          ],
+                        ),
+                        instead: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Center(
+                            child: Text(
                               copy.musclePage.noFigure,
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -240,7 +254,12 @@ class NextWorkoutSection extends StatelessWidget {
                               ),
                             ),
                           ),
-                          null => BodyFigure(
+                        ),
+                      ),
+                      null => Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Center(
+                          child: BodyFigure(
                             volume: volume,
                             recovery: recovery,
                             figure: context.select<SettingsProvider, String>(
@@ -248,9 +267,9 @@ class NextWorkoutSection extends StatelessWidget {
                             ),
                             face: bodyFace(context),
                           ),
-                        },
+                        ),
                       ),
-                    ),
+                    },
                   ),
                 ),
               ],
