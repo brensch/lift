@@ -21,8 +21,8 @@ void main() {
       for (var k = 0; k < 4; k++) {
         int byte(int at) =>
             k.isEven ? p[at].toInt() % 256 : p[at].toInt() ~/ 256;
-        final joint = 4 * byte(o + 9 + k ~/ 2);
-        final weight = byte(o + 11 + k ~/ 2) / 255;
+        final joint = 4 * byte(o + 8 + k ~/ 2);
+        final weight = byte(o + 10 + k ~/ 2) / 255;
         if (weight == 0) continue;
         final [x, y, z, w] = pose.turns.sublist(joint, joint + 4);
         final tx = 2 * (y * v[2] - z * v[1]);

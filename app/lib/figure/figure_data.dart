@@ -68,8 +68,8 @@ class _File {
 }
 
 /// How many numbers a point is to the graphics chip: its place, what the
-/// other shape adds, its normals and shade, its joints and their weights.
-const pointNumbers = 13;
+/// other shape adds, its normals, its joints and their weights.
+const pointNumbers = 12;
 
 /// Points packed for the graphics chip, each a run of [pointNumbers].
 class _Points {
@@ -124,7 +124,6 @@ class FigureBody {
     final m = f.list('m');
     final j = f.list('j');
     final w = f.list('w');
-    final shade = f.list('sh');
     final centre = _File.flat(f.head['c']);
     final step = f.number('s');
     final mixStep = f.number('ds');
@@ -140,7 +139,6 @@ class FigureBody {
       out
         ..pair(n[2 * i] + 127, n[2 * i + 1] + 127)
         ..pair(m[2 * i] + 127, m[2 * i + 1] + 127)
-        ..add(shade[i] / 204)
         ..pair(j[4 * i], j[4 * i + 1])
         ..pair(j[4 * i + 2], j[4 * i + 3])
         ..pair(w[4 * i], w[4 * i + 1])
@@ -184,7 +182,6 @@ class FigureKit {
       out
         ..pair(n[2 * i] + 127, n[2 * i + 1] + 127)
         ..pair(n[2 * i] + 127, n[2 * i + 1] + 127)
-        ..add(1)
         ..pair(joint, 0)
         ..pair(0, 0)
         ..pair(255, 0)

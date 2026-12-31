@@ -15,14 +15,13 @@ uniform Scene {
 
 in vec3 place;
 in vec3 more;     // what the other shape adds
-in vec3 look;     // its normal at each end, and how deep in a crease it is
+in vec2 look;     // its normal at each end
 in vec4 joints;   // two joints, two joints, their two weights, two weights
 in float tone;
 
 out vec3 v_normal;
 out vec3 v_place;
 out vec3 v_colour;
-out float v_crease;
 
 vec2 pair(float two) {
   float high = floor(two / 256.0);
@@ -64,7 +63,6 @@ void main() {
   at *= scene.shape.y;
   v_normal = mat3(scene.view) * normal;
   v_colour = scene.tones[int(tone + 0.5)].rgb;
-  v_crease = look.z;
   v_place = (scene.view * vec4(at, 1.0)).xyz;
   gl_Position = scene.view_projection * vec4(at, 1.0);
 }

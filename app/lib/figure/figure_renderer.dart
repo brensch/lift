@@ -143,13 +143,13 @@ class FigureRenderer {
               ),
               gpu.VertexAttribute(
                 name: 'look',
-                format: gpu.VertexFormat.float32x3,
+                format: gpu.VertexFormat.float32x2,
                 offsetInBytes: 24,
               ),
               gpu.VertexAttribute(
                 name: 'joints',
                 format: gpu.VertexFormat.float32x4,
-                offsetInBytes: 36,
+                offsetInBytes: 32,
               ),
             ],
           ),

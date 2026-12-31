@@ -1,21 +1,17 @@
 #version 460 core
-// The figure as if drawn: flat colours with one shadow, a softer one in the
-// creases between muscles, and a thin line where the body turns away.
+// The figure's surface: its one colour, or a worked muscle's orange, under
+// one soft light, a little darker where it turns away from us.
 precision highp float;
 
 in vec3 v_normal;
 in vec3 v_place;
 in vec3 v_colour;
-in float v_crease;
 
 out vec4 colour;
 
 void main() {
   vec3 n = normalize(v_normal);
-  float facing = dot(n, normalize(-v_place));
-  float lit = smoothstep(0.34, 0.40, dot(n, vec3(-0.497, 0.678, 0.542)));
-  float shade = mix(0.84, 1.0, lit) *
-      mix(0.76, 1.0, smoothstep(0.66, 0.82, v_crease)) *
-      mix(0.45, 1.0, smoothstep(0.07, 0.17, facing));
-  colour = vec4(v_colour * shade, 1.0);
+  float lit = smoothstep(-0.35, 0.75, dot(n, vec3(-0.497, 0.678, 0.542)));
+  float facing = smoothstep(0.0, 0.45, dot(n, normalize(-v_place)));
+  colour = vec4(v_colour * mix(0.70, 1.0, lit) * mix(0.79, 1.0, facing), 1.0);
 }
