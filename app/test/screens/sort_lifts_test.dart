@@ -75,7 +75,10 @@ void main() {
     );
     expect(find.text(c.intro.replaceAll('{n}', '1')), findsOneWidget);
     expect(unsortedLifts.map((e) => e.name), ['Kettle bell tilt']);
-    expect(ExerciseCatalog.all.any((e) => e.name.startsWith('Strict Military')), false);
+    expect(
+      ExerciseCatalog.all.any((e) => e.name.startsWith('Strict Military')),
+      false,
+    );
   });
 }
 
