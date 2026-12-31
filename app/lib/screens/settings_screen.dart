@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
-import '../logic/exercises.dart' show MuscleCatalog;
 import '../gen/workout/v1/settings.pb.dart';
 import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
@@ -242,13 +241,13 @@ class SettingsGroupScreen extends StatelessWidget {
               subtitle: copy.learn.mathsSub,
               onTap: () => _push(context, 'maths', const MathsScreen()),
             ),
-            if (MuscleCatalog.small)
-              FlatRow(
-                icon: AppIcons.info,
-                label: copy.credits.title,
-                subtitle: copy.credits.rowSub,
-                onTap: () => _push(context, 'credits', const CreditsScreen()),
-              ),
+            // Always: the figure is in every build, and its licence asks it.
+            FlatRow(
+              icon: AppIcons.info,
+              label: copy.credits.title,
+              subtitle: copy.credits.rowSub,
+              onTap: () => _push(context, 'credits', const CreditsScreen()),
+            ),
           ],
           SettingsGroup.account => [
             FlatRow(

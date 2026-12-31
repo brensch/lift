@@ -4,3 +4,5 @@
 - On Home, "No favourites yet" opens your workouts, so you can pick some.
 - With large text, the figures at the top of Lifts and of each lift no longer run off the screen.
 - After a tutorial, the list of exercises shows your own again straight away.
+- Settings now has Credits, under How it works: whose body model the app has in it.
+- Lifts, History, Body and a lift's page show a change from another phone the first time, not only from the second one on.

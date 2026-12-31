@@ -3313,6 +3313,8 @@ muscle_groups:
   cancel: Cancel
   name_taken: You already have a group called that.
   failed: Couldn't save that. Check it and try again.
+  # Said over its editor, when it was removed on another phone meanwhile.
+  removed_elsewhere: This group was just removed, so your changes can't be saved.
   # One opened: how full it is, and what each of its muscles got.
   of_target: "of {n} sets for each muscle, last 7 days"
   recovering: until recovered

@@ -81,6 +81,10 @@ import 'widgets/session_expired_banner.dart';
 import 'logic/clock.dart';
 import 'logic/busy.dart';
 
+/// Every muscle's last 7 days.
+Widget musclesPage() =>
+    MuscleCatalog.small ? const MusclesPage() : const MuscleMapScreen();
+
 /// The app's one router, made once as it starts: the pages answer to these
 /// two, and are sent elsewhere as they change.
 GoRouter appRouter({
@@ -232,12 +236,7 @@ GoRouter appRouter({
             plan: loadedAs<ExercisePlan>(state) ?? ExercisePlan(),
           ),
         ),
-        _route(
-          path: '/muscles',
-          builder: (_, __) => MuscleCatalog.small
-              ? const MusclesPage()
-              : const MuscleMapScreen(),
-        ),
+        _route(path: '/muscles', builder: (_, __) => musclesPage()),
         _route(
           path: '/muscles/:group',
           builder: (_, state) => MuscleGroupScreen(

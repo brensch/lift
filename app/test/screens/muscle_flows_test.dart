@@ -8,9 +8,24 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:provider/provider.dart';
+import 'package:schlift/gen/workout/v1/settings.pb.dart' show WeightUnit;
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/exercises.dart';
 import 'package:schlift/logic/muscles.dart';
+import 'package:schlift/app_router.dart' show musclesPage;
+import 'package:schlift/figure/figure_still.dart';
+import 'package:schlift/figure/figure_view.dart';
+import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/screens/home/home_screen.dart';
+import 'package:schlift/screens/home/template_card.dart';
+import 'package:schlift/screens/muscle_map_screen.dart';
+import 'package:schlift/screens/program/muscles_screen.dart';
+import 'package:schlift/screens/program_screen.dart';
+import 'package:schlift/screens/settings_screen.dart';
+import 'package:schlift/services/workout_service.dart';
+import 'package:schlift/widgets/body/body_figure.dart';
+import 'package:schlift/widgets/exercise_picker.dart';
 import 'package:schlift/screens/workout_tutorial_screen.dart';
 import 'package:schlift/screens/muscles/group_screen.dart';
 import 'package:schlift/screens/muscles/groups_screen.dart';
@@ -27,6 +42,19 @@ const _lifts = {
   'cable_fly': (40.0, 12),
   'squat': (225.0, 5),
 };
+
+/// Notes which exercises are read.
+class _Counting extends WorkoutServiceWrapper {
+  final read = <String>[];
+
+  _Counting(super.core);
+
+  @override
+  Future<GetExerciseResponse> getExercise(String key) {
+    read.add(key);
+    return super.getExercise(key);
+  }
+}
 
 void main() {
   final p = copy.exercisePicker;
@@ -605,13 +633,209 @@ void main() {
     expect(percentText(1), '100%');
   });
 
-  testWidgets('without small muscles nothing of them shows', (tester) async {
-    final h = (await tester.runAsync(ProviderHarness.boot))!;
-    addTearDown(h.dispose);
-    await tester.runAsync(h.provider.refreshHome);
-    expect(MuscleCatalog.small, isFalse);
-    expect(Muscles.groups, isEmpty);
-    expect(h.provider.home!.smallMuscles, isFalse);
-    expect(h.provider.home, isA<GetHomeResponse>());
+  group('a group removed on another phone', () {
+    /// The group's page over another, and what takes the group away.
+    late FakeSync sync;
+    Future<Future<void> Function()> open(WidgetTester tester) async {
+      final h = await bootSmall(tester, lifts: _lifts);
+      sync = FakeSync();
+      await tester.runAsync(
+        () => h.provider.editProgram([
+          {
+            'set': 'muscle_groups[my_press]',
+            'value': {
+              'name': 'Press',
+              'short_name': 'Press',
+              'muscles': ['triceps_long'],
+              'on_home': true,
+            },
+          },
+        ]),
+      );
+      await pumpSmall(
+        tester,
+        h,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const MuscleGroupScreen(id: 'my_press'),
+                ),
+              ),
+              child: const Text('under'),
+            ),
+          ),
+        ),
+        sync: sync,
+      );
+      await tapOn(tester, find.text('under'));
+      expect(find.byType(MuscleGroupScreen), findsOneWidget);
+      return () async {
+        await tester.runAsync(
+          () => h.provider.editProgram([
+            {'remove': 'muscle_groups[my_press]'},
+          ]),
+        );
+        // Once: the first change is one too.
+        sync.changed();
+        await turn(tester);
+      };
+    }
+
+    testWidgets('closes its page, and only that', (tester) async {
+      final remove = await open(tester);
+      await remove();
+      expect(find.byType(MuscleGroupScreen), findsNothing);
+      expect(find.text('under'), findsOneWidget);
+    });
+
+    testWidgets('leaves its editor open with what was typed, and says so', (
+      tester,
+    ) async {
+      final remove = await open(tester);
+      await tapOn(tester, find.byTooltip(copy.muscleGroups.edit));
+      await fill(tester, copy.muscles.name, 'Pressing');
+      await remove();
+      expect(find.byType(MuscleGroupEditor), findsOneWidget);
+      expect(find.text('Pressing'), findsOneWidget);
+      expect(find.text(copy.muscleGroups.removedElsewhere), findsOneWidget);
+      // Another change after it says nothing more.
+      sync.changed();
+      await turn(tester);
+      expect(find.byType(MuscleGroupEditor), findsOneWidget);
+      // Closed by the person, it goes with the page under it.
+      Navigator.of(tester.element(find.byType(MuscleGroupEditor))).pop();
+      await turn(tester);
+      await turn(tester);
+      expect(find.byType(MuscleGroupEditor), findsNothing);
+      expect(find.byType(MuscleGroupScreen), findsNothing);
+      expect(find.text('under'), findsOneWidget);
+    });
+  });
+
+  testWidgets('Home reads each lift ahead once, however often it is drawn', (
+    tester,
+  ) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    final counting = _Counting(FixedCore(h.core));
+    final provider = WorkoutProvider(counting, h.settings, sandbox: true);
+    addTearDown(provider.dispose);
+    final plan = (await tester.runAsync(
+      () => h.service.getTemplatePlan(_lifts.keys.toList()),
+    ))!;
+    Widget card(String note) => ChangeNotifierProvider.value(
+      value: provider,
+      child: Scaffold(
+        body: SingleChildScrollView(
+          child: SelectedTemplateCard(
+            template: WorkoutTemplate(id: 't', name: 'Mine'),
+            plan: plan,
+            unit: WeightUnit.WEIGHT_UNIT_LB,
+            recommended: false,
+            isStarting: false,
+            onStart: () {},
+            note: note,
+          ),
+        ),
+      ),
+    );
+    final note = ValueNotifier('one');
+    addTearDown(note.dispose);
+    await pumpSmall(
+      tester,
+      h,
+      ValueListenableBuilder(
+        valueListenable: note,
+        builder: (_, note, _) => card(note),
+      ),
+    );
+    expect(counting.read, unorderedEquals(_lifts.keys));
+    note.value = 'two';
+    await turn(tester);
+    expect(find.text('two'), findsOneWidget);
+    expect(counting.read, unorderedEquals(_lifts.keys));
+  });
+
+  group('without small muscles nothing of them shows', () {
+    Future<ProviderHarness> open(WidgetTester tester, Widget page) async {
+      final h = (await tester.runAsync(() async {
+        final h = await ProviderHarness.boot();
+        await h.service.completeOnboarding(
+          unit: WeightUnit.WEIGHT_UNIT_LB,
+          libraryIds: ['stronglifts_a', 'stronglifts_b'],
+        );
+        await h.seedHistory(_lifts);
+        await h.provider.loadActiveWorkout('test');
+        return h;
+      }))!;
+      addTearDown(h.dispose);
+      expect(MuscleCatalog.small, isFalse);
+      expect(Muscles.groups, isEmpty);
+      await pumpSmall(tester, h, page);
+      return h;
+    }
+
+    void none() {
+      expect(find.byType(FigureView), findsNothing);
+      expect(find.byType(FigureStill), findsNothing);
+      expect(find.textContaining('%'), findsNothing);
+    }
+
+    testWidgets('on Home', (tester) async {
+      await open(tester, const Scaffold(body: HomeScreen()));
+      expect(find.byType(SelectedTemplateCard), findsOneWidget);
+      expect(find.byType(BodyFigure), findsWidgets);
+      none();
+    });
+
+    testWidgets('in the programme', (tester) async {
+      await open(tester, const ProgramScreen());
+      await tester.scrollUntilVisible(find.text(copy.muscles.row), 200);
+      expect(find.text(copy.muscles.row), findsOneWidget);
+      await tapOn(tester, find.text(copy.muscles.row));
+      expect(find.byType(MusclesScreen), findsOneWidget);
+      expect(find.byType(MuscleGroupsScreen), findsNothing);
+      none();
+    });
+
+    testWidgets('on the Muscles page', (tester) async {
+      await open(tester, musclesPage());
+      expect(find.byType(MuscleMapScreen), findsOneWidget);
+      expect(find.byType(BodyFigure), findsWidgets);
+      none();
+    });
+
+    testWidgets('where exercises are added', (tester) async {
+      await open(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showExercisePicker(
+                context: context,
+                already: const {},
+                onAdd: (_) {},
+              ),
+              child: const Text('add'),
+            ),
+          ),
+        ),
+      );
+      await tapOn(tester, find.text('add'));
+      expect(find.byType(FindExercisesPage), findsNothing);
+      await search(tester, 'Close');
+      expect(find.text(exerciseName('close_grip_bench_press')), findsOneWidget);
+      none();
+    });
+
+    testWidgets('in Settings, but whose figure it is', (tester) async {
+      await open(tester, const SettingsGroupScreen(group: SettingsGroup.learn));
+      none();
+      // The app has the figure in it already, and its licence asks this.
+      await tapOn(tester, find.text(copy.credits.title));
+      expect(find.textContaining('CC BY 4.0'), findsOneWidget);
+    });
   });
 }

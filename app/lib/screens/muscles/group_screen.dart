@@ -50,10 +50,55 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
   /// The muscle picked out; none when null.
   String? _focus;
 
+  /// Whether the group was taken away while this was open.
+  bool _gone = false;
+
+  /// Whether this page's editor of it is over it.
+  bool _editing = false;
+
   @override
   void initState() {
     super.initState();
     if (_loaded == null) reload();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // What was over this page has closed.
+    if (_gone && (ModalRoute.isCurrentOf(context) ?? false)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _leave());
+    }
+  }
+
+  /// Closes this page, and only this one: with another over it, once that
+  /// has closed.
+  void _leave() {
+    if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+      Navigator.pop(context);
+    }
+  }
+
+  /// The group is no more: there is nothing to show. Whoever is changing it
+  /// is told, and keeps what they typed.
+  void _removed() {
+    if (_gone) return;
+    _gone = true;
+    if (_editing) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(copy.muscleGroups.removedElsewhere)),
+        );
+    }
+    _leave();
+  }
+
+  Future<void> _edit(MuscleGroup group) async {
+    _editing = true;
+    await editMuscleGroup(context, group);
+    _editing = false;
+    if (mounted && !_gone) await reload();
   }
 
   @override
@@ -70,10 +115,7 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
       }
     } catch (e) {
       if (!mounted) return;
-      // Taken away while it was open: there is nothing to show.
-      if (e is CoreException && e.code == 'not_found') {
-        return Navigator.pop(context);
-      }
+      if (e is CoreException && e.code == 'not_found') return _removed();
       setState(() => _error = sayError(e));
     }
   }
@@ -115,10 +157,7 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
         actions: [
           IconButton(
             tooltip: c.edit,
-            onPressed: () async {
-              await editMuscleGroup(context, group);
-              if (mounted) await reload();
-            },
+            onPressed: () => _edit(group),
             icon: Icon(AppIcons.edit, size: t.size.title),
           ),
         ],

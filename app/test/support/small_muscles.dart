@@ -14,6 +14,7 @@ import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
+import 'package:schlift/services/wearable_bridge_service.dart';
 import 'package:schlift/theme/app_theme.dart';
 
 import 'packed.dart';
@@ -73,6 +74,7 @@ Future<void> pumpSmall(
   Widget home, {
   Size size = const Size(390, 844),
   double text = 1,
+  AccountSync? sync,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -88,9 +90,10 @@ Future<void> pumpSmall(
             grpcClient: _nowhere,
           ),
         ),
-        ChangeNotifierProvider(
-          create: (_) => AccountSync(GrpcClient(host: '127.0.0.1', port: 1)),
+        Provider<WearableBridgeService>.value(
+          value: NoopWearableBridgeService(),
         ),
+        ChangeNotifierProvider(create: (_) => sync ?? AccountSync(_nowhere)),
       ],
       child: RepaintBoundary(
         key: const Key('shot'),
@@ -110,6 +113,20 @@ Future<void> pumpSmall(
     ),
   );
   await turn(tester);
+}
+
+/// What says that another phone changed the account.
+class FakeSync extends ChangeNotifier implements AccountSync {
+  @override
+  int revision = 7;
+
+  void changed() {
+    revision++;
+    notifyListeners();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// The account on show, for [turn] to ask.
