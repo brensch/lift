@@ -205,7 +205,9 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('a picture from the side of what it works', (tester) async {
+    testWidgets('a picture, and the side it has if it only stands', (
+      tester,
+    ) async {
       chip();
       final h = await bootSmall(tester, lifts: _lifts);
       for (final (key, side) in [

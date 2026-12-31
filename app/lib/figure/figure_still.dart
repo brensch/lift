@@ -4,7 +4,6 @@ library;
 
 import 'dart:async';
 import 'dart:collection';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -170,7 +169,7 @@ abstract final class _Pictures {
       once: true,
       least: _tall / subject.height * _seen * smooth / 2,
     )..mix = subject.mix;
-    if (subject.side == FigureSide.back) figure.yaw += math.pi;
+    figure.yaw += FigureMoves.turnTo(subject.move, subject.side);
     if (subject.near case final near?) {
       figure.closeOn([near], move.hardest, subject.width / subject.height);
     }
@@ -210,6 +209,8 @@ class FigureStill extends StatefulWidget {
 
   /// Only these muscles, all the way, in place of [shares].
   final Set<String>? focus;
+
+  /// Where one that only stands is seen from.
   final FigureSide side;
 
   /// A muscle to come in on, where it is a small one.

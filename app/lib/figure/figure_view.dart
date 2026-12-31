@@ -45,6 +45,8 @@ class FigureView extends StatefulWidget {
 
   /// Only these muscles, all the way, in place of [shares].
   final Set<String>? focus;
+
+  /// Where one that only stands is seen from.
   final FigureSide side;
 
   /// Called when it can't be drawn.
@@ -146,7 +148,7 @@ class _FigureViewState extends State<FigureView>
     final move = figure.pose.move;
     final opened =
         move.view * math.pi / 180 +
-        (widget.side == FigureSide.back ? math.pi : 0);
+        FigureMoves.turnTo(widget.move, widget.side);
     // Muscles picked out may be turned away in this move, whichever side
     // they are on standing.
     final to = switch (widget.focus) {
@@ -183,7 +185,7 @@ class _FigureViewState extends State<FigureView>
       final engine = FigureMoves.ready!;
       final move = engine.library.read(widget.move);
       final figure = FigureRenderer(engine, move, shares: const {}, ink: _ink);
-      if (widget.side == FigureSide.back) figure.yaw += math.pi;
+      figure.yaw += FigureMoves.turnTo(widget.move, widget.side);
       _dress(figure);
       if (_figure case final before?) figure.follow(before);
       _figure = figure;

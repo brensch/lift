@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 import 'dart:isolate';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 import '../services/app_logger.dart';
 import 'figure_chip.dart';
 import 'figure_data.dart';
+import 'figure_ink.dart' show FigureSide;
 import 'figure_library.dart';
 import 'figure_renderer.dart';
 
@@ -73,6 +75,12 @@ abstract final class FigureMoves {
   /// Whether [exercise] has a move of its own; without, it is drawn only
   /// standing. False until the files have been read.
   static bool has(String exercise) => _engine?.library.has(exercise) ?? false;
+
+  /// How far round from where [move] opens to see it from [side]. A move opens
+  /// where it is best seen, whatever it works; only standing is there a side
+  /// to choose.
+  static double turnTo(String? move, FigureSide side) =>
+      side == FigureSide.back && !has(move ?? '') ? math.pi : 0;
 
   /// As if the app had just started, with [reader] to read it.
   @visibleForTesting

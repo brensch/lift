@@ -156,6 +156,33 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('a move is seen from where it opens, whatever it works', (
+      tester,
+    ) async {
+      Future<List<double>> look(Widget figure) async {
+        await tester.pumpWidget(app(figure));
+        await frames(tester, 5);
+        final seen = chip.views.last;
+        await tester.pumpWidget(app(const SizedBox()));
+        return seen;
+      }
+
+      const front = FigureSide.front;
+      const back = FigureSide.back;
+      final live = await look(const FigureView(move: 'deadlift'));
+      expect(await look(const FigureView(move: 'deadlift', side: back)), live);
+      final still = await look(const FigureStill(move: 'deadlift'));
+      expect(
+        await look(const FigureStill(move: 'deadlift', side: back)),
+        still,
+      );
+      // Only standing, it is turned.
+      final stood = await look(const FigureStill(side: front));
+      final behind = await look(const FigureStill(side: back));
+      expect(stood[0], closeTo(-behind[0], 0.02));
+      await close(tester);
+    });
+
     testWidgets('another exercise draws on what the last one did', (
       tester,
     ) async {
