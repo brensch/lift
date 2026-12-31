@@ -259,7 +259,11 @@ void main() {
   });
 
   test('kit is whole where that costs little', () {
-    for (final (key, whole) in [('cable_fly', true), ('battle_ropes', false)]) {
+    for (final (key, whole) in [
+      ('calf_raise', true),
+      ('cable_fly', true),
+      ('battle_ropes', false),
+    ]) {
       final pose = posed(key);
       final cloud = pose.cloud(pose.move.moments, 0);
       double end(int c, double Function(double, double) further) =>
@@ -269,7 +273,7 @@ void main() {
       var missed = 0.0;
       for (final moment in pose.move.moments) {
         pose.set(moment, 0);
-        for (var i = 0; i < pose.kit.joints.length; i += 3) {
+        for (var i = 0; i < pose.kit.joints.length; i++) {
           final joint = 4 * pose.kit.joints[i];
           final at = _turned(pose.turns, joint, [
             for (var c = 0; c < 3; c++) pose.kit.places[3 * i + c],

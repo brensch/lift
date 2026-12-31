@@ -28,6 +28,10 @@ const _leaves = 0.75;
 const _apart = 40;
 const _moments = 13;
 
+/// The most of the kit's corners looked at in all: every one of a bench or a
+/// step at each moment, not of a rope.
+const _corners = 20000;
+
 /// How much further on the next moment starts among the points, so that
 /// between them they take in the ends of hands and feet.
 const _further = 17;
@@ -139,9 +143,10 @@ class FigurePose {
     final all = [...out];
     final low = [for (var c = 0; c < 3; c++) _end(out, c, math.min)];
     final high = [for (var c = 0; c < 3; c++) _end(out, c, math.max)];
-    for (final phase in phases) {
+    final each = math.max(1, kit.joints.length * phases.length ~/ _corners);
+    for (final (moment, phase) in phases.indexed) {
       set(phase, mix);
-      for (var i = 0; i < kit.joints.length; i += 3) {
+      for (var i = moment % each; i < kit.joints.length; i += each) {
         final joint = 4 * kit.joints[i];
         final far = kit.whole.contains(kit.joints[i]) ? _aroundHeld : _around;
         for (var c = 0; c < 3; c++) {
