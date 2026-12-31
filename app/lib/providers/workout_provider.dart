@@ -344,16 +344,44 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Plans of lifts Home has none for, by lift ([planLifts]).
   final _otherPlans = <String, ExercisePlan>{};
 
+  /// The lifts asked for since Home last changed, those there is no plan for
+  /// too: they aren't asked for again until it does.
+  final _planned = <String, Future<void>>{};
+
   /// Have a plan for each of [lifts], for its step and what loads it: Home
   /// has those in use, not one about to be done for the first time.
   Future<void> planLifts(Iterable<String> lifts) async {
-    final missing = lifts.where((l) => planFor(l) == null).toSet().toList();
-    if (_home == null || missing.isEmpty) return;
-    try {
-      for (final plan in (await planTemplate(missing)).plans) {
-        _otherPlans[plan.decision.exercise] = plan;
+    if (_home == null) return;
+    final home = {for (final plan in plans) plan.decision.exercise};
+    final others = {
+      for (final l in lifts)
+        if (!home.contains(l)) l,
+    };
+    final missing = [
+      for (final l in others)
+        if (!_planned.containsKey(l)) l,
+    ];
+    if (missing.isNotEmpty) {
+      final asked = _planOthers(missing);
+      for (final l in missing) {
+        _planned[l] = asked;
       }
-      notifyListeners();
+    }
+    await Future.wait([for (final l in others) ?_planned[l]]);
+  }
+
+  Future<void> _planOthers(List<String> lifts) async {
+    final user = _userId;
+    try {
+      final planned = (await planTemplate(lifts)).plans;
+      if (_home == null || _userId != user) return;
+      var changed = false;
+      for (final plan in planned) {
+        final lift = plan.decision.exercise;
+        changed |= _otherPlans[lift] != plan;
+        _otherPlans[lift] = plan;
+      }
+      if (changed) notifyListeners();
     } catch (e) {
       AppLogger.instance.warn('Workout', 'lifts not planned', error: e);
     }
@@ -823,6 +851,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     // Changes arrive with everything else: look again when Home does.
     if (!_sandbox) unawaited(refreshChanges());
     _home = home;
+    _planned.clear();
     _homeOf = _today();
     _onboarded.value = home?.onboarded;
     // The reminder follows what's due: a workout done, the program changed.
@@ -1272,6 +1301,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _endTelling();
     _nextUp = null;
     _blocksCache.clear();
+    _planned.clear();
+    _otherPlans.clear();
     _applyStateSnapshot(null);
     _stopMoments();
   }
