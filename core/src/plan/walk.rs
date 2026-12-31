@@ -76,7 +76,7 @@ pub fn walk<'r>(
     let rule = |s: &SessionOutcome| s.track.progression == "double";
     let walker = Walker {
         program,
-        metres: sessions.iter().any(rule) && program.goes_further(ex, "double"),
+        longer: sessions.iter().any(rule) && program.goes_further(ex, "double"),
         bodyweight: program.is_bodyweight(ex)
             || program
                 .exercise(ex)
@@ -129,7 +129,7 @@ struct Walker<'a> {
     program: &'a Program,
     bodyweight: bool,
     /// Carried or pushed further, then heavier (`Program::goes_further`).
-    metres: bool,
+    longer: bool,
 }
 
 impl Walker<'_> {
@@ -256,7 +256,7 @@ impl Walker<'_> {
     ) -> Option<(f32, &'s str)> {
         let c = &self.program.calibration;
         let e = self.estimate();
-        let too_heavy = |r: &SetDone| !r.hit && c.too_heavy(r.reps, r.target, self.metres);
+        let too_heavy = |r: &SetDone| !r.hit && c.too_heavy(r.reps, r.target, self.longer);
         let missed = rungs.iter().find(|r| !r.hit && !too_heavy(r));
         let last = rungs.last()?;
         let last_fair = rungs.iter().rev().find(|r| !too_heavy(r));
@@ -378,7 +378,7 @@ impl Walker<'_> {
         walk.max = Some(after);
         // What a ramp alone finds in metres is no weight: its rung is.
         let rung = || {
-            let id = ramp.filter(|_| self.metres)?.1;
+            let id = ramp.filter(|_| self.longer)?.1;
             Some(session.rungs.iter().find(|r| r.set_id == id)?.weight)
         };
         walk.last_weight = session.goes_on_from().or_else(rung);

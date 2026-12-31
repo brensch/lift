@@ -7,7 +7,8 @@
 //! words are the muscles they mean ("butt"), one of several and doing are as
 //! one ("rows", "rowing"), and it doesn't matter where the spaces are ("lat
 //! pull down"). What is called just that comes first, then what is mainly for
-//! it by name, then the rest ([`rank`]); within each, those that work the
+//! it by name (or has it in its name and is a lift most people do), then the
+//! rest ([`rank`]); within each, those that work the
 //! muscle asked for most, the person's own, then the lifts most people do
 //! (`programs/search.json`), then the exercises others are variations of,
 //! then the shorter names: asked for nothing, that is the order of the whole
@@ -21,7 +22,8 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
-use super::{catalogue, ExerciseDef, Kit, Program};
+use super::catalogue::{self, Muscle};
+use super::{ExerciseDef, Kit, Program};
 use crate::muscles::MuscleGroups;
 
 /// What to look for: all of it that is said.
@@ -133,6 +135,18 @@ struct Known {
     common: Vec<String>,
     /// What else people type for one, by its key: only looked by.
     said: HashMap<String, Vec<String>>,
+    /// What a muscle is looked by in place of its name, by id: what it was
+    /// called before, where the name now says where it is in words many
+    /// exercises have ("knee", "shoulder").
+    muscles: HashMap<String, Vec<String>>,
+}
+
+/// What a muscle is looked by, but for its anatomical name.
+pub(super) fn muscle_words(m: &Muscle) -> Vec<&str> {
+    match known().muscles.get(&m.id) {
+        Some(words) => words.iter().map(String::as_str).collect(),
+        None => vec![&m.name],
+    }
 }
 
 fn known() -> &'static Known {
@@ -252,8 +266,9 @@ impl Text {
     fn of(e: &ExerciseDef) -> Text {
         let mut names = vec![terms(&e.short_name)];
         let said = known().said.get(&e.key).filter(|_| e.builtin);
-        let others = e.also_called.iter().chain(said.into_iter().flatten());
-        names.extend(others.map(|name| terms(name)));
+        names.extend(e.also_called.iter().map(|name| terms(name)));
+        // As it is typed: "outer thigh" is the quads.
+        names.extend(said.into_iter().flatten().map(|name| asked_words(name)));
         let mut also: Vec<String> = names.iter().flatten().cloned().collect();
         also.extend(terms(e.shown_as().word()));
         let (mut main, mut regions) = (Vec::new(), Vec::new());
@@ -263,7 +278,7 @@ impl Text {
             .collect();
         for (id, amount) in e.trains.iter().filter(|(_, amount)| **amount >= 0.5) {
             if let Some(m) = catalogue::muscle(id) {
-                let mut of = terms(&m.name);
+                let mut of = terms(&muscle_words(m).join(" "));
                 of.extend(terms(&m.anatomical_name));
                 also.extend(of.iter().cloned());
                 if *amount >= 1.0 {
@@ -387,7 +402,10 @@ fn rank(asked: &[String], text: &Text, typo: bool) -> Option<u8> {
         let length = name.split(' ').count();
         let begins =
             asked.len() <= length && asked.iter().zip(name.split(' ')).all(|(w, t)| is(w, t));
-        begins.then_some(asked.len() == length)
+        // "Sled" isn't all of "Sledge".
+        let whole = asked.len() == length
+            && (typo || asked.iter().zip(name.split(' ')).all(|(w, t)| w == t));
+        begins.then_some(whole)
     };
     let close = asked.concat();
     let whole = |name: &str| match (named(asked, name), runs_on(&close, name)) {
@@ -403,7 +421,15 @@ fn rank(asked: &[String], text: &Text, typo: bool) -> Option<u8> {
         return Some(1);
     }
     let part = asked.len() == 1 && text.regions.split(' ').any(|part| part == asked[0]);
-    if name.is_some() || part || asked.iter().all(|w| main(w)) {
+    // "Sled" begins "Sled Pull", but is only letters of "Sledgehammer".
+    let begins = || {
+        let mut so_far = String::new();
+        text.name.split(' ').any(|t| {
+            so_far += t;
+            so_far == close
+        })
+    };
+    if name.is_some() && begins() || part || asked.iter().all(|w| main(w)) {
         return Some(2);
     }
     // As said, or with two of its words as one ("pull down").
@@ -415,7 +441,7 @@ fn rank(asked: &[String], text: &Text, typo: bool) -> Option<u8> {
         way
     }));
     let all = |fits: &dyn Fn(&str) -> bool| ways.iter().any(|way| way.iter().all(|w| fits(w)));
-    if all(&|w| has(w, &text.name) || main(w)) {
+    if name.is_some() || all(&|w| has(w, &text.name) || main(w)) {
         return Some(3);
     }
     if aliases().any(|alias| all(&|w| has(w, alias))) {
@@ -590,8 +616,16 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
         };
         // The plainer first: fewer words.
         let length = e.name.split_whitespace().count();
+        // The bench dip before the dip negative: one most people do, or of
+        // their own, needn't begin with what was typed.
+        let known = place == 0 || how_common(e) < usize::MAX;
+        let rank = match rank {
+            2 | 3 if !near && !known => rank + 2,
+            4.. if !near => rank + 2,
+            _ => *rank,
+        };
         (
-            *rank,
+            rank,
             amount(e),
             place > 0,
             how_common(e),

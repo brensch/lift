@@ -146,3 +146,44 @@ fn the_everyday_lifts_come_first() {
         .iter()
         .all(|key| catalogue::variation_of(key).is_some()));
 }
+
+/// A lift most people do comes before one whose name only begins with what
+/// was typed, and a word before letters of a longer one.
+#[test]
+fn what_most_do_comes_before_what_begins_alike() {
+    for (typed, first) in [
+        (
+            "dips",
+            &["chest_dip", "tricep_dip", "bench_dip", "machine_dip"][..],
+        ),
+        (
+            "push ups",
+            &["push_up", "diamond_push_up", "incline_push_up"],
+        ),
+        (
+            "leg raise",
+            &["hanging_leg_raise", "hanging_knee_raise", "lying_leg_raise"],
+        ),
+        ("sled", &["sled_push", "sled_pull"]),
+        ("ab machine", &["machine_crunch"]),
+        ("hypers", &["back_extension"]),
+        ("outer thigh machine", &["hip_abduction"]),
+        ("split squat", &["split_squat", "bulgarian_split_squat"]),
+    ] {
+        let found = found(typed);
+        assert_eq!(found[..first.len()], *first, "{typed}");
+    }
+}
+
+/// A muscle is looked by what it was called before too, and an exercise
+/// isn't found by the words that only say where a muscle is.
+#[test]
+fn a_muscles_old_name_finds_it_still() {
+    for (id, words) in &known().muscles {
+        assert!(catalogue::muscle(id).is_some(), "no muscle {id}");
+        assert!(!words.is_empty(), "{id}");
+    }
+    assert_eq!(found("little lat"), found("teres major"));
+    assert!(!found("knee").contains(&"hack_squat".to_string()));
+    assert!(!found("shoulder blade").contains(&"barbell_row".to_string()));
+}

@@ -201,9 +201,9 @@ pub fn would_append(
     };
     let workout_id = &rung.workout_id;
     let more = rungs < c.max_rungs;
-    let metres = program.goes_further(&rung.exercise, &decision.progression_kind);
-    let too_heavy = c.too_heavy(done.actual_reps, rung.target_reps, metres);
-    let rung_reps = if metres { rung.target_reps } else { c.reps };
+    let longer = program.goes_further(&rung.exercise, &decision.progression_kind);
+    let too_heavy = c.too_heavy(done.actual_reps, rung.target_reps, longer);
+    let rung_reps = if longer { rung.target_reps } else { c.reps };
     let stepped = if too_heavy && more {
         let best_full = heaviest_full_rung(
             proposed_sets,
