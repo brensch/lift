@@ -41,6 +41,28 @@ pub(super) struct Week {
     pub recovery: Vec<MuscleRecovery>,
 }
 
+/// The muscles that keep `group` from its week's `target`, each with the
+/// sets it is missing: what would fill the group most first.
+fn short_of(group: &MuscleGroup, target: i32, sets: &BTreeMap<String, f32>) -> Vec<MuscleWeight> {
+    let mut out: Vec<(f32, MuscleWeight)> = group
+        .muscles
+        .iter()
+        .filter_map(|id| {
+            let missing = target as f32 - sets.get(id).copied().unwrap_or(0.0);
+            let size = catalogue::muscle(id)?.size as f32;
+            (missing > 0.001).then(|| {
+                let short = MuscleWeight {
+                    muscle: id.clone(),
+                    sets: missing,
+                };
+                (size * missing, short)
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| b.0.total_cmp(&a.0));
+    out.into_iter().map(|(_, short)| short).collect()
+}
+
 impl<'a> View<'a> {
     pub(super) fn week(&self) -> Week {
         let (program, history) = (self.program(), &self.account.workouts);
@@ -134,7 +156,7 @@ impl<'a> View<'a> {
             .ok_or_else(|| CoreError::NotFound(format!("no muscle group {:?}", req.id)))?;
         let week = self.week();
         let (target, _) = group.band(program);
-        let muscles = group
+        let muscles: Vec<MuscleStanding> = group
             .muscles
             .iter()
             .map(|id| {
@@ -150,6 +172,7 @@ impl<'a> View<'a> {
             standing: Some(self.group_standing(group, &week)),
             muscles,
             from: self.sources(group),
+            short_of: short_of(group, target, &week.sets),
         })
     }
 

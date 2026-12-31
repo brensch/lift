@@ -142,6 +142,31 @@ async fn a_group_is_made_and_read() {
     let shares = group["muscles"].as_array().unwrap().iter();
     let shares: i64 = shares.map(|m| m["share_percent"].as_i64().unwrap()).sum();
     assert!((97..=103).contains(&shares), "{shares}");
+    // A group of their own is no muscle: what an exercise works is said by
+    // the app's groups, in a list, whole and in what a change says.
+    let found = tool(&mcp, "list_exercises", json!({ "query": "pec deck" }))
+        .await
+        .unwrap();
+    let deck = &found["exercises"][0];
+    assert_eq!(deck["key"], "pec_deck");
+    assert_eq!(deck["groups"]["chest"], 1.0);
+    assert!(deck["groups"].get("my_push").is_none(), "{deck}");
+    let whole = tool(&mcp, "list_exercises", json!({ "keys": ["pec_deck"] }))
+        .await
+        .unwrap();
+    let whole = &whole["exercises"][0];
+    assert!(whole["groups"].get("my_push").is_none(), "{whole}");
+    assert_eq!(whole["other_ways"][0], "dumbbell_fly");
+    // It can still be asked by, and filled.
+    let push = json!({ "muscle": "Push", "limit": 1 });
+    let push = tool(&mcp, "list_exercises", push).await.unwrap();
+    assert_eq!(push["shown"], 1);
+    let missing = group["short_of"].as_array().unwrap();
+    assert_eq!(missing[0]["id"], "triceps_long");
+    let fills = tool(&mcp, "list_exercises", json!({ "short_of": "Push" }))
+        .await
+        .unwrap();
+    assert!(fills["found"].as_i64().unwrap() > 0);
     let week = tool(&mcp, "get_muscles", json!({})).await.unwrap();
     assert!(week.to_string().len() < 2500, "{}", week.to_string().len());
     let all = tool(&mcp, "get_muscles", json!({ "all": true }))

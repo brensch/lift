@@ -16324,7 +16324,8 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   void clearHarder() => $_clearField(18);
 
   /// The small muscles it works, by id, most first. With these, `weights` is
-  /// what that counts for each muscle group.
+  /// what that counts for each of the app's own muscle groups
+  /// (ListMusclesResponse.standard_groups), whatever the person made of theirs.
   @$pb.TagNumber(19)
   $pb.PbList<MuscleWeight> get trains => $_getList(14);
 
@@ -17339,12 +17340,14 @@ class GetMuscleGroupResponse extends $pb.GeneratedMessage {
     GroupStanding? standing,
     $core.Iterable<MuscleStanding>? muscles,
     $core.Iterable<GroupSource>? from,
+    $core.Iterable<MuscleWeight>? shortOf,
   }) {
     final result = create();
     if (group != null) result.group = group;
     if (standing != null) result.standing = standing;
     if (muscles != null) result.muscles.addAll(muscles);
     if (from != null) result.from.addAll(from);
+    if (shortOf != null) result.shortOf.addAll(shortOf);
     return result;
   }
 
@@ -17369,6 +17372,8 @@ class GetMuscleGroupResponse extends $pb.GeneratedMessage {
         subBuilder: MuscleStanding.create)
     ..pPM<GroupSource>(4, _omitFieldNames ? '' : 'from',
         subBuilder: GroupSource.create)
+    ..pPM<MuscleWeight>(5, _omitFieldNames ? '' : 'shortOf',
+        subBuilder: MuscleWeight.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -17420,6 +17425,11 @@ class GetMuscleGroupResponse extends $pb.GeneratedMessage {
   /// What this week's sets came from, most first.
   @$pb.TagNumber(4)
   $pb.PbList<GroupSource> get from => $_getList(3);
+
+  /// The muscles that keep it from being full, and how many sets each is
+  /// missing: those that would fill it most first, by size and sets missing.
+  @$pb.TagNumber(5)
+  $pb.PbList<MuscleWeight> get shortOf => $_getList(4);
 }
 
 class GroupSource extends $pb.GeneratedMessage {
@@ -17503,6 +17513,7 @@ class SearchExercisesRequest extends $pb.GeneratedMessage {
     $core.Iterable<EquipmentKind>? equipment,
     $core.String? family,
     $core.String? region,
+    $core.Iterable<MuscleWeight>? shortOf,
   }) {
     final result = create();
     if (query != null) result.query = query;
@@ -17510,6 +17521,7 @@ class SearchExercisesRequest extends $pb.GeneratedMessage {
     if (equipment != null) result.equipment.addAll(equipment);
     if (family != null) result.family = family;
     if (region != null) result.region = region;
+    if (shortOf != null) result.shortOf.addAll(shortOf);
     return result;
   }
 
@@ -17535,6 +17547,8 @@ class SearchExercisesRequest extends $pb.GeneratedMessage {
         defaultEnumValue: EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED)
     ..aOS(4, _omitFieldNames ? '' : 'family')
     ..aOS(5, _omitFieldNames ? '' : 'region')
+    ..pPM<MuscleWeight>(6, _omitFieldNames ? '' : 'shortOf',
+        subBuilder: MuscleWeight.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -17601,6 +17615,12 @@ class SearchExercisesRequest extends $pb.GeneratedMessage {
   $core.bool hasRegion() => $_has(4);
   @$pb.TagNumber(5)
   void clearRegion() => $_clearField(5);
+
+  /// Works one of these for half a set or more, and best first is what gives
+  /// the most of these missing sets (GetMuscleGroupResponse.short_of), a
+  /// bigger muscle's worth more.
+  @$pb.TagNumber(6)
+  $pb.PbList<MuscleWeight> get shortOf => $_getList(5);
 }
 
 class SearchExercisesResponse extends $pb.GeneratedMessage {
@@ -17725,11 +17745,13 @@ class GetExerciseResponse extends $pb.GeneratedMessage {
     ExerciseInfo? exercise,
     ExerciseInfo? app,
     $core.Iterable<$core.String>? family,
+    $core.Iterable<$core.String>? otherWays,
   }) {
     final result = create();
     if (exercise != null) result.exercise = exercise;
     if (app != null) result.app = app;
     if (family != null) result.family.addAll(family);
+    if (otherWays != null) result.otherWays.addAll(otherWays);
     return result;
   }
 
@@ -17751,6 +17773,7 @@ class GetExerciseResponse extends $pb.GeneratedMessage {
     ..aOM<ExerciseInfo>(2, _omitFieldNames ? '' : 'app',
         subBuilder: ExerciseInfo.create)
     ..pPS(3, _omitFieldNames ? '' : 'family')
+    ..pPS(4, _omitFieldNames ? '' : 'otherWays')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -17799,6 +17822,11 @@ class GetExerciseResponse extends $pb.GeneratedMessage {
   /// The others of its family, by key: its base first.
   @$pb.TagNumber(3)
   $pb.PbList<$core.String> get family => $_getList(2);
+
+  /// What to do in its place, by key: the plainest with each other kind of
+  /// equipment, then the rest of its family. Some may be of another family.
+  @$pb.TagNumber(4)
+  $pb.PbList<$core.String> get otherWays => $_getList(3);
 }
 
 /// Changes to exercises, muscle groups and the programme, as the edits an

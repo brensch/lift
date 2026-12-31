@@ -223,7 +223,7 @@ impl<'a> View<'a> {
         let Some((after, groups_after)) = sent else {
             return vec![self.change_step(op)];
         };
-        let mut steps = self.exercise_steps(&after, &groups_after);
+        let mut steps = self.exercise_steps(&after);
         if *groups != groups_after {
             steps.push(self.groups_step(&after, &groups_after));
         }

@@ -839,6 +839,53 @@ fn everyday_words_find_the_everyday_lift() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// A group says what it is short of, what would fill it most first, and what
+/// that finds gives it; an exercise is said by the app's groups, whatever
+/// the person made of theirs.
+#[test]
+fn a_group_is_filled_by_what_it_is_short_of() {
+    let mut app = small(WeightUnit::Lb);
+    made(
+        &mut app,
+        json!([
+            { "set": "muscle_groups[my_push]", "value": { "name": "Push", "muscles": ["chest", "triceps"] } },
+            { "set": "muscle_groups[chest].name", "value": "Pecs" },
+        ]),
+    );
+    let group = app
+        .view()
+        .get_muscle_group(GetMuscleGroupRequest { id: "back".into() })
+        .unwrap();
+    let (short, target) = (group.short_of, group.group.unwrap().target_low as f32);
+    assert_eq!(short[0].muscle, "latissimus_dorsi");
+    assert!(short.iter().all(|w| w.sets == target));
+    // The lats and all but the cuff done.
+    let cuff = |w: &MuscleWeight| ["infraspinatus", "teres_minor"].contains(&w.muscle.as_str());
+    let found = app
+        .view()
+        .search_exercises(SearchExercisesRequest {
+            short_of: short.into_iter().filter(cuff).collect(),
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(found.keys[0], "cable_external_rotation");
+    let deck = app
+        .view()
+        .get_exercise(GetExerciseRequest {
+            key: "pec_deck".into(),
+        })
+        .unwrap();
+    assert_eq!(deck.other_ways[0], "dumbbell_fly");
+    let works: Vec<String> = deck
+        .exercise
+        .unwrap()
+        .weights
+        .into_iter()
+        .map(|w| w.muscle)
+        .collect();
+    assert!(works.contains(&"chest".to_string()) && !works.contains(&"my_push".to_string()));
+}
+
 /// A kettlebell is shown and found as one, and goes up in a dumbbell's steps;
 /// so is one of their own, and what is neither.
 #[test]
