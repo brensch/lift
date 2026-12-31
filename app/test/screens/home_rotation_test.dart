@@ -143,6 +143,24 @@ Future<void> back(WidgetTester tester) async {
 /// the favourites and the rest, what a workout would add, adding one,
 /// dragging between the two.
 void main() {
+  testWidgets('with no favourites the line opens where they are made', (
+    tester,
+  ) async {
+    final h = await boot(tester);
+    await tester.runAsync(
+      () => h.provider.reorderTemplates([
+        for (final t in h.provider.templates) t.id,
+      ], rotationCount: 0),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(copy.next.nothing));
+    await settle(
+      tester,
+      () => find.text(copy.library.favouriteHint).evaluate().isNotEmpty,
+    );
+    expect(find.text(copy.library.favouriteHint), findsOneWidget);
+  });
+
   testWidgets('Home: rotation, Other, actions, the reason', (tester) async {
     final h = await boot(tester);
     addTearDown(h.dispose);

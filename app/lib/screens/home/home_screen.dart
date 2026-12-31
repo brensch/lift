@@ -283,8 +283,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                   onOpen: () => openSchedule(context),
                   onOpenBody: () => openMuscleMap(context),
+                  // Nothing to choose from: to where favourites are made.
                   onOpenWhy: suggested == null
-                      ? null
+                      ? _editTemplates
                       : () => openNextWorkout(context, suggested),
                   volume: home.volume,
                   recovery: home.recovery,
