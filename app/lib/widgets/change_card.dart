@@ -162,7 +162,7 @@ class _ChangeCardState extends State<ChangeCard> {
                 maxHeight: tight
                     ? math.min(
                         tallest,
-                        MediaQuery.sizeOf(context).height * 0.36,
+                        MediaQuery.sizeOf(context).height * 0.28,
                       )
                     : tallest,
               ),

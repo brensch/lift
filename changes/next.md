@@ -6,3 +6,4 @@
 - After a tutorial, the list of exercises shows your own again straight away.
 - Settings now has Credits, under How it works: whose body model the app has in it.
 - Lifts, History, Body and a lift's page show a change from another phone the first time, not only from the second one on.
+- With large text on a small phone, a change sent to you during a workout no longer covers the whole screen.
