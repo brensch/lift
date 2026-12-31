@@ -171,4 +171,41 @@ void main() {
     expect(order(tester), isEmpty);
     expect(find.text(copy.lifts.noneMatch), findsOneWidget);
   });
+
+  testWidgets(
+    'all lifts, off at first, lists those never done under the rest',
+    (tester) async {
+      await boot(tester);
+      String count(int shown, int total) => copy.lifts.showing
+          .replaceAll('{shown}', '$shown')
+          .replaceAll('{total}', '$total');
+      final toggle = find.byKey(const ValueKey('lifts-filter-everything'));
+      final all = ExerciseCatalog.all.length;
+      expect(find.text(count(3, 3)), findsOneWidget);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text(count(all, all)), findsOneWidget);
+      // Whichever way it is sorted, those with numbers come first.
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byKey(const ValueKey('lifts-sort-now')));
+        await tester.pumpAndSettle();
+        expect(order(tester), hasLength(3));
+        final undone = find.text('–').first;
+        for (final name in order(tester)) {
+          expect(
+            tester.getTopLeft(find.text(name)).dy,
+            lessThan(tester.getTopLeft(undone).dy),
+          );
+        }
+      }
+      // One never done isn't stalled.
+      await tester.tap(find.byKey(const ValueKey('lifts-filter-flat')));
+      await tester.pumpAndSettle();
+      expect(find.text(count(3, all)), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('lifts-filter-flat')));
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text(count(3, 3)), findsOneWidget);
+    },
+  );
 }

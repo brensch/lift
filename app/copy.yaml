@@ -2051,6 +2051,9 @@ lifts:
   # how many rows show of how many, and the button that clears them.
   search_hint: Search lifts
   all: All
+  # Beside the trend filters, off to begin with: every lift there is, those
+  # never done too.
+  all_lifts: All lifts
   trend_up: Going up
   trend_flat: Stalled
   showing: "{shown} of {total} lifts"

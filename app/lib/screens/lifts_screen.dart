@@ -14,6 +14,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/filter_chips.dart';
 import '../widgets/common/flat.dart';
+import '../widgets/lift_guide.dart' show showLiftInfo;
 import '../widgets/sort_table.dart';
 import 'exercise_detail_screen.dart';
 import 'reload_on_account_change.dart';
@@ -128,6 +129,9 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
   BodyPart? _part;
   EquipmentKind? _equipment;
   bool? _gaining;
+
+  /// Whether those not done in the span are listed too, under those that are.
+  bool _everything = false;
   _Col _sortBy = _Col.last;
   bool _descending = true;
 
@@ -151,6 +155,18 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
     _gaining = null;
   });
 
+  /// [shown], and with [_everything] on every other lift there is.
+  List<_ExerciseProgress> _listed(List<_ExerciseProgress> shown) {
+    if (!_everything) return shown;
+    final there = {for (final s in shown) s.exercise};
+    return [
+      ...shown,
+      for (final e in ExerciseCatalog.all)
+        if (!there.contains(e.key))
+          _ExerciseProgress(exercise: e.key, bodyweight: false, points: []),
+    ];
+  }
+
   /// [shown] through the filters, in the chosen order.
   List<_ExerciseProgress> _filtered(List<_ExerciseProgress> shown) {
     final q = _query.trim().toLowerCase();
@@ -165,20 +181,30 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
         return false;
       }
       if (_equipment != null && info?.shownAs != _equipment) return false;
-      if (_gaining != null && (s.gain > 0) != _gaining) return false;
+      if (_gaining != null && (!s.done || (s.gain > 0) != _gaining)) {
+        return false;
+      }
       return true;
     }).toList();
     final by = _sortBy;
+    int byName(_ExerciseProgress a, _ExerciseProgress b) => exerciseName(
+      a.exercise,
+    ).toLowerCase().compareTo(exerciseName(b.exercise).toLowerCase());
     int compare(_ExerciseProgress a, _ExerciseProgress b) => switch (by) {
-      _Col.lift => exerciseName(
-        a.exercise,
-      ).toLowerCase().compareTo(exerciseName(b.exercise).toLowerCase()),
+      _Col.lift => byName(a, b),
       _Col.now => a.current.compareTo(b.current),
       _Col.max => a.maxNow.compareTo(b.maxNow),
       _Col.best => a.best.compareTo(b.best),
       _Col.last => a.lastDone.compareTo(b.lastDone),
     };
-    out.sort((a, b) => _descending ? compare(b, a) : compare(a, b));
+    out.sort((a, b) {
+      if (by != _Col.lift) {
+        // No numbers to go by: always under those that have them.
+        if (a.done != b.done) return a.done ? -1 : 1;
+        if (!a.done) return byName(a, b);
+      }
+      return _descending ? compare(b, a) : compare(a, b);
+    });
     return out;
   }
 
@@ -207,11 +233,12 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
     if (_isLoading) {
       return scaffold(const Center(child: CircularProgressIndicator()));
     }
-    if (_series == null || _series!.isEmpty) {
+    if (_series == null) {
       return scaffold(_EmptyState(cs: cs));
     }
 
-    final shown = _windowed(_series!);
+    final none = _series!.isEmpty;
+    final shown = _listed(_windowed(_series!));
     final rows = _filtered(shown);
     final t = context.tokens;
 
@@ -229,24 +256,26 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
     return scaffold(
       CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(
-            child: FlatSection(
-              child: _SummaryHeader(
-                workoutCount: _workoutCount,
-                totalVolume: _totalVolume,
-                since: _since,
-                unit: unit,
-                cs: cs,
+          if (!none) ...[
+            SliverToBoxAdapter(
+              child: FlatSection(
+                child: _SummaryHeader(
+                  workoutCount: _workoutCount,
+                  totalVolume: _totalVolume,
+                  since: _since,
+                  unit: unit,
+                  cs: cs,
+                ),
               ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: FlatTabs(
-              labels: [for (final w in chartWindows) w.label],
-              selected: _windowIdx,
-              onSelect: (i) => setState(() => _windowIdx = i),
+            SliverToBoxAdapter(
+              child: FlatTabs(
+                labels: [for (final w in chartWindows) w.label],
+                selected: _windowIdx,
+                onSelect: (i) => setState(() => _windowIdx = i),
+              ),
             ),
-          ),
+          ],
           SliverToBoxAdapter(child: _searchLine(context)),
           SliverToBoxAdapter(
             child: FlatScrollTabs(
@@ -267,6 +296,8 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
             child: _FilterChips(
               equipment: _equipment,
               gaining: _gaining,
+              everything: _everything,
+              onEverything: () => setState(() => _everything = !_everything),
               onEquipment: (e) =>
                   setState(() => _equipment = _equipment == e ? null : e),
               onGaining: (g) =>
@@ -280,7 +311,14 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
               onClear: _filtering ? _clearFilters : null,
             ),
           ),
-          if (shown.isEmpty)
+          if (none && shown.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: _EmptyState(cs: cs),
+              ),
+            )
+          else if (shown.isEmpty)
             SliverToBoxAdapter(
               child: note(
                 copy.lifts.noneInSpan.replaceAll(
@@ -438,14 +476,21 @@ Widget _liftRow(
     columns: columns,
     name: exerciseName(series.exercise),
     trend: [for (final p in series.points) (at: p.date, value: p.weight)],
-    cells: [
-      whole(series.current),
-      // A bodyweight lift's max is a rep count, not a weight.
-      series.bodyweight ? '${series.maxNow.round()}' : whole(series.maxNow),
-      whole(series.best),
-      agoText(series.lastDone),
-    ],
-    onTap: () => openExercise(context, series.exercise),
+    cells: !series.done
+        ? const ['–', '–', '–', '–']
+        : [
+            whole(series.current),
+            // A bodyweight lift's max is a rep count, not a weight.
+            series.bodyweight
+                ? '${series.maxNow.round()}'
+                : whole(series.maxNow),
+            whole(series.best),
+            agoText(series.lastDone),
+          ],
+    // One with nothing done has no numbers to open: what it is.
+    onTap: () => series.done
+        ? openExercise(context, series.exercise)
+        : showLiftInfo(context, series.exercise),
   );
 }
 
@@ -456,16 +501,26 @@ class _FilterChips extends StatelessWidget {
   final bool? gaining;
   final ValueChanged<EquipmentKind> onEquipment;
   final ValueChanged<bool> onGaining;
+  final bool everything;
+  final VoidCallback onEverything;
   const _FilterChips({
     required this.equipment,
     required this.gaining,
     required this.onEquipment,
     required this.onGaining,
+    required this.everything,
+    required this.onEverything,
   });
 
   @override
   Widget build(BuildContext context) => FilterChips(
     children: [
+      FilterChipBox(
+        key: const ValueKey('lifts-filter-everything'),
+        label: copy.lifts.allLifts,
+        on: everything,
+        onTap: onEverything,
+      ),
       FilterChipBox(
         key: const ValueKey('lifts-filter-up'),
         label: copy.lifts.trendUp,
@@ -578,6 +633,9 @@ class _ExerciseProgress {
     required this.bodyweight,
     required this.points,
   });
+
+  /// Whether it was done in the span; without, it has no numbers.
+  bool get done => points.isNotEmpty;
 
   double get start => points.first.weight;
   double get current => points.last.weight;

@@ -4,7 +4,7 @@
 library;
 
 import 'dart:convert';
-import 'dart:ui' show Tristate;
+import 'dart:ui' show CheckedState;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -203,8 +203,8 @@ void main() {
       expect(find.byType(FilledButton), findsNothing);
       final row = find.bySemanticsLabel(RegExp('^Squat\n'));
       bool selected() =>
-          tester.getSemantics(row.first).flagsCollection.isSelected ==
-          Tristate.isTrue;
+          tester.getSemantics(row.first).flagsCollection.isChecked ==
+          CheckedState.isTrue;
       expect(selected(), isFalse);
       await tapOn(tester, find.text('Squat').first);
       expect(selected(), isTrue);
@@ -246,7 +246,7 @@ void main() {
         h,
         FindExercisesPage(already: const {'push_up'}, onAdd: (_) {}),
       );
-      await tapOn(tester, find.byKey(const Key('look-squat')).first);
+      await tapOn(tester, find.byKey(const Key('info-squat')).first);
       final add = find.byKey(const Key('choose-exercise'));
       expect(add, findsOneWidget);
       await shot(tester, 'info_add');

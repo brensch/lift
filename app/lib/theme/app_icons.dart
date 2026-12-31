@@ -162,6 +162,20 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `square`: a tick box.
+  static const box = IconData(
+    0xe45e,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `checkSquare`: a tick box, ticked.
+  static const boxTicked = IconData(
+    0xe186,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `circle`.
   static const circle = IconData(
     0xe18a,

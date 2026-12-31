@@ -9,3 +9,4 @@
 - With large text on a small phone, a change sent to you during a workout no longer covers the whole screen.
 - In your programme's settings, the boxes you type a number in line up with the right edge of everything else.
 - Going back from a workout you've changed but not saved asks before your changes are lost.
+- Lifts has an All lifts button, off to begin with: it lists the lifts you've never done too, under the ones you have.

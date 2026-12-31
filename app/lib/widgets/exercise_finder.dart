@@ -812,7 +812,7 @@ class _MoreRow extends StatelessWidget {
 class _ExerciseRow extends StatelessWidget {
   final _One row;
 
-  /// A tap picks it and closes the page: no plus.
+  /// A tap picks it and closes the page: no tick box.
   final bool one;
 
   /// The muscles asked for: it says how much it works one of them.
@@ -839,8 +839,8 @@ class _ExerciseRow extends StatelessWidget {
     final e = row.exercise;
     final sub = row.had ? c.inWorkout : exerciseSub(e, asked: asked);
     return Semantics(
-      // What a plus or a tick says to the eye.
-      selected: one || row.had ? null : selected,
+      // What the tick box says to the eye.
+      checked: one || row.had ? null : selected,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -888,8 +888,20 @@ class _ExerciseRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                ExercisePicture(exercise: e, onTap: onLook),
-                const SizedBox(width: 12),
+                // Its page too, which the button beside it says aloud.
+                GestureDetector(
+                  key: Key('look-${e.key}'),
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTap: onLook,
+                  child: ExercisePicture(exercise: e),
+                ),
+                IconButton(
+                  key: Key('info-${e.key}'),
+                  tooltip: '${copy.liftInfo.open}, ${e.name}',
+                  onPressed: onLook,
+                  icon: Icon(AppIcons.info, size: t.size.title, color: t.muted),
+                ),
                 SizedBox.square(
                   dimension: t.size.title,
                   child: row.had
@@ -898,8 +910,8 @@ class _ExerciseRow extends StatelessWidget {
                           one
                               ? AppIcons.forward
                               : selected
-                              ? AppIcons.check
-                              : AppIcons.add,
+                              ? AppIcons.boxTicked
+                              : AppIcons.box,
                           size: t.size.title,
                           color: selected ? t.primary : t.muted,
                         ),
