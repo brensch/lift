@@ -1,0 +1,1 @@
+- There are now 1000 exercises to choose from, up from 235, each with what it is, how to do it and the muscles it works.
