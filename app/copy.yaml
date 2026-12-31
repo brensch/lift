@@ -119,6 +119,10 @@ rotation:
   rested_two: "{muscles} this week, both rested"
   # The same when part of one of them is still recovering, said after it.
   behind: "{muscles} this week"
+  # By small muscles, for all three.
+  behind_days: "{muscles} in the last 7 days"
+  rested_one_days: "{muscles} in the last 7 days, rested"
+  rested_two_days: "{muscles} in the last 7 days, both rested"
   # Joins the last two of a list.
   and: and
   # A muscle that would have counted but isn't ready.
@@ -990,6 +994,8 @@ match_program:
 # or a template.
 exercise_picker:
   search_hint: Search exercises…
+  # By small muscles, where the words can be any of these.
+  search_any: Search name, muscle or equipment
   # The first filter chip: every body part.
   all: All
   empty: No exercises found
@@ -1010,8 +1016,11 @@ exercise_picker:
   # Under an exercise: opens the ones that are variations of it. {n} is how many.
   more_ways: "{n} more ways"
   more_ways_one: 1 more way
-  # Swapping an exercise: the tag on others of the same base.
-  same_idea: Same idea
+  # Swapping an exercise: over others of the same base; and on the page of
+  # one looked at from here, what picks it.
+  same_idea: Other ways to do it
+  pick: Add
+  swap: Swap to this
   in_workout: Already in this workout
   # Nothing found, and with a body part or equipment picked too.
   nothing_called: Nothing called that.
@@ -1020,7 +1029,7 @@ exercise_picker:
   nearest: Nothing with all of that. These are the nearest.
   clear: Clear
   # The last row of a search: makes an exercise called what was typed.
-  make: "Make “{name}” your own"
+  make: "Add “{name}” as a new exercise"
 
 # The live heart-rate chart on the workout screen.
 heart_rate:
@@ -2803,6 +2812,8 @@ lift_info:
   twin_cancel: Cancel
   # In the figure's place when the phone can't draw it.
   no_picture: Couldn't draw this one.
+  # Over the first figure they see, until they touch it.
+  figure_hint: Drag to turn it. Double-tap to zoom.
   # What the figure says to a screen reader; a list's last two are joined
   # by joined.
   works: "{exercise}. Works {main}."
@@ -2865,11 +2876,24 @@ changes:
   workout_removed: Removed
   # On Home's line, an exercise or a muscle group someone proposes.
   made: "{name}: new"
+  # On the card, each one's name and what it is.
+  thing: "{name} · {what}"
+  exercise_new: New exercise
+  exercise_changed: Changed exercise
+  exercise_removed: Removed exercise
+  group_new: New muscle group
+  group_changed: Changed muscle group
+  # One change that does several things: its card's title, and over Accept.
+  heading_many: "{n} suggestions"
+  adds_both: Accept adds both.
+  adds_all: "Accept adds all {n}."
+  makes_both: Accept makes both changes.
+  makes_all: "Accept makes all {n} changes."
   # An exercise, or a muscle group, someone proposes: its rows.
   members: Muscles
   target: Target
   target_value: "{low}–{high} sets a week for each muscle"
-  on_home: On Home
+  on_home: Aim for it
   order: Another order
   equipment: Equipment
   # Its words are in it, or changed: read by opening it.
@@ -3057,7 +3081,7 @@ rules:
   next_heading: Next workout
   next_title: How Home picks your workout
   next_volume: What your muscles need most
-  next_volume_sub: The workout whose rested muscles are furthest behind this week
+  next_volume_sub: The workout whose rested muscles are furthest behind over the last 7 days
   next_sequence: In order
   next_sequence_sub: Your favourites in order, round and round
   next_schedule: By day of the week
@@ -3241,6 +3265,8 @@ exercise_editor:
   tick_one: Tick at least one muscle
   # On a line still to fill in: one that must be, and one that needn't.
   muscles_prompt: Tick some
+  equipment_prompt: Pick one
+  equipment_needed: Pick its equipment
   optional: Optional
   # Over Save while it can't be pressed, with both of them missing.
   both_needed: Give it a name and tick at least one muscle
@@ -3282,9 +3308,10 @@ muscle_ticks:
 # Your muscle groups: the list, and one being made or changed.
 muscle_groups:
   title: Muscle groups
-  hint: Drag to change the order, or to take one off Home.
-  on_home: On Home
-  off_home: Not on Home
+  hint: Drag to change the order, or to stop aiming for one.
+  # Over the groups the next workout goes for, and over the rest.
+  aimed: Aiming for
+  not_aimed: Not aiming for
   drop_here: Drag a group here
   group_sub: "{low}–{high} sets each · {n} muscles"
   group_sub_one: "{low}–{high} sets · 1 muscle"
@@ -3296,11 +3323,14 @@ muscle_groups:
   members_title: What's in it
   members_hint: Tick what counts for it.
   members_needed: Tick at least one muscle
-  on_home_detail: The next workout aims for it
+  aim: Aim for it
+  aim_detail: Shown in Last 7 days, and the next workout goes for it
   # The targets, and under them.
   target_low: Fewest sets a week for each muscle
   target_high: Most sets a week for each muscle
+  target_most_note: Beyond this, more adds little.
   target_note: The group is full once every muscle in it gets the fewest.
+  usual: "Back to the usual {low}–{high}"
   standard: Back to the standard one
   reset: Back to the standard groups
   reset_title: Back to the standard groups?
@@ -3327,6 +3357,13 @@ muscle_groups:
   nothing: Nothing in the last 7 days.
   all_deep: These sit too deep to see on the figure.
   edit: Edit group
+  # Under how full it is: what keeps it from being full, {muscles} as a list;
+  # {n} is how many more there are than it names.
+  short_on: "Short on {muscles}."
+  short_more: "{n} more"
+  # Opens the exercises that work those muscles; and the title of that list.
+  find: Find exercises for these
+  find_title: Exercises for these
 
 # The muscles page: every muscle's last 7 days.
 muscle_page:
@@ -3334,7 +3371,7 @@ muscle_page:
   edit: Edit groups
   worked: Worked
   recovering: Recovering
-  no_groups: No groups on Home.
+  no_groups: You're not aiming for any groups.
   rested: Rested
   # What the figure is, to a screen reader.
   figure: Your muscles, last 7 days
@@ -3343,6 +3380,9 @@ muscle_page:
   legend_full: "{n} sets"
   legend_rested: Rested
   legend_trained: Just trained
+  # Over the groups' bars, and under that the ones furthest from full.
+  how_close: How close each group is to its weekly sets
+  least_done: "Least done: {groups}"
 
 # Settings → How it works → Credits.
 credits:
@@ -3407,6 +3447,8 @@ next:
     due_by_day: Due on its day of the week.
     picked_heading: Why
     behind_heading: Behind
+    # By small muscles, the groups this workout works that are behind.
+    behind_and_in: Behind, and in this workout
     recovering_heading: Recovering
     sets_of_target: "{standing} sets"
     hours_left: "{hours}h left"

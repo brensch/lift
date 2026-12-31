@@ -98,6 +98,12 @@ class ChoiceLine<T> extends StatelessWidget {
   /// At the line's end, in place of its arrow.
   final Widget? trailing;
 
+  /// In the value's place while none is chosen.
+  final String prompt;
+
+  /// Whether [detail] is said whole under the toggle, not beside it.
+  final bool wraps;
+
   const ChoiceLine({
     super.key,
     required this.label,
@@ -109,6 +115,8 @@ class ChoiceLine<T> extends StatelessWidget {
     this.quiet = false,
     this.detail,
     this.trailing,
+    this.prompt = '',
+    this.wraps = false,
   });
 
   @override
@@ -121,9 +129,10 @@ class ChoiceLine<T> extends StatelessWidget {
     row: (toggle, open) => ProgramLine(
       label: label,
       labelWidth: labelWidth,
-      value: options.where((o) => o.$1 == selected).firstOrNull?.$2 ?? '',
-      quiet: quiet,
+      value: options.where((o) => o.$1 == selected).firstOrNull?.$2 ?? prompt,
+      quiet: quiet || (selected == null && prompt.isNotEmpty),
       detail: detail,
+      wraps: wraps,
       control: toggle,
       trailing: trailing,
       onTap: open,

@@ -91,7 +91,10 @@ Map<String, Object> _fieldsOf(ExerciseInfo e) => {
   'short_name': e.shortName,
   'description': e.description,
   'form': e.form,
-  'equipment': _keyOf(_equipment, e.equipment),
+  // '' until it is picked.
+  'equipment': e.equipment == EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED
+      ? ''
+      : _keyOf(_equipment, e.equipment),
   'measure': _keyOf(_measures, e.measure),
   'per_side': e.perSide,
   'one_dumbbell': e.oneDumbbell,
@@ -121,9 +124,7 @@ class _ExerciseEditorState extends State<ExerciseEditor>
     _ => null,
   };
 
-  late final Map<String, Object> _wasFields = _fieldsOf(
-    _was ?? ExerciseInfo(equipment: EquipmentKind.EQUIPMENT_KIND_BARBELL),
-  );
+  late final Map<String, Object> _wasFields = _fieldsOf(_was ?? ExerciseInfo());
   late final Map<String, Object>? _appsFields = switch (_apps) {
     final apps? => _fieldsOf(apps),
     null => null,
@@ -180,7 +181,14 @@ class _ExerciseEditorState extends State<ExerciseEditor>
     try {
       final would = await context.read<WorkoutProvider>().service.editProgram([
         if (_isNew)
-          {'set': 'exercises[${_newKey()}]', 'value': _document()}
+          {
+            'set': 'exercises[${_newKey()}]',
+            // Only its name is asked about: any equipment will do.
+            'value': {
+              ..._document(),
+              if (!_loaded) 'equipment': _equipment.keys.first,
+            },
+          }
         else
           {'set': 'exercises[${_was!.key}].name', 'value': name},
       ], check: true);
@@ -202,6 +210,9 @@ class _ExerciseEditorState extends State<ExerciseEditor>
     final short = own.isEmpty ? _text('name') : own;
     return short.characters.take(12).toString().trim();
   }
+
+  /// Whether its equipment is picked.
+  bool get _loaded => _now['equipment'] != '';
 
   bool get _dumbbell => _now['equipment'] == 'dumbbell';
 
@@ -255,7 +266,8 @@ class _ExerciseEditorState extends State<ExerciseEditor>
     final named = _text('name').isNotEmpty;
     if (_works.isEmpty) return named ? c.tickOne : c.bothNeeded;
     if (!named) return c.nameNeeded;
-    return _works.worksOne ? null : c.tickMore;
+    if (!_works.worksOne) return c.tickMore;
+    return _loaded ? null : c.equipmentNeeded;
   }
 
   Future<void> _save() async {
@@ -342,6 +354,7 @@ class _ExerciseEditorState extends State<ExerciseEditor>
         _works.line,
         _tick,
         prompt: c.musclesPrompt,
+        wraps: true,
         back: _apps == null || _worksAsApps
             ? null
             : () {
@@ -354,7 +367,8 @@ class _ExerciseEditorState extends State<ExerciseEditor>
       ChoiceLine<String>(
         label: c.equipment,
         labelWidth: _label,
-        selected: _now['equipment']! as String,
+        selected: _loaded ? _now['equipment']! as String : null,
+        prompt: c.equipmentPrompt,
         options: [for (final k in _equipment.keys) (k, equipmentName(k), '')],
         trailing: _back('equipment'),
         onPicked: (picked) => setState(() => _now['equipment'] = picked),
@@ -408,7 +422,9 @@ class _ExerciseEditorState extends State<ExerciseEditor>
     String? prompt,
     String field = '',
     VoidCallback? back,
+    bool wraps = false,
   }) => ProgramLine(
+    wraps: wraps,
     label: label,
     labelWidth: _label,
     value: value.isEmpty ? prompt ?? copy.exerciseEditor.optional : value,

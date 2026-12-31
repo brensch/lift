@@ -7,6 +7,8 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../figure/figure_ink.dart' show figureInk;
+import '../../figure/figure_renderer.dart' show figureTone;
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/muscles.dart';
@@ -101,7 +103,20 @@ class _MusclesPageState extends State<MusclesPage> {
                 ],
               ),
             )
-          else
+          else ...[
+            if (!_recovering) ...[
+              FlatHeading(c.howClose),
+              if (leastDone(groups) case final least when least.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: FlatSection.margin,
+                  ),
+                  child: Text(
+                    c.leastDone.replaceAll('{groups}', least.join(', ')),
+                    style: TextStyle(fontSize: t.size.small, color: t.muted),
+                  ),
+                ),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 FlatSection.margin - 6,
@@ -120,10 +135,26 @@ class _MusclesPageState extends State<MusclesPage> {
                 ],
               ),
             ),
+          ],
         ],
       ),
     );
   }
+}
+
+/// The three groups furthest from their weekly sets, least done first; none
+/// that has them.
+@visibleForTesting
+List<String> leastDone(List<(MuscleGroup, GroupStanding)> groups) {
+  final short =
+      [
+        for (final (i, (group, standing)) in groups.indexed)
+          if (standing.completion < 0.9999) (i, group, standing.completion),
+      ]..sort((a, b) {
+        final least = a.$3.compareTo(b.$3);
+        return least != 0 ? least : a.$1.compareTo(b.$1);
+      });
+  return [for (final (_, group, _) in short.take(3)) group.shortName];
 }
 
 /// Cells three to a row, two where the text is large, one where it is
@@ -238,6 +269,7 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = copy.musclePage;
+    final ink = figureInk(context);
     final label = TextStyle(fontSize: t.size.caption, color: t.muted);
     // The programme's most sets a week: where every muscle's orange is full.
     final most = [
@@ -252,7 +284,18 @@ class _Legend extends StatelessWidget {
           height: 8,
           decoration: BoxDecoration(
             borderRadius: t.brXs,
-            gradient: LinearGradient(colors: [t.surfaceHigh, t.primary]),
+            border: Border.all(color: t.hairline),
+            // White for none, then as the muscles are coloured: a step up
+            // for the first of it.
+            gradient: LinearGradient(
+              colors: [
+                ink.paper,
+                ink.paper,
+                Color.lerp(ink.paper, ink.most, figureTone(0.001))!,
+                ink.most,
+              ],
+              stops: const [0, 0.06, 0.06, 1],
+            ),
           ),
         ),
         Row(

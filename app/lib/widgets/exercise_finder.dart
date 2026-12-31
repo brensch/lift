@@ -58,8 +58,8 @@ class _One extends _Row {
   final bool variation;
   final String? tag;
 
-  /// Already in the workout: shown for what is under it, or because it was
-  /// asked for by name.
+  /// Already in the workout: shown for what is under it, or because the
+  /// words typed found it.
   final bool had;
   const _One(
     this.exercise, {
@@ -77,7 +77,7 @@ class _More extends _Row {
 }
 
 /// A row that is what it is, whatever the list.
-enum _Fixed { chips, make, showAll, nothing, nearest }
+enum _Fixed { muscles, chips, make, showAll, nothing, nearest }
 
 class _Is extends _Row {
   final _Fixed what;
@@ -98,6 +98,14 @@ class FindExercisesPage extends StatefulWidget {
   /// The one being swapped: others of its family are offered next.
   final String? insteadOf;
 
+  /// Only what works these, what works them most first, until they are put
+  /// out.
+  final List<String> muscles;
+
+  /// Whether a tap only shows an exercise's page: there is nothing to pick
+  /// for.
+  final bool looks;
+
   const FindExercisesPage({
     super.key,
     required this.already,
@@ -105,6 +113,8 @@ class FindExercisesPage extends StatefulWidget {
     this.title,
     this.first = const {},
     this.insteadOf,
+    this.muscles = const [],
+    this.looks = false,
   });
 
   @override
@@ -119,6 +129,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   final _picked = <String>{};
   BodyPart? _part;
   EquipmentKind? _equipment;
+  late final _muscles = {...widget.muscles};
 
   /// Bases whose variations are shown.
   final _open = <String>{};
@@ -169,11 +180,38 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
     }
   }
 
-  bool get _filtering => _part != null || _equipment != null;
+  bool get _filtering =>
+      _part != null || _equipment != null || _muscles.isNotEmpty;
 
   bool _matches(CatalogExercise e) =>
       (_equipment == null || e.equipment == _equipment) &&
-      (_part == null || e.bodyParts.contains(_part));
+      (_part == null || e.bodyParts.contains(_part)) &&
+      _worksThem(e);
+
+  bool _worksThem(CatalogExercise e) =>
+      _muscles.isEmpty ||
+      e.trains.any((w) => w.sets >= 0.5 && _muscles.contains(w.muscle));
+
+  /// Every exercise, A to Z; with muscles asked for, those that work the
+  /// most of them first.
+  List<CatalogExercise> get _inOrder {
+    if (_muscles.isEmpty) return _all;
+    final ranked =
+        [
+          for (final (i, e) in _all.indexed)
+            (
+              i,
+              e,
+              e.trains
+                  .where((w) => _muscles.contains(w.muscle))
+                  .fold<double>(0, (sum, w) => sum + w.sets),
+            ),
+        ]..sort((a, b) {
+          final most = b.$3.compareTo(a.$3);
+          return most != 0 ? most : a.$1.compareTo(b.$1);
+        });
+    return [for (final (_, e, _) in ranked) e];
+  }
 
   bool _offered(CatalogExercise e) =>
       !widget.already.contains(e.key) && _matches(e);
@@ -185,6 +223,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
     final yours = _yours();
     final everything = _everything();
     return [
+      if (widget.muscles.isNotEmpty) const _Is(_Fixed.muscles),
       const _Is(_Fixed.chips),
       const _Is(_Fixed.make),
       ...first,
@@ -198,8 +237,9 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
     ];
   }
 
-  /// Easier and harder, then others of its family: those they have done,
-  /// then those loaded as it is.
+  /// Easier and harder, then others of its family: those loaded another way,
+  /// which is what a taken machine or an empty rack asks for, and of those the
+  /// ones they have done.
   List<_Row> _firstRows() {
     final was = ExerciseCatalog.of(widget.insteadOf ?? '');
     final base = was == null || was.variationOf.isEmpty
@@ -214,20 +254,17 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
               _offered(e))
             e,
     ];
-    int rank(CatalogExercise e) => e.lastDoneMs > 0
-        ? 0
-        : e.equipment == was?.equipment
-        ? 1
-        : 2;
+    int rank(CatalogExercise e) =>
+        (e.equipment == was?.equipment ? 2 : 0) + (e.lastDoneMs > 0 ? 0 : 1);
     final ranked = [
-      for (var r = 0; r < 3; r++) ...same.where((e) => rank(e) == r),
+      for (var r = 0; r < 4; r++) ...same.where((e) => rank(e) == r),
     ];
     return [
       for (final MapEntry(:key, :value) in widget.first.entries)
         if (ExerciseCatalog.of(key) case final e? when _offered(e))
           _One(e, tag: value),
-      for (final e in ranked.take(5))
-        _One(e, tag: copy.exercisePicker.sameIdea),
+      if (ranked.isNotEmpty) _Heading(copy.exercisePicker.sameIdea),
+      for (final e in ranked.take(5)) _One(e),
     ];
   }
 
@@ -247,7 +284,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   /// matches where its base doesn't is a row of its own.
   List<_Row> _everything() {
     final rows = <_Row>[];
-    for (final e in _all) {
+    for (final e in _inOrder) {
       final base = _variations.containsKey(e.key);
       if (!base) {
         final under = ExerciseCatalog.of(e.variationOf);
@@ -276,15 +313,15 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   /// one of that name to make.
   List<_Row> _results() {
     final asked = _words.toLowerCase();
-    final found = [for (final key in _found) ?ExerciseCatalog.of(key)];
+    final found = [
+      for (final key in _found)
+        if (ExerciseCatalog.of(key) case final e? when _worksThem(e)) e,
+    ];
     bool named(CatalogExercise e) => e.name.toLowerCase() == asked;
     return [
+      if (widget.muscles.isNotEmpty) const _Is(_Fixed.muscles),
       if (_near && found.isNotEmpty) const _Is(_Fixed.nearest),
-      for (final e in found)
-        if (!widget.already.contains(e.key))
-          _One(e)
-        else if (named(e))
-          _One(e, had: true),
+      for (final e in found) _One(e, had: widget.already.contains(e.key)),
       if (found.isEmpty) const _Is(_Fixed.nothing),
       if (!found.any(named)) const _Is(_Fixed.make),
     ];
@@ -341,6 +378,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   }
 
   void _pick(String key) {
+    if (widget.looks) return unawaited(_look(key));
     if (widget.onAdd == null) return Navigator.pop(context, key);
     setState(() {
       if (!_picked.remove(key)) _picked.add(key);
@@ -368,19 +406,38 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
 
   /// One of their own, called what was typed, made in the editor and picked.
   Future<void> _make() async {
+    // The search would have its keyboard up again once this is saved.
+    FocusManager.instance.primaryFocus?.unfocus();
     final key = await openExerciseEditor(context, name: _words);
     if (key == null || !mounted) return;
-    if (widget.onAdd == null) return Navigator.pop(context, key);
+    if (widget.onAdd == null && !widget.looks) {
+      return Navigator.pop(context, key);
+    }
     _read();
-    if (!widget.already.contains(key)) _picked.add(key);
+    if (!widget.looks && !widget.already.contains(key)) _picked.add(key);
     _search.clear();
     await _narrow();
   }
 
   /// Its page, where it can be changed or taken away.
   Future<void> _look(String key) async {
-    await showExerciseInfo(context, key);
+    final c = copy.exercisePicker;
+    final chosen = await showExerciseInfo(
+      context,
+      key,
+      offer: widget.looks
+          ? null
+          : (
+              can: (key) =>
+                  !widget.already.contains(key) && !_picked.contains(key),
+              label: widget.onAdd == null ? c.swap : c.pick,
+            ),
+    );
     if (!mounted) return;
+    if (chosen != null) {
+      if (widget.onAdd == null) return Navigator.pop(context, chosen);
+      _picked.add(chosen);
+    }
     _read();
     _picked.removeWhere((key) => !_all.any((e) => e.key == key));
     await _narrow();
@@ -390,6 +447,25 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = copy.exercisePicker;
+    // Where all that narrows the list would leave no room for it, it scrolls
+    // away with it: a small phone with the workout's bar, or large text.
+    final scrolls =
+        largeText(context) ||
+        MediaQuery.sizeOf(context).height -
+                MediaQuery.viewPaddingOf(context).bottom <
+            600;
+    final parts = FlatScrollTabs(
+      labels: [
+        c.all,
+        for (final part in BodyPart.values) bodyPartLabels[part]!,
+      ],
+      colors: [for (var i = 0; i <= BodyPart.values.length; i++) t.text],
+      selected: _part == null ? 0 : _part!.index + 1,
+      onSelect: (i) => _filter(
+        () => _part = i == null || i == 0 ? null : BodyPart.values[i - 1],
+      ),
+      toggles: true,
+    );
     return PopScope(
       canPop: _picked.isEmpty,
       onPopInvokedWithResult: (didPop, _) {
@@ -407,7 +483,8 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
                 onChanged: (_) => unawaited(_narrow()),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: c.searchHint,
+                  hintText: c.searchAny,
+                  hintStyle: TextStyle(color: t.muted),
                   prefixIcon: const Icon(AppIcons.search, size: 20),
                   suffixIcon: _search.text.isEmpty
                       ? null
@@ -424,32 +501,26 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
                 ),
               ),
             ),
-            FlatScrollTabs(
-              labels: [
-                c.all,
-                for (final part in BodyPart.values) bodyPartLabels[part]!,
-              ],
-              colors: [
-                for (var i = 0; i <= BodyPart.values.length; i++) t.text,
-              ],
-              selected: _part == null ? 0 : _part!.index + 1,
-              onSelect: (i) => _filter(
-                () =>
-                    _part = i == null || i == 0 ? null : BodyPart.values[i - 1],
-              ),
-              toggles: true,
-            ),
+            if (!scrolls) parts,
             Expanded(
               child: ListView.builder(
                 controller: _scroll,
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.only(bottom: 24),
-                itemCount: _rows.length,
-                itemBuilder: (context, i) => _row(_rows[i]),
+                padding: EdgeInsets.only(
+                  bottom:
+                      24 +
+                      (_picked.isEmpty
+                          ? MediaQuery.paddingOf(context).bottom
+                          : 0),
+                ),
+                itemCount: _rows.length + (scrolls ? 1 : 0),
+                itemBuilder: (context, i) => scrolls
+                    ? (i == 0 ? parts : _row(_rows[i - 1]))
+                    : _row(_rows[i]),
               ),
             ),
-            if (widget.onAdd != null)
+            if (_picked.isNotEmpty)
               SafeArea(
                 top: false,
                 minimum: const EdgeInsets.only(bottom: 16),
@@ -461,9 +532,8 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
                     0,
                   ),
                   child: FilledButton(
-                    onPressed: _picked.isEmpty ? null : _add,
+                    onPressed: _add,
                     child: Text(switch (_picked.length) {
-                      0 => c.title,
                       1 => c.addOne,
                       final n => c.addMany.replaceAll('{n}', '$n'),
                     }),
@@ -484,7 +554,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
         row: row,
         one: widget.onAdd == null,
         selected: _picked.contains(exercise.key),
-        onTap: row.had ? null : () => _pick(exercise.key),
+        onTap: row.had && !widget.looks ? null : () => _pick(exercise.key),
         onLook: () => _look(exercise.key),
       ),
       _More(:final base, :final count) => _MoreRow(
@@ -494,6 +564,19 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
           _open.remove(base) ? null : _open.add(base);
           _rows = _browse();
         }),
+      ),
+      _Is(what: _Fixed.muscles) => FilterChips(
+        below: 0,
+        children: [
+          for (final m in widget.muscles)
+            FilterChipBox(
+              key: ValueKey('picker-muscle-$m'),
+              label: Muscles.name(m),
+              on: _muscles.contains(m),
+              onTap: () =>
+                  _filter(() => _muscles.remove(m) ? null : _muscles.add(m)),
+            ),
+        ],
       ),
       _Is(what: _Fixed.chips) => FilterChips(
         below: 10,
@@ -550,6 +633,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
               onPressed: () => _filter(() {
                 _part = null;
                 _equipment = null;
+                _muscles.clear();
               }),
               child: Text(c.clear),
             ),
@@ -639,70 +723,74 @@ class _ExerciseRow extends StatelessWidget {
     final c = copy.exercisePicker;
     final e = row.exercise;
     final sub = row.had ? c.inWorkout : exerciseSub(e);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.fromLTRB(
-            FlatSection.margin + (row.variation ? 16 : 0),
-            8,
-            FlatSection.margin,
-            8,
-          ),
-          decoration: BoxDecoration(border: RowLines(t.hairline)),
-          constraints: const BoxConstraints(minHeight: 56 + 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      e.name,
-                      style: TextStyle(
-                        fontSize: t.size.bodyLg,
-                        fontWeight: t.weight.bold,
-                        color: row.had ? t.muted : t.text,
-                      ),
-                    ),
-                    if (sub.isNotEmpty) ...[
-                      const SizedBox(height: 3),
+    return Semantics(
+      // What a plus or a tick says to the eye.
+      selected: one || row.had ? null : selected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: EdgeInsets.fromLTRB(
+              FlatSection.margin + (row.variation ? 16 : 0),
+              8,
+              FlatSection.margin,
+              8,
+            ),
+            decoration: BoxDecoration(border: RowLines(t.hairline)),
+            constraints: const BoxConstraints(minHeight: 56 + 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        sub,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        e.name,
                         style: TextStyle(
-                          fontSize: t.size.small,
-                          color: t.muted,
+                          fontSize: t.size.bodyLg,
+                          fontWeight: t.weight.bold,
+                          color: row.had ? t.muted : t.text,
                         ),
                       ),
+                      if (sub.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          sub,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: t.size.small,
+                            color: t.muted,
+                          ),
+                        ),
+                      ],
+                      if (row.tag case final tag?) ...[
+                        const SizedBox(height: 5),
+                        ExerciseTag(tag),
+                      ],
                     ],
-                    if (row.tag case final tag?) ...[
-                      const SizedBox(height: 5),
-                      ExerciseTag(tag),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              ExercisePicture(exercise: e, onTap: onLook),
-              const SizedBox(width: 12),
-              SizedBox.square(
-                dimension: t.size.title,
-                child: row.had
-                    ? null
-                    : Icon(
-                        one
-                            ? AppIcons.forward
-                            : selected
-                            ? AppIcons.check
-                            : AppIcons.add,
-                        size: t.size.title,
-                        color: selected ? t.primary : t.muted,
-                      ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                ExercisePicture(exercise: e, onTap: onLook),
+                const SizedBox(width: 12),
+                SizedBox.square(
+                  dimension: t.size.title,
+                  child: row.had
+                      ? null
+                      : Icon(
+                          one
+                              ? AppIcons.forward
+                              : selected
+                              ? AppIcons.check
+                              : AppIcons.add,
+                          size: t.size.title,
+                          color: selected ? t.primary : t.muted,
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

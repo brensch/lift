@@ -248,7 +248,10 @@ bool hasLiftInfo(String exercise) =>
 /// cues under it. The same from a workout and from the lift's page; over
 /// the whole app but the workout bar, which stays under it.
 Future<void> showLiftInfo(BuildContext context, String exercise) async {
-  if (MuscleCatalog.small) return showExerciseInfo(context, exercise);
+  if (MuscleCatalog.small) {
+    await showExerciseInfo(context, exercise);
+    return;
+  }
   await precacheLiftGuide(context, exercise);
   if (!context.mounted) return;
   await pushPage<void>(

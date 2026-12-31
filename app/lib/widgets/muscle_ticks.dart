@@ -103,6 +103,9 @@ const _other = '';
 class _MuscleTicksState extends State<MuscleTicks> {
   final _open = <String>{};
 
+  /// The muscle ticked last on its own: the figure comes in on a small one.
+  String? _near;
+
   late final List<String> _outside = () {
     final held = {for (final g in widget.groups) ...g.muscles};
     return [
@@ -116,7 +119,13 @@ class _MuscleTicksState extends State<MuscleTicks> {
     widget.onChanged();
   }
 
+  void _set(String id, double sets) => _change(() {
+    widget.amounts.set(id, sets);
+    _near = sets > 0 ? id : null;
+  });
+
   void _toggle(TickGroup g) => _change(() {
+    _near = null;
     final now = widget.amounts;
     if (widget.shares) return now.toggle(g);
     // In a group: some of it becomes all of it before it goes.
@@ -137,7 +146,7 @@ class _MuscleTicksState extends State<MuscleTicks> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),
-            child: BothSides(shares: Map.of(widget.amounts.of)),
+            child: BothSides(shares: Map.of(widget.amounts.of), near: _near),
           ),
         ),
       ),
@@ -265,7 +274,7 @@ class _MuscleTicksState extends State<MuscleTicks> {
         name: name,
         sub: sub,
         ticked: now > 0,
-        onTap: () => _change(() => widget.amounts.set(id, now > 0 ? 0 : 1)),
+        onTap: () => _set(id, now > 0 ? 0 : 1),
       );
     }
     final amount = Amount.of(now);
@@ -275,7 +284,7 @@ class _MuscleTicksState extends State<MuscleTicks> {
       options: [for (final a in Amount.values) (a, a.label, a.sub)],
       // At the line's end, under the amount.
       valueStart: MediaQuery.sizeOf(context).width,
-      onPicked: (a) => _change(() => widget.amounts.set(id, a.sets)),
+      onPicked: (a) => _set(id, a.sets),
       row: (_, open) => _MuscleRow(
         key: Key('muscle-$id'),
         name: name,

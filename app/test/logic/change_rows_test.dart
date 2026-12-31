@@ -31,4 +31,50 @@ void main() {
     step.groupsBefore.add(MuscleGroup(id: 'push', name: 'Pressing'));
     expect(titleOfChange(of(step)), step.lines.first);
   });
+
+  test('several things are counted, named and said to be made', () {
+    final c = copy.changes;
+    ChangeStep sled({bool was = false}) => ChangeStep(
+      kind: 'exercise',
+      lines: ['Sled Drag: ...'],
+      exerciseEffect: ExerciseEffect(
+        before: was ? ExerciseInfo(key: 'sled', name: 'Sled') : null,
+        after: ExerciseInfo(key: 'sled', name: 'Sled Drag'),
+      ),
+    );
+    ChangeStep groups(List<String> made) => ChangeStep(
+      kind: 'muscle_groups',
+      groupsBefore: [MuscleGroup(id: 'chest', name: 'Chest')],
+      groupsAfter: [
+        MuscleGroup(id: 'chest', name: 'Chest'),
+        for (final name in made) MuscleGroup(id: name, name: name),
+      ],
+    );
+
+    final one = Change(steps: [sled()]);
+    expect(changeHeading(one), c.headingExercise);
+    expect(acceptNote(one), '');
+
+    final both = Change(
+      steps: [
+        sled(),
+        groups(['Push']),
+      ],
+    );
+    expect(titleOfChange(both), 'Sled Drag');
+    expect(changeHeading(both), c.headingMany.replaceAll('{n}', '2'));
+    expect(acceptNote(both), c.addsBoth);
+
+    // Two groups made are one step, and two things.
+    final mixed = Change(
+      steps: [
+        sled(was: true),
+        groups(['Push', 'Pull']),
+      ],
+    );
+    expect(changeHeading(mixed), c.headingMany.replaceAll('{n}', '3'));
+    expect(acceptNote(mixed), c.makesAll.replaceAll('{n}', '3'));
+    // It can't be accepted: nothing over buttons that aren't there.
+    expect(acceptNote(mixed.deepCopy()..problem = 'gone'), '');
+  });
 }

@@ -39,6 +39,7 @@ class _Subject {
   final int width;
   final int height;
   final double dense;
+  final String? near;
 
   const _Subject({
     required this.move,
@@ -49,6 +50,7 @@ class _Subject {
     required this.width,
     required this.height,
     required this.dense,
+    required this.near,
   });
 
   @override
@@ -60,6 +62,7 @@ class _Subject {
       other.width == width &&
       other.height == height &&
       other.ink == ink &&
+      other.near == near &&
       mapEquals(other.shares, shares);
 
   @override
@@ -70,6 +73,7 @@ class _Subject {
     width,
     height,
     ink,
+    near,
     Object.hashAllUnordered([
       for (final MapEntry(:key, :value) in shares.entries)
         Object.hash(key, value),
@@ -167,6 +171,9 @@ abstract final class _Pictures {
       least: _tall / subject.height * _seen * smooth / 2,
     )..mix = subject.mix;
     if (subject.side == FigureSide.back) figure.yaw += math.pi;
+    if (subject.near case final near?) {
+      figure.closeOn([near], move.hardest, subject.width / subject.height);
+    }
     figure
       ..line = figureLine(high) * subject.dense
       ..smooth = smooth;
@@ -205,6 +212,9 @@ class FigureStill extends StatefulWidget {
   final Set<String>? focus;
   final FigureSide side;
 
+  /// A muscle to come in on, where it is a small one.
+  final String? near;
+
   const FigureStill({
     super.key,
     this.move,
@@ -212,6 +222,7 @@ class FigureStill extends StatefulWidget {
     this.body = 'm',
     this.focus,
     this.side = FigureSide.front,
+    this.near,
   });
 
   @override
@@ -248,6 +259,7 @@ class _FigureStillState extends State<FigureStill> {
       width: (box.width * dense).round(),
       height: (box.height * dense).round(),
       dense: dense,
+      near: widget.near,
     );
     if (subject == _subject) return;
     final old = _subject;

@@ -105,7 +105,7 @@ class NextWorkoutScreen extends StatelessWidget {
             TextSpan(text: '$name '),
             TextSpan(
               text: n,
-              style: TextStyle(fontWeight: t.weight.bold, color: t.primary),
+              style: TextStyle(fontWeight: t.weight.bold, color: t.primaryText),
             ),
           ],
         ],
@@ -132,7 +132,7 @@ class NextWorkoutScreen extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: t.weight.heavy,
                         color: dueNow(reason.dueAtMs.toInt(), now)
-                            ? t.primary
+                            ? t.primaryText
                             : t.text,
                       ),
                     ),
@@ -153,7 +153,7 @@ class NextWorkoutScreen extends StatelessWidget {
             line(w.pickedHeading, Text(suggestionLine(reason), style: body)),
             if (reason.behind.isNotEmpty)
               line(
-                w.behindHeading,
+                MuscleCatalog.small ? w.behindAndIn : w.behindHeading,
                 muscles([
                   for (final m in reason.behind)
                     (

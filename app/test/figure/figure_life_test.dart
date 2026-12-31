@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:schlift/figure/figure_ink.dart' show FigureSide;
 import 'package:schlift/figure/figure_moves.dart';
 import 'package:schlift/figure/figure_renderer.dart';
 import 'package:schlift/figure/figure_still.dart';
@@ -55,6 +56,35 @@ void main() {
   ui.Image? shown(WidgetTester tester) =>
       tester.widget<RawImage>(find.byType(RawImage)).image;
 
+  test('hardly any work shows, and more shows more', () {
+    expect(figureTone(0), 0);
+    expect(figureTone(0.01), greaterThan(0.25));
+    expect(figureTone(0.5), greaterThan(figureTone(0.25) + 0.1));
+    expect(figureTone(1), 1);
+  });
+
+  testWidgets('a picture comes in on a small muscle, not on a large one', (
+    tester,
+  ) async {
+    Future<List<double>> seen(String? near) async {
+      await tester.pumpWidget(app(FigureStill(near: near)));
+      await frames(tester, 5);
+      return chip.views.last;
+    }
+
+    // How much larger than the whole figure things are, upright.
+    final whole = await seen(null);
+    final large = await seen('latissimus_dorsi');
+    final small = await seen('anconeus');
+    expect(large, whole);
+    expect(small, isNot(whole));
+    // Still upright and from the same side: only nearer, and off the middle.
+    expect(small[5], closeTo(whole[5], 0.01));
+    expect(small[13], isNot(closeTo(whole[13], 0.01)));
+    expect(small[15].abs(), lessThan(whole[15].abs() * 0.7));
+    await close(tester);
+  });
+
   group('one that moves', () {
     testWidgets('draws each frame into the same four pictures', (tester) async {
       await tester.pumpWidget(app(const FigureView(move: 'squat')));
@@ -64,6 +94,63 @@ void main() {
       expect(chip.passes, 1);
       await close(tester);
       expect(chip.held, isEmpty);
+    });
+
+    testWidgets('a tap stops it, and the next has it go on', (tester) async {
+      await tester.pumpWidget(app(const FigureView(move: 'squat')));
+      await frames(tester, 5);
+      // One tap is told from two once a second could have come.
+      Future<void> tap() async {
+        await tester.tap(find.byType(FigureView));
+        await tester.pump(const Duration(milliseconds: 400));
+        await frames(tester, 3);
+      }
+
+      await tap();
+      expect(atRest(), isTrue);
+      final stopped = chip.drawn.length;
+      await frames(tester, 10);
+      expect(chip.drawn.length, stopped);
+      await tap();
+      await frames(tester, 10);
+      expect(chip.drawn.length, greaterThan(stopped + 5));
+      await close(tester);
+    });
+
+    testWidgets('a muscle picked out turns it there, and all in view', (
+      tester,
+    ) async {
+      Future<void> look(Set<String>? focus, FigureSide side) async {
+        await tester.pumpWidget(app(FigureView(focus: focus, side: side)));
+        await frames(tester, 120);
+      }
+
+      void expectView(List<double> wanted) {
+        for (final (i, n) in chip.views.last.indexed) {
+          expect(n, closeTo(wanted[i], 0.02), reason: '$i');
+        }
+      }
+
+      await look(null, FigureSide.back);
+      final behind = chip.views.last;
+      await look(null, FigureSide.front);
+      final front = chip.views.last;
+      expect(front[0], closeTo(-behind[0], 0.02));
+
+      // Turned by hand, and come nearer.
+      await tester.drag(find.byType(FigureView), const Offset(70, 20));
+      await frames(tester, 60);
+      await tester.tap(find.byType(FigureView));
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tap(find.byType(FigureView));
+      await frames(tester, 60);
+      expect(chip.views.last[0], isNot(closeTo(front[0], 0.1)));
+
+      await look({'latissimus_dorsi'}, FigureSide.back);
+      expectView(behind);
+      await look({'biceps_brachii_long'}, FigureSide.front);
+      expectView(front);
+      await close(tester);
     });
 
     testWidgets('another exercise draws on what the last one did', (

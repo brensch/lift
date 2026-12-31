@@ -52,8 +52,17 @@ Future<void> readExerciseQuietly(BuildContext context, String key) async {
   }
 }
 
-/// The page of [key], over the whole app but the workout bar.
-Future<void> showExerciseInfo(BuildContext context, String key) async {
+/// What a page opened to choose an exercise has at its bottom: [label], for
+/// any that [can] be chosen.
+typedef ExerciseOffer = ({bool Function(String key) can, String label});
+
+/// The page of [key], over the whole app but the workout bar. The exercise
+/// chosen on it, or on one opened from it, where there is an [offer].
+Future<String?> showExerciseInfo(
+  BuildContext context,
+  String key, {
+  ExerciseOffer? offer,
+}) async {
   try {
     await readExercise(context, key);
   } catch (e) {
@@ -62,14 +71,14 @@ Future<void> showExerciseInfo(BuildContext context, String key) async {
         ?..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(sayError(e))));
     }
-    return;
+    return null;
   }
-  if (!context.mounted) return;
-  await pushPage<void>(
+  if (!context.mounted) return null;
+  return pushPage<String>(
     context,
     root: true,
     name: 'lift-info',
-    page: (_) => ExerciseInfoPage(exercise: key),
+    page: (_) => ExerciseInfoPage(exercise: key, offer: offer),
   );
 }
 
@@ -91,7 +100,9 @@ Future<void> showProposedExercise(BuildContext context, ExerciseInfo would) =>
 class ExerciseInfoPage extends StatefulWidget {
   final String exercise;
 
-  const ExerciseInfoPage({super.key, required this.exercise});
+  final ExerciseOffer? offer;
+
+  const ExerciseInfoPage({super.key, required this.exercise, this.offer});
 
   @override
   State<ExerciseInfoPage> createState() => _ExerciseInfoPageState();
@@ -134,6 +145,12 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
     }
   }
 
+  /// Another of its family, chosen from here: this page has done its job.
+  Future<void> _others(List<String> family) async {
+    final chosen = await _openOthers(context, family, widget.offer);
+    if (chosen != null && mounted) Navigator.pop(context, chosen);
+  }
+
   @override
   Widget build(BuildContext context) {
     final family = _read[widget.exercise]?.family ?? const <String>[];
@@ -149,6 +166,22 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
           icon: Icon(AppIcons.edit, size: context.tokens.size.title),
         ),
       ],
+      footer: switch (widget.offer) {
+        final offer? when offer.can(widget.exercise) => Padding(
+          padding: const EdgeInsets.fromLTRB(
+            FlatSection.margin,
+            8,
+            FlatSection.margin,
+            16,
+          ),
+          child: FilledButton(
+            key: const Key('choose-exercise'),
+            onPressed: () => Navigator.pop(context, widget.exercise),
+            child: Text(offer.label),
+          ),
+        ),
+        _ => null,
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -186,7 +219,7 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
                     : copy.liftInfo.othersSub
                           .replaceAll('{name}', exerciseName(family.first))
                           .replaceAll('{n}', '${family.length - 1}'),
-                onTap: () => _openOthers(context, family),
+                onTap: () => _others(family),
               ),
             ),
           ],
@@ -196,30 +229,42 @@ class _ExerciseInfoPageState extends State<ExerciseInfoPage> {
   }
 }
 
-/// The rest of its family: each to its own page.
-Future<void> _openOthers(BuildContext context, List<String> family) =>
-    pushPage<void>(
-      context,
-      root: true,
-      name: 'page/other-ways',
-      page: (page) => FlatPage(
-        title: copy.liftInfo.others,
-        scrolls: false,
-        child: ListView.builder(
-          padding: const EdgeInsets.only(bottom: 24),
-          itemCount: family.length,
-          itemBuilder: (context, i) {
-            final e = ExerciseCatalog.of(family[i]);
-            return FlatRow(
-              label: exerciseName(family[i]),
-              subtitle: e == null ? null : exerciseSub(e),
-              trailing: e == null ? null : ExercisePicture(exercise: e),
-              onTap: () => showExerciseInfo(context, family[i]),
+/// The rest of its family: each to its own page. The one chosen on one.
+Future<String?> _openOthers(
+  BuildContext context,
+  List<String> family,
+  ExerciseOffer? offer,
+) => pushPage<String>(
+  context,
+  root: true,
+  name: 'page/other-ways',
+  page: (page) => FlatPage(
+    title: copy.liftInfo.others,
+    scrolls: false,
+    child: ListView.builder(
+      padding: const EdgeInsets.only(bottom: 24),
+      itemCount: family.length,
+      itemBuilder: (context, i) {
+        final e = ExerciseCatalog.of(family[i]);
+        return FlatRow(
+          label: exerciseName(family[i]),
+          subtitle: e == null ? null : exerciseSub(e),
+          trailing: e == null ? null : ExercisePicture(exercise: e),
+          onTap: () async {
+            final chosen = await showExerciseInfo(
+              context,
+              family[i],
+              offer: offer,
             );
+            if (chosen != null && page.mounted) {
+              Navigator.pop(page, chosen);
+            }
           },
-        ),
-      ),
-    );
+        );
+      },
+    ),
+  ),
+);
 
 /// [_Info] of an exercise by its key: as it was read for the page, or read
 /// here where the page hadn't.
@@ -313,35 +358,39 @@ class _InfoState extends State<_Info> {
     final shares = {for (final w in _exercise.trains) w.muscle: w.sets};
     // Over a workout its bar takes some of the screen.
     final short = MediaQuery.viewPaddingOf(context).bottom > 60;
+    final pills = [
+      if (_pills.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          children: [for (final (i, p) in _pills.indexed) _pill(i, p)],
+        ),
+      ],
+      // The muscles of the pill tapped, and what each is worked.
+      AnimatedSize(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 150),
+        alignment: Alignment.topLeft,
+        child: picked == null
+            ? const SizedBox(width: double.infinity)
+            : Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  amountsLine([
+                    for (final m in picked.muscles) (_named(m.muscle), m.sets),
+                  ]),
+                  style: TextStyle(fontSize: t.size.small, color: t.muted),
+                ),
+              ),
+      ),
+    ];
+    // So large that the pills would fill the page: the figure first.
+    final under = largeText(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_pills.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            children: [for (final (i, p) in _pills.indexed) _pill(i, p)],
-          ),
-        ],
-        // The muscles of the pill tapped, and what each is worked.
-        AnimatedSize(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 150),
-          alignment: Alignment.topLeft,
-          child: picked == null
-              ? const SizedBox(width: double.infinity)
-              : Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    amountsLine([
-                      for (final m in picked.muscles)
-                        (_named(m.muscle), m.sets),
-                    ]),
-                    style: TextStyle(fontSize: t.size.small, color: t.muted),
-                  ),
-                ),
-        ),
+        if (!under) ...pills,
         const SizedBox(height: 8),
         LiveFigure(
           exercise: _exercise.key,
@@ -349,7 +398,9 @@ class _InfoState extends State<_Info> {
           focus: picked == null
               ? null
               : {for (final m in picked.muscles) m.muscle},
-          side: seenFromBehind(shares) ? FigureSide.back : FigureSide.front,
+          side: picked == null
+              ? (seenFromBehind(shares) ? FigureSide.back : FigureSide.front)
+              : sideOf([for (final m in picked.muscles) m.muscle]),
           label: worksText(_exercise),
           height: figureHeight(context, short ? 0.36 : 0.46),
         ),
@@ -364,6 +415,7 @@ class _InfoState extends State<_Info> {
               style: TextStyle(fontSize: t.size.small, color: t.muted),
             ),
           ),
+        if (under) ...pills,
         const SizedBox(height: 12),
         if (description.isNotEmpty)
           Text(description, style: words.copyWith(color: t.muted)),

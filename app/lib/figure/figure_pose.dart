@@ -146,6 +146,27 @@ class FigurePose {
     return Float64List.fromList(out);
   }
 
+  /// Where the body's points of [cells] are at [phase], three numbers each.
+  /// Of a muscle on both sides, only the left one's.
+  Float64List cloudOf(Set<int> cells, double phase, double mix) {
+    final k = scale(mix);
+    set(phase, mix);
+    final both = <double>[];
+    final left = <double>[];
+    var middle = false;
+    for (var i = 0, o = 0; o < body.points.length; i++, o += pointNumbers) {
+      if (!cells.contains(body.cells[body.parts[i]])) continue;
+      _skin(o, mix);
+      final at = [for (var c = 0; c < 3; c++) _q[c] * k];
+      both.addAll(at);
+      // Its side is where it hangs on the body, wherever the limb is now.
+      final across = body.points[o];
+      if (across.abs() < 0.01) middle = true;
+      if (across > 0) left.addAll(at);
+    }
+    return Float64List.fromList(middle || left.isEmpty ? both : left);
+  }
+
   /// The places something that moves is fixed at.
   List<List<double>> get _anchors => [
     for (final group in move.groups)

@@ -1,11 +1,12 @@
-/// The 3D figure doing an exercise: drag to turn it, pinch or tap twice to
-/// come nearer.
+/// The 3D figure doing an exercise: drag to turn it, tap to stop it and to
+/// start it again, pinch or tap twice to come nearer.
 library;
 
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +27,10 @@ const _longest = 2048.0;
 
 /// All a picture depends on: while it is the same, there is nothing to draw.
 typedef _Seen = (double, double, double, double, double, double, Size, int);
+
+/// A view of the figure: how far round and over, how near, how far right and
+/// up.
+typedef _View = (double, double, double, double, double);
 
 /// Only one is ever on the screen: for lists and cards there is FigureStill.
 class FigureView extends StatefulWidget {
@@ -75,6 +80,9 @@ class _FigureViewState extends State<FigureView>
   /// set to show less.
   bool _still = false;
 
+  /// Whether a tap has stopped it where it is.
+  bool _paused = false;
+
   /// Whether it couldn't be drawn, and isn't tried again.
   bool _failed = false;
 
@@ -87,8 +95,8 @@ class _FigureViewState extends State<FigureView>
   VelocityTracker? _speed;
   Offset _tapped = Offset.zero;
 
-  /// Where a double tap is taking the view: how near, how far right and up.
-  (double, double, double)? _going;
+  /// Where the view is on its way to.
+  _View? _going;
 
   @override
   void initState() {
@@ -122,10 +130,29 @@ class _FigureViewState extends State<FigureView>
     if (old.move != widget.move) {
       _begin();
     } else {
-      if (old.side != widget.side) figure.yaw += math.pi;
+      if (old.side != widget.side || !setEquals(old.focus, widget.focus)) {
+        _face(figure);
+      }
       _dress(figure);
       _wake();
     }
+  }
+
+  /// Turns to the side asked for, all of it in view again.
+  void _face(FigureRenderer figure) {
+    final move = figure.pose.move;
+    final to =
+        move.view * math.pi / 180 +
+        (widget.side == FigureSide.back ? math.pi : 0);
+    const round = 2 * math.pi;
+    _spin = 0;
+    _going = (
+      to + round * ((figure.yaw - to) / round).round(),
+      move.tilt * math.pi / 180,
+      _asOpened,
+      0,
+      0,
+    );
   }
 
   Future<void> _load() async {
@@ -149,6 +176,7 @@ class _FigureViewState extends State<FigureView>
       if (_figure case final before?) figure.follow(before);
       _figure = figure;
       _phase = 0;
+      _paused = false;
       _hasMove(figure);
       _going = null;
       _wake();
@@ -201,7 +229,9 @@ class _FigureViewState extends State<FigureView>
     if (figure == null || _size.isEmpty) return _ticker.stop();
     final passed = math.min((now - _last).inMicroseconds / 1e6, 0.05);
     _last = now;
-    if (!_still) _phase = (_phase + passed / figure.pose.move.seconds) % 1;
+    if (!_still && !_paused) {
+      _phase = (_phase + passed / figure.pose.move.seconds) % 1;
+    }
     if (_going case final to?) _glide(figure, to, passed);
     if (_fingers.isEmpty && _spin != 0) {
       figure.yaw += _spin * passed;
@@ -220,7 +250,7 @@ class _FigureViewState extends State<FigureView>
     if (seen == _seen) {
       // Until a finger, a size or a colour wakes it: a ticker that runs has
       // the whole app drawn at every beat of the screen.
-      if (_still && _spin == 0 && _going == null) _ticker.stop();
+      if ((_still || _paused) && _spin == 0 && _going == null) _ticker.stop();
       return;
     }
     final dense = _size.height / _box.height;
@@ -243,18 +273,22 @@ class _FigureViewState extends State<FigureView>
     }
   }
 
-  void _glide(
-    FigureRenderer figure,
-    (double, double, double) to,
-    double passed,
-  ) {
-    final share = 1 - math.exp(-12 * passed);
-    final (near, right, up) = to;
+  void _glide(FigureRenderer figure, _View to, double passed) {
+    final share = MediaQuery.disableAnimationsOf(context)
+        ? 1.0
+        : 1 - math.exp(-12 * passed);
+    final (yaw, pitch, near, right, up) = to;
     figure
+      ..yaw += (yaw - figure.yaw) * share
+      ..pitch += (pitch - figure.pitch) * share
       ..near += (near - figure.near) * share
       ..right += (right - figure.right) * share
       ..up += (up - figure.up) * share;
-    if ((near - figure.near).abs() < 0.001) _going = null;
+    final left = math.max(
+      (near - figure.near).abs(),
+      math.max((yaw - figure.yaw).abs(), (pitch - figure.pitch).abs()),
+    );
+    if (left < 0.001) _going = null;
   }
 
   void _hold(PointerDownEvent event) {
@@ -317,17 +351,24 @@ class _FigureViewState extends State<FigureView>
     _wake();
   }
 
+  /// Stops where it is, or goes on from there.
+  void _tap() {
+    if (_still) return;
+    _paused = !_paused;
+    _wake();
+  }
+
   /// Comes in on what was tapped, or goes back to where it was.
   void _doubleTap() {
     final figure = _figure;
     if (figure == null) return;
     if (figure.near < _asOpened * 0.9) {
-      _going = (_asOpened, 0, 0);
+      _going = (figure.yaw, figure.pitch, _asOpened, 0, 0);
       return _wake();
     }
     final (near, right, up) = (figure.near, figure.right, figure.up);
     _zoom(figure, 0.45, _tapped, _box.center(Offset.zero));
-    _going = (figure.near, figure.right, figure.up);
+    _going = (figure.yaw, figure.pitch, figure.near, figure.right, figure.up);
     figure
       ..near = near
       ..right = right
@@ -353,6 +394,7 @@ class _FigureViewState extends State<FigureView>
         // stops what the view is doing.
         onDoubleTapDown: (details) => _tapped = details.localPosition,
         onDoubleTap: _doubleTap,
+        onTap: _tap,
         child: LayoutBuilder(
           builder: (context, box) {
             final dense = math.min(

@@ -156,6 +156,11 @@ class _ChangeCardState extends State<ChangeCard> {
             )
           else
             rows,
+          if (acceptNote(change) case final note when note.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              child: Text(note, style: muted),
+            ),
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -265,7 +270,7 @@ class ChangeRows extends StatelessWidget {
                   row.heading,
                   style: text.copyWith(
                     fontWeight: t.weight.bold,
-                    color: muted ? t.muted : t.primary,
+                    color: muted ? t.muted : t.text,
                   ),
                 ),
               ),
@@ -293,10 +298,11 @@ class _ExerciseName extends StatelessWidget {
     final t = context.tokens;
     final c = copy.changes;
     final (name, what) = !effect.hasAfter()
-        ? (effect.before.name, c.workoutRemoved)
+        ? (effect.before.name, c.exerciseRemoved)
         : effect.hasBefore()
-        ? (effect.after.name, c.workoutChanged)
-        : (effect.after.name, c.workoutAdded);
+        ? (effect.after.name, c.exerciseChanged)
+        : (effect.after.name, c.exerciseNew);
+    final [before, between, after] = c.thing.split(RegExp(r'\{\w+\}'));
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -309,16 +315,23 @@ class _ExerciseName extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  name,
-                  style: style.copyWith(
-                    fontWeight: t.weight.bold,
-                    color: style.color == t.muted ? t.muted : t.primary,
+                child: Text.rich(
+                  TextSpan(
+                    text: before,
+                    children: [
+                      TextSpan(
+                        text: name,
+                        // Orange: it opens.
+                        style: effect.hasAfter() && style.color != t.muted
+                            ? TextStyle(color: t.primaryText)
+                            : null,
+                      ),
+                      TextSpan(text: '$between$what$after'),
+                    ],
                   ),
+                  style: style.copyWith(fontWeight: t.weight.bold),
                 ),
               ),
-              const SizedBox(width: 16),
-              Text(what, style: style),
               if (effect.hasAfter())
                 Padding(
                   padding: const EdgeInsets.only(left: 6),

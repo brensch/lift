@@ -19,16 +19,26 @@ import '../theme/app_icons.dart';
 /// the root navigator, over the menu and any join request's banner.
 ///
 /// [already] are the lifts in the workout: not offered (a lift is in a
-/// workout once). [onAdd] gets the picks, in the order they were tapped.
+/// workout once). [onAdd] gets the picks, in the order they were tapped; with
+/// none, a tap only shows an exercise's page. [muscles] narrow the list to
+/// what works them, for an account that counts by small muscles.
 Future<void> showExercisePicker({
   required BuildContext context,
   required Set<String> already,
-  required void Function(List<String> picked) onAdd,
+  required void Function(List<String> picked)? onAdd,
+  String? title,
+  List<String> muscles = const [],
 }) => Navigator.of(context, rootNavigator: true).push(
   MaterialPageRoute<void>(
     settings: const RouteSettings(name: 'page/add-exercises'),
     builder: (_) => MuscleCatalog.small
-        ? FindExercisesPage(already: already, onAdd: onAdd)
+        ? FindExercisesPage(
+            already: already,
+            onAdd: onAdd,
+            title: title,
+            muscles: muscles,
+            looks: onAdd == null,
+          )
         : _AddExercisesPage(already: already, onAdd: onAdd),
   ),
 );

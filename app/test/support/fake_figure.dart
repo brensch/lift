@@ -34,6 +34,9 @@ class FakeChip implements FigureChip {
   final drawn = <ui.Image>[];
   int passes = 0;
 
+  /// From where each picture was seen: the shader's view, sixteen numbers.
+  final views = <List<double>>[];
+
   /// Thrown at the next draws, this many times.
   Object? wrong;
   int times = 0;
@@ -87,5 +90,6 @@ class FakeChip implements FigureChip {
       throw wrong;
     }
     drawn.add(frame.image);
+    views.add(scene.sublist(0, 16));
   }
 }

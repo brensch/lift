@@ -198,6 +198,10 @@ class ProgramLine extends StatelessWidget {
   final VoidCallback? onTap;
   final double labelWidth;
 
+  /// Whether a long value goes on to further lines, not cut at the first,
+  /// and what is said of a [control] is whole and under it.
+  final bool wraps;
+
   /// Shown in place of [value]: a choice's toggle, set on the row itself.
   final Widget? control;
 
@@ -212,6 +216,7 @@ class ProgramLine extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.labelWidth = 104,
+    this.wraps = false,
     this.control,
   });
 
@@ -221,6 +226,7 @@ class ProgramLine extends StatelessWidget {
     final body = TextStyle(fontSize: t.size.body, fontWeight: t.weight.bold);
     // Text so large that a label's column cuts it short: over its value.
     final large = MediaQuery.textScalerOf(context).scale(10) >= 16;
+    final noteUnder = large || (wraps && control != null);
     final name = Text(
       label,
       maxLines: 1,
@@ -231,8 +237,8 @@ class ProgramLine extends StatelessWidget {
         ? null
         : Text(
             detail!,
-            maxLines: large ? null : 2,
-            overflow: large ? null : TextOverflow.ellipsis,
+            maxLines: noteUnder ? null : 2,
+            overflow: noteUnder ? null : TextOverflow.ellipsis,
             style: TextStyle(fontSize: t.size.small, color: t.muted),
           );
     final what = control != null
@@ -249,7 +255,7 @@ class ProgramLine extends StatelessWidget {
                     child: control,
                   ),
                 ),
-                if (note != null && !large)
+                if (note != null && !noteUnder)
                   Flexible(
                     child: Padding(
                       padding: const EdgeInsets.only(left: 8),
@@ -273,8 +279,8 @@ class ProgramLine extends StatelessWidget {
                   ),
               ],
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            maxLines: wraps ? null : 1,
+            overflow: wraps ? null : TextOverflow.ellipsis,
           );
     return InkWell(
       onTap: onTap,
@@ -304,11 +310,26 @@ class ProgramLine extends StatelessWidget {
                         ],
                       ),
                     )
-                  : Row(
-                      children: [
-                        SizedBox(width: labelWidth, child: name),
-                        Expanded(child: what),
-                      ],
+                  : Padding(
+                      padding: EdgeInsets.symmetric(vertical: wraps ? 12 : 0),
+                      child: Row(
+                        crossAxisAlignment: wraps
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.center,
+                        children: [
+                          SizedBox(width: labelWidth, child: name),
+                          Expanded(
+                            child: control != null && wraps && note != null
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    spacing: 6,
+                                    children: [what, note],
+                                  )
+                                : what,
+                          ),
+                        ],
+                      ),
                     ),
             ),
             ...tags,

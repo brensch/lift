@@ -20,6 +20,14 @@ import 'figure_pose.dart';
 const _steps = 32;
 const _kitTones = 4;
 
+/// How orange a muscle is that does hardly anything: seen at once beside one
+/// that does nothing.
+const _least = 0.3;
+
+/// How orange a muscle that does [share] of the most is, 0 to 1.
+double figureTone(double share) =>
+    share <= 0 ? 0 : _least + (1 - _least) * math.min(share, 1);
+
 /// Where each run of numbers starts in what the shader calls Scene.
 const _colours = 16;
 const _shape = _colours + 4 * (2 + _kitTones);
@@ -204,6 +212,12 @@ const _ring = 4;
 /// long cable or post isn't cut off there.
 const _soft = 0.03;
 
+/// How much of the figure is seen around a muscle come in on, how small a
+/// share of the whole view that has to be to come in at all, and how near.
+const _around = 2.6;
+const _small = 0.45;
+const _closest = 0.28;
+
 /// How long what a closed figure drew on waits for the next one.
 const _spared = Duration(seconds: 30);
 
@@ -339,7 +353,7 @@ class FigureRenderer {
     final kindOf = [
       for (final (piece, cell) in body.cells.indexed)
         () {
-          final tone = ((level[cell] ?? 0).clamp(0, 1) * (_steps - 1)).round();
+          final tone = (figureTone(level[cell] ?? 0) * (_steps - 1)).round();
           final round = rounds.putIfAbsent((
             body.lines[piece],
             tone,
@@ -414,6 +428,40 @@ class FigureRenderer {
 
   /// How much of the figure's world the view's height takes in.
   double spans(double aspect) => 2 * math.tan(_halfView) * _away(aspect);
+
+  /// Comes in on [muscles] at [phase] where they are too small to make out
+  /// with all of the figure in view; those on both sides, on one of them.
+  void closeOn(Iterable<String> muscles, double phase, double aspect) {
+    final at = pose.cloudOf(
+      {for (final m in muscles) ...?_engine.library.cells[m]},
+      phase,
+      mix,
+    );
+    if (at.isEmpty) return;
+    final axes = _axes(yaw, pitch);
+    final middle = _middle(aspect);
+    double seen(int axis, int i) => [
+      for (var c = 0; c < 3; c++) axes[axis][c] * (at[i + c] - middle[c]),
+    ].reduce((a, b) => a + b);
+    (double, double) reach(int axis) {
+      var low = double.infinity;
+      var high = double.negativeInfinity;
+      for (var i = 0; i < at.length; i += 3) {
+        low = math.min(low, seen(axis, i));
+        high = math.max(high, seen(axis, i));
+      }
+      return (low, high);
+    }
+
+    final (left, end) = reach(0);
+    final (low, high) = reach(1);
+    final needs = _around * math.max(high - low, (end - left) / aspect);
+    final share = needs / spans(aspect);
+    if (share > _small) return;
+    near *= math.max(share, _closest);
+    right = (left + end) / 2;
+    up = (low + high) / 2;
+  }
 
   /// Keeps the middle of the view on the figure.
   void keepNear() {

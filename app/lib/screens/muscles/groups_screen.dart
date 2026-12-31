@@ -3,6 +3,9 @@
 /// nothing here changes an exercise, the programme or anything recorded.
 library;
 
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -30,8 +33,9 @@ Future<void> openMuscleGroups(BuildContext context) => pushPage<void>(
 );
 
 /// [group]'s editor, or a new one's when null.
-Future<void> editMuscleGroup(BuildContext context, MuscleGroup? group) =>
-    pushPage<void>(
+/// The group's id once it is saved; null when it wasn't, or was removed.
+Future<String?> editMuscleGroup(BuildContext context, MuscleGroup? group) =>
+    pushPage<String>(
       context,
       name: 'page/muscle-group-editor',
       page: (_) => MuscleGroupEditor(group: group),
@@ -76,6 +80,55 @@ class _MuscleGroupsScreenState extends State<MuscleGroupsScreen> {
   /// What was dragged, shown until the core's answer replaces it.
   _Split? _changed;
   bool _busy = false;
+
+  final _scroll = ScrollController();
+
+  /// The one just made, lit until it has been seen.
+  String? _lit;
+  final _litRow = GlobalKey();
+  Timer? _unlit;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _unlit?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final made = await editMuscleGroup(context, null);
+    if (made == null || !mounted) return;
+    setState(() => _lit = made);
+    _unlit?.cancel();
+    _unlit = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _lit = null);
+    });
+    await _showLit();
+  }
+
+  /// Down the list until its row is there: only rows near the screen are
+  /// built.
+  Future<void> _showLit() async {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    while (mounted) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_scroll.hasClients) return;
+      if (_litRow.currentContext case final row? when row.mounted) {
+        return Scrollable.ensureVisible(
+          row,
+          alignment: 0.5,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 250),
+        );
+      }
+      final at = _scroll.position;
+      if (at.pixels >= at.maxScrollExtent) return;
+      _scroll.jumpTo(
+        math.min(at.maxScrollExtent, at.pixels + at.viewportDimension),
+      );
+    }
+  }
 
   Future<void> _run(List<Map<String, Object?>> edits) async {
     if (_busy || edits.isEmpty) return;
@@ -145,8 +198,17 @@ class _MuscleGroupsScreenState extends State<MuscleGroupsScreen> {
         .replaceAll('{n}', '$n');
   }
 
-  Widget _row(MuscleGroup g, int index) => FlatRow(
+  Widget _row(MuscleGroup g, int index) => AnimatedContainer(
     key: ValueKey(g.id),
+    duration: const Duration(milliseconds: 300),
+    color: g.id == _lit
+        ? context.tokens.primary.withValues(alpha: 0.16)
+        : context.tokens.primary.withValues(alpha: 0),
+    child: _groupRow(g, index),
+  );
+
+  Widget _groupRow(MuscleGroup g, int index) => FlatRow(
+    key: g.id == _lit ? _litRow : null,
     leading: ReorderableDragStartListener(
       index: index,
       child: Padding(
@@ -195,6 +257,7 @@ class _MuscleGroupsScreenState extends State<MuscleGroupsScreen> {
         children: [
           Expanded(
             child: ReorderableListView.builder(
+              scrollController: _scroll,
               buildDefaultDragHandles: false,
               padding: const EdgeInsets.only(bottom: 24),
               header: Column(
@@ -212,7 +275,7 @@ class _MuscleGroupsScreenState extends State<MuscleGroupsScreen> {
                       style: TextStyle(fontSize: t.size.body, color: t.text),
                     ),
                   ),
-                  FlatHeading(c.onHome),
+                  FlatHeading(c.aimed),
                   if (shown.home.isEmpty) _dropHere(),
                 ],
               ),
@@ -232,7 +295,7 @@ class _MuscleGroupsScreenState extends State<MuscleGroupsScreen> {
                       key: const ValueKey('line'),
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        FlatHeading(c.offHome),
+                        FlatHeading(c.notAimed),
                         if (shown.others.isEmpty) _dropHere(),
                       ],
                     )
@@ -252,10 +315,7 @@ class _MuscleGroupsScreenState extends State<MuscleGroupsScreen> {
                 FlatSection.margin,
                 0,
               ),
-              child: FilledButton(
-                onPressed: () => editMuscleGroup(context, null),
-                child: Text(c.add),
-              ),
+              child: FilledButton(onPressed: _add, child: Text(c.add)),
             ),
           ),
         ],
@@ -419,14 +479,28 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
     return named ? null : copy.muscles.nameNeeded;
   }
 
-  Future<void> _save() => _sendAndClose(_edits());
+  Future<void> _save() async {
+    final before = {for (final g in Muscles.groups) g.id};
+    await _sendAndClose(
+      _edits(),
+      () =>
+          _was?.id ??
+          Muscles.groups.where((g) => !before.contains(g.id)).firstOrNull?.id,
+    );
+  }
 
-  Future<void> _sendAndClose(List<Map<String, Object?>> edits) async {
+  Future<void> _sendAndClose(
+    List<Map<String, Object?>> edits, [
+    String? Function()? saved,
+  ]) async {
+    // A box still being typed in would bring its keyboard back with the page
+    // underneath.
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _busy = true);
     final made = await _send(context, edits);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (made) Navigator.pop(context);
+    if (made) Navigator.pop(context, saved?.call());
   }
 
   Future<void> _remove() async {
@@ -528,6 +602,7 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
         label: c.members,
         labelWidth: _label,
         value: members.isEmpty ? copy.exerciseEditor.musclesPrompt : members,
+        wraps: true,
         quiet: members.isEmpty,
         trailing: _apps == null || _members.sameAs(_amounts(_apps))
             ? null
@@ -547,11 +622,12 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
         },
       ),
       ChoiceLine<bool>(
-        label: c.onHome,
+        label: c.aim,
         labelWidth: _label,
         selected: _onHome,
         options: [(true, copy.rules.on, ''), (false, copy.rules.off, '')],
-        detail: _onHome ? c.onHomeDetail : null,
+        detail: _onHome ? c.aimDetail : null,
+        wraps: true,
         onPicked: (on) => setState(() => _onHome = on),
       ),
       // Off Home nothing aims for it.
@@ -562,14 +638,14 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
           min: 0,
           max: high,
           scale: scale,
+          live: true,
           detail: own ? null : m.programmeDefault,
           quiet: !own,
           trailing: own
               ? _back(
-                  m.useProgramme.replaceAll(
-                    '{value}',
-                    '${_usual.$1}–${_usual.$2}',
-                  ),
+                  c.usual
+                      .replaceAll('{low}', '${_usual.$1}')
+                      .replaceAll('{high}', '${_usual.$2}'),
                   () => _target = null,
                 )
               : null,
@@ -581,7 +657,9 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
           min: low,
           max: 100,
           scale: scale,
+          live: true,
           detail: own ? null : m.programmeDefault,
+          note: c.targetMostNote,
           quiet: !own,
           onChanged: (v) => setState(() => _target = (low, v.toInt())),
         ),

@@ -80,11 +80,12 @@ String suggestionLine(SuggestionReason reason) {
           '${_muscle(m.key).toLowerCase()} ${standingOf(m)}',
       ]);
       final waiting = {for (final m in reason.recovering) m.key};
+      final small = MuscleCatalog.small;
       final template = behind.any((m) => waiting.contains(m.key))
-          ? r.behind
+          ? (small ? r.behindDays : r.behind)
           : behind.length == 1
-          ? r.restedOne
-          : r.restedTwo;
+          ? (small ? r.restedOneDays : r.restedOne)
+          : (small ? r.restedTwoDays : r.restedTwo);
       parts.add(template.replaceAll('{muscles}', muscles));
     }
   }

@@ -22,6 +22,8 @@ typedef ChangeRow = ({String heading, String about, List<String> what});
 /// What kind of change it is, its card's title.
 String changeHeading(Change change) {
   final c = copy.changes;
+  final several = changeThings(change).length;
+  if (several > 1) return c.headingMany.replaceAll('{n}', '$several');
   final kinds = {for (final s in change.steps) s.kind};
   return switch (kinds.length == 1 ? kinds.single : '') {
     'workout' => c.headingWorkout,
@@ -35,6 +37,54 @@ String changeHeading(Change change) {
     'muscle_groups' => c.headingGroups,
     _ => c.headingOther,
   };
+}
+
+/// A thing a change does: what it is called, and whether it is new.
+typedef ChangeThing = ({String name, bool made});
+
+/// Each exercise and muscle group [change] makes, changes or takes away, and
+/// each other step of it. Empty for one with neither: its rows say it.
+List<ChangeThing> changeThings(Change change) {
+  if (!change.steps.any(saidByMuscle)) return const [];
+  return [
+    for (final s in change.steps)
+      if (s.hasExerciseEffect())
+        (
+          name: s.exerciseEffect.hasAfter()
+              ? s.exerciseEffect.after.name
+              : s.exerciseEffect.before.name,
+          made: !s.exerciseEffect.hasBefore(),
+        )
+      else if (s.kind == 'muscle_groups')
+        ..._groupThings(s)
+      else
+        (name: s.lines.firstOrNull ?? '', made: false),
+  ];
+}
+
+List<ChangeThing> _groupThings(ChangeStep step) {
+  final before = {for (final g in step.groupsBefore) g.id: g};
+  final after = {for (final g in step.groupsAfter) g.id};
+  final things = [
+    for (final g in step.groupsAfter)
+      if (before[g.id] != g) (name: g.name, made: !before.containsKey(g.id)),
+    for (final g in step.groupsBefore)
+      if (!after.contains(g.id)) (name: g.name, made: false),
+  ];
+  // Only their order.
+  return things.isEmpty ? [(name: copy.changes.order, made: false)] : things;
+}
+
+/// What Accept does, for a change that does several things; '' for one.
+String acceptNote(Change change) {
+  final c = copy.changes;
+  final things = changeThings(change);
+  if (things.length < 2 || change.problem.isNotEmpty) return '';
+  final both = things.length == 2;
+  final said = things.every((t) => t.made)
+      ? (both ? c.addsBoth : c.addsAll)
+      : (both ? c.makesBoth : c.makesAll);
+  return said.replaceAll('{n}', '${things.length}');
 }
 
 /// One of their own made, one there is changed, or one taken away.
@@ -53,25 +103,18 @@ String titleOfChange(Change change) {
   if (change.steps.any((s) => s.kind == 'set_program')) {
     return copy.changes.programChanged;
   }
+  switch (changeThings(change)) {
+    // What it works is on its card.
+    case [(:final name, made: true)]:
+      return copy.changes.made.replaceAll('{name}', name);
+    // How many more there are is said after it ([WaitingChangeLine]).
+    case [(:final name, made: _), _, ...] when name.isNotEmpty:
+      return name;
+  }
   for (final s in change.steps) {
-    // One made: what it works is on its card.
-    final made = s.hasExerciseEffect()
-        ? (s.exerciseEffect.hasBefore() ? '' : s.exerciseEffect.after.name)
-        : _madeGroup(s);
-    if (made.isNotEmpty) {
-      return copy.changes.made.replaceAll('{name}', made);
-    }
     if (s.lines.isNotEmpty) return s.lines.first;
   }
   return changeHeading(change);
-}
-
-/// The name of the one group [step] makes; '' when it does anything else.
-String _madeGroup(ChangeStep step) {
-  final group = onlyGroup(step);
-  return group == null || step.groupsBefore.any((g) => g.id == group.id)
-      ? ''
-      : group.name;
 }
 
 /// The sender's own words on [change]: its title and note.
@@ -207,7 +250,9 @@ List<ChangeRow> groupRows(ChangeStep step) {
       final (now, then) = (said(g), was == null ? null : said(was));
       if (now == then) return;
       rows.add((
-        heading: g.name,
+        heading: c.thing
+            .replaceAll('{name}', g.name)
+            .replaceAll('{what}', was == null ? c.groupNew : c.groupChanged),
         about: about,
         what: [now, if (then != null) c.was.replaceAll('{before}', then)],
       ));

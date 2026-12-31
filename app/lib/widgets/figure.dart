@@ -5,14 +5,17 @@
 /// so every place shows it the same.
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../figure/figure_ink.dart' show FigureSide;
+import '../figure/figure_ink.dart' show FigureSide, figureShares;
 import '../figure/figure_still.dart';
 import '../figure/figure_view.dart';
 import '../gen/copy.dart';
 import '../logic/exercises.dart';
+import '../logic/muscles.dart';
 import '../providers/settings_provider.dart';
 import '../theme/theme_spec.dart';
 import 'body/body_face.dart';
@@ -31,6 +34,13 @@ bool pinsFigure(BuildContext context) =>
 /// Text so large that what sits side by side has to go under.
 bool largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) >= 16;
+
+/// The side [muscles] are seen from: for those that can't be seen, what lies
+/// over them.
+FigureSide sideOf(Iterable<String> muscles) =>
+    seenFromBehind(figureShares({for (final m in muscles) m: 1}, null))
+    ? FigureSide.back
+    : FigureSide.front;
 
 String _bodyOf(BuildContext context) =>
     context.select<SettingsProvider?, String>((s) => s?.bodyFigure ?? 'm') ==
@@ -91,6 +101,18 @@ class LiveFigure extends StatefulWidget {
 class _LiveFigureState extends State<LiveFigure> {
   bool _failed = false;
 
+  /// How it is turned, said over the first one until it is touched.
+  bool _hint = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final settings = context.read<SettingsProvider?>();
+    if (settings == null || !settings.figureHint) return;
+    _hint = true;
+    unawaited(settings.figureHintSeen());
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -105,18 +127,47 @@ class _LiveFigureState extends State<LiveFigure> {
               ),
             )
           : Semantics(
+              // Said by itself, not run into the words beside it.
+              container: true,
               image: true,
               label: widget.label,
               child: ExcludeSemantics(
-                child: FigureView(
-                  move: widget.exercise,
-                  shares: widget.shares,
-                  body: _bodyOf(context),
-                  focus: widget.focus,
-                  side: widget.side,
-                  onFailed: () {
-                    if (mounted) setState(() => _failed = true);
-                  },
+                child: Listener(
+                  onPointerDown: _hint
+                      ? (_) => setState(() => _hint = false)
+                      : null,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      FigureView(
+                        move: widget.exercise,
+                        shares: widget.shares,
+                        body: _bodyOf(context),
+                        focus: widget.focus,
+                        side: widget.side,
+                        onFailed: () {
+                          if (mounted) setState(() => _failed = true);
+                        },
+                      ),
+                      if (_hint)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: IgnorePointer(
+                            child: Text(
+                              copy.liftInfo.figureHint,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: t.size.small,
+                                color: t.muted,
+                                backgroundColor: t.background,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -139,6 +190,9 @@ class StillFigure extends StatelessWidget {
   /// emoji. None when empty.
   final String face;
 
+  /// A muscle to come in on, where it is a small one.
+  final String? near;
+
   const StillFigure({
     super.key,
     this.exercise,
@@ -147,6 +201,7 @@ class StillFigure extends StatelessWidget {
     this.side = FigureSide.front,
     this.body,
     this.face = '',
+    this.near,
   });
 
   @override
@@ -157,6 +212,7 @@ class StillFigure extends StatelessWidget {
       focus: focus,
       side: side,
       body: body ?? _bodyOf(context),
+      near: near,
     );
     if (face.isEmpty) return still;
     return LayoutBuilder(
@@ -193,12 +249,16 @@ class BothSides extends StatelessWidget {
   /// Whether the front wears the person's emoji, where they have it on.
   final bool face;
 
+  /// A muscle the side it is seen from comes in on, where it is a small one.
+  final String? near;
+
   const BothSides({
     super.key,
     this.shares = const {},
     this.focus,
     this.label,
     this.face = false,
+    this.near,
   });
 
   @override
@@ -213,6 +273,7 @@ class BothSides extends StatelessWidget {
               shares: shares,
               focus: focus,
               face: face ? bodyFace(context) : '',
+              near: _nearFrom(FigureSide.front),
             ),
           ),
           Expanded(
@@ -220,10 +281,14 @@ class BothSides extends StatelessWidget {
               shares: shares,
               focus: focus,
               side: FigureSide.back,
+              near: _nearFrom(FigureSide.back),
             ),
           ),
         ],
       ),
     ),
   );
+
+  String? _nearFrom(FigureSide side) =>
+      near != null && sideOf([near!]) == side ? near : null;
 }

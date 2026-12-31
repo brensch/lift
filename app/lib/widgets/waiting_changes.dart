@@ -5,6 +5,8 @@
 /// same cards ([waitingChangeCards]).
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -101,9 +103,13 @@ class WaitingChangeLine extends StatelessWidget {
     final c = copy.changes;
     final first = changes.first;
     final fits = changes.any((ch) => ch.problem.isEmpty);
-    final more = changes.length > 1
-        ? c.moreLine.replaceAll('{n}', '${changes.length - 1}')
-        : '';
+    // The rest of what the first does, and the others.
+    final titled = first.title.isNotEmpty;
+    final rest =
+        changes.length -
+        1 +
+        (titled ? 0 : math.max(0, changeThings(first).length - 1));
+    final more = rest > 0 ? c.moreLine.replaceAll('{n}', '$rest') : '';
     final mine = context.read<WorkoutProvider>().isMine(first);
     // "From {user}:": what is either side of the person.
     final [before, after] = c.homeFrom.split('{user}');
@@ -152,7 +158,7 @@ class WaitingChangeLine extends StatelessWidget {
                     ),
                     TextSpan(
                       text: '${titleOfChange(first)}$more',
-                      style: TextStyle(color: fits ? t.primary : t.muted),
+                      style: TextStyle(color: fits ? t.primaryText : t.muted),
                     ),
                   ],
                 ),
