@@ -1,5 +1,6 @@
 /// Draws the figure with the phone's graphics chip, straight into a Flutter
-/// image: the chip mixes the two shapes and poses every point.
+/// image: the chip mixes the two shapes and poses every point, each muscle in one
+/// flat colour, then cuts a thin gap between every two.
 library;
 
 import 'dart:math' as math;
@@ -16,12 +17,14 @@ import 'figure_pose.dart';
 const _tones = 4;
 
 /// Where each run of numbers starts in what the shader calls Scene.
-const _view = 16;
-const _colours = 32;
-const _shape = 64;
-const _turns = 68;
+const _colours = 16;
+const _shape = 48;
+const _turns = 52;
 const _mostJoints = 108;
 const _places = _turns + 4 * _mostJoints;
+
+/// The kit's piece, after any of the body's.
+const _kitPiece = 255;
 
 /// Half the camera's angle of view.
 const _halfView = 14 * math.pi / 180;
@@ -45,11 +48,11 @@ class FigureInk {
 
 class _Shape {
   final gpu.BufferView points;
-  final gpu.BufferView tones;
+  final gpu.BufferView kinds;
   final gpu.BufferView corners;
   final int count;
 
-  const _Shape(this.points, this.tones, this.corners, this.count);
+  const _Shape(this.points, this.kinds, this.corners, this.count);
 }
 
 /// The body's points and corners on the chip, once for every lift's figure.
@@ -78,7 +81,13 @@ gpu.BufferView _upload(TypedData data) {
 class FigureRenderer {
   final FigurePose pose;
   final gpu.RenderPipeline _pipeline;
+  final gpu.RenderPipeline _cutter;
   final gpu.UniformSlot _sceneSlot;
+  final gpu.UniformSlot _cutSlot;
+  final gpu.UniformSlot _piecesSlot;
+  final gpu.BufferView _whole = _upload(
+    Float32List.fromList([-1, -1, 3, -1, -1, 3]),
+  );
   final gpu.HostBuffer _passing = gpu.gpuContext.createHostBuffer(
     blockLengthInBytes: 16384,
   );
@@ -91,6 +100,11 @@ class FigureRenderer {
   /// whenever Dart hasn't collected the last, which at 120 a second is
   /// gigabytes.
   final _frames = <_Frame>[];
+
+  /// The first pass's picture: a colour and a piece a pixel.
+  gpu.Texture? _pieces;
+  gpu.RenderTarget? _posing;
+  final _reachOut = Float32List(4);
   int _frame = 0;
   (Float64List, double)? _reach;
 
@@ -100,6 +114,9 @@ class FigureRenderer {
   double near;
   double mix = 0;
 
+  /// How wide the gap between two muscles is, in the picture's pixels.
+  double gap = 3;
+
   /// Where the view's middle is from the figure's, right and up.
   double right = 0;
   double up = 0;
@@ -107,11 +124,15 @@ class FigureRenderer {
   FigureRenderer._(
     this.pose,
     this._pipeline,
+    this._cutter,
     gpu.Shader vertex,
+    gpu.Shader cut,
     this._body,
     this._kit,
     this.near,
-  ) : _sceneSlot = vertex.getUniformSlot('Scene');
+  ) : _sceneSlot = vertex.getUniformSlot('Scene'),
+      _cutSlot = cut.getUniformSlot('Cut'),
+      _piecesSlot = cut.getUniformSlot('pieces');
 
   /// [used] is each small muscle's share of the lift, by the body's cells.
   factory FigureRenderer({
@@ -142,14 +163,9 @@ class FigureRenderer {
                 offsetInBytes: 12,
               ),
               gpu.VertexAttribute(
-                name: 'look',
-                format: gpu.VertexFormat.float32x2,
-                offsetInBytes: 24,
-              ),
-              gpu.VertexAttribute(
                 name: 'joints',
                 format: gpu.VertexFormat.float32x4,
-                offsetInBytes: 32,
+                offsetInBytes: 24,
               ),
             ],
           ),
@@ -157,7 +173,7 @@ class FigureRenderer {
             strideInBytes: 4,
             attributes: [
               gpu.VertexAttribute(
-                name: 'tone',
+                name: 'kind',
                 format: gpu.VertexFormat.float32,
               ),
             ],
@@ -165,7 +181,25 @@ class FigureRenderer {
         ],
       ),
     );
-    final tones = Float32List(body.parts.length);
+    final cut = shaders['CutFragment']!;
+    final cutter = gpu.gpuContext.createRenderPipeline(
+      shaders['CutVertex']!,
+      cut,
+      vertexLayout: const gpu.VertexLayout(
+        buffers: [
+          gpu.VertexBuffer(
+            strideInBytes: 8,
+            attributes: [
+              gpu.VertexAttribute(
+                name: 'corner',
+                format: gpu.VertexFormat.float32x2,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    final kinds = Float32List(body.parts.length);
     final toneOf = [
       for (final cell in body.cells)
         switch (used[cell] ?? 0) {
@@ -175,8 +209,9 @@ class FigureRenderer {
           _ => 0.0,
         },
     ];
-    for (var i = 0; i < tones.length; i++) {
-      tones[i] = toneOf[body.parts[i]];
+    for (var i = 0; i < kinds.length; i++) {
+      final piece = body.parts[i];
+      kinds[i] = 256 * toneOf[piece] + piece + 1;
     }
     final (points, corners) = _bodies[body] ??= (
       _upload(body.points),
@@ -186,15 +221,18 @@ class FigureRenderer {
     final r = FigureRenderer._(
       FigurePose(body, move),
       pipeline,
+      cutter,
       vertex,
-      _Shape(points, _upload(tones), corners, body.corners.length),
+      cut,
+      _Shape(points, _upload(kinds), corners, body.corners.length),
       kit == null
           ? null
           : _Shape(
               _upload(kit.points),
               _upload(
                 Float32List.fromList([
-                  for (final tint in kit.tints) _tones + tint.toDouble(),
+                  for (final tint in kit.tints)
+                    256.0 * (_tones + tint) + _kitPiece,
                 ]),
               ),
               _upload(kit.corners),
@@ -251,7 +289,7 @@ class FigureRenderer {
     _look(middle, width / height);
     _passing.reset();
     final commands = gpu.gpuContext.createCommandBuffer();
-    final pass = commands.createRenderPass(frame.target);
+    final pass = commands.createRenderPass(_posing!);
     pass
       ..bindPipeline(_pipeline)
       ..setDepthWriteEnable(true)
@@ -260,6 +298,15 @@ class FigureRenderer {
       ..bindUniform(_sceneSlot, _pass(_scene));
     _drawShape(pass, _body);
     if (_kit case final kit?) _drawShape(pass, kit);
+    _reachOut
+      ..[0] = gap / 2 / width
+      ..[1] = gap / 2 / height;
+    commands.createRenderPass(frame.target)
+      ..bindPipeline(_cutter)
+      ..bindVertexBuffer(_whole)
+      ..bindUniform(_cutSlot, _pass(_reachOut))
+      ..bindTexture(_piecesSlot, _pieces!)
+      ..draw(3);
     commands.submit();
     return frame.image;
   }
@@ -270,7 +317,7 @@ class FigureRenderer {
   void _drawShape(gpu.RenderPass pass, _Shape shape) {
     pass
       ..bindVertexBuffer(shape.points)
-      ..bindVertexBuffer(shape.tones, slot: 1)
+      ..bindVertexBuffer(shape.kinds, slot: 1)
       ..bindIndexBuffer(shape.corners, gpu.IndexType.int16)
       ..drawIndexed(shape.count);
   }
@@ -282,17 +329,25 @@ class FigureRenderer {
     }
     dispose();
     final context = gpu.gpuContext;
-    // Four samples a pixel, on the chip only: never in the phone's memory.
-    gpu.Texture layer(gpu.PixelFormat format) => context.createTexture(
-      gpu.StorageMode.deviceTransient,
+    final pieces = _pieces = context.createTexture(
+      gpu.StorageMode.devicePrivate,
       width,
       height,
-      format: format,
-      sampleCount: 4,
-      enableShaderReadUsage: false,
     );
-    final colour = layer(context.defaultColorFormat);
-    final depth = layer(context.defaultDepthStencilFormat);
+    _posing = gpu.RenderTarget.singleColor(
+      gpu.ColorAttachment(texture: pieces),
+      depthStencilAttachment: gpu.DepthStencilAttachment(
+        // On the chip only: never in the phone's memory.
+        texture: context.createTexture(
+          gpu.StorageMode.deviceTransient,
+          width,
+          height,
+          format: context.defaultDepthStencilFormat,
+          enableShaderReadUsage: false,
+        ),
+        depthClearValue: 1,
+      ),
+    );
     for (var i = 0; i < _ring; i++) {
       final picture = context.createTexture(
         gpu.StorageMode.devicePrivate,
@@ -303,17 +358,7 @@ class FigureRenderer {
       _frames.add(
         _Frame(
           picture.asImage(),
-          gpu.RenderTarget.singleColor(
-            gpu.ColorAttachment(
-              texture: colour,
-              resolveTexture: picture,
-              storeAction: gpu.StoreAction.multisampleResolve,
-            ),
-            depthStencilAttachment: gpu.DepthStencilAttachment(
-              texture: depth,
-              depthClearValue: 1,
-            ),
-          ),
+          gpu.RenderTarget.singleColor(gpu.ColorAttachment(texture: picture)),
         ),
       );
     }
@@ -355,12 +400,8 @@ class FigureRenderer {
         ..[4 * c + 1] = focal * view(1)
         ..[4 * c + 2] = depth * view(2) + (c == 3 ? depth * close : 0)
         ..[4 * c + 3] = -view(2);
-      for (var r = 0; r < 3; r++) {
-        _scene[_view + 4 * c + r] = view(r);
-      }
     }
     _scene
-      ..[_view + 15] = 1
       ..[_shape] = mix
       ..[_shape + 1] = pose.scale(mix)
       ..setAll(_turns, pose.turns)

@@ -28,6 +28,9 @@ const _asOpened = 0.74;
 const _nearest = 0.14;
 const _furthest = 1.1;
 
+/// How wide the gap between two muscles is.
+const _gap = 1.3;
+
 /// Read once: every lift's figure is the one body.
 Future<FigureBody>? _body;
 
@@ -137,7 +140,9 @@ class _FigureViewState extends State<FigureView>
       figure.yaw += _spin * passed;
       _spin *= math.exp(-4 * passed);
     }
-    figure.mix = _mix.value;
+    figure
+      ..mix = _mix.value
+      ..gap = _gap * _size.height / _box.height;
     _picture.value = figure.draw(
       _phase,
       _size.width.round(),

@@ -68,8 +68,8 @@ class _File {
 }
 
 /// How many numbers a point is to the graphics chip: its place, what the
-/// other shape adds, its normals, its joints and their weights.
-const pointNumbers = 12;
+/// other shape adds, its joints and their weights.
+const pointNumbers = 10;
 
 /// Points packed for the graphics chip, each a run of [pointNumbers].
 class _Points {
@@ -88,7 +88,8 @@ class FigureBody {
   final Float32List points;
   final Uint16List corners;
 
-  /// Each point's place in [cells], the model's small muscles.
+  /// Each point's piece: its place in [cells], which says what small muscle
+  /// of the model's the piece is, or is a strip of.
   final Uint8List parts;
   final List<int> cells;
   final List<int> parent;
@@ -120,8 +121,6 @@ class FigureBody {
     final f = _File(bytes);
     final p = f.list('p');
     final d = f.list('d');
-    final n = f.list('n');
-    final m = f.list('m');
     final j = f.list('j');
     final w = f.list('w');
     final centre = _File.flat(f.head['c']);
@@ -137,8 +136,6 @@ class FigureBody {
         out.add(d[3 * i + c] * mixStep);
       }
       out
-        ..pair(n[2 * i] + 127, n[2 * i + 1] + 127)
-        ..pair(m[2 * i] + 127, m[2 * i + 1] + 127)
         ..pair(j[4 * i], j[4 * i + 1])
         ..pair(j[4 * i + 2], j[4 * i + 3])
         ..pair(w[4 * i], w[4 * i + 1])
@@ -166,7 +163,6 @@ class FigureKit {
   factory FigureKit._read(_File f, int joint) {
     final p = f.list('kp');
     final d = f.list('kd');
-    final n = f.list('kn');
     final centre = _File.flat(f.head['kc']);
     final step = f.number('ks');
     final mixStep = f.number('kds');
@@ -180,8 +176,6 @@ class FigureKit {
         out.add(d[3 * i + c] * mixStep);
       }
       out
-        ..pair(n[2 * i] + 127, n[2 * i + 1] + 127)
-        ..pair(n[2 * i] + 127, n[2 * i + 1] + 127)
         ..pair(joint, 0)
         ..pair(0, 0)
         ..pair(255, 0)
