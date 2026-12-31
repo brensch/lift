@@ -138,12 +138,22 @@ class _FigureViewState extends State<FigureView>
     }
   }
 
-  /// Turns to the side asked for, all of it in view again.
+  /// Turns to the side asked for, or to where the muscles picked out are
+  /// seen, all of it in view again.
   void _face(FigureRenderer figure) {
     final move = figure.pose.move;
-    final to =
+    final opened =
         move.view * math.pi / 180 +
         (widget.side == FigureSide.back ? math.pi : 0);
+    // Muscles picked out may be turned away in this move, whichever side
+    // they are on standing.
+    final to = switch (widget.focus) {
+      final focus? when focus.isNotEmpty => figure.facing(
+        figureShares(const {}, focus).keys,
+        opened,
+      ),
+      _ => opened,
+    };
     const round = 2 * math.pi;
     _spin = 0;
     _going = (

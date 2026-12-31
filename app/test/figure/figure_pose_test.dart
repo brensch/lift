@@ -101,6 +101,22 @@ void main() {
     });
   }
 
+  test('a muscle is looked at from where it is seen', () {
+    const front = 0.0;
+    const back = math.pi;
+    double from(String? move, String muscle) => posed(move).seenBest(
+      library.cells[muscle]!.toSet(),
+      library.read(move).hardest,
+      0,
+      const [front, back],
+    );
+    expect(from(null, 'rectus_abdominis'), front);
+    expect(from(null, 'latissimus_dorsi'), back);
+    // Palms forward standing, against the thighs with a bar in hand.
+    expect(from(null, 'flexor_digitorum_superficialis'), front);
+    expect(from('deadlift', 'flexor_digitorum_superficialis'), back);
+  });
+
   test('every move poses it, and comes round to where it began', () {
     for (final name in ['squat', 'push_up', 'chin_up', 'crunch']) {
       final pose = posed(name)..set(0, 0.3);

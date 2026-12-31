@@ -23,6 +23,10 @@ const _leaves = 0.75;
 /// One in so many of the body's points tells how much room it takes.
 const _apart = 40;
 
+/// The squares [FigurePose.seenBest] looks through, in metres: about as far
+/// apart as the body's points are.
+const _square = 0.025;
+
 class FigurePose {
   final FigureBody body;
   final FigureLibrary library;
@@ -144,6 +148,40 @@ class FigurePose {
       if (_size(wider) * _leaves <= was) out.addAll(wider.skip(out.length));
     }
     return Float64List.fromList(out);
+  }
+
+  /// How far round to look from to see most of [cells] at [phase]: the first
+  /// of [yaws] that shows nearly as much of them as the best does.
+  double seenBest(Set<int> cells, double phase, double mix, List<double> yaws) {
+    set(phase, mix);
+    final count = body.points.length ~/ pointNumbers;
+    final at = Float64List(3 * count);
+    final wanted = Uint8List(count);
+    for (var i = 0; i < count; i++) {
+      _skin(i * pointNumbers, mix);
+      at.setRange(3 * i, 3 * i + 3, _q);
+      if (cells.contains(body.cells[body.parts[i]])) wanted[i] = 1;
+    }
+    // In how many small squares of the view they are what is nearest.
+    final seen = [
+      for (final yaw in yaws)
+        () {
+          final (c, s) = (math.cos(yaw), math.sin(yaw));
+          final nearest = <int, (double, int)>{};
+          for (var i = 0; i < count; i++) {
+            final (x, y, z) = (at[3 * i], at[3 * i + 1], at[3 * i + 2]);
+            final square =
+                (y / _square).floor() * 4096 +
+                ((x * c - z * s) / _square).floor();
+            final near = x * s + z * c;
+            final had = nearest[square];
+            if (had == null || near > had.$1) nearest[square] = (near, i);
+          }
+          return nearest.values.where((n) => wanted[n.$2] == 1).length;
+        }(),
+    ];
+    final enough = 0.7 * seen.reduce(math.max);
+    return yaws[seen.indexWhere((n) => n >= enough)];
   }
 
   /// Where the body's points of [cells] are at [phase], three numbers each.

@@ -429,6 +429,20 @@ class FigureRenderer {
   /// How much of the figure's world the view's height takes in.
   double spans(double aspect) => 2 * math.tan(_halfView) * _away(aspect);
 
+  /// How far round to look from to see [muscles], near [from]: from there or
+  /// from right behind where that will do, else from between the two.
+  double facing(Iterable<String> muscles, double from) {
+    const turn = math.pi / 4;
+    return pose.seenBest(
+      {for (final m in muscles) ...?_engine.library.cells[m]},
+      pose.move.hardest,
+      mix,
+      [
+        for (final k in const [0, 4, 1, -1, 3, -3, 2, -2]) from + k * turn,
+      ],
+    );
+  }
+
   /// Comes in on [muscles] at [phase] where they are too small to make out
   /// with all of the figure in view; those on both sides, on one of them.
   void closeOn(Iterable<String> muscles, double phase, double aspect) {
