@@ -537,6 +537,13 @@ async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
         db.push_events(user, events).await.unwrap();
     }
     db.flush().await.unwrap();
+    // The checkpoint made in the background would write to the file later.
+    sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
+        .execute(&db.write_pool)
+        .await
+        .unwrap();
+    db.read_pool.close().await;
+    db.write_pool.close().await;
     drop(db);
     let held = || {
         let mut files = crate::db::ledger::files::list(&dir.join("events")).unwrap();

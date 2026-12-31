@@ -222,6 +222,33 @@ fn what_is_missing_leads_by_what_gives_it() {
     assert_eq!(found, ["incline_dumbbell_press", "incline_bench_press"]);
     let found = first(&short_of(&upper, "cable"), 1);
     assert_eq!(found, ["low_cable_fly"]);
+    // Two thirds of the best is as good as it, and then what most do.
+    for (group, wanted) in [
+        (
+            "core",
+            "crunch hanging_leg_raise hanging_knee_raise cable_crunch sit_up",
+        ),
+        (
+            "hamstrings",
+            "romanian_deadlift seated_leg_curl leg_curl dumbbell_romanian_deadlift good_morning",
+        ),
+        (
+            "side_delts",
+            "lateral_raise cable_lateral_raise upright_row machine_lateral_raise scaption",
+        ),
+        (
+            "quads",
+            "squat leg_press leg_extension bulgarian_split_squat lunge",
+        ),
+        (
+            "glutes",
+            "hip_thrust kettlebell_swing sumo_deadlift trap_bar_deadlift glute_bridge",
+        ),
+    ] {
+        let muscles = &standard_groups().get(group).unwrap().muscles;
+        let short: Vec<(&str, f32)> = muscles.iter().map(|m| (m.as_str(), 10.0)).collect();
+        assert_eq!(first(&short_of(&short, ""), 5).join(" "), wanted, "{group}");
+    }
     // The more is missing of one, the more what gives it counts.
     let arms = |biceps, triceps| [("biceps_brachii_long", biceps), ("triceps_long", triceps)];
     let curls = first(&short_of(&arms(10.0, 1.0), ""), 1);
@@ -296,20 +323,72 @@ fn the_plainest_with_other_equipment_is_offered_first() {
             "overhead_press machine_shoulder_press",
         ),
         ("squat", "goblet_squat leg_press bodyweight_squat"),
-        ("leg_press", "squat goblet_squat"),
-        ("front_squat", "dumbbell_front_squat hack_squat"),
-        ("deadlift", "dumbbell_deadlift trap_bar_deadlift"),
+        (
+            "leg_press",
+            "hack_squat smith_machine_squat goblet_squat squat bodyweight_squat",
+        ),
+        (
+            "hack_squat",
+            "leg_press pendulum_squat belt_squat smith_machine_squat",
+        ),
+        (
+            "bodyweight_squat",
+            "goblet_squat leg_press band_squat squat",
+        ),
+        (
+            "front_squat",
+            "dumbbell_front_squat hack_squat goblet_squat bodyweight_squat",
+        ),
+        ("deadlift", "trap_bar_deadlift dumbbell_deadlift"),
+        ("good_morning", "romanian_deadlift back_extension"),
         (
             "romanian_deadlift",
             "dumbbell_romanian_deadlift smith_machine_romanian_deadlift",
         ),
         ("barbell_row", "dumbbell_row machine_row seated_cable_row"),
         ("dumbbell_row", "barbell_row machine_row seated_cable_row"),
-        ("seated_cable_row", "barbell_row dumbbell_row machine_row"),
+        (
+            "seated_cable_row",
+            "machine_row chest_supported_row dumbbell_row inverted_row",
+        ),
         ("pull_up", "lat_pulldown assisted_pull_up"),
-        ("lat_pulldown", "pull_up assisted_pull_up"),
-        ("barbell_curl", "dumbbell_curl"),
-        ("dumbbell_curl", "barbell_curl"),
+        (
+            "lat_pulldown",
+            "machine_pulldown assisted_pull_up pull_up band_lat_pulldown",
+        ),
+        (
+            "close_grip_lat_pulldown",
+            "lat_pulldown machine_pulldown assisted_pull_up pull_up",
+        ),
+        (
+            "chest_dip",
+            "assisted_dip decline_dumbbell_press decline_machine_press high_cable_fly push_up",
+        ),
+        ("low_cable_fly", "incline_dumbbell_fly incline_cable_fly"),
+        (
+            "low_cable_press",
+            "incline_bench_press incline_dumbbell_press",
+        ),
+        (
+            "close_grip_push_up",
+            "close_grip_bench_press machine_dip tricep_dip",
+        ),
+        (
+            "knee_push_up",
+            "incline_push_up machine_chest_press push_up",
+        ),
+        (
+            "cable_pull_through",
+            "band_pull_through kettlebell_swing hip_thrust",
+        ),
+        ("push_press", "dumbbell_push_press overhead_press"),
+        ("arnold_press", "dumbbell_shoulder_press overhead_press"),
+        ("bird_dog", "dead_bug superman"),
+        (
+            "barbell_curl",
+            "dumbbell_curl cable_curl machine_preacher_curl",
+        ),
+        ("dumbbell_curl", "barbell_curl cable_curl"),
         ("hammer_curl", "rope_hammer_curl band_hammer_curl"),
         (
             "preacher_curl",
@@ -348,13 +427,20 @@ fn the_plainest_with_other_equipment_is_offered_first() {
 /// its own place, or twice.
 #[test]
 fn every_way_is_an_exercise() {
-    for row in &known().ways {
+    let offers = known().instead.iter().map(|i| &i.offer);
+    for row in known().ways.iter().chain(offers) {
         let mut once = row.clone();
         once.sort();
         once.dedup();
         assert_eq!(once.len(), row.len(), "{row:?}");
         assert!(row.iter().all(|k| catalogue::exercise(k).is_some()));
     }
+    let mut of: Vec<&String> = known().instead.iter().flat_map(|i| &i.of).collect();
+    assert!(of.iter().all(|k| catalogue::exercise(k).is_some()));
+    let all = of.len();
+    of.sort();
+    of.dedup();
+    assert_eq!(of.len(), all, "a lift has one order of its own");
     let program = Program::builtin_small();
     for e in catalogue::exercises() {
         let ways = other_ways(&program, &e.key);
@@ -373,4 +459,41 @@ fn every_way_is_an_exercise() {
     program.put_exercise(own);
     let ways = other_ways(&program, "my_bench");
     assert_eq!(ways[0], "bench_press", "{ways:?}");
+}
+
+/// Never the opposite: whatever is offered does some of the lift's main work,
+/// and what does less than half of it is after all that does more, unless it
+/// is written for that very lift.
+#[test]
+fn what_is_offered_does_the_same_work() {
+    let program = Program::builtin_small();
+    let written = |key: &str| {
+        let instead = known().instead.iter();
+        let mut instead = instead.filter(|i| i.of.iter().any(|k| k == key));
+        let led = || known().ways.iter().find(|row| row[0] == key);
+        instead.next().map(|i| &i.offer).or_else(led)
+    };
+    for e in catalogue::exercises() {
+        let own = written(&e.key);
+        let ways = other_ways(&program, &e.key);
+        let kept: Vec<f32> = ways
+            .iter()
+            .map(|k| keeps(e, catalogue::exercise(k).unwrap()))
+            .collect();
+        assert!(kept.iter().take(4).all(|n| *n > 0.0), "{}: {ways:?}", e.key);
+        let by_rule = ways.iter().zip(&kept);
+        let by_rule = by_rule.filter(|(k, _)| own.is_none_or(|row| !row.contains(k)));
+        let half: Vec<bool> = by_rule.map(|(_, n)| *n >= 0.5).collect();
+        assert!(half.is_sorted_by(|a, b| a >= b), "{}: {ways:?}", e.key);
+    }
+    for (key, opposite) in [
+        ("reverse_wrist_curl", "dumbbell_wrist_curl"),
+        ("cable_external_rotation", "band_internal_rotation"),
+        ("band_ankle_eversion", "band_ankle_inversion"),
+        ("radial_deviation", "ulnar_deviation"),
+        ("scapular_push_up", "bench_press"),
+    ] {
+        let ways = other_ways(&program, key);
+        assert!(!ways.contains(&opposite.to_string()), "{key}: {ways:?}");
+    }
 }
