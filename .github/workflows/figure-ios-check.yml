@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: figure-ios-check
+  group: figure-ios-check-${{ github.run_id }}
   cancel-in-progress: false
 
 env:
@@ -19,7 +19,7 @@ env:
 
 jobs:
   look:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
