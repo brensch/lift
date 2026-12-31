@@ -97,9 +97,9 @@ class _ChangeCardState extends State<ChangeCard> {
     final rows = ChangeRows(change, muted: stale);
     // In the workout bar of a small phone or with large text, what is over
     // the rows scrolls with them: else the card is taller than the screen.
-    final tight =
-        widget.rowsMaxHeight != null &&
-        (largeText(context) || MediaQuery.sizeOf(context).height < 700);
+    final tall = MediaQuery.sizeOf(context).height;
+    final large = largeText(context);
+    final tight = widget.rowsMaxHeight != null && (large || tall < 700);
     final head = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Column(
@@ -160,10 +160,7 @@ class _ChangeCardState extends State<ChangeCard> {
             ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: tight
-                    ? math.min(
-                        tallest,
-                        MediaQuery.sizeOf(context).height * 0.28,
-                      )
+                    ? math.min(tallest, tall * (large ? 0.28 : 0.36))
                     : tallest,
               ),
               child: _Scrolls(

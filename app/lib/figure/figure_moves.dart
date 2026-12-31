@@ -44,10 +44,9 @@ abstract final class FigureMoves {
 
   static Future<FigureEngine> _read() async {
     // First: without them the rest is read for nothing.
-    final shaders = await gpu.ShaderLibrary.fromAsset(
-      '$_files/figure.shaderbundle',
-    );
-    if (shaders == null) throw StateError('no shaders');
+    const bundle = '$_files/figure.shaderbundle';
+    final shaders = await gpu.ShaderLibrary.fromAsset(bundle);
+    if (shaders == null) throw const FormatException('no shaders', bundle);
     final (bodyBytes, moves) = await (
       rootBundle.load('$_files/body.bin'),
       rootBundle.load('$_files/moves.bin'),
