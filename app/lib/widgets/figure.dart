@@ -146,7 +146,8 @@ class _LiveFigureState extends State<LiveFigure> {
     final settings = context.read<SettingsProvider?>();
     if (_failed || settings == null) return;
     // One that moves says that it can be stopped, the first time.
-    if (FigureMoves.has(widget.exercise ?? '') && settings.figureMovesHint) {
+    if (FigureMoves.has(widget.exercise ?? '')) {
+      if (!settings.figureMovesHint) return;
       _hint = copy.liftInfo.figureMovesHint;
       unawaited(settings.figureMovesHintSeen());
     } else if (settings.figureHint) {

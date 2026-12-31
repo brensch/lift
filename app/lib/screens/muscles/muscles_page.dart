@@ -85,7 +85,12 @@ class _MusclesPageState extends State<MusclesPage> {
                     ],
                   ],
                 ),
-                const Positioned(top: -8, right: -6, child: BodyFigurePicker()),
+                if (!_undrawn)
+                  const Positioned(
+                    top: -8,
+                    right: -6,
+                    child: BodyFigurePicker(),
+                  ),
               ],
             ),
           ),
