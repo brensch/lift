@@ -662,3 +662,40 @@ fn an_export_brought_in_is_read_by_both() {
     assert_eq!(done.workouts, 1);
     assert!(app.account.program.knows(&walrus.key));
 }
+
+/// A carry added to a workout started with nothing in it is laid out as one
+/// the workout started with: it is of the same programme.
+#[test]
+fn a_workout_started_empty_is_of_small_muscles_too() {
+    let sets_of = |first: &[&str], added: &[&str]| {
+        let mut app = App::of(true);
+        onboard(&mut app, WeightUnit::Lb);
+        let started = app.call().start_workout(StartWorkoutRequest {
+            exercises: first.iter().map(|key| key.to_string()).collect(),
+            ..Default::default()
+        });
+        let id = started.unwrap().workout.unwrap().id;
+        let add = AddExercisesRequest {
+            workout_id: id.clone(),
+            exercises: added.iter().map(|key| key.to_string()).collect(),
+            ..Default::default()
+        };
+        app.call()
+            .append_workout_mutations(AppendWorkoutMutationsRequest {
+                mutations: vec![WorkoutMutation {
+                    mutation: Some(workout_mutation::Mutation::AddExercises(add)),
+                }],
+            })
+            .unwrap();
+        let workout = app.account.workout(&id).unwrap();
+        assert!(workout.program.small());
+        let carries = workout.proposed_sets.iter();
+        let carries = carries.filter(|s| s.exercise == "goblet_carry");
+        carries
+            .map(|s| (s.target_reps, s.target_weight.to_bits(), s.calibration))
+            .collect::<Vec<_>>()
+    };
+    let with_others = sets_of(&["squat"], &["goblet_carry"]);
+    assert!(!with_others.is_empty());
+    assert_eq!(sets_of(&[], &["goblet_carry"]), with_others);
+}

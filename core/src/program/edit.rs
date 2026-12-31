@@ -802,8 +802,7 @@ pub fn apply_all(
     } else {
         builtin_keys()
     };
-    let mut doc =
-        crate::with_defaults(|| serde_json::to_value(current)).expect("a program serialises");
+    let mut doc = super::fields::whole(current);
     if small {
         doc["muscle_groups"] = groups_doc(groups);
         // A built-in exercise is there to be changed whether or not anything
@@ -1130,8 +1129,7 @@ pub fn complete(mut doc: Value) -> Value {
 
 /// One part of a program by path (`defaults`, `workouts[upper_a]`).
 pub fn part(program: &Program, path: &str) -> Result<Value, String> {
-    let mut doc =
-        crate::with_defaults(|| serde_json::to_value(program)).expect("a program serialises");
+    let mut doc = super::fields::whole(program);
     let segs = parse_path(path)?;
     if let [Seg::Field(list), Seg::Named(key), rest @ ..] = &segs[..] {
         if let ("exercises", Some(e)) = (list.as_str(), program.exercise(key)) {

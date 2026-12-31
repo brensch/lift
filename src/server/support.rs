@@ -303,6 +303,8 @@ mod version_gate_tests {
     /// Counting by small muscles writes what an older app can't read, and
     /// offers exercises it hasn't: it waits for the release that has both
     /// (its version goes here, and in the floor) to be the oldest let in.
+    // A build only the tests switch on is nobody's to wait for.
+    #[cfg(not(feature = "small-muscles"))]
     #[test]
     fn small_muscles_wait_for_the_apps_that_have_them() {
         // The first release that has them, and when the switch goes out, unix

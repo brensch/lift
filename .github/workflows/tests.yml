@@ -203,6 +203,11 @@ jobs:
       - name: Run Rust tests
         run: cargo test --workspace --all-targets
 
+      # Until every app counts by small muscles, the server that will is only
+      # here (`program::SMALL_MUSCLES`).
+      - name: Run the server's tests counting by small muscles
+        run: cargo test -p schlift --bins --features small-muscles
+
       - name: The oldest app let in reads what this build writes
         run: scripts/released_reads.sh
 

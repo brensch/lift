@@ -16,7 +16,10 @@ of those. A **muscle group** is only the person's way of looking at them.
 > **Either build may read what the other wrote.** Before the switch no
 > programme of small muscles is recorded for an account that doesn't count by
 > them (`Account::too_new_for`): an app that can't read one refuses every
-> event it comes with. After it, an account's first event is one that says it
+> event it comes with. Nor is one of the old schema that holds a field added
+> since: what such a programme may hold is a list, `fields_before.txt`, and a
+> field that isn't there is refused (`program/fields.rs`), so a new one is
+> refused without anyone remembering to. After it, an account's first event is one that says it
 > counts so (`Call::mark_small`, an empty `MuscleGroupsOrdered`), so an app
 > from before the switch, or a server gone back to that build, reads what
 > comes next as it was meant and nothing is lost by going back.
@@ -30,6 +33,7 @@ of those. A **muscle group** is only the person's way of looking at them.
 |---|---|
 | `core/programs/muscle_parts.json` | The 92 small muscles: id, plain and anatomical name, region, whether it is deep, `size`, `recovery_hours` |
 | `core/programs/muscle_groups.json` | The 16 standard groups: id, names, muscles, whether it starts on Home, and which of its muscles are only `helpers` |
+| `core/programs/fields_before.txt` | Every field a programme of the old schema may hold, as the apps let in read it (26.52.10): never added to |
 | `core/programs/exercises.json` | The built-in exercises, each with `trains` (muscle id to 1, 0.5 or 0.25 of a set), its settings, words and other names. A variation names its base (`variation_of`) and says only what differs |
 
 Ids and keys are permanent: they are stored. Tests hold the lists

@@ -22,6 +22,12 @@ serde_path_to_error = "0.1.20"
 foldhash = "0.2"
 hashbrown = { version = "0.16", default-features = false }
 
+[features]
+# A build that counts by small muscles (`program::SMALL_MUSCLES`), to test
+# before every app has them: `cargo test -p schlift --features
+# schlift-core/small-muscles`. Never built to ship.
+small-muscles = []
+
 [dev-dependencies]
 # The descriptors (`pb::DESCRIPTORS`), read by the tests of what is stored.
 prost-types = "0.14.6"

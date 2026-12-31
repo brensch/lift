@@ -16,6 +16,7 @@ mod builds;
 mod calibration;
 mod changes;
 mod ending;
+mod fields;
 mod heart_rate_fold;
 mod home_and_onboarding;
 mod how_it_went;

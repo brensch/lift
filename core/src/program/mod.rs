@@ -35,6 +35,7 @@ mod corrections;
 pub mod edit;
 mod exercise_edits;
 mod exercises;
+pub mod fields;
 pub mod formula;
 mod loading;
 pub mod search;
@@ -69,7 +70,7 @@ pub const SCHEMA_BEFORE: &str = "schlift.program/v2";
 /// there reads them, an account does so only once an event of the new kinds
 /// says so (none is written while this is false), and all else is as it
 /// was. True goes with a MIN_APP_VERSION of the first release to read them.
-pub const SMALL_MUSCLES: bool = false;
+pub const SMALL_MUSCLES: bool = cfg!(feature = "small-muscles");
 
 thread_local! {
     static BUILT_WITH: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
@@ -1119,6 +1120,10 @@ fn is_yes(value: &bool) -> bool {
 /// program set since — from its own events alone.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Rules {
+    /// The workout is of a programme that counts by small muscles, whatever
+    /// exercises it starts with. (Before this was kept, they alone said so.)
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub small: bool,
     pub estimate: Estimate,
     pub warmups: Warmups,
     pub calibration: Calibration,
@@ -1131,10 +1136,9 @@ impl Rules {
     /// A program that lays out by these rules: the built-in one with them
     /// in place.
     pub fn program(&self) -> Program {
-        // Exercises that work small muscles say so. A start recorded with
-        // none that say anything is from before them, and reads so in every
-        // build: a past week is judged by the muscles its programme had.
-        let small = self.exercises.iter().any(|e| !e.trains.is_empty());
+        // Exercises that work small muscles say so too. A start that says
+        // nothing of them is from before them, and reads so in every build: a past week is judged by the muscles its programme had.
+        let small = self.small || self.exercises.iter().any(|e| !e.trains.is_empty());
         let schema = if small { SCHEMA } else { SCHEMA_BEFORE };
         let of_its_kind = builtin_rules(small);
         // From the built-in rules alone: every workout of a history makes
@@ -1463,6 +1467,7 @@ impl Program {
     /// The rules laying out a workout of `exercises` reads.
     pub fn rules_for(&self, exercises: &[String]) -> Rules {
         Rules {
+            small: self.small(),
             estimate: self.estimate.clone(),
             warmups: self.warmups.clone(),
             calibration: self.calibration.clone(),

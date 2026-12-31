@@ -89,7 +89,10 @@ folded by both: neither may drop what the other takes, and they must make the
 same account (`core/tests/api/builds.rs`). A write no test there calls fails
 `every_write_is_read_by_both`; a new kind of event is covered by being in
 `stored_events.pb`. `BuiltWith` (`core/src/program/mod.rs`) is how a thread is
-the other build for a while.
+the other build for a while. The server is its own build: its tests run once
+more with `--features small-muscles`. `core/tests/api/fields.rs` reads a
+programme's fields off the types and tries each that is new, everywhere it
+could be, by every way a programme comes in.
 
 `scripts/released_reads.sh` does the same with the core of the oldest app
 still let in (`MIN_APP_VERSION`): each account those tests made, read by that

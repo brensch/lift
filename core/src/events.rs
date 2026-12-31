@@ -25,6 +25,7 @@
 
 use crate::pb;
 use crate::pb::ExerciseDecision;
+use crate::program::fields::exercise_is_newer;
 
 mod change;
 mod heart_rate;
@@ -284,20 +285,23 @@ impl Fact {
     }
 
     /// Whether it holds a programme of small muscles, or a workout's rules
-    /// of one: what an app from before them can't read at all. (A kind it
-    /// doesn't know, it keeps and leaves alone.)
+    /// or an exercise added to one, or anything else in them added since:
+    /// what an app from before them can't read at all, or reads as something
+    /// else. (A kind it doesn't know, it keeps and leaves alone; an edit it
+    /// refuses when it is accepted, by its own checks.)
     pub fn holds_small(&self) -> bool {
         match self {
-            Fact::ProgramSet(set) => set.program.small(),
+            Fact::ProgramSet(set) => set.program.is_newer(),
             Fact::ChangeProposed(proposed) => proposed
                 .ops
                 .iter()
-                .any(|op| matches!(op, ChangeOp::SetProgram { program, .. } if program.small())),
+                .any(|op| matches!(op, ChangeOp::SetProgram { program, .. } if program.is_newer())),
             Fact::ChangeAnswered(answered) => answered.facts.iter().any(Fact::holds_small),
             Fact::WorkoutStarted(started) => started
                 .rules
                 .iter()
-                .any(|rules| rules.exercises.iter().any(|e| !e.trains.is_empty())),
+                .any(|rules| rules.small || rules.exercises.iter().any(exercise_is_newer)),
+            Fact::ExercisesAdded(added) => added.definitions.iter().any(exercise_is_newer),
             _ => false,
         }
     }
