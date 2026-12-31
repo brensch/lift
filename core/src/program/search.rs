@@ -145,6 +145,14 @@ struct Known {
     /// One movement with each kind of equipment, the plainest of each, what
     /// to offer first first.
     ways: Vec<Vec<String>>,
+    /// Lifts with an order of their own, before any row of `ways`.
+    instead: Vec<Instead>,
+}
+
+#[derive(Deserialize)]
+struct Instead {
+    of: Vec<String>,
+    offer: Vec<String>,
 }
 
 /// What a muscle is looked by, but for its anatomical name.
@@ -510,11 +518,32 @@ fn muscles_asked<'a>(asked: &[String], groups: &'a MuscleGroups) -> Option<Named
     (!muscles.is_empty()).then_some(Named::Muscles(muscles))
 }
 
-/// What to do in place of an exercise, by key: the plainest way to do it
-/// with each other kind of equipment (`programs/search.json`), of the
-/// movement it is or else the one it varies; then the rest of its family,
-/// what most people do first. One of the person's own has what it is most
-/// like.
+/// How much of an exercise's main work another does, 0 to 1: of the muscles
+/// it works most, by size, the share the other works as much.
+fn keeps(of: &ExerciseDef, other: &ExerciseDef) -> f32 {
+    let most = of.trains.values().copied().fold(0.0, f32::max);
+    let (mut kept, mut all) = (0.0, 0.0);
+    for (id, _) in of.trains.iter().filter(|(_, n)| **n >= most) {
+        let size = catalogue::muscle(id).map_or(1.0, |m| m.size as f32);
+        let does = other.trains.get(id).copied().unwrap_or(0.0);
+        kept += size * (does / most).min(1.0);
+        all += size;
+    }
+    // One that works no muscle has nothing to lose.
+    if all > 0.0 {
+        kept / all
+    } else {
+        1.0
+    }
+}
+
+/// What to do in place of an exercise, by key: what is written for it, or
+/// the plainest way to do it with each other kind of equipment
+/// (`programs/search.json`), of the movement it is or else the one it
+/// varies; then the rest of its family, what most people do first. What
+/// keeps less than half of its main work is last, and what keeps none isn't
+/// offered, unless it is written for that very lift. One of the person's own
+/// has what it is most like.
 pub fn other_ways(program: &Program, key: &str) -> Vec<String> {
     let Some(e) = program.exercise(key) else {
         return Vec::new();
@@ -528,21 +557,40 @@ pub fn other_ways(program: &Program, key: &str) -> Vec<String> {
     // the close grip bench press too.
     let led = |key: &str| rows.iter().find(|row| row[0] == key);
     let among = |key: &str| rows.iter().find(|row| row.iter().any(|k| k == key));
-    let row = led(key)
+    let instead = known()
+        .instead
+        .iter()
+        .find(|i| i.of.iter().any(|k| k == key));
+    let own = instead.map(|i| &i.offer).or_else(|| led(key));
+    let row = own
         .or_else(|| among(key))
         .or_else(|| led(base))
         .or_else(|| among(base));
-    let mut out: Vec<String> = row.cloned().unwrap_or_default();
-    let mut rest: Vec<&ExerciseDef> = catalogue::exercises()
+    let family = catalogue::exercises()
         .iter()
-        .filter(|o| o.key == base || catalogue::variation_of(&o.key) == Some(base))
-        .collect();
+        .filter(|o| o.key == base || catalogue::variation_of(&o.key) == Some(base));
+    let mut rest: Vec<&ExerciseDef> = family.collect();
     // With no row, what is done with something else is what is wanted.
     let same = |o: &ExerciseDef| row.is_none() && o.shown_as() == e.shown_as();
     rest.sort_by_key(|o| (same(o), how_common(o), o.name.split(' ').count()));
-    out.extend(rest.into_iter().map(|o| o.key.clone()));
-    let mut had = std::collections::HashSet::new();
-    out.retain(|k| k != key && had.insert(k.clone()));
+    let row = row.into_iter().flatten();
+    let row = row.filter_map(|k| catalogue::exercise(k));
+    let mut had = std::collections::HashSet::from([key]);
+    let mut out = Vec::new();
+    let mut last = Vec::new();
+    for o in row.chain(rest) {
+        if !had.insert(o.key.as_str()) {
+            continue;
+        }
+        let written = own.is_some_and(|row| row.contains(&o.key));
+        match keeps(e, o) {
+            _ if written => out.push(o.key.clone()),
+            kept if kept >= 0.5 => out.push(o.key.clone()),
+            kept if kept > 0.0 => last.push(o.key.clone()),
+            _ => {}
+        }
+    }
+    out.append(&mut last);
     out
 }
 
@@ -741,8 +789,9 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
             }
         }
     }
-    // Of the sets missing, how much each gives, in tenths of what the best
-    // does: within one, what most people do is first.
+    // Of the sets missing, how much each gives beside what the best does:
+    // two thirds of it is as good, and what most people do is first; the
+    // rest by tenths.
     let most = found
         .iter()
         .map(|(_, e)| fills(&search.short_of, &e.trains));
@@ -751,7 +800,11 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
         if most <= 0.0 {
             return 0;
         }
-        -((fills(&search.short_of, &e.trains) / most * 10.0).ceil() as i32)
+        let share = fills(&search.short_of, &e.trains) / most;
+        if share * 3.0 >= 2.0 {
+            return -10;
+        }
+        -((share * 10.0).ceil() as i32)
     };
     // How much of a set it is for the muscle asked for, most first.
     let amount = |e: &ExerciseDef| -> i32 {
