@@ -236,6 +236,13 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
               _shortLine(short),
               style: TextStyle(fontSize: t.size.body, color: t.text),
             ),
+            if (_onlySquats(loaded)) ...[
+              const SizedBox(height: 4),
+              Text(
+                c.adductorsHalf,
+                style: TextStyle(fontSize: t.size.small, color: t.muted),
+              ),
+            ],
           ],
           if (loaded.muscles.every((m) => Muscles.of(m.id)?.deep ?? false)) ...[
             const SizedBox(height: 10),
@@ -265,6 +272,20 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
       if (m.completion < 0.9999) m.id,
   ];
 
+  /// Whether the adductors got only what a squat gives them: the big one
+  /// worked, and none of those that take the leg inwards.
+  static bool _onlySquats(GetMuscleGroupResponse loaded) {
+    if (loaded.group.id != 'adductors') return false;
+    final worked = {
+      for (final m in loaded.muscles)
+        if (m.sets > 0) m.id,
+    };
+    return worked.contains('adductor_magnus') &&
+        !worked.any(
+          const {'adductor_longus', 'adductor_brevis', 'gracilis'}.contains,
+        );
+  }
+
   /// "Short on teres major, infraspinatus and teres minor."
   static String _shortLine(List<String> short) {
     final c = copy.muscleGroups;
@@ -273,7 +294,7 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
     return c.shortOn.replaceAll(
       '{muscles}',
       joinList([
-        for (final m in named) _within(Muscles.name(m)),
+        for (final m in named) _within(Muscles.inList(m)),
         if (named.length < short.length)
           c.shortMore.replaceAll('{n}', '${short.length - named.length}'),
       ]),
@@ -420,7 +441,7 @@ class _MuscleGroupScreenState extends State<MuscleGroupScreen>
               ? _setsDone(s.setsDone)
               : [
                   for (final w in _mostFirst(s.counted).take(3))
-                    '${Muscles.name(w.muscle)} ${setsText(w.sets)}',
+                    '${Muscles.inList(w.muscle)} ${setsText(w.sets)}',
                 ].join(' · '),
           trailing: Text.rich(
             t.figuresIn(

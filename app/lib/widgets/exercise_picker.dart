@@ -28,20 +28,27 @@ Future<void> showExercisePicker({
   required void Function(List<String> picked)? onAdd,
   String? title,
   List<String> muscles = const [],
-}) => Navigator.of(context, rootNavigator: true).push(
-  MaterialPageRoute<void>(
-    settings: const RouteSettings(name: 'page/add-exercises'),
-    builder: (_) => MuscleCatalog.small
-        ? FindExercisesPage(
-            already: already,
-            onAdd: onAdd,
-            title: title,
-            muscles: muscles,
-            looks: onAdd == null,
-          )
-        : _AddExercisesPage(already: already, onAdd: onAdd),
-  ),
-);
+}) async {
+  final order = MuscleCatalog.small
+      ? await everydayFirst(context)
+      : const <String>[];
+  if (!context.mounted) return;
+  await Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'page/add-exercises'),
+      builder: (_) => MuscleCatalog.small
+          ? FindExercisesPage(
+              already: already,
+              onAdd: onAdd,
+              title: title,
+              muscles: muscles,
+              looks: onAdd == null,
+              order: order,
+            )
+          : _AddExercisesPage(already: already, onAdd: onAdd),
+    ),
+  );
+}
 
 /// Pick one lift, on the same page: a tap picks it and closes. [first] are
 /// shown over the rest, each with what it is ("Easier"), then others of the
@@ -52,19 +59,26 @@ Future<String?> pickExercise({
   required Set<String> already,
   Map<String, String> first = const {},
   String? insteadOf,
-}) => Navigator.of(context, rootNavigator: true).push<String>(
-  MaterialPageRoute<String>(
-    settings: const RouteSettings(name: 'page/swap-exercise'),
-    builder: (_) => MuscleCatalog.small
-        ? FindExercisesPage(
-            already: already,
-            title: title,
-            first: first,
-            insteadOf: insteadOf,
-          )
-        : _AddExercisesPage(already: already, title: title, first: first),
-  ),
-);
+}) async {
+  final order = MuscleCatalog.small
+      ? await everydayFirst(context)
+      : const <String>[];
+  if (!context.mounted) return null;
+  return Navigator.of(context, rootNavigator: true).push<String>(
+    MaterialPageRoute<String>(
+      settings: const RouteSettings(name: 'page/swap-exercise'),
+      builder: (_) => MuscleCatalog.small
+          ? FindExercisesPage(
+              already: already,
+              title: title,
+              first: first,
+              insteadOf: insteadOf,
+              order: order,
+            )
+          : _AddExercisesPage(already: already, title: title, first: first),
+    ),
+  );
+}
 
 class _AddExercisesPage extends StatefulWidget {
   final Set<String> already;

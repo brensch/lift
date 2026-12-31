@@ -50,6 +50,8 @@ String equipmentName(String key) {
     'cable' => n.cable,
     'bodyweight' => n.bodyweight,
     'band' => n.band,
+    'kettlebell' => n.kettlebell,
+    'other' => n.other,
     _ => n.machine,
   };
 }

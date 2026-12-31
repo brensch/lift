@@ -99,8 +99,11 @@ List<Widget> equipmentChips({
       (EquipmentKind.EQUIPMENT_KIND_CABLE, 'cable', n.cable),
       (EquipmentKind.EQUIPMENT_KIND_BODYWEIGHT, 'bodyweight', n.bodyweight),
       // Nothing is loaded by one until the exercises are.
-      if (MuscleCatalog.small)
+      if (MuscleCatalog.small) ...[
+        (EquipmentKind.EQUIPMENT_KIND_KETTLEBELL, 'kettlebell', n.kettlebell),
         (EquipmentKind.EQUIPMENT_KIND_BAND, 'band', n.band),
+        (EquipmentKind.EQUIPMENT_KIND_OTHER, 'other', n.other),
+      ],
     ])
       FilterChipBox(
         key: ValueKey('$keyPrefix-$key'),

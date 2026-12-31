@@ -32,7 +32,9 @@ const _equipment = {
   'machine': EquipmentKind.EQUIPMENT_KIND_MACHINE,
   'cable': EquipmentKind.EQUIPMENT_KIND_CABLE,
   'bodyweight': EquipmentKind.EQUIPMENT_KIND_BODYWEIGHT,
+  'kettlebell': EquipmentKind.EQUIPMENT_KIND_KETTLEBELL,
   'band': EquipmentKind.EQUIPMENT_KIND_BAND,
+  'other': EquipmentKind.EQUIPMENT_KIND_OTHER,
 };
 
 const _measures = {
@@ -92,9 +94,9 @@ Map<String, Object> _fieldsOf(ExerciseInfo e) => {
   'description': e.description,
   'form': e.form,
   // '' until it is picked.
-  'equipment': e.equipment == EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED
+  'equipment': kitOf(e) == EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED
       ? ''
-      : _keyOf(_equipment, e.equipment),
+      : _keyOf(_equipment, kitOf(e)),
   'measure': _keyOf(_measures, e.measure),
   'per_side': e.perSide,
   'one_dumbbell': e.oneDumbbell,
@@ -214,7 +216,9 @@ class _ExerciseEditorState extends State<ExerciseEditor>
   /// Whether its equipment is picked.
   bool get _loaded => _now['equipment'] != '';
 
-  bool get _dumbbell => _now['equipment'] == 'dumbbell';
+  /// Whether it is done with one or two of something.
+  bool get _dumbbell =>
+      const {'dumbbell', 'kettlebell'}.contains(_now['equipment']);
 
   /// A new one whole.
   Map<String, Object> _document() => {
@@ -382,7 +386,11 @@ class _ExerciseEditorState extends State<ExerciseEditor>
         onPicked: (picked) => setState(() => _now['measure'] = picked),
       ),
       _flip(c.perSide, 'per_side', c.perSideDetail),
-      if (_dumbbell) _flip(c.oneDumbbell, 'one_dumbbell'),
+      if (_dumbbell)
+        _flip(
+          _now['equipment'] == 'kettlebell' ? c.oneKettlebell : c.oneDumbbell,
+          'one_dumbbell',
+        ),
       _words(c.whatItIs, 'description', 500, lines: 4),
       _words(c.howTo, 'form', 500, lines: 6),
       _words(c.shortName, 'short_name', 12, unset: _shortName),

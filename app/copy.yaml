@@ -2905,6 +2905,8 @@ changes:
   exercise_taken: You already have an exercise called that.
   group_taken: You already have a group called that.
   gone: That's not there any more.
+  # One sent before the account counted by small muscles.
+  old_muscles: It was made before each muscle was counted on its own. Ask for it again.
   rule_new_lift: New to you
   # A lift's own rest, changed. {before} and {after} are m:ss.
   rule_rest: "Rest {before} → {after}"
@@ -3234,6 +3236,8 @@ exercise_editor:
     cable: Cable
     bodyweight: Bodyweight
     band: Band
+    kettlebell: Kettlebell
+    other: Other
   # What its number is: reps, seconds or metres.
   measure: Counted in
   measure_names:
@@ -3245,6 +3249,7 @@ exercise_editor:
   per_side_detail: The number is for each side
   # Shown for a dumbbell lift: on, it is done with one dumbbell, not a pair.
   one_dumbbell: One dumbbell
+  one_kettlebell: One kettlebell
   # A new lift's sets, reps and rest, from a lift it's done like.
   like_heading: Done like
   muscles: Muscles
@@ -3363,6 +3368,8 @@ muscle_groups:
   short_more: "{n} more"
   # Opens the exercises that work those muscles; and the title of that list.
   find: Find exercises for these
+  # On Adductors, when squats and the like are all that worked them.
+  adductors_half: Squats fill about half. Add hip adduction or side lunges.
   find_title: Exercises for these
 
 # The muscles page: every muscle's last 7 days.

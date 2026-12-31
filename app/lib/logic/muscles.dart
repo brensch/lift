@@ -39,6 +39,19 @@ class Muscles {
 
   static String name(String id) => _muscles[id]?.name ?? readableKey(id);
 
+  /// [name] where others follow it: "Rotator cuff, back" is "Rotator cuff
+  /// (back)", so a list reads right.
+  static String inList(String id) {
+    final said = name(id);
+    final at = said.indexOf(', ');
+    if (at < 0) return said;
+    final which = said
+        .substring(at + 2)
+        .replaceAll(' (', ', ')
+        .replaceAll(')', '');
+    return '${said.substring(0, at)} ($which)';
+  }
+
   /// Muscles in none of [groups], in the core's order.
   static List<String> outside(List<MuscleGroup> groups) {
     final held = {for (final g in groups) ...g.muscles};
@@ -194,7 +207,7 @@ class Amounts {
       for (final g in groups)
         if (most(g.muscles) case final sets when sets > 0) (g.name, sets),
       for (final m in Muscles.outside(groups))
-        if (this[m] > 0) (Muscles.name(m), this[m]),
+        if (this[m] > 0) (Muscles.inList(m), this[m]),
     ];
     return _mostFirst(out);
   }
@@ -228,7 +241,7 @@ List<String> namesOf(
   return [
     ...names,
     for (final m in muscles)
-      if (!said.contains(m)) Muscles.name(m),
+      if (!said.contains(m)) Muscles.inList(m),
   ];
 }
 

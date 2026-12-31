@@ -29,6 +29,7 @@ import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/widgets/body/body_figure.dart';
 import 'package:schlift/widgets/exercise_picker.dart';
 import 'package:schlift/screens/workout_tutorial_screen.dart';
+import 'package:schlift/screens/muscles/exercise_editor.dart';
 import 'package:schlift/screens/muscles/group_screen.dart';
 import 'package:schlift/screens/muscles/groups_screen.dart';
 import 'package:schlift/widgets/change_card.dart';
@@ -597,6 +598,80 @@ void main() {
     expect(find.text(g.findTitle), findsOneWidget);
     expect(find.text('Cable Fly'), findsNothing);
     await shot(tester, 'group_find');
+  });
+
+  testWidgets('adductors only squats reached are said to be half done', (
+    tester,
+  ) async {
+    final half = find.text(copy.muscleGroups.adductorsHalf);
+    var h = await bootSmall(tester, lifts: const {'squat': (225, 5)});
+    await pumpSmall(tester, h, const MuscleGroupScreen(id: 'adductors'));
+    expect(half, findsOneWidget);
+    await shot(tester, 'group_adductors');
+    await pumpSmall(tester, h, const MuscleGroupScreen(id: 'quads'));
+    expect(half, findsNothing);
+    h = await bootSmall(
+      tester,
+      lifts: const {'squat': (225, 5), 'hip_adduction': (90, 12)},
+    );
+    await pumpSmall(tester, h, const MuscleGroupScreen(id: 'adductors'));
+    expect(half, findsNothing);
+  });
+
+  testWidgets('kettlebells and other things are found, and picked as such', (
+    tester,
+  ) async {
+    final h = await bootSmall(tester, lifts: _lifts);
+    final n = copy.exerciseEditor.equipmentNames;
+    late List<String> order;
+    await pumpSmall(
+      tester,
+      h,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () async {
+            order = await everydayFirst(context);
+            if (!context.mounted) return;
+            await showExercisePicker(
+              context: context,
+              already: const {},
+              onAdd: (_) {},
+            );
+          },
+          child: const Text('go'),
+        ),
+      ),
+    );
+    await tapOn(tester, find.text('go'));
+    expect(order.length, greaterThan(100));
+    await shot(tester, 'picker_order');
+    await tapOn(tester, find.byKey(const ValueKey('picker-filter-kettlebell')));
+    final kinds = {
+      for (final w in tester.widgetList<ExercisePicture>(
+        find.byType(ExercisePicture),
+      ))
+        w.exercise.shownAs,
+    };
+    expect(kinds, {EquipmentKind.EQUIPMENT_KIND_KETTLEBELL});
+    expect(find.textContaining('${n.kettlebell} ·'), findsWidgets);
+    await shot(tester, 'picker_kettlebells');
+
+    // Saved as something else, it is still that when opened again.
+    final made = await tester.runAsync(
+      () => h.provider.editProgram([
+        {
+          'set': 'exercises[tyre]',
+          'value': {
+            'name': 'Tyre Flip Again',
+            'short_name': 'Tyre',
+            'equipment': 'other',
+            'trains': {'gluteus_maximus': 1},
+          },
+        },
+      ]),
+    );
+    expect(made, isEmpty);
+    expect(equipmentOf(ExerciseCatalog.of('tyre')!.shownAs), n.other);
   });
 
   testWidgets('how to turn the figure is said once', (tester) async {

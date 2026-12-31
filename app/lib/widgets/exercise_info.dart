@@ -410,7 +410,7 @@ class _InfoState extends State<_Info> {
             child: Text(
               copy.liftInfo.hidden.replaceAll(
                 '{muscles}',
-                hidden.map(Muscles.name).join(', '),
+                hidden.map(Muscles.inList).join(', '),
               ),
               style: TextStyle(fontSize: t.size.small, color: t.muted),
             ),
@@ -429,8 +429,9 @@ class _InfoState extends State<_Info> {
   }
 
   static String _named(String muscle) {
-    final name = Muscles.name(muscle);
-    return Muscles.of(muscle)?.deep ?? false
+    final name = Muscles.inList(muscle);
+    final said = name.toLowerCase().contains('deep');
+    return !said && (Muscles.of(muscle)?.deep ?? false)
         ? copy.liftInfo.deep.replaceAll('{muscle}', name)
         : name;
   }

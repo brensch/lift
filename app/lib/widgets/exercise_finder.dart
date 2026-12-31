@@ -1,5 +1,5 @@
 /// Finding an exercise among a thousand, for an account that counts by small
-/// muscles: what they have done or made first, then everything A to Z with
+/// muscles: what they have done or made first, then everything, what most people do first, with
 /// the variations of each folded under it. Words typed are looked up by the
 /// core, as an assistant's are. The one page for adding and for swapping
 /// (widgets/exercise_picker.dart opens it).
@@ -18,6 +18,7 @@ import '../logic/muscles.dart';
 import '../logic/say_error.dart';
 import '../providers/workout_provider.dart';
 import '../screens/muscles/exercise_editor.dart';
+import '../services/app_logger.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import 'common/filter_chips.dart';
@@ -36,9 +37,23 @@ String exerciseSub(CatalogExercise e) {
       ? Muscles.name(e.trains.first.muscle)
       : groups.join(', ');
   return [
-    equipmentOf(e.equipment),
+    equipmentOf(e.shownAs),
     works,
   ].where((said) => said.isNotEmpty).join(' · ');
+}
+
+/// Every exercise's key, the person's own and then what most people do first:
+/// the order of [FindExercisesPage], read before it opens.
+Future<List<String>> everydayFirst(BuildContext context) async {
+  try {
+    final all = await context.read<WorkoutProvider>().service.searchExercises(
+      '',
+    );
+    return all.keys;
+  } catch (e) {
+    AppLogger.instance.warn('Exercise', 'no order to show them in', error: e);
+    return const [];
+  }
 }
 
 /// A row of the list.
@@ -98,6 +113,10 @@ class FindExercisesPage extends StatefulWidget {
   /// The one being swapped: others of its family are offered next.
   final String? insteadOf;
 
+  /// Every exercise in the core's order, what most people do first
+  /// ([everydayFirst]); A to Z for any it hasn't.
+  final List<String> order;
+
   /// Only what works these, what works them most first, until they are put
   /// out.
   final List<String> muscles;
@@ -113,6 +132,7 @@ class FindExercisesPage extends StatefulWidget {
     this.title,
     this.first = const {},
     this.insteadOf,
+    this.order = const [],
     this.muscles = const [],
     this.looks = false,
   });
@@ -145,7 +165,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   /// Which search is the latest: an answer to an earlier one is dropped.
   int _asked = 0;
 
-  /// Everything A to Z, and each base's variations so.
+  /// Everything in the page's order, and each base's variations so.
   late List<CatalogExercise> _all;
   late Map<String, List<CatalogExercise>> _variations;
   List<_Row> _rows = const [];
@@ -167,10 +187,16 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
   }
 
   void _read() {
-    final named = [
-      for (final e in ExerciseCatalog.all) (e.name.toLowerCase(), e),
-    ]..sort((a, b) => a.$1.compareTo(b.$1));
-    _all = [for (final (_, e) in named) e];
+    final places = {for (final (i, key) in widget.order.indexed) key: i};
+    final named =
+        [
+          for (final e in ExerciseCatalog.all)
+            (places[e.key] ?? places.length, e.name.toLowerCase(), e),
+        ]..sort((a, b) {
+          final place = a.$1.compareTo(b.$1);
+          return place != 0 ? place : a.$2.compareTo(b.$2);
+        });
+    _all = [for (final (_, _, e) in named) e];
     final keys = {for (final e in _all) e.key};
     _variations = {};
     for (final e in _all) {
@@ -184,7 +210,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
       _part != null || _equipment != null || _muscles.isNotEmpty;
 
   bool _matches(CatalogExercise e) =>
-      (_equipment == null || e.equipment == _equipment) &&
+      (_equipment == null || e.shownAs == _equipment) &&
       (_part == null || e.bodyParts.contains(_part)) &&
       _worksThem(e);
 
@@ -192,7 +218,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
       _muscles.isEmpty ||
       e.trains.any((w) => w.sets >= 0.5 && _muscles.contains(w.muscle));
 
-  /// Every exercise, A to Z; with muscles asked for, those that work the
+  /// Every exercise in the page's order; with muscles asked for, those that work the
   /// most of them first.
   List<CatalogExercise> get _inOrder {
     if (_muscles.isEmpty) return _all;
@@ -255,7 +281,7 @@ class _FindExercisesPageState extends State<FindExercisesPage> {
             e,
     ];
     int rank(CatalogExercise e) =>
-        (e.equipment == was?.equipment ? 2 : 0) + (e.lastDoneMs > 0 ? 0 : 1);
+        (e.shownAs == was?.shownAs ? 2 : 0) + (e.lastDoneMs > 0 ? 0 : 1);
     final ranked = [
       for (var r = 0; r < 4; r++) ...same.where((e) => rank(e) == r),
     ];

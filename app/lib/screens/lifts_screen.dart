@@ -164,7 +164,7 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
       if (_part != null && !(info?.bodyParts.contains(_part) ?? false)) {
         return false;
       }
-      if (_equipment != null && info?.equipment != _equipment) return false;
+      if (_equipment != null && info?.shownAs != _equipment) return false;
       if (_gaining != null && (s.gain > 0) != _gaining) return false;
       return true;
     }).toList();

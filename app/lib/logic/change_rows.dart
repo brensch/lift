@@ -6,7 +6,7 @@ import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../gen/workout/v1/workout.pb.dart';
 import '../screens/muscles/exercise_editor.dart' show equipmentOf, measureOf;
-import 'exercises.dart' show exerciseName;
+import 'exercises.dart' show exerciseName, kitOf;
 import 'muscles.dart';
 import 'program_doc.dart' show answersText;
 import 'session_state.dart' show formatRestClock;
@@ -134,6 +134,7 @@ String changeCaution(Change change) {
     return switch (change.problemCode) {
       'gone' => c.gone,
       'name_taken' => c.groupTaken,
+      'old_muscles' => c.oldMuscles,
       _ => change.problem,
     };
   }
@@ -187,7 +188,10 @@ List<ChangeRow> exerciseRows(ExerciseEffect effect) {
   String onOff(bool on) => on ? copy.rules.on : copy.rules.off;
   final amounts = {...worksNow.keys, ...?worksWas?.keys}.toList()
     ..sort((a, b) => b.compareTo(a));
-  final (load, loadWas) = (equipmentOf(now.equipment), was?.equipment);
+  final (load, loadWas) = (
+    equipmentOf(kitOf(now)),
+    was == null ? null : kitOf(was),
+  );
   return [
     if (was != null && was.name != now.name) row(e.name, now.name, was.name),
     for (final sets in amounts)
@@ -197,7 +201,7 @@ List<ChangeRow> exerciseRows(ExerciseEffect effect) {
           worksNow[sets] ?? copy.rules.none,
           was == null ? null : worksWas![sets] ?? copy.rules.none,
         ),
-    if (load.isNotEmpty && loadWas != now.equipment)
+    if (load.isNotEmpty && loadWas != kitOf(now))
       row(c.equipment, load, loadWas == null ? null : equipmentOf(loadWas)),
     if (was == null
         ? now.measure != Measure.MEASURE_UNSPECIFIED
