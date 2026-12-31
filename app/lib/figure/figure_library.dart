@@ -62,6 +62,15 @@ class FigureRope {
   FigureRope._(this.group, this.place, this.thick, this.tint);
 }
 
+/// Where a small movement's picture opens: [middle], and how far above and
+/// below it is seen, in the first body's metres.
+class FigureClose {
+  final List<double> middle;
+  final double half;
+
+  const FigureClose(this.middle, this.half);
+}
+
 class FigureMove {
   final bool _loop;
 
@@ -83,6 +92,9 @@ class FigureMove {
   /// How far through it is hardest: what a still picture shows.
   final double hardest;
 
+  /// The part a small movement opens close on; null opens on all of it.
+  final FigureClose? close;
+
   FigureMove._(
     this._loop,
     this.even,
@@ -91,6 +103,7 @@ class FigureMove {
     this._count,
     this._when,
     this.hardest,
+    this.close,
     this.turns,
     this.root,
     this.kit,
@@ -248,6 +261,11 @@ class FigureLibrary {
       for (var i = r.byte; i > 0; i--) (r.number, r.number, r.number),
     ];
     final hardest = r.number;
+    final close = flags & 4 == 0
+        ? null
+        : FigureClose([
+            for (var c = 0; c < 3; c++) r.signed / _placeBy,
+          ], r.signed / _placeBy);
     final joints = [for (var i = r.byte; i > 0; i--) (r.byte, r.byte)];
     final turns = {
       for (final (joint, how) in joints)
@@ -263,6 +281,7 @@ class FigureLibrary {
       knots,
       when,
       hardest,
+      close,
       turns,
       root,
       still,

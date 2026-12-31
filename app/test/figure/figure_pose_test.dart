@@ -125,6 +125,8 @@ void main() {
           'move': String move,
           'shape': int shape,
           'phase': num phase,
+          'close': List<dynamic>? close,
+          'view': int view,
           'joints': Map<String, dynamic> joints,
           'kit': List<dynamic> kit,
         }
@@ -133,6 +135,14 @@ void main() {
       final pose = FigurePose(body, made, made.read(move))
         ..set(phase.toDouble(), mix);
       final where = '$move, shape $shape, at $phase';
+      expect(pose.move.view, view, reason: where);
+      final opens = pose.move.close;
+      expect(opens == null, close == null, reason: where);
+      if (opens != null && close != null) {
+        for (final (i, value) in [...opens.middle, opens.half].indexed) {
+          expect(value, closeTo(close[i] as num, 0.001), reason: where);
+        }
+      }
       for (final MapEntry(key: joint, value: at) in joints.entries) {
         final slot = body.slots.indexOf(int.parse(joint));
         if (slot < 0) continue;

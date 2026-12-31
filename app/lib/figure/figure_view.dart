@@ -257,7 +257,11 @@ class _FigureViewState extends State<FigureView>
     final middle = _box.center(Offset.zero);
     final aspect = _box.aspectRatio;
     final was = (from - middle) * (figure.spans(aspect) / _box.height);
-    figure.near = (figure.near * by).clamp(_nearest, _furthest);
+    final whole = figure.whole(aspect);
+    figure.near = (figure.near * by).clamp(
+      _nearest * math.sqrt(whole),
+      _furthest * whole,
+    );
     final now = (to - middle) * (figure.spans(aspect) / _box.height);
     figure
       ..right += was.dx - now.dx

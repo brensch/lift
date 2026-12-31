@@ -413,7 +413,33 @@ class FigureRenderer {
   }
 
   /// How far the camera is, for a view [aspect] times as wide as high.
-  double _away(double aspect) => near * _reached.away(aspect) * 1.04;
+  double _away(double aspect) => near * _opens(aspect) * 1.04;
+
+  /// How far the camera is as it opens.
+  double _opens(double aspect) => switch (pose.move.close) {
+    null => _reached.away(aspect),
+    final close =>
+      close.half * pose.scale(mix) / _Room._reach / math.min(1, aspect),
+  };
+
+  /// How much further off than it opens all of the figure is seen.
+  double whole(double aspect) => pose.move.close == null
+      ? 1
+      : math.max(1, _reached.away(aspect) / _opens(aspect));
+
+  /// What the view turns about: the figure's middle, or the small part it
+  /// opens close on until it is left behind.
+  Float64List _middle(double aspect) {
+    final close = pose.move.close;
+    final all = _reached.middle;
+    if (close == null) return all;
+    final left = whole(aspect);
+    final t = left > 1 ? ((near - 1) / (left - 1)).clamp(0.0, 1.0) : 0.0;
+    final k = pose.scale(mix);
+    return Float64List.fromList([
+      for (var c = 0; c < 3; c++) close.middle[c] * k * (1 - t) + all[c] * t,
+    ]);
+  }
 
   _Room get _reached => _room ??= _once
       ? _Room.seen(pose.cloud([pose.move.hardest], mix), yaw, pitch)
@@ -434,7 +460,7 @@ class FigureRenderer {
   ui.Image draw(double phase, int width, int height) {
     _size(width, height);
     final frame = _frames[_frame = (_frame + 1) % _frames.length];
-    final middle = _reached.middle;
+    final middle = _middle(width / height);
     pose.set(phase, mix);
     _look(middle, width / height);
     _passing.reset();
