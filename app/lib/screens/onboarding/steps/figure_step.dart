@@ -58,7 +58,6 @@ class FigureStep extends StatelessWidget {
     final mix = this.mix ?? 0.5;
     return Column(
       children: [
-        const SizedBox(height: 16),
         FigureOr(
           figure: (failed) => LiveFigure(
             mix: mix,
