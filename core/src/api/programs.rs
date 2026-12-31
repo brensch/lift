@@ -101,7 +101,9 @@ impl<'a> Call<'a> {
 
     /// What makes the account's exercises, groups and programme these, each
     /// as its own small fact: exercises first, as the programme may name a
-    /// new one, and those taken away last, once it doesn't.
+    /// new one, and those taken away last, once it doesn't. How a lift is
+    /// done (its settings) is the programme's: changed, it's a version of
+    /// it, to go back to; what an exercise is isn't.
     fn record_small(
         &mut self,
         program: Program,
@@ -109,6 +111,15 @@ impl<'a> Call<'a> {
         set: impl FnOnce(Program) -> Fact,
     ) -> Result<(), CoreError> {
         let mut gone = Vec::new();
+        let set_so = |p: &Program| -> BTreeMap<String, crate::program::Settings> {
+            let settings = p.exercises.iter().map(|e| (e.key.clone(), e));
+            let set = settings.filter(|(key, e)| {
+                let apps = program::catalogue::exercise(key).filter(|_| e.builtin);
+                apps.map_or(!e.settings.is_empty(), |a| a.settings != e.settings)
+            });
+            set.map(|(key, e)| (key, e.settings.clone())).collect()
+        };
+        let resettled = set_so(&self.account.program) != set_so(&program);
         for change in self.account.program.exercise_changes_to(&program) {
             match change {
                 ExerciseChange::Edited(edited) => {
@@ -131,7 +142,7 @@ impl<'a> Call<'a> {
             exercises: Vec::new().into(),
             ..p.clone()
         };
-        if rest(&self.account.program) != rest(&program) {
+        if resettled || rest(&self.account.program) != rest(&program) {
             self.record(set(program))?;
         }
         for exercise in gone {
@@ -410,6 +421,9 @@ impl<'a> Call<'a> {
         req: SetOverrideRequest,
     ) -> Result<SetOverrideResponse, CoreError> {
         let exercise = req.exercise.clone();
+        if !self.account.program.knows(&exercise) {
+            return Err(CoreError::InvalidArgument("Unknown exercise".into()));
+        }
         self.record(Fact::OverrideSet(OverrideSet {
             exercise: req.exercise,
             weight: req.weight,

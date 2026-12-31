@@ -548,7 +548,7 @@ mod tests {
     /// account has by name is that one.
     #[test]
     fn another_accounts_lift_is_ours_by_key_or_name_else_new() {
-        let ours = (*Account::default().program).clone();
+        let ours = (*Program::builtin_before()).clone();
         let known = ours.exercises[0].clone();
         assert_eq!(same_lift(&ours, &known), Some(known.key.clone()));
 

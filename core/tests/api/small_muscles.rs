@@ -568,7 +568,14 @@ fn a_whole_document_sent_back_records_what_changed() {
         let squat = all.iter_mut().find(|e| e["key"] == "squat").unwrap();
         squat["settings"]["reps"] = json!(3);
     });
-    assert_eq!(squat, ["ExerciseEdited"]);
+    // How a lift is done is the programme's too: a version to go back to.
+    assert_eq!(squat, ["ExerciseEdited", "ProgramSet"]);
+    let renamed = sent_back(&mut app, &|doc| {
+        let all = doc["exercises"].as_array_mut().unwrap();
+        let squat = all.iter_mut().find(|e| e["key"] == "squat").unwrap();
+        squat["name"] = json!("Back Squat");
+    });
+    assert_eq!(renamed, ["ExerciseEdited"]);
     let rest = sent_back(&mut app, &|doc| {
         doc["defaults"]["rest_seconds"] = json!(100)
     });
@@ -683,4 +690,63 @@ fn their_own_is_folded_into_the_apps() {
         assert!(done.clone().count() > 0);
         assert!(done.clone().all(|s| s.exercise == "chin_up_negative"));
     }
+}
+
+/// A built-in exercise left without a setting the app gives it is done by
+/// the programme's own, not put back to the app's.
+#[test]
+fn a_setting_taken_off_one_of_the_apps_stays_off() {
+    let mut app = small(WeightUnit::Lb);
+    let mut p = (*app.account.program).clone();
+    p.change_exercise("squat", |e| {
+        e.settings.rest_seconds = None;
+        e.settings.reps = Some(schlift_core::program::Reps::One(4));
+    });
+    let set = app
+        .call()
+        .set_program(SetProgramRequest {
+            program_json: p.to_json(),
+            ..Default::default()
+        })
+        .unwrap();
+    assert!(!set.problems.iter().any(|p| p.error), "{:?}", set.problems);
+    let squat = app.account.program.exercise("squat").unwrap();
+    assert_eq!(squat.settings.rest_seconds, None);
+    assert_eq!(squat.settings.warmups, Some(true), "the app's");
+}
+
+/// A programme that brings a way of laying sets out and puts a lift on it
+/// does both, whichever is recorded first.
+#[test]
+fn a_new_scheme_and_a_lift_on_it_arrive_together() {
+    let mut app = small(WeightUnit::Lb);
+    let mut p = (*app.account.program).clone();
+    let steps = json!({ "steps": [{ "role": "working", "count": 2, "fraction": 1.0 }] });
+    let twos = serde_json::from_value(steps).unwrap();
+    p.schemes.insert("twos".into(), twos);
+    p.change_exercise("squat", |e| e.settings.scheme = Some("twos".into()));
+    let set = app
+        .call()
+        .set_program(SetProgramRequest {
+            program_json: p.to_json(),
+            ..Default::default()
+        })
+        .unwrap();
+    assert!(!set.problems.iter().any(|p| p.error), "{:?}", set.problems);
+    let squat = app.account.program.exercise("squat").unwrap();
+    assert_eq!(squat.settings.scheme.as_deref(), Some("twos"));
+    assert_eq!(plan(&app, "squat").scheme, "twos");
+}
+
+/// A weight set by hand is for a lift there is.
+#[test]
+fn a_weight_for_no_lift_is_refused() {
+    let mut app = small(WeightUnit::Lb);
+    let set = app.call().set_override(SetOverrideRequest {
+        exercise: "no_such_lift".into(),
+        weight: 100.0,
+        reps: 5,
+        sets: None,
+    });
+    assert!(set.is_err());
 }

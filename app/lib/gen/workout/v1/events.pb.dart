@@ -5492,8 +5492,9 @@ class ExerciseEdited extends $pb.GeneratedMessage {
 
   /// The fields it changes, as a JSON object: each as the exercise's document
   /// has it, null for back to the app's (or to nothing, for one of their
-  /// own). `settings` is an object of the settings it changes, the same way;
-  /// `trains`, the muscles, is the whole of them.
+  /// own). `settings` is an object of the settings it changes, the same way,
+  /// and `without_settings` lists those it is left without where the app's
+  /// has one (the programme's defaults decide); `trains`, the muscles, is the whole of them.
   @$pb.TagNumber(4)
   $core.String get changesJson => $_getSZ(3);
   @$pb.TagNumber(4)

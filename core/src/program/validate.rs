@@ -231,7 +231,10 @@ pub(super) fn exercise_folds(p: &Program, e: &ExerciseDef) -> bool {
         folding: true,
     };
     check_exercise(p, e, "", &mut c);
-    !c.out.iter().any(|problem| problem.error)
+    // Its scheme may come after it, with the programme; without one it's
+    // laid out straight.
+    let later = |problem: &Problem| problem.path.ends_with("settings.scheme");
+    !c.out.iter().any(|problem| problem.error && !later(problem))
 }
 
 fn check_positions(p: &Program, folding: bool) -> Vec<Problem> {

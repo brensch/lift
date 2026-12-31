@@ -38,7 +38,7 @@ impl Program {
         if self.small() {
             return None; // The app's own exercises are right where they are read.
         }
-        let builtin = Program::builtin();
+        let builtin = Program::builtin_before();
         let mut program = self.clone();
         let mut changed = false;
         for key in TIMED {
@@ -76,7 +76,7 @@ mod tests {
 
     /// The built-in programme as it shipped until these were put right.
     fn as_shipped() -> Program {
-        let mut p = (*Program::builtin()).clone();
+        let mut p = (*Program::builtin_before()).clone();
         for key in TIMED {
             p.exercises.update(key, |e| {
                 e.measure = Measure::Reps;
@@ -94,7 +94,7 @@ mod tests {
 
     #[test]
     fn the_built_in_programme_is_right_and_one_as_shipped_becomes_it() {
-        let builtin = Program::builtin();
+        let builtin = Program::builtin_before();
         for key in TIMED.iter().chain(PER_SIDE).chain(ONE_DUMBBELL) {
             assert!(builtin.knows(key), "{key}");
         }

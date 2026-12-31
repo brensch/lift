@@ -95,19 +95,27 @@ pub(super) fn check_percent_of_max(p: &Program, c: &mut Checker) {
     let phases: Vec<Option<&Phase>> = std::iter::once(None)
         .chain(p.phases.iter().map(Some))
         .collect();
-    for e in &p.exercises {
+    // Every exercise the programme holds, and the app's own that it names.
+    let named = p.workouts.iter().flat_map(|w| w.exercises.iter());
+    let named = named.chain(p.workouts.iter().flat_map(|w| w.lifts.keys()));
+    let named = named.chain(p.phases.iter().flat_map(|ph| ph.lifts.keys()));
+    let held = p.exercises.iter().map(|e| &e.key);
+    let mut keys: Vec<&String> = held.chain(named.filter(|key| p.knows(key))).collect();
+    let mut had = BTreeSet::new();
+    keys.retain(|key| had.insert(*key));
+    for key in keys {
         let workouts: Vec<Option<&str>> = std::iter::once(None)
             .chain(
                 p.workouts
                     .iter()
-                    .filter(|w| w.exercises.contains(&e.key))
+                    .filter(|w| w.exercises.contains(key))
                     .map(|w| Some(w.id.as_str())),
             )
             .collect();
         for phase in &phases {
             for workout in &workouts {
                 let r = p.resolve(
-                    &e.key,
+                    key,
                     Context {
                         workout: *workout,
                         phase: *phase,
@@ -117,11 +125,11 @@ pub(super) fn check_percent_of_max(p: &Program, c: &mut Checker) {
                     continue;
                 };
                 let asks = fraction * (1.0 + r.rep_low as f32 / p.estimate.divisor);
-                if asks > PERCENT_MOST && seen.insert((e.key.clone(), r.rep_low)) {
+                if asks > PERCENT_MOST && seen.insert((key.clone(), r.rep_low)) {
                     let at = match (workout, phase) {
-                        (Some(w), _) => format!("workouts[{w}].lifts.{}", e.key),
+                        (Some(w), _) => format!("workouts[{w}].lifts.{key}"),
                         (None, Some(ph)) => format!("phases[{}]", ph.id),
-                        (None, None) => format!("exercises[{}].settings", e.key),
+                        (None, None) => format!("exercises[{key}].settings"),
                     };
                     c.err(
                         at,

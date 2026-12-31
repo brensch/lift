@@ -548,6 +548,10 @@ fn placeless(words: &BTreeSet<String>) -> BTreeSet<String> {
 struct Called<'a> {
     def: &'a ExerciseDef,
     said: Said,
+    /// It is its own name, not another it goes by.
+    by_name: bool,
+    /// It is another name the app gives it.
+    also: bool,
     /// The equipment the export must name (the other apps' names say).
     must: Option<EquipmentStyle>,
 }
@@ -556,13 +560,14 @@ fn called(program: &Program) -> Vec<Called<'_>> {
     let mut out = Vec::new();
     for def in program.all_exercises() {
         let key = def.key.replace('_', " ");
-        for text in [def.name.as_str(), key.as_str()]
-            .into_iter()
-            .chain(def.also_called.iter().map(String::as_str))
-        {
+        let also = def.also_called.iter().map(|text| (text.as_str(), false));
+        let own = [(def.name.as_str(), true), (key.as_str(), false)];
+        for (n, (text, by_name)) in own.into_iter().chain(also).enumerate() {
             out.push(Called {
                 def,
                 said: said(text),
+                by_name: by_name && program.small(),
+                also: n > 1 && program.small() && def.builtin,
                 must: None,
             });
         }
@@ -572,6 +577,8 @@ fn called(program: &Program) -> Vec<Called<'_>> {
             out.push(Called {
                 def,
                 said: said(alias),
+                by_name: false,
+                also: false,
                 must: *style,
             });
         }
@@ -656,38 +663,58 @@ fn find(program: &Program, lifts: &[Called], name: &str, measure: LiftMeasure) -
     let bare = placeless(&it.words);
     let placed = bare.len() != it.words.len();
     let loose = |s: &Said, typo: bool| !placed && same_words(&placeless(&s.words), &bare, typo);
-    let tiers: [&dyn Fn(&Said) -> bool; 4] = [
-        &|s: &Said| same_words(&s.words, &it.words, false),
-        &|s: &Said| same_words(&s.words, &bare, false),
-        &|s: &Said| loose(s, false),
-        &|s: &Said| same_words(&s.words, &it.words, true) || loose(s, true),
+    // Another name of one of the app's is only it whole: "Triceps Extension"
+    // isn't the skull crusher for being called the lying one.
+    let loose = |c: &Called, typo: bool| !c.also && loose(&c.said, typo);
+    let tiers: [&dyn Fn(&Called) -> bool; 4] = [
+        &|c| same_words(&c.said.words, &it.words, false),
+        &|c| same_words(&c.said.words, &bare, false),
+        &|c| loose(c, false),
+        &|c| same_words(&c.said.words, &it.words, true) || loose(c, true),
     ];
     for tier in tiers {
-        let keys: BTreeSet<&str> = lifts
-            .iter()
-            .filter(|c| fits(c) && tier(&c.said))
-            .map(|c| c.def.key.as_str())
-            .collect();
-        match keys.len() {
-            0 => continue,
-            1 => return keys.into_iter().next().map(str::to_string),
-            _ => return None,
+        let found = lifts.iter().filter(|c| fits(c) && tier(c));
+        let found: Vec<&Called> = found.collect();
+        if !found.is_empty() {
+            return the_one(&found);
         }
     }
     // A name that gives no equipment, whose words are only lifts that need
     // some said ("Triceps Extension": the dumbbell's): the one such lift,
     // never a pick of several ("Chest Fly": dumbbell, cable or machine).
     if it.equip.is_none() {
-        let keys: BTreeSet<&str> = lifts
+        let named: Vec<&Called> = lifts
             .iter()
-            .filter(|c| c.def.measure == measure && (tiers[0](&c.said) || tiers[1](&c.said)))
-            .map(|c| c.def.key.as_str())
+            .filter(|c| c.def.measure == measure && (tiers[0](c) || tiers[1](c)))
             .collect();
-        if keys.len() == 1 {
-            return keys.into_iter().next().map(str::to_string);
-        }
+        // With the thousand many a variation is so called too: what the
+        // other apps mean by it comes first.
+        let theirs = named.iter().filter(|c| program.small() && c.must.is_some());
+        let theirs = theirs.map(|c| c.def.key.as_str());
+        return only(named.iter().map(|c| c.def.key.as_str())).or_else(|| only(theirs));
     }
     None
+}
+
+/// The one lift among `found`: all the same one; else, of the app's
+/// thousand, the only one whose own name it is (the rest are also called
+/// so), or that the other apps mean by it, or the one all the others are
+/// ways of doing.
+fn the_one(found: &[&Called]) -> Option<String> {
+    let keys = |of: &dyn Fn(&Called) -> bool| {
+        let of = found.iter().filter(|c| of(c));
+        only(of.map(|c| c.def.key.as_str()))
+    };
+    if let Some(key) = keys(&|_| true) {
+        return Some(key);
+    }
+    let base = |c: &Called| catalogue::variation_of(&c.def.key).filter(|_| c.def.builtin);
+    let said_by_others = || keys(&|c| c.must.is_some());
+    keys(&|c| c.by_name).or_else(said_by_others).or_else(|| {
+        let key = keys(&|c| base(c).is_none())?;
+        let is_it = |c: &&Called| c.def.key == key || base(c) == Some(key.as_str());
+        found.iter().all(is_it).then_some(key)
+    })
 }
 
 /// The one key among `keys`, if they are all the same one.

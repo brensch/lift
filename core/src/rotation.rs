@@ -151,7 +151,7 @@ mod tests {
 
     fn check(templates: &[WorkoutDef], library: &[LibraryTemplate]) -> RotationCheck {
         rotation_check(
-            &Program::builtin().with_workouts(templates.to_vec()),
+            &Program::builtin_before().with_workouts(templates.to_vec()),
             &MuscleGroups::default(),
             library,
         )

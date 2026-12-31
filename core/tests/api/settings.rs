@@ -319,7 +319,7 @@ fn a_body_figure_is_m_or_f() {
 #[test]
 fn a_built_in_muscle_without_names_reads_with_the_built_in_ones() {
     use schlift_core::program::Program;
-    let builtin = Program::builtin();
+    let builtin = Program::builtin_before();
     let mut doc = serde_json::to_value(&*builtin).unwrap();
     for muscle in doc["muscles"].as_array_mut().unwrap() {
         let map = muscle.as_object_mut().unwrap();

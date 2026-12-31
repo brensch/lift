@@ -68,7 +68,7 @@ fn secondary_muscles_get_half_credit() {
         ],
     )];
     let volume = muscle_volume(
-        &Program::builtin(),
+        &Program::builtin_before(),
         crate::muscles::standard_groups(),
         &history,
         now_ms,
@@ -77,7 +77,7 @@ fn secondary_muscles_get_half_credit() {
     assert_eq!(volume_for(&volume, "triceps"), 1.5);
     assert_eq!(volume_for(&volume, "shoulders"), 1.5);
     assert_eq!(volume_for(&volume, "quads"), 0.0);
-    let tracked = Program::builtin()
+    let tracked = Program::builtin_before()
         .muscles
         .iter()
         .filter(|m| m.tracked)
@@ -100,7 +100,7 @@ fn warmups_and_old_sets_are_excluded() {
         record_with_sets(now_ms - 7 * DAY_MS - 100, &[("squat", false)]),
     ];
     let volume = muscle_volume(
-        &Program::builtin(),
+        &Program::builtin_before(),
         crate::muscles::standard_groups(),
         &history,
         now_ms,
@@ -127,7 +127,7 @@ fn suggest(
     now_ms: i64,
     last: &FastMap<String, i64>,
 ) -> Option<Suggestion> {
-    let program = Program::builtin().with_workouts(templates.to_vec());
+    let program = Program::builtin_before().with_workouts(templates.to_vec());
     suggest_template(
         &program,
         &muscle_volume(&program, crate::muscles::standard_groups(), history, now_ms),
@@ -164,7 +164,7 @@ fn suggestion_picks_the_biggest_deficit() {
     assert_eq!(got.reason.behind[0].sets_7d, 0.0);
     assert_eq!(
         got.reason.behind[0].target,
-        Program::builtin().volume.target_low
+        Program::builtin_before().volume.target_low
     );
     assert!(got.reason.recovering.is_empty());
     assert!(!got.reason.fallback);
@@ -306,7 +306,7 @@ fn reserves_are_never_suggested() {
 /// skip one.
 #[test]
 fn sequence_goes_in_order() {
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("a", &["squat"]),
         template("b", &["bench_press"]),
         template("c", &["deadlift"]),
@@ -330,7 +330,7 @@ fn sequence_goes_in_order() {
 /// the next day that has one. The day is the phone's, by its offset.
 #[test]
 fn schedule_reads_the_day() {
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("upper", &["bench_press"]),
         template("lower", &["squat"]),
     ]);
@@ -380,7 +380,7 @@ fn schedule_reads_the_day() {
 #[test]
 fn due_by_each_rule() {
     const H: i64 = 3_600_000;
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("a", &["squat"]),
         template("b", &["bench_press"]),
     ]);
@@ -404,7 +404,8 @@ fn due_by_each_rule() {
 
     // By volume, with b alone: its chest recovers in 60 hours, later
     // than the rest.
-    let mut program = Program::builtin().with_workouts(vec![template("b", &["bench_press"])]);
+    let mut program =
+        Program::builtin_before().with_workouts(vec![template("b", &["bench_press"])]);
     program.rest_hours = 48;
     program.next = Next::Volume;
     let chest = MuscleRecovery {
@@ -437,7 +438,7 @@ fn due_by_each_rule() {
 fn upcoming_chains_each_on_the_last() {
     const H: i64 = 3_600_000;
     let now = 1_740_996_000_000;
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("a", &["squat"]),
         template("b", &["bench_press"]),
     ]);
@@ -465,7 +466,7 @@ fn upcoming_chains_each_on_the_last() {
 
     // By volume with one workout: it waits for its own muscle each
     // time, never sooner than the rest.
-    let mut program = Program::builtin().with_workouts(vec![template("a", &["squat"])]);
+    let mut program = Program::builtin_before().with_workouts(vec![template("a", &["squat"])]);
     program.rest_hours = 24;
     program.next = Next::Volume;
     let got = upcoming(
@@ -490,7 +491,7 @@ fn upcoming_chains_each_on_the_last() {
 #[test]
 fn upcoming_weeks_ahead_keeps_the_rhythm() {
     let now = 1_740_996_000_000;
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("a", &["squat", "leg_curl"]),
         template("b", &["bench_press", "overhead_press"]),
         template("c", &["barbell_row", "lat_pulldown"]),
@@ -531,7 +532,7 @@ fn upcoming_weeks_ahead_keeps_the_rhythm() {
 fn upcoming_without_rest_and_after_freestyle() {
     const H: i64 = 3_600_000;
     let now = 1_740_996_000_000;
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("a", &["squat"]),
         template("b", &["bench_press"]),
     ]);
@@ -575,7 +576,7 @@ fn upcoming_without_rest_and_after_freestyle() {
 /// scores it against.
 #[test]
 fn a_muscles_own_target() {
-    let mut program = Program::clone(&Program::builtin());
+    let mut program = Program::clone(&Program::builtin_before());
     program
         .muscles
         .iter_mut()
@@ -601,7 +602,7 @@ fn a_muscles_own_target() {
 #[test]
 fn a_muscle_of_its_own() {
     let now_ms = 1_000_000_000;
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("grip", &["hammer_curl", "shrug"]),
         template("calves", &["calf_raise"]),
     ]);

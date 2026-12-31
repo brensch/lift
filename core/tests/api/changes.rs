@@ -587,6 +587,7 @@ fn a_lift_is_sorted_on_a_yes() {
         mine.exercises.push(schlift_core::program::ExerciseDef {
             key: key.into(),
             name: name.into(),
+            builtin: false,
             unsorted: true,
             also_called: Vec::new(),
             ..like
@@ -633,8 +634,12 @@ fn a_lift_is_sorted_on_a_yes() {
     assert_eq!(answer(&mut app, &id, true).problem, "");
     let sled = app.account.program.exercise("sled").unwrap();
     assert!(!sled.unsorted);
-    assert_eq!(sled.weights.len(), 1);
-    assert_eq!(app.account.programs.last().unwrap().author, "person:me");
+    if app.account.program.small() {
+        assert!(sled.trains["vastus_lateralis"] > 0.0, "a group's muscles");
+    } else {
+        assert_eq!(sled.weights.len(), 1);
+        assert_eq!(app.account.programs.last().unwrap().author, "person:me");
+    }
 }
 
 #[test]

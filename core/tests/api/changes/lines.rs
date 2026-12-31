@@ -501,7 +501,13 @@ fn a_programme_change_says_its_phases() {
         { "set": "exercises[hammer_curl].settings.reps", "value": 12 },
         { "set": "exercises[squat].form", "value": "Chest up." }
     ]);
+    let small = app.account.program.small();
     let curls = lines(&mut app, curls, false);
+    if small {
+        // What an exercise is changes as a step of its own.
+        assert_eq!(curls, ["Hammer Curl: 3 × 12"]);
+        return;
+    }
     assert_eq!(curls.len(), 2, "{curls:?}");
     assert!(
         curls

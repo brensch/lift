@@ -412,10 +412,15 @@ pub fn nothing_new(before: &Account, after: &Account, now_ms: i64) -> Option<Not
         let exercises: Vec<_> = p
             .exercises
             .iter()
+            // The settings tell in the workouts, above.
             .map(|e| crate::program::ExerciseDef {
-                settings: Default::default(),
+                settings: crate::program::catalogue::exercise(&e.key)
+                    .filter(|_| e.builtin)
+                    .map(|apps| apps.settings.clone())
+                    .unwrap_or_default(),
                 ..e.clone()
             })
+            .filter(|e| !e.builtin || crate::program::catalogue::exercise(&e.key) != Some(e))
             .collect();
         (
             a.muscle_groups.clone(),

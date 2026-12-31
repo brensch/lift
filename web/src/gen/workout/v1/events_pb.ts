@@ -2098,8 +2098,9 @@ export type ExerciseEdited = Message<"workout.v1.ExerciseEdited"> & {
   /**
    * The fields it changes, as a JSON object: each as the exercise's document
    * has it, null for back to the app's (or to nothing, for one of their
-   * own). `settings` is an object of the settings it changes, the same way;
-   * `trains`, the muscles, is the whole of them.
+   * own). `settings` is an object of the settings it changes, the same way,
+   * and `without_settings` lists those it is left without where the app's
+   * has one (the programme's defaults decide); `trains`, the muscles, is the whole of them.
    *
    * @generated from field: string changes_json = 4;
    */

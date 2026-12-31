@@ -61,7 +61,7 @@ fn the_built_in_program_moves_to_the_built_in_program() {
     let mut program: serde_json::Map<String, Value> = serde_json::from_str(PROGRAM_BEFORE).unwrap();
     schlift_core::legacy::program_now(&mut program);
     let mut moved = Program::parse(&Value::Object(program).to_string()).unwrap();
-    let builtin = Program::builtin();
+    let builtin = Program::builtin_before();
     moved.notes = builtin.notes.clone();
     // The lifts added since 1.x come from the account (`set_program`).
     let moved = moved.with_every_builtin();
@@ -74,7 +74,7 @@ fn the_built_in_program_moves_to_the_built_in_program() {
 #[test]
 fn a_built_in_muscle_takes_the_name_it_has_now() {
     let glutes = |name: &str| {
-        let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+        let mut program = serde_json::to_value(&*Program::builtin_before()).unwrap();
         for muscle in program["muscles"].as_array_mut().unwrap() {
             if muscle["key"] == "glutes" {
                 muscle["name"] = name.into();
@@ -111,7 +111,7 @@ fn reps_left_become_a_hint() {
         }
         step
     };
-    let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+    let mut program = serde_json::to_value(&*Program::builtin_before()).unwrap();
     let defaults = program["defaults"].as_object_mut().unwrap();
     defaults.remove("answers");
     defaults.insert("scheme".into(), "one".into());
@@ -206,7 +206,7 @@ fn reps_left_become_a_hint() {
 /// from before it could say is given what each answer does.
 #[test]
 fn a_program_that_asks_nothing_still_asks_nothing() {
-    let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+    let mut program = serde_json::to_value(&*Program::builtin_before()).unwrap();
     program["defaults"]["answers"] = "none".into();
     let Value::Object(mut program) = program else {
         panic!("a program")

@@ -92,10 +92,25 @@ fn changes(was: &ExerciseDef, now: &ExerciseDef) -> Map<String, Value> {
             &object(now.get("settings")),
             apps.as_ref(),
         );
+        // None of a setting the app's has isn't back to the app's.
+        let none = |m: &Map<String, Value>, k: &str| m.get(k).is_none_or(Value::is_null);
+        let set = object(now.get("settings"));
+        let without: Vec<Value> = settings
+            .keys()
+            .filter(|k| none(&set, k) && apps.as_ref().is_some_and(|a| !none(a, k)))
+            .map(|k| Value::from(k.clone()))
+            .collect();
+        if !without.is_empty() {
+            out.insert(WITHOUT.into(), Value::Array(without));
+        }
         out.insert("settings".into(), Value::Object(settings));
     }
     out
 }
+
+/// The settings a change leaves a built-in exercise without, where the
+/// app's has one: the programme's defaults decide.
+const WITHOUT: &str = "without_settings";
 
 impl Program {
     /// One change to an exercise. One to an exercise of the person's own
@@ -119,10 +134,15 @@ impl Program {
             .builtin
             .then(|| fields(&builtin_or_named(&edit.exercise)));
         let mut whole = fields(&base);
+        let without = changes.remove(WITHOUT);
+        let without = without.as_ref().and_then(Value::as_array);
         if let Some(Value::Object(settings)) = changes.remove("settings") {
             let mut to = object(whole.get("settings"));
             let back = apps.as_ref().map(|a| object(a.get("settings")));
             lay(&mut to, settings, back.as_ref());
+            for name in without.into_iter().flatten().filter_map(Value::as_str) {
+                to.remove(name);
+            }
             whole.insert("settings".into(), Value::Object(to));
         }
         lay(&mut whole, changes, apps.as_ref());

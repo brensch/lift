@@ -69,6 +69,10 @@ fn account(workouts: Vec<WorkoutRecord>) -> Account {
 
 /// The built-in programme, changed: what every workout was done under too.
 fn with_program(mut account: Account, change: impl FnOnce(&mut Program)) -> Account {
+    // The groups are the programme's in the schema before.
+    if account.program.small() {
+        account.program = Program::builtin_before();
+    }
     let mut program = (*account.program).clone();
     change(&mut program);
     account.program = ProgramRef(Arc::new(program));

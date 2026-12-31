@@ -23,7 +23,7 @@ fn the_builtin_program_is_valid_and_round_trips() {
     let (program, problems) = validate(DEFAULT_JSON);
     assert_eq!(errors(&problems), Vec::<String>::new());
     let program = program.unwrap();
-    assert_eq!(program, *Program::builtin());
+    assert_eq!(program, *Program::builtin_before());
     let again = Program::parse(&program.to_json()).unwrap();
     assert_eq!(again, program);
     assert!(program.exercises.len() >= 76);
@@ -155,7 +155,7 @@ fn formulas_are_checked_before_they_are_set() {
 /// An exercise the account has history for must stay.
 #[test]
 fn a_program_keeps_what_the_account_used() {
-    let p = Program::builtin();
+    let p = Program::builtin_before();
     let used: std::collections::BTreeSet<String> =
         ["squat".to_string(), "jefferson_squat".to_string()].into();
     let problems = validate_for_account(&p, &used);
@@ -167,7 +167,7 @@ fn a_program_keeps_what_the_account_used() {
 /// its own lifts; not one it has under another key, nor a muscle it took out.
 #[test]
 fn a_program_gains_the_lifts_added_since() {
-    let mut old = (*Program::builtin()).clone();
+    let mut old = (*Program::builtin_before()).clone();
     old.exercises.edit(|list| {
         list.truncate(2);
         for lift in list.iter_mut() {
@@ -539,7 +539,7 @@ mod edits {
     /// one stays in view, and wins on the way back.
     #[test]
     fn compact_and_complete_round_trip() {
-        let builtin = Program::builtin().exercises.len();
+        let builtin = Program::builtin_before().exercises.len();
         let (doc, left_out) = edit::compact(&program());
         assert_eq!(left_out, builtin);
         assert_eq!(doc["exercises"], json!([]));
@@ -805,7 +805,7 @@ mod muscles {
     /// reads.
     #[test]
     fn weights_and_muscles_are_checked() {
-        let mut p = Program::clone(&Program::builtin());
+        let mut p = Program::clone(&Program::builtin_before());
         p.change_exercise("squat", |squat| {
             squat.weights = BTreeMap::from([("quads".into(), 1.5), ("lats".into(), 0.5)]);
         });
@@ -833,7 +833,7 @@ mod muscles {
     /// muscle's `recovery_hours`, a lift's `muscles` its `weights`.
     #[test]
     fn a_field_from_before_is_not_one() {
-        let mut doc = serde_json::to_value(&*Program::builtin()).unwrap();
+        let mut doc = serde_json::to_value(&*Program::builtin_before()).unwrap();
         doc["recovery"]["hours"] = json!({ "chest": 99 });
         doc["exercises"][0]["muscles"] = json!(["quads"]);
         let (_, problems) = validate(&doc.to_string());
@@ -859,7 +859,7 @@ mod muscles {
 /// the rule) is still a program, and keeps it.
 #[test]
 fn workouts_have_names_of_their_own() {
-    let builtin = (*Program::builtin()).clone();
+    let builtin = (*Program::builtin_before()).clone();
     let lift = builtin.exercises[0].key.clone();
     let workout = |id: &str, name: &str| WorkoutDef {
         id: id.into(),

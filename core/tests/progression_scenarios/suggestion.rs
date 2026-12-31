@@ -62,7 +62,7 @@ fn muscle(key: &str) -> String {
 /// the suggested template and do every set as planned.
 pub(super) fn rotation() -> RotationRun {
     use schlift_core::recovery::per_muscle_recovery;
-    use schlift_core::volume::{muscle_volume, suggest_template};
+    use schlift_core::volume::{suggest, weekly_sets, Standing};
 
     let mut app = App::new("rotation");
     app.call(T0 - DAY, |c| {
@@ -92,12 +92,7 @@ pub(super) fn rotation() -> RotationRun {
             // Each rotation template on its own: what it would score.
             let history = app.account.workouts.clone();
             let program = app.account.program.clone();
-            let volume = muscle_volume(
-                &program,
-                schlift_core::muscles::standard_groups(),
-                &history,
-                at,
-            );
+            let sets = weekly_sets(&program, &history, at);
             let recovery = per_muscle_recovery(&program, &history);
             let candidates = home
                 .templates
@@ -112,7 +107,13 @@ pub(super) fn rotation() -> RotationRun {
                             .cloned()
                             .collect(),
                     );
-                    let alone = suggest_template(&only, &volume, &recovery, at, &last_started, 0)
+                    let standing = Standing {
+                        program: &only,
+                        groups: &app.account.muscle_groups,
+                        sets: &sets,
+                        recovery: &recovery,
+                    };
+                    let alone = suggest(standing, at, &last_started, 0)
                         .expect("a template in rotation is suggested alone");
                     let behind: Vec<String> =
                         alone.reason.behind.iter().map(|m| m.key.clone()).collect();
