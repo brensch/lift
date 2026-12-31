@@ -14,6 +14,7 @@ import '../logic/guide_frames.dart';
 import '../providers/settings_provider.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
+import 'figure_trial.dart';
 
 /// The lifts with a guide, by key.
 const _guides = {
@@ -206,6 +207,13 @@ class LiftGuide extends StatelessWidget {
     final figure = context.select<SettingsProvider?, String?>(
       (s) => s?.bodyFigure,
     );
+    if (size == null && FigureTrial.shows(exercise)) {
+      return SizedBox(
+        width: double.infinity,
+        height: 460,
+        child: FigureTrial(exercise: exercise),
+      );
+    }
     // An animated image plays only while its ticker runs: held off, it
     // shows its first frame.
     return SizedBox(
