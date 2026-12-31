@@ -28,7 +28,6 @@ const _halfView = 14 * math.pi / 180;
 
 /// What the figure is drawn in.
 class FigureInk {
-  final ui.Color line;
   final ui.Color paper;
 
   /// A muscle by what it does in the lift.
@@ -37,7 +36,6 @@ class FigureInk {
   final ui.Color most;
 
   const FigureInk({
-    required this.line,
     required this.paper,
     required this.little,
     required this.some,
@@ -49,10 +47,9 @@ class _Shape {
   final gpu.BufferView points;
   final gpu.BufferView tones;
   final gpu.BufferView corners;
-  final gpu.IndexType type;
   final int count;
 
-  const _Shape(this.points, this.tones, this.corners, this.type, this.count);
+  const _Shape(this.points, this.tones, this.corners, this.count);
 }
 
 /// The body's points and corners on the chip, once for every lift's figure.
@@ -82,14 +79,12 @@ class FigureRenderer {
   final FigurePose pose;
   final gpu.RenderPipeline _pipeline;
   final gpu.UniformSlot _sceneSlot;
-  final gpu.UniformSlot _penSlot;
   final gpu.HostBuffer _passing = gpu.gpuContext.createHostBuffer(
     blockLengthInBytes: 16384,
   );
   final _Shape _body;
   final _Shape? _kit;
   final _scene = Float32List(_places + 4 * _mostJoints);
-  final _pen = Float32List(4);
 
   /// The pictures drawn into, round and round: while one is on its way to
   /// the screen the next is drawn. Flutter's own surface makes a new one
@@ -113,12 +108,10 @@ class FigureRenderer {
     this.pose,
     this._pipeline,
     gpu.Shader vertex,
-    gpu.Shader fragment,
     this._body,
     this._kit,
     this.near,
-  ) : _sceneSlot = vertex.getUniformSlot('Scene'),
-      _penSlot = fragment.getUniformSlot('Pen');
+  ) : _sceneSlot = vertex.getUniformSlot('Scene');
 
   /// [used] is each small muscle's share of the lift, by the body's cells.
   factory FigureRenderer({
@@ -194,14 +187,7 @@ class FigureRenderer {
       FigurePose(body, move),
       pipeline,
       vertex,
-      fragment,
-      _Shape(
-        points,
-        _upload(tones),
-        corners,
-        gpu.IndexType.int32,
-        body.corners.length,
-      ),
+      _Shape(points, _upload(tones), corners, body.corners.length),
       kit == null
           ? null
           : _Shape(
@@ -212,7 +198,6 @@ class FigureRenderer {
                 ]),
               ),
               _upload(kit.corners),
-              gpu.IndexType.int16,
               kit.corners.length,
             ),
       near,
@@ -234,7 +219,6 @@ class FigureRenderer {
       ..[at] = c.r
       ..[at + 1] = c.g
       ..[at + 2] = c.b;
-    put(_pen, 0, ink.line);
     final tones = [ink.paper, ink.little, ink.some, ink.most];
     for (var t = 0; t < _tones; t++) {
       put(_scene, _colours + 4 * t, tones[t]);
@@ -273,8 +257,7 @@ class FigureRenderer {
       ..setDepthWriteEnable(true)
       ..setDepthCompareOperation(gpu.CompareFunction.less)
       ..setCullMode(gpu.CullMode.none)
-      ..bindUniform(_sceneSlot, _pass(_scene))
-      ..bindUniform(_penSlot, _pass(_pen));
+      ..bindUniform(_sceneSlot, _pass(_scene));
     _drawShape(pass, _body);
     if (_kit case final kit?) _drawShape(pass, kit);
     commands.submit();
@@ -288,7 +271,7 @@ class FigureRenderer {
     pass
       ..bindVertexBuffer(shape.points)
       ..bindVertexBuffer(shape.tones, slot: 1)
-      ..bindIndexBuffer(shape.corners, shape.type)
+      ..bindIndexBuffer(shape.corners, gpu.IndexType.int16)
       ..drawIndexed(shape.count);
   }
 

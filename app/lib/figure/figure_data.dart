@@ -86,7 +86,7 @@ class _Points {
 
 class FigureBody {
   final Float32List points;
-  final Uint32List corners;
+  final Uint16List corners;
 
   /// Each point's place in [cells], the model's small muscles.
   final Uint8List parts;
@@ -107,7 +107,7 @@ class FigureBody {
   final List<double> tall;
 
   FigureBody._(_File f, this.points, this.parts)
-    : corners = Uint32List.fromList(f.list('i')),
+    : corners = Uint16List.fromList(f.list('i')),
       cells = List<int>.from(f.head['cells'] as List),
       parent = List<int>.from(f.head['parent'] as List),
       slots = List<int>.from(f.head['slots'] as List),
