@@ -42,6 +42,9 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     $fixnum.Int64? phaseStartedAtMs,
     SnapshotWorkout? underWayStart,
     $core.Iterable<$2.Event>? underWaySince,
+    $core.String? muscleGroupsJson,
+    $core.bool? editedSmall,
+    $core.int? programBefore,
   }) {
     final result = create();
     if (fold != null) result.fold = fold;
@@ -63,6 +66,9 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     if (phaseStartedAtMs != null) result.phaseStartedAtMs = phaseStartedAtMs;
     if (underWayStart != null) result.underWayStart = underWayStart;
     if (underWaySince != null) result.underWaySince.addAll(underWaySince);
+    if (muscleGroupsJson != null) result.muscleGroupsJson = muscleGroupsJson;
+    if (editedSmall != null) result.editedSmall = editedSmall;
+    if (programBefore != null) result.programBefore = programBefore;
     return result;
   }
 
@@ -109,6 +115,10 @@ class AccountSnapshot extends $pb.GeneratedMessage {
         subBuilder: SnapshotWorkout.create)
     ..pPM<$2.Event>(21, _omitFieldNames ? '' : 'underWaySince',
         subBuilder: $2.Event.create)
+    ..aOS(22, _omitFieldNames ? '' : 'muscleGroupsJson')
+    ..aOB(23, _omitFieldNames ? '' : 'editedSmall')
+    ..aI(24, _omitFieldNames ? '' : 'programBefore',
+        fieldType: $pb.PbFieldType.OU3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -254,6 +264,37 @@ class AccountSnapshot extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(21)
   $pb.PbList<$2.Event> get underWaySince => $_getList(18);
+
+  /// The account's muscle groups, as JSON (core/src/muscles.rs).
+  @$pb.TagNumber(22)
+  $core.String get muscleGroupsJson => $_getSZ(19);
+  @$pb.TagNumber(22)
+  set muscleGroupsJson($core.String value) => $_setString(19, value);
+  @$pb.TagNumber(22)
+  $core.bool hasMuscleGroupsJson() => $_has(19);
+  @$pb.TagNumber(22)
+  void clearMuscleGroupsJson() => $_clearField(22);
+
+  /// It holds an event about small muscles: a programme of the schema before
+  /// set since changes neither its groups nor its exercises.
+  @$pb.TagNumber(23)
+  $core.bool get editedSmall => $_getBF(20);
+  @$pb.TagNumber(23)
+  set editedSmall($core.bool value) => $_setBool(20, value);
+  @$pb.TagNumber(23)
+  $core.bool hasEditedSmall() => $_has(20);
+  @$pb.TagNumber(23)
+  void clearEditedSmall() => $_clearField(23);
+
+  /// The last programme of the schema before, by its place, plus one; 0: none.
+  @$pb.TagNumber(24)
+  $core.int get programBefore => $_getIZ(21);
+  @$pb.TagNumber(24)
+  set programBefore($core.int value) => $_setUnsignedInt32(21, value);
+  @$pb.TagNumber(24)
+  $core.bool hasProgramBefore() => $_has(21);
+  @$pb.TagNumber(24)
+  void clearProgramBefore() => $_clearField(24);
 }
 
 class SnapshotProgramVersion extends $pb.GeneratedMessage {

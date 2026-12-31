@@ -13,6 +13,7 @@ use schlift_core::account::Account;
 use schlift_core::api::{Call, LiveEdits, View};
 use schlift_core::events::{ChangeOp, OverrideSet};
 use schlift_core::history::done_set_ids;
+use schlift_core::muscles::MuscleGroups;
 use schlift_core::pb::{
     AnswerLiftRequest, AnswerRungRequest, ApplyLibraryPlanRequest, ChangeState, ChangeStep,
     ChangeVerb, CompleteSetRequest, DeleteCompletedSetRequest, EditCompletedSetRequest,
@@ -31,6 +32,7 @@ mod edit_workout;
 mod guide;
 mod listing;
 mod marks;
+mod muscles;
 mod reads;
 mod simulate;
 mod waiting;
@@ -49,7 +51,7 @@ pub use reads::does;
 use reads::{
     changes, exercises, library, profile, program_part, progress, scheme, sets_done, unsorted,
 };
-use reads::{history, plan, problems, shown};
+use reads::{history, percent, plan, problems, shown};
 use simulate::simulate;
 use waiting::{weigh, Before};
 
@@ -129,7 +131,7 @@ struct Ctx<'a> {
 
 /// Whether there is a tool of this name.
 pub fn named(name: &str) -> bool {
-    tools(true).iter().any(|t| t["name"] == name)
+    tools(true, true).iter().any(|t| t["name"] == name)
 }
 
 pub async fn call(
@@ -188,7 +190,7 @@ pub async fn call(
 /// read_guide and send_feedback: for no one's account.
 async fn about_the_tools(ctx: &Ctx<'_>, name: &str, arguments: &Value) -> Result<Value, Failure> {
     if name == "read_guide" {
-        let guide = full_guide(ctx.mcp.set_options);
+        let guide = full_guide(ctx.mcp.set_options, ctx.mcp.small_muscles);
         let text = match arguments.get("section").and_then(Value::as_str) {
             Some(section) if !section.trim().is_empty() => guide_section(guide, section),
             _ => guide.to_string(),
@@ -382,9 +384,27 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
             let args = arguments.clone();
             let found = mcp
                 .db
-                .read_account(&user.id, move |a| exercises(&a.program, &args, mark))
+                .read_account(&user.id, move |a| {
+                    if a.program.small() {
+                        muscles::exercises(a, now, &args, mark)
+                    } else {
+                        Ok(exercises(&a.program, &args, mark))
+                    }
+                })
                 .await?;
-            Ok(found)
+            found.map_err(Failure::Tool)
+        }
+        "get_muscles" => {
+            let group = arguments.get("group").and_then(Value::as_str);
+            let group = group.map(str::trim).filter(|g| !g.is_empty());
+            let group = group.map(str::to_string);
+            let found = mcp
+                .db
+                .read_account(&user.id, move |a| {
+                    muscles::standing(a, now, group.as_deref(), mark)
+                })
+                .await?;
+            found.map_err(Failure::Tool)
         }
         "list_library" => Ok(library()),
         "list_unsorted_lifts" => {
@@ -562,6 +582,7 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
     let checked = View::new(&account, ctx.now).validate_program(ValidateProgramRequest {
         program_json: drafted.doc.clone(),
     })?;
+    let effects = muscles::effects(&account, ctx.now, &drafted, !user.me);
     if checked.problems.iter().any(|p| p.error) {
         return Err(Failure::Tool(
             serde_json::to_string_pretty(&json!({
@@ -618,6 +639,7 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
     if let Some(source) = drafted.note {
         out["source"] = json!(source);
     }
+    muscles::said_with(&mut out, effects);
     if before.lapsed.is_some() {
         // Said already, and nothing of it is in this one.
     } else if drafted.anew {

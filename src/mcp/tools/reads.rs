@@ -211,8 +211,8 @@ pub(super) fn unsorted(account: &Account, mark: bool) -> Value {
                 .collect();
             let own = words(&e.name);
             let maybe: Vec<Value> = program
-                .exercises
-                .iter()
+                .all_exercises()
+                .into_iter()
                 .filter(|o| !o.unsorted && o.measure == e.measure)
                 .filter(|o| words(&o.name).iter().any(|w| own.contains(w)))
                 .take(8)
@@ -234,6 +234,9 @@ pub(super) fn unsorted(account: &Account, mark: bool) -> Value {
             })
         })
         .collect();
+    if program.small() {
+        return json!({ "waiting": lifts.len(), "lifts": lifts });
+    }
     json!({
         "waiting": lifts.len(),
         "lifts": lifts,
@@ -356,11 +359,21 @@ pub(super) fn problems(problems: &[schlift_core::pb::ProgramProblem]) -> Vec<Val
         .collect()
 }
 
+/// A share as a whole number out of a hundred.
+pub(super) fn percent(share: f32) -> i64 {
+    (f64::from(share) * 100.0).round() as i64
+}
+
 /// Where the person stands, for an assistant.
 /// One path of the program; a lift with its settings as they are now,
 /// where each comes from, and each workout's own way of doing it.
 pub(super) fn program_part(account: &Account, path: &str, now: i64) -> Result<Value, String> {
     let program = &account.program;
+    if program.small() && path.starts_with("muscle") {
+        return Err(
+            "get_muscles gives the muscles and the groups: they aren't in the programme".into(),
+        );
+    }
     let value = edit::part(program, path)?;
     let Some(key) = path
         .strip_prefix("exercises[")
@@ -456,12 +469,18 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
         "weights_set": account.overrides.iter().map(|(k, o)| json!({
             "exercise": k, "weight_lb": round(o.weight), "reps": o.reps, "sets": o.sets, "on": date(o.at_ms),
         })).collect::<Vec<_>>(),
-        "this_week": home.volume.iter().map(|v| json!({
+        "this_week": if program.small() { home.groups.iter().map(|g| json!({
+            "group": g.id,
+            "done_percent": percent(g.completion),
+            "target_sets": g.target,
+        })).collect::<Vec<_>>() } else { home.volume.iter().map(|v| json!({
             "muscle": v.key, "hard_sets": round(v.completed_sets_7d), "target": [v.target_low, v.target_high],
-        })).collect::<Vec<_>>(),
-        "recovering": home.recovery.iter().filter(|r| !r.recovered).map(|r| json!({
+        })).collect::<Vec<_>>() },
+        "recovering": if program.small() { home.groups.iter().filter(|g| g.hours_left > 0).map(|g| json!({
+            "group": g.id, "hours_left": g.hours_left,
+        })).collect::<Vec<_>>() } else { home.recovery.iter().filter(|r| !r.recovered).map(|r| json!({
             "muscle": r.key, "hours_left": r.hours_remaining,
-        })).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>() },
         "lifts": lifts,
     })
 }

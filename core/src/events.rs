@@ -34,9 +34,10 @@ mod workout;
 
 pub use crate::pb::{
     BodyMeasureAdded, BodyMeasureEdited, BodyMeasureRemoved, BodyMeasured, BodyMeasuredValue,
-    BodyWeightMeasured, ChangeReverted, EffortAnswered, ExerciseAdjusted, ExerciseRemoved,
-    ExercisesGrouped, ExercisesReordered, ExercisesUngrouped, HeartRateRecorded, HistoryImported,
-    LiftAnswered, OverrideSet, PhaseResume, PhaseStarted, Retired, RungAnswered, SessionSet,
+    BodyWeightMeasured, ChangeReverted, EffortAnswered, ExerciseAdjusted, ExerciseEdited,
+    ExerciseRemoved, ExercisesGrouped, ExercisesReordered, ExercisesUngrouped, HeartRateRecorded,
+    HistoryImported, LiftAnswered, MuscleGroupEdited, MuscleGroupRemoved, MuscleGroupsOrdered,
+    OverrideSet, OwnExerciseRemoved, PhaseResume, PhaseStarted, Retired, RungAnswered, SessionSet,
     SetCompleted, SetEdited, SetPlanned, SetStarted, SetUndone, SetsPlanned, SettingUpdated,
     WarmupsSkipped, WorkoutDiscarded, WorkoutEndMoved, WorkoutEnded, WorkoutNoted,
 };
@@ -122,6 +123,12 @@ fn fact_is_sane(fact: &Fact) -> bool {
                     .iter()
                     .all(|f| ChangeAnswered::carries(f) && fact_is_sane(f))
         }
+        Fact::ExerciseEdited(edited) => {
+            crate::program::valid_key(&edited.exercise)
+                && edited.changes_json.len() <= crate::program::MAX_EXERCISE_JSON_BYTES
+        }
+        Fact::MuscleGroupEdited(edited) => crate::muscles::edit_is_sane(edited),
+        Fact::MuscleGroupsOrdered(ordered) => ordered.ids.len() <= crate::muscles::MAX_GROUPS * 2,
         Fact::ProgramEdited(edited) => match &edited.edit {
             WorkoutsEdit::Add { workouts } => workouts.len() <= 100,
             WorkoutsEdit::Reorder { workout_ids, .. } => workout_ids.len() <= 1000,
@@ -224,6 +231,11 @@ facts! {
     /// first), kept so no seq moves.
     Retired(Retired),
     ChangeReverted(ChangeReverted),
+    ExerciseEdited(ExerciseEdited),
+    OwnExerciseRemoved(OwnExerciseRemoved),
+    MuscleGroupEdited(MuscleGroupEdited),
+    MuscleGroupRemoved(MuscleGroupRemoved),
+    MuscleGroupsOrdered(MuscleGroupsOrdered),
 }
 
 impl Fact {
@@ -333,6 +345,11 @@ mod tests {
                 "HistoryImported",
                 "Retired",
                 "ChangeReverted",
+                "ExerciseEdited",
+                "OwnExerciseRemoved",
+                "MuscleGroupEdited",
+                "MuscleGroupRemoved",
+                "MuscleGroupsOrdered",
             ]
         );
         // Each is its member of the oneof, numbered 1, 2, 3… in this order.

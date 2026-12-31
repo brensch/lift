@@ -406,14 +406,17 @@ async fn they_are_told_that_changes_wait() {
         panic!("the guide reads");
     };
     let guide = guide["content"][0]["text"].as_str().unwrap();
-    let (before, now) = (tools::instructions(false), tools::instructions(true));
+    let (before, now) = (
+        tools::instructions(false, false),
+        tools::instructions(true, false),
+    );
     for (what, text) in [("before", before.as_str()), ("now", &now), ("guide", guide)] {
         for said in ["your own person's too", "taps Accept", "`status: waiting`"] {
             let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(text.contains(said), "{what}: {said}");
         }
     }
-    for tool in tools::list(true) {
+    for tool in tools::list(true, false) {
         let says = tool["inputSchema"]["properties"]["user"]["description"]
             .as_str()
             .is_some_and(|d| d.contains("waits for their yes"));

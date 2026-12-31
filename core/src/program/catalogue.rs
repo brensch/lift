@@ -15,6 +15,8 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
+use crate::muscles::MuscleGroup;
+
 use super::{EquipmentStyle, ExerciseDef, Exercises, Measure, Region, Settings};
 
 const PARTS_JSON: &str = include_str!("../../programs/muscle_parts.json");
@@ -39,17 +41,6 @@ pub struct Muscle {
     /// `docs/architecture/muscles.md`.
     pub size: u32,
     pub recovery_hours: i64,
-}
-
-/// A group everyone starts with.
-#[derive(Deserialize, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct StandardGroup {
-    pub id: String,
-    pub name: String,
-    pub short_name: String,
-    pub tracked: bool,
-    pub muscles: Vec<String>,
 }
 
 /// An exercise as the file writes it.
@@ -95,8 +86,8 @@ pub fn muscle(id: &str) -> Option<&'static Muscle> {
 }
 
 /// The standard groups, in their order.
-pub fn standard_groups() -> &'static [StandardGroup] {
-    static GROUPS: OnceLock<Vec<StandardGroup>> = OnceLock::new();
+pub fn standard_groups() -> &'static [MuscleGroup] {
+    static GROUPS: OnceLock<Vec<MuscleGroup>> = OnceLock::new();
     GROUPS.get_or_init(|| serde_json::from_str(GROUPS_JSON).expect("muscle_groups.json reads"))
 }
 
@@ -166,6 +157,7 @@ fn whole(w: &Written, base: Option<&Written>) -> Result<ExerciseDef, String> {
         serde_json::from_value(settings.into()).map_err(|e| format!("{}: settings: {e}", w.key))?;
     Ok(ExerciseDef {
         key: w.key.clone(),
+        builtin: true,
         name: w.name.clone(),
         short_name: w.short_name.clone(),
         equipment: w

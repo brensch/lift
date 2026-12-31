@@ -46,9 +46,19 @@ fn starting_weights_property() -> Value {
     })
 }
 
-fn edits_property() -> Value {
+fn edits_property(small: bool) -> Value {
     json!({
-        "description": "Changes, applied in order on top of the source (or, with no source, the current program), all or none. Each is {\"set\": path, \"value\": v}, {\"unset\": path}, {\"remove\": path} or {\"move\": path, \"before\": path-or-null}. A path is dot-separated, with exercises by key, workouts and phases by id: defaults.rest_seconds, exercises[squat].settings.reps, workouts[light].lifts.squat, phases[strength].settings.sets, workouts[upper_a].exercises, exercises[squat].weights.glutes, muscles[forearms].tracked, time_off[0].days. Setting a named item that doesn't exist adds it; unset takes a setting back to the level under it. See read_guide's Editing section",
+        "description": "Changes, applied in order on top of the source (or, with no source, the current program), all or none. Each is {\"set\": path, \"value\": v}, {\"unset\": path}, {\"remove\": path} or {\"move\": path, \"before\": path-or-null}. A path is dot-separated, with exercises by key, workouts and phases by id: defaults.rest_seconds, exercises[squat].settings.reps, workouts[light].lifts.squat, phases[strength].settings.sets, workouts[upper_a].exercises, @MUSCLES@, time_off[0].days. Setting a named item that doesn't exist adds it; unset takes a setting back to the level under it@UNSET@. See read_guide's Editing section"
+            .replace("@MUSCLES@", if small {
+                "exercises[squat].trains.gluteus_maximus, muscle_groups[back].muscles[teres_major], muscle_groups[forearms].on_home"
+            } else {
+                "exercises[squat].weights.glutes, muscles[forearms].tracked"
+            })
+            .replace("@UNSET@", if small {
+                ", and a built-in exercise or a standard muscle group (or one field of it) to the app's own"
+            } else {
+                ""
+            }),
         "type": "array",
         "items": { "type": "object" },
         "maxItems": schlift_core::program::edit::MAX_EDITS
@@ -69,8 +79,8 @@ pub(super) const WRITES: &[&str] = &[
 
 /// Every tool, as `tools/list` gives them: each but [`NOBODYS`] with
 /// `user`, required on [`WRITES`].
-pub fn list(set_options: bool) -> Vec<Value> {
-    let mut tools = tools(set_options);
+pub fn list(set_options: bool, small_muscles: bool) -> Vec<Value> {
+    let mut tools = tools(set_options, small_muscles);
     for tool in &mut tools {
         let name = tool["name"].as_str().unwrap_or_default().to_string();
         if NOBODYS.contains(&name.as_str()) {
@@ -94,7 +104,89 @@ pub fn list(set_options: bool) -> Vec<Value> {
     tools
 }
 
-pub(super) fn tools(set_options: bool) -> Vec<Value> {
+/// Every tool. With `small`, those that speak of muscles as an account that
+/// counts by small muscles has them.
+pub(super) fn tools(set_options: bool, small: bool) -> Vec<Value> {
+    let mut tools = all_tools(set_options, small);
+    if small {
+        small_muscles(&mut tools, set_options);
+    }
+    tools
+}
+
+/// What is different of the tools where sets are counted for small muscles.
+fn small_muscles(tools: &mut Vec<Value>, set_options: bool) {
+    let trains = json!({
+        "type": "object",
+        "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "description": "Without `into`: how much of a set each muscle it works gets, by a muscle's id or a group's name for all of its muscles, e.g. {\"side_delts\": 1, \"supraspinatus\": 0.5}"
+    });
+    for tool in tools.iter_mut() {
+        match tool["name"].as_str().unwrap_or_default() {
+            "read_guide" => {
+                tool["description"] = json!("What a Schlift program is and every field in it: exercises (and how much of a set each of their muscles gets), muscle groups, workouts, settings and the levels they come from, phases, progressions (estimated_max, fixed, linear, double, cycle, percent_of_max, formula), schemes, the formula language and every planner number; and, under live, how to follow their training as it happens. Read it whole (about 11,000 tokens) before writing a program; to add an exercise or change a muscle group, sections editing, exercises and muscle_groups are enough. Takes no `user`.");
+                tool["inputSchema"]["properties"]["section"]["description"] = json!("One part, by its heading: editing, exercises, trains, muscle_groups, workouts, settings, defaults, phases, deload, progressions, formula, schemes, override_sets, calibration, volume, recovery, equipment, example, live (any heading works; an unknown one lists them)");
+            }
+            "get_profile" => {
+                tool["description"] = json!("Their unit, starting weights and hand-set weights; how far along each muscle group on Home is this week (done_percent of target_sets) and which are still recovering (get_muscles has it by muscle); and for every lift they have done: sessions, when last, the estimated max, and what the program plans for it next. `changes`: what was sent to the account and waits for a yes, from anyone, and every change your person sent them (waiting, accepted, declined or withdrawn, why one no longer applies, when): look here for what became of yours. For your own person, `people`: the friends who let your person in, whose `user` you may pass.");
+            }
+            "set_program" => {
+                let was = tool["description"].as_str().unwrap_or_default();
+                tool["description"] = json!(format!("{was} Exercises and muscle groups are changed here too, with the same `edits` ({{\"set\": \"exercises[<new key>]\", \"value\": {{…}}}}, {{\"set\": \"muscle_groups[back].target\", \"value\": …}}): the answer's `exercises` and `muscle_groups` say what was understood, each exercise's muscles and what they come to for each group."));
+            }
+            "list_exercises" => *tool = find_exercises(set_options),
+            "list_unsorted_lifts" => {
+                let was = tool["description"].as_str().unwrap_or_default();
+                tool["description"] = json!(was.replace(
+                    "the muscles guessed for it",
+                    "the muscles guessed for it (`weights_guessed`, by muscle id)"
+                ));
+            }
+            "sort_lift" => {
+                let was = tool["description"].as_str().unwrap_or_default();
+                tool["description"] = json!(was.replace("(what one working set counts for each muscle it trains, by the program's muscle keys: 1, 0.5, 0.25)", "(how much of a set each muscle it works gets, 1, 0.5 or 0.25, by a muscle's id or a group's name)"));
+                tool["inputSchema"]["properties"]["weights"] = trains.clone();
+            }
+            _ => {}
+        }
+    }
+    let at = tools.iter().position(|t| t["name"] == "list_exercises");
+    tools.insert(at.unwrap_or(tools.len()), json!({
+        "name": "get_muscles",
+        "title": "Get the muscles and this week",
+        "description": "Every small muscle by id and plain name, in the muscle groups the person looks at them through, and how the last seven days stand: the sets each muscle got, how much of the group's weekly target that is (done_percent; a group's own is the average of its muscles', the bigger ones weighing more: share_percent), and the hours left until it has recovered. A muscle can be in several groups or in none. Use it for the ids an exercise's `trains` or a group's `muscles` takes, and to see what is behind. `group` gives one alone, with the exercises its sets came from. Change a group with set_program's `edits`.",
+        "inputSchema": schema(json!({
+            "group": { "type": "string", "description": "One group, by id or name: back, chest, or one of their own" }
+        }), &[]),
+        "annotations": { "readOnlyHint": true },
+    }));
+}
+
+/// list_exercises where sets are counted for small muscles.
+fn find_exercises(set_options: bool) -> Value {
+    json!({
+        "name": "list_exercises",
+        "title": "Find exercises",
+        "description": "Find an exercise, the app's or their own, before you put it in a workout or add one. `query` is any words of it in any order, and common short forms work (\"db incline press\", \"rdl\", \"lat machine\"); the best match is first, and a plain exercise before its variations. Each comes as a line: key, name, equipment, what one set of it counts for each muscle group (`groups`: 1 a whole set), how many variations of it there are, or which it is a variation of. `keys` reads up to 20 whole instead: the small muscles it works (`trains`), how to do it, its settings, when it was last done.",
+        "inputSchema": schema(json!({
+            "query": { "type": "string", "description": "Words of its name, what loads it or a muscle it works, in any order: \"close grip bench\", \"cable rear delt\"" },
+            "muscle": { "type": "string", "description": "Works this for half a set or more: a muscle's id (soleus) or a group (calves)" },
+            "equipment": {
+                "description": "Uses this equipment, or any of these (a home gym without cables or machines: [\"barbell\", \"dumbbell\", \"bodyweight\"])",
+                "anyOf": [
+                    { "type": "string", "enum": equipment(set_options) },
+                    { "type": "array", "items": { "type": "string", "enum": equipment(set_options) } }
+                ]
+            },
+            "variations_of": { "type": "string", "description": "This exercise and its variations, by key: bench_press" },
+            "keys": { "type": "array", "items": { "type": "string" }, "description": "Read exactly these whole, at most 20; nothing else is needed with it" },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 100, "description": "At most this many lines (default 20); `found` says how many there are" }
+        }), &[]),
+        "annotations": { "readOnlyHint": true },
+    })
+}
+
+fn all_tools(set_options: bool, small: bool) -> Vec<Value> {
     vec![
         json!({
             "name": "read_guide",
@@ -148,7 +240,7 @@ pub(super) fn tools(set_options: bool) -> Vec<Value> {
             "title": "Run a draft program",
             "description": "What a draft prescribes, without setting it. The draft is one source (`draft`, `program`, `plan` or `from_user`; none: the current program) with `edits` on top. It shows its past workouts planned again as of just before each, beside what was planned and done; and the next sessions, each done as `effort` says, through the app's own rules (warmups, the calibration ramp), with how long each took. Its problems too. Use summary: true and lifts to keep it short; give maxes for lifts never done. `sessions: 0` only checks it: every problem with its path (workouts[upper_a].exercises[2]), errors and warnings. A clean draft comes back with a `draft` id: set_program takes it, and further simulate_program calls take it with more edits on top.",
             "inputSchema": schema(json!({
-                "edits": edits_property(),
+                "edits": edits_property(small),
                 "draft": draft_property(),
                 "program": program_property(),
                 "plan": plan_property(),
@@ -171,7 +263,7 @@ pub(super) fn tools(set_options: bool) -> Vec<Value> {
             "title": "Set the program",
             "description": "Make a draft their program: one source (the `draft` id simulate_program gave, a whole `program`, a library `plan`, or `from_user`'s current programme; none: the current program) with `edits` on top. It waits for them to say yes on their phone, then plans every workout from the next one on (none already done changes). With no source and a change of yours still waiting, the edits go on top of that one and the two become one change to answer (the answer's `builds_on`), so nothing you sent is lost; from_user \"me\" starts again from what they have. Refused, with its problems, if it has an error. Earlier programs stay in their history.",
             "inputSchema": schema(json!({
-                "edits": edits_property(),
+                "edits": edits_property(small),
                 "draft": draft_property(),
                 "program": program_property(),
                 "plan": plan_property(),

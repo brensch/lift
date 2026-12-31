@@ -92,7 +92,12 @@ pub(super) fn rotation() -> RotationRun {
             // Each rotation template on its own: what it would score.
             let history = app.account.workouts.clone();
             let program = app.account.program.clone();
-            let volume = muscle_volume(&program, &history, at);
+            let volume = muscle_volume(
+                &program,
+                schlift_core::muscles::standard_groups(),
+                &history,
+                at,
+            );
             let recovery = per_muscle_recovery(&program, &history);
             let candidates = home
                 .templates

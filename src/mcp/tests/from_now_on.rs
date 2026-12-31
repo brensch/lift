@@ -364,11 +364,11 @@ async fn the_new_words_wait_for_every_app() {
     assert_eq!(working(&read(&mcp).await, "squat").len(), 5);
 
     let told = |on: bool| {
-        let guide = tools::list(on);
+        let guide = tools::list(on, false);
         format!(
             "{}{}",
             serde_json::to_string(&guide).unwrap(),
-            tools::instructions(on)
+            tools::instructions(on, false)
         )
     };
     assert!(!told(false).contains("rep_seconds") && told(true).contains("rep_seconds"));

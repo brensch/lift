@@ -35,7 +35,7 @@ use crate::plan::{Planner, DAY_MS};
 use crate::program::{self, Program, ProgramRef};
 use crate::progress::compute_next_up_set;
 use crate::recovery::per_muscle_recovery;
-use crate::volume::{muscle_volume, suggest_template};
+use crate::volume::{suggest, weekly_sets, Standing};
 
 /// The most sessions a forward run takes.
 pub const MAX_SESSIONS: i32 = 60;
@@ -91,6 +91,7 @@ pub fn simulate_detailed(
         let (program, mut problems) = program::validate(&req.program_json);
         if let Some(program) = &program {
             problems.extend(crate::api::as_set(account, program, now_ms));
+            problems.extend(crate::api::View::new(account, now_ms).exercise_problems(program));
         }
         match program {
             Some(program) if !problems.iter().any(|p| p.error) => {
@@ -530,7 +531,7 @@ fn pick(account: &Account, at: i64, req: &SimulateProgramRequest) -> Option<(Str
 /// The rotation's suggestion at `at`, or the program's first workout.
 fn suggestion(account: &Account, at: i64) -> Option<String> {
     let program = &account.program;
-    let volume = muscle_volume(program, &account.workouts, at);
+    let sets = weekly_sets(program, &account.workouts, at);
     let recovery = per_muscle_recovery(program, &account.workouts);
     let mut last_started: FastMap<String, i64> = FastMap::default();
     for r in &account.workouts {
@@ -540,7 +541,13 @@ fn suggestion(account: &Account, at: i64) -> Option<String> {
         *entry = (*entry).max(r.workout.started_at_ms);
     }
     // The server doesn't know the person's offset; a schedule reads UTC days.
-    suggest_template(program, &volume, &recovery, at, &last_started, 0)
+    let standing = Standing {
+        program,
+        groups: &account.muscle_groups,
+        sets: &sets,
+        recovery: &recovery,
+    };
+    suggest(standing, at, &last_started, 0)
         .map(|s| s.template_id)
         .or_else(|| program.workouts.first().map(|w| w.id.clone()))
 }

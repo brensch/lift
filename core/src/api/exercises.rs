@@ -1,0 +1,525 @@
+//! Exercises: every one there is to pick, one whole, found by what it is
+//! called, made and changed.
+
+use super::*;
+use crate::muscles::MuscleGroup;
+use crate::pb::{
+    EditProblem, EditProgramRequest, EditProgramResponse, ExerciseEffect, GetExerciseRequest,
+    GetExerciseResponse, ListExercisesRequest, SearchExercisesRequest, SearchExercisesResponse,
+};
+use crate::program::search::{self, Search};
+use crate::program::stored::StoredExercise;
+use crate::program::{catalogue, EquipmentStyle, ExerciseDef};
+
+/// How many exercises like one being made are named.
+const SIMILAR: usize = 3;
+
+/// An exercise as every screen shows it.
+pub fn exercise_info(program: &Program, groups: &MuscleGroups, e: &ExerciseDef) -> ExerciseInfo {
+    let weights = |of: Vec<(String, f32)>| {
+        let each = of.into_iter();
+        each.map(|(muscle, sets)| MuscleWeight { muscle, sets })
+            .collect::<Vec<_>>()
+    };
+    let small = program.small();
+    let by_group = |(g, sets): (&MuscleGroup, f32)| (g.id.clone(), sets);
+    ExerciseInfo {
+        key: e.key.clone(),
+        name: e.name.clone(),
+        short_name: e.short_name.clone(),
+        equipment: e.equipment.to_proto() as i32,
+        description: e.description.clone(),
+        form: if small {
+            e.form.clone()
+        } else {
+            crate::program::form(e).to_string()
+        },
+        weights: weights(if small {
+            groups
+                .credits(&e.trains)
+                .into_iter()
+                .map(by_group)
+                .collect()
+        } else {
+            program.weights(&e.key)
+        }),
+        trains: if small {
+            weights(program::amounts(&e.trains))
+        } else {
+            Vec::new()
+        },
+        measure: e.measure.to_proto() as i32,
+        per_side: e.per_side,
+        builtin: if small {
+            e.builtin
+        } else {
+            Program::builtin_before().knows(&e.key)
+        },
+        one_dumbbell: e.equipment == EquipmentStyle::Dumbbell && e.one_dumbbell,
+        unsorted: e.unsorted,
+        easier: e.easier.clone(),
+        harder: e.harder.clone(),
+        variation_of: family_of(program, e).unwrap_or_default().to_string(),
+        variations: if small && e.builtin {
+            search::variations()
+                .get(e.key.as_str())
+                .copied()
+                .unwrap_or(0) as i32
+        } else {
+            0
+        },
+        changed: changed_fields(e),
+        last_done_ms: 0,
+    }
+}
+
+/// The exercise `e` is a variation of.
+fn family_of(program: &Program, e: &ExerciseDef) -> Option<&'static str> {
+    let of = catalogue::variation_of(&e.key);
+    of.filter(|_| e.builtin && program.small())
+}
+
+/// The fields of a built-in exercise that aren't as the app has them.
+fn changed_fields(e: &ExerciseDef) -> Vec<String> {
+    let Some(apps) = catalogue::exercise(&e.key).filter(|_| e.builtin) else {
+        return Vec::new();
+    };
+    let changes = serde_json::to_value(StoredExercise::between(apps, e));
+    let fields = changes.ok().and_then(|v| v.as_object().cloned());
+    let named = fields.into_iter().flatten().map(|(field, _)| field);
+    named.filter(|f| f != "key" && f != "builtin").collect()
+}
+
+impl<'a> View<'a> {
+    fn info(&self, e: &ExerciseDef) -> ExerciseInfo {
+        exercise_info(self.program(), &self.account.muscle_groups, e)
+    }
+
+    /// When each exercise was last done.
+    fn last_done(&self) -> FastMap<&'a str, i64> {
+        let mut out: FastMap<&str, i64> = FastMap::default();
+        for r in &self.account.workouts {
+            let done = crate::history::done_set_ids(&r.completed_sets);
+            for set in r.proposed_sets.iter().filter(|s| s.is_working()) {
+                if done.contains(&set.id) {
+                    let at = out.entry(&set.exercise).or_insert(0);
+                    *at = (*at).max(r.workout.started_at_ms);
+                }
+            }
+        }
+        out
+    }
+
+    /// Every exercise there is to pick, and the plates.
+    pub fn list_exercises(&self) -> ListExercisesResponse {
+        self.exercises_listed(false)
+    }
+
+    pub fn list_exercises_as(
+        &self,
+        req: ListExercisesRequest,
+    ) -> Result<ListExercisesResponse, CoreError> {
+        Ok(self.exercises_listed(req.light))
+    }
+
+    fn exercises_listed(&self, light: bool) -> ListExercisesResponse {
+        let program = self.program();
+        let plates = &program.equipment.plates;
+        let last_done = self.last_done();
+        let exercises = program.all_exercises().into_iter().map(|e| {
+            let mut info = self.info(e);
+            info.last_done_ms = last_done.get(e.key.as_str()).copied().unwrap_or(0);
+            if light {
+                info.description.clear();
+                info.form.clear();
+            }
+            info
+        });
+        ListExercisesResponse {
+            exercises: exercises.collect(),
+            lb: Some(PlateProfile {
+                bar: plates.bar.lb,
+                plates: plates.lb.clone(),
+            }),
+            kg: Some(PlateProfile {
+                bar: plates.bar.kg,
+                plates: plates.kg.clone(),
+            }),
+            muscles: muscle_infos(program, &self.account.muscle_groups),
+        }
+    }
+
+    pub fn search_exercises(
+        &self,
+        req: SearchExercisesRequest,
+    ) -> Result<SearchExercisesResponse, CoreError> {
+        let wanted = Search {
+            words: req.query,
+            muscle: req.muscle,
+            equipment: req
+                .equipment
+                .iter()
+                .filter_map(|kind| EquipmentStyle::from_proto(*kind))
+                .collect(),
+            family: req.family,
+        };
+        let found = search::search(self.program(), &self.account.muscle_groups, &wanted);
+        Ok(SearchExercisesResponse {
+            keys: found.iter().map(|f| f.exercise.key.clone()).collect(),
+        })
+    }
+
+    pub fn get_exercise(&self, req: GetExerciseRequest) -> Result<GetExerciseResponse, CoreError> {
+        let program = self.program();
+        let e = program
+            .exercise(&req.key)
+            .ok_or_else(|| CoreError::NotFound(format!("no exercise {:?}", req.key)))?;
+        let mut info = self.info(e);
+        info.last_done_ms = self.last_done().get(e.key.as_str()).copied().unwrap_or(0);
+        let apps = catalogue::exercise(&e.key).filter(|apps| e.builtin && *apps != e);
+        let family = if e.builtin && program.small() {
+            family(&e.key)
+        } else {
+            Vec::new()
+        };
+        Ok(GetExerciseResponse {
+            exercise: Some(info),
+            app: apps.map(|apps| self.info(apps)),
+            family,
+        })
+    }
+
+    /// What `after` makes of each exercise it makes or changes, but for its
+    /// settings, which are how the programme does it.
+    pub fn exercise_effects(
+        &self,
+        after: &Program,
+        groups_after: &MuscleGroups,
+        settings_too: bool,
+    ) -> Vec<ExerciseEffect> {
+        let now = self.program();
+        let used = self.account.exercises_used();
+        let groups = &self.account.muscle_groups;
+        let mut keys: Vec<&String> = after.exercises.iter().map(|e| &e.key).collect();
+        let put_back = now.exercises.iter().map(|e| &e.key);
+        keys.extend(put_back.filter(|key| after.exercises.get(key).is_none()));
+        let mut out = Vec::new();
+        for key in keys {
+            let Some(then) = after.exercise(key) else {
+                continue;
+            };
+            let was = now.exercise(key).filter(|was| was.builtin == then.builtin);
+            let same = was.is_some_and(|was| {
+                *was == *then
+                    || !settings_too
+                        && ExerciseDef {
+                            settings: then.settings.clone(),
+                            ..was.clone()
+                        } == *then
+            });
+            if same {
+                continue;
+            }
+            let similar = if was.is_none() {
+                search::similar(now, then, SIMILAR)
+            } else {
+                Vec::new()
+            };
+            out.push(ExerciseEffect {
+                before: was.map(|e| exercise_info(now, groups, e)),
+                after: Some(exercise_info(after, groups_after, then)),
+                similar: similar.iter().map(|e| e.key.clone()).collect(),
+                changes_past: was.is_some_and(|w| w.trains != then.trains) && used.contains(key),
+            });
+        }
+        out
+    }
+
+    /// Each exercise a change makes or changes, as a step of its own.
+    pub(super) fn exercise_steps(
+        &self,
+        after: &Program,
+        groups_after: &MuscleGroups,
+    ) -> Vec<ChangeStep> {
+        let effects = self.exercise_effects(after, groups_after, false);
+        let steps = effects.into_iter().map(|effect| {
+            let now = effect.after.clone().unwrap_or_default();
+            ChangeStep {
+                kind: "exercise".into(),
+                exercise: now.key.clone(),
+                lines: vec![self.effect_line(&effect)],
+                exercise_effect: Some(effect),
+                ..Default::default()
+            }
+        });
+        let gone = self
+            .program()
+            .exercises
+            .iter()
+            .filter(|e| !e.builtin && after.exercises.get(&e.key).is_none());
+        steps
+            .chain(gone.map(|e| ChangeStep {
+                kind: "exercise".into(),
+                exercise: e.key.clone(),
+                lines: vec![format!("{}: Removed", e.name)],
+                exercise_effect: Some(ExerciseEffect {
+                    before: Some(self.info(e)),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }))
+            .collect()
+    }
+
+    fn effect_line(&self, effect: &ExerciseEffect) -> String {
+        let now = effect.after.clone().unwrap_or_default();
+        let works = || {
+            let groups = &self.account.muscle_groups;
+            let of = now.weights.iter().take(3).filter_map(|w| {
+                let name = &groups.get(&w.muscle)?.name;
+                Some(format!("{name} {}", w.sets))
+            });
+            of.collect::<Vec<_>>().join(", ")
+        };
+        let Some(was) = &effect.before else {
+            return format!("{}: New, works {}", now.name, works());
+        };
+        let mut words = Vec::new();
+        if was.name != now.name {
+            words.push(format!("was {}", was.name));
+        }
+        if was.trains != now.trains {
+            words.push(format!("now works {}", works()));
+        }
+        if was.form != now.form || was.description != now.description {
+            words.push("its form cues".into());
+        }
+        if words.is_empty() {
+            words.push("details changed".into());
+        }
+        format!("{}: {}", now.name, words.join(", "))
+    }
+
+    /// What a change does to the groups, as one step.
+    pub(super) fn groups_step(&self, after: &Program, groups: &MuscleGroups) -> ChangeStep {
+        let now = &self.account.muscle_groups;
+        let mut lines = Vec::new();
+        for g in groups.iter() {
+            let names = |ids: &[String]| -> String {
+                let named = ids.iter().filter_map(|id| catalogue::muscle(id));
+                named.map(|m| m.name.clone()).collect::<Vec<_>>().join(", ")
+            };
+            let Some(was) = now.get(&g.id) else {
+                lines.push(format!("{}: New, {}", g.name, names(&g.muscles)));
+                continue;
+            };
+            let missing = |from: &MuscleGroup, of: &MuscleGroup| -> Vec<String> {
+                let not_there = of.muscles.iter().filter(|m| !from.holds(m));
+                not_there.cloned().collect()
+            };
+            let (added, removed) = (missing(was, g), missing(g, was));
+            let mut words = Vec::new();
+            if was.name != g.name {
+                words.push(format!("was {}", was.name));
+            }
+            if !added.is_empty() {
+                words.push(format!("adds {}", names(&added)));
+            }
+            if !removed.is_empty() {
+                words.push(format!("takes out {}", names(&removed)));
+            }
+            if was.band(self.program()) != g.band(after) {
+                let (low, high) = g.band(after);
+                words.push(format!("{low} to {high} sets a week"));
+            }
+            if was.on_home != g.on_home {
+                let to = if g.on_home {
+                    "shown on Home"
+                } else {
+                    "off Home"
+                };
+                words.push(to.into());
+            }
+            if !words.is_empty() {
+                lines.push(format!("{}: {}", g.name, words.join(", ")));
+            }
+        }
+        for g in now.iter().filter(|g| groups.get(&g.id).is_none()) {
+            lines.push(format!("{}: Removed", g.name));
+        }
+        if lines.is_empty() {
+            lines.push("Muscle groups: In another order".into());
+        }
+        ChangeStep {
+            kind: "muscle_groups".into(),
+            lines,
+            groups_before: group_protos(self.program(), now),
+            groups_after: group_protos(after, groups),
+            ..Default::default()
+        }
+    }
+
+    /// What is wrong with making `after` of the programme that its own
+    /// checks don't say: an exercise called what another is.
+    pub fn exercise_problems(&self, after: &Program) -> Vec<Problem> {
+        if !after.small() {
+            return Vec::new();
+        }
+        names_taken(self.program(), after)
+            .into_iter()
+            .map(|(e, other)| Problem {
+                path: format!("exercises[{}].name", e.key),
+                message: format!(
+                    "{:?} is already the name of exercises[{}]: use that one, or call yours \
+                     something else",
+                    e.name, other.key
+                ),
+                error: true,
+            })
+            .collect()
+    }
+
+    fn edit_problem(&self, p: &Problem, after: Option<&Program>) -> EditProblem {
+        let path = p.path.as_str();
+        let taken = after
+            .map(|after| names_taken(self.program(), after))
+            .unwrap_or_default();
+        let clash = taken
+            .iter()
+            .find(|(e, _)| path == format!("exercises[{}].name", e.key));
+        // The key of an exercise to make, taken by one of the app's.
+        let apps = p.message.contains(": the app has ");
+        let key = path
+            .strip_prefix("exercises[")
+            .and_then(|p| p.split_once(']'));
+        let code = if apps || clash.is_some() || p.message.starts_with("another group is called") {
+            "name_taken"
+        } else if path.ends_with(".name") || path.ends_with(".short_name") {
+            "name"
+        } else if path.starts_with("exercises[") && path.ends_with(".trains") {
+            "no_muscles"
+        } else if path.starts_with("muscle_groups[") && p.message.starts_with("a group holds") {
+            "group_empty"
+        } else if p.message.contains("no muscle") {
+            "not_a_muscle"
+        } else if p.message.contains("has history") {
+            "has_history"
+        } else {
+            ""
+        };
+        EditProblem {
+            path: p.path.clone(),
+            message: p.message.clone(),
+            error: p.error,
+            code: code.into(),
+            other: match (clash, key) {
+                (Some((_, other)), _) => other.key.clone(),
+                (None, Some((key, _))) if apps => key.to_string(),
+                _ => String::new(),
+            },
+        }
+    }
+}
+
+/// Each exercise of `after` that is new or renamed since `before` and is
+/// called what another is, with that one.
+fn names_taken<'p>(
+    before: &Program,
+    after: &'p Program,
+) -> Vec<(&'p ExerciseDef, &'p ExerciseDef)> {
+    let named: Vec<&ExerciseDef> = after
+        .exercises
+        .iter()
+        .filter(|e| {
+            let was = before
+                .exercise(&e.key)
+                .filter(|was| was.builtin == e.builtin);
+            !e.unsorted && was.is_none_or(|was| !program::same_name(&was.name, &e.name))
+        })
+        .collect();
+    if named.is_empty() {
+        return Vec::new();
+    }
+    let changed = |key: &str| after.exercises.get(key);
+    let apps = catalogue::exercises().iter();
+    let mut others: Vec<&ExerciseDef> = apps.map(|e| changed(&e.key).unwrap_or(e)).collect();
+    others.extend(after.exercises.iter().filter(|e| !e.builtin));
+    named
+        .into_iter()
+        .filter_map(|e| {
+            let is_it = |o: &&&ExerciseDef| o.key != e.key && program::same_name(&o.name, &e.name);
+            others.iter().find(is_it).map(|other| (e, *other))
+        })
+        .collect()
+}
+
+/// A built-in exercise's family by key, its base first.
+fn family(key: &str) -> Vec<String> {
+    let base = catalogue::variation_of(key).unwrap_or(key);
+    let of_it = catalogue::exercises()
+        .iter()
+        .filter(|e| catalogue::variation_of(&e.key) == Some(base));
+    std::iter::once(base.to_string())
+        .chain(of_it.map(|e| e.key.clone()))
+        .filter(|k| k != key)
+        .collect()
+}
+
+impl<'a> Call<'a> {
+    /// Edits to exercises, muscle groups and the programme, made at once: the
+    /// app's own way to do what an assistant asks for. With `check`, nothing
+    /// is recorded, and the answer says what would be.
+    pub fn edit_program(
+        &mut self,
+        req: EditProgramRequest,
+    ) -> Result<EditProgramResponse, CoreError> {
+        let small = self.account.program.small();
+        if !small {
+            return Err(CoreError::FailedPrecondition(
+                "Small muscles aren't counted yet".into(),
+            ));
+        }
+        let edits: Vec<serde_json::Value> = req
+            .edits_json
+            .iter()
+            .map(|json| serde_json::from_str(json))
+            .collect::<Result<_, _>>()
+            .map_err(|e| CoreError::InvalidArgument(format!("an edit isn't JSON: {e}")))?;
+        let view = self.view();
+        let made = program::edit::apply_all(view.program(), &self.account.muscle_groups, &edits);
+        let (doc, groups) = match made {
+            Ok(made) => made,
+            Err(e) => {
+                let problem = Problem {
+                    path: e.path,
+                    message: e.message,
+                    error: true,
+                };
+                return Ok(EditProgramResponse {
+                    problems: vec![view.edit_problem(&problem, None)],
+                    ..Default::default()
+                });
+            }
+        };
+        let (program, mut problems) = program::validate(&doc.to_string());
+        let mut out = EditProgramResponse::default();
+        if let Some(program) = &program {
+            problems.extend(view.exercise_problems(program));
+            problems.extend(as_set(self.account, program, self.now_ms));
+            out.exercises = view.exercise_effects(program, &groups, true);
+            if groups != self.account.muscle_groups {
+                out.groups = group_protos(program, &groups);
+            }
+        }
+        out.problems = problems
+            .iter()
+            .map(|p| view.edit_problem(p, program.as_ref()))
+            .collect();
+        let refused = problems.iter().any(|p| p.error);
+        if let Some(program) = program.filter(|_| !refused && !req.check) {
+            self.all_or_none(|call| call.record_edited(program, Some(groups), AUTHOR_APP, ""))?;
+            out.saved = true;
+        }
+        Ok(out)
+    }
+}

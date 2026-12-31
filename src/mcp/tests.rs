@@ -46,6 +46,7 @@ async fn mcp_serving(documents: Value) -> Mcp {
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
     Mcp {
+        small_muscles: schlift_core::program::SMALL_MUSCLES,
         db,
         set_options: true,
         origin: "https://schlift.test".into(),

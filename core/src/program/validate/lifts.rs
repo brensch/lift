@@ -151,7 +151,7 @@ pub(super) fn check_lifts(
     for (key, settings) in lifts {
         let at = format!("{at}.{key}");
         if !p.knows(key) {
-            c.err(&at, format!("no exercise {key:?}"));
+            c.missing(&at, format!("no exercise {key:?}"));
         }
         if settings.is_empty() {
             c.warn(&at, "sets nothing: leave it out");
@@ -164,6 +164,24 @@ pub(super) fn check_lifts(
 pub const MAX_MUSCLES: usize = 40;
 
 pub(super) fn check_muscles(p: &Program, c: &mut Checker) {
+    if p.small() {
+        if !p.muscles.is_empty() {
+            c.err(
+                "muscles",
+                "muscle groups are the person's, not the programme's: edit muscle_groups",
+            );
+        }
+        for (id, hours) in &p.recovery.hours {
+            let at = format!("recovery.hours.{id}");
+            if crate::program::catalogue::muscle(id).is_none() {
+                c.missing(&at, format!("no muscle {id:?}: get_muscles lists them"));
+            }
+            c.int(&at, *hours, 0, 240);
+        }
+        c.num("recovery.min_sets", p.recovery.min_sets, 0.0, 20.0);
+    } else if !p.recovery.hours.is_empty() {
+        c.err("recovery.hours", "not a field of a program");
+    }
     if p.muscles.len() > MAX_MUSCLES {
         c.err("muscles", format!("more than {MAX_MUSCLES}"));
     }
@@ -202,71 +220,94 @@ pub(super) fn check_muscles(p: &Program, c: &mut Checker) {
 }
 
 pub(super) fn check_exercises(p: &Program, c: &mut Checker) {
-    if p.exercises.is_empty() {
-        c.err("exercises", "a program needs exercises");
-    }
-    if p.exercises.len() > MAX_EXERCISES {
-        c.err("exercises", format!("more than {MAX_EXERCISES}"));
+    let own = p.exercises.iter().filter(|e| !e.builtin).count();
+    if !p.small() {
+        if p.exercises.is_empty() {
+            c.err("exercises", "a program needs exercises");
+        }
+        if p.exercises.len() > MAX_EXERCISES {
+            c.err("exercises", format!("more than {MAX_EXERCISES}"));
+        }
+    } else if own > MAX_OWN_EXERCISES {
+        c.err(
+            "exercises",
+            format!("more than {MAX_OWN_EXERCISES} of their own"),
+        );
     }
     let mut keys = BTreeSet::new();
     for (i, e) in p.exercises.iter().enumerate() {
         let at = format!("exercises[{i}]");
-        if !valid_key(&e.key) {
-            c.err(
+        if !keys.insert(e.key.as_str()) {
+            c.err(format!("{at}.key"), format!("{:?} is named twice", e.key));
+        }
+        if p.small() && e.builtin && crate::program::catalogue::exercise(&e.key).is_none() {
+            c.missing(
+                format!("{at}.builtin"),
+                format!("the app has no exercise {:?}", e.key),
+            );
+        }
+        check_exercise(p, e, &at, c);
+    }
+}
+
+/// One exercise, wherever it is.
+pub(super) fn check_exercise(p: &Program, e: &ExerciseDef, at: &str, c: &mut Checker) {
+    if !valid_key(&e.key) {
+        c.err(
                 format!("{at}.key"),
                 format!(
                     "{:?}: lowercase letters, digits and underscores, starting with a letter, at most 48",
                     e.key
                 ),
             );
+    }
+    if e.name.trim().is_empty() || e.name.chars().count() > 60 {
+        c.err(format!("{at}.name"), "1 to 60 characters");
+    }
+    if e.short_name.trim().is_empty() || e.short_name.chars().count() > 12 {
+        c.err(format!("{at}.short_name"), "1 to 12 characters");
+    }
+    if e.description.chars().count() > 500 {
+        c.err(format!("{at}.description"), "at most 500 characters");
+    }
+    if e.also_called.len() > crate::import::MAX_ALSO_CALLED {
+        c.err(
+            format!("{at}.also_called"),
+            format!("at most {}", crate::import::MAX_ALSO_CALLED),
+        );
+    }
+    for (j, name) in e.also_called.iter().enumerate() {
+        if name.trim().is_empty() || name.chars().count() > 60 {
+            c.err(format!("{at}.also_called[{j}]"), "1 to 60 characters");
         }
-        if !keys.insert(e.key.as_str()) {
-            c.err(format!("{at}.key"), format!("{:?} is named twice", e.key));
+    }
+    if e.form.chars().count() > 500 {
+        c.err(format!("{at}.form"), "at most 500 characters");
+    }
+    if p.small() {
+        check_trains(e, at, c);
+    } else {
+        check_weights(p, e, at, c);
+    }
+    check_settings(p, &format!("{at}.settings"), &e.settings, c);
+    if e.tempo.chars().count() > 20 {
+        c.err(format!("{at}.tempo"), "at most 20 characters");
+    }
+    for (field, to) in [("easier", &e.easier), ("harder", &e.harder)] {
+        if to.is_empty() {
+            continue;
         }
-        if e.name.trim().is_empty() || e.name.chars().count() > 60 {
-            c.err(format!("{at}.name"), "1 to 60 characters");
+        if *to == e.key {
+            c.err(format!("{at}.{field}"), "the lift itself");
+        } else if !p.knows(to) {
+            c.missing(format!("{at}.{field}"), format!("no exercise {to:?}"));
         }
-        if e.short_name.trim().is_empty() || e.short_name.chars().count() > 12 {
-            c.err(format!("{at}.short_name"), "1 to 12 characters");
-        }
-        if e.description.chars().count() > 500 {
-            c.err(format!("{at}.description"), "at most 500 characters");
-        }
-        if e.also_called.len() > crate::import::MAX_ALSO_CALLED {
-            c.err(
-                format!("{at}.also_called"),
-                format!("at most {}", crate::import::MAX_ALSO_CALLED),
-            );
-        }
-        for (j, name) in e.also_called.iter().enumerate() {
-            if name.trim().is_empty() || name.chars().count() > 60 {
-                c.err(format!("{at}.also_called[{j}]"), "1 to 60 characters");
-            }
-        }
-        if e.form.chars().count() > 500 {
-            c.err(format!("{at}.form"), "at most 500 characters");
-        }
-        check_weights(p, e, &at, c);
-        check_settings(p, &format!("{at}.settings"), &e.settings, c);
-        if e.tempo.chars().count() > 20 {
-            c.err(format!("{at}.tempo"), "at most 20 characters");
-        }
-        for (field, to) in [("easier", &e.easier), ("harder", &e.harder)] {
-            if to.is_empty() {
-                continue;
-            }
-            if *to == e.key {
-                c.err(format!("{at}.{field}"), "the lift itself");
-            } else if !p.knows(to) {
-                c.err(format!("{at}.{field}"), format!("no exercise {to:?}"));
-            }
-        }
-        if e.one_dumbbell && e.equipment != EquipmentStyle::Dumbbell {
-            c.warn(
-                format!("{at}.one_dumbbell"),
-                "only a dumbbell lift is done with one dumbbell: it says nothing here",
-            );
-        }
+    }
+    if e.one_dumbbell && e.equipment != EquipmentStyle::Dumbbell {
+        c.warn(
+            format!("{at}.one_dumbbell"),
+            "only a dumbbell lift is done with one dumbbell: it says nothing here",
+        );
     }
 }
 
@@ -292,5 +333,32 @@ fn check_weights(p: &Program, e: &ExerciseDef, at: &str, c: &mut Checker) {
     }
     if !e.weights.values().any(|w| *w > 0.0) {
         c.err(format!("{at}.weights"), "at least one muscle over 0");
+    }
+}
+
+/// The small muscles it works: `trains` naming the app's, one of them for
+/// half a set or more. One an import left unsorted may work none yet.
+fn check_trains(e: &ExerciseDef, at: &str, c: &mut Checker) {
+    if !e.weights.is_empty() {
+        c.err(
+            format!("{at}.weights"),
+            "an exercise says what it works in `trains`, by small muscle",
+        );
+    }
+    for (id, amount) in &e.trains {
+        let at = format!("{at}.trains.{id}");
+        if crate::program::catalogue::muscle(id).is_none() {
+            c.missing(
+                &at,
+                format!("no muscle {id:?}: get_muscles lists them, each with its id"),
+            );
+        }
+        c.above(&at, *amount, 0.0, 1.0);
+    }
+    if !e.unsorted && !e.trains.values().any(|amount| *amount >= 0.5) {
+        c.err(
+            format!("{at}.trains"),
+            "a set of it counts at least half a set for one muscle: give trains, like {\"vastus_lateralis\": 1, \"gluteus_maximus\": 0.5}",
+        );
     }
 }

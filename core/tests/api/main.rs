@@ -34,6 +34,7 @@ mod sessions;
 mod set_types;
 mod sets;
 mod settings;
+mod small_muscles;
 mod starting_weights;
 mod templates;
 mod the_log;

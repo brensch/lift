@@ -64,7 +64,7 @@ fn an_exercises_key_is_permanent() {
     }
     kept("exercise_keys.txt", KEYS, &keys);
     // Every key the app had before this file is still here.
-    for lift in &Program::builtin().exercises {
+    for lift in &Program::builtin_before().exercises {
         assert!(now.contains(lift.key.as_str()), "{}", lift.key);
     }
 }
@@ -184,7 +184,7 @@ const MOVED: [(&str, &str); 7] = [
 /// put better. (Its muscles: `what_each_exercise_works_is_written_down`.)
 #[test]
 fn the_first_235_load_and_count_as_they_did() {
-    for was in &Program::builtin().exercises {
+    for was in &Program::builtin_before().exercises {
         let now = exercise(&was.key).unwrap_or_else(|| panic!("{} is gone", was.key));
         assert_eq!(now.equipment, was.equipment, "{}: equipment", was.key);
         assert_eq!(now.measure, was.measure, "{}: measure", was.key);

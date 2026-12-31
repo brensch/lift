@@ -4,7 +4,7 @@
 //! in and out; each is rounded in the user's unit, so it reads as a clean
 //! loadable number in that unit.
 
-use super::{ordered_weights, EquipmentStyle, Program};
+use super::{amounts, ordered_weights, EquipmentStyle, Program};
 use crate::weight_units::{round_to_unit_increment, snap_barbell, snap_loadable, AppWeightUnit};
 
 impl Program {
@@ -30,10 +30,23 @@ impl Program {
         )
     }
 
-    /// What one working set of it counts for each muscle it trains, most
-    /// first. An exercise the program doesn't know trains nothing.
+    /// What one working set of it counts for each muscle it trains (small
+    /// ones by id; of the schema before, groups by key), most first. An
+    /// exercise the program doesn't know trains nothing.
     pub fn weights(&self, key: &str) -> Vec<(String, f32)> {
+        if self.small() {
+            return amounts(&self.exercise_or_unknown(key).trains);
+        }
         ordered_weights(&self.exercise_or_unknown(key).weights, &self.muscles)
+    }
+
+    /// The muscles it is mainly for: those a set of it is a whole set for,
+    /// or, for one that is none for any, those it trains most.
+    pub fn main_muscles(&self, key: &str) -> Vec<String> {
+        let weights = self.weights(key);
+        let most = weights.first().map_or(1.0, |(_, amount)| *amount).min(1.0);
+        let main = weights.into_iter().filter(|(_, amount)| *amount >= most);
+        main.map(|(m, _)| m).collect()
     }
 
     /// The muscle it trains most.

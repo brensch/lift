@@ -74,9 +74,31 @@ Weights are always pounds. To follow their training as it happens, GET this endp
 Accept: text/event-stream (and ?user= for a friend's): their account events come as \
 notifications/message; the guide's Live section says how to read them.";
 
-/// [`INSTRUCTIONS`], with what `set_options` brings said once it is on.
-pub fn instructions(set_options: bool) -> String {
-    INSTRUCTIONS.replace(
+/// What [`INSTRUCTIONS`] say of a programme's own muscles.
+const OWN_MUSCLES: &str = "The program's muscles are its own too: add a lift with `weights` (the \
+    sets one working set counts toward each muscle: 1, 0.5, 0.25), add a muscle the person cares \
+    about, or untrack one; see the guide's `muscles`.";
+
+/// And of small muscles, once they are counted.
+const SMALL_MUSCLES: &str = "Sets are counted for each small muscle (the soleus, the long head of \
+    the triceps): an exercise says how much of a set each of its muscles gets (`trains`: 1, 0.5, \
+    0.25), by a muscle's id, or by a group's name for all of its muscles. Muscle groups (Back, \
+    Chest) are how the person looks at them: which muscles each holds is theirs to change, and \
+    changes no exercise and no programme. get_muscles lists the muscles and the groups with how \
+    this week stands; the same `edits` change exercises (`exercises[<key>]`) and groups \
+    (`muscle_groups[<id>]`). Look for an exercise with list_exercises before adding one: most \
+    there are is there already. See the guide's `trains` and `muscle_groups`.";
+
+/// [`INSTRUCTIONS`], with what `set_options` brings said once it is on, and
+/// muscles as they are counted.
+pub fn instructions(set_options: bool, small_muscles: bool) -> String {
+    debug_assert!(INSTRUCTIONS.contains(OWN_MUSCLES));
+    let muscles = if small_muscles {
+        SMALL_MUSCLES
+    } else {
+        OWN_MUSCLES
+    };
+    INSTRUCTIONS.replace(OWN_MUSCLES, muscles).replace(
         "@FROM_NOW_ON@",
         if set_options {
             " and, with `keep`, makes the same change to their programme from now on, all as one \
@@ -238,19 +260,23 @@ runs on), `SettingUpdated`, `Onboarded`, `HistoryImported`,
 `BodyMeasureAdded` (something else they measure of their body, its `name`
 and `unit`; its id is the event's), `BodyMeasureEdited` and
 `BodyMeasureRemoved` (by `measure_id`), and `BodyMeasured` (`values`, each
-a `measure_id` and `value`, measured at `measured_at_ms`). A kind
+a `measure_id` and `value`, measured at `measured_at_ms`). `ExerciseEdited`,
+`OwnExerciseRemoved`, `MuscleGroupEdited`, `MuscleGroupRemoved` and
+`MuscleGroupsOrdered` are an exercise or a muscle group of theirs changed. A kind
 not listed here is newer than this guide: its `text` is missing and its
 `fact` says what it can.
 "#;
 
 /// The whole guide: the program's, then the live stream's, as it is while
-/// `set_options` is on or off.
-pub(super) fn full_guide(set_options: bool) -> &'static str {
-    static GUIDES: std::sync::LazyLock<[String; 2]> = std::sync::LazyLock::new(|| {
+/// `set_options` is on or off, and as muscles are counted.
+pub(super) fn full_guide(set_options: bool, small_muscles: bool) -> &'static str {
+    use schlift_core::program::{for_muscles, for_options};
+    static GUIDES: std::sync::LazyLock<[[String; 2]; 2]> = std::sync::LazyLock::new(|| {
         let whole = format!("{}\n\n{LIVE_GUIDE}", GUIDE.trim_end());
-        [false, true].map(|on| schlift_core::program::for_options(&whole, on))
+        let counted = |on, small| for_muscles(&for_options(&whole, on), small);
+        [false, true].map(|on| [false, true].map(|small| counted(on, small)))
     });
-    &GUIDES[usize::from(set_options)]
+    &GUIDES[usize::from(set_options)][usize::from(small_muscles)]
 }
 
 /// One part of the guide: the heading that matches `name` (any case,

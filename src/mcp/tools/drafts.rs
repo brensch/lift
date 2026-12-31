@@ -20,6 +20,8 @@ pub struct Saved {
     /// [`base_of`] what it was made from.
     base: String,
     doc: String,
+    /// The muscle groups beside it, when it changes them.
+    groups: Option<MuscleGroups>,
     /// The edits that make it of the account's programme, when they alone
     /// do.
     edits: Option<Vec<Value>>,
@@ -50,7 +52,8 @@ impl Drafts {
     ) -> String {
         use sha2::{Digest, Sha256};
         let doc = drafted.doc.clone();
-        let digest = Sha256::digest(format!("{account}\n{base}\n{doc}").as_bytes());
+        let groups = serde_json::to_string(&drafted.groups).unwrap_or_default();
+        let digest = Sha256::digest(format!("{account}\n{base}\n{doc}{groups}").as_bytes());
         let id: String = digest.iter().take(5).map(|b| format!("{b:02x}")).collect();
         let mut all = self
             .0
@@ -68,6 +71,7 @@ impl Drafts {
                 account: account.to_string(),
                 base,
                 doc,
+                groups: drafted.groups.clone(),
                 edits: drafted.edits.clone(),
                 anew: drafted.anew,
                 at: std::time::Instant::now(),
@@ -90,11 +94,15 @@ impl Drafts {
     }
 }
 
-/// What a draft was made from: a digest of the program as it stood, and
-/// the sender's change to it that waited, if one did.
-pub(super) fn base_of(program: &Program, waiting: &str) -> String {
+/// What a draft was made from: a digest of the program and the muscle groups
+/// as they stood, and the sender's change to them that waited, if one did.
+pub(super) fn base_of(account: &Account, waiting: &str) -> String {
     use sha2::{Digest, Sha256};
-    let json = serde_json::to_string(program).unwrap_or_default();
+    let program: &Program = &account.program;
+    let mut json = serde_json::to_string(program).unwrap_or_default();
+    if program.small() {
+        json += &serde_json::to_string(&account.muscle_groups).unwrap_or_default();
+    }
     Sha256::digest(format!("{json}{waiting}").as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -106,6 +114,8 @@ pub(super) fn base_of(program: &Program, waiting: &str) -> String {
 pub(super) struct Drafted {
     /// The document; empty: the current program, unchanged.
     pub doc: String,
+    /// The muscle groups beside it, when it changes them.
+    pub groups: Option<MuscleGroups>,
     /// How many edits applied.
     pub applied: usize,
     /// Said beside the answer: where it came from, when not the obvious.
@@ -186,13 +196,16 @@ pub(super) async fn source(
     let mut standing = std::borrow::Cow::Borrowed(account);
     let mut chain = Some(Vec::new());
     if let (Some((program, made_by)), None | Some("plan")) = (&waiting, given.first().copied()) {
-        standing.to_mut().program = program.clone().map(ProgramRef::new).map_err(|e| {
+        let (program, groups) = program.clone().map_err(|e| {
             Failure::Tool(format!(
                 "your programme change {} is still waiting, and no longer fits their programme ({e}). Start again from what they have, in its place: from_user \"{}\" with every edit you still want",
                 before.id,
                 if user.me { "me" } else { &user.id }
             ))
         })?;
+        let to = standing.to_mut();
+        to.program = ProgramRef::new(program);
+        to.muscle_groups = groups;
         chain.clone_from(made_by);
     }
     // The program the edits go on (None: the current one), or a document
@@ -207,13 +220,14 @@ pub(super) async fn source(
                 )));
             };
             if saved.account == user.id {
-                if saved.base != base_of(&account.program, &out.standing_on) {
+                if saved.base != base_of(account, &out.standing_on) {
                     return Err(Failure::Tool(format!(
                         "the program changed since draft {id:?} was made (in the app, or by another assistant), or a change of yours to it was sent or answered. get_profile's changes and get_program, then send the edits again"
                     )));
                 }
                 chain = saved.edits;
                 out.anew = saved.anew;
+                out.groups.clone_from(&saved.groups);
                 if edits.is_empty() {
                     out.edits = chain;
                     out.doc = saved.doc;
@@ -317,7 +331,8 @@ pub(super) async fn source(
         }
         return Ok(out);
     }
-    let doc = edit::apply(current, &edits).map_err(|e| {
+    let groups = out.groups.as_ref().unwrap_or(&standing.muscle_groups);
+    let (doc, groups) = edit::apply_all(current, groups, &edits).map_err(|e| {
         Failure::Tool(
             serde_json::to_string_pretty(&json!({
                 "applied": 0,
@@ -338,5 +353,18 @@ pub(super) async fn source(
             all
         })
         .filter(|all| all.len() <= edit::MAX_EDITS);
+    if groups != account.muscle_groups {
+        // A whole programme doesn't hold them: only edits change them.
+        if out.edits.is_none() {
+            return Err(Failure::Tool(
+                "muscle groups aren't part of a programme, so they can't change together with a \
+                 whole one (`program`, `plan`, a friend's `from_user`, or over 200 edits). Send \
+                 the programme first; once it is accepted, send the `muscle_groups` edits on \
+                 their own"
+                    .into(),
+            ));
+        }
+        out.groups = Some(groups);
+    }
     Ok(out)
 }

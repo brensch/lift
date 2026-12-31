@@ -1,0 +1,107 @@
+use super::*;
+use crate::muscles::standard_groups;
+
+fn found(words: &str) -> Vec<String> {
+    let wanted = Search {
+        words: words.into(),
+        ..Default::default()
+    };
+    let program = &Program::builtin_small();
+    let found = search(program, standard_groups(), &wanted);
+    found.iter().map(|f| f.exercise.key.clone()).collect()
+}
+
+/// What people type finds the exercise they mean, first.
+#[test]
+fn what_is_typed_finds_the_exercise() {
+    for (typed, key) in [
+        ("bench press", "bench_press"),
+        ("db incline press", "incline_dumbbell_press"),
+        ("incline db bench", "incline_dumbbell_press"),
+        ("press overhead", "overhead_press"),
+        ("ohp", "overhead_press"),
+        ("rdl", "romanian_deadlift"),
+        ("pull ups", "pull_up"),
+        ("pullup", "pull_up"),
+        ("Squats", "squat"),
+        ("sqaut", "squat"),
+        ("deadlfit", "deadlift"),
+    ] {
+        let found = found(typed);
+        assert_eq!(
+            found.first().map(String::as_str),
+            Some(key),
+            "{typed}: {found:?}"
+        );
+    }
+    assert!(found("no such thing at all").is_empty());
+}
+
+/// A muscle or what loads it finds an exercise too, and nothing typed is
+/// everything.
+#[test]
+fn muscles_and_equipment_are_words_too() {
+    assert!(found("cable triceps").contains(&"tricep_pushdown".to_string()));
+    assert!(found("soleus").contains(&"seated_calf_raise".to_string()));
+    assert_eq!(found("").len(), catalogue::exercises().len());
+}
+
+/// By muscle, by group, by equipment and by family, each on its own.
+#[test]
+fn filters_narrow_it() {
+    let program = &Program::builtin_small();
+    let of = |wanted: &Search| search(program, standard_groups(), wanted);
+    let calves = of(&Search {
+        muscle: "calves".into(),
+        ..Default::default()
+    });
+    assert!(!calves.is_empty());
+    let soleus = of(&Search {
+        muscle: "soleus".into(),
+        ..Default::default()
+    });
+    assert!(soleus.iter().all(|f| f.exercise.trains["soleus"] >= 0.5));
+    let family = of(&Search {
+        family: "bench_press".into(),
+        ..Default::default()
+    });
+    assert_eq!(family[0].exercise.key, "bench_press");
+    assert_eq!(family.len(), family[0].variations + 1);
+}
+
+/// The person's own come before the app's where the words fit both alike,
+/// and one like another is said to be.
+#[test]
+fn their_own_come_first_and_the_alike_are_named() {
+    let mut program = (*Program::builtin_small()).clone();
+    let mut own = program.exercise("bench_press").unwrap().clone();
+    own.key = "my_bench".into();
+    own.name = "Bench Press With Chains".into();
+    own.builtin = false;
+    let alike = similar(&program, &own, 3);
+    assert_eq!(alike[0].key, "bench_press");
+    program.put_exercise(own);
+    let wanted = Search {
+        words: "bench press with".into(),
+        ..Default::default()
+    };
+    let found = search(&program, standard_groups(), &wanted);
+    assert_eq!(found[0].exercise.key, "my_bench");
+}
+
+/// One letter wrong, missing, extra or two swapped, in a word of four or
+/// more.
+#[test]
+fn nearly_is_one_letter() {
+    for (a, b) in [
+        ("squat", "sqaut"),
+        ("press", "pres"),
+        ("curl", "curll"),
+        ("rows", "rowz"),
+    ] {
+        assert!(nearly(a, b), "{a} {b}");
+    }
+    for (a, b) in [("row", "raw"), ("squat", "split"), ("press", "dress2")] {
+        assert!(!nearly(a, b), "{a} {b}");
+    }
+}

@@ -47,8 +47,7 @@ impl PlanRules {
         for (lift, settings) in &self.lifts {
             // The plan's numbers, over what the lift had: a field the plan
             // doesn't give (a lift's warmups) stays.
-            out.exercises
-                .update(lift, |e| e.settings = settings.over(&e.settings));
+            out.change_exercise(lift, |e| e.settings = settings.over(&e.settings));
         }
         (out != *program).then_some(out)
     }

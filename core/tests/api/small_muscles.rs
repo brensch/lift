@@ -1,0 +1,485 @@
+//! An account that counts by small muscles: exercises and muscle groups
+//! changed on their own, the week and the recovery read from them, and the
+//! app and an assistant making the same change the same way.
+
+use super::*;
+use schlift_core::events::{ChangeOp, ChangeProposed};
+use schlift_core::program::{edit, Program, ProgramRef};
+use serde_json::json;
+
+/// An onboarded account that counts by small muscles.
+fn small(unit: WeightUnit) -> App {
+    let mut app = App::new();
+    onboard(&mut app, unit);
+    let event = Event {
+        seq: 0,
+        id: Uuid::new_v4().to_string(),
+        at_ms: app.now_ms,
+        fact: Fact::MuscleGroupsOrdered(MuscleGroupsOrdered::default()),
+    };
+    app.account.apply(&event).unwrap();
+    app.log.push(event);
+    assert!(app.account.program.small());
+    app
+}
+
+fn edits(edits: &serde_json::Value) -> Vec<String> {
+    let each = edits.as_array().unwrap().iter();
+    each.map(ToString::to_string).collect()
+}
+
+fn sent(app: &mut App, list: &serde_json::Value, check: bool) -> EditProgramResponse {
+    app.call()
+        .edit_program(EditProgramRequest {
+            edits_json: edits(list),
+            check,
+        })
+        .unwrap()
+}
+
+/// Edits made at once, as the app makes them.
+fn made(app: &mut App, list: serde_json::Value) -> EditProgramResponse {
+    let out = sent(app, &list, false);
+    assert!(out.saved, "{list}: {:?}", out.problems);
+    out
+}
+
+/// The first thing wrong with edits, as `code: path: message`.
+fn wrong(app: &mut App, list: serde_json::Value) -> String {
+    let logged = app.log.len();
+    let out = sent(app, &list, false);
+    assert!(!out.saved);
+    assert_eq!(app.log.len(), logged, "nothing recorded");
+    let p = out.problems.iter().find(|p| p.error).expect("an error");
+    format!("{}: {}: {}", p.code, p.path, p.message)
+}
+
+fn propose(app: &mut App, list: &serde_json::Value) -> String {
+    let edits = list.as_array().unwrap().clone();
+    let (now, groups) = (&app.account.program, &app.account.muscle_groups);
+    let (doc, _) = edit::apply_all(now, groups, &edits).unwrap();
+    let op = ChangeOp::SetProgram {
+        program: ProgramRef::new(Program::parse(&doc.to_string()).unwrap()),
+        edits,
+        note: String::new(),
+    };
+    app.call()
+        .propose_change(
+            ChangeProposed {
+                ops: vec![op],
+                from: "person:me".into(),
+                from_name: "me".into(),
+                via: "Claude".into(),
+                ..Default::default()
+            },
+            "",
+        )
+        .unwrap()
+}
+
+fn accept(app: &mut App, id: &str) -> String {
+    app.call()
+        .answer_change(AnswerChangeRequest {
+            change_id: id.into(),
+            accept: true,
+            ..Default::default()
+        })
+        .unwrap()
+        .problem
+}
+
+fn anvil() -> serde_json::Value {
+    json!([{ "set": "exercises[anvil_squat]", "value": {
+        "name": "Anvil Squat", "equipment": "barbell",
+        "trains": { "quads": 1, "gluteus_maximus": 0.5 } } }])
+}
+
+/// The programme holds nothing of the built-in exercises, and every one is
+/// there to use.
+#[test]
+fn built_in_exercises_are_not_in_the_programme() {
+    let app = small(WeightUnit::Lb);
+    assert_eq!(app.account.program.exercises.len(), 0);
+    let all = app.view().list_exercises().exercises;
+    assert_eq!(
+        all.len(),
+        schlift_core::program::catalogue::exercises().len()
+    );
+    let squat = all.iter().find(|e| e.key == "squat").unwrap();
+    assert!(squat.builtin && !squat.trains.is_empty() && !squat.weights.is_empty());
+    let light = app
+        .view()
+        .list_exercises_as(ListExercisesRequest { light: true })
+        .unwrap();
+    assert!(light
+        .exercises
+        .iter()
+        .all(|e| e.description.is_empty() && e.form.is_empty()));
+}
+
+/// One of the person's own by a group's name: stored as muscles, one small
+/// fact, and it can go in a workout and leave again.
+#[test]
+fn an_exercise_of_their_own_by_a_groups_name() {
+    let mut app = small(WeightUnit::Lb);
+    let logged = app.log.len();
+    let out = made(&mut app, anvil());
+    assert_eq!(app.log.len(), logged + 1);
+    assert_eq!(app.log.last().unwrap().fact.name(), "ExerciseEdited");
+    let made_of = &out.exercises[0];
+    assert!(made_of.before.is_none());
+    assert!(!made_of.similar.is_empty(), "squats are like it");
+    let after = made_of.after.as_ref().unwrap();
+    let ids: Vec<&str> = after.trains.iter().map(|w| w.muscle.as_str()).collect();
+    assert!(ids.contains(&"vastus_lateralis") && ids.contains(&"rectus_femoris"));
+    assert!(!ids.contains(&"quads"), "only muscles are stored");
+    let of = |g: &str| after.weights.iter().find(|w| w.muscle == g).map(|w| w.sets);
+    assert_eq!((of("quads"), of("glutes")), (Some(1.0), Some(0.5)));
+
+    made(
+        &mut app,
+        json!([{ "set": "workouts[z]", "value": { "name": "Z", "exercises": ["anvil_squat"] } }]),
+    );
+    assert!(wrong(&mut app, json!([{ "remove": "exercises[anvil_squat]" }])).contains("anvil"));
+    made(
+        &mut app,
+        json!([{ "remove": "workouts[z]" }, { "remove": "exercises[anvil_squat]" }]),
+    );
+    assert!(app.account.program.exercise("anvil_squat").is_none());
+}
+
+/// What the app's words can say of each thing wrong with an exercise.
+#[test]
+fn what_is_wrong_with_an_exercise_is_said() {
+    let mut app = small(WeightUnit::Lb);
+    let set = |value: serde_json::Value| json!([{ "set": "exercises[new_one]", "value": value }]);
+    let taken = wrong(
+        &mut app,
+        set(json!({ "name": "bench press", "equipment": "barbell", "trains": { "chest": 1 } })),
+    );
+    assert!(
+        taken.starts_with("name_taken: exercises[new_one].name"),
+        "{taken}"
+    );
+    assert!(taken.contains("exercises[bench_press]"), "{taken}");
+    let none = wrong(
+        &mut app,
+        set(json!({ "name": "New One", "equipment": "barbell", "trains": {} })),
+    );
+    assert!(none.starts_with("no_muscles: "), "{none}");
+    let little = wrong(
+        &mut app,
+        set(json!({ "name": "New One", "equipment": "barbell", "trains": { "soleus": 0.25 } })),
+    );
+    assert!(little.starts_with("no_muscles: "), "{little}");
+    let unknown = wrong(
+        &mut app,
+        set(json!({ "name": "New One", "equipment": "barbell", "trains": { "wings": 1 } })),
+    );
+    assert!(
+        unknown.contains("\"wings\"") && unknown.contains("get_muscles"),
+        "{unknown}"
+    );
+    let theirs = wrong(
+        &mut app,
+        json!([{ "set": "exercises[squat]", "value": { "name": "Mine", "equipment": "barbell", "trains": { "quads": 1 } } }]),
+    );
+    assert!(theirs.contains("the app has \"squat\" already"), "{theirs}");
+    let gone = wrong(&mut app, json!([{ "remove": "exercises[squat]" }]));
+    assert!(gone.contains("can't be removed"), "{gone}");
+    let muscles = wrong(
+        &mut app,
+        json!([{ "set": "muscles[grip]", "value": { "name": "Grip" } }]),
+    );
+    assert!(muscles.contains("muscle_groups[id]"), "{muscles}");
+}
+
+/// A built-in exercise changed field by field, and put back.
+#[test]
+fn a_built_in_exercise_changed_and_put_back() {
+    let mut app = small(WeightUnit::Lb);
+    import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - DAY);
+    let out = made(
+        &mut app,
+        json!([{ "set": "exercises[squat].trains.gluteus_maximus", "value": 1 },
+               { "set": "exercises[squat].settings.reps", "value": 3 }]),
+    );
+    assert!(out.exercises[0].changes_past, "it has been done");
+    let got = app
+        .view()
+        .get_exercise(GetExerciseRequest {
+            key: "squat".into(),
+        })
+        .unwrap();
+    let info = got.exercise.unwrap();
+    assert_eq!(info.changed, ["settings", "trains"]);
+    assert!(got.app.is_some(), "the app's is there to compare");
+    // Two fields, two facts of their own: another's change to the name
+    // doesn't take these away.
+    made(
+        &mut app,
+        json!([{ "set": "exercises[squat].name", "value": "Back Squat" }]),
+    );
+    let squat = app.account.program.exercise("squat").unwrap();
+    assert_eq!(
+        (squat.name.as_str(), squat.trains["gluteus_maximus"]),
+        ("Back Squat", 1.0)
+    );
+    made(&mut app, json!([{ "unset": "exercises[squat].trains" }]));
+    made(&mut app, json!([{ "unset": "exercises[squat]" }]));
+    assert_eq!(app.account.program.exercises.len(), 0);
+}
+
+/// The groups are the person's: made, recomposed, hidden, put back; and no
+/// exercise and no programme changes with them.
+#[test]
+fn muscle_groups_are_only_a_view() {
+    let mut app = small(WeightUnit::Lb);
+    let program = app.account.program.clone();
+    let programs = app.account.programs.len();
+    let logged = app.log.len();
+    let out = made(
+        &mut app,
+        json!([
+            { "set": "muscle_groups[my_push]", "value": { "name": "Push", "muscles": ["chest", "triceps", "front_delts"] } },
+            { "set": "muscle_groups[my_push].target", "value": { "low": 12, "high": 20 } },
+            { "set": "muscle_groups[back].muscles[subscapularis]", "value": "subscapularis" },
+            { "remove": "muscle_groups[back].muscles[teres_major]" },
+            { "set": "muscle_groups[forearms].on_home", "value": true },
+            { "move": "muscle_groups[my_push]", "before": "muscle_groups[chest]" },
+        ]),
+    );
+    assert_eq!(out.groups[0].id, "my_push");
+    assert_eq!(
+        (out.groups[0].target_low, out.groups[0].own_target),
+        (12, true)
+    );
+    let names: Vec<&str> = app.log[logged..].iter().map(|e| e.fact.name()).collect();
+    assert_eq!(
+        names,
+        [
+            "MuscleGroupEdited",
+            "MuscleGroupEdited",
+            "MuscleGroupEdited",
+            "MuscleGroupsOrdered"
+        ]
+    );
+    assert_eq!(app.account.program, program);
+    assert_eq!(
+        app.account.programs.len(),
+        programs,
+        "no new version of the programme"
+    );
+    let back = app.account.muscle_groups.get("back").unwrap();
+    assert!(back.holds("subscapularis") && !back.holds("teres_major"));
+
+    let standard = wrong(&mut app, json!([{ "remove": "muscle_groups[back]" }]));
+    assert!(standard.contains("on_home"), "{standard}");
+    let id = wrong(
+        &mut app,
+        json!([{ "set": "muscle_groups[push]", "value": { "name": "P", "muscles": ["chest"] } }]),
+    );
+    assert!(id.contains("my_"), "{id}");
+    let empty = wrong(
+        &mut app,
+        json!([{ "set": "muscle_groups[my_push].muscles", "value": [] }]),
+    );
+    assert!(empty.starts_with("group_empty"), "{empty}");
+    let same = wrong(
+        &mut app,
+        json!([{ "set": "muscle_groups[my_push].name", "value": "back" }]),
+    );
+    assert!(same.starts_with("name_taken"), "{same}");
+
+    made(&mut app, json!([{ "unset": "muscle_groups[back]" }]));
+    made(&mut app, json!([{ "unset": "muscle_groups" }]));
+    assert_eq!(
+        &app.account.muscle_groups,
+        schlift_core::muscles::standard_groups()
+    );
+}
+
+/// Checked, nothing is recorded and the answer is the same.
+#[test]
+fn a_check_records_nothing() {
+    let mut app = small(WeightUnit::Lb);
+    let (logged, before) = (app.log.len(), app.account.clone());
+    let checked = sent(&mut app, &anvil(), true);
+    assert!(!checked.saved && checked.problems.is_empty());
+    assert_eq!((app.log.len(), &app.account), (logged, &before));
+    let made = made(&mut app, anvil());
+    assert_eq!(made.exercises, checked.exercises);
+}
+
+/// An assistant's change, accepted, leaves the account as the app's own
+/// edits do.
+#[test]
+fn an_assistants_change_is_the_apps_edit() {
+    let list = json!([
+        anvil()[0],
+        { "set": "exercises[squat].trains.gluteus_maximus", "value": 1 },
+        { "set": "muscle_groups[my_legs]", "value": { "name": "Legs", "muscles": ["quads", "hamstrings"] } },
+        { "set": "workouts[z]", "value": { "name": "Z", "exercises": ["anvil_squat"] } },
+    ]);
+    let mut asked = small(WeightUnit::Lb);
+    let mut direct = App {
+        account: asked.account.clone(),
+        now_ms: asked.now_ms,
+        log: asked.log.clone(),
+    };
+    let id = propose(&mut asked, &list);
+    assert!(asked.account.program.exercise("anvil_squat").is_none());
+    let change = asked.view().changes().remove(0);
+    let kinds: Vec<&str> = change.steps.iter().map(|s| s.kind.as_str()).collect();
+    assert_eq!(
+        kinds,
+        ["set_program", "exercise", "exercise", "muscle_groups"]
+    );
+    let mut steps = change.steps.iter();
+    let new = steps.find(|s| s.exercise == "anvil_squat").unwrap();
+    assert!(
+        new.lines[0].starts_with("Anvil Squat: New, works"),
+        "{:?}",
+        new.lines
+    );
+    assert!(new.exercise_effect.as_ref().unwrap().before.is_none());
+    assert_eq!(accept(&mut asked, &id), "");
+
+    made(&mut direct, list);
+    assert_eq!(asked.account.program, direct.account.program);
+    assert_eq!(asked.account.muscle_groups, direct.account.muscle_groups);
+}
+
+/// Two changes to different fields of one exercise and one group, the later
+/// made while the first waited: both are there once it is accepted.
+#[test]
+fn a_change_waiting_keeps_what_came_after_it() {
+    let mut app = small(WeightUnit::Lb);
+    let id = propose(
+        &mut app,
+        &json!([
+            { "set": "exercises[squat].name", "value": "Back Squat" },
+            { "set": "muscle_groups[back].name", "value": "My back" },
+        ]),
+    );
+    made(
+        &mut app,
+        json!([
+            { "set": "exercises[squat].trains.gluteus_maximus", "value": 1 },
+            { "remove": "muscle_groups[back].muscles[teres_major]" },
+        ]),
+    );
+    assert_eq!(accept(&mut app, &id), "");
+    let squat = app.account.program.exercise("squat").unwrap();
+    assert_eq!(
+        (squat.name.as_str(), squat.trains["gluteus_maximus"]),
+        ("Back Squat", 1.0)
+    );
+    let back = app.account.muscle_groups.get("back").unwrap();
+    assert!(back.name == "My back" && !back.holds("teres_major"));
+}
+
+/// The week by muscle, and a group's as its muscles' average by size.
+#[test]
+fn the_week_is_counted_by_muscle() {
+    let mut app = small(WeightUnit::Lb);
+    import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5, 5, 5], NOW - DAY);
+    let got = app
+        .view()
+        .get_muscle_group(GetMuscleGroupRequest { id: "quads".into() })
+        .unwrap();
+    let lateralis = got
+        .muscles
+        .iter()
+        .find(|m| m.id == "vastus_lateralis")
+        .unwrap();
+    assert_eq!(lateralis.sets, 5.0);
+    assert!((lateralis.completion - 0.5).abs() < 1e-6, "5 of 10");
+    let all = app
+        .view()
+        .list_muscles(ListMusclesRequest {})
+        .unwrap()
+        .muscles;
+    let size = |id: &str| all.iter().find(|m| m.id == id).unwrap().size as f32;
+    let (done, whole) = got.muscles.iter().fold((0.0, 0.0), |(done, whole), m| {
+        (done + size(&m.id) * m.completion, whole + size(&m.id))
+    });
+    let standing = got.standing.unwrap();
+    assert!((standing.completion - done / whole).abs() < 1e-5);
+    assert_eq!(got.from[0].exercise, "squat");
+    assert_eq!(got.from[0].sets_done, 5);
+
+    let home = home(&mut app);
+    let shown = home.groups.iter().find(|g| g.id == "quads").unwrap();
+    assert_eq!(shown.completion, standing.completion);
+    let on_figure = home
+        .muscles
+        .iter()
+        .find(|m| m.id == "vastus_lateralis")
+        .unwrap();
+    assert!(
+        (on_figure.level - 0.25).abs() < 1e-6,
+        "5 of the top, 20: {on_figure:?}"
+    );
+    assert!(on_figure.hours_left > 0 && on_figure.recovery_left > 0.0);
+    // One muscle with under two sets' worth isn't held to recover.
+    let mut light = small(WeightUnit::Lb);
+    import_session(&mut light, "squat", 200.0, 5, &[5], NOW - DAY);
+    let home = light.view().home();
+    assert!(home.muscles.iter().all(|m| m.hours_left == 0));
+}
+
+/// A muscle's own hours of recovery, and the app's.
+#[test]
+fn recovery_is_a_muscles_own() {
+    let mut app = small(WeightUnit::Lb);
+    made(
+        &mut app,
+        json!([{ "set": "recovery.hours.soleus", "value": 12 }]),
+    );
+    let of = |app: &App| {
+        let all = app
+            .view()
+            .list_muscles(ListMusclesRequest {})
+            .unwrap()
+            .muscles;
+        let soleus = all.into_iter().find(|m| m.id == "soleus").unwrap();
+        (soleus.recovery_hours, soleus.own_recovery)
+    };
+    assert_eq!(of(&app), (12, true));
+    made(&mut app, json!([{ "unset": "recovery.hours.soleus" }]));
+    assert!(!of(&app).1);
+}
+
+/// An account that doesn't count by small muscles yet is offered only the
+/// exercises every app has, and none of the edits.
+#[test]
+fn an_account_from_before_is_as_it_was() {
+    let mut app = App::new();
+    onboard(&mut app, WeightUnit::Lb);
+    if app.account.program.small() {
+        return; // Every account is one, once they all are.
+    }
+    let known: Vec<String> = app
+        .account
+        .program
+        .exercises
+        .iter()
+        .map(|e| e.key.clone())
+        .collect();
+    let listed = app.view().list_exercises().exercises;
+    assert_eq!(
+        listed.iter().map(|e| e.key.clone()).collect::<Vec<_>>(),
+        known
+    );
+    let answer = app.call().edit_program(EditProgramRequest {
+        edits_json: edits(&anvil()),
+        check: false,
+    });
+    assert!(answer.is_err());
+    let search = app
+        .view()
+        .search_exercises(SearchExercisesRequest::default())
+        .unwrap();
+    assert!(search.keys.iter().all(|k| known.contains(k)));
+}

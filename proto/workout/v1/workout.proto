@@ -1215,10 +1215,14 @@ message AddLibraryTemplatesResponse {}
 // completed working set counts what its lift's weights say for the muscle
 // (1 a whole set); warmups and cancelled sets count 0.
 message MuscleVolume {
+  // For a muscle group of small muscles, its completion as sets of
+  // target_low, so a bar of one over the other is right.
   float completed_sets_7d = 2;
   int32 target_low = 3; // 10
   int32 target_high = 4; // 20
   string key = 5;
+  // How much of its week it has had, 0 to 1 (core/src/muscles.rs).
+  float completion = 6;
 }
 
 message MuscleRecoveryStatus {
@@ -1277,6 +1281,10 @@ message GetHomeResponse {
   // imported): never send them through setup again. `onboarded` alone can
   // mean an assistant saved workouts while they were still in it.
   bool setup_done = 22;
+  // Every small muscle with a set this week or some recovery left.
+  repeated MuscleStanding muscles = 23;
+  // The groups on Home, in order.
+  repeated GroupStanding groups = 24;
 }
 
 // The phase running and where in it.
@@ -1354,11 +1362,14 @@ message SuggestionMuscle {
   float sets_7d = 2; // weighted hard sets in the last 7 days
   int32 target = 3; // the band's floor (10)
   string key = 4;
+  float completion = 5; // of its week, 0 to 1
 }
 
 message RecoveringMuscle {
   int32 hours_remaining = 2; // rounded up
-  string key = 3;
+  string key = 3; // the muscle group to name
+  // The small muscle itself; "" for a programme that counts by groups.
+  string muscle = 4;
 }
 
 // One pass through the rotation, each template once with three working
@@ -1832,8 +1843,8 @@ message ProgramDiff {
 
 // One thing a change does.
 message ChangeStep {
-  // set_program, set_weight, body_weight, start_phase, discard, sort_lift
-  // or workout.
+  // set_program, set_weight, body_weight, start_phase, discard, sort_lift,
+  // workout, exercise or muscle_groups.
   string kind = 1;
   // What it does, in short lines (English, from the core): "Squat: 225 lb
   // × 5 by hand".
@@ -1861,6 +1872,11 @@ message ChangeStep {
   reserved "exercises";
   // A set_program: what changes in each workout from now on.
   repeated WorkoutLines in_workouts = 17;
+  // An `exercise` step: one it makes or changes.
+  ExerciseEffect exercise_effect = 18;
+  // A `muscle_groups` step: every group, before and after.
+  repeated MuscleGroup groups_before = 19;
+  repeated MuscleGroup groups_after = 20;
 }
 
 // What becomes of one of the programme's workouts, in short lines.
@@ -2057,6 +2073,17 @@ message ExerciseInfo {
   // offer first in its place. "" for none.
   string easier = 17;
   string harder = 18;
+  // The small muscles it works, by id, most first. With these, `weights` is
+  // what that counts for each muscle group.
+  repeated MuscleWeight trains = 19;
+  // The key of the exercise it is a variation of; "" for none.
+  string variation_of = 20;
+  // How many are variations of it.
+  int32 variations = 21;
+  // The fields of a built-in one the person has changed.
+  repeated string changed = 22;
+  // When it was last done (unix ms); 0: never.
+  int64 last_done_ms = 23;
 }
 
 message MuscleWeight {
@@ -2085,13 +2112,170 @@ message MuscleInfo {
   bool own_recovery = 10;
 }
 
+// ── Small muscles and muscle groups (core/src/muscles.rs,
+// docs/architecture/muscles.md) ──
+
+message Muscle {
+  string id = 1;
+  string name = 2; // "Soleus"
+  string anatomical_name = 3;
+  // chest, back, shoulders, arms, legs, glutes or core.
+  string region = 4;
+  // Under others: not seen on the figure.
+  bool deep = 5;
+  // Its size against the others: what it weighs in a group's completion.
+  int32 size = 6;
+  int64 recovery_hours = 7;
+  // Those hours are the person's own.
+  bool own_recovery = 8;
+  // The person's groups it is in, by id.
+  repeated string groups = 9;
+}
+
+message MuscleGroup {
+  string id = 1;
+  string name = 2;
+  string short_name = 3;
+  repeated string muscles = 4; // ids
+  // Shown on Home, with a target the suggestion aims at.
+  bool on_home = 5;
+  // Sets a week, and whether they are its own (not the programme's).
+  int32 target_low = 6;
+  int32 target_high = 7;
+  bool own_target = 8;
+  // One the app came with: it can be changed and hidden, not removed.
+  bool standard = 9;
+  // A standard one that isn't as the app has it.
+  bool changed = 10;
+  string region = 11;
+}
+
+message ListMusclesRequest {}
+message ListMusclesResponse {
+  // Every one, in order.
+  repeated Muscle muscles = 1;
+  // The person's, in their order.
+  repeated MuscleGroup groups = 2;
+  // The app's, as they came.
+  repeated MuscleGroup standard_groups = 3;
+}
+
+// How one small muscle stands: its week and its recovery.
+message MuscleStanding {
+  string id = 1;
+  float sets = 2; // this week
+  // 0 to 1: how strongly the figure shows it, full at the top of the
+  // programme's weekly target. The same for every muscle.
+  float level = 3;
+  int32 hours_left = 4; // until recovered; 0: it has
+  // Of its recovery, 1 just trained to 0 recovered.
+  float recovery_left = 5;
+  // In a group: how much of the group's target, 0 to 1.
+  float completion = 6;
+}
+
+message GroupStanding {
+  string id = 1;
+  // The size-weighted average of its muscles' completion, 0 to 1.
+  float completion = 2;
+  int32 target = 3; // sets a week, each muscle's
+  int32 hours_left = 4; // until half of it, by size, has recovered
+}
+
+message GetMuscleGroupRequest {
+  string id = 1;
+}
+message GetMuscleGroupResponse {
+  MuscleGroup group = 1;
+  GroupStanding standing = 2;
+  // In the group's order.
+  repeated MuscleStanding muscles = 3;
+  // What this week's sets came from, most first.
+  repeated GroupSource from = 4;
+}
+message GroupSource {
+  string exercise = 1;
+  int32 sets_done = 2;
+  // What they counted for each of the group's muscles.
+  repeated MuscleWeight counted = 3;
+}
+
+message SearchExercisesRequest {
+  // Any words, in any order.
+  string query = 1;
+  // Works this for half a set or more: a muscle's id or a group's.
+  string muscle = 2;
+  // Loaded by one of these; none: by anything.
+  repeated EquipmentKind equipment = 3;
+  // This exercise and its variations.
+  string family = 4;
+}
+message SearchExercisesResponse {
+  // Best first.
+  repeated string keys = 1;
+}
+
+message GetExerciseRequest {
+  string key = 1;
+}
+message GetExerciseResponse {
+  // Whole, its text too.
+  ExerciseInfo exercise = 1;
+  // As the app has it, when the person changed it.
+  ExerciseInfo app = 2;
+  // The others of its family, by key: its base first.
+  repeated string family = 3;
+}
+
+// Changes to exercises, muscle groups and the programme, as the edits an
+// assistant sends (core/programs/GUIDE.md, "Editing"), made at once.
+message EditProgramRequest {
+  // Each as JSON: {"set": "exercises[squat].trains.quads", "value": 0.5}.
+  repeated string edits_json = 1;
+  // Look only: record nothing, and say what it would do.
+  bool check = 2;
+}
+message EditProgramResponse {
+  repeated EditProblem problems = 1;
+  // Recorded (never when `check`, or with an error among the problems).
+  bool saved = 2;
+  // Each exercise it makes or changes, as it is after.
+  repeated ExerciseEffect exercises = 3;
+  // The groups after, when it changes them.
+  repeated MuscleGroup groups = 4;
+}
+message EditProblem {
+  string path = 1;
+  string message = 2; // in English, for an assistant
+  bool error = 3;
+  // What it is, for the app to say in its own words: "name_taken", "name",
+  // "no_muscles", "not_a_muscle", "group_empty", "has_history", or "" for
+  // any other.
+  string code = 4;
+  // The one it clashes with, by key or id.
+  string other = 5;
+}
+message ExerciseEffect {
+  ExerciseInfo before = 1; // unset for a new one
+  ExerciseInfo after = 2;
+  // Exercises there are already that are much like it, by key.
+  repeated string similar = 3;
+  // It counts differently for its muscles, and has been done: past weeks'
+  // numbers change with it.
+  bool changes_past = 4;
+}
+
 // Bar and plates in one unit's own scale, heaviest plate first.
 message PlateProfile {
   float bar = 1;
   repeated float plates = 2;
 }
 
-message ListExercisesRequest {}
+message ListExercisesRequest {
+  // Without each one's description and cues: with a thousand to list, a
+  // screen reads those of the one opened (GetExercise).
+  bool light = 1;
+}
 message ListExercisesResponse {
   // In the program's order (the picker's).
   repeated ExerciseInfo exercises = 1;

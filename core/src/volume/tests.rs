@@ -67,7 +67,12 @@ fn secondary_muscles_get_half_credit() {
             ("bench_press", false),
         ],
     )];
-    let volume = muscle_volume(&Program::builtin(), &history, now_ms);
+    let volume = muscle_volume(
+        &Program::builtin(),
+        crate::muscles::standard_groups(),
+        &history,
+        now_ms,
+    );
     assert_eq!(volume_for(&volume, "chest"), 3.0);
     assert_eq!(volume_for(&volume, "triceps"), 1.5);
     assert_eq!(volume_for(&volume, "shoulders"), 1.5);
@@ -94,7 +99,12 @@ fn warmups_and_old_sets_are_excluded() {
         record_with_sets(now_ms - 3_600_000, &[("squat", true), ("squat", false)]),
         record_with_sets(now_ms - 7 * DAY_MS - 100, &[("squat", false)]),
     ];
-    let volume = muscle_volume(&Program::builtin(), &history, now_ms);
+    let volume = muscle_volume(
+        &Program::builtin(),
+        crate::muscles::standard_groups(),
+        &history,
+        now_ms,
+    );
     assert_eq!(volume_for(&volume, "quads"), 1.0);
 }
 
@@ -120,7 +130,7 @@ fn suggest(
     let program = Program::builtin().with_workouts(templates.to_vec());
     suggest_template(
         &program,
-        &muscle_volume(&program, history, now_ms),
+        &muscle_volume(&program, crate::muscles::standard_groups(), history, now_ms),
         &per_muscle_recovery(&program, history),
         now_ms,
         last,
@@ -436,6 +446,7 @@ fn upcoming_chains_each_on_the_last() {
     let last = FastMap::from_iter([("b".to_string(), now - 10 * H)]);
     let got = upcoming(
         &program,
+        crate::muscles::standard_groups(),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -459,6 +470,7 @@ fn upcoming_chains_each_on_the_last() {
     program.next = Next::Volume;
     let got = upcoming(
         &program,
+        crate::muscles::standard_groups(),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -488,6 +500,7 @@ fn upcoming_weeks_ahead_keeps_the_rhythm() {
     let end = now + 42 * DAY_MS;
     let got = upcoming(
         &program,
+        crate::muscles::standard_groups(),
         &[] as &[WorkoutRecord],
         &[],
         now..end,
@@ -527,6 +540,7 @@ fn upcoming_without_rest_and_after_freestyle() {
     let last = FastMap::from_iter([("b".to_string(), now - 10 * H)]);
     let ids: Vec<String> = upcoming(
         &program,
+        crate::muscles::standard_groups(),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -546,6 +560,7 @@ fn upcoming_without_rest_and_after_freestyle() {
     ]);
     let got = upcoming(
         &program,
+        crate::muscles::standard_groups(),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -567,7 +582,11 @@ fn a_muscles_own_target() {
         .find(|m| m.key == "shoulders")
         .unwrap()
         .target = Some(crate::program::Band { low: 16, high: 24 });
-    let rows = volume_rows(&program, &BTreeMap::new());
+    let rows = volume_rows(
+        &program,
+        crate::muscles::standard_groups(),
+        &BTreeMap::new(),
+    );
     let shoulders = rows.iter().find(|r| r.key == "shoulders").unwrap();
     assert_eq!((shoulders.target_low, shoulders.target_high), (16, 24));
     let chest = rows.iter().find(|r| r.key == "chest").unwrap();
@@ -594,7 +613,12 @@ fn a_muscle_of_its_own() {
         now_ms - 3 * 86_400_000,
         &[("calf_raise", false); 10],
     )];
-    let volume = muscle_volume(&program, &history, now_ms);
+    let volume = muscle_volume(
+        &program,
+        crate::muscles::standard_groups(),
+        &history,
+        now_ms,
+    );
     assert_eq!(keys(&volume, |v| &v.key), ["forearms", "calves"]);
     let got = suggest_template(
         &program,

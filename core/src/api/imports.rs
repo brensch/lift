@@ -1,5 +1,6 @@
 //! History brought in from a file, and its exercises sorted into lifts.
 
+use super::changes::all_edited;
 use super::*;
 
 impl<'a> Call<'a> {
@@ -32,7 +33,7 @@ impl<'a> Call<'a> {
         if !req.new_exercises.is_empty() || !learned.is_empty() {
             let mut program = (*self.account.program).clone();
             for (key, name) in &learned {
-                program.exercises.update(key, |lift| {
+                program.change_exercise(key, |lift| {
                     import::remember(lift, std::slice::from_ref(name));
                 });
             }
@@ -46,6 +47,12 @@ impl<'a> Call<'a> {
                 // Held for the person (or an assistant) to sort out: one of
                 // their lifts after all, or a lift of its own.
                 let mut lift = import::exercise_from_draft(&program, draft);
+                if program.small() {
+                    let given = std::mem::take(&mut lift.weights).into_iter();
+                    let given = given.map(|(m, sets)| (m, sets.into())).collect();
+                    lift.trains = program::edit::trained(&given, &self.account.muscle_groups)
+                        .map_err(CoreError::InvalidArgument)?;
+                }
                 lift.unsorted = true;
                 program.exercises.push(lift);
             }
@@ -135,7 +142,7 @@ impl<'a> Call<'a> {
         if !equipment.is_empty() {
             edits.push(set("equipment", equipment.into()));
         }
-        let program = program_edited(&self.account.program, &edits)?;
+        let (program, _) = all_edited(&self.account.program, &self.account.muscle_groups, &edits)?;
         self.program_or_refused(
             program,
             author,
@@ -167,8 +174,7 @@ impl<'a> Call<'a> {
             return Ok(SortExerciseResponse { workouts: 0 });
         }
         let target = program
-            .exercises
-            .get(into)
+            .exercise(into)
             .filter(|e| e.key != lift.key)
             .ok_or_else(|| CoreError::InvalidArgument(format!("no other lift {into:?}")))?;
         if target.measure != lift.measure {
@@ -204,8 +210,9 @@ impl<'a> Call<'a> {
         let names: Vec<String> = std::iter::once(lift.name.clone())
             .chain(lift.also_called.iter().cloned())
             .collect();
-        next.exercises
-            .update(&target.key, |into| import::remember(into, &names));
+        next.change_exercise(&target.key, |into| {
+            import::remember(into, &names);
+        });
         // The program without it, checked against the workouts as they will
         // be, before anything is recorded.
         let mut used = self.account.exercises_used();
@@ -249,17 +256,40 @@ impl<'a> Call<'a> {
     }
 }
 
+/// Another account's programme with its exercises' muscles said as `ours`
+/// says them.
+fn in_kind<'p>(theirs: &'p Program, ours: &Program) -> std::borrow::Cow<'p, Program> {
+    use std::borrow::Cow;
+    match (theirs.small(), ours.small()) {
+        (false, true) => Cow::Owned(program::before::converted(theirs, theirs).program),
+        (true, false) => {
+            let mut out = theirs.clone();
+            let mut all: Vec<_> = theirs.all_exercises().into_iter().cloned().collect();
+            for e in &mut all {
+                let credits = crate::muscles::standard_groups().credits(&e.trains);
+                e.weights = credits.iter().map(|(g, n)| (g.id.clone(), *n)).collect();
+                e.trains.clear();
+            }
+            out.exercises = all.into();
+            Cow::Owned(out)
+        }
+        _ => Cow::Borrowed(theirs),
+    }
+}
+
 /// The account's lift that `theirs`, a lift of another account's, is: the
 /// one of its key, else the one of its name, counting the same thing.
 fn same_lift(program: &Program, theirs: &program::ExerciseDef) -> Option<String> {
     let counts = |e: &&program::ExerciseDef| e.measure == theirs.measure;
     let name = theirs.name.trim().to_lowercase();
-    let by_key = program.exercise(&theirs.key).filter(counts);
+    // A key of their own may be one the app has since used for another.
+    let is_it = |e: &&program::ExerciseDef| !program.small() || e.builtin == theirs.builtin;
+    let by_key = program.exercise(&theirs.key).filter(counts).filter(is_it);
     by_key
         .or_else(|| {
             program
-                .exercises
-                .iter()
+                .all_exercises()
+                .into_iter()
                 .filter(counts)
                 .find(|e| e.name.trim().to_lowercase() == name)
         })
@@ -274,12 +304,11 @@ fn brought_lift(program: &Program, theirs: &program::ExerciseDef) -> program::Ex
     lift.settings = Default::default();
     lift.weights
         .retain(|muscle, _| program.muscles.iter().any(|m| &m.key == muscle));
+    lift.builtin = false;
+    let all = program.all_exercises();
     let name_taken = |name: &str| {
         let name = name.to_lowercase();
-        program
-            .exercises
-            .iter()
-            .any(|e| e.name.to_lowercase() == name)
+        all.iter().any(|e| e.name.to_lowercase() == name)
     };
     let mut n = 2;
     while program.knows(&lift.key) {
@@ -350,6 +379,7 @@ impl<'a> Call<'a> {
             .map(AsRef::as_ref)
             .filter(|r| r.workout.ended_at_ms != 0 && !held.contains(r.workout.id.as_str()))
             .collect();
+        let theirs = in_kind(&other.program, &self.account.program);
         let used: BTreeSet<&str> = coming
             .iter()
             .flat_map(|r| &r.proposed_sets)
@@ -358,7 +388,7 @@ impl<'a> Call<'a> {
         let mut program = (*self.account.program).clone();
         let before = program.exercises.len();
         let mut lifts = FastMap::default();
-        for theirs in used.iter().filter_map(|key| other.program.exercise(key)) {
+        for theirs in used.iter().filter_map(|key| theirs.exercise(key)) {
             let key = same_lift(&program, theirs).unwrap_or_else(|| {
                 let lift = brought_lift(&program, theirs);
                 let key = lift.key.clone();

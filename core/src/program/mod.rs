@@ -29,27 +29,47 @@ use crate::pb::EquipmentKind;
 use crate::weight_units::AppWeightUnit;
 
 mod adopt;
+pub mod before;
 pub mod catalogue;
 mod corrections;
 pub mod edit;
+mod exercise_edits;
 mod exercises;
 pub mod formula;
 mod loading;
+pub mod search;
 mod settings;
+pub mod stored;
 mod validate;
 
-pub use adopt::{adopt, keep_lifts};
+pub use adopt::{adopt, keep_lifts, under_rules_of};
+pub use exercise_edits::{ExerciseChange, MAX_EXERCISE_JSON_BYTES};
 pub use exercises::Exercises;
 pub use settings::{
     AnswerSteps, Answers, Context, Defaults, Deload, Phase, Reps, Resolved, Settings,
 };
 
 pub use validate::{
-    check, name_key, names_doubled, same_name, validate, validate_for_account, Problem,
+    check, check_folded, name_key, names_doubled, same_name, valid_key, validate,
+    validate_for_account, Problem,
 };
 
-/// The schema every program names.
-pub const SCHEMA: &str = "schlift.program/v2";
+/// The schema of a program whose exercises work small muscles: it holds
+/// the person's own exercises and what they changed of the built-in ones,
+/// and no muscle groups, which are the account's (`crate::muscles`).
+pub const SCHEMA: &str = "schlift.program/v3";
+
+/// The schema before: every exercise whole, built-in ones too, each
+/// counting for the muscle groups the program lists. Still read, and read
+/// as the new one once an account counts by small muscles
+/// ([`before::converted`]).
+pub const SCHEMA_BEFORE: &str = "schlift.program/v2";
+
+/// Whether every account counts by small muscles. Until every app out
+/// there reads them, an account does so only once an event of the new kinds
+/// says so (none is written while this is false), and all else is as it
+/// was. True goes with a MIN_APP_VERSION of the first release to read them.
+pub const SMALL_MUSCLES: bool = false;
 
 /// The built-in program, as JSON.
 pub const DEFAULT_JSON: &str = include_str!("../../programs/default.json");
@@ -61,11 +81,29 @@ pub const GUIDE: &str = include_str!("../../programs/GUIDE.md");
 /// reads (between `<!-- new -->` and `<!-- /new -->`) once every app is one
 /// (`set_options`), else with what that replaces (`<!-- old -->`).
 pub fn for_options(guide: &str, set_options: bool) -> String {
-    let (keep, drop) = if set_options {
-        ("new", "old")
+    marked(
+        guide,
+        if set_options {
+            ("new", "old")
+        } else {
+            ("old", "new")
+        },
+    )
+}
+
+/// `guide` with what it says of muscles as an account counts them: by small
+/// muscles (between `<!-- small -->` and `<!-- /small -->`), or by the
+/// programme's own muscle groups (`<!-- groups -->`).
+pub fn for_muscles(guide: &str, small: bool) -> String {
+    let marks = if small {
+        ("small", "groups")
     } else {
-        ("old", "new")
+        ("groups", "small")
     };
+    marked(guide, marks)
+}
+
+fn marked(guide: &str, (keep, drop): (&str, &str)) -> String {
     let mark = |line: &str, name: &str| line == format!("<!-- {name} -->");
     let mut out = String::with_capacity(guide.len());
     let mut dropping = false;
@@ -104,9 +142,13 @@ pub struct Program {
     pub name: String,
     /// Free text: who it is for and why it is the way it is.
     pub notes: String,
-    /// The muscles the account counts, in the order Home shows them.
+    /// Of a program of the schema before alone: the muscle groups it
+    /// counts, in the order Home shows them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub muscles: Vec<MuscleDef>,
-    /// In the order the picker shows them.
+    /// The person's own, and the built-in ones they changed; of the schema
+    /// before, all of them. [`Program::exercise`] finds any.
+    #[serde(default)]
     pub exercises: Exercises,
     /// The templates, in the user's order.
     pub workouts: Vec<WorkoutDef>,
@@ -166,10 +208,16 @@ fn is_transition(value: &i32) -> bool {
 
 /// One exercise: what it is, how it loads and what it trains.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(try_from = "stored::StoredExercise")]
 pub struct ExerciseDef {
     /// Lowercase letters, digits and underscores: how everything names it.
     /// Recorded on every set, so it never changes meaning.
     pub key: String,
+    /// One of the app's (the catalogue has its key), not the person's own.
+    /// Said, never told from the key: the app may come to have an exercise
+    /// of a key someone's own has already.
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub builtin: bool,
     pub name: String,
     pub short_name: String,
     pub equipment: EquipmentStyle,
@@ -178,12 +226,13 @@ pub struct ExerciseDef {
     /// is each dumbbell's, so the app shows a pair's total as twice it.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub one_dumbbell: bool,
-    /// What one working set counts for each muscle it trains, by the
-    /// muscle's key: 1 is a whole set, 0.5 half of one.
+    /// Of the schema before: what one working set counts for each muscle
+    /// group, by its key.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub weights: BTreeMap<String, f32>,
     /// What one working set counts for each small muscle it works, by the
-    /// muscle's id ([`catalogue::Muscle`]).
+    /// muscle's id ([`catalogue::Muscle`]): 1 is a whole set, 0.5 half of
+    /// one, 0.25 a quarter.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub trains: BTreeMap<String, f32>,
     /// Its usual settings, over the programme's `defaults`.
@@ -749,11 +798,26 @@ impl Weekday {
 pub struct Recovery {
     /// A muscle without its own `recovery_hours` takes this.
     pub default_hours: i64,
+    /// Small muscles, by id, that take other hours than the app's.
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub hours: BTreeMap<String, i64>,
+    /// A workout tires a small muscle (starts its recovery) when it gave it
+    /// at least this many sets, counted as the week counts them.
+    #[serde(default = "two_sets", skip_serializing_if = "is_two_sets")]
+    pub min_sets: f32,
     /// A set tires a muscle (starts its recovery) when it counts at least
     /// this much of a set for it: a lift's main muscles, not the ones it
     /// barely uses.
     #[serde(default = "half", skip_serializing_if = "is_half")]
     pub min_credit: f32,
+}
+
+fn two_sets() -> f32 {
+    2.0
+}
+
+fn is_two_sets(sets: &f32) -> bool {
+    crate::skips(*sets == two_sets())
 }
 
 /// A program from before `rest_hours`: two days, a three-a-week rhythm.
@@ -845,6 +909,14 @@ pub enum EquipmentStyle {
 }
 
 impl EquipmentStyle {
+    /// None for one that says none.
+    pub fn from_proto(kind: i32) -> Option<EquipmentStyle> {
+        use EquipmentStyle::{Band, Barbell, Bodyweight, Cable, Dumbbell, Machine};
+        [Barbell, Dumbbell, Machine, Cable, Bodyweight, Band]
+            .into_iter()
+            .find(|style| style.to_proto() as i32 == kind)
+    }
+
     pub fn to_proto(self) -> EquipmentKind {
         match self {
             EquipmentStyle::Barbell => EquipmentKind::Barbell,
@@ -1017,17 +1089,27 @@ impl Rules {
     /// A program that lays out by these rules: the built-in one with them
     /// in place.
     pub fn program(&self) -> Program {
+        // Exercises that work small muscles say so; a start recorded with
+        // none that say anything is laid out the same either way.
+        let small = self.exercises.iter().any(|e| !e.trains.is_empty());
+        let before = self.exercises.iter().any(|e| !e.weights.is_empty());
+        let schema = match (small, before) {
+            (true, _) => SCHEMA.to_string(),
+            (_, true) => SCHEMA_BEFORE.to_string(),
+            _ => builtin_rules().schema.clone(),
+        };
         // From the built-in rules alone: every workout of a history makes
         // one of these, and the built-in lifts would be copied to be
         // replaced.
         Program {
+            schema,
             estimate: self.estimate.clone(),
             warmups: self.warmups.clone(),
             calibration: self.calibration.clone(),
             end_of_exercise_rest_seconds: self.end_of_exercise_rest_seconds,
             equipment: self.equipment.clone(),
             exercises: self.exercises.clone().into(),
-            schemes: Program::builtin().schemes.clone(),
+            schemes: Program::builtin_before().schemes.clone(),
             ..builtin_rules().clone()
         }
     }
@@ -1040,6 +1122,16 @@ fn builtin_rules() -> &'static Program {
     RULES.get_or_init(|| Program::builtin().rules())
 }
 
+/// A name for an exercise this version of the app has never heard of, from
+/// its key: "zercher_carry" is "Zercher carry".
+pub fn name_from_key(key: &str) -> String {
+    let words = key.replace('_', " ");
+    let mut letters = words.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
+}
+
 /// What an exercise the program doesn't define reads as: a session
 /// partner's own lift, folded on this phone. It loads like a machine and
 /// trains nothing, so it counts for no muscle.
@@ -1048,6 +1140,7 @@ static UNKNOWN: OnceLock<ExerciseDef> = OnceLock::new();
 fn unknown_exercise() -> &'static ExerciseDef {
     UNKNOWN.get_or_init(|| ExerciseDef {
         key: String::new(),
+        builtin: false,
         name: String::new(),
         short_name: String::new(),
         equipment: EquipmentStyle::Machine,
@@ -1070,14 +1163,52 @@ fn unknown_exercise() -> &'static ExerciseDef {
 impl Program {
     /// The built-in program: the rules, no workouts.
     pub fn builtin() -> ProgramRef {
+        if SMALL_MUSCLES {
+            Self::builtin_small()
+        } else {
+            Self::builtin_before()
+        }
+    }
+
+    /// The built-in program of the schema before.
+    pub fn builtin_before() -> ProgramRef {
         static BUILTIN: OnceLock<ProgramRef> = OnceLock::new();
         BUILTIN
             .get_or_init(|| {
-                ProgramRef(Arc::new(
+                ProgramRef::new(
                     serde_json::from_str(DEFAULT_JSON).expect("the default program reads"),
-                ))
+                )
             })
             .clone()
+    }
+
+    /// The built-in program, its exercises the catalogue's: the same rules.
+    pub fn builtin_small() -> ProgramRef {
+        static BUILTIN: OnceLock<ProgramRef> = OnceLock::new();
+        BUILTIN
+            .get_or_init(|| {
+                ProgramRef::new(Program {
+                    schema: SCHEMA.into(),
+                    muscles: Vec::new(),
+                    exercises: Exercises::default(),
+                    ..(*Self::builtin_before()).clone()
+                })
+            })
+            .clone()
+    }
+
+    /// The built-in program of this one's schema.
+    fn builtin_of_its_kind(&self) -> ProgramRef {
+        if self.small() {
+            Self::builtin_small()
+        } else {
+            Self::builtin_before()
+        }
+    }
+
+    /// Whether its exercises work small muscles ([`SCHEMA`]).
+    pub fn small(&self) -> bool {
+        self.schema != SCHEMA_BEFORE
     }
 
     /// This program with every built-in lift it lacks put in at the end: an
@@ -1086,8 +1217,12 @@ impl Program {
     /// that lift), and so is a muscle it took out, with any lift that trains
     /// nothing else.
     pub fn with_every_builtin(mut self) -> Program {
+        // A program of the new schema finds them in the catalogue.
+        if self.small() {
+            return self;
+        }
         let named: BTreeSet<String> = self.exercises.iter().map(|e| name_key(&e.name)).collect();
-        let missing: Vec<ExerciseDef> = Program::builtin()
+        let missing: Vec<ExerciseDef> = Program::builtin_before()
             .exercises
             .iter()
             .filter(|e| !self.knows(&e.key) && !named.contains(&name_key(&e.name)))
@@ -1108,9 +1243,31 @@ impl Program {
         serde_json::from_str(json)
     }
 
-    /// The exercise named `key`.
+    /// The exercise named `key`: the person's own or as they changed it,
+    /// else the app's.
     pub fn exercise(&self, key: &str) -> Option<&ExerciseDef> {
-        self.exercises.get(key)
+        self.exercises
+            .get(key)
+            .or_else(|| self.small().then(|| catalogue::exercise(key)).flatten())
+    }
+
+    /// Every exercise there is to pick: the app's in its order, each as the
+    /// person changed it, then their own. One of the app's by the name of
+    /// one of theirs is left out: theirs is that exercise.
+    pub fn all_exercises(&self) -> Vec<&ExerciseDef> {
+        if !self.small() {
+            return self.exercises.iter().collect();
+        }
+        let own = || self.exercises.iter().filter(|e| !e.builtin);
+        let names: BTreeSet<String> = own().map(|e| name_key(&e.name)).collect();
+        catalogue::exercises()
+            .iter()
+            .filter_map(|app| match self.exercises.get(&app.key) {
+                Some(e) => e.builtin.then_some(e),
+                None => (!names.contains(&name_key(&app.name))).then_some(app),
+            })
+            .chain(own())
+            .collect()
     }
 
     /// The exercise named `key`, or what an unknown one reads as.
@@ -1133,7 +1290,7 @@ impl Program {
     /// workouts as the built-in program has it, its exercises included,
     /// and any it adds with no settings of their own (what reset leaves).
     pub fn uses_builtin_rules(&self) -> bool {
-        let builtin = Program::builtin();
+        let builtin = self.builtin_of_its_kind();
         // Schemes count by what's used, not what's written: a scheme no
         // lift names plans nothing.
         let named = |p: &Program| -> BTreeMap<String, Scheme> {
@@ -1148,7 +1305,15 @@ impl Program {
                 .filter_map(|n| p.scheme(n).map(|s| (n.to_string(), s.clone())))
                 .collect()
         };
-        self.rules() == *builtin_rules()
+        if self.small() {
+            return self.rules() == builtin.rules()
+                && named(self) == named(&builtin)
+                && self.exercises.iter().all(|e| {
+                    let apps = catalogue::exercise(&e.key).filter(|_| e.builtin);
+                    e.settings == apps.map(|a| a.settings.clone()).unwrap_or_default()
+                });
+        }
+        self.rules() == builtin.rules()
             && named(self) == named(&builtin)
             && builtin
                 .exercises
@@ -1209,6 +1374,12 @@ impl Program {
 
     /// The hours a muscle takes to recover.
     pub fn recovery_hours(&self, muscle: &str) -> i64 {
+        if self.small() {
+            let hours = self.recovery.hours.get(muscle).copied();
+            return hours
+                .or_else(|| catalogue::muscle(muscle).map(|m| m.recovery_hours))
+                .unwrap_or(self.recovery.default_hours);
+        }
         self.muscle(muscle)
             .and_then(|m| m.recovery_hours)
             .unwrap_or(self.recovery.default_hours)
@@ -1255,11 +1426,27 @@ impl Program {
         }
     }
 
-    /// The definitions of `exercises` the program has, in their order.
+    /// The definitions of `exercises` the program has, in their order: each
+    /// whole, saying all a workout needs to lay it out and count it whatever
+    /// the app says of it by then, and of a built-in one no more.
     pub fn definitions(&self, exercises: &[String]) -> Vec<ExerciseDef> {
         exercises
             .iter()
-            .filter_map(|key| self.exercise(key).cloned())
+            .filter_map(|key| self.exercise(key))
+            .map(|e| {
+                if !e.builtin {
+                    return e.clone();
+                }
+                ExerciseDef {
+                    builtin: false,
+                    description: String::new(),
+                    form: String::new(),
+                    also_called: Vec::new(),
+                    easier: String::new(),
+                    harder: String::new(),
+                    ..e.clone()
+                }
+            })
             .collect()
     }
 
@@ -1282,6 +1469,17 @@ impl Program {
             ..self.clone()
         }
     }
+}
+
+/// How much of a set each small muscle gets, most first.
+pub fn amounts(trains: &BTreeMap<String, f32>) -> Vec<(String, f32)> {
+    let mut out: Vec<(String, f32)> = trains
+        .iter()
+        .filter(|(_, amount)| **amount > 0.0)
+        .map(|(m, amount)| (m.clone(), *amount))
+        .collect();
+    out.sort_by(|a, b| b.1.total_cmp(&a.1));
+    out
 }
 
 /// A lift's weights, most first; equal ones in the order of `muscles`, then

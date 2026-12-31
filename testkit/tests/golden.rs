@@ -538,6 +538,48 @@ fn record_reverted(account: &mut Account, at_ms: i64) -> Vec<Event> {
     call.events
 }
 
+/// The account counting by small muscles from here on: an exercise of their
+/// own made, one of the app's changed, muscle groups made, changed and
+/// reordered; and the exercise and a group gone again.
+fn record_small_muscles(account: &mut Account, at_ms: i64) -> Vec<Event> {
+    use schlift_core::pb::{EditProgramRequest, MuscleGroupsOrdered};
+    let first = Event {
+        seq: 0,
+        id: "golden-small".into(),
+        at_ms,
+        fact: Fact::MuscleGroupsOrdered(MuscleGroupsOrdered::default()),
+    };
+    account.apply(&first).unwrap();
+    let mut events = vec![first];
+    let steps = [
+        json!([
+            { "set": "exercises[golden_squat]", "value": {
+                "name": "Golden Squat", "equipment": "barbell", "trains": { "quads": 1, "glutes": 0.5 } } },
+            { "set": "exercises[squat].trains.gluteus_maximus", "value": 1 },
+            { "set": "muscle_groups[my_push]", "value": { "name": "Push", "muscles": ["chest", "triceps"] } },
+            { "set": "muscle_groups[my_grip]", "value": { "name": "Grip", "muscles": ["flexor_digitorum_profundus"] } },
+            { "set": "muscle_groups[back].target", "value": { "low": 12, "high": 18 } },
+            { "move": "muscle_groups[my_push]", "before": "muscle_groups[chest]" },
+        ]),
+        json!([
+            { "remove": "exercises[golden_squat]" },
+            { "remove": "muscle_groups[my_grip]" },
+        ]),
+    ];
+    for (n, edits) in steps.iter().enumerate() {
+        let mut call = Call::new(account, at_ms + n as i64 + 1, format!("golden-small-{n}"));
+        let edits_json = edits.as_array().unwrap().iter().map(Value::to_string);
+        let request = EditProgramRequest {
+            edits_json: edits_json.collect(),
+            check: false,
+        };
+        let answer = call.edit_program(request).unwrap();
+        assert!(answer.saved, "{:?}", answer.problems);
+        events.append(&mut call.events);
+    }
+    events
+}
+
 /// The history as recorded, then the kinds new since, in a file of their
 /// own: the first is JSON no version writes any more, and stays as it is.
 /// `GOLDEN=every_fact_since` records the second again after the first.
@@ -555,6 +597,7 @@ fn every_fact_events(mode: &str) -> Vec<Event> {
         let last = events.last().unwrap();
         let (seq, at_ms) = (last.seq, last.at_ms + DAY);
         let mut since = record_reverted(&mut account, at_ms);
+        since.extend(record_small_muscles(&mut account, at_ms + DAY));
         for (n, event) in since.iter_mut().enumerate() {
             event.seq = seq + n as i64 + 1;
         }

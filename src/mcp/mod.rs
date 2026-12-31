@@ -60,6 +60,9 @@ pub struct Mcp {
     /// Every app that can call reads what only 26.52.4 on does
     /// (`crate::server::set_options`): assistants may write it.
     pub set_options: bool,
+    /// Assistants are told of small muscles and muscle groups, not of a
+    /// programme's own muscles.
+    pub small_muscles: bool,
     /// Where people reach this server: `https://schlift.com`.
     pub origin: String,
     /// Registrations each address may make: open to anyone, and the cap
@@ -127,6 +130,7 @@ impl Mcp {
         Self {
             db,
             set_options: crate::server::set_options(),
+            small_muscles: schlift_core::program::SMALL_MUSCLES,
             origin: origin.trim_end_matches('/').to_string(),
             registrations: std::sync::Arc::new(crate::rate::Limiter::new(
                 REGISTRATIONS_BURST,
@@ -679,13 +683,16 @@ async fn endpoint(State(mcp): State<Mcp>, headers: HeaderMap, body: Bytes) -> Re
                         "logging": {},
                     },
                     "serverInfo": { "name": "schlift", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": tools::instructions(mcp.set_options),
+                    "instructions": tools::instructions(mcp.set_options, mcp.small_muscles),
                 }),
             )
         }
         // Every live event is `info`; the level asked for changes nothing.
         "ping" | "logging/setLevel" => rpc_result(&id, json!({})),
-        "tools/list" => rpc_result(&id, json!({ "tools": tools::list(mcp.set_options) })),
+        "tools/list" => rpc_result(
+            &id,
+            json!({ "tools": tools::list(mcp.set_options, mcp.small_muscles) }),
+        ),
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let arguments = params.get("arguments").cloned().unwrap_or(json!({}));

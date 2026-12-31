@@ -5,9 +5,9 @@
 use super::*;
 use schlift_core::account::{Change, ChangeAnswer};
 
-/// The programme a change makes, or why it no longer can; and the edits that
+/// The programme and muscle groups a change makes, or why it no longer can; and the edits that
 /// alone make it.
-type ProgramAsked = (Result<Program, String>, Option<Vec<Value>>);
+type ProgramAsked = (Result<(Program, MuscleGroups), String>, Option<Vec<Value>>);
 
 /// What waits, taken apart.
 #[derive(Clone, Default)]
@@ -70,12 +70,14 @@ impl Before {
             id: change.id.clone(),
             note: change.proposed.note.clone(),
             title: change.proposed.title.clone(),
-            program: change.program_over(&account.program).map(|(made, edits)| {
-                (
-                    made.map_err(|e| e.to_string()),
-                    (!edits.is_empty()).then(|| edits.to_vec()),
-                )
-            }),
+            program: change
+                .program_over(&account.program, &account.muscle_groups)
+                .map(|(made, edits)| {
+                    (
+                        made.map_err(|e| e.to_string()),
+                        (!edits.is_empty()).then(|| edits.to_vec()),
+                    )
+                }),
             ..Default::default()
         };
         for op in &change.proposed.ops {

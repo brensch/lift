@@ -251,6 +251,21 @@ lEevery-field-new-9èµ–Ã±4"NŠK
 new-waysò
 new-ways
 squat  9CIts own weight"person:someone
+zFevery-field-new-10Ð½–Ã±4"[ºX
+squat"M{"name":"Back Squat","trains":{"gluteus_maximus":1.0,"vastus_lateralis":1.0}}
+œGevery-field-new-11¸Å–Ã±4"}ºz
+zercher_squat"g{"equipment":"barbell","name":"Zercher Squat","short_name":"Zercher","trains":{"vastus_lateralis":1.0}}
+1Hevery-field-new-12 Í–Ã±4"Â
+zercher_squat
+aIevery-field-new-13ˆÕ–Ã±4"BÊ?
+my_grip"Grip*Grip0:Jflexor_digitorum_superficialis
+9Jevery-field-new-14ðÜ–Ã±4"Ê
+back@Rteres_major
+1Kevery-field-new-15Øä–Ã±4"Ú
+my_grip
+back
++Levery-field-new-16Àì–Ã±4"Ò	
+my_grip
 CFevery-field-revertedàü›Ã±4""²
 every-field-workoutonetwo
 PGevery-field-grouped€Š¢Ã±4"0’-

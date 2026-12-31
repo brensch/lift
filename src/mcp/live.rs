@@ -615,6 +615,12 @@ fn text(fact: &Fact) -> Option<String> {
             }
             text
         }
+        Fact::ExerciseEdited(f) if f.create => format!("An exercise added: {}", f.exercise),
+        Fact::ExerciseEdited(f) => format!("An exercise changed: {}", f.exercise),
+        Fact::OwnExerciseRemoved(f) => format!("An exercise removed: {}", f.exercise),
+        Fact::MuscleGroupEdited(f) => format!("A muscle group changed: {}", f.id),
+        Fact::MuscleGroupRemoved(f) => format!("A muscle group removed: {}", f.id),
+        Fact::MuscleGroupsOrdered(_) => "The muscle groups reordered".into(),
         Fact::ProgramEdited(_) => "The program's workouts edited in the app".into(),
         // Who sent it, and what it says, is theirs: not on the stream.
         Fact::ChangeProposed(_) => "A change sent to them, waiting for their answer".into(),

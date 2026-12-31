@@ -15,15 +15,29 @@
 //! stops them all and says which. The result is a whole document, checked
 //! and recorded as any other: nothing about edits reaches the log.
 //!
-//! The built-in exercises are the same in every program, so an assistant
-//! is shown only the ones a program adds or changes ([`compact`]) and a
+//! The account's muscle groups are edited the same way, as
+//! `muscle_groups[back]` beside the programme ([`apply_all`]): they aren't
+//! in it, and are kept apart from it.
+//!
+//! `unset` goes back a level: a lift's setting to the programme's default,
+//! a field of a built-in exercise (`exercises[squat].trains`), or the whole
+//! of it (`exercises[squat]`), to the app's, and a standard muscle group the
+//! same way.
+//!
+//! In a programme of the schema before, the built-in exercises are the same
+//! in every program, so an assistant is shown only the ones a program adds or changes ([`compact`]) and a
 //! document sent without them gets them back ([`complete`]).
 
 use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use super::{ExerciseDef, Program};
+use super::{catalogue, ExerciseDef, Program};
+use crate::muscles::{standard, MuscleGroup, MuscleGroups};
+
+mod names;
+
+pub use names::{muscles_meant, trained, trains_meant};
 
 /// The most edits one call applies.
 pub const MAX_EDITS: usize = 200;
@@ -158,7 +172,10 @@ fn with_defaults(list_name: Option<&str>, mut value: Value) -> Value {
             map.entry("notes")
                 .or_insert_with(|| Value::String(String::new()));
         }
-        Some("muscles") => {
+        Some("muscles" | "muscle_groups") => {
+            if list_name == Some("muscle_groups") {
+                map.entry("on_home").or_insert(Value::Bool(true));
+            }
             let short: String = map
                 .get("name")
                 .and_then(Value::as_str)
@@ -448,6 +465,7 @@ fn apply_one(
     doc: &mut Value,
     edit: &Value,
     builtin: &BTreeSet<String>,
+    small: bool,
 ) -> Result<(), (String, String)> {
     let Value::Object(e) = edit else {
         return Err((
@@ -479,6 +497,11 @@ fn apply_one(
     if let Some(extra) = e.keys().find(|k| !allowed.contains(&k.as_str())) {
         return Err(fail(format!("{op} doesn't take {extra:?}")));
     }
+    if small {
+        if let Some(done) = in_small(doc, op, &segs, e.get("value")) {
+            return done.map_err(fail);
+        }
+    }
     match op {
         "set" => {
             let value = e
@@ -507,42 +530,286 @@ fn apply_one(
     }
 }
 
+/// What is different of a programme whose exercises work small muscles:
+/// None when nothing is, and the edit is made as any other.
+fn in_small(
+    doc: &mut Value,
+    op: &str,
+    segs: &[Seg],
+    value: Option<&Value>,
+) -> Option<Result<(), String>> {
+    let is = |seg: &Seg, name: &str| matches!(seg, Seg::Field(f) if f == name);
+    let here = describe(segs);
+    match segs {
+        [first, ..] if is(first, "muscles") => Some(Err(format!(
+            "{here}: a programme has no muscles; groups are `muscle_groups[id]`, and a muscle's \
+             own recovery is `recovery.hours.<muscle id>`"
+        ))),
+        [list, Seg::Named(key)] if is(list, "exercises") => {
+            let apps = catalogue::exercise(key).is_some();
+            let held = walk(doc, segs).ok();
+            let own = held.is_some_and(|e| e.get("builtin") != Some(&Value::Bool(true)));
+            match op {
+                "unset" if apps && !own => Some(remove_named(doc, "exercises", key)),
+                "remove" if apps && !own => Some(Err(format!(
+                    "{here}: a built-in exercise can't be removed; leave it out of the workouts, \
+                     or put it back as the app has it with {{\"unset\": {here:?}}}"
+                ))),
+                "set" if apps && !own => Some(Err(format!(
+                    "{here}: the app has {key:?} already ({}): use it as it is, change a field \
+                     of it ({here}.trains, {here}.settings.reps), or give yours another key",
+                    catalogue::exercise(key).map_or("", |e| &e.name),
+                ))),
+                "set" => {
+                    let builtin = value.and_then(|v| v.get("builtin"));
+                    (builtin == Some(&Value::Bool(true))).then(|| {
+                        Err(format!(
+                            "{here}: the app has no exercise {key:?}: leave `builtin` out"
+                        ))
+                    })
+                }
+                _ => None,
+            }
+        }
+        [list] if is(list, "muscle_groups") && op == "unset" => {
+            doc["muscle_groups"] = groups_doc(&MuscleGroups::default());
+            Some(Ok(()))
+        }
+        [list, Seg::Named(id), rest @ ..] if is(list, "muscle_groups") && op == "unset" => {
+            let apps = standard(id);
+            let group = match walk(doc, &segs[..2]) {
+                Ok(group) => group,
+                Err(e) => return Some(Err(e)),
+            };
+            match (rest, apps) {
+                ([], None) => Some(Err(format!(
+                    "{here}: one of their own has nothing to go back to; remove takes it away"
+                ))),
+                ([], Some(apps)) => {
+                    *group = group_doc(apps);
+                    Some(Ok(()))
+                }
+                ([Seg::Field(f)], _) if f == "target" => {
+                    group["target"] = Value::Null;
+                    Some(Ok(()))
+                }
+                ([Seg::Field(f)], Some(apps)) => {
+                    group[f] = group_doc(apps)[f].clone();
+                    Some(Ok(()))
+                }
+                _ => None,
+            }
+        }
+        [list, Seg::Named(id)] if is(list, "muscle_groups") && op == "remove" => {
+            standard(id).map(|_| {
+                Err(format!(
+                    "{here}: a standard group can't be removed; to hide it, set {here}.on_home \
+                     to false"
+                ))
+            })
+        }
+        _ => None,
+    }
+}
+
+fn remove_named(doc: &mut Value, list: &str, name: &str) -> Result<(), String> {
+    if let Some(Value::Array(items)) = doc.get_mut(list) {
+        if let Some(i) = find_named(items, name) {
+            items.remove(i);
+        }
+    }
+    Ok(())
+}
+
+fn group_doc(group: &MuscleGroup) -> Value {
+    serde_json::to_value(group).expect("a group serialises")
+}
+
+fn groups_doc(groups: &MuscleGroups) -> Value {
+    serde_json::to_value(groups).expect("groups serialise")
+}
+
+/// The keys of the exercises `edits` name in their paths.
+fn exercises_named(edits: &[Value]) -> BTreeSet<String> {
+    let paths = edits.iter().flat_map(|e| {
+        let ops = ["set", "unset", "remove", "move", "before"].into_iter();
+        ops.filter_map(move |op| e.get(op)?.as_str())
+    });
+    paths
+        .filter_map(|p| parse_path(p).ok())
+        .filter_map(|segs| match &segs[..] {
+            [Seg::Field(list), Seg::Named(key), ..] if list == "exercises" => Some(key.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
 /// `edits` applied in order to `current`, as a whole document; nothing is
-/// changed if one of them can't apply.
+/// changed if one of them can't apply. None may be to the muscle groups:
+/// [`apply_all`] makes those too.
 pub fn apply(current: &Program, edits: &[Value]) -> Result<Value, EditError> {
-    if edits.is_empty() {
+    let groups = MuscleGroups::default();
+    let (doc, after) = apply_all(current, &groups, edits)?;
+    if after != groups {
         return Err(EditError {
             index: 0,
-            path: String::new(),
-            message: "no edits".into(),
+            path: "muscle_groups".into(),
+            message: "muscle groups can't be edited here".into(),
         });
-    }
-    if edits.len() > MAX_EDITS {
-        return Err(EditError {
-            index: MAX_EDITS,
-            path: String::new(),
-            message: format!("at most {MAX_EDITS} edits at once"),
-        });
-    }
-    let builtin = builtin_keys();
-    let mut doc =
-        crate::with_defaults(|| serde_json::to_value(current)).expect("a program serialises");
-    for (index, edit) in edits.iter().enumerate() {
-        apply_one(&mut doc, edit, &builtin).map_err(|(path, message)| EditError {
-            index,
-            path,
-            message,
-        })?;
     }
     Ok(doc)
 }
 
+/// [`apply`], with the account's muscle groups to edit too: the programme's
+/// document, and the groups.
+pub fn apply_all(
+    current: &Program,
+    groups: &MuscleGroups,
+    edits: &[Value],
+) -> Result<(Value, MuscleGroups), EditError> {
+    let refused = |index: usize, message: String| EditError {
+        index,
+        path: String::new(),
+        message,
+    };
+    if edits.is_empty() {
+        return Err(refused(0, "no edits".into()));
+    }
+    if edits.len() > MAX_EDITS {
+        return Err(refused(
+            MAX_EDITS,
+            format!("at most {MAX_EDITS} edits at once"),
+        ));
+    }
+    let small = current.small();
+    let builtin = if small {
+        BTreeSet::new()
+    } else {
+        builtin_keys()
+    };
+    let mut doc =
+        crate::with_defaults(|| serde_json::to_value(current)).expect("a program serialises");
+    if small {
+        doc["muscle_groups"] = groups_doc(groups);
+        // A built-in exercise is there to be changed whether or not anything
+        // of it has been.
+        for key in exercises_named(edits) {
+            let Some(apps) = catalogue::exercise(&key) else {
+                continue;
+            };
+            if let Some(Value::Array(list)) = doc.get_mut("exercises") {
+                if find_named(list, &key).is_none() {
+                    let whole = crate::with_defaults(|| serde_json::to_value(apps));
+                    list.push(whole.expect("an exercise serialises"));
+                }
+            }
+        }
+    }
+    for (index, edit) in edits.iter().enumerate() {
+        // Groups as the edits before left them: one just made can be named.
+        let made = if small {
+            let so_far = read_groups(&doc["muscle_groups"], current).unwrap_or(groups.clone());
+            names::written_out(std::slice::from_ref(edit), &so_far)
+                .map_err(|(_, message)| refused(index, message))?
+        } else {
+            vec![edit.clone()]
+        };
+        for edit in &made {
+            apply_one(&mut doc, edit, &builtin, small).map_err(|(path, message)| EditError {
+                index,
+                path,
+                message,
+            })?;
+        }
+    }
+    let mut after = groups.clone();
+    if let (true, Value::Object(map)) = (small, &mut doc) {
+        let given = map.remove("muscle_groups").unwrap_or_default();
+        after = read_groups(&given, current).map_err(|(path, message)| EditError {
+            index: edits.len() - 1,
+            path,
+            message,
+        })?;
+        if let Some((path, message)) = after.problems().into_iter().next() {
+            return Err(EditError {
+                index: edits.len() - 1,
+                path,
+                message,
+            });
+        }
+    }
+    Ok((doc, after))
+}
+
+/// `edits` as a change keeps them: every muscle and group named by a name
+/// written as muscles' ids, so what it does when it is accepted is what it
+/// did when it was sent.
+pub fn as_kept(
+    current: &Program,
+    groups: &MuscleGroups,
+    edits: &[Value],
+) -> Result<Vec<Value>, String> {
+    if !current.small() {
+        return Ok(edits.to_vec());
+    }
+    let mut groups = groups.clone();
+    let mut out = Vec::new();
+    for edit in edits {
+        let made = names::written_out(std::slice::from_ref(edit), &groups).map_err(|(_, m)| m)?;
+        if let Ok((_, after)) = apply_all(current, &groups, &made) {
+            groups = after;
+        }
+        out.extend(made);
+    }
+    Ok(out)
+}
+
+/// The groups as an edited document has them. A target with one end given
+/// takes the other from the programme.
+fn read_groups(doc: &Value, program: &Program) -> Result<MuscleGroups, (String, String)> {
+    let list = doc
+        .as_array()
+        .ok_or_else(|| ("muscle_groups".to_string(), "a list of groups".to_string()))?;
+    let mut out = Vec::new();
+    for (i, g) in list.iter().enumerate() {
+        let mut g = g.clone();
+        let id = g.get("id").and_then(Value::as_str).map(str::to_string);
+        if let Some(Value::Object(target)) = g.get_mut("target") {
+            let (low, high) = (program.volume.target_low, program.volume.target_high);
+            let given = |end: &str| target.get(end).and_then(Value::as_i64);
+            let low = given("low")
+                .unwrap_or_else(|| given("high").map_or(low.into(), |h| h.min(low.into())));
+            let high = given("high").unwrap_or_else(|| low.max(high.into()));
+            target.entry("low").or_insert(low.into());
+            target.entry("high").or_insert(high.into());
+        }
+        let at = format!("muscle_groups[{}]", id.unwrap_or_else(|| i.to_string()));
+        let group = serde_path_to_error::deserialize(g).map_err(
+            |e: serde_path_to_error::Error<serde_json::Error>| {
+                let field = e.path().to_string();
+                let at = if field == "." {
+                    at
+                } else {
+                    format!("{at}.{field}")
+                };
+                (at, e.into_inner().to_string())
+            },
+        )?;
+        out.push(group);
+    }
+    Ok(MuscleGroups(out))
+}
+
 fn builtin_exercises() -> Vec<ExerciseDef> {
-    Program::builtin().exercises.to_vec()
+    Program::builtin_before().exercises.to_vec()
 }
 
 /// Every built-in exercise's key.
 pub fn builtin_keys() -> BTreeSet<String> {
+    if super::SMALL_MUSCLES {
+        let all = catalogue::exercises().iter();
+        return all.map(|e| e.key.clone()).collect();
+    }
     builtin_exercises().into_iter().map(|e| e.key).collect()
 }
 
@@ -550,6 +817,12 @@ pub fn builtin_keys() -> BTreeSet<String> {
 /// it leaves as they are. Returns the document and how many exercises it
 /// left out.
 pub fn compact(program: &Program) -> (Value, usize) {
+    if program.small() {
+        // It holds none it doesn't change.
+        let changed = program.exercises.iter().filter(|e| e.builtin).count();
+        let left_out = catalogue::exercises().len().saturating_sub(changed);
+        return (program.document(), left_out);
+    }
     let builtin = builtin_exercises();
     let mut doc = program.document();
     let mut left_out = 0;
@@ -570,6 +843,9 @@ pub fn compact(program: &Program) -> (Value, usize) {
 /// it), then the document's own. A document that isn't an object, or
 /// whose `exercises` isn't a list, is left for the validator to name.
 pub fn complete(mut doc: Value) -> Value {
+    if doc.get("schema").and_then(Value::as_str) == Some(super::SCHEMA) {
+        return doc;
+    }
     let Some(Value::Array(given)) = doc.get_mut("exercises").map(std::mem::take) else {
         if let Value::Object(map) = &mut doc {
             if !map.contains_key("exercises") {
@@ -615,6 +891,13 @@ pub fn part(program: &Program, path: &str) -> Result<Value, String> {
     let mut doc =
         crate::with_defaults(|| serde_json::to_value(program)).expect("a program serialises");
     let segs = parse_path(path)?;
+    if let [Seg::Field(list), Seg::Named(key), rest @ ..] = &segs[..] {
+        if let ("exercises", Some(e)) = (list.as_str(), program.exercise(key)) {
+            let whole = crate::with_defaults(|| serde_json::to_value(e));
+            let mut whole = whole.expect("an exercise serialises");
+            return walk(&mut whole, rest).map(|v| v.clone());
+        }
+    }
     walk(&mut doc, &segs).map(|v| v.clone())
 }
 

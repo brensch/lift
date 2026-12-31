@@ -35,6 +35,9 @@ impl Program {
     /// This programme with those lifts right, or None when they are. Only
     /// what was wrong changes: a lift's sets, rest and the rest are theirs.
     pub fn corrected(&self) -> Option<Program> {
+        if self.small() {
+            return None; // The app's own exercises are right where they are read.
+        }
         let builtin = Program::builtin();
         let mut program = self.clone();
         let mut changed = false;

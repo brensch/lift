@@ -53,7 +53,7 @@ pub(super) async fn simulate(
     let account = std::sync::Arc::new(ctx.mcp.db.read_account(&user.id, Clone::clone).await?);
     let drafted = source(ctx, user, &account, arguments, false).await?;
     let keep = |drafted: &Drafted| {
-        let base = base_of(&account.program, &drafted.standing_on);
+        let base = base_of(&account, &drafted.standing_on);
         ctx.mcp.drafts.keep(ctx.caller, &user.id, base, drafted)
     };
     let mut out = if arguments.get("sessions").and_then(Value::as_i64) == Some(0) {
@@ -136,6 +136,10 @@ pub(super) async fn simulate(
     if let Some(note) = &drafted.note {
         out["source"] = json!(note);
     }
+    muscles::said_with(
+        &mut out,
+        muscles::effects(&account, now, &drafted, !user.me),
+    );
     if !drafted.replacing.is_empty() && !drafted.anew {
         out["builds_on"] = json!(drafted.replacing);
     }

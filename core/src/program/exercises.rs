@@ -12,6 +12,7 @@ use hashbrown::hash_table::Entry;
 use hashbrown::HashTable;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+use super::stored::StoredExercise;
 use super::ExerciseDef;
 use crate::collections::Hasher;
 
@@ -162,10 +163,22 @@ impl PartialEq for Exercises {
     }
 }
 
-/// Stored as the list alone.
+/// Stored as the list alone, a built-in lift as what the person changed of
+/// it.
 impl Serialize for Exercises {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.list.serialize(serializer)
+        serializer.collect_seq(self.list.iter().map(StoredAs))
+    }
+}
+
+struct StoredAs<'a>(&'a ExerciseDef);
+
+impl Serialize for StoredAs<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match StoredExercise::changes(self.0) {
+            Some(changes) => changes.serialize(serializer),
+            None => self.0.serialize(serializer),
+        }
     }
 }
 

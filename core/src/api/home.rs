@@ -59,6 +59,64 @@ impl<'a> View<'a> {
         Ok(self.home_at(req.utc_offset_seconds))
     }
 
+    /// The lifts Home plans on their own: every one the programme lists; by
+    /// small muscles, those it uses or the person has done, not each the app
+    /// has (`GetTemplatePlan` plans any other when it is asked about).
+    fn lifts_to_plan(&self) -> Vec<String> {
+        let program = self.program();
+        let keys = |list: Vec<&program::ExerciseDef>| list.iter().map(|e| e.key.clone()).collect();
+        if !program.small() {
+            return keys(program.all_exercises());
+        }
+        let mut used = self.account.exercises_used();
+        used.extend(program.workouts.iter().flat_map(|w| w.exercises.clone()));
+        used.extend(program.exercises.iter().map(|e| e.key.clone()));
+        let all = program.all_exercises().into_iter();
+        keys(all.filter(|e| used.contains(&e.key)).collect())
+    }
+
+    /// Every small muscle with a set this week or some recovery left.
+    fn standings(&self, week: &super::muscles::Week) -> Vec<crate::pb::MuscleStanding> {
+        let all = crate::program::catalogue::muscles().iter();
+        all.map(|m| self.muscle_standing(&m.id, week))
+            .filter(|m| m.sets > 0.0 || m.hours_left > 0)
+            .collect()
+    }
+
+    /// What is still recovering, by group: a group of small muscles is rested
+    /// once half of it is ([`MuscleGroup::rested_at`]).
+    fn group_recovery(&self, recovery: &[MuscleRecovery]) -> Vec<MuscleRecoveryStatus> {
+        let by_group: Vec<MuscleRecovery>;
+        let rows = if self.program().small() {
+            by_group = self
+                .account
+                .muscle_groups
+                .iter()
+                .map(|g| {
+                    let recovered_at_ms = g.rested_at(|m| {
+                        let of = recovery.iter().find(|r| r.muscle == m);
+                        of.map_or(0, |r| r.recovered_at_ms)
+                    });
+                    MuscleRecovery {
+                        muscle: g.id.clone(),
+                        last_trained_at_ms: recovered_at_ms.min(1),
+                        recovered_at_ms,
+                    }
+                })
+                .collect();
+            &by_group
+        } else {
+            recovery
+        };
+        rows.iter()
+            .map(|entry| MuscleRecoveryStatus {
+                hours_remaining: entry.hours_remaining(self.now_ms),
+                recovered: entry.is_recovered(self.now_ms),
+                key: entry.muscle.clone(),
+            })
+            .collect()
+    }
+
     /// Everything the home screen needs, in one response, with every lift
     /// planned at now.
     pub fn home(&self) -> GetHomeResponse {
@@ -70,26 +128,16 @@ impl<'a> View<'a> {
     pub fn home_at(&self, utc_offset: i32) -> GetHomeResponse {
         let program = self.program();
         let planner = Planner::new(self.account, self.now_ms);
-        let plans = program
-            .exercises
+        let plans = self
+            .lifts_to_plan()
             .iter()
-            .filter_map(|e| {
-                planner
-                    .workout(None, std::slice::from_ref(&e.key), &[])
-                    .pop()
-            })
+            .filter_map(|key| planner.workout(None, std::slice::from_ref(key), &[]).pop())
             .map(|decision| planner.view(decision))
             .collect();
-        let volume = muscle_volume(program, &self.account.workouts, self.now_ms);
-        let muscle_recovery = per_muscle_recovery(program, &self.account.workouts);
-        let recovery = muscle_recovery
-            .iter()
-            .map(|entry| MuscleRecoveryStatus {
-                hours_remaining: entry.hours_remaining(self.now_ms),
-                recovered: entry.is_recovered(self.now_ms),
-                key: entry.muscle.clone(),
-            })
-            .collect();
+        let groups = &self.account.muscle_groups;
+        let week = self.week();
+        let volume = volume_rows(program, groups, &week.sets);
+        let recovery = self.group_recovery(&week.recovery);
 
         // Each workout's last start; a freestyle or imported one under ""
         // (no template has that id), so it counts as rest's last start.
@@ -100,20 +148,20 @@ impl<'a> View<'a> {
                 .or_default();
             *at = (*at).max(r.workout.started_at_ms);
         }
-        let suggestion = suggest_template(
+        let standing = Standing {
             program,
-            &volume,
-            &muscle_recovery,
-            self.now_ms,
-            &last_started,
-            utc_offset.into(),
-        );
+            groups,
+            sets: &week.sets,
+            recovery: &week.recovery,
+        };
+        let suggestion = suggest(standing, self.now_ms, &last_started, utc_offset.into());
         // The next six weeks' workouts, as many as rest lets in: Home's
         // week and Schedule's calendar.
         let upcoming = crate::volume::upcoming(
             program,
+            groups,
             &self.account.workouts,
-            &muscle_recovery,
+            &week.recovery,
             self.now_ms..self.now_ms + UPCOMING_DAYS * crate::plan::DAY_MS,
             &last_started,
             utc_offset.into(),
@@ -151,7 +199,7 @@ impl<'a> View<'a> {
             active_workout_id: self.account.active_workout_id.clone(),
             volume,
             recovery,
-            rotation_check: Some(rotation_check(program, &addable)),
+            rotation_check: Some(rotation_check(program, groups, &addable)),
             addable_library_ids: addable.iter().map(|e| e.id.clone()).collect(),
             current_plan_id: current_plan(program)
                 .map(|p| p.id.clone())
@@ -164,6 +212,17 @@ impl<'a> View<'a> {
             templates: program.workouts.iter().map(template_of).collect(),
             upcoming,
             phase: self.phase_status(),
+            muscles: if program.small() {
+                self.standings(&week)
+            } else {
+                Vec::new()
+            },
+            groups: if program.small() {
+                let on_home = groups.on_home();
+                on_home.map(|g| self.group_standing(g, &week)).collect()
+            } else {
+                Vec::new()
+            },
             recent_started_at_ms: {
                 let since = self.now_ms - 14 * crate::plan::DAY_MS;
                 let mut at: Vec<i64> = self

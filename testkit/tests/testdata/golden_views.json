@@ -6165,48 +6165,56 @@
       "volume": [
         {
           "completed_sets_7d": 3.0,
+          "completion": 0.3,
           "key": "chest",
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 6.0,
+          "completion": 0.6,
           "key": "back",
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 4.5,
+          "completion": 0.45,
           "key": "shoulders",
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 1.5,
+          "completion": 0.15,
           "key": "biceps",
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 3.0,
+          "completion": 0.3,
           "key": "triceps",
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 6.0,
+          "completion": 0.6,
           "key": "quads",
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 1.5,
+          "completion": 0.15,
           "key": "hamstrings",
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 4.5,
+          "completion": 0.45,
           "key": "glutes",
           "target_high": 20,
           "target_low": 10
@@ -6237,36 +6245,43 @@
     "suggestion_reason": {
       "behind": [
         {
+          "completion": 0.1,
           "key": "biceps",
           "sets_7d": 1.0,
           "target": 10
         },
         {
+          "completion": 0.35,
           "key": "triceps",
           "sets_7d": 3.5,
           "target": 10
         },
         {
+          "completion": 0.4,
           "key": "chest",
           "sets_7d": 4.0,
           "target": 10
         },
         {
+          "completion": 0.5,
           "key": "shoulders",
           "sets_7d": 5.0,
           "target": 10
         },
         {
+          "completion": 0.55,
           "key": "glutes",
           "sets_7d": 5.5,
           "target": 10
         },
         {
+          "completion": 0.6,
           "key": "quads",
           "sets_7d": 6.0,
           "target": 10
         },
         {
+          "completion": 0.7,
           "key": "back",
           "sets_7d": 7.0,
           "target": 10
@@ -6655,48 +6670,56 @@
     "volume": [
       {
         "completed_sets_7d": 4.0,
+        "completion": 0.4,
         "key": "chest",
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 7.0,
+        "completion": 0.7,
         "key": "back",
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 5.0,
+        "completion": 0.5,
         "key": "shoulders",
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 1.0,
+        "completion": 0.1,
         "key": "biceps",
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 3.5,
+        "completion": 0.35,
         "key": "triceps",
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 6.0,
+        "completion": 0.6,
         "key": "quads",
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 2.5,
+        "completion": 0.25,
         "key": "hamstrings",
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 5.5,
+        "completion": 0.55,
         "key": "glutes",
         "target_high": 20,
         "target_low": 10

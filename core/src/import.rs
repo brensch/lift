@@ -431,6 +431,7 @@ pub fn exercise_from_draft(program: &Program, draft: &ExerciseDraft) -> Exercise
     };
     ExerciseDef {
         key: draft.key.clone(),
+        builtin: false,
         name: draft.name.trim().to_string(),
         short_name: draft.short_name.trim().to_string(),
         equipment,

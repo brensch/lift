@@ -553,7 +553,7 @@ struct Called<'a> {
 
 fn called(program: &Program) -> Vec<Called<'_>> {
     let mut out = Vec::new();
-    for def in &program.exercises {
+    for def in program.all_exercises() {
         let key = def.key.replace('_', " ");
         for text in [def.name.as_str(), key.as_str()]
             .into_iter()
@@ -618,8 +618,8 @@ impl<'a> Matcher<'a> {
 fn find(program: &Program, lifts: &[Called], name: &str, measure: LiftMeasure) -> Option<String> {
     let exact = words(name);
     let known: Vec<&ExerciseDef> = program
-        .exercises
-        .iter()
+        .all_exercises()
+        .into_iter()
         .filter(|e| e.measure == measure)
         .filter(|e| words(&e.name) == exact || e.also_called.iter().any(|a| words(a) == exact))
         .collect();
@@ -861,7 +861,12 @@ pub(super) fn draft_for(
     };
     let like = if program.knows(like) { like } else { "" }.to_string();
     let list = &program.muscles;
-    let known = |m: &str| list.iter().any(|d| d.key == m);
+    // Small muscles: a guess names groups, read as their muscles when it is
+    // made one of the account's.
+    let known = |m: &str| {
+        let group = || crate::muscles::standard_groups().get(m).is_some();
+        list.iter().any(|d| d.key == m) || program.small() && group()
+    };
     let mut weights: Vec<MuscleWeight> = Vec::new();
     for (muscle, sets) in guess_weights(&base) {
         let muscle = if known(muscle) {

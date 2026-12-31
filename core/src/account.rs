@@ -13,12 +13,13 @@ use crate::events::{
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
+use crate::muscles::MuscleGroups;
 use crate::pb::{
     user_setting, BodyMeasure, BodyMeasureReading, BodyWeightReading, UserSetting, Workout,
     WorkoutNote,
 };
 use crate::plan::Override;
-use crate::program::{PerUnit, Program, ProgramRef};
+use crate::program::{before, PerUnit, Program, ProgramRef, SMALL_MUSCLES};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
 use crate::workout::{self as reducer, WorkoutError};
 
@@ -109,7 +110,11 @@ pub const MAX_ANSWERED_CHANGES: usize = 20;
 /// two that differ in anything differ here but by chance.
 pub fn program_digest(program: &Program) -> u64 {
     let json = serde_json::to_vec(program).expect("a program serialises");
-    json.iter().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+    fnv(0xcbf2_9ce4_8422_2325, &json)
+}
+
+fn fnv(from: u64, bytes: &[u8]) -> u64 {
+    bytes.iter().fold(from, |hash, byte| {
         (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
     })
 }
@@ -150,6 +155,15 @@ pub struct Account {
     pub programs: Vec<ProgramVersion>,
     /// The program that plans: the last set, or the built-in one.
     pub program: ProgramRef,
+    /// The person's muscle groups, in their order.
+    pub muscle_groups: MuscleGroups,
+    /// Whether an event about small muscles is in the log. From then on the
+    /// groups and the exercises are changed by those alone: a programme set
+    /// by an app from before them changes neither.
+    pub edited_small: bool,
+    /// The last programme of the schema before; none: the built-in one of
+    /// it. What a past week was judged by then still counts (`gym_stats`).
+    pub program_before: Option<ProgramRef>,
     /// Per exercise: the weight a lift never done calibrates from (lb),
     /// from onboarding or imported history.
     pub starting_weights: BTreeMap<String, f32>,
@@ -239,6 +253,26 @@ impl Account {
             }
             Fact::ProgramSet(set) => self.set_program(set, &event.id, at),
             Fact::ProgramEdited(edited) => self.edit_program(edited)?,
+            Fact::ExerciseEdited(edited) => {
+                self.count_by_small_muscles();
+                Arc::make_mut(&mut self.program.0).edit_exercise(edited);
+            }
+            Fact::OwnExerciseRemoved(removed) => {
+                self.count_by_small_muscles();
+                self.remove_exercise(&removed.exercise);
+            }
+            Fact::MuscleGroupEdited(edited) => {
+                self.count_by_small_muscles();
+                self.muscle_groups.edit(edited);
+            }
+            Fact::MuscleGroupRemoved(removed) => {
+                self.count_by_small_muscles();
+                self.muscle_groups.remove(&removed.id);
+            }
+            Fact::MuscleGroupsOrdered(ordered) => {
+                self.count_by_small_muscles();
+                self.muscle_groups.order(&ordered.ids);
+            }
             Fact::ChangeProposed(proposed) => {
                 if !(1..=crate::events::MAX_CHANGE_OPS).contains(&proposed.ops.len()) {
                     return Err(invalid("a change is 1 to 20 things to do"));
@@ -248,7 +282,7 @@ impl Account {
                     at_ms: at,
                     proposed: proposed.clone(),
                     answer: None,
-                    base: program_digest(&self.program),
+                    base: self.digest(),
                     replaced_by: String::new(),
                 });
             }
@@ -397,6 +431,17 @@ impl Account {
     }
 
     // ── Reads the rules need ──
+
+    /// What an assistant's change is made against, as a number: the
+    /// programme, and the muscle groups once they are the account's own.
+    pub fn digest(&self) -> u64 {
+        let program = program_digest(&self.program);
+        if !self.edited_small {
+            return program;
+        }
+        let groups = serde_json::to_vec(&self.muscle_groups).expect("groups serialise");
+        fnv(program, &groups)
+    }
 
     /// The unit the user picked; every snap and step rounds in it.
     pub fn unit(&self) -> AppWeightUnit {
@@ -886,7 +931,35 @@ impl Account {
     fn set_program(&mut self, set: &ProgramSet, id: &str, at: i64) {
         // The history keeps the document as set; what the account lifts by
         // has the built-in lifts added since, too, and is on their barbell.
-        let mut program = (*set.program).clone().with_every_builtin();
+        let mut program = (*set.program).clone();
+        if set.program.small() {
+            self.count_by_small_muscles();
+        } else {
+            let before = program.with_every_builtin();
+            let small = SMALL_MUSCLES || self.edited_small;
+            self.program_before = small.then(|| ProgramRef::new(before.clone()));
+            program = before;
+            if small {
+                let converted = before::converted(&set.program, &set.program);
+                program = converted.program;
+                if !self.edited_small {
+                    self.muscle_groups = converted.groups;
+                }
+            }
+        }
+        if self.edited_small {
+            // Exercises are changed one by one (`ExerciseEdited`), so what a
+            // programme set offline says of one changed since doesn't undo
+            // it; one it brings that isn't here is new.
+            let new: Vec<_> = program
+                .exercises
+                .iter()
+                .filter(|e| self.program.exercises.get(&e.key).is_none() && !e.builtin)
+                .cloned()
+                .collect();
+            program.exercises = self.program.exercises.clone();
+            program.exercises.edit(|list| list.extend(new));
+        }
         if let Some(bar) = self.barbell() {
             program.equipment.plates.bar = bar;
         }
@@ -898,6 +971,40 @@ impl Account {
             note: set.note.clone(),
             program: set.program.clone(),
         });
+    }
+
+    /// From here on the account counts by small muscles, whatever it was set
+    /// by: its programme is read as one that does, and its groups are its
+    /// own.
+    pub(crate) fn count_by_small_muscles(&mut self) {
+        if self.edited_small {
+            return;
+        }
+        self.edited_small = true;
+        if self.program.small() {
+            return;
+        }
+        let builtin = Program::builtin_before();
+        let document = self.programs.last().map_or(&builtin, |v| &v.program);
+        let converted = before::converted(document, &self.program);
+        self.program_before = Some(self.program.clone());
+        self.program = ProgramRef::new(converted.program);
+        self.muscle_groups = converted.groups;
+    }
+
+    /// An exercise of the person's own taken away, unless their history or
+    /// their workouts have it.
+    fn remove_exercise(&mut self, key: &str) {
+        let own = self.program.exercises.get(key).is_some_and(|e| !e.builtin);
+        let in_workout = |w: &crate::program::WorkoutDef| w.exercises.iter().any(|e| e == key);
+        if !own
+            || self.exercises_used().contains(key)
+            || self.program.workouts.iter().any(in_workout)
+        {
+            return;
+        }
+        let program = Arc::make_mut(&mut self.program.0);
+        program.exercises.edit(|list| list.retain(|e| e.key != key));
     }
 
     /// The change still waiting that took the place of the one at `index`,
@@ -921,7 +1028,7 @@ impl Account {
     /// leaves checks out.
     fn edit_program(&mut self, edited: &ProgramEdited) -> Result<(), CoreError> {
         let program = edited_program(&self.program, &edited.edit)?;
-        if let Some(problem) = crate::program::check(&program)
+        if let Some(problem) = crate::program::check_folded(&program)
             .into_iter()
             .find(|p| p.error)
         {
@@ -953,7 +1060,9 @@ impl Account {
     /// The user's own weight and reps (and maybe sets) for a lift, replacing
     /// any before; reps of 0 removes it.
     fn set_override(&mut self, req: &OverrideSet, at: i64) -> Result<(), CoreError> {
-        if !self.program.knows(&req.exercise) {
+        // One this version doesn't have yet (a newer app's) keeps what was
+        // set for it.
+        if !self.program.small() && !self.program.knows(&req.exercise) {
             return Err(invalid("Unknown exercise"));
         }
         if req.clear_sets {

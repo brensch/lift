@@ -20,8 +20,8 @@ pub use paths::name_paths;
 
 use formulas::check_progression;
 use lifts::{
-    check_defaults, check_exercises, check_lifts, check_muscles, check_pace, check_percent_of_max,
-    check_settings,
+    check_defaults, check_exercise, check_exercises, check_lifts, check_muscles, check_pace,
+    check_percent_of_max, check_settings,
 };
 use numbers::check_numbers;
 use paths::{error_path, path_of};
@@ -55,6 +55,9 @@ impl Problem {
 /// The most a program holds: past these it is not a program anyone
 /// trains from, and folding it on every device would cost.
 pub const MAX_EXERCISES: usize = 500;
+/// The most exercises of the person's own, beside those they changed of the
+/// app's (as many as it has).
+pub const MAX_OWN_EXERCISES: usize = 500;
 pub const MAX_WORKOUTS: usize = 100;
 pub const MAX_PHASES: usize = 12;
 pub const MAX_JSON_BYTES: usize = 512 * 1024;
@@ -82,13 +85,20 @@ pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {
         problems.push(Problem::error(path_of(&at), "not a field of a program"));
     };
     let unknown = serde_ignored::Deserializer::new(value.clone(), &mut not_a_field);
-    let program: Program = match serde_path_to_error::deserialize(unknown) {
+    let mut program: Program = match serde_path_to_error::deserialize(unknown) {
         Ok(p) => p,
         Err(e) => {
             let path = error_path(&value, e.path());
             return (None, vec![Problem::error(path, e.into_inner().to_string())]);
         }
     };
+    name_paths(&program, &mut problems);
+    if program.small() {
+        // Said, but as the app has it: nothing of it is changed.
+        let as_shipped = |e: &ExerciseDef| catalogue::exercise(&e.key) == Some(e);
+        let list = &mut program.exercises;
+        list.edit(|list| list.retain(|e| !as_shipped(e)));
+    }
     problems.extend(check(&program));
     name_paths(&program, &mut problems);
     (Some(program), problems)
@@ -96,11 +106,23 @@ pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {
 
 struct Checker {
     out: Vec<Problem>,
+    /// Folding what was recorded: a newer app may have named an exercise, a
+    /// muscle or a settings value this version doesn't have, and it is kept.
+    folding: bool,
 }
 
 impl Checker {
     fn err(&mut self, path: impl Into<String>, message: impl Into<String>) {
         self.out.push(Problem::error(path, message));
+    }
+
+    /// Something named that isn't there.
+    fn missing(&mut self, path: impl Into<String>, message: impl Into<String>) {
+        if self.folding {
+            self.warn(path, message);
+        } else {
+            self.err(path, message);
+        }
     }
 
     fn warn(&mut self, path: impl Into<String>, message: impl Into<String>) {
@@ -178,14 +200,36 @@ pub fn same_name(a: &str, b: &str) -> bool {
 
 /// Every check on a parsed program, paths by name ([`name_paths`]).
 pub fn check(p: &Program) -> Vec<Problem> {
-    let mut out = check_positions(p);
+    let mut out = check_positions(p, false);
     name_paths(p, &mut out);
     out
 }
 
-fn check_positions(p: &Program) -> Vec<Problem> {
-    let mut c = Checker { out: Vec::new() };
-    if p.schema != SCHEMA {
+/// [`check`], for a program an event leaves: of the new schema, one naming
+/// what only a newer app has is no error, and is kept until this one has it
+/// too. What is written is checked whole before it is recorded.
+pub fn check_folded(p: &Program) -> Vec<Problem> {
+    let mut out = check_positions(p, p.small());
+    name_paths(p, &mut out);
+    out
+}
+
+/// Whether `e` can be one of `p`'s exercises, by the same rules.
+pub(super) fn exercise_folds(p: &Program, e: &ExerciseDef) -> bool {
+    let mut c = Checker {
+        out: Vec::new(),
+        folding: true,
+    };
+    check_exercise(p, e, "", &mut c);
+    !c.out.iter().any(|problem| problem.error)
+}
+
+fn check_positions(p: &Program, folding: bool) -> Vec<Problem> {
+    let mut c = Checker {
+        out: Vec::new(),
+        folding,
+    };
+    if ![SCHEMA, SCHEMA_BEFORE].contains(&p.schema.as_str()) {
         c.err("schema", format!("must be {SCHEMA:?}"));
     }
     if p.name.trim().is_empty() {

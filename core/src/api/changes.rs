@@ -229,6 +229,20 @@ impl<'a> Call<'a> {
         use workout_mutation::Mutation as M;
         let or_now = |at_ms: i64| if at_ms > 0 { at_ms } else { self.now_ms };
         Ok(match op {
+            ChangeOp::SetProgram {
+                program,
+                edits,
+                note,
+            } => ChangeOp::SetProgram {
+                program,
+                edits: program::edit::as_kept(
+                    &self.account.program,
+                    &self.account.muscle_groups,
+                    &edits,
+                )
+                .map_err(CoreError::InvalidArgument)?,
+                note,
+            },
             ChangeOp::BodyWeight {
                 weight_kg,
                 measured_at_ms,
@@ -310,8 +324,10 @@ impl<'a> Call<'a> {
                     } else {
                         note
                     };
-                    let program = program_sent(&self.account.program, program, edits)?;
-                    let problems = self.record_program(program, &author, note)?;
+                    let groups = &self.account.muscle_groups;
+                    let (program, groups) =
+                        program_sent(&self.account.program, groups, program, edits)?;
+                    let problems = self.record_edited(program, Some(groups), &author, note)?;
                     if problems.iter().any(|p| p.error) {
                         return Err(CoreError::InvalidArgument(first_error(&problems)));
                     }
@@ -552,26 +568,42 @@ pub(super) fn program_edited(
     program: &Program,
     edits: &[serde_json::Value],
 ) -> Result<Program, CoreError> {
-    let doc = program::edit::apply(program, edits)
+    all_edited(program, &MuscleGroups::default(), edits).map(|(program, _)| program)
+}
+
+/// `program` and the account's `groups` with `edits` made to them.
+pub(super) fn all_edited(
+    program: &Program,
+    groups: &MuscleGroups,
+    edits: &[serde_json::Value],
+) -> Result<(Program, MuscleGroups), CoreError> {
+    let (doc, groups) = program::edit::apply_all(program, groups, edits)
         .map_err(|e| CoreError::InvalidArgument(format!("{}: {}", e.path, e.message)))?;
     let (edited, problems) = program::validate(&doc.to_string());
     edited
         .filter(|_| !problems.iter().any(|p| p.error))
+        .map(|program| (program, groups))
         .ok_or_else(|| CoreError::InvalidArgument(first_error(&problems)))
 }
 
-/// The programme a `SetProgram` sets over `now`: its edits made to it, or
-/// (a whole one) itself.
+/// The programme and groups a `SetProgram` sets over `now` and `groups`:
+/// its edits made to them, or (a whole programme) itself, the groups as they
+/// are.
 pub(super) fn program_sent(
     now: &Program,
+    groups: &MuscleGroups,
     program: &program::ProgramRef,
     edits: &[serde_json::Value],
-) -> Result<Program, CoreError> {
-    if edits.is_empty() {
-        Ok((*program.0).clone())
-    } else {
-        program_edited(now, edits)
+) -> Result<(Program, MuscleGroups), CoreError> {
+    if !edits.is_empty() {
+        return all_edited(now, groups, edits);
     }
+    let mut program = (*program.0).clone();
+    if now.small() && !program.small() {
+        // Sent before the account counted by small muscles.
+        program = program::before::converted(&program, &program).program;
+    }
+    Ok((program, groups.clone()))
 }
 
 impl crate::account::Change {
@@ -580,10 +612,14 @@ impl crate::account::Change {
     pub fn program_over(
         &self,
         now: &Program,
-    ) -> Option<(Result<Program, CoreError>, &[serde_json::Value])> {
+        groups: &MuscleGroups,
+    ) -> Option<(
+        Result<(Program, MuscleGroups), CoreError>,
+        &[serde_json::Value],
+    )> {
         self.proposed.ops.iter().find_map(|op| match op {
             ChangeOp::SetProgram { program, edits, .. } => {
-                Some((program_sent(now, program, edits), edits.as_slice()))
+                Some((program_sent(now, groups, program, edits), edits.as_slice()))
             }
             _ => None,
         })

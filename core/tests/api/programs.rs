@@ -29,6 +29,8 @@ fn errors(problems: &[ProgramProblem]) -> Vec<String> {
 
 fn jefferson() -> ExerciseDef {
     ExerciseDef {
+        builtin: false,
+        trains: Default::default(),
         key: "jefferson_squat".into(),
         name: "Jefferson Squat".into(),
         short_name: "Jefferson".into(),

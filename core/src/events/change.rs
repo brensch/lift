@@ -154,6 +154,11 @@ impl ChangeAnswered {
                 | Fact::PhaseStarted(_)
                 | Fact::WorkoutDiscarded(_)
                 | Fact::HistoryImported(_)
+                | Fact::ExerciseEdited(_)
+                | Fact::OwnExerciseRemoved(_)
+                | Fact::MuscleGroupEdited(_)
+                | Fact::MuscleGroupRemoved(_)
+                | Fact::MuscleGroupsOrdered(_)
         )
     }
 }

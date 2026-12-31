@@ -65,7 +65,50 @@ pub fn adopt(source: &Program, target: &Account) -> Program {
             *day = id.clone();
         }
     }
+    if mine.small() {
+        if !program.small() {
+            program = super::before::converted(&program, &program).program;
+        }
+        return under_rules_of(&program, mine);
+    }
     keep_lifts(&mut program, mine, target.exercises_used());
+    program
+}
+
+/// `rules` as the programme of someone with `mine`: how each lift is done
+/// (its settings) is the rules', and what an exercise is stays theirs, as do
+/// all their own exercises. `rules`' own ones come along.
+pub fn under_rules_of(rules: &Program, mine: &Program) -> Program {
+    let settings_of = |e: &ExerciseDef| {
+        let theirs = rules.exercise(&e.key).filter(|r| r.builtin == e.builtin);
+        theirs.map(|r| r.settings.clone()).unwrap_or_default()
+    };
+    let mut exercises: Vec<ExerciseDef> = mine
+        .exercises
+        .iter()
+        .map(|e| ExerciseDef {
+            settings: settings_of(e),
+            ..e.clone()
+        })
+        .collect();
+    for e in rules.exercises.iter() {
+        if mine.exercises.get(&e.key).is_some() {
+            continue;
+        }
+        exercises.push(match super::catalogue::exercise(&e.key) {
+            Some(apps) if e.builtin => ExerciseDef {
+                settings: e.settings.clone(),
+                ..apps.clone()
+            },
+            _ => e.clone(),
+        });
+    }
+    exercises.retain(|e| super::catalogue::exercise(&e.key) != Some(e));
+    let mut program = rules.clone();
+    program.exercises = exercises.into();
+    // How long each muscle takes is their body's, not the plan's.
+    program.recovery = mine.recovery.clone();
+    keep_lifts(&mut program, mine, []);
     program
 }
 

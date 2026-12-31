@@ -5,6 +5,9 @@ use super::set_words::{count_words, every_words, pace_words, sets_words, style_w
 use super::*;
 use crate::pb::{ChangeVerb, LiftPlan, PlanSetsRequest, PlannedSet, ProposedSet, SetRole};
 
+/// Said of a programme change none of the rest says anything of.
+const OTHER_DETAILS: &str = "Programme: Other details changed";
+
 impl<'a> View<'a> {
     /// Every change sent to the account: waiting first, oldest first, then
     /// the answered, newest first.
@@ -78,7 +81,7 @@ impl<'a> View<'a> {
                 && p.ops
                     .iter()
                     .any(|op| matches!(op, ChangeOp::SetProgram { edits, .. } if edits.is_empty()))
-                && c.base != crate::account::program_digest(&self.account.program),
+                && c.base != self.account.digest(),
             // Today first, then what is so from now on.
             steps: {
                 let (today, after): (Vec<_>, Vec<_>) = p
@@ -86,7 +89,7 @@ impl<'a> View<'a> {
                     .iter()
                     .partition(|op| matches!(op, ChangeOp::Workout { .. }));
                 let all = today.into_iter().chain(after);
-                all.map(|op| self.change_step(op)).collect()
+                all.flat_map(|op| self.change_steps(op)).collect()
             },
         }
     }
@@ -114,7 +117,38 @@ impl<'a> View<'a> {
             .to_proto() as i32
     }
 
-    /// One op as the app shows it: its facts, and a few lines in words.
+    /// One op as the app shows it: what it does to each exercise and to the
+    /// muscle groups on its own, then the rest.
+    pub(super) fn change_steps(&self, op: &ChangeOp) -> Vec<ChangeStep> {
+        let ChangeOp::SetProgram { program, edits, .. } = op else {
+            return vec![self.change_step(op)];
+        };
+        let (now, groups) = (self.program(), &self.account.muscle_groups);
+        let sent = if now.small() {
+            program_sent(now, groups, program, edits).ok()
+        } else {
+            None
+        };
+        let Some((after, groups_after)) = sent else {
+            return vec![self.change_step(op)];
+        };
+        let mut steps = self.exercise_steps(&after, &groups_after);
+        if *groups != groups_after {
+            steps.push(self.groups_step(&after, &groups_after));
+        }
+        let mut rest = self.change_step(op);
+        let says_nothing = rest.lines == [OTHER_DETAILS] && !steps.is_empty();
+        if !says_nothing {
+            rest.note = String::new();
+            steps.insert(0, rest);
+        }
+        if let (Some(first), ChangeOp::SetProgram { note, .. }) = (steps.first_mut(), op) {
+            first.note.clone_from(note);
+        }
+        steps
+    }
+
+    /// One op in one step: its facts, and a few lines in words.
     pub(super) fn change_step(&self, op: &ChangeOp) -> ChangeStep {
         let unit = self.account.unit();
         let weight = |lb: f32| weight_text(lb, unit);
@@ -130,8 +164,9 @@ impl<'a> View<'a> {
                 edits,
                 note,
             } => {
-                let after = program_sent(self.program(), program, edits);
-                let after = after.as_ref().unwrap_or(program);
+                let groups = &self.account.muscle_groups;
+                let after = program_sent(self.program(), groups, program, edits);
+                let after = after.as_ref().map_or(&**program, |(program, _)| program);
                 let mut diff = program_diff(self.program(), after);
                 let mut in_workouts = super::kept_lines::in_workouts(self.program(), after, unit);
                 // The one they are doing first: it is what they asked about.
@@ -158,7 +193,7 @@ impl<'a> View<'a> {
                     && diff.numbers.is_empty()
                     && in_workouts.is_empty()
                 {
-                    lines.push("Programme: Other details changed".into());
+                    lines.push(OTHER_DETAILS.into());
                 }
                 ChangeStep {
                     kind: "set_program".into(),

@@ -32,6 +32,9 @@ pub(super) fn in_workouts(
 /// What the workouts' own lines leave out, each lift by name: the sets of
 /// one in no workout, and any lift's cues and muscles.
 pub(super) fn elsewhere(before: &Program, after: &Program, unit: AppWeightUnit) -> Vec<String> {
+    if before.small() {
+        return settings_elsewhere(before, after, unit);
+    }
     let trained = |key: &String| {
         let mut workouts = after.workouts.iter().chain(&before.workouts);
         workouts.any(|w| w.exercises.contains(key))
@@ -68,6 +71,40 @@ pub(super) fn elsewhere(before: &Program, after: &Program, unit: AppWeightUnit) 
         .collect()
 }
 
+/// The same of a programme whose exercises are changed one by one: the
+/// settings of those in no workout. What else of an exercise changes is a
+/// step of its own (`View::exercise_steps`).
+fn settings_elsewhere(before: &Program, after: &Program, unit: AppWeightUnit) -> Vec<String> {
+    let in_one = |key: &String| {
+        let mut workouts = after.workouts.iter().chain(&before.workouts);
+        workouts.any(|w| w.exercises.contains(key))
+    };
+    let mut keys: Vec<&String> = before
+        .exercises
+        .iter()
+        .chain(&after.exercises)
+        .map(|e| &e.key)
+        .filter(|key| !in_one(key))
+        .collect();
+    keys.sort();
+    keys.dedup();
+    keys.into_iter()
+        .filter_map(|key| {
+            let (was, now) = (before.exercise(key)?, after.exercise(key)?);
+            if was.settings == now.settings {
+                return None;
+            }
+            let words = changed_words(
+                (before, &before.resolve(key, Context::default())),
+                (after, &after.resolve(key, Context::default())),
+                key,
+                unit,
+            );
+            (!words.is_empty()).then(|| format!("{}: {}", now.name, words.join(", ")))
+        })
+        .collect()
+}
+
 /// What each phase changes of its lifts, which is in every workout done
 /// while it runs.
 fn in_phases<'a>(
@@ -77,7 +114,7 @@ fn in_phases<'a>(
 ) -> impl Iterator<Item = WorkoutLines> + 'a {
     after.phases.iter().filter_map(move |now| {
         let was = before.phase(&now.id)?;
-        let lifts = after.exercises.iter().filter(|e| {
+        let lifts = after.all_exercises().into_iter().filter(|e| {
             was.lifts.get(&e.key) != now.lifts.get(&e.key) && before.exercise(&e.key).is_some()
         });
         let lines: Vec<String> = lifts
