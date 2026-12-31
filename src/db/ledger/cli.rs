@@ -4,7 +4,7 @@
 //! to write, so they are safe beside a live server or on a build older or
 //! newer than the data; `events` and `verify-rewrite` open it as the
 //! server does (migrating it, and rewriting what waits): `verify-rewrite`
-//! only on a copy.
+//! only on a copy. `small-muscles` reads a copy without migrating or writing.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -269,27 +269,48 @@ fn fields_apart(before: &Account, now: &Account) -> String {
 async fn snapshots_before(
     data_dir: &Path,
 ) -> DbResult<HashMap<String, (i64, Result<Account, String>)>> {
+    let rows = saved_accounts(data_dir).await?.into_iter();
+    Ok(rows
+        .filter(|saved| saved.fold != schlift_core::FOLD)
+        .map(|saved| (saved.user, (saved.seq, saved.account)))
+        .collect())
+}
+
+pub(super) struct SavedAccount {
+    pub user: String,
+    seq: i64,
+    fold: String,
+    pub account: Result<Account, String>,
+}
+
+/// Every account's snapshot in the database, by whichever build's rules, read
+/// without migrating or writing.
+pub(super) async fn saved_accounts(data_dir: &Path) -> DbResult<Vec<SavedAccount>> {
     let path = data_dir.join("server.sqlite");
     let mut conn = SqliteConnectOptions::from_str(&format!("sqlite://{}", path.display()))?
         .read_only(true)
         .connect()
         .await?;
-    let rows: Vec<(String, i64, Vec<u8>)> =
-        sqlx::query_as("SELECT user_id, seq, state FROM account_snapshots WHERE fold <> ?")
-            .bind(schlift_core::FOLD)
+    let rows: Vec<(String, i64, String, Vec<u8>)> =
+        sqlx::query_as("SELECT user_id, seq, fold, state FROM account_snapshots ORDER BY user_id")
             .fetch_all(&mut conn)
             .await?;
     conn.close().await?;
     Ok(rows
         .into_iter()
-        .map(|(user, seq, state)| {
+        .map(|(user, seq, fold, state)| {
             let account = schlift_core::legacy::base(&state)
                 .and_then(|state| schlift_core::snapshot::restore_by_any_rules(&state))
                 .map(|(mut account, _)| {
                     account.without_heart_rate = true;
                     account
                 });
-            (user, (seq, account))
+            SavedAccount {
+                user,
+                seq,
+                fold,
+                account,
+            }
         })
         .collect())
 }

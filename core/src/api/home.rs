@@ -195,6 +195,7 @@ impl<'a> View<'a> {
                 || !self.account.workouts.is_empty(),
             setup_done: self.account.onboarded || !self.account.workouts.is_empty(),
             plans,
+            small_muscles: program.small(),
             template_plans,
             active_workout_id: self.account.active_workout_id.clone(),
             volume,

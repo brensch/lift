@@ -379,6 +379,58 @@ fn a_change_waiting_keeps_what_came_after_it() {
     assert!(back.name == "My back" && !back.holds("teres_major"));
 }
 
+/// A change that can't be made any more, or that makes a second exercise of
+/// one name, says so in codes the app has words for.
+#[test]
+fn what_stops_a_change_is_said_in_codes() {
+    let mut app = small(WeightUnit::Lb);
+    made(&mut app, anvil());
+    let key = "anvil_squat".to_string();
+    let got = app.view().get_exercise(GetExerciseRequest { key }).unwrap();
+    assert!(got.exercise.unwrap().removable);
+    propose(
+        &mut app,
+        &json!([{ "set": "exercises[anvil_squat].name", "value": "Forge" }]),
+    );
+    made(&mut app, json!([{ "remove": "exercises[anvil_squat]" }]));
+    let gone = app.view().get_changes().changes.remove(0);
+    assert_eq!(gone.problem_code, "gone");
+
+    let mut app = small(WeightUnit::Lb);
+    let forge = |key: &str| {
+        json!([{ "set": format!("exercises[{key}]"), "value": {
+            "name": "Forge Squat", "equipment": "barbell", "trains": { "quads": 1 } } }])
+    };
+    propose(&mut app, &forge("their_forge"));
+    made(&mut app, forge("forge_squat"));
+    let twice = app.view().get_changes().changes.remove(0);
+    let step = &twice.steps[0];
+    assert_eq!(
+        (step.caution.as_str(), step.other.as_str()),
+        ("name_taken", "forge_squat")
+    );
+    assert_eq!(twice.problem, "");
+}
+
+/// The picker's tabs: exercises of one part of the body.
+#[test]
+fn exercises_are_found_by_region() {
+    let app = small(WeightUnit::Lb);
+    let found = app
+        .view()
+        .search_exercises(SearchExercisesRequest {
+            query: "press".into(),
+            region: "chest".into(),
+            equipment: vec![EquipmentKind::Dumbbell as i32],
+            ..Default::default()
+        })
+        .unwrap()
+        .keys;
+    assert!(found.contains(&"dumbbell_bench_press".to_string()));
+    assert!(!found.contains(&"dumbbell_shoulder_press".to_string()));
+    assert!(app.view().list_exercises().small_muscles);
+}
+
 /// The week by muscle, and a group's as its muscles' average by size.
 #[test]
 fn the_week_is_counted_by_muscle() {

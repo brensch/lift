@@ -1285,6 +1285,8 @@ message GetHomeResponse {
   repeated MuscleStanding muscles = 23;
   // The groups on Home, in order.
   repeated GroupStanding groups = 24;
+  // The account counts its sets for small muscles (ListExercisesResponse).
+  bool small_muscles = 25;
 }
 
 // The phase running and where in it.
@@ -1877,6 +1879,10 @@ message ChangeStep {
   // A `muscle_groups` step: every group, before and after.
   repeated MuscleGroup groups_before = 19;
   repeated MuscleGroup groups_after = 20;
+  // Something to know of it, which doesn't stop it: `name_taken`, an
+  // exercise is called this already (`other`, its key). "" for nothing.
+  string caution = 21;
+  string other = 22;
 }
 
 // What becomes of one of the programme's workouts, in short lines.
@@ -1910,6 +1916,10 @@ message Change {
   // settings winning over the lifts' own is why.
   bool nothing_new = 14;
   string held_by_phase = 15;
+  // What `problem` is, for the app to say in its own words: `gone` (what it
+  // changes isn't there any more), `name_taken` (a muscle group is called
+  // that), or "" (only `problem` says).
+  string problem_code = 16;
 }
 
 message GetChangesRequest {}
@@ -2084,6 +2094,9 @@ message ExerciseInfo {
   repeated string changed = 22;
   // When it was last done (unix ms); 0: never.
   int64 last_done_ms = 23;
+  // One of the person's own that can be taken away: in no workout of the
+  // programme and nothing of it recorded. Only said by GetExercise.
+  bool removable = 24;
 }
 
 message MuscleWeight {
@@ -2209,6 +2222,9 @@ message SearchExercisesRequest {
   repeated EquipmentKind equipment = 3;
   // This exercise and its variations.
   string family = 4;
+  // Works a muscle of this part of the body for half a set or more
+  // (Muscle.region).
+  string region = 5;
 }
 message SearchExercisesResponse {
   // Best first.
@@ -2285,6 +2301,9 @@ message ListExercisesResponse {
   repeated MuscleInfo muscles = 4;
   reserved 5;
   reserved "classes";
+  // The account counts its sets for small muscles: each exercise's `trains`
+  // is said, and EditProgram works.
+  bool small_muscles = 6;
 }
 
 // --- Service Definition ---

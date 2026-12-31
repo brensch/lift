@@ -8,6 +8,21 @@ use crate::pb::{ChangeVerb, LiftPlan, PlanSetsRequest, PlannedSet, ProposedSet, 
 /// Said of a programme change none of the rest says anything of.
 const OTHER_DETAILS: &str = "Programme: Other details changed";
 
+/// What stopped a change, for the app to say in its own words
+/// (`Change.problem_code`).
+fn problem_code_of(error: &CoreError) -> &'static str {
+    let CoreError::InvalidArgument(why) = error else {
+        return "";
+    };
+    if why.contains("there is none named") {
+        "gone"
+    } else if why.contains("another group is called") {
+        "name_taken"
+    } else {
+        ""
+    }
+}
+
 impl<'a> View<'a> {
     /// Every change sent to the account: waiting first, oldest first, then
     /// the answered, newest first.
@@ -44,12 +59,16 @@ impl<'a> View<'a> {
         };
         // Done on a copy: what accepting it would say now.
         let mut problem = String::new();
+        let mut problem_code = "";
         let mut nothing_new = None;
         if c.answer.is_none() {
             let mut copy = self.account.clone();
             let accepted = Call::new(&mut copy, self.now_ms, c.id.clone()).accept_change(c);
             match accepted {
-                Err(e) => problem = why_not(c, e),
+                Err(e) => {
+                    problem_code = problem_code_of(&e);
+                    problem = why_not(c, e);
+                }
                 Ok(_) if sets_program(p) => {
                     nothing_new = crate::plan::nothing_new(self.account, &copy, self.now_ms);
                 }
@@ -73,6 +92,7 @@ impl<'a> View<'a> {
                     .iter()
                     .any(|op| matches!(op, ChangeOp::Workout { .. } | ChangeOp::Discard { .. })),
             problem,
+            problem_code: problem_code.into(),
             nothing_new: nothing_new.is_some(),
             held_by_phase: nothing_new.map(|n| n.phase).unwrap_or_default(),
             // Only while it waits, and only for a whole programme: one made

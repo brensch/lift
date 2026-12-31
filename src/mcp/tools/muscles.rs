@@ -170,6 +170,7 @@ pub(super) fn exercises(
             worked(&muscle, groups)?
         },
         equipment: equipment(arguments)?,
+        region: String::new(),
         family: text("variations_of"),
     };
     if !wanted.family.is_empty() && !program.knows(&wanted.family) {

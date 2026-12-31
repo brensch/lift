@@ -8706,6 +8706,7 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     $core.bool? setupDone,
     $core.Iterable<MuscleStanding>? muscles,
     $core.Iterable<GroupStanding>? groups,
+    $core.bool? smallMuscles,
   }) {
     final result = create();
     if (templates != null) result.templates.addAll(templates);
@@ -8729,6 +8730,7 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     if (setupDone != null) result.setupDone = setupDone;
     if (muscles != null) result.muscles.addAll(muscles);
     if (groups != null) result.groups.addAll(groups);
+    if (smallMuscles != null) result.smallMuscles = smallMuscles;
     return result;
   }
 
@@ -8775,6 +8777,7 @@ class GetHomeResponse extends $pb.GeneratedMessage {
         subBuilder: MuscleStanding.create)
     ..pPM<GroupStanding>(24, _omitFieldNames ? '' : 'groups',
         subBuilder: GroupStanding.create)
+    ..aOB(25, _omitFieldNames ? '' : 'smallMuscles')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8929,6 +8932,16 @@ class GetHomeResponse extends $pb.GeneratedMessage {
   /// The groups on Home, in order.
   @$pb.TagNumber(24)
   $pb.PbList<GroupStanding> get groups => $_getList(17);
+
+  /// The account counts its sets for small muscles (ListExercisesResponse).
+  @$pb.TagNumber(25)
+  $core.bool get smallMuscles => $_getBF(18);
+  @$pb.TagNumber(25)
+  set smallMuscles($core.bool value) => $_setBool(18, value);
+  @$pb.TagNumber(25)
+  $core.bool hasSmallMuscles() => $_has(18);
+  @$pb.TagNumber(25)
+  void clearSmallMuscles() => $_clearField(25);
 }
 
 /// The phase running and where in it.
@@ -14225,6 +14238,8 @@ class ChangeStep extends $pb.GeneratedMessage {
     ExerciseEffect? exerciseEffect,
     $core.Iterable<MuscleGroup>? groupsBefore,
     $core.Iterable<MuscleGroup>? groupsAfter,
+    $core.String? caution,
+    $core.String? other,
   }) {
     final result = create();
     if (kind != null) result.kind = kind;
@@ -14247,6 +14262,8 @@ class ChangeStep extends $pb.GeneratedMessage {
     if (exerciseEffect != null) result.exerciseEffect = exerciseEffect;
     if (groupsBefore != null) result.groupsBefore.addAll(groupsBefore);
     if (groupsAfter != null) result.groupsAfter.addAll(groupsAfter);
+    if (caution != null) result.caution = caution;
+    if (other != null) result.other = other;
     return result;
   }
 
@@ -14287,6 +14304,8 @@ class ChangeStep extends $pb.GeneratedMessage {
         subBuilder: MuscleGroup.create)
     ..pPM<MuscleGroup>(20, _omitFieldNames ? '' : 'groupsAfter',
         subBuilder: MuscleGroup.create)
+    ..aOS(21, _omitFieldNames ? '' : 'caution')
+    ..aOS(22, _omitFieldNames ? '' : 'other')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14470,6 +14489,26 @@ class ChangeStep extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(20)
   $pb.PbList<MuscleGroup> get groupsAfter => $_getList(18);
+
+  /// Something to know of it, which doesn't stop it: `name_taken`, an
+  /// exercise is called this already (`other`, its key). "" for nothing.
+  @$pb.TagNumber(21)
+  $core.String get caution => $_getSZ(19);
+  @$pb.TagNumber(21)
+  set caution($core.String value) => $_setString(19, value);
+  @$pb.TagNumber(21)
+  $core.bool hasCaution() => $_has(19);
+  @$pb.TagNumber(21)
+  void clearCaution() => $_clearField(21);
+
+  @$pb.TagNumber(22)
+  $core.String get other => $_getSZ(20);
+  @$pb.TagNumber(22)
+  set other($core.String value) => $_setString(20, value);
+  @$pb.TagNumber(22)
+  $core.bool hasOther() => $_has(20);
+  @$pb.TagNumber(22)
+  void clearOther() => $_clearField(22);
 }
 
 /// What becomes of one of the programme's workouts, in short lines.
@@ -14550,6 +14589,7 @@ class Change extends $pb.GeneratedMessage {
     $core.Iterable<ChangeStep>? steps,
     $core.bool? nothingNew,
     $core.String? heldByPhase,
+    $core.String? problemCode,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -14567,6 +14607,7 @@ class Change extends $pb.GeneratedMessage {
     if (steps != null) result.steps.addAll(steps);
     if (nothingNew != null) result.nothingNew = nothingNew;
     if (heldByPhase != null) result.heldByPhase = heldByPhase;
+    if (problemCode != null) result.problemCode = problemCode;
     return result;
   }
 
@@ -14600,6 +14641,7 @@ class Change extends $pb.GeneratedMessage {
         subBuilder: ChangeStep.create)
     ..aOB(14, _omitFieldNames ? '' : 'nothingNew')
     ..aOS(15, _omitFieldNames ? '' : 'heldByPhase')
+    ..aOS(16, _omitFieldNames ? '' : 'problemCode')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14757,6 +14799,18 @@ class Change extends $pb.GeneratedMessage {
   $core.bool hasHeldByPhase() => $_has(14);
   @$pb.TagNumber(15)
   void clearHeldByPhase() => $_clearField(15);
+
+  /// What `problem` is, for the app to say in its own words: `gone` (what it
+  /// changes isn't there any more), `name_taken` (a muscle group is called
+  /// that), or "" (only `problem` says).
+  @$pb.TagNumber(16)
+  $core.String get problemCode => $_getSZ(15);
+  @$pb.TagNumber(16)
+  set problemCode($core.String value) => $_setString(15, value);
+  @$pb.TagNumber(16)
+  $core.bool hasProblemCode() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearProblemCode() => $_clearField(16);
 }
 
 class GetChangesRequest extends $pb.GeneratedMessage {
@@ -16023,6 +16077,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     $core.int? variations,
     $core.Iterable<$core.String>? changed,
     $fixnum.Int64? lastDoneMs,
+    $core.bool? removable,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -16044,6 +16099,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     if (variations != null) result.variations = variations;
     if (changed != null) result.changed.addAll(changed);
     if (lastDoneMs != null) result.lastDoneMs = lastDoneMs;
+    if (removable != null) result.removable = removable;
     return result;
   }
 
@@ -16083,6 +16139,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     ..aI(21, _omitFieldNames ? '' : 'variations')
     ..pPS(22, _omitFieldNames ? '' : 'changed')
     ..aInt64(23, _omitFieldNames ? '' : 'lastDoneMs')
+    ..aOB(24, _omitFieldNames ? '' : 'removable')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16271,6 +16328,17 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   $core.bool hasLastDoneMs() => $_has(18);
   @$pb.TagNumber(23)
   void clearLastDoneMs() => $_clearField(23);
+
+  /// One of the person's own that can be taken away: in no workout of the
+  /// programme and nothing of it recorded. Only said by GetExercise.
+  @$pb.TagNumber(24)
+  $core.bool get removable => $_getBF(19);
+  @$pb.TagNumber(24)
+  set removable($core.bool value) => $_setBool(19, value);
+  @$pb.TagNumber(24)
+  $core.bool hasRemovable() => $_has(19);
+  @$pb.TagNumber(24)
+  void clearRemovable() => $_clearField(24);
 }
 
 class MuscleWeight extends $pb.GeneratedMessage {
@@ -17367,12 +17435,14 @@ class SearchExercisesRequest extends $pb.GeneratedMessage {
     $core.String? muscle,
     $core.Iterable<EquipmentKind>? equipment,
     $core.String? family,
+    $core.String? region,
   }) {
     final result = create();
     if (query != null) result.query = query;
     if (muscle != null) result.muscle = muscle;
     if (equipment != null) result.equipment.addAll(equipment);
     if (family != null) result.family = family;
+    if (region != null) result.region = region;
     return result;
   }
 
@@ -17397,6 +17467,7 @@ class SearchExercisesRequest extends $pb.GeneratedMessage {
         enumValues: EquipmentKind.values,
         defaultEnumValue: EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED)
     ..aOS(4, _omitFieldNames ? '' : 'family')
+    ..aOS(5, _omitFieldNames ? '' : 'region')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -17452,6 +17523,17 @@ class SearchExercisesRequest extends $pb.GeneratedMessage {
   $core.bool hasFamily() => $_has(3);
   @$pb.TagNumber(4)
   void clearFamily() => $_clearField(4);
+
+  /// Works a muscle of this part of the body for half a set or more
+  /// (Muscle.region).
+  @$pb.TagNumber(5)
+  $core.String get region => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set region($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasRegion() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearRegion() => $_clearField(5);
 }
 
 class SearchExercisesResponse extends $pb.GeneratedMessage {
@@ -18103,12 +18185,14 @@ class ListExercisesResponse extends $pb.GeneratedMessage {
     PlateProfile? lb,
     PlateProfile? kg,
     $core.Iterable<MuscleInfo>? muscles,
+    $core.bool? smallMuscles,
   }) {
     final result = create();
     if (exercises != null) result.exercises.addAll(exercises);
     if (lb != null) result.lb = lb;
     if (kg != null) result.kg = kg;
     if (muscles != null) result.muscles.addAll(muscles);
+    if (smallMuscles != null) result.smallMuscles = smallMuscles;
     return result;
   }
 
@@ -18133,6 +18217,7 @@ class ListExercisesResponse extends $pb.GeneratedMessage {
         subBuilder: PlateProfile.create)
     ..pPM<MuscleInfo>(4, _omitFieldNames ? '' : 'muscles',
         subBuilder: MuscleInfo.create)
+    ..aOB(6, _omitFieldNames ? '' : 'smallMuscles')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -18184,6 +18269,17 @@ class ListExercisesResponse extends $pb.GeneratedMessage {
   /// In Home's order.
   @$pb.TagNumber(4)
   $pb.PbList<MuscleInfo> get muscles => $_getList(3);
+
+  /// The account counts its sets for small muscles: each exercise's `trains`
+  /// is said, and EditProgram works.
+  @$pb.TagNumber(6)
+  $core.bool get smallMuscles => $_getBF(4);
+  @$pb.TagNumber(6)
+  set smallMuscles($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSmallMuscles() => $_has(4);
+  @$pb.TagNumber(6)
+  void clearSmallMuscles() => $_clearField(6);
 }
 
 class GetUserRequest extends $pb.GeneratedMessage {

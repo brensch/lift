@@ -23,6 +23,8 @@ pub struct Search {
     pub muscle: String,
     /// Loaded by one of these; none said: by anything.
     pub equipment: Vec<EquipmentStyle>,
+    /// Works a muscle of this part of the body for half a set or more.
+    pub region: String,
     /// Is a variation of this exercise, or is it.
     pub family: String,
 }
@@ -224,7 +226,13 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
             };
         let in_family = family.is_empty()
             || e.builtin && (e.key == family || catalogue::variation_of(&e.key) == Some(family));
+        let in_region = search.region.is_empty()
+            || e.trains.iter().any(|(id, n)| {
+                let region = catalogue::muscle(id).map(|m| m.region.key());
+                *n >= 0.5 && region == Some(search.region.as_str())
+            });
         works
+            && in_region
             && in_family
             && (search.equipment.is_empty() || search.equipment.contains(&e.equipment))
     };

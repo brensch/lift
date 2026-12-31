@@ -70,6 +70,7 @@ pub fn exercise_info(program: &Program, groups: &MuscleGroups, e: &ExerciseDef) 
         },
         changed: changed_fields(e),
         last_done_ms: 0,
+        removable: false,
     }
 }
 
@@ -146,6 +147,7 @@ impl<'a> View<'a> {
                 plates: plates.kg.clone(),
             }),
             muscles: muscle_infos(program, &self.account.muscle_groups),
+            small_muscles: program.small(),
         }
     }
 
@@ -161,6 +163,7 @@ impl<'a> View<'a> {
                 .iter()
                 .filter_map(|kind| EquipmentStyle::from_proto(*kind))
                 .collect(),
+            region: req.region,
             family: req.family,
         };
         let found = search::search(self.program(), &self.account.muscle_groups, &wanted);
@@ -176,6 +179,10 @@ impl<'a> View<'a> {
             .ok_or_else(|| CoreError::NotFound(format!("no exercise {:?}", req.key)))?;
         let mut info = self.info(e);
         info.last_done_ms = self.last_done().get(e.key.as_str()).copied().unwrap_or(0);
+        let in_workout = |w: &WorkoutDef| w.exercises.contains(&e.key);
+        info.removable = !e.builtin
+            && !self.account.exercises_used().contains(&e.key)
+            && !program.workouts.iter().any(in_workout);
         let apps = catalogue::exercise(&e.key).filter(|apps| e.builtin && *apps != e);
         let family = if e.builtin && program.small() {
             family(&e.key)
@@ -242,9 +249,14 @@ impl<'a> View<'a> {
         groups_after: &MuscleGroups,
     ) -> Vec<ChangeStep> {
         let effects = self.exercise_effects(after, groups_after, false);
+        let taken = names_taken(self.program(), after);
         let steps = effects.into_iter().map(|effect| {
             let now = effect.after.clone().unwrap_or_default();
+            let other = taken.iter().find(|(e, _)| e.key == now.key);
+            let caution = other.map_or("", |_| "name_taken");
             ChangeStep {
+                caution: caution.into(),
+                other: other.map_or(String::new(), |(_, other)| other.key.clone()),
                 kind: "exercise".into(),
                 exercise: now.key.clone(),
                 lines: vec![self.effect_line(&effect)],
