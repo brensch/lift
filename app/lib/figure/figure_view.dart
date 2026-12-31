@@ -66,6 +66,10 @@ class _FigureViewState extends State<FigureView>
   late final Ticker _ticker = createTicker(_tick);
   final _picture = ValueNotifier<ui.Image?>(null);
   FigureRenderer? _figure;
+
+  /// The move before, whose picture is on the screen until this one's first:
+  /// let go any sooner, an iPhone's screen stops for good.
+  FigureRenderer? _before;
   late FigureInk _ink;
   Size _box = Size.zero;
   Size _size = Size.zero;
@@ -110,7 +114,11 @@ class _FigureViewState extends State<FigureView>
     final figure = _figure;
     if (figure == null) return;
     if (old.move != widget.move) {
-      figure.dispose();
+      if (_before == null) {
+        _before = figure;
+      } else {
+        figure.dispose();
+      }
       _begin();
     } else {
       if (old.side != widget.side) figure.yaw += math.pi;
@@ -165,6 +173,7 @@ class _FigureViewState extends State<FigureView>
     _ticker.dispose();
     _picture.dispose();
     _figure?.dispose();
+    _before?.dispose();
     super.dispose();
   }
 
@@ -203,6 +212,8 @@ class _FigureViewState extends State<FigureView>
       _size.width.round(),
       _size.height.round(),
     );
+    _before?.dispose();
+    _before = null;
   }
 
   void _glide(
