@@ -35,6 +35,9 @@
 	<false/>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
+	<!-- The 3D figure draws with it (lib/figure). -->
+	<key>FLTEnableFlutterGPU</key>
+	<true/>
 	<!-- A Hevy or Strong export: Schlift in the share sheet for a CSV, the
 	     file copied to the app (SharedFilePlugin.swift). -->
 	<key>CFBundleDocumentTypes</key>

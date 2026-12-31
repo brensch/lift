@@ -1,0 +1,268 @@
+/// A picture of the figure in an exercise, for lists and cards: drawn once by
+/// what draws the moving one, and kept.
+library;
+
+import 'dart:async';
+import 'dart:collection';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../services/app_logger.dart';
+import 'figure_ink.dart';
+import 'figure_moves.dart';
+import 'figure_renderer.dart';
+
+/// How much memory the kept pictures may take.
+const _mostBytes = 12 * 1024 * 1024;
+
+/// How high a picture is, about, in metres.
+const _tall = 3.2;
+
+/// What the lines are smoothed over leaves out all that is thinner than this
+/// share of it, and draws in bits what is hardly thicker.
+const _seen = 0.95;
+
+/// How long pictures are kept once none is shown.
+const _keptFor = Duration(seconds: 30);
+
+/// What a picture is of: two alike are one picture.
+@immutable
+class _Subject {
+  final String? move;
+  final Map<String, double> shares;
+  final double mix;
+  final FigureSide side;
+  final FigureInk ink;
+  final int width;
+  final int height;
+  final double dense;
+
+  const _Subject({
+    required this.move,
+    required this.shares,
+    required this.mix,
+    required this.side,
+    required this.ink,
+    required this.width,
+    required this.height,
+    required this.dense,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Subject &&
+      other.move == move &&
+      other.mix == mix &&
+      other.side == side &&
+      other.width == width &&
+      other.height == height &&
+      other.ink == ink &&
+      mapEquals(other.shares, shares);
+
+  @override
+  int get hashCode => Object.hash(
+    move,
+    mix,
+    side,
+    width,
+    height,
+    ink,
+    Object.hashAllUnordered([
+      for (final MapEntry(:key, :value) in shares.entries)
+        Object.hash(key, value),
+    ]),
+  );
+}
+
+/// The pictures drawn so far, those used last at the end, and those asked
+/// for, drawn one a frame.
+abstract final class _Pictures {
+  static final _kept = <_Subject, ui.Image>{};
+  static final _asked = Queue<(_Subject, Completer<ui.Image?>)>();
+  static int _bytes = 0;
+  static bool _drawing = false;
+  static int _shown = 0;
+  static Timer? _leaving;
+
+  static void show() {
+    _shown++;
+    _leaving?.cancel();
+    _leaving = null;
+  }
+
+  static void hide() {
+    if (--_shown > 0 || _kept.isEmpty) return;
+    _leaving = Timer(_keptFor, () {
+      for (final image in _kept.values) {
+        image.dispose();
+      }
+      _kept.clear();
+      _bytes = 0;
+    });
+  }
+
+  static int _size(ui.Image image) => 4 * image.width * image.height;
+
+  static ui.Image? find(_Subject subject) {
+    final image = _kept.remove(subject);
+    if (image == null) return null;
+    _kept[subject] = image;
+    return image.clone();
+  }
+
+  static Future<ui.Image?> ask(_Subject subject) {
+    final answer = Completer<ui.Image?>();
+    _asked.add((subject, answer));
+    _next();
+    return answer.future;
+  }
+
+  static void forget(_Subject subject) =>
+      _asked.removeWhere((asked) => identical(asked.$1, subject));
+
+  static void _next() {
+    if (_drawing || _asked.isEmpty) return;
+    _drawing = true;
+    SchedulerBinding.instance.scheduleFrameCallback((_) {
+      _drawing = false;
+      if (_asked.isEmpty) return;
+      final (subject, answer) = _asked.removeFirst();
+      answer.complete(find(subject) ?? _draw(subject));
+      _next();
+    });
+  }
+
+  static ui.Image? _draw(_Subject subject) {
+    final engine = FigureMoves.ready;
+    if (engine == null) return null;
+    final move = engine.library.read(subject.move);
+    final high = subject.height / subject.dense;
+    final smooth = figureSmooth * (high / 240).clamp(0.65, 1) * subject.dense;
+    final figure = FigureRenderer(
+      engine,
+      move,
+      shares: subject.shares,
+      ink: subject.ink,
+      once: true,
+      least: _tall / subject.height * _seen * smooth / 2,
+    )..mix = subject.mix;
+    if (subject.side == FigureSide.back) figure.yaw += math.pi;
+    figure
+      ..line = figureLine(high) * subject.dense
+      ..smooth = smooth;
+    final image = figure.keep(move.hardest, subject.width, subject.height);
+    _kept[subject] = image;
+    _bytes += _size(image);
+    while (_bytes > _mostBytes && _kept.length > 1) {
+      final old = _kept.remove(_kept.keys.first)!;
+      _bytes -= _size(old);
+      old.dispose();
+    }
+    return image.clone();
+  }
+}
+
+class FigureStill extends StatefulWidget {
+  /// The exercise's key; null, or one with no move, is only standing.
+  final String? move;
+
+  /// How much each muscle works, 0 to 1, by its id.
+  final Map<String, double> shares;
+
+  /// 'm' or 'f'.
+  final String body;
+
+  /// Only these muscles, all the way, in place of [shares].
+  final Set<String>? focus;
+  final FigureSide side;
+
+  const FigureStill({
+    super.key,
+    this.move,
+    this.shares = const {},
+    this.body = 'm',
+    this.focus,
+    this.side = FigureSide.front,
+  });
+
+  @override
+  State<FigureStill> createState() => _FigureStillState();
+}
+
+class _FigureStillState extends State<FigureStill> {
+  _Subject? _subject;
+  ui.Image? _picture;
+
+  @override
+  void initState() {
+    super.initState();
+    _Pictures.show();
+  }
+
+  @override
+  void dispose() {
+    if (_subject case final subject?) _Pictures.forget(subject);
+    _picture?.dispose();
+    _Pictures.hide();
+    super.dispose();
+  }
+
+  void _see(BuildContext context, Size box) {
+    if (box.isEmpty || !box.isFinite) return;
+    final dense = MediaQuery.devicePixelRatioOf(context);
+    final subject = _Subject(
+      move: widget.move,
+      shares: figureShares(widget.shares, widget.focus),
+      mix: figureMix(widget.body),
+      side: widget.side,
+      ink: figureInk(context),
+      width: (box.width * dense).round(),
+      height: (box.height * dense).round(),
+      dense: dense,
+    );
+    if (subject == _subject) return;
+    if (_subject case final old?) _Pictures.forget(old);
+    _subject = subject;
+    if (_Pictures.find(subject) case final had?) {
+      _picture?.dispose();
+      _picture = had;
+      return;
+    }
+    unawaited(_ask(subject));
+  }
+
+  Future<void> _ask(_Subject subject) async {
+    ui.Image? picture;
+    try {
+      await FigureMoves.load();
+      if (!mounted || !identical(subject, _subject)) return;
+      picture = await _Pictures.ask(subject);
+    } on Exception catch (e) {
+      AppLogger.instance.warn('Figure', 'no picture', error: e);
+    }
+    if (!mounted || !identical(subject, _subject)) {
+      picture?.dispose();
+      return;
+    }
+    setState(() {
+      _picture?.dispose();
+      _picture = picture;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      _see(context, box.biggest);
+      return SizedBox.expand(
+        child: _picture == null
+            ? null
+            : RawImage(image: _picture, fit: BoxFit.fill),
+      );
+    },
+  );
+}

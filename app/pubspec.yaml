@@ -12,6 +12,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_gpu:
+    sdk: flutter
   material_ui: ^1.11.1
   grpc: ^5.1.0
   http2: ^2.3.1
@@ -56,6 +58,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # The store screenshots' scene file (integration_test/store_shots_test.dart).
   yaml: ^3.1.4
+  vector_math: ^2.1.4
 
 flutter:
   uses-material-design: true
@@ -79,6 +82,9 @@ flutter:
     # Every release and its changes (scripts/changes.py writes it from
     # changes/<version>.md when a release is cut).
     - assets/changelog/
+    # The 3D figure: its body, its moves and its compiled shaders
+    # (`lib/figure/`; from human-muscle-rig, CC BY 4.0).
+    - assets/figure/
     # Each lift's guide: its rep as a looping guide.webp
     # (`lib/widgets/lift_guide.dart` names the lifts that have one).
     - assets/guides/squat/
