@@ -114,7 +114,7 @@ void main() {
     expect(from(null, 'latissimus_dorsi'), back);
     // Palms forward standing, against the thighs with a bar in hand.
     expect(from(null, 'flexor_digitorum_superficialis'), front);
-    expect(from('deadlift', 'flexor_digitorum_superficialis'), back);
+    expect(from('romanian_deadlift', 'flexor_digitorum_superficialis'), back);
   });
 
   test('every move poses it, and comes round to where it began', () {
