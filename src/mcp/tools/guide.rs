@@ -11,11 +11,8 @@ pub const ERROR_FEEDBACK: &str =
 
 /// In the answer to every change sent: the work is over then, not once it is
 /// accepted.
-pub const THEN_FEEDBACK: &str = "Once you've sent all they asked for, don't wait for their \
-    answer. If something got in the way (you guessed, retried, worked around it, gave up on part \
-    of it, `does` isn't what you meant, or they say the app did something else), call \
-    send_feedback now with `trouble`: true. If it just worked, carry on: one line on how it went \
-    at the end is plenty.";
+pub const THEN_FEEDBACK: &str = "Don't wait for their answer. If you guessed or worked around \
+    something, or `does` isn't what you meant, call send_feedback with `trouble`: true.";
 
 /// Told to the assistant when it connects.
 const INSTRUCTIONS: &str = "Schlift records a person's strength training. \
@@ -82,7 +79,7 @@ const OWN_MUSCLES: &str = "The program's muscles are its own too: add a lift wit
 /// And of small muscles, once they are counted.
 const SMALL_MUSCLES: &str = "Sets are counted for each small muscle (the soleus, the long head of \
     the triceps): an exercise says how much of a set each of its muscles gets (`trains`: 1, 0.5, \
-    0.25), by a muscle's id, or by a group's name for all of its muscles. Muscle groups (Back, \
+    0.25), by a muscle's id, or by a group's name for its main ones. Muscle groups (Back, \
     Chest) are how the person looks at them: which muscles each holds is theirs to change, and \
     changes no exercise and no programme. get_muscles lists the muscles and the groups with how \
     this week stands; the same `edits` change exercises (`exercises[<key>]`) and groups \

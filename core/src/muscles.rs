@@ -51,6 +51,20 @@ impl MuscleGroup {
         self.muscles.iter().any(|m| m == muscle)
     }
 
+    /// The muscles an exercise works that is said to work the group: all it
+    /// holds, but for a standard one's small helpers
+    /// ([`catalogue::helpers`]).
+    pub fn main(&self) -> Vec<String> {
+        let helpers = catalogue::helpers(&self.id);
+        let main = self.muscles.iter().filter(|m| !helpers.contains(m));
+        let main: Vec<String> = main.cloned().collect();
+        if main.is_empty() {
+            self.muscles.clone()
+        } else {
+            main
+        }
+    }
+
     /// Its sets a week: its own target, else `program`'s.
     pub fn band(&self, program: &Program) -> (i32, i32) {
         self.target.map_or(

@@ -86,7 +86,12 @@ pub fn does(step: &ChangeStep) -> Vec<String> {
             Ok(ChangeVerb::Remove) => "Removed",
             _ => "Changed",
         };
-        format!("{}: {verb}", w.name)
+        let with = w.exercises_done.join("; ");
+        if with.is_empty() {
+            format!("{}: {verb}", w.name)
+        } else {
+            format!("{}: {verb}, {with}", w.name)
+        }
     }));
     // One a workout's own lines say already is not said again.
     let said = |name: &str| {
@@ -496,6 +501,7 @@ pub(super) fn history(
     mark: bool,
 ) -> Value {
     let view = View::new(account, 0);
+    let program = &account.program;
     // The workout under way first, as far as it has got: the set just done
     // is in it (the server folds what the phone sent a moment ago).
     let workouts: Vec<Value> = account
@@ -570,6 +576,15 @@ pub(super) fn history(
                             // or not.
                             if let Some(c) = done {
                                 set["done_id"] = json!(c.id);
+                            }
+                            if done.is_some() && !s.is_working() {
+                                set["not_counted"] = json!(if s.calibration {
+                                    "it finds what they can lift"
+                                } else {
+                                    "warmup"
+                                });
+                            } else if done.is_some() && s.is_partial() {
+                                set["counts_as_sets"] = json!(round(program.volume.partial_credit));
                             }
                             if s.rep_ms > 0 {
                                 set["rep_seconds"] = json!(f64::from(s.rep_ms) / 1000.0);

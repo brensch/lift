@@ -150,7 +150,11 @@ void _programRows(
         ChangeVerb.CHANGE_VERB_REMOVE => c.workoutRemoved,
         _ => c.workoutChanged,
       },
-      if (w.exercises.isNotEmpty) w.exercises.join(', '),
+      // One new, with each lift's sets.
+      if (w.exercisesDone.isNotEmpty)
+        ...w.exercisesDone
+      else if (w.exercises.isNotEmpty)
+        w.exercises.join(', '),
     ]);
   }
   for (final l in diff.lifts) {

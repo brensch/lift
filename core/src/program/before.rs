@@ -270,6 +270,9 @@ pub fn converted(document: &Program, current: &Program) -> Converted {
     program.schema = SCHEMA.into();
     program.muscles = Vec::new();
     program.exercises = exercises.into();
+    if program.notes == Program::builtin_before().notes {
+        program.notes = super::NOTES.into();
+    }
     program.recovery.hours = hours.iter().cloned().collect();
     Converted {
         program,

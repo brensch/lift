@@ -236,7 +236,7 @@ pub async fn propose(
         "status": WAITING,
         "change_id": change_id,
         "tell_your_person": if user.me {
-            "It's waiting in Schlift, on the workout you're doing or on Home: tap Accept or Deny. Nothing changes until you do.".to_string()
+            "It's waiting in Schlift: tap Accept or Deny there. Nothing changes until you do.".to_string()
         } else {
             format!("Sent to {}; nothing changes until they say yes.", user.name)
         },

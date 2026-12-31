@@ -278,8 +278,8 @@ instead.
 ### `trains`
 
 Sets are counted for small muscles: the soleus, the long head of the
-triceps, the front of the shoulder. `get_muscles` lists every one with its
-`id`, plain name and the groups that hold it. An exercise's `trains` says
+triceps, the front of the shoulder. `get_muscles` with `all` lists every one
+with its `id`, plain name and the groups that hold it. An exercise's `trains` says
 how much of a set each muscle gets from one working set of it:
 
 - `1`: a main muscle, the one the lift is for.
@@ -296,10 +296,12 @@ finer numbers are judgement.) At least one muscle gets 0.5 or more.
     "quads": 1, "gluteus_maximus": 1, "adductor_magnus": 0.5, "lower_back": 0.25 } }
 ```
 
-A muscle group's id or name (`quads`, `lower_back`) is short for all of its
-muscles, each at that amount, and a muscle named beside its group has its
-own amount: `{"triceps": 1, "triceps_long": 0.5}`. What is stored is the
-muscles, so changing a group later never changes an exercise. The answer
+A muscle group's id or name (`quads`, `lower_back`) is short for its main
+muscles, each at that amount. That leaves out the small helpers a standard
+group also holds (`biceps` isn't the coracobrachialis): name those yourself
+when the lift works them. A muscle named beside its group has its own
+amount: `{"triceps": 1, "triceps_long": 0.5}`. What is stored is the muscles,
+so changing a group later never changes an exercise. The answer
 says which muscles each name meant. A plain name works too when only one
 muscle has it.
 
@@ -339,7 +341,7 @@ person can have others.
   with `my_`.
 - `name` (1 to 40 characters, no two the same); `short_name` (1 to 12;
   defaults to the name).
-- `muscles`: at least one, by id. A group named here stands for its
+- `muscles`: at least one, by id. A group named here stands for all of its
   muscles.
 - `on_home` (default true): Home shows it and the suggestion aims at it.
 - `target` (optional): the sets a week each of its muscles is meant to get,

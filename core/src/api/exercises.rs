@@ -285,14 +285,7 @@ impl<'a> View<'a> {
 
     fn effect_line(&self, effect: &ExerciseEffect) -> String {
         let now = effect.after.clone().unwrap_or_default();
-        let works = || {
-            let groups = &self.account.muscle_groups;
-            let of = now.weights.iter().take(3).filter_map(|w| {
-                let name = &groups.get(&w.muscle)?.name;
-                Some(format!("{name} {}", w.sets))
-            });
-            of.collect::<Vec<_>>().join(", ")
-        };
+        let works = || works_words(&now.trains, &self.account.muscle_groups);
         let Some(was) = &effect.before else {
             return format!("{}: New, works {}", now.name, works());
         };
@@ -318,11 +311,24 @@ impl<'a> View<'a> {
         let mut lines = Vec::new();
         for g in groups.iter() {
             let names = |ids: &[String]| -> String {
-                let named = ids.iter().filter_map(|id| catalogue::muscle(id));
-                named.map(|m| m.name.clone()).collect::<Vec<_>>().join(", ")
+                let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+                let mut others = groups.clone();
+                others.0.retain(|other| other.id != g.id);
+                listed(&names_of(&ids, &others, false))
             };
             let Some(was) = now.get(&g.id) else {
-                lines.push(format!("{}: New, {}", g.name, names(&g.muscles)));
+                let (low, high) = g.band(after);
+                let mut home = groups.on_home().skip_while(|other| other.id != g.id);
+                let place = match (home.next(), home.next()) {
+                    (None, _) => "not on Home".into(),
+                    (_, Some(next)) => format!("on Home before {}", next.name),
+                    _ => "last on Home".to_string(),
+                };
+                let holds = names(&g.muscles);
+                lines.push(format!(
+                    "{}: New, {holds}; {low} to {high} sets a week; {place}",
+                    g.name
+                ));
                 continue;
             };
             let missing = |from: &MuscleGroup, of: &MuscleGroup| -> Vec<String> {
@@ -431,6 +437,65 @@ impl<'a> View<'a> {
             },
         }
     }
+}
+
+/// Names in a sentence: "upper chest, front delts and triceps".
+fn listed(names: &[String]) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.clone(),
+        [first @ .., last] => format!("{} and {last}", first.join(", ")),
+    }
+}
+
+/// The names of `muscles`, a standard group's in place of those of it where
+/// they are all there (`main`: all it stands for of an exercise); in a
+/// sentence, so not capitals (but "TFL").
+fn names_of(muscles: &[&str], groups: &MuscleGroups, main: bool) -> Vec<String> {
+    let mut left: Vec<&str> = muscles.to_vec();
+    let mut out = Vec::new();
+    for g in groups.iter().filter(|g| g.standard().is_some()) {
+        let of = if main { g.main() } else { g.muscles.clone() };
+        if of.len() > 1 && of.iter().all(|m| left.contains(&m.as_str())) {
+            left.retain(|m| !g.holds(m));
+            out.push(g.name.clone());
+        }
+    }
+    let named = left.iter().filter_map(|id| catalogue::muscle(id));
+    out.extend(named.map(|m| m.name.clone()));
+    let inside = |name: String| {
+        let mut letters = name.chars();
+        match (letters.next(), letters.clone().next()) {
+            (Some(first), Some(second)) if !second.is_uppercase() => {
+                first.to_lowercase().chain(letters).collect()
+            }
+            _ => name,
+        }
+    };
+    out.into_iter().map(inside).collect()
+}
+
+/// What an exercise works, for the person: "upper chest 1, front delts and
+/// triceps 0.5, 3 more a little".
+fn works_words(trains: &[MuscleWeight], groups: &MuscleGroups) -> String {
+    let mut amounts: Vec<f32> = trains.iter().map(|w| w.sets).collect();
+    amounts.sort_by(|a, b| b.total_cmp(a));
+    amounts.dedup();
+    let mut out = Vec::new();
+    let mut a_little = 0;
+    for amount in amounts {
+        let at = trains.iter().filter(|w| w.sets == amount);
+        let at: Vec<&str> = at.map(|w| w.muscle.as_str()).collect();
+        if amount < 0.5 && !out.is_empty() {
+            a_little += at.len();
+        } else {
+            out.push(format!("{} {amount}", listed(&names_of(&at, groups, true))));
+        }
+    }
+    if a_little > 0 {
+        out.push(format!("{a_little} more a little"));
+    }
+    out.join(", ")
 }
 
 /// Each exercise of `after` that is new or renamed since `before` and is

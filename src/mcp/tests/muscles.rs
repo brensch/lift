@@ -133,8 +133,58 @@ async fn a_group_is_made_and_read() {
     let shares = group["muscles"].as_array().unwrap().iter();
     let shares: i64 = shares.map(|m| m["share_percent"].as_i64().unwrap()).sum();
     assert!((97..=103).contains(&shares), "{shares}");
-    let all = tool(&mcp, "get_muscles", json!({})).await.unwrap();
-    assert!(all.to_string().len() < 14_000, "{}", all.to_string().len());
+    let week = tool(&mcp, "get_muscles", json!({})).await.unwrap();
+    assert!(week.to_string().len() < 2500, "{}", week.to_string().len());
+    let all = tool(&mcp, "get_muscles", json!({ "all": true }))
+        .await
+        .unwrap();
+    assert!(each(&all["muscles_in_no_group"], "id").contains(&"psoas_major"));
+}
+
+/// What a change does, as the person reads it before they accept.
+#[tokio::test]
+async fn what_a_change_does_is_said_by_muscle() {
+    let mcp = small().await;
+    for (edits, says) in [
+        (
+            json!([{ "set": "exercises[landmine_press].trains", "value": {
+                "pectoralis_major_clavicular": 1, "pectoralis_major_sternocostal": 0.25,
+                "front_delts": 0.5, "triceps": 0.5 } }]),
+            "now works upper chest 1, triceps and front delts 0.5, 1 more a little",
+        ),
+        (
+            json!([{ "set": "exercises[hanging_swing]", "value": {
+                "name": "Hanging Swing", "equipment": "bodyweight",
+                "trains": { "psoas_major": 1, "core": 0.5 } } }]),
+            "Hanging Swing: New, works psoas (hip flexor) 1, core 0.5",
+        ),
+        (
+            json!([{ "set": "workouts[pull]", "value": {
+                "name": "Pull", "exercises": ["lat_pulldown", "barbell_curl"] } }]),
+            "Pull: Added, Lat Pulldown 3 × 8–12; Barbell Curl 3 × 8–12",
+        ),
+        (
+            json!([{ "set": "muscle_groups[my_arms]", "value": {
+                "name": "Arms", "muscles": ["biceps", "triceps"] } }]),
+            "Arms: New, biceps and triceps; 10 to 20 sets a week; last on Home",
+        ),
+    ] {
+        let arguments = json!({ "note": "x", "draft": null, "edits": edits });
+        let mcp = mcp.clone();
+        let sent = tool(&mcp, "set_program", arguments).await.unwrap();
+        let does = sent["does"].to_string();
+        assert!(does.contains(says), "{says}: {does}");
+        answer(&mcp, "u1", change_id(&sent), false).await;
+    }
+    let edits = json!([
+        { "set": "muscle_groups[back].on_home", "value": true },
+        { "set": "muscle_groups[chest].on_home", "value": false },
+    ]);
+    let sent = tool(&mcp, "set_program", json!({ "note": "x", "edits": edits }))
+        .await
+        .unwrap();
+    assert_eq!(sent["already_so"], json!(["muscle_groups[back].on_home"]));
+    assert_eq!(sent["muscle_groups"][0]["target_sets"], json!([10, 20]));
 }
 
 /// What can't be done says what can.

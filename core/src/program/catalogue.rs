@@ -88,7 +88,33 @@ pub fn muscle(id: &str) -> Option<&'static Muscle> {
 /// The standard groups, in their order.
 pub fn standard_groups() -> &'static [MuscleGroup] {
     static GROUPS: OnceLock<Vec<MuscleGroup>> = OnceLock::new();
-    GROUPS.get_or_init(|| serde_json::from_str(GROUPS_JSON).expect("muscle_groups.json reads"))
+    GROUPS.get_or_init(|| {
+        let mut all: Vec<serde_json::Value> =
+            serde_json::from_str(GROUPS_JSON).expect("muscle_groups.json reads");
+        for group in all.iter_mut().filter_map(|g| g.as_object_mut()) {
+            group.remove("helpers");
+        }
+        serde_json::from_value(all.into()).expect("muscle_groups.json holds groups")
+    })
+}
+
+/// The muscles of a standard group that saying the group for an exercise
+/// doesn't mean: small ones in it that the lifts for the group seldom work
+/// hard (the coracobrachialis, of the biceps). Judgement, from how the app's
+/// own exercises work each.
+pub fn helpers(group: &str) -> &'static [String] {
+    #[derive(Deserialize)]
+    struct Helped {
+        id: String,
+        #[serde(default)]
+        helpers: Vec<String>,
+    }
+    static HELPERS: OnceLock<Vec<Helped>> = OnceLock::new();
+    let all = HELPERS
+        .get_or_init(|| serde_json::from_str(GROUPS_JSON).expect("muscle_groups.json reads"));
+    all.iter()
+        .find(|g| g.id == group)
+        .map_or(&[], |g| &g.helpers)
 }
 
 struct Catalogue {

@@ -119,7 +119,7 @@ fn small_muscles(tools: &mut Vec<Value>, set_options: bool) {
     let trains = json!({
         "type": "object",
         "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "description": "Without `into`: how much of a set each muscle it works gets, by a muscle's id or a group's name for all of its muscles, e.g. {\"side_delts\": 1, \"supraspinatus\": 0.5}"
+        "description": "Without `into`: how much of a set each muscle it works gets, by a muscle's id or a group's name for its main ones, e.g. {\"side_delts\": 1, \"supraspinatus\": 0.5}"
     });
     for tool in tools.iter_mut() {
         match tool["name"].as_str().unwrap_or_default() {
@@ -157,9 +157,10 @@ fn small_muscles(tools: &mut Vec<Value>, set_options: bool) {
     tools.insert(at.unwrap_or(tools.len()), json!({
         "name": "get_muscles",
         "title": "Get the muscles and this week",
-        "description": "Every small muscle by id and plain name, in the muscle groups the person looks at them through, and how the last seven days stand: the sets each muscle got, how much of the group's weekly target that is (done_percent; a group's own is the average of its muscles', the bigger ones weighing more: share_percent), and the hours left until it has recovered. A muscle can be in several groups or in none. Use it for the ids an exercise's `trains` or a group's `muscles` takes, and to see what is behind. `group` gives one alone, with the exercises its sets came from. Change a group with set_program's `edits`.",
+        "description": "How the last seven days stand for each muscle group: how much of its weekly target it has (done_percent: the average of its muscles', the bigger ones weighing more), the sets of each muscle in it that got any, those that lag behind the rest of it, and the hours left until each has recovered. `group` gives one group whole, with the exercises its sets came from. `all` gives every small muscle by id and plain name, in its groups or in none: the ids an exercise's `trains` and a group's `muscles` take. Change a group with set_program's `edits`.",
         "inputSchema": schema(json!({
-            "group": { "type": "string", "description": "One group, by id or name: back, chest, or one of their own" }
+            "group": { "type": "string", "description": "One group, by id or name: back, chest, or one of their own" },
+            "all": { "type": "boolean", "description": "Every muscle, with its id" }
         }), &[]),
         "annotations": { "readOnlyHint": true },
     }));

@@ -1788,6 +1788,8 @@ message WorkoutChange {
   string name = 2;
   // Its lifts, by name, with the change.
   repeated string exercises = 3;
+  // One added: each of `exercises` with its sets, "Lat Pulldown 3 × 8–12".
+  repeated string exercises_done = 4;
 }
 
 // A progression as numbers, for the app to say in a sentence.
@@ -2161,6 +2163,9 @@ message MuscleGroup {
   // A standard one that isn't as the app has it.
   bool changed = 10;
   string region = 11;
+  // The muscles an exercise works that is said to work the group: what
+  // ticking it adds. All of `muscles` but a standard one's small helpers.
+  repeated string main = 12;
 }
 
 message ListMusclesRequest {}

@@ -118,6 +118,8 @@ pub(super) struct Drafted {
     pub groups: Option<MuscleGroups>,
     /// How many edits applied.
     pub applied: usize,
+    /// The paths of edits that changed nothing: it was so already.
+    pub already_so: Vec<String>,
     /// Said beside the answer: where it came from, when not the obvious.
     pub note: Option<String>,
     /// The edits that make it of the account's programme, when they alone
@@ -346,6 +348,18 @@ pub(super) async fn source(
     })?;
     out.doc = doc.to_string();
     out.applied = edits.len();
+    // A long list is a rewrite, not a person's words to answer.
+    if current.small() && edits.len() <= 30 {
+        let was = out.groups.as_ref().unwrap_or(&standing.muscle_groups);
+        let same = edit::already_so(current, was, &edits);
+        out.already_so = same
+            .into_iter()
+            .filter_map(|i| {
+                let mut ops = ["set", "unset", "remove", "move"].into_iter();
+                ops.find_map(|op| edits[i].get(op)?.as_str().map(str::to_string))
+            })
+            .collect();
+    }
     // Too many together go as the programme they make.
     out.edits = chain
         .map(|mut all| {

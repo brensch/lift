@@ -3,7 +3,9 @@
 
 use super::*;
 use schlift_core::muscles::MuscleGroup;
-use schlift_core::pb::{ExerciseEffect, GetMuscleGroupRequest, ListMusclesRequest, MuscleWeight};
+use schlift_core::pb::{
+    ExerciseEffect, GetMuscleGroupRequest, ListMusclesRequest, MuscleStanding, MuscleWeight,
+};
 use schlift_core::program::search::{search, Search};
 use schlift_core::program::{catalogue, EquipmentStyle, ExerciseDef};
 
@@ -196,12 +198,18 @@ pub(super) fn exercises(
     Ok(out)
 }
 
-/// get_muscles: the groups with their muscles, and how this week stands;
-/// with `group`, that one alone and what its sets came from.
+/// How far behind its group a muscle is said to lag: this share of it.
+const LAGS: f32 = 0.5;
+
+/// get_muscles: how this week stands by group, with the muscles that got
+/// something and those behind the rest of their group; with `all`, every
+/// muscle of every group; with `group`, that one alone, whole, and what its
+/// sets came from.
 pub(super) fn standing(
     account: &Account,
     now: i64,
     group: Option<&str>,
+    everything: bool,
     mark: bool,
 ) -> Result<Value, String> {
     if !account.program.small() {
@@ -241,17 +249,25 @@ pub(super) fn standing(
         );
         let size = |id: &str| info(id).map_or(0, |m| m.size);
         let whole: i32 = g.muscles.iter().map(|id| size(id)).sum();
+        let whole_group = everything || one.is_some();
+        let lags = |m: &MuscleStanding| g.on_home && m.completion < stands.completion * LAGS;
         let muscles: Vec<Value> = got
             .muscles
             .iter()
+            .filter(|m| whole_group || m.sets > 0.0 || lags(m))
             .map(|m| {
                 let mut out = json!({
                     "id": m.id,
                     "name": info(&m.id).map(|i| i.name.as_str()),
-                    "share_percent": percent(size(&m.id) as f32 / whole.max(1) as f32),
                     "sets": round(m.sets),
                     "done_percent": percent(m.completion),
                 });
+                if whole_group {
+                    let share = size(&m.id) as f32 / whole.max(1) as f32;
+                    out["share_percent"] = json!(percent(share));
+                } else if lags(m) {
+                    out["lags"] = json!(true);
+                }
                 if m.hours_left > 0 {
                     out["hours_left"] = json!(m.hours_left);
                 }
@@ -264,9 +280,13 @@ pub(super) fn standing(
             "on_home": g.on_home,
             "target_sets": [about.target_low, about.target_high],
             "done_percent": percent(stands.completion),
-            "hours_left": stands.hours_left,
-            "muscles": muscles,
         });
+        if stands.hours_left > 0 {
+            out["hours_left"] = json!(stands.hours_left);
+        }
+        if !muscles.is_empty() {
+            out["muscles"] = json!(muscles);
+        }
         if !about.standard {
             out["own"] = json!(true);
         }
@@ -288,7 +308,12 @@ pub(super) fn standing(
         "week": "the last seven days",
         "groups": shown,
     });
-    if one.is_none() {
+    if one.is_none() && !everything {
+        out["more"] = json!(
+            "only muscles that got sets, and those that lag behind their group. `group` gives one group whole; `all`: true gives every muscle with its id"
+        );
+    }
+    if everything {
         let outside = all.muscles.iter().filter(|m| m.groups.is_empty());
         let outside: Vec<Value> = outside
             .map(|m| json!({ "id": m.id, "name": m.name }))
@@ -313,14 +338,18 @@ pub(super) fn effects(
     if !account.program.small() {
         return out;
     }
+    if !drafted.already_so.is_empty() {
+        out.push(("already_so", json!(drafted.already_so)));
+    }
     let groups = drafted.groups.as_ref().unwrap_or(&account.muscle_groups);
     let after = Program::parse(&drafted.doc).ok().filter(Program::small);
-    if let Some(after) = after {
+    let program = after.as_ref().unwrap_or(&account.program);
+    if let Some(after) = &after {
         let view = View::new(account, now);
         let each: Vec<Value> = view
-            .exercise_effects(&after, groups, false)
+            .exercise_effects(after, groups, false)
             .iter()
-            .map(|effect| effected(&after, effect, mark))
+            .map(|effect| effected(after, effect, mark))
             .collect();
         if !each.is_empty() {
             out.push(("exercises", json!(each)));
@@ -335,7 +364,7 @@ pub(super) fn effects(
                     "id": g.id,
                     "name": theirs(&g.name, mark),
                     "on_home": g.on_home,
-                    "target_sets": g.target,
+                    "target_sets": [g.band(program).0, g.band(program).1],
                     "muscles": g.muscles,
                     "is": if was.get(&g.id).is_some() { "changed" } else { "new" },
                 })

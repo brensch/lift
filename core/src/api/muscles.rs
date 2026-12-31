@@ -24,6 +24,7 @@ pub fn group_proto(program: &Program, g: &MuscleGroup) -> crate::pb::MuscleGroup
         standard: g.standard().is_some(),
         changed: g.standard().is_some_and(|s| s != g),
         region: g.region().key().to_string(),
+        main: g.main(),
     }
 }
 

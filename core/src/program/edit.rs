@@ -741,6 +741,28 @@ pub fn apply_all(
     Ok((doc, after))
 }
 
+/// Which of `edits` (their places in it) leave everything as it was: set to
+/// what it was already, or unset where nothing was set.
+pub fn already_so(current: &Program, groups: &MuscleGroups, edits: &[Value]) -> Vec<usize> {
+    let after = |n: usize| {
+        if n == 0 {
+            return None;
+        }
+        let (doc, groups) = apply_all(current, groups, &edits[..n]).ok()?;
+        Some((serde_json::from_value::<Program>(doc).ok()?, groups))
+    };
+    let mut was = Some((current.clone(), groups.clone()));
+    let mut out = Vec::new();
+    for index in 0..edits.len() {
+        let now = after(index + 1);
+        if now.is_some() && now == was {
+            out.push(index);
+        }
+        was = now;
+    }
+    out
+}
+
 /// `edits` as a change keeps them: every muscle and group named by a name
 /// written as muscles' ids, so what it does when it is accepted is what it
 /// did when it was sent.

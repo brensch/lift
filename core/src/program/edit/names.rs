@@ -18,6 +18,19 @@ use crate::program::EquipmentStyle;
 /// underscores. A name that only part of one matches is that one when no
 /// other does.
 pub fn muscles_meant(said: &str, groups: &MuscleGroups) -> Result<Vec<String>, String> {
+    meant(said, groups, |g| g.muscles.clone())
+}
+
+/// The same for what an exercise works: a group is its main muscles.
+pub fn muscles_worked(said: &str, groups: &MuscleGroups) -> Result<Vec<String>, String> {
+    meant(said, groups, MuscleGroup::main)
+}
+
+fn meant(
+    said: &str,
+    groups: &MuscleGroups,
+    of: impl Fn(&MuscleGroup) -> Vec<String>,
+) -> Result<Vec<String>, String> {
     let plain = |text: &str| text.trim().to_lowercase().replace('_', " ");
     let wanted = plain(said);
     if wanted.is_empty() {
@@ -37,7 +50,7 @@ pub fn muscles_meant(said: &str, groups: &MuscleGroups) -> Result<Vec<String>, S
         .or_else(|| groups.iter().find(named))
         .or_else(|| groups.iter().find(nearly));
     if let Some(g) = group {
-        return Ok(g.muscles.clone());
+        return Ok(of(g));
     }
     let names = |m: &Muscle| [plain(&m.id), plain(&m.name), plain(&m.anatomical_name)];
     let exactly = |m: &&Muscle| names(m).contains(&wanted);
@@ -68,7 +81,7 @@ pub fn muscles_meant(said: &str, groups: &MuscleGroups) -> Result<Vec<String>, S
     }
 }
 
-/// `trains` as given, by muscle: a group's amount is each of its muscles',
+/// `trains` as given, by muscle: a group's amount is each of its main muscles',
 /// and a muscle named itself has its own whatever its groups say.
 pub fn trains_meant(
     given: &Map<String, Value>,
@@ -80,7 +93,12 @@ pub fn trains_meant(
         let number = amount
             .as_f64()
             .ok_or_else(|| format!("{said}: how much of a set, like 1, 0.5 or 0.25"))?;
-        let muscles = muscles_meant(said, groups)?;
+        // Not worked at all: none of the group.
+        let muscles = if number == 0.0 {
+            muscles_meant(said, groups)?
+        } else {
+            muscles_worked(said, groups)?
+        };
         if let [one] = &muscles[..] {
             itself.insert(one.clone(), amount.clone());
             continue;
@@ -207,8 +225,12 @@ fn one_written_out(edit: &Value, groups: &MuscleGroups) -> Result<Vec<Value>, St
             if field(list, "exercises") && (field(what, "trains") || field(what, "weights")) =>
         {
             let at = super::describe(&[list.clone(), item.clone()]);
-            let muscles = muscles_meant(said, groups)?;
             let none = edit.get("value").and_then(Value::as_f64) == Some(0.0);
+            let muscles = if none || op != "set" {
+                muscles_meant(said, groups)?
+            } else {
+                muscles_worked(said, groups)?
+            };
             Ok(muscles
                 .into_iter()
                 .map(|m| {

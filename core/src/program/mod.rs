@@ -71,6 +71,11 @@ pub const SCHEMA_BEFORE: &str = "schlift.program/v2";
 /// was. True goes with a MIN_APP_VERSION of the first release to read them.
 pub const SMALL_MUSCLES: bool = false;
 
+/// The built-in program's notes since exercises say the muscles they work.
+pub(crate) const NOTES: &str = "The built-in program. Every lift has an estimated max, walked \
+    from its sessions; a lift's settings give its sets, reps, rest and warmups. Each lift says \
+    how much of a set each muscle it works gets (its `trains`).";
+
 /// The built-in program, as JSON.
 pub const DEFAULT_JSON: &str = include_str!("../../programs/default.json");
 
@@ -1191,6 +1196,7 @@ impl Program {
                     schema: SCHEMA.into(),
                     muscles: Vec::new(),
                     exercises: Exercises::default(),
+                    notes: NOTES.into(),
                     ..(*Self::builtin_before()).clone()
                 })
             })

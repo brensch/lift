@@ -395,13 +395,14 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
             found.map_err(Failure::Tool)
         }
         "get_muscles" => {
+            let everything = arguments["all"].as_bool().unwrap_or_default();
             let group = arguments.get("group").and_then(Value::as_str);
             let group = group.map(str::trim).filter(|g| !g.is_empty());
             let group = group.map(str::to_string);
             let found = mcp
                 .db
                 .read_account(&user.id, move |a| {
-                    muscles::standing(a, now, group.as_deref(), mark)
+                    muscles::standing(a, now, group.as_deref(), everything, mark)
                 })
                 .await?;
             found.map_err(Failure::Tool)

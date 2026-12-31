@@ -13636,11 +13636,13 @@ class WorkoutChange extends $pb.GeneratedMessage {
     ChangeVerb? verb,
     $core.String? name,
     $core.Iterable<$core.String>? exercises,
+    $core.Iterable<$core.String>? exercisesDone,
   }) {
     final result = create();
     if (verb != null) result.verb = verb;
     if (name != null) result.name = name;
     if (exercises != null) result.exercises.addAll(exercises);
+    if (exercisesDone != null) result.exercisesDone.addAll(exercisesDone);
     return result;
   }
 
@@ -13661,6 +13663,7 @@ class WorkoutChange extends $pb.GeneratedMessage {
         enumValues: ChangeVerb.values)
     ..aOS(2, _omitFieldNames ? '' : 'name')
     ..pPS(3, _omitFieldNames ? '' : 'exercises')
+    ..pPS(4, _omitFieldNames ? '' : 'exercisesDone')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -13703,6 +13706,10 @@ class WorkoutChange extends $pb.GeneratedMessage {
   /// Its lifts, by name, with the change.
   @$pb.TagNumber(3)
   $pb.PbList<$core.String> get exercises => $_getList(2);
+
+  /// One added: each of `exercises` with its sets, "Lat Pulldown 3 × 8–12".
+  @$pb.TagNumber(4)
+  $pb.PbList<$core.String> get exercisesDone => $_getList(3);
 }
 
 /// A progression as numbers, for the app to say in a sentence.
@@ -16737,6 +16744,7 @@ class MuscleGroup extends $pb.GeneratedMessage {
     $core.bool? standard,
     $core.bool? changed,
     $core.String? region,
+    $core.Iterable<$core.String>? main,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -16750,6 +16758,7 @@ class MuscleGroup extends $pb.GeneratedMessage {
     if (standard != null) result.standard = standard;
     if (changed != null) result.changed = changed;
     if (region != null) result.region = region;
+    if (main != null) result.main.addAll(main);
     return result;
   }
 
@@ -16777,6 +16786,7 @@ class MuscleGroup extends $pb.GeneratedMessage {
     ..aOB(9, _omitFieldNames ? '' : 'standard')
     ..aOB(10, _omitFieldNames ? '' : 'changed')
     ..aOS(11, _omitFieldNames ? '' : 'region')
+    ..pPS(12, _omitFieldNames ? '' : 'main')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16894,6 +16904,11 @@ class MuscleGroup extends $pb.GeneratedMessage {
   $core.bool hasRegion() => $_has(10);
   @$pb.TagNumber(11)
   void clearRegion() => $_clearField(11);
+
+  /// The muscles an exercise works that is said to work the group: what
+  /// ticking it adds. All of `muscles` but a standard one's small helpers.
+  @$pb.TagNumber(12)
+  $pb.PbList<$core.String> get main => $_getList(11);
 }
 
 class ListMusclesRequest extends $pb.GeneratedMessage {
