@@ -250,7 +250,11 @@ pub(super) fn standing(
         let size = |id: &str| info(id).map_or(0, |m| m.size);
         let whole: i32 = g.muscles.iter().map(|id| size(id)).sum();
         let whole_group = everything || one.is_some();
-        let lags = |m: &MuscleStanding| g.on_home && m.completion < stands.completion * LAGS;
+        // Its small helpers are always behind: that says nothing.
+        let main = g.main();
+        let lags = |m: &MuscleStanding| {
+            g.on_home && main.contains(&m.id) && m.completion < stands.completion * LAGS
+        };
         let muscles: Vec<Value> = got
             .muscles
             .iter()
