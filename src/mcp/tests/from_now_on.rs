@@ -760,3 +760,33 @@ async fn a_lift_stopped_part_way_says_so() {
         "{sent}"
     );
 }
+
+/// A muscle group's parts and id, and the groups' new name in an edit,
+/// wait for every app too: an older one drops them from what it saves.
+#[tokio::test]
+async fn a_groups_parts_wait_for_every_app() {
+    let mut mcp = mcp().await;
+    mcp.muscle_groups = false;
+    let grip = |list: &str, more: Value| {
+        let mut value = json!({ "name": "Grip", "short_name": "Grip", "region": "arms" });
+        value
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        json!({ "edits": [{ "set": format!("{list}[grip]"), "value": value }], "note": "x" })
+    };
+    let parts = json!({ "parts": ["palmaris_longus"] });
+    for refused in [
+        grip("muscles", parts.clone()),
+        grip("muscles", json!({ "id": "mine" })),
+        grip("muscle_groups", json!({})),
+    ] {
+        let why = tool(&mcp, "set_program", refused.clone())
+            .await
+            .unwrap_err();
+        assert!(why.contains("available yet"), "{refused}: {why}");
+    }
+    accepted(&mcp, "set_program", grip("muscles", json!({}))).await;
+    mcp.muscle_groups = true;
+    accepted(&mcp, "set_program", grip("muscle_groups", parts)).await;
+}

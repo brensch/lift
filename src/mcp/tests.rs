@@ -48,6 +48,7 @@ async fn mcp_serving(documents: Value) -> Mcp {
     Mcp {
         db,
         set_options: true,
+        muscle_groups: true,
         origin: "https://schlift.test".into(),
         registrations: std::sync::Arc::new(crate::rate::Limiter::new(
             1000,
