@@ -5,6 +5,8 @@
 /// differs. One that can't be made any more says why, and is dismissed.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -93,6 +95,52 @@ class _ChangeCardState extends State<ChangeCard> {
     final muted = text.copyWith(color: t.muted);
     final rule = Divider(height: 1, thickness: 1, color: t.hairline);
     final rows = ChangeRows(change, muted: stale);
+    // In the workout bar of a small phone or with large text, what is over
+    // the rows scrolls with them: else the card is taller than the screen.
+    final tight =
+        widget.rowsMaxHeight != null &&
+        (largeText(context) || MediaQuery.sizeOf(context).height < 700);
+    final head = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Text(
+            changeHeading(change),
+            style: text.copyWith(fontWeight: t.weight.bold),
+          ),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  c.from.replaceAll(
+                    '{who}',
+                    senderName(change, widget.user, mine: mine),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: muted,
+                ),
+              ),
+              if (widget.user case final user?)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: UserSquare(
+                    user: user,
+                    size: 22,
+                    emojiSize: t.size.small,
+                  ),
+                ),
+            ],
+          ),
+          if (changeNote(change) case final note when note.isNotEmpty)
+            Text(note, style: text),
+          if (changeCaution(change) case final caution when caution.isNotEmpty)
+            Text(caution, style: muted),
+        ],
+      ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.panel,
@@ -103,56 +151,29 @@ class _ChangeCardState extends State<ChangeCard> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
-              children: [
-                Text(
-                  changeHeading(change),
-                  style: text.copyWith(fontWeight: t.weight.bold),
-                ),
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        c.from.replaceAll(
-                          '{who}',
-                          senderName(change, widget.user, mine: mine),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: muted,
-                      ),
-                    ),
-                    if (widget.user case final user?)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: UserSquare(
-                          user: user,
-                          size: 22,
-                          emojiSize: t.size.small,
-                        ),
-                      ),
-                  ],
-                ),
-                if (changeNote(change) case final note when note.isNotEmpty)
-                  Text(note, style: text),
-                if (changeCaution(change) case final caution
-                    when caution.isNotEmpty)
-                  Text(caution, style: muted),
-              ],
-            ),
-          ),
-          rule,
+          if (!tight) head,
+          if (!tight) rule,
           // Not in the workout bar, where the buttons matter more.
           if (widget.rowsMaxHeight == null)
             if (_figure(change) case final figure?) ...[figure, rule],
           if (widget.rowsMaxHeight case final tallest?)
             ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: tallest),
-              child: _Scrolls(child: rows),
+              constraints: BoxConstraints(
+                maxHeight: tight
+                    ? math.min(
+                        tallest,
+                        MediaQuery.sizeOf(context).height * 0.36,
+                      )
+                    : tallest,
+              ),
+              child: _Scrolls(
+                child: tight
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [head, rule, rows],
+                      )
+                    : rows,
+              ),
             )
           else
             rows,
