@@ -288,8 +288,10 @@ class FigureRenderer {
     pose.set(phase, mix);
     _look(middle, width / height);
     _passing.reset();
-    final commands = gpu.gpuContext.createCommandBuffer();
-    final pass = commands.createRenderPass(_posing!);
+    // A submission a pass: on Vulkan a pass is open from when it is made until
+    // it is submitted, and two open at once crash the phone's driver.
+    final posing = gpu.gpuContext.createCommandBuffer();
+    final pass = posing.createRenderPass(_posing!);
     pass
       ..bindPipeline(_pipeline)
       ..setDepthWriteEnable(true)
@@ -298,16 +300,18 @@ class FigureRenderer {
       ..bindUniform(_sceneSlot, _pass(_scene));
     _drawShape(pass, _body);
     if (_kit case final kit?) _drawShape(pass, kit);
+    posing.submit();
     _reachOut
       ..[0] = gap / 2 / width
       ..[1] = gap / 2 / height;
-    commands.createRenderPass(frame.target)
+    final cutting = gpu.gpuContext.createCommandBuffer();
+    cutting.createRenderPass(frame.target)
       ..bindPipeline(_cutter)
       ..bindVertexBuffer(_whole)
       ..bindUniform(_cutSlot, _pass(_reachOut))
       ..bindTexture(_piecesSlot, _pieces!)
       ..draw(3);
-    commands.submit();
+    cutting.submit();
     return frame.image;
   }
 
