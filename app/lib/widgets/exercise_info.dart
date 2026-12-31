@@ -24,7 +24,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
 import 'dialogs/confirm_dialog.dart';
-import 'exercise_finder.dart' show ExercisePicture, exerciseSub;
+import 'exercise_finder.dart' show ExercisePicture, askedMuscle, exerciseSub;
 import 'figure.dart';
 import 'lift_guide.dart' show LiftSteps;
 
@@ -63,8 +63,8 @@ List<String> waysOf(String key) => _read[key]?.otherWays ?? const [];
 typedef ExerciseOffer = ({bool Function(String key) can, String label});
 
 /// The page of [key], over the whole app but the workout bar. The exercise
-/// chosen on it, or on one opened from it, where there is an [offer]. The
-/// muscles [asked] for are said first of what it works.
+/// chosen on it, or on one opened from it, where there is an [offer]. Of the
+/// muscles [asked] for, the one it works most is said first.
 Future<String?> showExerciseInfo(
   BuildContext context,
   String key, {
@@ -395,7 +395,7 @@ class _ExerciseInfoBodyState extends State<ExerciseInfoBody> {
 class _Info extends StatefulWidget {
   final ExerciseInfo exercise;
 
-  /// The muscles it was found for: said first, by name.
+  /// The muscles it was found for: the one it works most is said first.
   final Set<String> asked;
 
   const _Info({required this.exercise, this.asked = const {}});
@@ -430,13 +430,13 @@ class _InfoState extends State<_Info> {
         ),
     ];
     final outside = Muscles.outside(Muscles.standard).toSet();
+    final found = askedMuscle(_exercise, widget.asked);
     return [
-      for (final m in trains)
-        if (widget.asked.contains(m.muscle))
-          (name: Muscles.name(m.muscle), sets: m.sets, muscles: [m]),
+      if (found != null)
+        (name: Muscles.name(found.muscle), sets: found.sets, muscles: [found]),
       ...pills,
       for (final m in trains)
-        if (outside.contains(m.muscle) && !widget.asked.contains(m.muscle))
+        if (outside.contains(m.muscle) && m.muscle != found?.muscle)
           (name: Muscles.name(m.muscle), sets: m.sets, muscles: [m]),
     ];
   }();

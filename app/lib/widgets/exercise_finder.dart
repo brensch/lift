@@ -27,18 +27,23 @@ import 'dialogs/confirm_dialog.dart';
 import 'exercise_info.dart';
 import 'figure.dart';
 
+/// Of the muscles [asked] for, the one [e] works most: the first asked for of
+/// equal ones. Null when it works none.
+MuscleShare? askedMuscle(CatalogExercise e, Iterable<String> asked) {
+  final works = Amounts.from(e.trains);
+  final most = works.most(asked);
+  return most > 0
+      ? MuscleShare(asked.firstWhere((m) => works[m] == most), most)
+      : null;
+}
+
 /// What loads [e], then the groups it is for, most first: under its name. With
 /// muscles [asked] for, the one of those it works most, and how much.
 String exerciseSub(CatalogExercise e, {Iterable<String> asked = const []}) {
-  final trained = Amounts.from(e.trains);
-  final most = trained.most(asked);
-  if (most > 0) {
+  if (askedMuscle(e, asked) case final found?) {
     return copy.exercisePicker.works
-        .replaceAll(
-          '{muscle}',
-          Muscles.name(asked.firstWhere((m) => trained[m] == most)),
-        )
-        .replaceAll('{amount}', amountText(most));
+        .replaceAll('{muscle}', Muscles.name(found.muscle))
+        .replaceAll('{amount}', amountText(found.sets));
   }
   final groups = [
     for (final w in e.weights.where((w) => w.sets >= 0.5).take(3))
