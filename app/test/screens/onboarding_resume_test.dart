@@ -299,14 +299,16 @@ void main() {
     expect(find.text(copy.onboarding.bot.done), findsNothing);
     await tester.ensureVisible(find.text(copy.changes.accept));
     await tester.tap(find.text(copy.changes.accept));
-    for (var i = 0; i < 10; i++) {
+    // However long the core takes over it.
+    final done = find.text(copy.onboarding.bot.done);
+    for (var i = 0; i < 200 && done.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.byType(ChangeCard), findsNothing);
-    expect(find.text(copy.onboarding.bot.done), findsOneWidget);
+    expect(done, findsOneWidget);
     expect(find.text('Push'), findsOneWidget);
     await close(tester);
   });
