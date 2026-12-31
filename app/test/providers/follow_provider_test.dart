@@ -345,7 +345,7 @@ void main() {
     // Before the rotation's.
     expect(
       tester.getTopLeft(chip).dx,
-      lessThan(tester.getTopLeft(find.text('StrongLifts A')).dx),
+      lessThan(tester.getTopLeft(find.text('StrongLifts A').first).dx),
     );
     final fill = participantProfileColor(partner);
     final box = tester.widget<Container>(

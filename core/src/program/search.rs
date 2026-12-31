@@ -390,10 +390,11 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
         .collect()
 }
 
-/// The exercises most like `draft`, to look at before making another: those
-/// that work about what it does and are the same movement by a word of the
-/// name (not what loads it), or work just what it does. One that says no
-/// muscles yet is matched on its name.
+/// The exercises `draft` may well be again, to look at before making
+/// another: loaded and counted as it is, the same movement by a word of the
+/// name (not what loads it), and working about what it does. Half the name
+/// alike asks less of the muscles than one word such as "walk", which
+/// movements far apart share. One that says no muscles yet goes by its name.
 pub fn similar<'a>(program: &'a Program, draft: &ExerciseDef, most: usize) -> Vec<&'a ExerciseDef> {
     let asked = words(&draft.name);
     let moves: Vec<&String> = asked
@@ -404,6 +405,7 @@ pub fn similar<'a>(program: &'a Program, draft: &ExerciseDef, most: usize) -> Ve
         .all_exercises()
         .into_iter()
         .filter(|e| e.key != draft.key)
+        .filter(|e| e.equipment == draft.equipment && e.measure == draft.measure)
         .filter_map(|e| {
             let theirs = words(&e.name);
             let shared = moves.iter().filter(|w| theirs.contains(w)).count();
@@ -412,14 +414,9 @@ pub fn similar<'a>(program: &'a Program, draft: &ExerciseDef, most: usize) -> Ve
             let is_like = if draft.trains.is_empty() {
                 of_name >= 0.5
             } else {
-                alike >= 0.8 || alike >= 0.4 && shared > 0
+                shared > 0 && alike >= if of_name >= 0.5 { 0.6 } else { 0.8 }
             };
-            let same_load = if e.equipment == draft.equipment {
-                0.1
-            } else {
-                0.0
-            };
-            is_like.then_some((alike + of_name + same_load, e))
+            is_like.then_some((alike + of_name, e))
         })
         .collect();
     scored.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.name.cmp(&b.1.name)));

@@ -86,7 +86,8 @@ achievements only, over the standard groups that start on Home at the
 standard target. A bar still fills to 100%. All of it would ask for whole
 sets of every small muscle in the group: ten sets of rows, a good week for a
 back, are 82%. At 80%, a push/pull/legs week done once (75%) and three full
-body days (76%) wouldn't count for the back, both of which did before.
+body days (76%) wouldn't count for the back, which they work about as much
+as a week can (98 and 90% as sets were counted before).
 
 ### Sizes
 
@@ -145,6 +146,8 @@ then.
 | Finding an exercise | `ListExercises` with `light` once, then `SearchExercises` as words are typed or a filter tapped (`query`, `muscle`, `region`, `equipment`, `family`). `near` says nothing had every word |
 | An exercise's page | `GetExercise`: its words, `trains`, the groups it counts for, its variations |
 | Making or changing one | `EditProgram` with `check` for the effect as they edit, then without. `twin` on an exercise of their own is the app's of the same name |
+| Sorting what an import brought | `ListExercises`: `may_be` on each `unsorted` one, then `SortExercise` |
+| Reading the programme's document | `GetProgramVersion` with no id: what it holds itself. `GetProgram`'s lists all 1000 exercises, for editors |
 | Folding their own into the app's | `SortExercise` |
 | Muscles and groups | `ListMuscles`: the muscles, the person's groups, the standard ones |
 | A group's page | `GetMuscleGroup`: completion, each muscle's sets and recovery, and the exercises that gave them |

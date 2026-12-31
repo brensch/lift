@@ -171,7 +171,7 @@ async fn what_a_change_does_is_said_by_muscle() {
         (
             json!([{ "set": "muscle_groups[my_arms]", "value": {
                 "name": "Arms", "muscles": ["biceps", "triceps"] } }]),
-            "Arms: New, biceps and triceps; 10 to 20 sets a week for each muscle; last on Home",
+            "Arms: New, biceps and triceps; 10–20 sets a week for each muscle; last on Home",
         ),
     ] {
         let arguments = json!({ "note": "x", "draft": null, "edits": edits });

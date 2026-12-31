@@ -22,19 +22,18 @@ Future<bool> showProgramDocument(
   BuildContext context, {
   required ProgramSummary summary,
   required String byline,
-  String? json,
   required bool current,
 }) async {
   final provider = context.read<WorkoutProvider>();
-  // An earlier version is read first, so the page comes in whole.
-  if (json == null) {
-    try {
-      json = (await provider.getProgramVersion(summary.id)).programJson;
-    } catch (_) {
-      // The page reads it itself, and says if it can't.
-    }
-    if (!context.mounted) return false;
+  // It is read first, so the page comes in whole.
+  String? json;
+  try {
+    final id = current ? '' : summary.id;
+    json = (await provider.getProgramVersion(id)).programJson;
+  } catch (_) {
+    // The page reads it itself, and says if it can't.
   }
+  if (!context.mounted) return false;
   final changed = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
       settings: const RouteSettings(name: '/program/document'),
@@ -85,7 +84,7 @@ class _ProgramDocumentScreenState extends State<ProgramDocumentScreen> {
   Future<void> _load() async {
     try {
       final version = await context.read<WorkoutProvider>().getProgramVersion(
-        widget.summary.id,
+        widget.current ? '' : widget.summary.id,
       );
       if (mounted) setState(() => _json = version.programJson);
     } catch (_) {

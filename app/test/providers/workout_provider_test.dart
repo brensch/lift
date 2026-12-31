@@ -146,8 +146,9 @@ void main() {
       reason: 'past the top: the next dumbbell, 2.5 lb up',
     );
     expect(h.provider.dumbbellsOf(raise), Dumbbells.pair);
-    expect(h.provider.dumbbellsOf('goblet_squat'), Dumbbells.one);
     expect(h.provider.dumbbellsOf(squat), Dumbbells.none);
+    await h.start(['goblet_squat']);
+    expect(h.provider.dumbbellsOf('goblet_squat'), Dumbbells.one);
   });
 
   test('an override is the next plan, and removing it goes back', () async {

@@ -15065,7 +15065,9 @@ class AnswerChangeResponse extends $pb.GeneratedMessage {
   void clearProblem() => $_clearField(1);
 }
 
-/// One earlier program's document (from GetProgramResponse.history).
+/// One earlier program's document (from GetProgramResponse.history), or with
+/// no id the one in use: what it holds itself, to read. To edit, it is
+/// GetProgramResponse.program_json.
 class GetProgramVersionRequest extends $pb.GeneratedMessage {
   factory GetProgramVersionRequest({
     $core.String? id,
@@ -16099,6 +16101,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     $fixnum.Int64? lastDoneMs,
     $core.bool? removable,
     $core.String? twin,
+    $core.Iterable<$core.String>? mayBe,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -16122,6 +16125,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     if (lastDoneMs != null) result.lastDoneMs = lastDoneMs;
     if (removable != null) result.removable = removable;
     if (twin != null) result.twin = twin;
+    if (mayBe != null) result.mayBe.addAll(mayBe);
     return result;
   }
 
@@ -16163,6 +16167,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     ..aInt64(23, _omitFieldNames ? '' : 'lastDoneMs')
     ..aOB(24, _omitFieldNames ? '' : 'removable')
     ..aOS(25, _omitFieldNames ? '' : 'twin')
+    ..pPS(26, _omitFieldNames ? '' : 'mayBe')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16373,6 +16378,10 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   $core.bool hasTwin() => $_has(20);
   @$pb.TagNumber(25)
   void clearTwin() => $_clearField(25);
+
+  /// Of an `unsorted` one, the exercises it may be (keys), likeliest first.
+  @$pb.TagNumber(26)
+  $pb.PbList<$core.String> get mayBe => $_getList(21);
 }
 
 class MuscleWeight extends $pb.GeneratedMessage {

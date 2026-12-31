@@ -81,6 +81,20 @@ fn their_own_come_first_and_the_alike_are_named() {
     let alike = similar(&program, &own, 3);
     assert_eq!(alike.len(), 3);
     assert!(alike.iter().all(|e| e.name.contains("Bench Press")));
+    // A word in common isn't enough: a yoke walk is no crab walk.
+    let mut yoke = own.clone();
+    yoke.key = "my_yoke_walk".into();
+    yoke.name = "Yoke Walk".into();
+    yoke.equipment = crate::program::EquipmentStyle::Machine;
+    yoke.measure = crate::program::Measure::Metres;
+    let quads = standard_groups().get("quads").unwrap().muscles.iter();
+    yoke.trains = quads.map(|m| (m.clone(), 1.0)).collect();
+    for group in ["lower_back", "glutes", "traps"] {
+        let helps = standard_groups().get(group).unwrap().muscles.iter();
+        yoke.trains.extend(helps.map(|m| (m.clone(), 0.5)));
+    }
+    let none = similar(&program, &yoke, 3);
+    assert!(none.is_empty(), "{none:?}");
     program.put_exercise(own);
     let wanted = Search {
         words: "bench press with".into(),

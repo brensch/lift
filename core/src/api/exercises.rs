@@ -57,6 +57,12 @@ pub fn exercise_info(program: &Program, groups: &MuscleGroups, e: &ExerciseDef) 
         },
         one_dumbbell: e.equipment == EquipmentStyle::Dumbbell && e.one_dumbbell,
         unsorted: e.unsorted,
+        may_be: if e.unsorted {
+            let likely = crate::import::likely(program, &e.name, e.measure).into_iter();
+            likely.map(|e| e.key.clone()).collect()
+        } else {
+            Vec::new()
+        },
         easier: e.easier.clone(),
         harder: e.harder.clone(),
         variation_of: family_of(program, e).unwrap_or_default().to_string(),
@@ -625,14 +631,14 @@ fn moved_words(was: &[MuscleWeight], now: &[MuscleWeight], groups: &MuscleGroups
     said.collect()
 }
 
-/// "10 to 20 sets a week for each muscle", or "8 sets a week for each
+/// "10–20 sets a week for each muscle", or "8 sets a week for each
 /// muscle" where both are the same: the target is each one's, not theirs
 /// together.
 fn sets_a_week((low, high): (i32, i32)) -> String {
     if low == high {
         format!("{low} sets a week for each muscle")
     } else {
-        format!("{low} to {high} sets a week for each muscle")
+        format!("{low}–{high} sets a week for each muscle")
     }
 }
 

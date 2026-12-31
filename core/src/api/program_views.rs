@@ -48,10 +48,18 @@ impl<'a> View<'a> {
         }
     }
 
+    /// A version to read, not to edit: what it holds itself. No id: the
+    /// one in use.
     pub fn get_program_version(
         &self,
         req: GetProgramVersionRequest,
     ) -> Result<GetProgramVersionResponse, CoreError> {
+        if req.id.is_empty() {
+            return Ok(GetProgramVersionResponse {
+                summary: Some(self.program_summary()),
+                program_json: self.program().to_json(),
+            });
+        }
         let version = self
             .account
             .programs
@@ -60,7 +68,7 @@ impl<'a> View<'a> {
             .ok_or_else(|| CoreError::NotFound("No such program".into()))?;
         Ok(GetProgramVersionResponse {
             summary: Some(version_summary(version)),
-            program_json: program::edit::for_editors(&version.program),
+            program_json: version.program.to_json(),
         })
     }
 

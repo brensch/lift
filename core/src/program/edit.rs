@@ -949,8 +949,8 @@ pub fn as_kept(
 
 /// The program's document for the app's own editors: every exercise in it,
 /// so each finds the one it changes. One of the app's the person hasn't
-/// changed says only its name, what loads it and its settings, and reads
-/// back as unchanged.
+/// changed says only its name, what loads it, how it is done and its
+/// settings, and reads back as unchanged.
 pub fn for_editors(program: &Program) -> String {
     if !program.small() {
         return program.to_json();
@@ -970,7 +970,15 @@ pub fn for_editors(program: &Program) -> String {
         out["short_name"] = e.short_name.clone().into();
         out["equipment"] = serde_json::to_value(e.equipment).unwrap_or_default();
         out["measure"] = serde_json::to_value(e.measure).unwrap_or_default();
-        out["settings"] = serde_json::to_value(&e.settings).unwrap_or_default();
+        if e.per_side {
+            out["per_side"] = true.into();
+        }
+        if !e.tempo.is_empty() {
+            out["tempo"] = e.tempo.clone().into();
+        }
+        if !e.settings.is_empty() {
+            out["settings"] = serde_json::to_value(&e.settings).unwrap_or_default();
+        }
         out
     });
     doc["exercises"] = exercises.collect();

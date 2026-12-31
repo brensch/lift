@@ -1948,7 +1948,9 @@ message AnswerChangeResponse {
   string problem = 1;
 }
 
-// One earlier program's document (from GetProgramResponse.history).
+// One earlier program's document (from GetProgramResponse.history), or with
+// no id the one in use: what it holds itself, to read. To edit, it is
+// GetProgramResponse.program_json.
 message GetProgramVersionRequest {
   string id = 1;
 }
@@ -2104,6 +2106,8 @@ message ExerciseInfo {
   // Of one of the person's own, the app's exercise called the same; of the
   // app's, theirs called so. The picker says which is which.
   string twin = 25;
+  // Of an `unsorted` one, the exercises it may be (keys), likeliest first.
+  repeated string may_be = 26;
 }
 
 message MuscleWeight {

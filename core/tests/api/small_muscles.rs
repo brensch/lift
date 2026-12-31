@@ -563,6 +563,17 @@ fn a_whole_document_sent_back_records_what_changed() {
         since.map(|e| e.fact.name().to_string()).collect()
     };
     assert_eq!(sent_back(&mut app, &|_| ()), [] as [&str; 0]);
+    // The editors see how each is done; to read, it is what it holds itself.
+    let editors = app.view().get_program().program_json;
+    let editors: serde_json::Value = serde_json::from_str(&editors).unwrap();
+    let all = editors["exercises"].as_array().unwrap();
+    let of = |key: &str| all.iter().find(|e| e["key"] == key).unwrap();
+    assert_eq!(of("bulgarian_split_squat")["per_side"], true);
+    assert!(all.iter().all(|e| e["settings"] != json!({})));
+    let req = GetProgramVersionRequest::default();
+    let read = app.view().get_program_version(req).unwrap().program_json;
+    let read: serde_json::Value = serde_json::from_str(&read).unwrap();
+    assert_eq!(read["exercises"].as_array().unwrap().len(), 2);
     let squat = sent_back(&mut app, &|doc| {
         let all = doc["exercises"].as_array_mut().unwrap();
         let squat = all.iter_mut().find(|e| e["key"] == "squat").unwrap();

@@ -57,6 +57,9 @@ class CatalogExercise {
   /// after all, or a lift of its own (the Sort lifts page).
   final bool unsorted;
 
+  /// The keys of those an [unsorted] one may be, likeliest first.
+  final List<String> mayBe;
+
   /// The same movement made easier, and harder: offered first in its place.
   /// '' for none.
   final String easier;
@@ -72,6 +75,7 @@ class CatalogExercise {
     this.form = '',
     this.measure = Measure.MEASURE_UNSPECIFIED,
     this.unsorted = false,
+    this.mayBe = const [],
     this.easier = '',
     this.harder = '',
   });
@@ -86,6 +90,7 @@ class CatalogExercise {
     form: proto.form,
     measure: proto.measure,
     unsorted: proto.unsorted,
+    mayBe: proto.mayBe,
     easier: proto.easier,
     harder: proto.harder,
   );
