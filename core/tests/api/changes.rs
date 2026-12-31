@@ -226,6 +226,8 @@ fn an_accept_after_a_withdrawal_does_nothing() {
     onboard(&mut app, WeightUnit::Lb);
     let id = from(&mut app, "Sam", vec![by_hand("squat", 225.0, 5)]).unwrap();
     let mut phone = App {
+        _build: builds::this(),
+        written_before: 0,
         account: app.account.clone(),
         now_ms: app.now_ms,
         log: app.log.clone(),

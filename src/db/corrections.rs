@@ -61,7 +61,9 @@ impl ServerDb {
 /// programme plans by the one built into its phone's app, which may be from
 /// before the fix: it is set the one built in here.
 fn to_set(account: &Account, id: &str) -> Option<ProgramRef> {
-    if account.programs.iter().any(|v| v.id == id) {
+    // Counted by small muscles, the app's exercises are read as they are now,
+    // whatever was set.
+    if account.program.small() || account.programs.iter().any(|v| v.id == id) {
         return None;
     }
     match account.programs.last() {
@@ -138,7 +140,7 @@ mod tests {
         if Program::builtin().small() {
             // Counted by small muscles, the app's exercises are read as they
             // are now: right with nothing set.
-            assert_eq!(db.correct_programs().await.unwrap(), 1);
+            assert_eq!(db.correct_programs().await.unwrap(), 0);
             for user in ["own", "none", "right", "new"] {
                 assert_eq!(plank(&db, user).await.0, Measure::Seconds, "{user}");
             }

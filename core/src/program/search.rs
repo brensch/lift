@@ -102,6 +102,19 @@ fn singular(word: &str) -> String {
     one.unwrap_or(word).to_string()
 }
 
+/// The most of what someone typed or sent that is looked for. Far more than
+/// any exercise's name; each word is held against every word of a thousand.
+const MOST_ASKED: (usize, usize) = (200, 12);
+
+/// [`words`] of what someone asks for: the first of them.
+fn asked_words(text: &str) -> Vec<String> {
+    let (letters, most) = MOST_ASKED;
+    let text: String = text.chars().take(letters).collect();
+    let mut asked = words(&text);
+    asked.truncate(most);
+    asked
+}
+
 /// The words an exercise is found by, each list one text with a space
 /// between: there are a thousand of these held.
 struct Text {
@@ -242,7 +255,7 @@ pub fn did_you_mean<'a>(
     said: &str,
     among: impl Iterator<Item = (&'a str, &'a str)>,
 ) -> Option<String> {
-    let asked = words(&said.replace('_', " "));
+    let asked = asked_words(&said.replace('_', " "));
     let like = |a: &str, b: &str| a == b || nearly(a, b) || a.len() > 3 && b.starts_with(a);
     let mut scored: Vec<(f32, &str)> = Vec::new();
     for (id, name) in among {
@@ -285,7 +298,7 @@ pub fn exercise_meant(program: &Program, said: &str) -> Option<String> {
 
 /// Every exercise `search` finds among `program`'s, best first.
 pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) -> Vec<Found<'a>> {
-    let asked = words(&search.words);
+    let asked = asked_words(&search.words);
     let group = groups.get(&search.muscle);
     let family = if search.family.is_empty() {
         ""
@@ -396,7 +409,7 @@ pub fn search<'a>(program: &'a Program, groups: &MuscleGroups, search: &Search) 
 /// alike asks less of the muscles than one word such as "walk", which
 /// movements far apart share. One that says no muscles yet goes by its name.
 pub fn similar<'a>(program: &'a Program, draft: &ExerciseDef, most: usize) -> Vec<&'a ExerciseDef> {
-    let asked = words(&draft.name);
+    let asked = asked_words(&draft.name);
     let moves: Vec<&String> = asked
         .iter()
         .filter(|w| !LOADING.contains(&w.as_str()))

@@ -6130,7 +6130,8 @@ export type Change = Message<"workout.v1.Change"> & {
   /**
    * What `problem` is, for the app to say in its own words: `gone` (what it
    * changes isn't there any more), `name_taken` (a muscle group is called
-   * that), or "" (only `problem` says).
+   * that), `old_muscles` (it changes a muscle as they were before small ones
+   * were counted), or "" (only `problem` says).
    *
    * @generated from field: string problem_code = 16;
    */

@@ -80,6 +80,21 @@ reset keeps the workouts and custom lifts, and a draft can be simulated.
 **Every test also checks that replaying its recorded events rebuilds exactly
 the same account** — the property the phone and the server both rely on.
 
+### One build reading what another wrote
+
+A phone and the server are seldom the same build. Every API test runs twice,
+in this build (`api`) and in one that counts by small muscles from the start
+(`api_switched`), and when a test ends its account's events are packed and
+folded by both: neither may drop what the other takes, and they must make the
+same account (`core/tests/api/builds.rs`). A write no test there calls fails
+`every_write_is_read_by_both`; a new kind of event is covered by being in
+`stored_events.pb`. `BuiltWith` (`core/src/program/mod.rs`) is how a thread is
+the other build for a while.
+
+`scripts/released_reads.sh` does the same with the core of the oldest app
+still let in (`MIN_APP_VERSION`): each account those tests made, read by that
+release and by this build.
+
 ## Progression scenarios and the rotation
 
 `core/tests/progression_scenarios/` drives scripted lifters through the

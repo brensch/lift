@@ -1,6 +1,8 @@
 //! `schlift ledger small-muscles <copy>`: what counting every account's sets
 //! by small muscles would do to it, read from a copy of a data folder with
-//! nothing in it migrated or written. For each account by its id: each
+//! nothing in it migrated or written. Each account's events are folded twice,
+//! by the build of today and by the one that is switched, which is what every
+//! phone and server will do. For each account by its id: each
 //! muscle group in the week to their last set, before and after; their
 //! weeks in a row and their achievements; what Home would suggest; and how
 //! everything of their own was read, for a person to look over.
@@ -16,25 +18,50 @@ use schlift_core::gym_stats::{Known, Training, WEEK_MET};
 use schlift_core::muscles::MuscleGroup;
 use schlift_core::program::before::{converted, muscles_of, Converted};
 use schlift_core::program::stored::StoredExercise;
-use schlift_core::program::{catalogue, check, same_name, Program};
+use schlift_core::program::{catalogue, check, same_name, BuiltWith, Program};
 use schlift_core::volume::weekly_sets;
 
-use super::cli::{saved_accounts, without_state};
+use super::cli::{accounts_files, events_in, fields_apart, without_state};
 use crate::db::DbResult;
 
-/// `account` once its sets are counted for small muscles: what the first
-/// fact of the new kinds does to one, and what every account's fold does
-/// once `SMALL_MUSCLES` is true.
-fn small(account: &Account) -> Result<Account, String> {
-    let mut after = account.clone();
+/// `events` folded by the build that counts by small muscles (`on`) or the
+/// one that doesn't, and the ids of those it had no place for.
+fn folded(on: bool, events: &[Event]) -> (Account, Vec<String>) {
+    let _build = BuiltWith::small_muscles(on);
+    let mut account = Account {
+        without_heart_rate: true,
+        ..Account::default()
+    };
+    let dropped = events.iter().filter(|e| account.replay(e).is_some());
+    let dropped = dropped.map(|e| e.id.clone()).collect();
+    (account, dropped)
+}
+
+/// `account` of today's build once it says that it counts by small muscles:
+/// what the switched build records before anything else, so what a phone or
+/// a server of today's makes of one that is switched.
+fn told(account: &Account) -> Result<Account, String> {
+    let _build = BuiltWith::small_muscles(false);
+    let mut told = account.clone();
     let ordered = Event {
         seq: i64::MAX,
         id: "small-muscles-dry-run".into(),
         at_ms: 0,
         fact: Fact::MuscleGroupsOrdered(Default::default()),
     };
-    after.apply(&ordered).map_err(|e| e.to_string())?;
-    Ok(after)
+    told.apply(&ordered).map_err(|e| e.to_string())?;
+    Ok(told)
+}
+
+/// The fields the switched build's fold of an account and today's of the same
+/// one, told, differ in. None should: either build may write next.
+fn builds_apart(switched: &Account, told: &Account) -> String {
+    let same = |account: &Account| Account {
+        edited_small: true,
+        program_before: None,
+        ..account.clone()
+    };
+    fields_apart(&same(told), &same(switched))
 }
 
 /// How a programme's own things were read.
@@ -66,6 +93,8 @@ impl Totals {
 const READ: &str = "accounts read";
 const UNREADABLE: &str = "accounts that don't read or convert";
 const ALREADY: &str = "accounts that count so already";
+const DROPPED: &str = "events one build has a place for and the other not";
+const APART: &str = "accounts the two builds read otherwise, once told";
 const NO_STATE: &str = "users with no saved state (they never recorded anything)";
 const NO_STATE_EVENTS: &str = "of those, with events all the same (should be 0)";
 const NO_SETS: &str = "accounts with no sets done";
@@ -86,10 +115,12 @@ const HOURS: &str = "muscles with recovery hours they set";
 const LOOK: &str = "things to LOOK AT";
 
 /// In the order they are said.
-const TOTALS: [&str; 21] = [
+const TOTALS: [&str; 23] = [
     READ,
     UNREADABLE,
     ALREADY,
+    DROPPED,
+    APART,
     NO_STATE,
     NO_STATE_EVENTS,
     NO_SETS,
@@ -116,32 +147,52 @@ pub async fn dry_run(copy: &Path) -> DbResult<String> {
     let (without, with_events) = without_state(copy).await?;
     totals.add(NO_STATE, without);
     totals.add(NO_STATE_EVENTS, with_events);
-    for saved in saved_accounts(copy).await? {
-        let user = saved.user;
+    for (user, files) in accounts_files(copy).await? {
         let _ = writeln!(out, "{user}");
-        let account = match saved.account {
-            Ok(account) => account,
+        let events = match events_in(copy, &user, &files) {
+            Ok(events) => events,
             Err(e) => {
                 totals.add(UNREADABLE, 1);
-                let _ = writeln!(out, "  DOESN'T READ: {e}\n");
+                let _ = writeln!(out, "  LOOK AT: DOESN'T READ: {e}\n");
                 continue;
             }
         };
-        if account.program.small() {
+        let (before, dropped_before) = folded(false, &events);
+        let (after, dropped_after) = folded(true, &events);
+        if dropped_before != dropped_after {
+            let of = |one: &[String], other: &[String]| {
+                one.iter().filter(|id| !other.contains(id)).count()
+            };
+            let (lost, gained) = (
+                of(&dropped_after, &dropped_before),
+                of(&dropped_before, &dropped_after),
+            );
+            totals.add(DROPPED, lost + gained);
+            totals.add(LOOK, 1);
+            let _ = writeln!(
+                out,
+                "  LOOK AT events with no place: {lost} only once switched, {gained} only before"
+            );
+        }
+        if before.edited_small {
             totals.add(ALREADY, 1);
             let _ = writeln!(out, "  already counts by small muscles\n");
             continue;
         }
         totals.add(READ, 1);
-        match small(&account) {
-            Ok(after) => {
-                out.push_str(&compared(&account, &after, &mut totals));
+        match told(&before).map(|told| builds_apart(&after, &told)) {
+            Ok(apart) if apart.is_empty() => {}
+            Ok(apart) => {
+                totals.add(APART, 1);
+                totals.add(LOOK, 1);
+                let _ = writeln!(out, "  LOOK AT what the two builds read otherwise: {apart}");
             }
             Err(e) => {
                 totals.add(UNREADABLE, 1);
                 let _ = writeln!(out, "  LOOK AT: doesn't convert: {e}");
             }
         }
+        out.push_str(&compared(&before, &after, &mut totals));
         out.push('\n');
     }
     let _ = write!(out, "TOTALS\n{}", totals.lines());
@@ -340,6 +391,7 @@ fn week(
         }
     }
     let suggested = |a: &Account| {
+        let _build = BuiltWith::small_muscles(a.program.small());
         let id = View::new(a, now).home().suggested_template_id;
         a.program
             .workout(&id)
@@ -361,7 +413,10 @@ fn gym(
     totals: &mut Totals,
 ) {
     let now = last_set_ms(before) + 1;
-    let page = |a: &Account| Training::new(a, now, 0).page(&Known::default());
+    let page = |a: &Account| {
+        let _build = BuiltWith::small_muscles(a.program.small());
+        Training::new(a, now, 0).page(&Known::default())
+    };
     let (was, is) = (page(before), page(after));
     if was.muscle_streak_weeks != is.muscle_streak_weeks {
         totals.add(STREAK, 1);

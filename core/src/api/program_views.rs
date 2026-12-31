@@ -76,7 +76,8 @@ impl<'a> View<'a> {
         &self,
         req: ValidateProgramRequest,
     ) -> Result<ValidateProgramResponse, CoreError> {
-        let (program, mut problems) = program::validate(&req.program_json);
+        let (program, mut problems) =
+            program::validate_for(&req.program_json, self.program().small());
         if let Some(program) = &program {
             problems.extend(as_set(self.account, program, self.now_ms));
             problems.extend(self.exercise_problems(program));

@@ -4,13 +4,14 @@ use super::net_lines::{About, Said};
 use super::set_words::{count_words, every_words, pace_words, sets_words, style_words};
 use super::*;
 use crate::pb::{ChangeVerb, LiftPlan, PlanSetsRequest, PlannedSet, ProposedSet, SetRole};
+use crate::program::edit::NO_MUSCLES;
 
 /// Said of a programme change none of the rest says anything of.
 const OTHER_DETAILS: &str = "Programme: Other details changed";
 
 /// What stopped a change, for the app to say in its own words
 /// (`Change.problem_code`).
-fn problem_code_of(error: &CoreError) -> &'static str {
+pub(super) fn problem_code_of(error: &CoreError) -> &'static str {
     let CoreError::InvalidArgument(why) = error else {
         return "";
     };
@@ -18,6 +19,8 @@ fn problem_code_of(error: &CoreError) -> &'static str {
         "gone"
     } else if why.contains("another group is called") {
         "name_taken"
+    } else if why.contains(NO_MUSCLES) {
+        "old_muscles"
     } else {
         ""
     }

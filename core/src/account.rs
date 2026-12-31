@@ -19,7 +19,7 @@ use crate::pb::{
     WorkoutNote,
 };
 use crate::plan::Override;
-use crate::program::{before, catalogue, PerUnit, Program, ProgramRef, SMALL_MUSCLES};
+use crate::program::{before, catalogue, small_muscles, PerUnit, Program, ProgramRef};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
 use crate::workout::{self as reducer, WorkoutError};
 
@@ -436,11 +436,19 @@ impl Account {
 
     // ── Reads the rules need ──
 
+    /// Whether `fact` holds a programme of small muscles for an account that
+    /// doesn't count by them, while apps are about that can't read one: such
+    /// an app refuses every event it comes with, and stops syncing. Never
+    /// recorded, and refused from a phone.
+    pub fn too_new_for(&self, fact: &Fact) -> bool {
+        !small_muscles() && !self.program.small() && fact.holds_small()
+    }
+
     /// What an assistant's change is made against, as a number: the
     /// programme, and the muscle groups once they are the account's own.
     pub fn digest(&self) -> u64 {
         let program = program_digest(&self.program);
-        if !self.edited_small {
+        if !self.program.small() {
             return program;
         }
         let groups = serde_json::to_vec(&self.muscle_groups).expect("groups serialise");
@@ -669,7 +677,7 @@ impl Account {
             .rules
             .as_ref()
             .map(|rules| ProgramRef::new(rules.program()))
-            .unwrap_or_else(Program::builtin);
+            .unwrap_or_else(Program::builtin_before);
         reducer::apply_add_exercises(&mut record, &req.decisions, unit, ids)?;
         let record = Arc::new(record);
         self.under_way = Some(UnderWay {
@@ -940,7 +948,7 @@ impl Account {
             self.count_by_small_muscles();
         } else {
             let before = program.with_every_builtin();
-            let small = SMALL_MUSCLES || self.edited_small;
+            let small = small_muscles() || self.edited_small;
             self.program_before = small.then(|| ProgramRef::new(before.clone()));
             program = before;
             if small {
@@ -988,12 +996,20 @@ impl Account {
         if self.program.small() {
             return;
         }
+        let was = self.digest();
         let builtin = Program::builtin_before();
         let document = self.programs.last().map_or(&builtin, |v| &v.program);
         let converted = before::converted(document, &self.program);
         self.program_before = Some(self.program.clone());
         self.program = ProgramRef::new(converted.program);
         self.muscle_groups = converted.groups;
+        // It is the same programme, read anew: a change waiting that was made
+        // against it still is.
+        let now = self.digest();
+        let waiting = self.changes.iter_mut().filter(|c| c.answer.is_none());
+        for change in waiting.filter(|c| c.base == was) {
+            change.base = now;
+        }
     }
 
     /// An exercise of the person's own taken away, unless their history or
@@ -1107,6 +1123,15 @@ impl Account {
     fn import(&mut self, req: &HistoryImported) {
         let mut held: FastSet<String> =
             self.workouts.iter().map(|r| r.workout.id.clone()).collect();
+        // The programme of the schema before, where only this build counts by
+        // small muscles: what these weeks were judged by, as any build says.
+        let under = if self.program.small() && !self.edited_small {
+            let before = self.program_before.clone();
+            let before = before.unwrap_or_else(Program::builtin_before);
+            ProgramRef::new(before.with_workouts(self.program.workouts.clone()))
+        } else {
+            self.program.clone()
+        };
         for imported in &req.workouts {
             let Some(workout) = imported.workout.clone() else {
                 continue;
@@ -1125,7 +1150,7 @@ impl Account {
                 },
                 exercise_logs: imported.exercise_logs.clone(),
                 unit: self.unit(),
-                program: self.program.clone(),
+                program: under.clone(),
                 done_in_order: false,
             }));
         }

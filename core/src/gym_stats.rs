@@ -344,8 +344,10 @@ fn muscle_weeks(
 pub const WEEK_MET: f32 = 0.75;
 
 /// Until when (unix ms) a week also counts if it met its programme's groups
-/// as they were counted before small muscles: 2027-03-01.
-const COUNTED_BEFORE_MS: i64 = 1_803_859_200_000;
+/// as they were counted before small muscles: 2027-03-01. Months after the
+/// switch, so a streak has weeks of the new count in it by then: the test
+/// that holds the switch back holds it to that (`src/server/support.rs`).
+pub const COUNTED_BEFORE_MS: i64 = 1_803_859_200_000;
 
 /// A standard group on Home that the streak doesn't ask for: only its largest
 /// muscle works in squats, lunges and hinges, which never take it past 56%,

@@ -62,6 +62,27 @@ pub const MAX_WORKOUTS: usize = 100;
 pub const MAX_PHASES: usize = 12;
 pub const MAX_JSON_BYTES: usize = 512 * 1024;
 
+/// [`validate`], for an account that counts by small muscles or doesn't: a
+/// program of the new schema is no account's that doesn't, until every one
+/// is, and the schema a wrong one is told to have is the account's own.
+pub fn validate_for(json: &str, small: bool) -> (Option<Program>, Vec<Problem>) {
+    let (program, mut problems) = validate(json);
+    let own = if small { SCHEMA } else { SCHEMA_BEFORE };
+    for problem in problems.iter_mut().filter(|p| p.path == "schema") {
+        problem.message = format!("must be {own:?}");
+    }
+    problems.extend(program.as_ref().and_then(|p| not_yet_small(p, small)));
+    (program, problems)
+}
+
+/// What is wrong with setting `program` for an account that counts by small
+/// muscles or doesn't: an app from before them can't read one of theirs, nor
+/// anything that comes with it.
+pub fn not_yet_small(program: &Program, small: bool) -> Option<Problem> {
+    let refused = program.schema == SCHEMA && !small && !small_muscles();
+    refused.then(|| Problem::error("schema", format!("must be {SCHEMA_BEFORE:?}")))
+}
+
 /// A draft as JSON: parsed, then checked. The program comes back when it
 /// parsed, whatever else is wrong with it.
 pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {

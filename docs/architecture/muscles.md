@@ -12,6 +12,17 @@ of those. A **muscle group** is only the person's way of looking at them.
 > (`src/server/support.rs` has the test that waits for it): an older app
 > would drop what it can't read, and has no words for an exercise it lacks.
 > The same goes for every exercise added to the file later.
+>
+> **Either build may read what the other wrote.** Before the switch no
+> programme of small muscles is recorded for an account that doesn't count by
+> them (`Account::too_new_for`): an app that can't read one refuses every
+> event it comes with. After it, an account's first event is one that says it
+> counts so (`Call::mark_small`, an empty `MuscleGroupsOrdered`), so an app
+> from before the switch, or a server gone back to that build, reads what
+> comes next as it was meant and nothing is lost by going back.
+> `core/tests/api/builds.rs` holds every write to that (see
+> [testing](testing.md)). `schlift ledger small-muscles <copy>` folds a copy
+> of real accounts by both builds and says what differs.
 
 ## The files
 

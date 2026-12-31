@@ -3,10 +3,14 @@
 
 use super::*;
 
-/// The server once accounts count by small muscles, and "u1"'s does.
+/// The server once accounts count by small muscles, and "u1"'s does: because
+/// it says so, or, switched, with nothing saying so yet.
 async fn small() -> Mcp {
     let mut mcp = mcp().await;
     mcp.small_muscles = true;
+    if schlift_core::program::SMALL_MUSCLES {
+        return mcp;
+    }
     let ordered = schlift_core::events::Event {
         seq: 0,
         id: "small".into(),

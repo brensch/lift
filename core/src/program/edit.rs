@@ -42,6 +42,10 @@ pub use names::{muscles_meant, trained, trains_meant};
 /// The most edits one call applies.
 pub const MAX_EDITS: usize = 200;
 
+/// How what is wrong with an edit to a programme's own muscles, from before
+/// they were small ones, begins.
+pub(crate) const NO_MUSCLES: &str = "a programme has no muscles";
+
 /// Why the edit at `index` (from 0) couldn't apply.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EditError {
@@ -591,7 +595,7 @@ fn in_small(
     let here = describe(segs);
     match segs {
         [first, ..] if is(first, "muscles") => Some(Err(format!(
-            "{here}: a programme has no muscles; groups are `muscle_groups[id]`, and a muscle's \
+            "{here}: {NO_MUSCLES}; groups are `muscle_groups[id]`, and a muscle's \
              own recovery is `recovery.hours.<muscle id>`"
         ))),
         // One there isn't: nothing of it can be set or put back.
@@ -1044,7 +1048,7 @@ fn builtin_exercises() -> Vec<ExerciseDef> {
 
 /// Every built-in exercise's key.
 pub fn builtin_keys() -> BTreeSet<String> {
-    if super::SMALL_MUSCLES {
+    if super::small_muscles() {
         let all = catalogue::exercises().iter();
         return all.map(|e| e.key.clone()).collect();
     }

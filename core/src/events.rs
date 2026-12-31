@@ -282,6 +282,38 @@ impl Fact {
             _ => false,
         }
     }
+
+    /// Whether it holds a programme of small muscles, or a workout's rules
+    /// of one: what an app from before them can't read at all. (A kind it
+    /// doesn't know, it keeps and leaves alone.)
+    pub fn holds_small(&self) -> bool {
+        match self {
+            Fact::ProgramSet(set) => set.program.small(),
+            Fact::ChangeProposed(proposed) => proposed
+                .ops
+                .iter()
+                .any(|op| matches!(op, ChangeOp::SetProgram { program, .. } if program.small())),
+            Fact::ChangeAnswered(answered) => answered.facts.iter().any(Fact::holds_small),
+            Fact::WorkoutStarted(started) => started
+                .rules
+                .iter()
+                .any(|rules| rules.exercises.iter().any(|e| !e.trains.is_empty())),
+            _ => false,
+        }
+    }
+
+    /// Whether it says by its kind alone that the account counts by small
+    /// muscles.
+    pub fn marks_small(&self) -> bool {
+        matches!(
+            self,
+            Fact::ExerciseEdited(_)
+                | Fact::OwnExerciseRemoved(_)
+                | Fact::MuscleGroupEdited(_)
+                | Fact::MuscleGroupRemoved(_)
+                | Fact::MuscleGroupsOrdered(_)
+        )
+    }
 }
 
 #[cfg(test)]

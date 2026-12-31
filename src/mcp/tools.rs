@@ -677,7 +677,9 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
             .unwrap_or_default(),
         ));
     }
-    let (Some(program), _) = schlift_core::program::validate(&drafted.doc) else {
+    let (Some(program), _) =
+        schlift_core::program::validate_for(&drafted.doc, account.program.small())
+    else {
         return Err(Failure::Tool("the program doesn't read".into()));
     };
     // A programme of another name is a new one, called by it; the same

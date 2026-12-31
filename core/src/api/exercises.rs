@@ -722,7 +722,7 @@ impl<'a> Call<'a> {
                 });
             }
         };
-        let (program, mut problems) = program::validate(&doc.to_string());
+        let (program, mut problems) = program::validate_for(&doc.to_string(), small);
         let mut out = EditProgramResponse::default();
         if let Some(program) = &program {
             problems.extend(view.exercise_problems(program));

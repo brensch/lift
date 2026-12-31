@@ -7,11 +7,13 @@ use schlift_core::api::{Call, View};
 use schlift_core::events::{Event, Fact, WorkoutStarted};
 use schlift_core::pb::workout_mutation::Mutation;
 use schlift_core::pb::*;
+use schlift_core::program::BuiltWith;
 use uuid::Uuid;
 
 mod batches;
 mod body_measures;
 mod body_weight;
+mod builds;
 mod calibration;
 mod changes;
 mod ending;
@@ -56,15 +58,33 @@ struct App {
     account: Account,
     now_ms: i64,
     log: Vec<Event>,
+    /// How many of those another build wrote.
+    written_before: usize,
+    /// The build this test is of. Dropped last.
+    _build: BuiltWith,
 }
 
 impl App {
     fn new() -> Self {
+        Self::of(builds::this())
+    }
+
+    /// One of another build than this test's.
+    fn of(build: BuiltWith) -> Self {
         Self {
+            _build: build,
+            written_before: 0,
             account: Account::default(),
             now_ms: NOW,
             log: Vec::new(),
         }
+    }
+
+    /// What was recorded, but for the event that only says the account counts
+    /// by small muscles.
+    fn recorded(&self) -> Vec<&Event> {
+        let says = |e: &&Event| matches!(&e.fact, Fact::MuscleGroupsOrdered(ordered) if ordered.ids.is_empty());
+        self.log.iter().filter(|e| !says(e)).collect()
     }
 
     fn view(&self) -> View<'_> {
@@ -113,6 +133,7 @@ impl Drop for App {
             return;
         }
         assert_eq!(Account::fold(&self.log), self.account, "replay rebuilds it");
+        builds::each_reads(&self.log, self.written_before);
         // The server's fold is the same, less every heart-rate reading.
         let mut server = self.account.clone();
         server.without_heart_rate = true;

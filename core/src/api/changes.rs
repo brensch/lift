@@ -506,7 +506,10 @@ impl<'a> Call<'a> {
         };
         trial.run_ops(change, false)?;
         let said = self.said(&change.id);
-        let facts: Vec<Fact> = trial.events.into_iter().map(|e| e.fact).collect();
+        // The marker, where one is needed, goes before the answer by itself.
+        let marker = marker_id(&self.event_id);
+        let made = trial.events.into_iter().filter(|e| e.id != marker);
+        let facts: Vec<Fact> = made.map(|e| e.fact).collect();
         if let Some(fact) = facts.iter().find(|f| !ChangeAnswered::carries(f)) {
             return Err(CoreError::FailedPrecondition(format!(
                 "an accepted change recorded {}",
@@ -626,7 +629,7 @@ pub(super) fn all_edited(
 ) -> Result<(Program, MuscleGroups), CoreError> {
     let (doc, groups) = program::edit::apply_all(program, groups, edits)
         .map_err(|e| CoreError::InvalidArgument(format!("{}: {}", e.path, e.message)))?;
-    let (edited, problems) = program::validate(&doc.to_string());
+    let (edited, problems) = program::validate_for(&doc.to_string(), program.small());
     edited
         .filter(|_| !problems.iter().any(|p| p.error))
         .map(|program| (program, groups))
@@ -675,11 +678,13 @@ impl crate::account::Change {
 /// Why accepting `change` failed, for the person: the rules' own words when
 /// its moment has passed, never a path or a number's range.
 pub(super) fn why_not(change: &crate::account::Change, error: CoreError) -> String {
-    if let CoreError::FailedPrecondition(why) = error {
-        return why;
+    if let CoreError::FailedPrecondition(why) = &error {
+        return why.clone();
     }
     let ops = &change.proposed.ops;
-    if sets_program(&change.proposed) {
+    if super::change_lines::problem_code_of(&error) == "old_muscles" {
+        "It was made before each muscle was counted on its own. Ask for it again"
+    } else if sets_program(&change.proposed) {
         "It doesn't fit your programme as it is now"
     } else if ops.iter().any(|op| matches!(op, ChangeOp::Workout { .. })) {
         "It can't be made to the workout as it is now"

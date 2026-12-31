@@ -78,7 +78,8 @@ fn the_same_reading_is_kept_once() {
     let mut app = App::new();
     assert_eq!(record(&mut app, 90.0, NOW, false), Ok(true));
     assert_eq!(record(&mut app, 90.0, NOW, false), Ok(false));
-    let twice: Vec<Event> = [app.log[0].clone(), app.log[0].clone()]
+    let one = app.recorded()[0].clone();
+    let twice: Vec<Event> = [one.clone(), one]
         .into_iter()
         .enumerate()
         .map(|(n, mut e)| {
@@ -103,8 +104,7 @@ fn a_weight_out_of_range_is_refused() {
 fn a_weight_is_not_shared_with_partners() {
     let mut app = App::new();
     record(&mut app, 75.0, NOW, false).unwrap();
-    assert!(matches!(app.log[0].fact, Fact::BodyWeightMeasured(_)));
-    assert!(!schlift_core::session::shared_with_partners(
-        &app.log[0].fact
-    ));
+    let recorded = app.recorded()[0];
+    assert!(matches!(recorded.fact, Fact::BodyWeightMeasured(_)));
+    assert!(!schlift_core::session::shared_with_partners(&recorded.fact));
 }

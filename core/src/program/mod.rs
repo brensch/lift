@@ -50,8 +50,8 @@ pub use settings::{
 };
 
 pub use validate::{
-    check, check_folded, name_key, names_doubled, same_name, valid_key, validate,
-    validate_for_account, Problem,
+    check, check_folded, name_key, names_doubled, not_yet_small, same_name, valid_key, validate,
+    validate_for, validate_for_account, Problem,
 };
 
 /// The schema of a program whose exercises work small muscles: it holds
@@ -70,6 +70,43 @@ pub const SCHEMA_BEFORE: &str = "schlift.program/v2";
 /// says so (none is written while this is false), and all else is as it
 /// was. True goes with a MIN_APP_VERSION of the first release to read them.
 pub const SMALL_MUSCLES: bool = false;
+
+thread_local! {
+    static BUILT_WITH: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+/// [`SMALL_MUSCLES`], but while a [`BuiltWith`] says otherwise.
+pub fn small_muscles() -> bool {
+    BUILT_WITH
+        .with(std::cell::Cell::get)
+        .unwrap_or(SMALL_MUSCLES)
+}
+
+/// While it's held, this thread is a build whose `SMALL_MUSCLES` is what it
+/// says. A phone and the server are seldom the same build, so what one
+/// writes the other must read, both ways: the tests of that, and the dry run
+/// of the switch, are what this is for.
+#[must_use]
+pub struct BuiltWith {
+    was: Option<bool>,
+    /// Of the thread it was made on.
+    _here: std::marker::PhantomData<*const ()>,
+}
+
+impl BuiltWith {
+    pub fn small_muscles(on: bool) -> Self {
+        Self {
+            was: BUILT_WITH.with(|b| b.replace(Some(on))),
+            _here: std::marker::PhantomData,
+        }
+    }
+}
+
+impl Drop for BuiltWith {
+    fn drop(&mut self) {
+        BUILT_WITH.with(|b| b.set(self.was));
+    }
+}
 
 /// The built-in program's notes since exercises say the muscles they work.
 pub(crate) const NOTES: &str = "The built-in program. Every lift has an estimated max, walked \
@@ -1094,20 +1131,17 @@ impl Rules {
     /// A program that lays out by these rules: the built-in one with them
     /// in place.
     pub fn program(&self) -> Program {
-        // Exercises that work small muscles say so; a start recorded with
-        // none that say anything is laid out the same either way.
+        // Exercises that work small muscles say so. A start recorded with
+        // none that say anything is from before them, and reads so in every
+        // build: a past week is judged by the muscles its programme had.
         let small = self.exercises.iter().any(|e| !e.trains.is_empty());
-        let before = self.exercises.iter().any(|e| !e.weights.is_empty());
-        let schema = match (small, before) {
-            (true, _) => SCHEMA.to_string(),
-            (_, true) => SCHEMA_BEFORE.to_string(),
-            _ => builtin_rules().schema.clone(),
-        };
+        let schema = if small { SCHEMA } else { SCHEMA_BEFORE };
+        let of_its_kind = builtin_rules(small);
         // From the built-in rules alone: every workout of a history makes
         // one of these, and the built-in lifts would be copied to be
         // replaced.
         Program {
-            schema,
+            schema: schema.to_string(),
             estimate: self.estimate.clone(),
             warmups: self.warmups.clone(),
             calibration: self.calibration.clone(),
@@ -1115,16 +1149,22 @@ impl Rules {
             equipment: self.equipment.clone(),
             exercises: self.exercises.clone().into(),
             schemes: Program::builtin_before().schemes.clone(),
-            ..builtin_rules().clone()
+            ..of_its_kind.clone()
         }
     }
 }
 
 /// The built-in program's rules ([`Program::rules`]): made once, as the
-/// built-in program is.
-fn builtin_rules() -> &'static Program {
-    static RULES: OnceLock<Program> = OnceLock::new();
-    RULES.get_or_init(|| Program::builtin().rules())
+/// built-in program is. Of the schema a workout was recorded under: what a
+/// past week was judged by is that one's muscles.
+fn builtin_rules(small: bool) -> &'static Program {
+    static BEFORE: OnceLock<Program> = OnceLock::new();
+    static SMALL: OnceLock<Program> = OnceLock::new();
+    if small {
+        SMALL.get_or_init(|| Program::builtin_small().rules())
+    } else {
+        BEFORE.get_or_init(|| Program::builtin_before().rules())
+    }
 }
 
 /// A name for an exercise this version of the app has never heard of, from
@@ -1168,7 +1208,7 @@ fn unknown_exercise() -> &'static ExerciseDef {
 impl Program {
     /// The built-in program: the rules, no workouts.
     pub fn builtin() -> ProgramRef {
-        if SMALL_MUSCLES {
+        if small_muscles() {
             Self::builtin_small()
         } else {
             Self::builtin_before()

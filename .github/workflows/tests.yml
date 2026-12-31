@@ -203,6 +203,9 @@ jobs:
       - name: Run Rust tests
         run: cargo test --workspace --all-targets
 
+      - name: The oldest app let in reads what this build writes
+        run: scripts/released_reads.sh
+
       # The dev-login build (make dev, make store-capture) compiles code
       # nothing else does, such as the demo seed; keep it building.
       - name: Check the test-auth build

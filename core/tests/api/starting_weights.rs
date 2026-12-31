@@ -10,7 +10,7 @@ use super::*;
 fn a_lift_never_done_ramps_from_the_figures_typical_weight() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
-    let Fact::Onboarded(recorded) = &app.log[0].fact else {
+    let Fact::Onboarded(recorded) = &app.recorded()[0].fact else {
         panic!("onboarding recorded");
     };
     assert!(recorded.starting_weights.is_empty());

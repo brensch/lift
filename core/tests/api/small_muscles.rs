@@ -4,22 +4,31 @@
 
 use super::*;
 use schlift_core::events::{ChangeOp, ChangeProposed};
-use schlift_core::program::{edit, Program, ProgramRef};
+use schlift_core::program::{edit, small_muscles, Program, ProgramRef};
 use serde_json::json;
 
-/// An onboarded account that counts by small muscles.
+/// An onboarded account that counts by small muscles: because it says so,
+/// or, in the build that is switched, with nothing saying so yet.
 fn small(unit: WeightUnit) -> App {
+    let mut old = App::of(BuiltWith::small_muscles(false));
+    onboard(&mut old, unit);
+    let log = std::mem::take(&mut old.log);
+    old.account = Account::default();
+    drop(old);
     let mut app = App::new();
-    onboard(&mut app, unit);
-    let event = Event {
-        seq: 0,
-        id: Uuid::new_v4().to_string(),
-        at_ms: app.now_ms,
-        fact: Fact::MuscleGroupsOrdered(MuscleGroupsOrdered::default()),
-    };
-    app.account.apply(&event).unwrap();
-    app.log.push(event);
+    app.log = log;
+    app.written_before = app.log.len();
+    if !small_muscles() {
+        app.log.push(Event {
+            seq: 0,
+            id: Uuid::new_v4().to_string(),
+            at_ms: app.now_ms,
+            fact: Fact::MuscleGroupsOrdered(MuscleGroupsOrdered::default()),
+        });
+    }
+    app.account = Account::fold(&app.log);
     assert!(app.account.program.small());
+    assert_eq!(app.account.edited_small, !small_muscles());
     app
 }
 
@@ -323,6 +332,8 @@ fn an_assistants_change_is_the_apps_edit() {
     ]);
     let mut asked = small(WeightUnit::Lb);
     let mut direct = App {
+        _build: builds::this(),
+        written_before: 0,
         account: asked.account.clone(),
         now_ms: asked.now_ms,
         log: asked.log.clone(),
