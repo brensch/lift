@@ -9,7 +9,9 @@ import '../../theme/theme_spec.dart';
 /// The face the body charts wear: the person's emoji, or none when they
 /// turned it off.
 String bodyFace(BuildContext context) {
-  final shown = context.select<SettingsProvider, bool>((s) => s.showFace);
+  final shown = context.select<SettingsProvider?, bool>(
+    (s) => s?.showFace ?? false,
+  );
   final emoji = context.select<AuthProvider?, String>(
     (a) => a?.profileEmoji ?? '',
   );

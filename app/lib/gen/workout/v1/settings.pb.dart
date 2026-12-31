@@ -318,10 +318,12 @@ class BodyFigureConfig extends $pb.GeneratedMessage {
   factory BodyFigureConfig({
     $core.String? figure,
     $core.double? mix,
+    $core.double? cake,
   }) {
     final result = create();
     if (figure != null) result.figure = figure;
     if (mix != null) result.mix = mix;
+    if (cake != null) result.cake = cake;
     return result;
   }
 
@@ -340,6 +342,7 @@ class BodyFigureConfig extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'figure')
     ..aD(2, _omitFieldNames ? '' : 'mix', fieldType: $pb.PbFieldType.OF)
+    ..aD(3, _omitFieldNames ? '' : 'cake', fieldType: $pb.PbFieldType.OF)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -382,6 +385,17 @@ class BodyFigureConfig extends $pb.GeneratedMessage {
   $core.bool hasMix() => $_has(1);
   @$pb.TagNumber(2)
   void clearMix() => $_clearField(2);
+
+  /// How much more (to 1) or less (to -1) of a backside it has than it is
+  /// drawn with. Only for how it looks.
+  @$pb.TagNumber(3)
+  $core.double get cake => $_getN(2);
+  @$pb.TagNumber(3)
+  set cake($core.double value) => $_setFloat(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasCake() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearCake() => $_clearField(3);
 }
 
 /// What the person's empty barbell weighs, in each unit's own scale: 45 lb

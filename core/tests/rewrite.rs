@@ -254,6 +254,7 @@ fn a_body_stored_as_a_letter_is_a_number() {
                 setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
                     figure: figure.into(),
                     mix,
+                    ..Default::default()
                 })),
             }),
         }),

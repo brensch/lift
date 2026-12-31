@@ -48,6 +48,9 @@ message BodyFigureConfig {
   string figure = 1;
   // How far from M (0) to F (1), anywhere between.
   float mix = 2;
+  // How much more (to 1) or less (to -1) of a backside it has than it is
+  // drawn with. Only for how it looks.
+  float cake = 3;
 }
 
 // ─── Barbell ──────────────────────────────────────────────────────────────────

@@ -65,6 +65,9 @@ class FigurePose {
   final Float64List _kitAt;
   final _moment = FigureMoment();
   final _v = Float64List(3);
+
+  /// How much more of a backside it has than it is drawn with, -1 to 1.
+  double cake = 0;
   final _q = Float64List(4);
 
   FigurePose._(this.body, this.library, this.move, this.kit, this._held)
@@ -110,6 +113,54 @@ class FigurePose {
       }
     }
     return FigurePose._(body, library, move, kit, held);
+  }
+
+  /// How far [cake] pushes the furthest of it, in metres: flat is flat, but
+  /// there is no end to how far it goes the other way.
+  double get push => cake * (cake < 0 ? 0.035 : 0.075);
+
+  /// How high the middle of it is.
+  static double seat(double mix) => 0.8 - 0.055 * mix;
+
+  /// Moves the point in [_v] as `pushed` in figure.vert does.
+  void _pushOut(double mix) {
+    final push = this.push;
+    if (push == 0) return;
+    final (x, y, z) = (_v[0], _v[1], _v[2]);
+    final (dx, dy) = (x.abs() - 0.07, y - seat(mix));
+    final back = (z / 0.07).clamp(0.0, 1.0);
+    final much =
+        math.exp(-dx * dx / 0.0056 - dy * dy / 0.0072) *
+        (1 - back * back * (3 - 2 * back));
+    final (wx, wy, wz) = (x.sign * math.max(dx, 0), 0.6 * dy, z - 0.06);
+    final by =
+        push * much / math.max(math.sqrt(wx * wx + wy * wy + wz * wz), 0.001);
+    _v
+      ..[0] = x + by * wx
+      ..[1] = y + by * wy
+      ..[2] = z + by * wz;
+  }
+
+  /// Puts the corners of the box the head is in on the picture in [out]:
+  /// left, right, bottom and top, through the shader's [view].
+  void headIn(Float32List view, double mix, Float64List out) {
+    final k = scale(mix);
+    out
+      ..[0] = out[2] = double.infinity
+      ..[1] = out[3] = double.negativeInfinity;
+    for (final o in body.headPoints) {
+      _skin(o, mix);
+      double row(int r) =>
+          k * (view[r] * _q[0] + view[4 + r] * _q[1] + view[8 + r] * _q[2]) +
+          view[12 + r];
+      final far = row(3);
+      final (x, y) = (row(0) / far, row(1) / far);
+      out
+        ..[0] = math.min(out[0], x)
+        ..[1] = math.max(out[1], x)
+        ..[2] = math.min(out[2], y)
+        ..[3] = math.max(out[3], y);
+    }
   }
 
   /// Every shape stands as tall as the first: what to scale one by.
@@ -281,6 +332,7 @@ class FigurePose {
       for (var c = 0; c < 3; c++) {
         _v[c] = p[o + c] + p[o + 3 + c] * mix;
       }
+      _pushOut(mix);
       _rotateSent(joint);
       for (var c = 0; c < 3; c++) {
         _q[c] += weight * (_v[c] + places[joint + c]);

@@ -111,6 +111,22 @@ class FigureBody {
   /// The height standing, at each end.
   final List<double> tall;
 
+  /// The head's piece, the highest there is, and some of its points: enough to
+  /// tell where it is and how large.
+  late final int head = () {
+    var top = 0;
+    for (var i = 0; i < parts.length; i++) {
+      if (points[pointNumbers * i + 1] > points[pointNumbers * top + 1]) {
+        top = i;
+      }
+    }
+    return parts[top];
+  }();
+  late final List<int> headPoints = [
+    for (var i = 0, n = 0; i < parts.length; i++)
+      if (parts[i] == head && n++ % 2 == 0) i * pointNumbers,
+  ];
+
   FigureBody._(_File f, this.points, this.parts)
     : corners = Uint16List.fromList(f.list('i')),
       cells = List<int>.from(f.head['cells'] as List),

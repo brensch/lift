@@ -84,6 +84,7 @@ fn body() -> Event {
             setting: Some(UserSetting {
                 setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
                     mix: 0.35,
+                    cake: -0.5,
                     ..Default::default()
                 })),
             }),

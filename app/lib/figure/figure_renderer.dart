@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../services/app_logger.dart';
 import 'figure_chip.dart';
 import 'figure_data.dart';
 import 'figure_library.dart';
@@ -89,6 +90,22 @@ class FigureEngine {
   final _spare = <bool, (_Canvas, Timer)>{};
 
   FigureEngine(this.chip, this.body, this.library);
+
+  /// Each emoji made ready for a head, or on its way.
+  final _faces = <String, FigureFace>{};
+  final _making = <String, Future<void>>{};
+
+  /// Makes [emoji] ready; none where it can't be.
+  Future<void> dress(String emoji) async {
+    if (emoji.isEmpty || _faces.containsKey(emoji)) return;
+    await (_making[emoji] ??= () async {
+      try {
+        _faces[emoji] = await chip.face(emoji);
+      } catch (e) {
+        AppLogger.instance.warn('Figure', 'no face for the head', error: e);
+      }
+    }());
+  }
 
   _Canvas _take(int width, int height, {required bool once}) {
     if (_spare.remove(once) case (final canvas, final letGo)?) {
@@ -312,7 +329,12 @@ class FigureRenderer {
 
   /// The picture shown while it [rest]s.
   ui.Image? _kept;
-  final _cut = Float32List(12);
+  final _cut = Float32List(20);
+  final _head = Float64List(4);
+  double _headPiece = 0;
+
+  /// The emoji on its head, once the engine has it ready; none when empty.
+  String face = '';
   _Room? _room;
   double _mix = 0;
 
@@ -390,6 +412,7 @@ class FigureRenderer {
           return 256.0 * tone + round;
         }(),
     ];
+    _headPiece = kindOf[body.head] % 256 / 255;
     final kinds = Float32List(body.parts.length);
     for (var i = 0; i < kinds.length; i++) {
       kinds[i] = kindOf[body.parts[i]];
@@ -403,6 +426,15 @@ class FigureRenderer {
   set mix(double mix) {
     if (mix == _mix) return;
     _mix = mix;
+    _room = null;
+  }
+
+  /// How much of a backside it has: -1 to 1, 0 as it is drawn.
+  double get cake => pose.cake;
+
+  set cake(double cake) {
+    if (cake == pose.cake) return;
+    pose.cake = cake;
     _room = null;
   }
 
@@ -550,6 +582,9 @@ class FigureRenderer {
     final middle = _middle(aspect);
     pose.set(phase, mix);
     _look(middle, aspect);
+    final worn = _engine._faces[face];
+    if (worn != null) pose.headIn(_scene, mix, _head);
+    final [left, right, bottom, top] = _head;
     _cut
       ..[0] = smooth / width
       ..[1] = smooth / height
@@ -557,8 +592,14 @@ class FigureRenderer {
       ..[10] = _once ? _soft : _sharp
       ..[3] = line / 2
       ..[8] = 0.25 / width
-      ..[9] = 0.25 / height;
-    _engine.chip.draw(pass, frame, [_body, ?_kit], _scene, _cut);
+      ..[9] = 0.25 / height
+      ..[12] = 0.5 + (left + right) / 4
+      ..[13] = 0.5 - (bottom + top) / 4
+      ..[14] = math.max((right - left) / 4, 1e-6)
+      ..[15] = math.max((top - bottom) / 4, 1e-6)
+      ..[16] = _headPiece
+      ..[17] = worn == null ? 0 : 1;
+    _engine.chip.draw(pass, frame, [_body, ?_kit], _scene, _cut, worn);
   }
 
   /// A picture for whoever asks to keep: drawn for nothing else.
@@ -626,6 +667,8 @@ class FigureRenderer {
     _scene
       ..[_shape] = mix
       ..[_shape + 1] = pose.scale(mix)
+      ..[_shape + 2] = pose.push
+      ..[_shape + 3] = FigurePose.seat(mix)
       ..setAll(_turns, pose.turns)
       ..setAll(_places, pose.places);
   }

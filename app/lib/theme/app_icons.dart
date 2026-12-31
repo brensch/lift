@@ -141,6 +141,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `cake`.
+  static const cake = IconData(
+    0xe780,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `camera`.
   static const camera = IconData(
     0xe10e,

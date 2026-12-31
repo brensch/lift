@@ -86,7 +86,10 @@ class _MusclesPageState extends State<MusclesPage> {
                       FlatSection.margin,
                       0,
                     ),
-                    child: BodyFigurePicker(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [BodyFigurePicker(), CakePicker()],
+                    ),
                   ),
                   Divider(height: 7, thickness: 1, color: t.hairline),
                   Padding(

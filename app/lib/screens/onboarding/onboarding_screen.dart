@@ -96,6 +96,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     unawaited(context.read<SettingsProvider>().chooseBody(mix));
   }
 
+  /// Kept with the body it is on, so that one is picked too.
+  void _pickCake(double cake) {
+    final settings = context.read<SettingsProvider>();
+    if (_shownBody(settings) case final shown? when _mix == null) {
+      _pickBody(shown);
+    }
+    unawaited(settings.chooseCake(cake));
+  }
+
   final TextEditingController _bodyWeightController = TextEditingController();
   late final BodyProvider _body;
 
@@ -441,6 +450,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         emoji: _selectedEmoji,
         onSlide: (mix) => setState(() => _mix = mix),
         onPick: _pickBody,
+        cake: context.watch<SettingsProvider>().cakeSlid,
+        onSlideCake: context.read<SettingsProvider>().slideCake,
+        onPickCake: _pickCake,
         onBack: () => _goTo(1),
         onNext: () {
           // The account's own, shown picked, counts as this setup's.

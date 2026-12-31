@@ -13,9 +13,12 @@ uniform Cut {
   vec4 line;   // its colour
   vec4 middle; // to the middle of one of the first pass's pixels, and how much
                // of the picture fades out at each side
+  vec4 head;   // the middle of the head in the picture, and half its size
+  vec4 whose;  // which piece it is, and whether it wears a face
 } cut;
 
 uniform sampler2D pieces;
+uniform sampler2D face;
 
 in vec2 v_at;
 
@@ -101,6 +104,14 @@ void main() {
     float off = 0.5 * (first - second) * cut.around.z / 0.849;
     drawn = clamp(cut.around.w + 0.5 - off, 0.0, 1.0);
   }
+  // The face is flat on the picture, so it looks out of it from every side,
+  // as large as the head is there, and only where the head is seen.
+  vec2 on = 0.5 + 0.5 * (v_at - cut.head.xy) / cut.head.zw;
+  vec4 worn = texture(face, on);
+  vec2 within = step(vec2(0.0), on) * step(on, vec2(1.0));
+  float wears = cut.whose.y * within.x * within.y *
+      (1.0 - step(0.002, abs(most.a - cut.whose.x)));
+  most.rgb = mix(most.rgb, worn.rgb + most.rgb * (1.0 - worn.a), wears);
   float solid = step(0.002, most.a);
   vec2 inside = min(v_at, vec2(1.0) - v_at) / cut.middle.z;
   float shown = smoothstep(0.0, 1.0, min(inside.x, inside.y));

@@ -25,6 +25,11 @@ class FigureStep extends StatelessWidget {
   /// Where the slider is while it is held.
   final ValueChanged<double> onSlide;
   final ValueChanged<double> onPick;
+
+  /// How big its butt is, -1 to 1.
+  final double cake;
+  final ValueChanged<double> onSlideCake;
+  final ValueChanged<double> onPickCake;
   final VoidCallback onBack;
   final VoidCallback onNext;
 
@@ -34,6 +39,9 @@ class FigureStep extends StatelessWidget {
     required this.emoji,
     required this.onSlide,
     required this.onPick,
+    required this.cake,
+    required this.onSlideCake,
+    required this.onPickCake,
     required this.onBack,
     required this.onNext,
   });
@@ -50,32 +58,42 @@ class FigureStep extends StatelessWidget {
         label: copy.onboarding.next,
         onPressed: mix == null ? null : onNext,
       ),
-      children: [if (MuscleCatalog.small) _slid(context) else _two()],
+      children: MuscleCatalog.small ? _slid() : [_two()],
     );
   }
 
-  Widget _slid(BuildContext context) {
+  /// The figure takes what room the rest leaves, so that all of it is on
+  /// any screen at once.
+  List<Widget> _slid() {
     final mix = this.mix ?? 0.5;
-    return Column(
-      children: [
-        FigureOr(
+    return [
+      Expanded(
+        child: FigureOr(
           figure: (failed) => LiveFigure(
             mix: mix,
+            face: emoji,
             label: copy.onboarding.figure.title,
-            height: figureHeight(context, 0.42),
             onFailed: failed,
           ),
-          instead: SizedBox(
-            height: _figureHeight,
+          instead: Padding(
+            padding: const EdgeInsets.all(FlatSection.margin),
             child: _flat(mix < 0.5 ? 'm' : 'f', emoji),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(FlatSection.margin),
-          child: BodySlider(mix: mix, onSlide: onSlide, onDone: onPick),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: FlatSection.margin,
+          vertical: 8,
         ),
-      ],
-    );
+        child: Column(
+          children: [
+            BodySlider(mix: mix, onSlide: onSlide, onDone: onPick),
+            CakeSlider(cake: cake, onSlide: onSlideCake, onDone: onPickCake),
+          ],
+        ),
+      ),
+    ];
   }
 
   Widget _two() => Padding(

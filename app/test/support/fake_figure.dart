@@ -21,6 +21,8 @@ class _Shape implements FigureShape {}
 
 class _Pass implements FigurePass {}
 
+class _Face implements FigureFace {}
+
 class _Frame implements FigureFrame {
   @override
   final ui.Image image;
@@ -36,6 +38,9 @@ class FakeChip implements FigureChip {
 
   /// From where each picture was seen: the shader's view, sixteen numbers.
   final views = <List<double>>[];
+
+  /// Where each wore a face: its middle, and half its size; null for none.
+  final faces = <List<double>?>[];
 
   /// Thrown the next times it is asked for [at], this many times.
   Object? wrong;
@@ -92,16 +97,21 @@ class FakeChip implements FigureChip {
   }
 
   @override
+  Future<FigureFace> face(String emoji) async => _Face();
+
+  @override
   void draw(
     FigurePass pass,
     FigureFrame frame,
     List<FigureShape> shapes,
     Float32List scene,
     Float32List cut,
+    FigureFace? face,
   ) {
     onDraw?.call();
     _may('draw');
     drawn.add(frame.image);
     views.add(scene.sublist(0, 16));
+    faces.add(cut[17] == 1 ? cut.sublist(12, 16) : null);
   }
 }

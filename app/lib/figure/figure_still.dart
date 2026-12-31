@@ -33,6 +33,8 @@ class _Subject {
   final String? move;
   final Map<String, double> shares;
   final double mix;
+  final double cake;
+  final String face;
   final FigureSide side;
   final FigureInk ink;
   final int width;
@@ -44,6 +46,8 @@ class _Subject {
     required this.move,
     required this.shares,
     required this.mix,
+    required this.cake,
+    required this.face,
     required this.side,
     required this.ink,
     required this.width,
@@ -57,6 +61,8 @@ class _Subject {
       other is _Subject &&
       other.move == move &&
       other.mix == mix &&
+      other.cake == cake &&
+      other.face == face &&
       other.side == side &&
       other.width == width &&
       other.height == height &&
@@ -68,6 +74,8 @@ class _Subject {
   int get hashCode => Object.hash(
     move,
     mix,
+    cake,
+    face,
     side,
     width,
     height,
@@ -168,7 +176,11 @@ abstract final class _Pictures {
       ink: subject.ink,
       once: true,
       least: _tall / subject.height * _seen * smooth / 2,
-    )..mix = subject.mix;
+    );
+    figure
+      ..mix = subject.mix
+      ..cake = subject.cake
+      ..face = subject.face;
     figure.yaw += FigureMoves.turnTo(subject.move, subject.side);
     if (subject.near case final near?) {
       figure.closeOn([near], move.hardest, subject.width / subject.height);
@@ -204,8 +216,13 @@ class FigureStill extends StatefulWidget {
   /// How much each muscle works, 0 to 1, by its id.
   final Map<String, double> shares;
 
-  /// How far from M (0) to F (1) its body is.
+  /// How far from M (0) to F (1) its body is, and how much of a backside it
+  /// has, -1 to 1.
   final double mix;
+  final double cake;
+
+  /// The emoji on its head; none when empty.
+  final String face;
 
   /// Only these muscles, all the way, in place of [shares].
   final Set<String>? focus;
@@ -224,6 +241,8 @@ class FigureStill extends StatefulWidget {
     this.move,
     this.shares = const {},
     this.mix = 0,
+    this.cake = 0,
+    this.face = '',
     this.focus,
     this.side = FigureSide.front,
     this.near,
@@ -259,6 +278,8 @@ class _FigureStillState extends State<FigureStill> {
       move: widget.move,
       shares: figureShares(widget.shares, widget.focus),
       mix: widget.mix,
+      cake: widget.cake,
+      face: widget.face,
       side: widget.side,
       ink: figureInk(context),
       width: (box.width * dense).round(),
@@ -285,7 +306,8 @@ class _FigureStillState extends State<FigureStill> {
   }
 
   Future<void> _ask(_Subject subject) async {
-    await FigureMoves.load();
+    final engine = await FigureMoves.load();
+    await engine?.dress(subject.face);
     if (!mounted || !identical(subject, _subject)) return;
     final picture = await _Pictures.ask(subject);
     if (!mounted || !identical(subject, _subject)) {

@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_gpu/gpu.dart' as gpu;
 
 import 'figure_data.dart';
+import 'figure_face.dart';
 
 /// Points the chip holds, and how they join.
 abstract interface class FigureShape {}
@@ -16,6 +17,9 @@ abstract interface class FigureShape {}
 abstract interface class FigureFrame {
   ui.Image get image;
 }
+
+/// An emoji, to go on the head.
+abstract interface class FigureFace {}
 
 /// What a picture is drawn through: the first pass's own, larger picture.
 abstract interface class FigurePass {}
@@ -32,14 +36,17 @@ abstract interface class FigureChip {
 
   FigureFrame frame(int width, int height);
 
+  Future<FigureFace> face(String emoji);
+
   /// Draws [shapes] through [pass] into [frame], by what the two shaders call
-  /// Scene and Cut.
+  /// Scene and Cut, [face] on its head.
   void draw(
     FigurePass pass,
     FigureFrame frame,
     List<FigureShape> shapes,
     Float32List scene,
     Float32List cut,
+    FigureFace? face,
   );
 }
 
@@ -50,6 +57,12 @@ class _Shape implements FigureShape {
   final int count;
 
   const _Shape(this.points, this.kinds, this.corners, this.count);
+}
+
+class _Face implements FigureFace {
+  final gpu.Texture picture;
+
+  const _Face(this.picture);
 }
 
 class _Frame implements FigureFrame {
@@ -123,12 +136,20 @@ class PhoneChip implements FigureChip {
   final gpu.UniformSlot _sceneSlot;
   final gpu.UniformSlot _cutSlot;
   final gpu.UniformSlot _piecesSlot;
+  final gpu.UniformSlot _faceSlot;
   final gpu.BufferView _points;
   final gpu.BufferView _corners;
   final int _count;
   final gpu.BufferView _whole = _upload(
     Float32List.fromList([-1, -1, 3, -1, -1, 3]),
   );
+
+  /// For a head with no face: the shader looks at it all the same.
+  final gpu.Texture _blank = gpu.gpuContext.createTexture(
+    gpu.StorageMode.hostVisible,
+    1,
+    1,
+  )..overwrite(ByteData(4));
 
   PhoneChip._(
     FigureBody body,
@@ -139,6 +160,7 @@ class PhoneChip implements FigureChip {
   ) : _sceneSlot = vertex.getUniformSlot('Scene'),
       _cutSlot = cut.getUniformSlot('Cut'),
       _piecesSlot = cut.getUniformSlot('pieces'),
+      _faceSlot = cut.getUniformSlot('face'),
       _points = _upload(body.points),
       _corners = _upload(body.corners),
       _count = body.corners.length;
@@ -218,12 +240,28 @@ class PhoneChip implements FigureChip {
   FigureFrame frame(int width, int height) => _Frame.of(width, height);
 
   @override
+  Future<FigureFace> face(String emoji) async {
+    final levels = await emojiPictures(emoji);
+    final picture = gpu.gpuContext.createTexture(
+      gpu.StorageMode.hostVisible,
+      emojiSize,
+      emojiSize,
+      mipLevelCount: levels.length,
+    );
+    for (final (level, pixels) in levels.indexed) {
+      picture.overwrite(pixels, mipLevel: level);
+    }
+    return _Face(picture);
+  }
+
+  @override
   void draw(
     FigurePass pass,
     FigureFrame frame,
     List<FigureShape> shapes,
     Float32List scene,
     Float32List cut,
+    FigureFace? face,
   ) {
     // All that can fail is worked out before a pass is opened, and a pass
     // once open is submitted whatever happens: on Vulkan it is open from when
@@ -236,6 +274,7 @@ class PhoneChip implements FigureChip {
     passing.reset();
     final seen = passed(scene);
     final lines = passed(cut);
+    final worn = face == null ? _blank : (face as _Face).picture;
     _submitted(onto, (drawing) {
       drawing
         ..bindPipeline(_pipeline)
@@ -258,6 +297,15 @@ class PhoneChip implements FigureChip {
         ..bindVertexBuffer(_whole)
         ..bindUniform(_cutSlot, lines)
         ..bindTexture(_piecesSlot, pieces)
+        ..bindTexture(
+          _faceSlot,
+          worn,
+          sampler: gpu.SamplerOptions(
+            minFilter: gpu.MinMagFilter.linear,
+            magFilter: gpu.MinMagFilter.linear,
+            mipFilter: gpu.MipFilter.linear,
+          ),
+        )
         ..draw(3),
     );
   }

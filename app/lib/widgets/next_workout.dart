@@ -234,7 +234,6 @@ class NextWorkoutSection extends StatelessWidget {
                                   child: BothSides(
                                     shares: muscles,
                                     label: copy.musclePage.figure,
-                                    face: true,
                                     onFailed: failed,
                                   ),
                                 ),

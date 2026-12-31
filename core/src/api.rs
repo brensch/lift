@@ -345,10 +345,13 @@ impl<'a> Call<'a> {
             }
         }
         if let Some(user_setting::Setting::BodyFigure(body)) = &setting.setting {
-            if !body.figure.is_empty() || !(0.0..=1.0).contains(&body.mix) {
+            if !body.figure.is_empty()
+                || !(0.0..=1.0).contains(&body.mix)
+                || !(-1.0..=1.0).contains(&body.cake)
+            {
                 return Err(CoreError::InvalidArgument(format!(
-                    "a body is from 0 to 1, not {:?} {}",
-                    body.figure, body.mix
+                    "a body is from 0 to 1 and its cake from -1 to 1, not {:?} {} {}",
+                    body.figure, body.mix, body.cake
                 )));
             }
         }

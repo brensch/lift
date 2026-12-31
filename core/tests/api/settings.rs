@@ -306,7 +306,15 @@ fn a_body_is_from_0_to_1() {
         figure: "f".into(),
         ..Default::default()
     });
-    for bad in [body(-0.1), body(1.1), body(f32::NAN), letter] {
+    let cake = |cake| {
+        user_setting::Setting::BodyFigure(BodyFigureConfig {
+            cake,
+            ..Default::default()
+        })
+    };
+    set(&mut app, cake(-1.0));
+    set(&mut app, cake(1.0));
+    for bad in [body(-0.1), body(1.1), body(f32::NAN), cake(1.5), letter] {
         let refused = app
             .call()
             .update_setting(UpdateSettingRequest {

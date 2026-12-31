@@ -92,6 +92,26 @@ void main() {
     });
   }
 
+  test('more cake is further back, and only there', () {
+    final pose = posed(null)..set(0, 0);
+    Float64List cloud(double cake) => (pose..cake = cake).cloudOf(
+      {...library.cells['gluteus_maximus']!},
+      0,
+      0,
+    );
+    double furthest(Float64List at) =>
+        [for (var i = 2; i < at.length; i += 3) at[i]].reduce(math.min);
+    final drawn = furthest(cloud(0));
+    expect(drawn - furthest(cloud(1)), inInclusiveRange(0.05, 0.08));
+    expect(furthest(cloud(-1)) - drawn, inInclusiveRange(0.015, 0.04));
+    final calves = library.cells['soleus']!.toSet();
+    final before = (pose..cake = 0).cloudOf(calves, 0, 0);
+    final after = (pose..cake = 1).cloudOf(calves, 0, 0);
+    for (var i = 0; i < before.length; i++) {
+      expect(after[i], closeTo(before[i], 1e-5));
+    }
+  });
+
   for (final mix in [0.0, 0.5, 1.0]) {
     test('it stands on the floor, as tall, at $mix', () {
       final pose = posed('squat')..set(0, mix);

@@ -19,7 +19,7 @@ class BodyFigurePicker extends StatelessWidget {
     final settings = context.watch<SettingsProvider>();
     if (!MuscleCatalog.small) return const _Letters();
     return SizedBox(
-      width: 176,
+      width: _beside,
       child: BodySlider(
         mix: settings.bodyMixSlid,
         onSlide: settings.slideBody,
@@ -28,6 +28,28 @@ class BodyFigurePicker extends StatelessWidget {
     );
   }
 }
+
+/// How much of a backside the body has, kept with the account.
+class CakePicker extends StatelessWidget {
+  const CakePicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    return SizedBox(
+      width: _beside,
+      child: CakeSlider(
+        cake: settings.cakeSlid,
+        onSlide: settings.slideCake,
+        onDone: settings.chooseCake,
+      ),
+    );
+  }
+}
+
+/// How wide a slider is at the end of a row; elsewhere it is as wide as it can
+/// be.
+const double _beside = 176;
 
 /// A slider from M to F.
 class BodySlider extends StatelessWidget {
@@ -45,22 +67,85 @@ class BodySlider extends StatelessWidget {
   });
 
   @override
+  Widget build(BuildContext context) => _Slider(
+    value: mix,
+    least: 0,
+    from: copy.muscles.figureM,
+    to: copy.muscles.figureF,
+    said: (v) => copy.muscles.bodyMix
+        .replaceAll('{m}', '${100 - (v * 100).round()}')
+        .replaceAll('{f}', '${(v * 100).round()}'),
+    onSlide: onSlide,
+    onDone: onDone,
+  );
+}
+
+/// A slider from less of a backside to more.
+class CakeSlider extends StatelessWidget {
+  final double cake;
+  final ValueChanged<double> onSlide;
+  final ValueChanged<double> onDone;
+
+  const CakeSlider({
+    super.key,
+    required this.cake,
+    required this.onSlide,
+    required this.onDone,
+  });
+
+  @override
+  Widget build(BuildContext context) => _Slider(
+    value: cake,
+    least: -1,
+    from: copy.muscles.cakeLeast,
+    to: copy.muscles.cakeMost,
+    said: (v) =>
+        copy.muscles.cakeSaid.replaceAll('{n}', '${(50 + v * 50).round()}'),
+    onSlide: onSlide,
+    onDone: onDone,
+  );
+}
+
+class _Slider extends StatelessWidget {
+  final double value;
+  final double least;
+  final String from;
+  final String to;
+  final String Function(double) said;
+  final ValueChanged<double> onSlide;
+  final ValueChanged<double> onDone;
+
+  const _Slider({
+    required this.value,
+    required this.least,
+    required this.from,
+    required this.to,
+    required this.said,
+    required this.onSlide,
+    required this.onDone,
+  });
+
+  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final c = copy.muscles;
-    Widget end(String label) => ExcludeSemantics(
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: t.size.body,
-          fontWeight: t.weight.bold,
-          color: t.muted,
+    // Wide enough for the longest, so that one under another lines up.
+    Widget end(String label, {bool last = false}) => ExcludeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 42),
+        child: Text(
+          label,
+          textAlign: last ? TextAlign.end : TextAlign.start,
+          style: TextStyle(
+            fontSize: t.size.body,
+            fontWeight: t.weight.bold,
+            color: t.muted,
+          ),
         ),
       ),
     );
     return Row(
       children: [
-        end(c.figureM),
+        end(from),
         Expanded(
           child: SliderTheme(
             data: SliderTheme.of(context).copyWith(
@@ -71,16 +156,15 @@ class BodySlider extends StatelessWidget {
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
             ),
             child: Slider(
-              value: mix,
-              semanticFormatterCallback: (v) => c.bodyMix
-                  .replaceAll('{m}', '${100 - (v * 100).round()}')
-                  .replaceAll('{f}', '${(v * 100).round()}'),
+              value: value,
+              min: least,
+              semanticFormatterCallback: said,
               onChanged: onSlide,
               onChangeEnd: onDone,
             ),
           ),
         ),
-        end(c.figureF),
+        end(to, last: true),
       ],
     );
   }

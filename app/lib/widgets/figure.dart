@@ -47,9 +47,15 @@ FigureSide sideOf(Iterable<String> muscles) =>
 double _mixOf(BuildContext context) =>
     context.select<SettingsProvider?, double>((s) => s?.bodyMix ?? 0);
 
+double _cakeOf(BuildContext context) =>
+    context.select<SettingsProvider?, double>((s) => s?.cake ?? 0);
+
 /// As [_mixOf], but going with the slider as it is moved.
 double _mixSlid(BuildContext context) =>
     context.select<SettingsProvider?, double>((s) => s?.bodyMixSlid ?? 0);
+
+double _cakeSlid(BuildContext context) =>
+    context.select<SettingsProvider?, double>((s) => s?.cakeSlid ?? 0);
 
 /// What [exercise] works, for a screen reader.
 String worksText(CatalogExercise exercise) {
@@ -118,9 +124,14 @@ class LiveFigure extends StatefulWidget {
   /// How far from M (0) to F (1) its body is; the person's when null.
   final double? mix;
 
+  /// The emoji on its head; the person's when null.
+  final String? face;
+
   /// What it is, to a screen reader.
   final String label;
-  final double height;
+
+  /// As tall as it is given room for when null.
+  final double? height;
 
   /// Called when it can't be drawn, which it says itself in a line.
   final VoidCallback? onFailed;
@@ -132,8 +143,9 @@ class LiveFigure extends StatefulWidget {
     this.focus,
     this.side = FigureSide.front,
     this.mix,
+    this.face,
     required this.label,
-    required this.height,
+    this.height,
     this.onFailed,
   });
 
@@ -198,6 +210,8 @@ class _LiveFigureState extends State<LiveFigure> {
                   move: widget.exercise,
                   shares: widget.shares,
                   mix: widget.mix ?? _mixSlid(context),
+                  cake: _cakeSlid(context),
+                  face: widget.face ?? bodyFace(context),
                   focus: widget.focus,
                   side: widget.side,
                   onFailed: () {
@@ -240,10 +254,6 @@ class StillFigure extends StatelessWidget {
   final Set<String>? focus;
   final FigureSide side;
 
-  /// Drawn over the head of one standing, seen from the front: the person's
-  /// emoji. None when empty.
-  final String face;
-
   /// A muscle to come in on, where it is a small one.
   final String? near;
 
@@ -256,45 +266,24 @@ class StillFigure extends StatelessWidget {
     this.shares = const {},
     this.focus,
     this.side = FigureSide.front,
-    this.face = '',
     this.near,
     this.onFailed,
   });
 
   @override
   Widget build(BuildContext context) {
-    final still = FigureStill(
+    return FigureStill(
       move: exercise,
       shares: shares,
       focus: focus,
       side: side,
       mix: _mixOf(context),
+      cake: _cakeOf(context),
+      face: bodyFace(context),
       near: near,
       onFailed: onFailed,
     );
-    if (face.isEmpty) return still;
-    return LayoutBuilder(
-      builder: (context, box) => Stack(
-        clipBehavior: Clip.none,
-        fit: StackFit.expand,
-        children: [
-          still,
-          Positioned.fromRect(
-            rect: standingHead(box.biggest),
-            child: FittedBox(child: Text(face)),
-          ),
-        ],
-      ),
-    );
   }
-
-  /// Where the standing figure's head is in a picture of this [size].
-  /// The emoji is larger than the head, to cover it.
-  static Rect standingHead(Size size) => Rect.fromCenter(
-    center: Offset(size.width / 2, size.height * 0.075),
-    width: size.height * 0.17,
-    height: size.height * 0.17,
-  );
 }
 
 /// The figure from the front and from the back, side by side: all of it that
@@ -303,9 +292,6 @@ class BothSides extends StatelessWidget {
   final Map<String, double> shares;
   final Set<String>? focus;
   final String? label;
-
-  /// Whether the front wears the person's emoji, where they have it on.
-  final bool face;
 
   /// A muscle the side it is seen from comes in on, where it is a small one.
   final String? near;
@@ -318,7 +304,6 @@ class BothSides extends StatelessWidget {
     this.shares = const {},
     this.focus,
     this.label,
-    this.face = false,
     this.near,
     this.onFailed,
   });
@@ -334,7 +319,6 @@ class BothSides extends StatelessWidget {
             child: StillFigure(
               shares: shares,
               focus: focus,
-              face: face ? bodyFace(context) : '',
               near: _nearFrom(FigureSide.front),
               onFailed: onFailed,
             ),

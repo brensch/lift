@@ -21,6 +21,9 @@ const _asOpened = 1.0;
 const _nearest = 0.2;
 const _furthest = 1.5;
 
+/// How far round from right behind a change of its backside is shown.
+const _aside = 0.7;
+
 /// How far it turns by itself in a second, once round in twenty, and how long
 /// it is left as somebody turned it before it goes on.
 const _turning = 2 * math.pi / 20;
@@ -45,8 +48,13 @@ class FigureView extends StatefulWidget {
   /// How much each muscle works, 0 to 1, by its id.
   final Map<String, double> shares;
 
-  /// How far from M (0) to F (1) its body is.
+  /// How far from M (0) to F (1) its body is, and how much of a backside it
+  /// has, -1 to 1.
   final double mix;
+  final double cake;
+
+  /// The emoji on its head; none when empty.
+  final String face;
 
   /// Only these muscles, all the way, in place of [shares].
   final Set<String>? focus;
@@ -62,6 +70,8 @@ class FigureView extends StatefulWidget {
     this.move,
     this.shares = const {},
     this.mix = 0,
+    this.cake = 0,
+    this.face = '',
     this.focus,
     this.side = FigureSide.front,
     this.onFailed,
@@ -105,6 +115,9 @@ class _FigureViewState extends State<FigureView>
   _Seen? _seen;
   int _painted = 0;
 
+  /// The emoji it was last drawn wearing.
+  String _worn = '';
+
   /// Where each finger on it is, and how fast one was turning it.
   final _fingers = <int, Offset>{};
   VelocityTracker? _speed;
@@ -147,6 +160,7 @@ class _FigureViewState extends State<FigureView>
       if (old.side != widget.side || !setEquals(old.focus, widget.focus)) {
         _face(figure);
       }
+      if (old.cake != widget.cake) _faceAway(figure);
       _dress(figure);
       _wake();
     } catch (e) {
@@ -238,8 +252,34 @@ class _FigureViewState extends State<FigureView>
   void _dress(FigureRenderer figure) {
     figure
       ..shares = figureShares(widget.shares, widget.focus)
-      ..mix = widget.mix;
+      ..mix = widget.mix
+      ..cake = widget.cake
+      ..face = widget.face;
     _painted++;
+    unawaited(_putOn(widget.face));
+  }
+
+  /// Draws again once [face] is ready to go on the head.
+  Future<void> _putOn(String face) async {
+    if (face.isEmpty) return;
+    await FigureMoves.ready?.dress(face);
+    if (!mounted || widget.face != face || face == _worn) return;
+    _worn = face;
+    _painted++;
+    _wake();
+  }
+
+  /// Turns so that what is being changed is seen, from behind and to a side.
+  void _faceAway(FigureRenderer figure) {
+    final to =
+        FigureMoves.turnTo(widget.move, FigureSide.back) +
+        figure.pose.move.view * math.pi / 180 +
+        _aside;
+    const round = 2 * math.pi;
+    final at = to + round * ((figure.yaw - to) / round).round();
+    _spin = 0;
+    _wait = _leftAlone;
+    _going = (at, figure.pitch, figure.near, figure.right, figure.up);
   }
 
   void _hasMove(FigureRenderer figure) {

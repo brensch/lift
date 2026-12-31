@@ -105,6 +105,9 @@ void main() {
       mix: 0.4,
       emoji: '',
       onSlide: _nothing,
+      cake: 0,
+      onSlideCake: _nothing,
+      onPickCake: _nothing,
       onPick: _nothing,
       onBack: _no,
       onNext: _no,
@@ -265,6 +268,27 @@ void main() {
       expect(tester.widget<LiveFigure>(find.byType(LiveFigure)).mix, 0.4);
       await close(tester);
     });
+  });
+
+  testWidgets('setup shows all of its body page on any screen', (tester) async {
+    final h = await bootSmall(tester);
+    chip();
+    for (final (size, text) in const [
+      (Size(320, 480), 1.0),
+      (Size(360, 560), 1.6),
+      (Size(430, 932), 1.0),
+      (Size(800, 1200), 1.0),
+    ]) {
+      await pumpSmall(tester, h, setup, size: size, text: text);
+      expect(tester.takeException(), isNull, reason: '$size');
+      expect(find.byType(Scrollable), findsNothing);
+      for (final slider in find.byType(Slider).evaluate()) {
+        expect(find.byWidget(slider.widget).hitTestable(), findsOneWidget);
+      }
+      expect(find.byType(Slider), findsNWidgets(2));
+      expect(tester.getSize(find.byType(LiveFigure)).height, greaterThan(90));
+    }
+    await close(tester);
   });
 
   group('where a phone cannot draw it', () {

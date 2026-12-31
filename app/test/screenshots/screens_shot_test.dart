@@ -286,6 +286,9 @@ void main() {
           body: FigureStep(
             mix: mix,
             onSlide: (_) {},
+            cake: 0,
+            onSlideCake: (_) {},
+            onPickCake: (_) {},
             emoji: '🤸',
             onPick: (m) => setState(() => mix = m),
             onBack: () {},
