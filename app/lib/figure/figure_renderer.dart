@@ -214,9 +214,18 @@ class FigureRenderer {
           _ => 0.0,
         },
     ];
+    // Drawn round as one only where they are the same colour.
+    final rounds = <(int, double), int>{};
+    final kindOf = [
+      for (final (piece, tone) in toneOf.indexed)
+        256 * tone +
+            rounds.putIfAbsent((
+              body.lines[piece],
+              tone,
+            ), () => rounds.length + 1),
+    ];
     for (var i = 0; i < kinds.length; i++) {
-      final piece = body.parts[i];
-      kinds[i] = 256 * toneOf[piece] + piece + 1;
+      kinds[i] = kindOf[body.parts[i]];
     }
     final (points, corners) = _bodies[body] ??= (
       _upload(body.points),

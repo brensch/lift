@@ -102,7 +102,7 @@ class _FigureViewState extends State<FigureView>
     final dark = t.brightness == Brightness.dark;
     _ink = FigureInk(
       paper: Color.lerp(t.background, Colors.white, dark ? 0.9 : 0.65)!,
-      line: dark ? t.background : Color.lerp(t.background, t.text, 0.62)!,
+      line: dark ? t.background : Color.lerp(t.background, t.text, 0.56)!,
       little: Color.lerp(t.primary, Colors.white, 0.72)!,
       some: Color.lerp(t.primary, Colors.white, 0.5)!,
       most: t.primary,

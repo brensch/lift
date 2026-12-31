@@ -92,6 +92,10 @@ class FigureBody {
   /// of the model's the piece is, or is a strip of.
   final Uint8List parts;
   final List<int> cells;
+
+  /// Which piece each is drawn round with: small ones side by side, such as a
+  /// foot's bones and tendons, get one line between them.
+  final List<int> lines;
   final List<int> parent;
 
   /// The joints points hang on, in the order the points name them.
@@ -110,6 +114,7 @@ class FigureBody {
   FigureBody._(_File f, this.points, this.parts)
     : corners = Uint16List.fromList(f.list('i')),
       cells = List<int>.from(f.head['cells'] as List),
+      lines = List<int>.from(f.head['lines'] as List),
       parent = List<int>.from(f.head['parent'] as List),
       slots = List<int>.from(f.head['slots'] as List),
       rest = _File.ends(f.head['rest']),
