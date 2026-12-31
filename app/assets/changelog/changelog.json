@@ -1,5 +1,15 @@
 [
  {
+  "version": "26.52.12",
+  "date": "2026-12-30",
+  "changes": [
+   "Exporting your account no longer fails when a workout has the same planned set twice.",
+   "The drifting SCHLIFT on Home is drawn half as often, so the phone does less work while Home is open.",
+   "Made ready for a fix in the release after this one: finding a lift's starting weight could plan the same sets twice when a clock was off.",
+   "When the signal drops, the app no longer sends us an error report for a connection that simply closed."
+  ]
+ },
+ {
   "version": "26.52.11",
   "date": "2026-12-27",
   "changes": [
