@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 abstract final class HugedHidden {
   static String _key(int year, String? userId) =>
-      'huged_hidden.$year.${userId ?? ''}';
+      'huged_put_away.$year.${userId ?? ''}';
 
   static Future<bool> has(int year, String? userId) async =>
       (await SharedPreferences.getInstance()).getBool(_key(year, userId)) ??

@@ -542,69 +542,63 @@ class HugedBand extends StatelessWidget {
     final t = context.tokens;
     final c = copy.huged;
     final ink = t.posters.black;
-    final sub = Text(
-      c.cardSub,
-      style: TextStyle(fontSize: t.size.small, height: 1.2, color: ink),
-    );
     return Material(
       color: t.posters.orange,
       child: InkWell(
         onTap: () => openHuged(context, year),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 12, 0),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(16, 8, 48, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      c.title.replaceAll('{year}', '$year'),
-                      style: t
-                          .wordmark(TextStyle(fontSize: t.size.bodyLg))
-                          .copyWith(
-                            fontWeight: t.weight.heavy,
-                            height: 1.2,
-                            color: ink,
-                          ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          c.title.replaceAll('{year}', '$year'),
+                          style: t
+                              .wordmark(TextStyle(fontSize: t.size.bodyLg))
+                              .copyWith(
+                                fontWeight: t.weight.heavy,
+                                height: 1.2,
+                                color: ink,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(AppIcons.forward, size: 20, color: ink),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    c.cardSub,
+                    style: TextStyle(
+                      fontSize: t.size.small,
+                      height: 1.2,
+                      color: ink,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Icon(AppIcons.forward, size: 20, color: ink),
                 ],
               ),
             ),
             if (onDismiss case final onDismiss?)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 0, 10),
-                      child: sub,
-                    ),
-                  ),
-                  InkWell(
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Semantics(
+                  button: true,
+                  label: c.dismiss,
+                  child: InkWell(
                     onTap: onDismiss,
+                    // More to hit than is seen.
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 14, 10),
-                      child: Text(
-                        c.dismiss,
-                        style: TextStyle(
-                          fontSize: t.size.small,
-                          fontWeight: t.weight.bold,
-                          height: 1.2,
-                          color: ink,
-                        ),
-                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 10, 12, 16),
+                      child: Icon(AppIcons.close, size: 18, color: ink),
                     ),
                   ),
-                ],
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 12, 10),
-                child: sub,
+                ),
               ),
           ],
         ),

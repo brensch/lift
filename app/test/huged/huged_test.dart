@@ -24,6 +24,7 @@ import 'package:schlift/huged/year.dart';
 import 'package:schlift/logic/clock.dart';
 import 'package:schlift/providers/settings_provider.dart';
 import 'package:schlift/services/workout_service.dart';
+import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -306,7 +307,7 @@ void main() {
 
     // Put away, it slides off, and stays away when Home is read again.
     final before = tester.getSize(find.byType(HugedOnHome)).height;
-    await tester.tap(find.text(copy.huged.dismiss));
+    await tester.tap(find.byIcon(AppIcons.close));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.getTopLeft(find.byType(HugedBand)).dx, lessThan(0));
