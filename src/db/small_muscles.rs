@@ -224,6 +224,8 @@ mod tests {
                 held.rollback().await.unwrap();
             }
             db.flush().await.unwrap();
+            // One that gave up before it had asked is told by the next start.
+            db.tell_within(user, TOLD_WITHIN).await.unwrap();
             let account = read(&db, user).await;
             assert!(account.edited_small, "{user}");
             assert!((account.body_mix() - 0.3).abs() < f32::EPSILON, "{user}");
