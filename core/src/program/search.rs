@@ -288,10 +288,7 @@ impl Text {
         let (mut main, mut regions) = (Vec::new(), Vec::new());
         let named = catalogue::standard_groups().iter();
         let named = named.filter(|g| !FEW_LIFTS.contains(&g.id.as_str()));
-        let groups: Vec<String> = named
-            .clone()
-            .flat_map(|g| terms(&g.name))
-            .collect();
+        let groups: Vec<String> = named.clone().flat_map(|g| terms(&g.name)).collect();
         for (id, amount) in e.trains.iter().filter(|(_, amount)| **amount >= 0.5) {
             if let Some(m) = catalogue::muscle(id) {
                 let mut of = terms(&muscle_words(m).join(" "));

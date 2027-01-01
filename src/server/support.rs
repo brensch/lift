@@ -366,22 +366,21 @@ mod version_gate_tests {
     #[test]
     fn small_muscles_are_from_the_release_that_has_them() {
         let changes = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("changes");
-        let notes = changes.join(format!("{SMALL_MUSCLES_FROM}.md"));
-        if let Ok(notes) = std::fs::read_to_string(notes) {
-            assert!(
-                notes.contains("1000 exercises"),
-                "not in {SMALL_MUSCLES_FROM}"
-            );
-            return;
-        }
         for file in std::fs::read_dir(changes).unwrap() {
-            let name = file.unwrap().file_name().into_string().unwrap();
-            let version = name.trim_end_matches(".md");
-            assert!(
-                !version.starts_with(|c: char| c.is_ascii_digit())
-                    || version_below(version, SMALL_MUSCLES_FROM),
-                "{version} is out: say here which release has small muscles"
-            );
+            let path = file.unwrap().path();
+            let version = path.file_stem().unwrap().to_str().unwrap();
+            if !version.starts_with(|c: char| c.is_ascii_digit()) {
+                continue;
+            }
+            let notes = std::fs::read_to_string(&path).unwrap();
+            if notes.contains("1000 exercises") {
+                assert_eq!(version, SMALL_MUSCLES_FROM, "it has them: say so here");
+            } else {
+                assert!(
+                    version_below(version, SMALL_MUSCLES_FROM),
+                    "{version} is out without them: say here which release has them"
+                );
+            }
         }
     }
 
