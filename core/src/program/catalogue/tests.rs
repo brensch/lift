@@ -180,6 +180,18 @@ const MOVED: [(&str, &str); 7] = [
     ("smith_machine_shoulder_press", "overhead_press"),
 ];
 
+/// Those of the first 235 that go up by distance or time and then by weight:
+/// from an estimated max, which metres and seconds say nothing of, a second
+/// session of a farmer's carry fell from 65 lb to 12.5.
+const BY_STEPS: [(&str, f32, i32); 6] = [
+    ("farmers_carry", 5.0, 10),
+    ("suitcase_carry", 5.0, 10),
+    ("overhead_carry", 0.0, 5),
+    ("sled_push", 10.0, 10),
+    ("sled_pull", 10.0, 10),
+    ("plate_pinch", 0.0, 5),
+];
+
 /// What people's sessions were done by stays as it was for each of the first
 /// 235: what loads it, what it counts, each side or one dumbbell, its
 /// settings and its base. What it is called and how it is described may be
@@ -192,7 +204,15 @@ fn the_first_235_load_and_count_as_they_did() {
         assert_eq!(now.measure, was.measure, "{}: measure", was.key);
         assert_eq!(now.per_side, was.per_side, "{}: per_side", was.key);
         assert_eq!(now.one_dumbbell, was.one_dumbbell, "{}: dumbbells", was.key);
-        assert_eq!(now.settings, was.settings, "{}: settings", was.key);
+        let mut settings = was.settings.clone();
+        if let Some((_, increment_lb, rep_step)) = BY_STEPS.iter().find(|(key, ..)| *key == was.key)
+        {
+            settings.progression = Some(crate::program::Progression::Double {
+                increment_lb: *increment_lb,
+                rep_step: *rep_step,
+            });
+        }
+        assert_eq!(now.settings, settings, "{}: settings", was.key);
     }
     let bases = include_str!("../../../tests/testdata/first_exercise_bases.txt");
     assert_eq!(bases.lines().count(), 235);
