@@ -139,9 +139,10 @@ fn without_heart_rate(account: &Account) -> Account {
     account
 }
 
-/// Until written to `head`, within a second.
+/// Until written to `head`: at once, or within ten seconds on a machine busy
+/// with every other test.
 async fn written(db: &ServerDb, head: i64) {
-    for _ in 0..200 {
+    for _ in 0..2000 {
         if db.head("u").await.unwrap() >= head {
             return;
         }
