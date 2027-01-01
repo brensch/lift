@@ -238,41 +238,41 @@ fn a_weight_set_by_hand_is_a_set_weight() {
     );
 }
 
-/// A body stored as a letter reads as how far it is from F to M, moved
-/// before it folds or as it does; one stored since is as it was.
+/// A body stored as a letter alone reads as how far it is from F to M; one
+/// with a letter beside that, for an app that knew no other, by the number.
+/// None is changed where it is stored.
 #[test]
 fn a_body_stored_as_a_letter_is_a_number() {
     use schlift_core::events::{wire, SettingUpdated};
     use schlift_core::pb::{user_setting, BodyFigureConfig, UserSetting};
     use schlift_core::rewrite::{self, Stored};
-    let event = |figure: &str, mix: f32| Event {
-        seq: 1,
-        id: "body".into(),
-        at_ms: 1,
-        fact: Fact::SettingUpdated(SettingUpdated {
-            setting: Some(UserSetting {
-                setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
-                    figure: figure.into(),
-                    mix,
-                    ..Default::default()
-                })),
-            }),
-        }),
-    };
-    for (stored, mix) in [
-        (event("m", 0.0), 1.0),
-        (event("f", 0.0), 0.0),
-        (event("", 0.35), 0.35),
-        (event("", 0.0), 0.0),
+    for (figure, stored, mix) in [
+        ("m", 0.0, 1.0),
+        ("f", 0.0, 0.0),
+        ("m", 0.6, 0.6),
+        ("f", 0.35, 0.35),
+        ("", 0.35, 0.35),
+        ("", 0.0, 0.0),
     ] {
-        let moved = rewrite::read(Stored::Proto(&wire::encode(&stored))).unwrap();
-        assert_eq!(moved, event("", mix));
-        let folded = schlift_core::account::Account::fold([&stored]);
+        let event = Event {
+            seq: 1,
+            id: "body".into(),
+            at_ms: 1,
+            fact: Fact::SettingUpdated(SettingUpdated {
+                setting: Some(UserSetting {
+                    setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+                        figure: figure.into(),
+                        mix: stored,
+                        ..Default::default()
+                    })),
+                }),
+            }),
+        };
+        let read = rewrite::read(Stored::Proto(&wire::encode(&event))).unwrap();
+        assert_eq!(read, event);
+        let folded = schlift_core::account::Account::fold([&event]);
         assert_eq!(folded.body_mix(), mix);
-        assert_eq!(
-            folded.settings,
-            schlift_core::account::Account::fold([&moved]).settings
-        );
+        assert_eq!(folded.lettered_body().is_some(), !figure.is_empty());
     }
 }
 

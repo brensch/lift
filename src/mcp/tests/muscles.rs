@@ -291,6 +291,29 @@ async fn a_refusal_names_the_way() {
     }
 }
 
+/// What an assistant is told goes by its person's account, whatever the
+/// server is set to: one not switched yet keeps the words of its programme.
+#[tokio::test]
+async fn an_assistant_is_told_as_the_account_counts() {
+    let mut mcp = mcp().await;
+    mcp.db.create_user_with_id("before", "Ada").await.unwrap();
+    for server in [false, true] {
+        mcp.small_muscles = server;
+        assert!(!mcp.small_for("before").await, "{server}");
+    }
+    let mut told = small().await;
+    told.small_muscles = false;
+    assert!(told.small_for("u1").await);
+    let token = grant(&told, "u1").await;
+    let (_, _, hello) = send(
+        &told,
+        post_json("/api/mcp", Some(&token), rpc("initialize", json!({}))),
+    )
+    .await;
+    let said = hello["result"]["instructions"].as_str().unwrap();
+    assert_eq!(said, tools::instructions(told.set_options, true));
+}
+
 /// Nothing told to an assistant says muscles the way they were counted.
 #[tokio::test]
 async fn the_guide_is_of_small_muscles() {

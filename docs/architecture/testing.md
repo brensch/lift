@@ -94,7 +94,9 @@ being in `stored_events.pb`. The server's tests run once more with
 `src/server/sync_tests/stream/switch.rs` takes one account over the switch with
 a phone training, a phone away and an older app. `core/tests/api/fields.rs` reads a
 programme's fields off the types and tries each that is new, everywhere it
-could be, by every way a programme comes in.
+could be, by every way a programme comes in. `core/tests/api/merged.rs` has two
+phones change one programme apart, by hand and at random, and asks that what
+they make together is sound and can be changed again.
 
 `scripts/released_reads.sh` does the same with the core of the oldest app
 still let in (`MIN_APP_VERSION`): each account those tests made, read by that

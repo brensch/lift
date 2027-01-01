@@ -269,22 +269,6 @@ impl Ledger {
     /// and the moves run again. A move this build doesn't know stops the
     /// start: a newer build's database. Heart-rate files stay as they are.
     pub(super) async fn rewrite(&self) -> DbResult<()> {
-        if crate::server::small_muscles() {
-            self.ask_for(schlift_core::rewrite::BODY_MIX).await?;
-        }
-        self.rewrite_what_waits().await
-    }
-
-    /// Has the move `name` made at this start, unless it was.
-    pub(super) async fn ask_for(&self, name: &str) -> DbResult<()> {
-        sqlx::query("INSERT OR IGNORE INTO ledger_rewrites (name) VALUES (?)")
-            .bind(name)
-            .execute(&self.write_pool)
-            .await?;
-        Ok(())
-    }
-
-    async fn rewrite_what_waits(&self) -> DbResult<()> {
         let pending: Vec<String> =
             sqlx::query_scalar("SELECT name FROM ledger_rewrites WHERE done_at = 0 ORDER BY name")
                 .fetch_all(&self.read_pool)

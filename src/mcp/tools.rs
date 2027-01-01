@@ -190,7 +190,7 @@ pub async fn call(
 /// read_guide and send_feedback: for no one's account.
 async fn about_the_tools(ctx: &Ctx<'_>, name: &str, arguments: &Value) -> Result<Value, Failure> {
     if name == "read_guide" {
-        let guide = full_guide(ctx.mcp.set_options, ctx.mcp.small_muscles);
+        let guide = full_guide(ctx.mcp.set_options, ctx.mcp.small_for(ctx.caller).await);
         let text = match arguments.get("section").and_then(Value::as_str) {
             Some(section) if !section.trim().is_empty() => guide_section(guide, section),
             _ => guide.to_string(),

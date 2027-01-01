@@ -91,6 +91,20 @@ pub(super) fn check_pace(at: &str, seconds: f32, c: &mut Checker) {
 /// is about 3 reps, not 10). Checked as each lift resolves in each workout
 /// and each phase, since the share and the reps may be set at two levels.
 pub(super) fn check_percent_of_max(p: &Program, c: &mut Checker) {
+    for (_, at, message) in percents_too_high(p) {
+        c.err(at, message);
+    }
+}
+
+/// The lifts [`check_percent_of_max`] finds, each once.
+pub fn percent_too_high(p: &Program) -> BTreeSet<String> {
+    let all = percents_too_high(p).into_iter();
+    all.map(|(key, ..)| key).collect()
+}
+
+/// Each such lift, where its reps or its share are set, and what is wrong.
+fn percents_too_high(p: &Program) -> Vec<(String, String, String)> {
+    let mut out = Vec::new();
     let mut seen = BTreeSet::new();
     let phases: Vec<Option<&Phase>> = std::iter::once(None)
         .chain(p.phases.iter().map(Some))
@@ -131,18 +145,20 @@ pub(super) fn check_percent_of_max(p: &Program, c: &mut Checker) {
                         (None, Some(ph)) => format!("phases[{}]", ph.id),
                         (None, None) => format!("exercises[{key}].settings"),
                     };
-                    c.err(
+                    out.push((
+                        key.clone(),
                         at,
                         format!(
                             "{} reps at {:.0}% of max is more than anyone can do: fewer reps or a lower share",
                             r.rep_low,
                             fraction * 100.0
                         ),
-                    );
+                    ));
                 }
             }
         }
     }
+    out
 }
 
 /// How far past a true max percent-of-max work may ask (by the estimate):

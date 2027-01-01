@@ -295,7 +295,7 @@ impl<'a> Call<'a> {
         &mut self,
         req: UpdateSettingRequest,
     ) -> Result<UpdateSettingResponse, CoreError> {
-        let setting = req
+        let mut setting = req
             .setting
             .ok_or_else(|| CoreError::InvalidArgument("setting is required".into()))?;
         if let Some(user_setting::Setting::FoodUnit(food)) = &setting.setting {
@@ -306,7 +306,7 @@ impl<'a> Call<'a> {
                 )));
             }
         }
-        if let Some(user_setting::Setting::BodyFigure(body)) = &setting.setting {
+        if let Some(user_setting::Setting::BodyFigure(body)) = &mut setting.setting {
             if !body.figure.is_empty()
                 || !(0.0..=1.0).contains(&body.mix)
                 || !(-1.0..=1.0).contains(&body.cake)
@@ -315,6 +315,11 @@ impl<'a> Call<'a> {
                     "a body is from 0 to 1 and its cake from -1 to 1, not {:?} {} {}",
                     body.figure, body.mix, body.cake
                 )));
+            }
+            // Until every app that may be on the account reads `mix`, the
+            // letter nearest it too, for one that knows only those.
+            if !self.account.edited_small {
+                body.figure = if body.mix > 0.5 { "m" } else { "f" }.into();
             }
         }
         self.record(Fact::SettingUpdated(SettingUpdated {

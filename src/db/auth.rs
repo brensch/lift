@@ -115,16 +115,6 @@ impl ServerDb {
         insert_user(&mut conn, user_id, username).await
     }
 
-    /// What a new account is told before anything is done in it. One it
-    /// couldn't be written to is told at the server's next start.
-    pub async fn begin_account(&self, user_id: &str) {
-        if crate::server::small_muscles() {
-            if let Err(error) = self.count_by_small_muscles(user_id).await {
-                tracing::error!(%user_id, %error, "a new account isn't switched to small muscles");
-            }
-        }
-    }
-
     /// A new account and its first passkey, together or not at all: an
     /// account left without one could never be signed in to, and would
     /// hold its name for good.

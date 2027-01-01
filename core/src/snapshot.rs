@@ -114,6 +114,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         edited_small,
         small_since_ms,
         program_before,
+        gone_exercises,
     } = account;
     let mut shared = Programs::default();
     let versions = programs
@@ -193,6 +194,10 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         muscle_groups_json: serde_json::to_string(muscle_groups).expect("groups serialise"),
         edited_small: *edited_small,
         small_since_ms: *small_since_ms,
+        gone_exercises_json: gone_exercises
+            .iter()
+            .map(|e| serde_json::to_string(e).expect("an exercise serialises"))
+            .collect(),
         program_before,
         under_way_start,
         under_way_since: under_way
@@ -288,6 +293,11 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
         },
         edited_small: snapshot.edited_small,
         small_since_ms: snapshot.small_since_ms,
+        gone_exercises: snapshot
+            .gone_exercises_json
+            .iter()
+            .map(|json| serde_json::from_str(json).map_err(|e| e.to_string()))
+            .collect::<Result<_, _>>()?,
         program_before: match snapshot.program_before {
             0 => None,
             place => Some(program(place - 1)?),

@@ -53,8 +53,8 @@ pub use settings::{
 };
 
 pub use validate::{
-    check, check_folded, name_key, names_doubled, not_yet_small, same_name, valid_key, validate,
-    validate_for, validate_for_account, Problem,
+    check, check_folded, name_key, names_doubled, not_yet_small, percent_too_high, same_name,
+    valid_key, validate, validate_for, validate_for_account, Problem,
 };
 
 /// The schema of a program whose exercises work small muscles: it holds

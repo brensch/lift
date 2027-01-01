@@ -39,7 +39,7 @@ pub use assistant::ServerAssistantService;
 pub use auth::ServerAuthService;
 pub use multiplayer::ServerMultiplayerService;
 pub use settings::ServerSettingsService;
-pub use support::{revert_changes, set_options, small_muscles};
+pub use support::{revert_changes, set_options, settle_small_muscles, small_muscles};
 pub use sync::ServerSyncService;
 pub use user::ServerUserService;
 pub use workout::ServerWorkoutService;

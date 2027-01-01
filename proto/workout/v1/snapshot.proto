@@ -57,6 +57,8 @@ message AccountSnapshot {
   uint32 program_before = 24;
   // When the first event about small muscles was recorded.
   int64 small_since_ms = 25;
+  // The person's own exercises taken away since, each as JSON.
+  repeated string gone_exercises_json = 26;
 }
 
 message SnapshotProgramVersion {

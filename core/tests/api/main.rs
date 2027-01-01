@@ -23,6 +23,7 @@ mod how_it_went;
 mod imports;
 mod lifting;
 mod live_edits;
+mod merged;
 mod merges;
 mod overrides;
 mod phases;
