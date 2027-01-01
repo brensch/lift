@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schlift/figure/figure_moves.dart';
 import 'package:schlift/figure/figure_renderer.dart' show figureAsked;
+import 'package:schlift/figure/figure_row.dart';
 import 'package:schlift/figure/figure_still.dart';
 import 'package:schlift/figure/figure_view.dart';
 import 'package:schlift/gen/copy.dart';
@@ -241,9 +242,7 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('a picture, and the side it has if it only stands', (
-      tester,
-    ) async {
+    testWidgets('a row, and the side it has if it only stands', (tester) async {
       chip();
       final h = await bootSmall(tester, lifts: _lifts);
       for (final (key, side) in [
@@ -252,9 +251,9 @@ void main() {
       ]) {
         final e = ExerciseCatalog.of(key)!;
         await pumpSmall(tester, h, ExercisePicture(exercise: e));
-        final still = stills(tester, find.byType(ExercisePicture)).single;
-        expect((still.move, still.side), (key, side));
-        expect(still.shares, {for (final w in e.trains) w.muscle: w.sets});
+        final row = tester.widget<FigureRow>(find.byType(FigureRow));
+        expect((row.move, row.side), (key, side));
+        expect(row.shares, {for (final w in e.trains) w.muscle: w.sets});
       }
       await close(tester);
     });
@@ -319,6 +318,7 @@ void main() {
 
       void noHole() {
         expect(find.byType(FigureStill), findsNothing);
+        expect(find.byType(FigureRow), findsNothing);
         expect(find.byType(FigureView), findsNothing);
       }
 

@@ -53,6 +53,14 @@ const _kitPiece = 256 - _kitTones;
 /// Half the camera's angle of view.
 const _halfView = 14 * math.pi / 180;
 
+/// What a figure is drawn for: the one a page is about, which turns; a picture
+/// drawn once; or a list's row, small and seen from one side all through its
+/// move.
+enum FigureUse { page, still, row }
+
+/// How many rows' worth is kept for the next rows: about a screen of them.
+const _spareRows = 12;
+
 /// What the figure is drawn in.
 class FigureInk {
   /// A muscle that does nothing, and one that does the most.
@@ -88,9 +96,8 @@ class FigureEngine {
   final FigureBody body;
   final FigureLibrary library;
 
-  /// What closed figures drew on, one that moves and one for stills, and when
-  /// it is let go.
-  final _spare = <bool, (_Canvas, Timer)>{};
+  /// What closed figures drew on, by what for, and when it is let go.
+  final _spare = <FigureUse, (List<_Canvas>, Timer)>{};
 
   FigureEngine(this.chip, this.body, this.library);
 
@@ -110,24 +117,43 @@ class FigureEngine {
     }());
   }
 
-  _Canvas _take(int width, int height, {required bool once}) {
-    if (_spare.remove(once) case (final canvas, final letGo)?) {
-      letGo.cancel();
-      if (canvas.width == width && canvas.height == height) return canvas;
-      canvas.dispose();
+  _Canvas _take(int width, int height, FigureUse use) {
+    final waiting = _spare[use]?.$1;
+    if (waiting != null && waiting.isNotEmpty) {
+      final last = waiting.last;
+      if (last.width == width && last.height == height) {
+        return waiting.removeLast();
+      }
+      _drop(use);
     }
-    return _Canvas(chip, width, height, once: once);
+    return _Canvas(chip, width, height, use);
   }
 
   void _leave(_Canvas canvas) {
-    _drop(canvas.once);
-    _spare[canvas.once] = (canvas, Timer(_spared, () => _drop(canvas.once)));
+    final use = canvas.use;
+    final most = use == FigureUse.row ? _spareRows : 1;
+    final had = _spare[use]?.$1;
+    final fits =
+        had != null &&
+        had.length < most &&
+        had.every((c) => c.width == canvas.width && c.height == canvas.height);
+    // A row more than is kept isn't worth the others.
+    if (had != null && !fits && use == FigureUse.row && had.length >= most) {
+      return canvas.dispose();
+    }
+    if (!fits) _drop(use);
+    final waiting = fits ? had : <_Canvas>[];
+    waiting.add(canvas);
+    _spare[use]?.$2.cancel();
+    _spare[use] = (waiting, Timer(_spared, () => _drop(use)));
   }
 
-  void _drop(bool once) {
-    if (_spare.remove(once) case (final canvas, final letGo)?) {
+  void _drop(FigureUse use) {
+    if (_spare.remove(use) case (final waiting, final letGo)?) {
       letGo.cancel();
-      canvas.dispose();
+      for (final canvas in waiting) {
+        canvas.dispose();
+      }
     }
   }
 
@@ -149,24 +175,6 @@ class _Room {
   const _Room._(this.middle, this.wide, this.away);
 
   static final _reach = math.tan(_halfView);
-
-  static Float64List _middle(
-    Float64List points,
-    List<double> Function(int) of,
-  ) {
-    final low = [1e9, 1e9, 1e9];
-    final high = [-1e9, -1e9, -1e9];
-    for (var i = 0; i < points.length; i += 3) {
-      final at = of(i);
-      for (var c = 0; c < 3; c++) {
-        low[c] = math.min(low[c], at[c]);
-        high[c] = math.max(high[c], at[c]);
-      }
-    }
-    return Float64List.fromList([
-      for (var c = 0; c < 3; c++) (low[c] + high[c]) / 2,
-    ]);
-  }
 
   /// For a figure that is turned round: from every side, looked down on by
   /// [pitch] as it opens.
@@ -205,33 +213,44 @@ class _Room {
     });
   }
 
-  /// For one picture from one side.
+  /// For a figure seen from one side.
   factory _Room.seen(Float64List points, double yaw, double pitch) {
     final axes = _axes(yaw, pitch);
-    List<double> seen(int i) => [
-      for (final axis in axes)
-        axis[0] * points[i] + axis[1] * points[i + 1] + axis[2] * points[i + 2],
-    ];
-    final at = _middle(points, seen);
-    final middle = Float64List.fromList([
-      for (var c = 0; c < 3; c++)
-        axes[0][c] * at[0] + axes[1][c] * at[1] + axes[2][c] * at[2],
-    ]);
-    var wide = 0.0;
-    final tall = <double>[];
-    final across = <(double, double)>[];
-    for (var i = 0; i < points.length; i += 3) {
-      final [x, y, z] = seen(i);
-      wide = math.max(wide, (x - at[0]).abs());
-      tall.add((y - at[1]).abs() / _reach + z - at[2]);
-      across.add(((x - at[0]).abs() / _reach, z - at[2]));
+    // Each point across the view, up it and towards the eye.
+    final seen = Float64List(points.length);
+    final low = Float64List(3)..fillRange(0, 3, 1e9);
+    final high = Float64List(3)..fillRange(0, 3, -1e9);
+    for (var c = 0; c < 3; c++) {
+      final [x, y, z] = axes[c];
+      for (var i = 0; i < points.length; i += 3) {
+        final at = x * points[i] + y * points[i + 1] + z * points[i + 2];
+        seen[i + c] = at;
+        if (at < low[c]) low[c] = at;
+        if (at > high[c]) high[c] = at;
+      }
     }
-    final high = tall.reduce(math.max);
+    final at = [for (var c = 0; c < 3; c++) (low[c] + high[c]) / 2];
+    var tall = 0.0;
+    for (var i = 0; i < seen.length; i += 3) {
+      tall = math.max(
+        tall,
+        (seen[i + 1] - at[1]).abs() / _reach + seen[i + 2] - at[2],
+      );
+    }
     return _Room._(
-      middle,
-      wide,
-      (aspect) =>
-          across.fold(high, (far, p) => math.max(far, p.$1 / aspect + p.$2)),
+      Float64List.fromList([
+        for (var c = 0; c < 3; c++)
+          axes[0][c] * at[0] + axes[1][c] * at[1] + axes[2][c] * at[2],
+      ]),
+      (high[0] - low[0]) / 2,
+      (aspect) {
+        var far = tall;
+        for (var i = 0; i < seen.length; i += 3) {
+          final across = (seen[i] - at[0]).abs() / _reach / aspect;
+          far = math.max(far, across + seen[i + 2] - at[2]);
+        }
+        return far;
+      },
     );
   }
 }
@@ -278,8 +297,10 @@ class _Canvas {
   final int width;
   final int height;
 
+  final FigureUse use;
+
   /// Whether each picture is drawn once and kept, not shown in turn.
-  final bool once;
+  bool get once => use == FigureUse.still;
 
   final FigurePass pass;
 
@@ -290,10 +311,10 @@ class _Canvas {
   final List<FigureFrame?> _frames;
   int _at = 0;
 
-  _Canvas(this._chip, this.width, this.height, {required this.once})
+  _Canvas(this._chip, this.width, this.height, this.use)
     : pass = _chip.pass(width, height),
       _frames = [
-        if (!once)
+        if (use != FigureUse.still)
           for (var i = 0; i < _ring; i++) _chip.frame(width, height),
       ];
 
@@ -323,8 +344,7 @@ class FigureRenderer {
   late FigureShape _body;
   final FigureShape? _kit;
 
-  /// Whether it is drawn only once.
-  final bool _once;
+  final FigureUse _use;
   final _scene = Float32List(_places + 4 * _mostJoints);
 
   /// What it draws on, its last picture the one shown.
@@ -362,7 +382,7 @@ class FigureRenderer {
   double right = 0;
   double up = 0;
 
-  FigureRenderer._(this._engine, this.pose, this._kit, this._once)
+  FigureRenderer._(this._engine, this.pose, this._kit, this._use)
     : yaw = pose.move.view * math.pi / 180,
       pitch = pose.move.tilt * math.pi / 180 {
     if (pose.kit.isEmpty) return;
@@ -376,7 +396,7 @@ class FigureRenderer {
     required Map<String, double> shares,
     Set<String> striped = const {},
     required FigureInk ink,
-    bool once = false,
+    FigureUse use = FigureUse.page,
     double least = 0,
   }) {
     final pose = FigurePose(engine.body, engine.library, move, least: least);
@@ -394,7 +414,7 @@ class FigureRenderer {
                 ]),
                 kit.corners,
               ),
-        once,
+        use,
       )
       ..colour(shares, striped)
       ..ink = ink;
@@ -496,13 +516,19 @@ class FigureRenderer {
     ]);
   }
 
-  _Room get _reached => _room ??= _once
-      ? _Room.seen(pose.cloud([pose.move.hardest], mix), yaw, pitch)
-      : _Room.around(
-          pose.cloud(pose.move.moments, mix),
-          // As it opens, or it would grow and shrink as it is tipped.
-          pose.move.tilt * math.pi / 180,
-        );
+  _Room get _reached => _room ??= switch (_use) {
+    FigureUse.still => _Room.seen(
+      pose.cloud([pose.move.hardest], mix),
+      yaw,
+      pitch,
+    ),
+    FigureUse.row => _Room.seen(pose.cloud(pose.move.moments, mix), yaw, pitch),
+    FigureUse.page => _Room.around(
+      pose.cloud(pose.move.moments, mix),
+      // As it opens, or it would grow and shrink as it is tipped.
+      pose.move.tilt * math.pi / 180,
+    ),
+  };
 
   /// How much of the figure's world the view's height takes in.
   double spans(double aspect) => 2 * math.tan(_halfView) * _away(aspect);
@@ -568,7 +594,7 @@ class FigureRenderer {
   ui.Image draw(double phase, int width, int height) {
     final had = _canvas;
     final fits = had != null && had.width == width && had.height == height;
-    final canvas = fits ? had : _engine._take(width, height, once: _once);
+    final canvas = fits ? had : _engine._take(width, height, _use);
     final FigureFrame frame;
     try {
       frame = canvas.next();
@@ -616,7 +642,7 @@ class FigureRenderer {
       ..[0] = smooth / width
       ..[1] = smooth / height
       ..[2] = smooth
-      ..[10] = _once ? _soft : _sharp
+      ..[10] = _use == FigureUse.page ? _sharp : _soft
       ..[3] = line / 2
       ..[7] = stripe
       ..[8] = 0.25 / width
@@ -632,7 +658,7 @@ class FigureRenderer {
   /// A picture for whoever asks to keep: drawn for nothing else.
   ui.Image keep(double phase, int width, int height) {
     // Any other's picture is drawn over.
-    assert(_once);
+    assert(_use == FigureUse.still);
     final image = draw(phase, width, height);
     dispose();
     return image;
@@ -642,7 +668,7 @@ class FigureRenderer {
   /// one's first is in its place.
   void follow(FigureRenderer before) {
     // A still draws on something else.
-    assert(before._once == _once);
+    assert(before._use == _use);
     _canvas = before._canvas;
     _kept = before._kept;
     before

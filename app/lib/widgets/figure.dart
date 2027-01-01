@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../figure/figure_ink.dart' show FigureSide, figureShares;
 import '../figure/figure_moves.dart';
+import '../figure/figure_row.dart';
 import '../figure/figure_still.dart';
 import '../figure/figure_view.dart';
 import '../gen/copy.dart';
@@ -303,6 +304,35 @@ class StillFigure extends StatelessWidget {
       onFailed: onFailed,
     );
   }
+}
+
+/// The figure doing an exercise in a list's row, moving as the others do.
+class RowFigure extends StatelessWidget {
+  final String exercise;
+  final Map<String, double> shares;
+  final FigureSide side;
+
+  /// Called when it can't be drawn ([FigureOr]).
+  final VoidCallback? onFailed;
+
+  const RowFigure({
+    super.key,
+    required this.exercise,
+    this.shares = const {},
+    this.side = FigureSide.front,
+    this.onFailed,
+  });
+
+  @override
+  Widget build(BuildContext context) => FigureRow(
+    move: exercise,
+    shares: shares,
+    side: side,
+    mix: _mixOf(context),
+    cake: _cakeOf(context),
+    face: bodyFace(context),
+    onFailed: onFailed,
+  );
 }
 
 /// The figure from the front and from the back, side by side: all of it that

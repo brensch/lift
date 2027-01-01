@@ -13,6 +13,7 @@ import 'package:schlift/figure/figure_ink.dart' show FigureSide;
 import 'package:schlift/figure/figure_moves.dart';
 import 'package:schlift/figure/figure_pose.dart';
 import 'package:schlift/figure/figure_renderer.dart';
+import 'package:schlift/figure/figure_row.dart';
 import 'package:schlift/figure/figure_still.dart';
 import 'package:schlift/figure/figure_view.dart';
 import 'package:schlift/theme/app_theme.dart';
@@ -611,6 +612,67 @@ void main() {
         expect(chip.times, 999);
         expect(atRest(), isTrue);
       }
+      await close(tester);
+      expect(chip.held, isEmpty);
+    });
+  });
+
+  group('rows of a list', () {
+    const moves = ['squat', 'bench_press', 'deadlift'];
+    Widget rows() => Column(
+      children: [
+        for (final move in moves) Expanded(child: FigureRow(move: move)),
+      ],
+    );
+
+    testWidgets('all move at once, and are let go with the list', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(rows()));
+      await frames(tester, 10);
+      expect(find.byType(RawImage), findsNWidgets(moves.length));
+      final before = chip.drawn.length;
+      await frames(tester, 60);
+      // About thirty a second each, not one at every beat of the screen.
+      final each = (chip.drawn.length - before) / moves.length;
+      expect(each, inInclusiveRange(15, 32));
+      expect(tester.takeException(), isNull);
+      await close(tester);
+      expect(chip.held, isEmpty);
+      expect(atRest(), isTrue);
+    });
+
+    testWidgets('stand still on a phone set to show less, or covered', (
+      tester,
+    ) async {
+      await tester.pumpWidget(calm(rows()));
+      await frames(tester, 10);
+      expect(chip.drawn, hasLength(moves.length));
+      expect(atRest(), isTrue);
+      Widget under({required bool seen}) =>
+          app(TickerMode(key: const Key('page'), enabled: seen, child: rows()));
+      await tester.pumpWidget(under(seen: true));
+      await frames(tester, 10);
+      await tester.pumpWidget(under(seen: false));
+      final before = chip.drawn.length;
+      await frames(tester, 30);
+      expect(chip.drawn, hasLength(before));
+      expect(find.byType(RawImage), findsNWidgets(moves.length));
+      await tester.pumpWidget(under(seen: true));
+      await frames(tester, 30);
+      expect(chip.drawn.length, greaterThan(before));
+      await close(tester);
+      expect(chip.held, isEmpty);
+    });
+
+    testWidgets('one that fails leaves the others moving', (tester) async {
+      chip
+        ..wrong = StateError('lost')
+        ..times = 1;
+      await tester.pumpWidget(app(rows()));
+      await frames(tester, 30);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(RawImage), findsNWidgets(moves.length - 1));
       await close(tester);
       expect(chip.held, isEmpty);
     });

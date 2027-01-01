@@ -16,6 +16,7 @@ import 'package:schlift/logic/exercises.dart';
 import 'package:schlift/logic/muscles.dart';
 import 'package:schlift/app_router.dart' show musclesPage;
 import 'package:schlift/figure/figure_moves.dart';
+import 'package:schlift/figure/figure_row.dart';
 import 'package:schlift/figure/figure_still.dart';
 import 'package:schlift/figure/figure_view.dart';
 import 'package:schlift/providers/workout_provider.dart';
@@ -1648,6 +1649,7 @@ void main() {
     void none() {
       expect(find.byType(FigureView), findsNothing);
       expect(find.byType(FigureStill), findsNothing);
+      expect(find.byType(FigureRow), findsNothing);
       expect(find.textContaining('%'), findsNothing);
     }
 

@@ -925,8 +925,7 @@ class _ExerciseRow extends StatelessWidget {
   }
 }
 
-/// An exercise at the hardest point of its rep, small; [onTap] shows its
-/// page. Left empty while the list flies past.
+/// An exercise being done, small; [onTap] shows its page. Left empty while the list flies past.
 class ExercisePicture extends StatefulWidget {
   final CatalogExercise exercise;
   final VoidCallback? onTap;
@@ -964,7 +963,7 @@ class _ExercisePictureState extends State<ExercisePicture> {
       figure: (failed) => SizedBox.square(
         dimension: 56,
         child: _shown
-            ? StillFigure(
+            ? RowFigure(
                 exercise: e.key,
                 shares: shares,
                 side: seenFromBehind(shares)

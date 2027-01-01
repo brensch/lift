@@ -179,7 +179,7 @@ abstract final class _Pictures {
       shares: subject.shares,
       striped: subject.striped,
       ink: subject.ink,
-      once: true,
+      use: FigureUse.still,
       least: _tall / subject.height * _seen * smooth / 2,
     );
     figure
