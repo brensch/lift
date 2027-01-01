@@ -1308,14 +1308,15 @@ void main() {
     final drag = await tester.startGesture(tester.getCenter(handle));
     await tester.pump(const Duration(milliseconds: 200));
     for (var i = 0; i < 12; i++) {
-      await drag.moveBy(const Offset(0, 9));
+      await drag.moveBy(const Offset(0, 8));
       await tester.pump(const Duration(milliseconds: 30));
     }
     await drag.up();
     await turn(tester);
     await shot(tester, 'groups_dragged');
     expect(Muscles.groups.first.id, isNot('chest'));
-    expect(Muscles.groups.indexWhere((g) => g.id == 'chest'), 2);
+    final tracked = Muscles.groups.where((g) => g.onHome).toList();
+    expect(tracked.indexWhere((g) => g.id == 'chest'), 2);
   });
 
   testWidgets('where a set came from narrows to a muscle', (tester) async {
