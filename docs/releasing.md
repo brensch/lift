@@ -209,7 +209,9 @@ cargo build --release
 
 `switch` prints how long it took, how many accounts count by small muscles and
 how many are left, then a line for each account that failed: `not told:` with
-why, or `wrong:` with what in it can't be edited. Go on only with `0 left` and
+why, or `wrong:` with what stops its programme being changed (it tries an edit
+on each, in memory). `before.txt` ends with totals, among them how many accounts
+are stuck like that now, which the switch mends. Go on only with `0 left` and
 no such line. The second run says `told 0 accounts`. Delete the copy after: it
 is everyone's data.
 

@@ -272,7 +272,22 @@ fn a_body_stored_as_a_letter_is_a_number() {
         assert_eq!(read, event);
         let folded = schlift_core::account::Account::fold([&event]);
         assert_eq!(folded.body_mix(), mix);
-        assert_eq!(folded.lettered_body().is_some(), !figure.is_empty());
+        // Once the account is switched the letter has gone, and says no more.
+        let told = Event {
+            id: "told".into(),
+            fact: Fact::MuscleGroupsOrdered(Default::default()),
+            ..event.clone()
+        };
+        let alone = Some(UserSetting {
+            setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+                mix,
+                ..Default::default()
+            })),
+        });
+        for order in [[&event, &told], [&told, &event]] {
+            let account = schlift_core::account::Account::fold(order);
+            assert_eq!(account.settings.first(), alone.as_ref());
+        }
     }
 }
 

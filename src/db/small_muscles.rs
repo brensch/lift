@@ -6,9 +6,8 @@
 use std::time::Duration;
 
 use futures_util::StreamExt;
-use schlift_core::events::{Event, Fact, SettingUpdated};
+use schlift_core::events::{Event, Fact};
 use schlift_core::ids::derived_id;
-use schlift_core::pb::{user_setting, BodyFigureConfig, UserSetting};
 use schlift_core::rewrite::SMALL_MUSCLES;
 
 use super::{DbResult, ServerDb};
@@ -106,67 +105,30 @@ impl ServerDb {
             .map_err(|_| format!("not written in {within:?}"))?
     }
 
-    /// Says in `user`'s account that it counts by small muscles, and, where
-    /// the body in force has a letter with it, for apps that read only that,
-    /// what the body is without one. False where it says so already.
+    /// Says in `user`'s account that it counts by small muscles; false where
+    /// it says so already. All that changes with it, their body's letter
+    /// too, is worked out as it folds, from what the account holds at its
+    /// place in the log: whatever is written meanwhile is before it or after.
     async fn tell(&self, user: &str) -> DbResult<bool> {
-        let head = self.head(user).await?;
-        let (told, body) = self
-            .read_account(user, |a| (a.edited_small, a.lettered_body().cloned()))
-            .await?;
-        if told {
+        if self.read_account(user, |a| a.edited_small).await? {
             return Ok(false);
         }
-        let at_ms = now_ms();
-        let event = |n, fact| Event {
+        let says = Event {
             seq: 0,
-            id: derived_id(&format!("{SMALL_MUSCLES}:{user}"), n),
-            at_ms,
-            fact,
+            id: derived_id(&format!("{SMALL_MUSCLES}:{user}"), 0),
+            at_ms: now_ms(),
+            fact: Fact::MuscleGroupsOrdered(Default::default()),
         };
-        let mut says = vec![event(0, Fact::MuscleGroupsOrdered(Default::default()))];
-        says.extend(body.map(|body| event(1, without_letter(body))));
-        let placed = self.push_events(user, says).await?;
-        // A body set in the moment between is the one they want.
-        let (Some(first), Some(Event { fact: ours, .. })) = (placed.first(), placed.get(1)) else {
-            return Ok(!placed.is_empty());
-        };
-        if first.seq > head + 1 {
-            let between = self.events_after(user, head, first.seq - head - 1).await?;
-            let set = between.iter().rev().find_map(|e| body_in(&e.fact));
-            let set = set.map(without_letter).filter(|set| set != ours);
-            if let Some(set) = set {
-                self.push_events(user, vec![event(2, set)]).await?;
-            }
-        }
-        Ok(true)
+        Ok(!self.push_events(user, vec![says]).await?.is_empty())
     }
-}
-
-fn body_in(fact: &Fact) -> Option<BodyFigureConfig> {
-    let Fact::SettingUpdated(updated) = fact else {
-        return None;
-    };
-    match updated.setting.as_ref()?.setting.as_ref()? {
-        user_setting::Setting::BodyFigure(body) => Some(body.clone()),
-        _ => None,
-    }
-}
-
-fn without_letter(mut body: BodyFigureConfig) -> Fact {
-    body.mix = body.from_f_to_m();
-    body.figure.clear();
-    Fact::SettingUpdated(SettingUpdated {
-        setting: Some(UserSetting {
-            setting: Some(user_setting::Setting::BodyFigure(body)),
-        }),
-    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use schlift_core::account::Account;
+    use schlift_core::events::SettingUpdated;
+    use schlift_core::pb::{user_setting, BodyFigureConfig, UserSetting};
 
     async fn temp_db() -> ServerDb {
         let dir = std::env::temp_dir().join(format!("lift-switch-{}", uuid::Uuid::new_v4()));
@@ -195,11 +157,10 @@ mod tests {
         db.read_account(user, Clone::clone).await.unwrap()
     }
 
-    /// A body that has a letter with it is said again without one, in the
-    /// one write that says the account is switched; nothing stored before is
-    /// written again.
+    /// A body with a letter is the number alone once the account is told, by
+    /// the one event that tells it; nothing stored before is written again.
     #[tokio::test]
-    async fn a_body_with_a_letter_is_said_without_it() {
+    async fn a_body_with_a_letter_is_a_number_once_told() {
         let db = temp_db().await;
         for (user, figure, mix, cake, now) in [
             ("m", "m", 0.0, 0.5, 1.0),
@@ -213,22 +174,59 @@ mod tests {
             assert!(db.tell_within(user, TOLD_WITHIN).await.unwrap());
             let account = read(&db, user).await;
             assert!(account.edited_small);
-            assert!(account.lettered_body().is_none());
+            let without = body("", "", now, cake).fact;
+            let Fact::SettingUpdated(without) = without else {
+                unreachable!()
+            };
+            assert!(account.settings.contains(&without.setting.unwrap()));
             assert!((account.body_mix() - now).abs() < f32::EPSILON, "{user}");
             let wrote = db.events_after(user, head, 10).await.unwrap();
-            assert_eq!(wrote.len(), 2, "{user}");
+            assert_eq!(wrote.len(), 1, "{user}");
             assert!(wrote[0].fact.marks_small());
-            let said = body_in(&wrote[1].fact).unwrap();
-            assert!((said.cake - cake).abs() < f32::EPSILON);
             let all = db.events_after(user, 0, 10).await.unwrap();
             assert_eq!(all[before[0].seq as usize - 1], before[0]);
             // Once, however often it is asked.
             assert!(!db.tell_within(user, TOLD_WITHIN).await.unwrap());
-            assert_eq!(db.head(user).await.unwrap(), head + 2);
+            assert_eq!(db.head(user).await.unwrap(), head + 1);
             // A phone updated since sends one it set before, with its letter.
             let late = body(&format!("{user}-late"), "m", 0.0, 0.0);
             db.push_events(user, vec![late]).await.unwrap();
             assert!((read(&db, user).await.body_mix() - 1.0).abs() < f32::EPSILON);
+        }
+    }
+
+    /// A body set while the account is being told is the one it has, at
+    /// whatever moment it is set, and when the telling gave up waiting and is
+    /// written later.
+    #[tokio::test]
+    async fn a_body_set_meanwhile_is_the_one_they_have() {
+        let db = temp_db().await;
+        for n in 0..60 {
+            let user = &format!("u{n}");
+            db.create_user_with_id(user, user).await.unwrap();
+            let old = body(&format!("{user}-old"), "m", 0.0, 0.0);
+            db.push_events(user, vec![old]).await.unwrap();
+            let new = body(&format!("{user}-new"), "f", 0.3, 0.2);
+            let set = async {
+                for _ in 0..n / 2 {
+                    tokio::task::yield_now().await;
+                }
+                db.buffer_events(user, vec![new], true).await.unwrap();
+            };
+            if n % 2 == 0 {
+                let (told, ()) = tokio::join!(db.tell_within(user, TOLD_WITHIN), set);
+                assert!(told.unwrap());
+            } else {
+                let held = db.write_pool.begin_with("BEGIN IMMEDIATE").await.unwrap();
+                let told = db.tell_within(user, Duration::from_millis(20));
+                let (told, ()) = tokio::join!(told, set);
+                assert!(told.is_err());
+                held.rollback().await.unwrap();
+            }
+            db.flush().await.unwrap();
+            let account = read(&db, user).await;
+            assert!(account.edited_small, "{user}");
+            assert!((account.body_mix() - 0.3).abs() < f32::EPSILON, "{user}");
         }
     }
 

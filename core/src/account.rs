@@ -280,7 +280,9 @@ impl Account {
             Fact::ProgramEdited(edited) => self.edit_program(edited)?,
             Fact::ExerciseEdited(edited) => {
                 self.count_by_small_muscles(at);
-                Arc::make_mut(&mut self.program.0).edit_exercise(edited);
+                if !self.edit_gone(edited) {
+                    Arc::make_mut(&mut self.program.0).edit_exercise(edited);
+                }
             }
             Fact::OwnExerciseRemoved(removed) => {
                 self.count_by_small_muscles(at);
@@ -535,15 +537,6 @@ impl Account {
                 _ => None,
             })
             .unwrap_or(1.0)
-    }
-
-    /// The body in force, where a letter is stored with it
-    /// (`BodyFigureConfig.figure`).
-    pub fn lettered_body(&self) -> Option<&crate::pb::BodyFigureConfig> {
-        self.settings.iter().find_map(|s| match &s.setting {
-            Some(user_setting::Setting::BodyFigure(c)) if !c.figure.is_empty() => Some(c),
-            _ => None,
-        })
     }
 
     /// The id of the program that plans; empty for the built-in one.
@@ -1064,7 +1057,11 @@ impl Account {
         let mut gone = Vec::new();
         for change in was.program.exercise_changes_to(&now.program) {
             match change {
-                ExerciseChange::Edited(edited) => program.edit_exercise(&edited),
+                ExerciseChange::Edited(edited) => {
+                    if !self.edit_gone(&edited) {
+                        program.edit_exercise(&edited);
+                    }
+                }
                 ExerciseChange::Removed(key) => gone.push(key),
             }
         }
@@ -1087,6 +1084,13 @@ impl Account {
         }
         self.edited_small = true;
         self.small_since_ms = at_ms;
+        // Its body is the number alone from here on: no app that reads only
+        // the letter reads this account.
+        for setting in &mut self.settings {
+            if let Some(user_setting::Setting::BodyFigure(body)) = &mut setting.setting {
+                body.figure.clear();
+            }
+        }
         if self.program.small() {
             return;
         }
@@ -1099,6 +1103,9 @@ impl Account {
         for change in &mut self.changes {
             change.base = std::mem::take(&mut change.base_small);
         }
+        // What two phones left named and missing before then.
+        let document = self.program.clone();
+        self.mend_program(&document);
     }
 
     /// The programme and groups once the account counts by small muscles.
@@ -1174,6 +1181,9 @@ impl Account {
     fn set_setting(&mut self, mut setting: UserSetting) -> Result<(), CoreError> {
         if let Some(user_setting::Setting::BodyFigure(body)) = &mut setting.setting {
             body.mix = body.from_f_to_m();
+            if self.edited_small {
+                body.figure.clear();
+            }
         }
         let kind = setting_kind(&setting).ok_or_else(|| invalid("setting is empty"))?;
         if let Some(user_setting::Setting::Barbell(bar)) = &setting.setting {
