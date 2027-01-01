@@ -1,5 +1,39 @@
 [
  {
+  "version": "26.53.0",
+  "date": "2027-01-01",
+  "changes": [
+   "With large text, a row in your programme puts its name over its value, so neither is cut short.",
+   "Over the days after this update, once everyone's app has it: 1000 exercises to choose from, up from 235, each with what it is, how to do it and the muscles it works.",
+   "With them, your sets are counted for each muscle an exercise works, and a muscle group shows how much of its week is done across all its muscles, so its bar may stand lower than it did.",
+   "Shoulders become front and side delts then, and your lower back a group apart from your back.",
+   "Every muscle an exercise works has a group then: hip flexors, shoulder stabilisers, neck, and shins and feet are new, and you aim for none of them until you say so.",
+   "From then on carries, sled work and the plate pinch go up by distance or time first and then by weight, instead of dropping to a light weight after the first go.",
+   "And then every exercise shows itself being done by your own body, on its page and in the list you add from.",
+   "Then too, the last 7 days and your muscle groups become one page: your body on the left, how full each group is on the right, orange for what you've worked and stripes for what's still recovering.",
+   "Large text no longer splits the dates on Home's calendar over two lines.",
+   "On Home, \"No favourites yet\" opens your workouts, so you can pick some.",
+   "With large text, the figures at the top of Lifts and of each lift no longer run off the screen.",
+   "After a tutorial, the list of exercises shows your own again straight away.",
+   "Settings now has Credits, under How it works: whose body model the app has in it.",
+   "Lifts, History, Body and a lift's page show a change from another phone the first time, not only from the second one on.",
+   "With large text on a small phone, a change sent to you during a workout no longer covers the whole screen.",
+   "In your programme's settings, the boxes you type a number in line up with the right edge of everything else.",
+   "Going back from a workout you've changed but not saved asks before your changes are lost.",
+   "Lifts has an All lifts button, off to begin with: it lists the lifts you've never done too, under the ones you have.",
+   "Your body is a slider from F to M now, not one or the other. Lifts you have never done start from a weight to match. A second slider sets how much cake it has.",
+   "Your emoji is the head of your body, and faces you whichever way it turns.",
+   "Home shows your next workout and its dates beside your body, front and back, and a long workout name is all there, on Home, as you train and once it's done.",
+   "Your year on Home takes less room, and can be dismissed. It stays on your own gym bro page.",
+   "Leaving the app during a workout on a small phone asks in full, even with a change waiting in the workout bar.",
+   "The tutorial and setup show the same body as the rest of the app.",
+   "On an iPhone set to Reduce Motion, the figures stand still.",
+   "An exercise you edit shows the change when you go back to its page.",
+   "The calendar on Home and the full one use the same colours: a dark dot for a workout done, an orange one for one coming up.",
+   "Searching your lifts finds a name however you type it: \"muscle up\" finds Muscle-Up."
+  ]
+ },
+ {
   "version": "26.52.12",
   "date": "2026-12-30",
   "changes": [
