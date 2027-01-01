@@ -651,9 +651,9 @@ class _HugedOnHomeState extends State<HugedOnHome>
     final now = Clock.now();
     final year = hugedYear(now);
     if (!hugedOnHome(now)) return;
-    final service = context.read<WorkoutServiceWrapper>();
-    final who = context.read<AuthProvider?>()?.userId;
     try {
+      final service = context.read<WorkoutServiceWrapper>();
+      final who = context.read<AuthProvider?>()?.userId;
       final hidden = await HugedHidden.has(year, who);
       final sums = await service.getYear(year);
       if (!mounted) return;

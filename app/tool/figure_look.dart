@@ -96,9 +96,7 @@ class _LookState extends State<_Look> {
   Future<void> _rounds(List<String> keys) async {
     for (var round = 1; round <= _again; round++) {
       for (final (i, key) in _some(keys, 25).indexed) {
-        _show(
-          FigureView(move: key, shares: _shares, body: i.isEven ? 'm' : 'f'),
-        );
+        _show(FigureView(move: key, shares: _shares, mix: i.isEven ? 0 : 1));
         await Future<void>.delayed(const Duration(milliseconds: 1200));
       }
       _show(_stills(keys));
@@ -137,7 +135,7 @@ class _LookState extends State<_Look> {
                 key: ValueKey(key),
                 move: key,
                 shares: _shares,
-                body: i % 12 == 0 ? 'm' : 'f',
+                mix: i % 12 == 0 ? 0 : 1,
               ),
           ],
         ),
@@ -184,7 +182,7 @@ class _LookState extends State<_Look> {
     await _wait(3);
     for (final (i, key) in _some(keys, 25).indexed) {
       debugPrint('LOOK move $key');
-      _show(FigureView(move: key, shares: _shares, body: i.isEven ? 'm' : 'f'));
+      _show(FigureView(move: key, shares: _shares, mix: i.isEven ? 0 : 1));
       await _wait();
     }
     _say('moves');
@@ -249,9 +247,9 @@ class _LookState extends State<_Look> {
           height: 220,
           child: Row(
             children: [
-              for (final body in ['m', 'f'])
+              for (final mix in [0.0, 1.0])
                 Expanded(
-                  child: FigureStill(shares: _shares, side: side, body: body),
+                  child: FigureStill(shares: _shares, side: side, mix: mix),
                 ),
             ],
           ),
