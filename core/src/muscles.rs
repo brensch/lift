@@ -3,7 +3,7 @@
 //! An exercise works small muscles (`program::catalogue::Muscle`), and sets
 //! are counted for each of those. A group is only a way to look at them:
 //! the account's own list, whichever muscles the person puts together,
-//! starting as the sixteen standard ones. Changing a group changes no
+//! starting as the twenty standard ones. Changing a group changes no
 //! exercise, no programme and nothing recorded.
 //!
 //! **Completion.** A group has a weekly target (its own, or the
@@ -26,6 +26,8 @@ use crate::program::{Band, Program, Region};
 pub const OWN_GROUP: &str = "my_";
 /// The most groups an account holds.
 pub const MAX_GROUPS: usize = 60;
+/// How a second group of a name is refused.
+const SAME_NAME: &str = "another group is called";
 pub const GROUP_NAME_MAX: usize = 40;
 pub const GROUP_SHORT_NAME_MAX: usize = 12;
 
@@ -160,6 +162,19 @@ pub fn percent_done(completion: f32) -> i32 {
         ((f64::from(completion) * 100.0).round() as i32).clamp(1, 99)
     }
 }
+
+/// The standard groups few lifts are for: there so that every muscle an
+/// exercise works is in a group. They came after the other sixteen, and
+/// change nothing for anyone who leaves them alone: they start off Home, an
+/// exercise isn't found by their names' words ("shoulder" is a press), and a
+/// group from before whose name said nothing doesn't mean them
+/// (`program::before`).
+pub const FEW_LIFTS: [&str; 4] = [
+    "hip_flexors",
+    "shoulder_stabilisers",
+    "neck",
+    "shins_and_feet",
+];
 
 /// The standard group with this id.
 pub fn standard(id: &str) -> Option<&'static MuscleGroup> {
@@ -384,8 +399,26 @@ impl MuscleGroups {
         out
     }
 
-    /// What is wrong with these groups, each as where it is
-    /// (`muscle_groups[my_push].name`) and what.
+    /// What is wrong with these groups that isn't with `was`, each as where
+    /// it is (`muscle_groups[my_push].name`) and what. One of the app's that
+    /// comes later may be called what one of theirs is: both stay as they
+    /// are, and it's no reason to refuse what they change next.
+    pub fn problems_since(&self, was: &MuscleGroups) -> Vec<(String, String)> {
+        // Of two with a name, whichever comes second is told of it.
+        let what = |(at, message): &(String, String)| {
+            if message.starts_with(SAME_NAME) {
+                message.to_lowercase()
+            } else {
+                format!("{at}: {message}")
+            }
+        };
+        let had: BTreeSet<String> = was.problems().iter().map(what).collect();
+        let mut all = self.problems();
+        all.retain(|problem| !had.contains(&what(problem)));
+        all
+    }
+
+    /// What is wrong with these groups, each as where it is and what.
     pub fn problems(&self) -> Vec<(String, String)> {
         let mut out = Vec::new();
         if self.0.len() > MAX_GROUPS {
@@ -424,7 +457,7 @@ impl MuscleGroups {
                 err(".name", format!("1 to {GROUP_NAME_MAX} characters"));
             }
             if !names.insert(name.to_lowercase()) {
-                err(".name", format!("another group is called {name:?}"));
+                err(".name", format!("{SAME_NAME} {name:?}"));
             }
             let short = g.short_name.trim();
             if short.is_empty() || short.chars().count() > GROUP_SHORT_NAME_MAX {

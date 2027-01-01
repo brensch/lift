@@ -37,7 +37,7 @@ fn a_fresh_user_gets_a_full_home() {
     // A row for every tracked muscle; recovery for every one.
     let small = app.account.program.small();
     assert_eq!(response.volume.len(), 13);
-    assert_eq!(response.recovery.len(), if small { 16 } else { 14 });
+    assert_eq!(response.recovery.len(), if small { 20 } else { 14 });
     // A plan for each of the programme's, not for each of the thousand.
     assert_eq!(response.plans.len(), app.account.program.exercises.len());
 

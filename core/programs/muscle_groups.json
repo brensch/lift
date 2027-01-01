@@ -14,5 +14,9 @@
   {"id": "glutes", "name": "Ass", "short_name": "Ass", "on_home": true, "muscles": ["gluteus_maximus", "gluteus_medius", "gluteus_minimus", "piriformis", "deep_hip_rotators"], "helpers": ["gluteus_minimus", "piriformis", "deep_hip_rotators"]},
   {"id": "adductors", "name": "Adductors", "short_name": "Adductors", "on_home": true, "muscles": ["adductor_longus", "adductor_brevis", "adductor_magnus", "gracilis", "pectineus"], "helpers": ["pectineus"]},
   {"id": "calves", "name": "Calves", "short_name": "Calves", "on_home": true, "muscles": ["gastrocnemius_medial", "gastrocnemius_lateral", "soleus"]},
-  {"id": "core", "name": "Core", "short_name": "Core", "on_home": true, "muscles": ["rectus_abdominis", "external_oblique", "internal_oblique", "transversus_abdominis"]}
+  {"id": "core", "name": "Core", "short_name": "Core", "on_home": true, "muscles": ["rectus_abdominis", "external_oblique", "internal_oblique", "transversus_abdominis"]},
+  {"id": "hip_flexors", "name": "Hip flexors", "short_name": "Hip flexors", "on_home": false, "muscles": ["psoas_major", "iliacus", "sartorius", "tensor_fasciae_latae"], "helpers": ["sartorius", "tensor_fasciae_latae"]},
+  {"id": "shoulder_stabilisers", "name": "Shoulder stabilisers", "short_name": "Stabilisers", "on_home": false, "muscles": ["serratus_anterior", "subscapularis", "coracobrachialis"], "helpers": ["coracobrachialis"]},
+  {"id": "neck", "name": "Neck", "short_name": "Neck", "on_home": false, "muscles": ["sternocleidomastoid", "scalenes", "splenius", "semispinalis_capitis", "infrahyoid_muscles", "suprahyoid_muscles"], "helpers": ["infrahyoid_muscles", "suprahyoid_muscles"]},
+  {"id": "shins_and_feet", "name": "Shins & feet", "short_name": "Shins & feet", "on_home": false, "muscles": ["tibialis_anterior", "tibialis_posterior", "extensor_digitorum_longus", "extensor_hallucis_longus", "fibularis_longus", "fibularis_brevis", "flexor_digitorum_longus", "flexor_hallucis_longus"], "helpers": ["extensor_digitorum_longus", "extensor_hallucis_longus", "flexor_digitorum_longus", "flexor_hallucis_longus"]}
 ]

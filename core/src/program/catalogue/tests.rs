@@ -150,7 +150,9 @@ fn each_groups_largest_amount_is_as_reviewed() {
     assert_eq!(reviewed.len(), 235);
     for (key, credits) in &reviewed {
         let e = exercise(key).unwrap();
-        for group in standard_groups() {
+        // Nobody was asked about the groups that came after.
+        let asked = |g: &&MuscleGroup| !crate::muscles::FEW_LIFTS.contains(&g.id.as_str());
+        for group in standard_groups().iter().filter(asked) {
             let was = credits.get(&group.id).copied().unwrap_or(0.0);
             let amounts = group.muscles.iter().filter_map(|m| e.trains.get(m));
             let now = amounts.copied().fold(0.0, f32::max);

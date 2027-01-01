@@ -149,3 +149,59 @@ fn a_normal_week_of_each_plan() {
     }
     assert_eq!(out, KEPT, "UPDATE_CATALOGUE=1 writes plan_weeks.txt again");
 }
+
+/// Every muscle an exercise works has one of the app's groups, and only one;
+/// the rest are those no exercise works.
+#[test]
+fn every_muscle_trained_is_in_one_group() {
+    const TRAINED_BY_NONE: [&str; 4] = [
+        "intercostals",
+        "serratus_posterior_inferior",
+        "popliteus",
+        "pelvic_floor",
+    ];
+    let all = Program::builtin_small();
+    for muscle in catalogue::muscles() {
+        let groups = standard_groups().iter().filter(|g| g.holds(&muscle.id));
+        let trained = all.all_exercises().into_iter();
+        let trained = trained
+            .filter(|e| e.trains.get(&muscle.id).is_some_and(|n| *n > 0.0))
+            .count();
+        let none = TRAINED_BY_NONE.contains(&muscle.id.as_str());
+        assert_eq!(groups.count(), usize::from(!none), "{}", muscle.id);
+        assert_eq!(trained == 0, none, "{}: {trained} exercises", muscle.id);
+    }
+    for id in FEW_LIFTS {
+        assert!(!standard(id).unwrap().on_home, "{id}");
+    }
+}
+
+/// A group of someone's own called what one of the app's is: theirs keeps
+/// its muscles and its place, and they can go on changing things; no other
+/// takes the name.
+#[test]
+fn a_group_of_their_own_keeps_its_name_beside_the_apps() {
+    let mut old = (*Program::builtin_before()).clone();
+    let mut neck = old.muscles[0].clone();
+    neck.key = "neck".into();
+    neck.name = "Neck".into();
+    neck.short_name = "Neck".into();
+    neck.tracked = true;
+    old.muscles.push(neck);
+    let groups = before::converted(&old, &old).groups;
+    let (theirs, apps) = (groups.get("my_neck").unwrap(), groups.get("neck").unwrap());
+    assert!(theirs.on_home && !apps.on_home);
+    assert!(theirs.holds("levator_scapulae"), "as it was read before");
+    assert_eq!(Some(apps), standard("neck"));
+    for id in FEW_LIFTS {
+        assert!(!groups.get(id).unwrap().on_home, "{id}");
+    }
+
+    let mut next = groups.clone();
+    next.order(&["neck".into()]);
+    assert_eq!(next.problems_since(&groups), []);
+    next.0.iter_mut().find(|g| g.id == "back").unwrap().name = "neck".into();
+    assert_eq!(next.problems_since(&groups), []);
+    next.0.iter_mut().find(|g| g.id == "back").unwrap().name = "Chest".into();
+    assert_eq!(next.problems_since(&groups).len(), 1);
+}

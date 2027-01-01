@@ -612,6 +612,22 @@
       {
         "key": "core",
         "recovered": true
+      },
+      {
+        "key": "hip_flexors",
+        "recovered": true
+      },
+      {
+        "key": "shoulder_stabilisers",
+        "recovered": true
+      },
+      {
+        "key": "neck",
+        "recovered": true
+      },
+      {
+        "key": "shins_and_feet",
+        "recovered": true
       }
     ],
     "rotation_check": {

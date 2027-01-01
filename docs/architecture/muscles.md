@@ -38,7 +38,7 @@ of those. A **muscle group** is only the person's way of looking at them.
 | File | Holds |
 |---|---|
 | `core/programs/muscle_parts.json` | The 92 small muscles: id, plain and anatomical name, region, whether it is deep, `size`, `recovery_hours` |
-| `core/programs/muscle_groups.json` | The 16 standard groups: id, names, muscles, whether they aim for it to begin with (`on_home`), and which of its muscles are only `helpers` |
+| `core/programs/muscle_groups.json` | The 20 standard groups, every muscle an exercise works in one of them: id, names, muscles, whether they aim for it to begin with (`on_home`), and which of its muscles are only `helpers` |
 | `core/programs/search.json` | The lifts most people do, most first (what a list without a word begins with), what else people type for one, and each movement with every kind of equipment (`ways`: what is offered in an exercise's place; `instead`: the lifts with an order of their own) |
 | `core/programs/fields_before.txt` | Every field a programme of the old schema may hold, as the apps let in read it (26.52.10): never added to |
 | `core/programs/exercises.json` | The built-in exercises, each with `trains` (muscle id to 1, 0.5 or 0.25 of a set), its settings, words and other names. A variation names its base (`variation_of`) and says only what differs |
@@ -141,6 +141,28 @@ suggestion must not aim at it twice: a workout is worth what it would add to
 the completion of the groups on Home (`MuscleGroups::worth`), and each muscle
 adds in one group only, the one it would move the most. Groups that share no
 muscle just add up.
+
+### The groups few lifts are for
+
+Hip flexors, Shoulder stabilisers, Neck, and Shins & feet
+(`muscles::FEW_LIFTS`) hold the muscles that have no place in the other
+sixteen, by what they do:
+
+- **Hip flexors** lift the thigh: psoas, iliacus, sartorius and the TFL, which
+  works against the glutes rather than with them.
+- **Shoulder stabilisers** hold the blade to the ribs and the arm in its
+  socket: serratus anterior, subscapularis, coracobrachialis. None drives a
+  press or a pull, so they aren't the back's or the biceps'.
+- **Neck**, and **Shins & feet**: what moves the head, and the ankle and toes
+  but for the calves.
+
+They start off Home, so they are in no percentage, streak or suggestion until
+someone aims for them. Four muscles are in none, as no exercise works them:
+intercostals, serratus posterior inferior, popliteus, pelvic floor.
+
+A group added later reaches everyone as their account is folded again, after
+the groups they have and off Home. One of their own that is called the same
+stays theirs (its id starts `my_`), beside the app's.
 
 ### Naming a group for an exercise
 

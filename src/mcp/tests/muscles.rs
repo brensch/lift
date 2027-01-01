@@ -171,7 +171,7 @@ async fn a_group_is_made_and_read() {
     let all = tool(&mcp, "get_muscles", json!({ "all": true }))
         .await
         .unwrap();
-    assert!(each(&all["muscles_in_no_group"], "id").contains(&"psoas_major"));
+    assert!(each(&all["muscles_in_no_group"], "id").contains(&"popliteus"));
 }
 
 /// What a change does, as the person reads it before they accept.

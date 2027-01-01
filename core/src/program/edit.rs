@@ -843,7 +843,7 @@ pub fn apply_all(
             path,
             message,
         })?;
-        if let Some((path, message)) = after.problems().into_iter().next() {
+        if let Some((path, message)) = after.problems_since(groups).into_iter().next() {
             return Err(EditError {
                 index: edits.len() - 1,
                 path,
