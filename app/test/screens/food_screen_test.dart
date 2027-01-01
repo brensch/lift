@@ -172,12 +172,13 @@ void main() {
     expect(fresh.food!.key, 'whole_chicken', reason: 'recorded in the account');
   });
 
-  testWidgets('the menu labels the total with the food, and opens the page', (
+  testWidgets('the menu counts the total in the food, and opens the page', (
     tester,
   ) async {
     final h = await boot(tester);
-    final burgers = find.text(foodName('burger'));
+    final burgers = find.textContaining(foodEmoji('burger'));
     expect(burgers, findsOneWidget);
+    expect(find.text(copy.menu.burned), findsOneWidget);
     await tester.tap(burgers);
     await let(tester);
     expect(find.byType(FoodScreen), findsOneWidget);
@@ -187,8 +188,8 @@ void main() {
     await tester.tap(save());
     await let(tester);
     expect(find.byType(FoodScreen), findsNothing);
-    expect(find.text(foodName('whole_chicken')), findsOneWidget);
-    expect(find.text(foodName('burger')), findsNothing);
+    expect(find.textContaining(foodEmoji('whole_chicken')), findsOneWidget);
+    expect(burgers, findsNothing);
     expect(h.settings.food!.key, 'whole_chicken');
   });
 }

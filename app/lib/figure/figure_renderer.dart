@@ -332,7 +332,7 @@ class FigureRenderer {
   final _cut = Float32List(20);
 
   /// How large the emoji is beside the head it is in place of.
-  static const _faceShare = 1.2;
+  static const _faceShare = 1.4;
 
   final _head = Float64List(5);
   double _headPiece = 0;

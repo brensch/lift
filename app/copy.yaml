@@ -1547,6 +1547,8 @@ menu:
   # Your totals at the top of the menu: their labels.
   workouts: Workouts
   time: Time
+  # Over the lifetime's calories, which are counted in a food ("🥒 1.2k").
+  burned: Burned
   # Every workout's estimated calories added up (the Calorie maths page's
   # formula) are counted in a food, burgers until you pick another: its
   # label is the food's name in `foods`.
@@ -1565,8 +1567,7 @@ menu:
 
 # The foods a lifetime's calories can be counted in: tap the total in the
 # menu for a page of them, each with what your total would be in it; pick
-# one and Save. A food's name here is the total's label, after its emoji
-# ("🥒 Pickles" over "1.2k"), so it is plural. The keys are the core's
+# one and Save. Each is named by one of it. The keys are the core's
 # (core/src/foods.rs, where each one's kcal is): a food added there needs a
 # name and an emoji here.
 foods:
