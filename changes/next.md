@@ -15,3 +15,4 @@
 - The last 7 days and your muscle groups are one page now: your body on the left, how full each group is on the right, orange for what you've worked and stripes for what's still recovering.
 - Every exercise in the list you add from shows itself being done.
 - Home shows your next workout and its dates beside your body, front and back, and a long workout name is all there, on Home, as you train and once it's done.
+- Your year on Home takes less room, and can be dismissed. It stays on your own gym bro page.

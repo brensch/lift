@@ -15,6 +15,7 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/group.pb.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart' show User;
+import 'package:schlift/huged/hidden.dart';
 import 'package:schlift/huged/huged_screen.dart';
 import 'package:schlift/huged/pages.dart';
 import 'package:schlift/huged/pictures.dart';
@@ -302,6 +303,25 @@ void main() {
     await settle();
     expect(find.byType(HugedBand), findsOneWidget);
     expect(find.text('2026 Huged'), findsOneWidget);
+
+    // Put away, it slides off, and stays away when Home is read again.
+    final before = tester.getSize(find.byType(HugedOnHome)).height;
+    await tester.tap(find.text(copy.huged.dismiss));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.getTopLeft(find.byType(HugedBand)).dx, lessThan(0));
+    expect(
+      tester.getSize(find.byType(HugedOnHome)).height,
+      inExclusiveRange(0, before),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await settle();
+    expect(find.byType(HugedBand), findsNothing);
+    await tester.runAsync(h.provider.refreshHome);
+    await settle();
+    expect(find.byType(HugedBand), findsNothing);
+    expect(await HugedHidden.has(2026, null), isTrue);
+    expect(await HugedHidden.has(2027, null), isFalse);
   });
 
   testWidgets('any page is shared as a story', (tester) async {

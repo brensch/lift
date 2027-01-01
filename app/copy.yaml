@@ -2186,11 +2186,13 @@ huged:
   whose: "{name}'s"
   # On Home from December 20 to January 10, and on your own gym bro page
   # until the next one.
-  card_sub: You picked things up and put them down. We wrote it all down.
+  card_sub: Like wrapped but huger.
+  # On Home's: puts it away until next year. Your own page keeps it.
+  dismiss: Dismiss
   close: Close
   back: Back
   next: Next
-  cover: You picked things up and put them down. We wrote it all down.
+  cover: Like wrapped but huger.
   cover_go: Go on then
   # The year, day by day.
   times: You went to the gym {n} times.
