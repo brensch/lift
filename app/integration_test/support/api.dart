@@ -52,8 +52,13 @@ class Api {
 
   Future<void> close() => _channel.shutdown();
 
+  /// What a peer says its app is: one newer than any the server asks for. It
+  /// has none of its own, and a server that asks for a version lets in no
+  /// caller without one.
+  static const version = {'x-app-version': '99.1.0'};
+
   CallOptions _authed(String token) =>
-      CallOptions(metadata: {'x-session-token': token});
+      CallOptions(metadata: {'x-session-token': token, ...version});
 
   /// Dev-login (test-auth) as [username]; returns the peer's session.
   Future<Peer> login(String username) async {
