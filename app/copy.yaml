@@ -3210,12 +3210,9 @@ muscles:
   figure_f: F
   # Where the slider between them is, said to a screen reader.
   body_mix: "{m}% M, {f}% F"
-  # The ends of that slider.
-  body_least: ♂️
-  body_most: ♀️
-  # The slider under it, for how big the butt is: what its far end shows, and
+  # The slider under it, for how big the butt is: what stands before it, and
   # where it is, said to a screen reader.
-  cake_most: 🍰
+  cake_sign: 🍰
   cake_said: "{n}% cake"
   row_sub: Which muscles count, their weekly targets and recovery
   title: Your muscles

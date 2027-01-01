@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../logic/exercises.dart' show MuscleCatalog;
 import '../../providers/settings_provider.dart';
+import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 
 /// Which body is drawn, kept with the account: anywhere from M to F, or one
@@ -70,8 +71,7 @@ class BodySlider extends StatelessWidget {
   Widget build(BuildContext context) => _Slider(
     value: mix,
     least: 0,
-    from: copy.muscles.bodyLeast,
-    to: copy.muscles.bodyMost,
+    sign: const Icon(AppIcons.bothGenders),
     said: (v) => copy.muscles.bodyMix
         .replaceAll('{m}', '${100 - (v * 100).round()}')
         .replaceAll('{f}', '${(v * 100).round()}'),
@@ -97,8 +97,7 @@ class CakeSlider extends StatelessWidget {
   Widget build(BuildContext context) => _Slider(
     value: cake,
     least: -1,
-    from: '',
-    to: copy.muscles.cakeMost,
+    sign: Text(copy.muscles.cakeSign),
     said: (v) =>
         copy.muscles.cakeSaid.replaceAll('{n}', '${(50 + v * 50).round()}'),
     onSlide: onSlide,
@@ -109,8 +108,9 @@ class CakeSlider extends StatelessWidget {
 class _Slider extends StatelessWidget {
   final double value;
   final double least;
-  final String from;
-  final String to;
+
+  /// What stands before it.
+  final Widget sign;
   final String Function(double) said;
   final ValueChanged<double> onSlide;
   final ValueChanged<double> onDone;
@@ -118,8 +118,7 @@ class _Slider extends StatelessWidget {
   const _Slider({
     required this.value,
     required this.least,
-    required this.from,
-    required this.to,
+    required this.sign,
     required this.said,
     required this.onSlide,
     required this.onDone,
@@ -128,25 +127,29 @@ class _Slider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    // Wide enough for the longest, so that one under another lines up.
-    Widget end(String label, {bool last = false}) => ExcludeSemantics(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 34),
-        child: Text(
-          label,
-          textAlign: last ? TextAlign.end : TextAlign.start,
-          style: TextStyle(fontSize: t.size.title),
-        ),
-      ),
-    );
     return Row(
       children: [
-        end(from),
+        ExcludeSemantics(
+          // As wide whichever it is, so that one under another lines up.
+          child: SizedBox(
+            width: 1.5 * t.size.title,
+            child: Center(
+              child: IconTheme.merge(
+                data: IconThemeData(size: 1.3 * t.size.title, color: t.text),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(fontSize: t.size.title),
+                  child: sign,
+                ),
+              ),
+            ),
+          ),
+        ),
         Expanded(
           child: SliderTheme(
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: t.hairline,
               inactiveTrackColor: t.hairline,
+              trackShape: const _EvenTrack(),
               thumbColor: t.primary,
               overlayColor: t.primary.withValues(alpha: 0.12),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
@@ -160,10 +163,42 @@ class _Slider extends StatelessWidget {
             ),
           ),
         ),
-        end(to, last: true),
       ],
     );
   }
+}
+
+/// A line as thick before the thumb as after it: neither end is the nothing
+/// that the other is more of.
+class _EvenTrack extends RoundedRectSliderTrackShape {
+  const _EvenTrack();
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+    double additionalActiveTrackHeight = 0,
+  }) => super.paint(
+    context,
+    offset,
+    parentBox: parentBox,
+    sliderTheme: sliderTheme,
+    enableAnimation: enableAnimation,
+    textDirection: textDirection,
+    thumbCenter: thumbCenter,
+    secondaryOffset: secondaryOffset,
+    isDiscrete: isDiscrete,
+    isEnabled: isEnabled,
+    additionalActiveTrackHeight: additionalActiveTrackHeight,
+  );
 }
 
 /// M and F, one of them on.

@@ -10,9 +10,6 @@ const emojiSize = 256;
 
 /// [emoji] without the empty margins its letter has, in its own proportions
 /// in the middle of a square.
-///
-/// The letter is drawn a second time, not its picture made smaller: what a
-/// phone makes a picture smaller from can hold anything but the picture.
 Future<ByteData> emojiPicture(String emoji) async {
   final builder = ui.ParagraphBuilder(ui.ParagraphStyle(fontSize: 150))
     ..addText(emoji);
@@ -46,6 +43,9 @@ Future<ByteData> _drawn(ui.Paragraph letter, ui.Rect square) async {
   final picture = recorder.endRecording();
   final image = await picture.toImage(emojiSize, emojiSize);
   picture.dispose();
+  // Read twice: the first can come before the phone has drawn the picture, and
+  // hold whatever was in that memory. Once it is done, so is the drawing.
+  await image.toByteData();
   final pixels = await image.toByteData();
   image.dispose();
   return pixels!;

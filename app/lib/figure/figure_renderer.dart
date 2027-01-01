@@ -330,6 +330,10 @@ class FigureRenderer {
   /// The picture shown while it [rest]s.
   ui.Image? _kept;
   final _cut = Float32List(20);
+
+  /// How large the emoji is beside the head it is on.
+  static const _faceShare = 0.84;
+
   final _head = Float64List(4);
   double _headPiece = 0;
 
@@ -585,9 +589,13 @@ class FigureRenderer {
     final worn = _engine._faces[this.face];
     if (worn != null) pose.headIn(_scene, mix, _head);
     final [left, right, bottom, top] = _head;
-    // A square as large as the head's longer side, so that the emoji keeps its
-    // proportions whichever way the head is seen.
-    final face = math.max((right - left) * width, (top - bottom) * height) / 4;
+    // A square somewhat smaller than the head, so that the emoji keeps its
+    // proportions and has a little room round it. By how much of the picture
+    // the head is: that stays about the same as it turns, and so does the face.
+    final face =
+        _faceShare *
+        math.sqrt((right - left) * width * (top - bottom) * height) /
+        4;
     _cut
       ..[0] = smooth / width
       ..[1] = smooth / height
