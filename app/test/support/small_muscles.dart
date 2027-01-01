@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:schlift/screens/muscles/muscles_page.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/auth_service.dart';
@@ -163,4 +164,26 @@ Future<void> shot(WidgetTester tester, String name) async {
     await File('$dir/$name.png').writeAsBytes(bytes!.buffer.asUint8List());
     image.dispose();
   });
+}
+
+/// The Last 7 days page with [id]'s group open on it.
+Future<void> openGroup(
+  WidgetTester tester,
+  ProviderHarness h,
+  String id,
+) async {
+  await tester.pumpWidget(const SizedBox());
+  await pumpSmall(tester, h, const MusclesPage());
+  await tapGroup(tester, id);
+}
+
+Future<void> tapGroup(WidgetTester tester, String id) async {
+  final row = find.byKey(Key('group-$id'), skipOffstage: false);
+  await tester.scrollUntilVisible(
+    row,
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.tap(row);
+  await turn(tester);
 }

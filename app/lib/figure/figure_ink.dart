@@ -85,6 +85,17 @@ Map<String, double> figureShares(
   };
 }
 
+/// The muscles the figure stripes: [striped], and what lies over those that
+/// can't be seen, where [figureShares] lights it in their place.
+Set<String> figureStriped(Set<String> striped, Map<String, double> shares) => {
+  ...striped,
+  for (final muscle in figureHidden(shares))
+    if (striped.contains(muscle)) ..._over[muscle]!,
+};
+
+/// How far it is across from stripe to stripe in a picture [high] high.
+double figureStripe(double high) => 7.8 * (high / 390).clamp(0.55, 1);
+
 /// How wide the lines are in a picture [high] high, and how far around they
 /// are smoothed: a small one has no room for the same lines.
 double figureLine(double high) => 0.9 * (high / 240).clamp(0.35, 1);

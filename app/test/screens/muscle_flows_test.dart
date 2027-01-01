@@ -33,8 +33,9 @@ import 'package:schlift/widgets/body/body_figure_picker.dart';
 import 'package:schlift/widgets/exercise_picker.dart';
 import 'package:schlift/screens/workout_tutorial_screen.dart';
 import 'package:schlift/screens/muscles/exercise_editor.dart';
-import 'package:schlift/screens/muscles/group_screen.dart';
-import 'package:schlift/screens/muscles/groups_screen.dart';
+import 'package:schlift/screens/muscles/group_editor.dart';
+import 'package:schlift/screens/muscles/group_panel.dart';
+import 'package:schlift/screens/muscles/muscles_page.dart';
 import 'package:schlift/widgets/change_card.dart';
 import 'package:schlift/widgets/common/flat.dart';
 import 'package:schlift/widgets/exercise_finder.dart';
@@ -1063,7 +1064,12 @@ void main() {
   testWidgets('a group is made, leaves Home, and is removed', (tester) async {
     final h = await bootSmall(tester, lifts: _lifts);
     final g = copy.muscleGroups;
-    await pumpSmall(tester, h, const MuscleGroupsScreen());
+    await pumpSmall(tester, h, const MusclesPage(arranging: true));
+    await tester.scrollUntilVisible(
+      find.text(g.add),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tapOn(tester, find.text(g.add));
     await fill(tester, copy.muscles.name, 'Push');
     await tapOn(tester, find.text(g.members));
@@ -1093,17 +1099,17 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('my_push')),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).last,
     );
     await tapOn(tester, find.byKey(const ValueKey('my_push')));
-    await tapOn(tester, find.text(copy.rules.off));
+    await tapOn(tester, find.byKey(const Key('group-track')));
     await tapOn(tester, find.text(copy.rules.save));
     expect(Muscles.group('my_push')!.onHome, isFalse);
 
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('my_push')),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).last,
     );
     await shot(tester, 'groups_end');
     await tapOn(tester, find.byKey(const ValueKey('my_push')));
@@ -1161,34 +1167,19 @@ void main() {
     aloud.dispose();
   });
 
-  testWidgets('a group says what it is short on, and finds it', (tester) async {
-    final h = await bootSmall(tester, lifts: _lifts);
-    await pumpSmall(tester, h, const MuscleGroupScreen(id: 'back'));
-    final g = copy.muscleGroups;
-    expect(find.textContaining(g.shortOn.split('{').first), findsOneWidget);
-    await shot(tester, 'group_short');
-    await tapOn(tester, find.byKey(const Key('find-exercises')));
-    expect(find.text(g.findTitle), findsOneWidget);
-    expect(find.text('Cable Fly'), findsNothing);
-    await shot(tester, 'group_find');
-  });
-
-  testWidgets('adductors only squats reached are said to be half done', (
+  testWidgets('a group finds exercises for what it is short on', (
     tester,
   ) async {
-    final half = find.text(copy.muscleGroups.adductorsHalf);
-    var h = await bootSmall(tester, lifts: const {'squat': (225, 5)});
-    await pumpSmall(tester, h, const MuscleGroupScreen(id: 'adductors'));
-    expect(half, findsOneWidget);
-    await shot(tester, 'group_adductors');
-    await pumpSmall(tester, h, const MuscleGroupScreen(id: 'quads'));
-    expect(half, findsNothing);
-    h = await bootSmall(
-      tester,
-      lifts: const {'squat': (225, 5), 'hip_adduction': (90, 12)},
-    );
-    await pumpSmall(tester, h, const MuscleGroupScreen(id: 'adductors'));
-    expect(half, findsNothing);
+    final h = await bootSmall(tester, lifts: _lifts);
+    await openGroup(tester, h, 'back');
+    // Each muscle's sets beside what it aims for.
+    final low = Muscles.group('back')!.targetLow;
+    expect(find.textContaining('/$low'), findsWidgets);
+    await shot(tester, 'group_short');
+    await tapOn(tester, find.byKey(const Key('find-exercises')));
+    expect(find.text(copy.muscleGroups.findTitle), findsOneWidget);
+    expect(find.text('Cable Fly'), findsNothing);
+    await shot(tester, 'group_find');
   });
 
   testWidgets('kettlebells and other things are found, and picked as such', (
@@ -1299,7 +1290,7 @@ void main() {
     await openInfo(tester, h, 'deadlift');
     expect(hint, findsNothing);
     // And the first that stands, how it is turned.
-    await pumpSmall(tester, h, const MuscleGroupScreen(id: 'chest'));
+    await openGroup(tester, h, 'chest');
     expect(find.text(copy.liftInfo.figureHint), findsOneWidget);
     await pumpSmall(tester, h, const SizedBox());
     // What the figure drew on waits this long for the next.
@@ -1308,7 +1299,7 @@ void main() {
 
   testWidgets('a group dragged goes where it is dropped', (tester) async {
     final h = await bootSmall(tester, lifts: _lifts);
-    await pumpSmall(tester, h, const MuscleGroupsScreen());
+    await pumpSmall(tester, h, const MusclesPage(arranging: true));
     expect(Muscles.groups.first.id, 'chest');
     final handle = find.descendant(
       of: find.byKey(const ValueKey('chest')),
@@ -1329,12 +1320,12 @@ void main() {
 
   testWidgets('where a set came from narrows to a muscle', (tester) async {
     final h = await bootSmall(tester, lifts: _lifts);
-    await pumpSmall(tester, h, const MuscleGroupScreen(id: 'chest'));
+    await openGroup(tester, h, 'chest');
     final row = find.byKey(
       const Key('group-muscle-pectoralis_major_sternocostal'),
     );
     await tapOn(tester, row);
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
     await turn(tester);
     expect(find.text('Bench Press'), findsOneWidget);
     await shot(tester, 'group_muscle');
@@ -1537,9 +1528,7 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const MuscleGroupScreen(id: 'my_press'),
-                ),
+                MaterialPageRoute<void>(builder: (_) => const MusclesPage()),
               ),
               child: const Text('under'),
             ),
@@ -1548,7 +1537,8 @@ void main() {
         sync: sync,
       );
       await tapOn(tester, find.text('under'));
-      expect(find.byType(MuscleGroupScreen), findsOneWidget);
+      await tapOn(tester, find.byKey(const Key('group-my_press')));
+      expect(find.byType(MuscleGroupPanel), findsOneWidget);
       return () async {
         await tester.runAsync(
           () => h.provider.editProgram([
@@ -1561,11 +1551,11 @@ void main() {
       };
     }
 
-    testWidgets('closes its page, and only that', (tester) async {
+    testWidgets('goes back to the list', (tester) async {
       final remove = await open(tester);
       await remove();
-      expect(find.byType(MuscleGroupScreen), findsNothing);
-      expect(find.text('under'), findsOneWidget);
+      expect(find.byType(MuscleGroupPanel), findsNothing);
+      expect(find.byKey(const Key('group-chest')), findsOneWidget);
     });
 
     testWidgets('leaves its editor open with what was typed, and says so', (
@@ -1582,13 +1572,13 @@ void main() {
       sync.changed();
       await turn(tester);
       expect(find.byType(MuscleGroupEditor), findsOneWidget);
-      // Closed by the person, it goes with the page under it.
+      // Closed by the person, the list is under it.
       Navigator.of(tester.element(find.byType(MuscleGroupEditor))).pop();
       await turn(tester);
       await turn(tester);
       expect(find.byType(MuscleGroupEditor), findsNothing);
-      expect(find.byType(MuscleGroupScreen), findsNothing);
-      expect(find.text('under'), findsOneWidget);
+      expect(find.byType(MuscleGroupPanel), findsNothing);
+      expect(find.byKey(const Key('group-chest')), findsOneWidget);
     });
   });
 
@@ -1673,7 +1663,7 @@ void main() {
       expect(find.text(copy.muscles.row), findsOneWidget);
       await tapOn(tester, find.text(copy.muscles.row));
       expect(find.byType(MusclesScreen), findsOneWidget);
-      expect(find.byType(MuscleGroupsScreen), findsNothing);
+      expect(find.byType(MusclesPage), findsNothing);
       none();
     });
 

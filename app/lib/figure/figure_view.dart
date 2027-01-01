@@ -48,6 +48,9 @@ class FigureView extends StatefulWidget {
   /// How much each muscle works, 0 to 1, by its id.
   final Map<String, double> shares;
 
+  /// Which muscles are striped.
+  final Set<String> striped;
+
   /// How far from M (0) to F (1) its body is, and how much of a backside it
   /// has, -1 to 1.
   final double mix;
@@ -62,6 +65,9 @@ class FigureView extends StatefulWidget {
   /// Where one that only stands is seen from.
   final FigureSide side;
 
+  /// What it is shown for: it turns to [side] again when that is another.
+  final Object? about;
+
   /// Called when it can't be drawn.
   final VoidCallback? onFailed;
 
@@ -69,11 +75,13 @@ class FigureView extends StatefulWidget {
     super.key,
     this.move,
     this.shares = const {},
+    this.striped = const {},
     this.mix = 0,
     this.cake = 0,
     this.face = '',
     this.focus,
     this.side = FigureSide.front,
+    this.about,
     this.onFailed,
   });
 
@@ -157,7 +165,9 @@ class _FigureViewState extends State<FigureView>
     if (figure == null || _failed) return;
     if (old.move != widget.move) return _begin();
     try {
-      if (old.side != widget.side || !setEquals(old.focus, widget.focus)) {
+      if (old.side != widget.side ||
+          old.about != widget.about ||
+          !setEquals(old.focus, widget.focus)) {
         _face(figure);
       }
       // What is being changed is seen: the whole body from in front, its
@@ -257,7 +267,10 @@ class _FigureViewState extends State<FigureView>
 
   void _dress(FigureRenderer figure) {
     figure
-      ..shares = figureShares(widget.shares, widget.focus)
+      ..colour(
+        figureShares(widget.shares, widget.focus),
+        figureStriped(widget.striped, widget.shares),
+      )
       ..mix = widget.mix
       ..cake = widget.cake
       ..face = widget.face;
@@ -364,6 +377,7 @@ class _FigureViewState extends State<FigureView>
     final dense = _size.height / _box.height;
     figure
       ..line = figureLine(_box.height) * dense
+      ..stripe = figureStripe(_box.height) * dense
       ..smooth =
           figureSmooth *
           dense *

@@ -32,6 +32,7 @@ const _keptFor = Duration(seconds: 30);
 class _Subject {
   final String? move;
   final Map<String, double> shares;
+  final Set<String> striped;
   final double mix;
   final double cake;
   final String face;
@@ -45,6 +46,7 @@ class _Subject {
   const _Subject({
     required this.move,
     required this.shares,
+    required this.striped,
     required this.mix,
     required this.cake,
     required this.face,
@@ -68,7 +70,8 @@ class _Subject {
       other.height == height &&
       other.ink == ink &&
       other.near == near &&
-      mapEquals(other.shares, shares);
+      mapEquals(other.shares, shares) &&
+      setEquals(other.striped, striped);
 
   @override
   int get hashCode => Object.hash(
@@ -81,6 +84,7 @@ class _Subject {
     height,
     ink,
     near,
+    Object.hashAllUnordered(striped),
     Object.hashAllUnordered([
       for (final MapEntry(:key, :value) in shares.entries)
         Object.hash(key, value),
@@ -173,6 +177,7 @@ abstract final class _Pictures {
       engine,
       move,
       shares: subject.shares,
+      striped: subject.striped,
       ink: subject.ink,
       once: true,
       least: _tall / subject.height * _seen * smooth / 2,
@@ -187,6 +192,7 @@ abstract final class _Pictures {
     }
     figure
       ..line = figureLine(high) * subject.dense
+      ..stripe = figureStripe(high) * subject.dense
       ..smooth = smooth;
     final image = figure.keep(move.hardest, subject.width, subject.height);
     _kept[subject] = image;
@@ -216,6 +222,9 @@ class FigureStill extends StatefulWidget {
   /// How much each muscle works, 0 to 1, by its id.
   final Map<String, double> shares;
 
+  /// Which muscles are striped.
+  final Set<String> striped;
+
   /// How far from M (0) to F (1) its body is, and how much of a backside it
   /// has, -1 to 1.
   final double mix;
@@ -240,6 +249,7 @@ class FigureStill extends StatefulWidget {
     super.key,
     this.move,
     this.shares = const {},
+    this.striped = const {},
     this.mix = 0,
     this.cake = 0,
     this.face = '',
@@ -277,6 +287,7 @@ class _FigureStillState extends State<FigureStill> {
     final subject = _Subject(
       move: widget.move,
       shares: figureShares(widget.shares, widget.focus),
+      striped: figureStriped(widget.striped, widget.shares),
       mix: widget.mix,
       cake: widget.cake,
       face: widget.face,

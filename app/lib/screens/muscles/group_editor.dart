@@ -1,9 +1,8 @@
-/// The person's muscle groups: which are on Home, in what order, and one of
-/// them made or changed. A group is only a way to look at the muscles:
-/// nothing here changes an exercise, the programme or anything recorded.
+/// One of the person's muscle groups made or changed. A group is only a way
+/// to look at the muscles: nothing here changes an exercise, the programme or
+/// anything recorded.
 library;
 
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -17,20 +16,12 @@ import '../../logic/say_error.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
-import '../../widgets/common/choice.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/common/number_line.dart';
-import '../../widgets/connect_ai.dart';
 import '../../widgets/dialogs/confirm_dialog.dart';
 import '../../widgets/muscle_ticks.dart';
 import '../../widgets/program_lines.dart';
 import '../program/rule_fields.dart' show SaveBar, Unsaved;
-
-Future<void> openMuscleGroups(BuildContext context) => pushPage<void>(
-  context,
-  name: 'page/muscle-groups',
-  page: (_) => const MuscleGroupsScreen(),
-);
 
 /// [group]'s editor, or a new one's when null.
 /// The group's id once it is saved; null when it wasn't, or was removed.
@@ -42,7 +33,7 @@ Future<String?> editMuscleGroup(BuildContext context, MuscleGroup? group) =>
     );
 
 /// [edits] to the groups made; false, and why said, when they weren't.
-Future<bool> _send(
+Future<bool> sendGroups(
   BuildContext context,
   List<Map<String, Object?>> edits,
 ) async {
@@ -66,293 +57,8 @@ Future<bool> _send(
   return false;
 }
 
-/// The groups as the page shows them: those on Home, then the rest.
-typedef _Split = ({List<MuscleGroup> home, List<MuscleGroup> others});
-
-class MuscleGroupsScreen extends StatefulWidget {
-  const MuscleGroupsScreen({super.key});
-
-  @override
-  State<MuscleGroupsScreen> createState() => _MuscleGroupsScreenState();
-}
-
-class _MuscleGroupsScreenState extends State<MuscleGroupsScreen> {
-  /// What was dragged, shown until the core's answer replaces it.
-  _Split? _changed;
-  bool _busy = false;
-
-  final _scroll = ScrollController();
-
-  /// The one just made, lit until it has been seen.
-  String? _lit;
-  final _litRow = GlobalKey();
-  Timer? _unlit;
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    _unlit?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _add() async {
-    final made = await editMuscleGroup(context, null);
-    if (made == null || !mounted) return;
-    setState(() => _lit = made);
-    _unlit?.cancel();
-    _unlit = Timer(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _lit = null);
-    });
-    await _showLit();
-  }
-
-  /// Down the list until its row is there: only rows near the screen are
-  /// built.
-  Future<void> _showLit() async {
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-    while (mounted) {
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted || !_scroll.hasClients) return;
-      if (_litRow.currentContext case final row? when row.mounted) {
-        return Scrollable.ensureVisible(
-          row,
-          alignment: 0.5,
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 250),
-        );
-      }
-      final at = _scroll.position;
-      if (at.pixels >= at.maxScrollExtent) return;
-      _scroll.jumpTo(
-        math.min(at.maxScrollExtent, at.pixels + at.viewportDimension),
-      );
-    }
-  }
-
-  Future<void> _run(List<Map<String, Object?>> edits) async {
-    if (_busy || edits.isEmpty) return;
-    setState(() => _busy = true);
-    await _send(context, edits);
-    if (mounted) {
-      setState(() {
-        _busy = false;
-        _changed = null;
-      });
-    }
-  }
-
-  /// A row dragged elsewhere: over the line between the two it's on Home,
-  /// under it not.
-  void _reorder(_Split shown, int from, int to) {
-    final rows = <MuscleGroup?>[...shown.home, null, ...shown.others];
-    final moved = rows.removeAt(from);
-    if (moved == null || _busy) return;
-    rows.insert(to, moved);
-    final line = rows.indexOf(null);
-    final next = (
-      home: rows.sublist(0, line).nonNulls.toList(),
-      others: rows.sublist(line + 1).nonNulls.toList(),
-    );
-    setState(() => _changed = next);
-    _run([
-      moveOf(moved.id, next.home, next.others),
-      if (moved.onHome != to < line)
-        {'set': 'muscle_groups[${moved.id}].on_home', 'value': to < line},
-    ]);
-  }
-
-  Future<void> _reset() async {
-    final c = copy.muscleGroups;
-    final sure = await confirmDialog(
-      context,
-      title: c.resetTitle,
-      body: c.resetBody,
-      confirm: c.resetConfirm,
-      cancel: c.cancel,
-      destructive: true,
-    );
-    if (sure) {
-      await _run([
-        {'unset': 'muscle_groups'},
-      ]);
-    }
-  }
-
-  /// Whether they are other than the app's own.
-  static bool get _own {
-    final (now, apps) = (Muscles.groups, Muscles.standard);
-    return now.length != apps.length ||
-        now.indexed.any((g) => g.$2.id != apps[g.$1].id || g.$2.changed);
-  }
-
-  static String _sub(MuscleGroup g) {
-    final c = copy.muscleGroups;
-    final n = g.muscles.length;
-    final said = g.onHome
-        ? (n == 1 ? c.groupSubOne : c.groupSub)
-        : (n == 1 ? c.offSubOne : c.offSub);
-    return said
-        .replaceAll('{sets}', weekText(g.targetLow, g.targetHigh))
-        .replaceAll('{n}', '$n');
-  }
-
-  Widget _row(MuscleGroup g, int index) => AnimatedContainer(
-    key: ValueKey(g.id),
-    duration: const Duration(milliseconds: 300),
-    color: g.id == _lit
-        ? context.tokens.primary.withValues(alpha: 0.16)
-        : context.tokens.primary.withValues(alpha: 0),
-    child: _groupRow(g, index),
-  );
-
-  Widget _groupRow(MuscleGroup g, int index) => FlatRow(
-    key: g.id == _lit ? _litRow : null,
-    leading: ReorderableDragStartListener(
-      index: index,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 10, 12, 10),
-        child: Icon(AppIcons.drag, color: context.tokens.muted),
-      ),
-    ),
-    label: g.name,
-    subtitle: _sub(g),
-    onTap: () => editMuscleGroup(context, g),
-  );
-
-  /// Where a group can be dropped, while there are none there.
-  Widget _dropHere() {
-    final t = context.tokens;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        FlatSection.margin,
-        0,
-        FlatSection.margin,
-        12,
-      ),
-      child: Text(
-        copy.muscleGroups.dropHere,
-        style: TextStyle(fontSize: t.size.body, color: t.muted),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    context.watch<WorkoutProvider>();
-    final t = context.tokens;
-    final c = copy.muscleGroups;
-    final shown =
-        _changed ??
-        (
-          home: Muscles.groups.where((g) => g.onHome).toList(),
-          others: Muscles.groups.where((g) => !g.onHome).toList(),
-        );
-    final line = shown.home.length;
-    return Scaffold(
-      appBar: AppBar(title: PageTitle(c.title), actions: const [AiButton()]),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: ReorderableListView.builder(
-              scrollController: _scroll,
-              buildDefaultDragHandles: false,
-              padding: const EdgeInsets.only(bottom: 24),
-              header: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      FlatSection.margin,
-                      14,
-                      FlatSection.margin,
-                      0,
-                    ),
-                    child: Text(
-                      c.hint,
-                      style: TextStyle(fontSize: t.size.body, color: t.text),
-                    ),
-                  ),
-                  FlatHeading(c.aimed),
-                  if (shown.home.isEmpty) _dropHere(),
-                ],
-              ),
-              footer: _own
-                  ? FlatRow(
-                      icon: AppIcons.refresh,
-                      label: c.reset,
-                      chevron: false,
-                      onTap: _busy ? null : _reset,
-                    )
-                  : null,
-              // Those on Home, the line between, then the rest.
-              itemCount: line + 1 + shown.others.length,
-              onReorderItem: (from, to) => _reorder(shown, from, to),
-              itemBuilder: (context, i) => i == line
-                  ? Column(
-                      key: const ValueKey('line'),
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        FlatHeading(c.notAimed),
-                        if (shown.others.isEmpty) _dropHere(),
-                      ],
-                    )
-                  : _row(
-                      i < line ? shown.home[i] : shown.others[i - line - 1],
-                      i,
-                    ),
-            ),
-          ),
-          SafeArea(
-            top: false,
-            minimum: const EdgeInsets.only(bottom: 16),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                FlatSection.margin,
-                8,
-                FlatSection.margin,
-                0,
-              ),
-              child: FilledButton(onPressed: _add, child: Text(c.add)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The edit that puts [id] where the two lists show it. They are one list in
-/// the account, so it goes by its neighbour in its own part of the page: in
-/// front of the one after it there, else behind the one before it.
-@visibleForTesting
-Map<String, Object?> moveOf(
-  String id,
-  List<MuscleGroup> home,
-  List<MuscleGroup> others,
-) {
-  final part = home.any((g) => g.id == id) ? home : others;
-  final at = part.indexWhere((g) => g.id == id);
-  String? before;
-  if (at + 1 < part.length) {
-    before = part[at + 1].id;
-  } else if (at > 0) {
-    final rest = [
-      for (final g in Muscles.groups)
-        if (g.id != id) g.id,
-    ];
-    final behind = rest.indexOf(part[at - 1].id);
-    before = behind + 1 < rest.length ? rest[behind + 1] : null;
-  }
-  return {
-    'move': 'muscle_groups[$id]',
-    'before': before == null ? null : 'muscle_groups[$before]',
-  };
-}
-
-/// A group: its name, the muscles in it, whether it is on Home and what it
-/// aims for there.
+/// A group: its name, the muscles in it, whether it is tracked and what it
+/// aims for.
 class MuscleGroupEditor extends StatefulWidget {
   /// The group as it is; null for a new one.
   final MuscleGroup? group;
@@ -530,7 +236,7 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
     String? Function()? saved,
   ]) async {
     setState(() => _busy = true);
-    final made = await _send(context, edits);
+    final made = await sendGroups(context, edits);
     if (!mounted) return;
     setState(() => _busy = false);
     if (made) Navigator.pop(context, saved?.call());
@@ -634,16 +340,22 @@ class _MuscleGroupEditorState extends State<MuscleGroupEditor>
           );
         },
       ),
-      ChoiceLine<bool>(
-        label: c.aim,
-        labelWidth: _label,
-        selected: _onHome,
-        options: [(true, copy.rules.on, ''), (false, copy.rules.off, '')],
-        detail: _onHome ? c.aimDetail : null,
-        wraps: true,
-        onPicked: (on) => setState(() => _onHome = on),
+      Semantics(
+        checked: _onHome,
+        child: FlatRow(
+          key: const Key('group-track'),
+          label: c.track,
+          subtitle: c.trackDetail,
+          chevron: false,
+          trailing: Icon(
+            _onHome ? AppIcons.boxTicked : AppIcons.box,
+            size: t.size.titleLg,
+            color: _onHome ? t.primary : t.muted,
+          ),
+          onTap: () => setState(() => _onHome = !_onHome),
+        ),
       ),
-      // Off Home nothing aims for it.
+      // Not tracked, nothing aims for it.
       if (_onHome) ...[
         Focus(
           canRequestFocus: false,

@@ -18,10 +18,12 @@ uniform Scene {
 in vec3 place;
 in vec3 more;     // what the other shape adds
 in vec4 joints;   // two joints, two joints, their two weights, two weights
-in float kind;    // its piece, and its tone: 0 to 31, or the kit's from 32
+in float kind;    // its piece, and its tone: 0 to 31, or the kit's from 32; 64
+                  // more for a muscle that is striped
 
 out vec4 v_piece;
-out vec3 v_far; // how far off it is, in two parts, and how far the emoji is
+out vec4 v_far; // how far off it is, in two parts, how far the emoji is, and
+                // whether it is striped
 
 vec2 pair(float two) {
   float high = floor(two / 256.0);
@@ -51,6 +53,8 @@ vec3 pushed(vec3 p) {
 void main() {
   vec3 p = place + more * scene.shape.x;
   vec2 what = pair(kind);
+  float striped = step(63.5, what.y);
+  what.y -= 64.0 * striped;
   // Not what it holds.
   p = mix(pushed(p), p, step(31.5, what.y));
   vec4 joint = vec4(pair(joints.x), pair(joints.y));
@@ -62,7 +66,7 @@ void main() {
       : scene.tones[int(what.y - 29.5)].rgb;
   v_piece = vec4(tone, what.x / 255.0);
   vec4 seen = scene.view_projection * vec4(at * scene.shape.y, 1.0);
-  v_far = vec3(seen.zw, scene.tones[1].w);
+  v_far = vec4(seen.zw, scene.tones[1].w, striped);
   // A head with an emoji in its place is nowhere on the picture.
   gl_Position = mix(vec4(2.0, 2.0, 0.5, 1.0), seen,
                     step(0.5, abs(what.x - scene.tones[0].w)));

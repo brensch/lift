@@ -118,9 +118,15 @@ class LiveFigure extends StatefulWidget {
   /// Each small muscle's orange, by id.
   final Map<String, double> shares;
 
+  /// Those still recovering, which are striped.
+  final Set<String> striped;
+
   /// The only muscles shown, in full.
   final Set<String>? focus;
   final FigureSide side;
+
+  /// What it is shown for: it turns to [side] again when that is another.
+  final Object? about;
 
   /// How far from F (0) to M (1) its body is; the person's when null.
   final double? mix;
@@ -141,8 +147,10 @@ class LiveFigure extends StatefulWidget {
     super.key,
     this.exercise,
     this.shares = const {},
+    this.striped = const {},
     this.focus,
     this.side = FigureSide.front,
+    this.about,
     this.mix,
     this.face,
     required this.label,
@@ -210,6 +218,7 @@ class _LiveFigureState extends State<LiveFigure> {
                 FigureView(
                   move: widget.exercise,
                   shares: widget.shares,
+                  striped: widget.striped,
                   mix: switch (widget.mix) {
                     final mix? => 1 - mix,
                     null => _mixSlid(context),
@@ -218,6 +227,7 @@ class _LiveFigureState extends State<LiveFigure> {
                   face: widget.face ?? bodyFace(context),
                   focus: widget.focus,
                   side: widget.side,
+                  about: widget.about,
                   onFailed: () {
                     if (!mounted) return;
                     setState(() => _failed = true);
@@ -255,6 +265,9 @@ class _LiveFigureState extends State<LiveFigure> {
 class StillFigure extends StatelessWidget {
   final String? exercise;
   final Map<String, double> shares;
+
+  /// Those still recovering, which are striped.
+  final Set<String> striped;
   final Set<String>? focus;
   final FigureSide side;
 
@@ -268,6 +281,7 @@ class StillFigure extends StatelessWidget {
     super.key,
     this.exercise,
     this.shares = const {},
+    this.striped = const {},
     this.focus,
     this.side = FigureSide.front,
     this.near,
@@ -279,6 +293,7 @@ class StillFigure extends StatelessWidget {
     return FigureStill(
       move: exercise,
       shares: shares,
+      striped: striped,
       focus: focus,
       side: side,
       mix: _mixOf(context),
@@ -294,6 +309,9 @@ class StillFigure extends StatelessWidget {
 /// can be seen at once.
 class BothSides extends StatelessWidget {
   final Map<String, double> shares;
+
+  /// Those still recovering, which are striped.
+  final Set<String> striped;
   final Set<String>? focus;
   final String? label;
 
@@ -306,6 +324,7 @@ class BothSides extends StatelessWidget {
   const BothSides({
     super.key,
     this.shares = const {},
+    this.striped = const {},
     this.focus,
     this.label,
     this.near,
@@ -322,6 +341,7 @@ class BothSides extends StatelessWidget {
           Expanded(
             child: StillFigure(
               shares: shares,
+              striped: striped,
               focus: focus,
               near: _nearFrom(FigureSide.front),
               onFailed: onFailed,
@@ -330,6 +350,7 @@ class BothSides extends StatelessWidget {
           Expanded(
             child: StillFigure(
               shares: shares,
+              striped: striped,
               focus: focus,
               side: FigureSide.back,
               near: _nearFrom(FigureSide.back),

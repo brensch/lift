@@ -12,3 +12,4 @@
 - Lifts has an All lifts button, off to begin with: it lists the lifts you've never done too, under the ones you have.
 - Your body is a slider from F to M now, not one or the other. Lifts you have never done start from a weight to match. A second slider sets how much cake it has.
 - Your emoji is the head of your body, and faces you whichever way it turns.
+- The last 7 days and your muscle groups are one page now: your body on the left, how full each group is on the right, orange for what you've worked and stripes for what's still recovering.

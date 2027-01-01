@@ -14,7 +14,6 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/exercises.dart';
 import 'package:schlift/logic/muscles.dart';
 import 'package:schlift/screens/home/home_screen.dart';
-import 'package:schlift/screens/muscles/group_screen.dart';
 import 'package:schlift/screens/muscles/muscles_page.dart';
 import 'package:schlift/screens/onboarding/steps/figure_step.dart';
 import 'package:schlift/theme/theme_spec.dart' show RowLines;
@@ -23,6 +22,7 @@ import 'package:schlift/widgets/change_card.dart';
 import 'package:schlift/widgets/exercise_finder.dart';
 import 'package:schlift/widgets/exercise_info.dart';
 import 'package:schlift/widgets/figure.dart';
+import 'package:schlift/widgets/week_bar.dart';
 import 'package:schlift/widgets/muscle_ticks.dart';
 
 import '../support/fake_figure.dart';
@@ -132,18 +132,30 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('Worked by sets, Recovering by what is left', (tester) async {
+    testWidgets('as orange as worked, striped while it recovers', (
+      tester,
+    ) async {
       chip();
       final h = await bootSmall(tester, lifts: _lifts);
       final all = h.provider.home!.muscles;
-      final worked = {for (final m in all) m.id: m.level};
-      final left = {for (final m in all) m.id: m.recoveryLeft};
-      expect(worked, isNot(left));
+      final resting = {
+        for (final m in all)
+          if (m.hoursLeft > 0) m.id,
+      };
+      expect(resting, isNotEmpty);
       await pumpSmall(tester, h, const MusclesPage());
-      expect(live(tester).shares, worked);
-      await tester.tap(find.text(copy.musclePage.recovering));
-      await turn(tester);
-      expect(live(tester).shares, left);
+      expect(live(tester).shares, {for (final m in all) m.id: m.level});
+      expect(live(tester).striped, resting);
+      // Its bar is striped with it, one with nothing to recover isn't.
+      for (final g in h.provider.home!.groups) {
+        final bar = tester.widget<WeekBar>(
+          find.descendant(
+            of: find.byKey(Key('group-${g.id}'), skipOffstage: false),
+            matching: find.byType(WeekBar, skipOffstage: false),
+          ),
+        );
+        expect(bar.striped, g.hoursLeft > 0, reason: g.id);
+      }
       await close(tester);
     });
 
@@ -155,7 +167,7 @@ void main() {
       final back = await tester.runAsync(
         () => h.service.getMuscleGroup('hamstrings'),
       );
-      await pumpSmall(tester, h, const MuscleGroupScreen(id: 'hamstrings'));
+      await openGroup(tester, h, 'hamstrings');
       expect(live(tester).side, FigureSide.back);
       expect(live(tester).focus, isNull);
       expect(live(tester).shares, {
@@ -177,9 +189,8 @@ void main() {
     ) async {
       chip();
       final h = await bootSmall(tester, lifts: const {'bench_press': (185, 8)});
-      await pumpSmall(tester, h, const MuscleGroupScreen(id: 'calves'));
+      await openGroup(tester, h, 'calves');
       expect(live(tester).shares.values.toSet(), {figureAsked});
-      expect(find.text(copy.muscleGroups.eachHint), findsOneWidget);
       await close(tester);
     });
 
@@ -215,11 +226,7 @@ void main() {
     ) async {
       chip();
       final h = await bootSmall(tester, lifts: _lifts);
-      for (final page in const <Widget>[
-        ExerciseInfoPage(exercise: 'squat'),
-        MuscleGroupScreen(id: 'chest'),
-        MusclesPage(),
-      ]) {
+      for (final page in const <Widget>[ExerciseInfoPage(exercise: 'squat')]) {
         await pumpSmall(tester, h, page);
         final figure = find.byType(LiveFigure);
         final screen = tester.getSize(find.byType(Scaffold).last).width;
@@ -341,7 +348,7 @@ void main() {
         expect(said, findsOneWidget);
         expect(find.text(copy.musclePage.legendNone), findsNothing);
         noHole();
-        await pumpSmall(tester, h, const MuscleGroupScreen(id: 'chest'));
+        await openGroup(tester, h, 'chest');
         expect(said, findsOneWidget);
         await pumpSmall(
           tester,

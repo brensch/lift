@@ -19,6 +19,9 @@ import 'figure_pose.dart';
 /// How many steps there are from a muscle that does nothing to one that does
 /// the most; the kit's colours come after.
 const _steps = 32;
+
+/// What a striped muscle's tone is more by.
+const _striped = 64;
 const _kitTones = 4;
 
 /// How orange a muscle is that does hardly anything: seen at once beside one
@@ -352,6 +355,9 @@ class FigureRenderer {
   double line = 2;
   double smooth = 4;
 
+  /// How far it is across from one stripe to the next, in the same.
+  double stripe = 16;
+
   /// Where the view's middle is from the figure's, right and up.
   double right = 0;
   double up = 0;
@@ -368,6 +374,7 @@ class FigureRenderer {
     FigureEngine engine,
     FigureMove move, {
     required Map<String, double> shares,
+    Set<String> striped = const {},
     required FigureInk ink,
     bool once = false,
     double least = 0,
@@ -389,12 +396,13 @@ class FigureRenderer {
               ),
         once,
       )
-      ..shares = shares
+      ..colour(shares, striped)
       ..ink = ink;
   }
 
-  /// How much of the work each muscle does, 0 to 1, by the muscle's id.
-  set shares(Map<String, double> shares) {
+  /// How much of the work each muscle does, 0 to 1, by the muscle's id, and
+  /// which of them are [striped].
+  void colour(Map<String, double> shares, [Set<String> striped = const {}]) {
     final body = _engine.body;
     final level = <int, double>{};
     for (final MapEntry(key: muscle, value: share) in shares.entries) {
@@ -403,12 +411,17 @@ class FigureRenderer {
         level[cell] = math.max(level[cell] ?? share, share);
       }
     }
+    final lined = {
+      for (final muscle in striped) ...?_engine.library.cells[muscle],
+    };
     // Drawn round as one only where they are the same colour.
     final rounds = <(int, int), int>{};
     final kindOf = [
       for (final (piece, cell) in body.cells.indexed)
         () {
-          final tone = (figureTone(level[cell] ?? 0) * (_steps - 1)).round();
+          final tone =
+              (figureTone(level[cell] ?? 0) * (_steps - 1)).round() +
+              (lined.contains(cell) ? _striped : 0);
           final round = rounds.putIfAbsent((
             body.lines[piece],
             tone,
@@ -448,6 +461,7 @@ class FigureRenderer {
       ..[at + 1] = c.g
       ..[at + 2] = c.b;
     put(_cut, 4, ink.line);
+    put(_cut, 17, ink.paper);
     for (final (i, tone) in [ink.paper, ink.most, ...ink.kit].indexed) {
       put(_scene, _colours + 4 * i, tone);
     }
@@ -604,6 +618,7 @@ class FigureRenderer {
       ..[2] = smooth
       ..[10] = _once ? _soft : _sharp
       ..[3] = line / 2
+      ..[7] = stripe
       ..[8] = 0.25 / width
       ..[9] = 0.25 / height
       ..[12] = 0.5 + (left + right) / 4

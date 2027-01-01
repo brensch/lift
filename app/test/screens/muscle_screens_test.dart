@@ -9,8 +9,7 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/muscles.dart';
 import 'package:schlift/screens/credits_screen.dart';
 import 'package:schlift/screens/muscles/exercise_editor.dart';
-import 'package:schlift/screens/muscles/group_screen.dart';
-import 'package:schlift/screens/muscles/groups_screen.dart';
+import 'package:schlift/screens/muscles/group_editor.dart';
 import 'package:schlift/screens/muscles/muscles_page.dart';
 import 'package:schlift/widgets/exercise_finder.dart';
 import 'package:schlift/widgets/exercise_info.dart';
@@ -67,11 +66,13 @@ void main() {
           ),
         ),
       );
-      await page('groups', const MuscleGroupsScreen());
+      await page('groups', const MusclesPage(arranging: true));
       await page('group_new', const MuscleGroupEditor());
       await page('group_edit', MuscleGroupEditor(group: Muscles.groups.first));
-      await page('group', const MuscleGroupScreen(id: 'chest'));
       await page('muscles', const MusclesPage());
+      await tapGroup(tester, 'chest');
+      await shot(tester, 'group_$name');
+      expect(tester.takeException(), isNull, reason: 'group');
       await page('credits', const CreditsScreen());
     });
   }

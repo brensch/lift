@@ -53,6 +53,7 @@ class NextWorkoutSection extends StatelessWidget {
     this.volume = const [],
     this.recovery = const [],
     this.muscles,
+    this.striped = const {},
     this.phase,
   });
 
@@ -75,6 +76,9 @@ class NextWorkoutSection extends StatelessWidget {
   /// How much of its orange each small muscle has; null for an account that
   /// doesn't count by them, whose body is drawn from the two above.
   final Map<String, double>? muscles;
+
+  /// Those of them still recovering.
+  final Set<String> striped;
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -207,6 +211,10 @@ class NextWorkoutSection extends StatelessWidget {
         ),
       ),
     );
+    final drawn = context.select<SettingsProvider, String>((s) => s.bodyFigure);
+    final mix = context.select<SettingsProvider, double>((s) => s.bodyMix);
+    final cake = context.select<SettingsProvider, double>((s) => s.cake);
+    final face = bodyFace(context);
     Widget body(Widget Function(VoidCallback failed) figure) => GestureDetector(
       onLongPress: () => homeLook.value = (homeLook.value + 1) % 4,
       child: _Opens(
@@ -219,10 +227,8 @@ class NextWorkoutSection extends StatelessWidget {
               child: BodyFigure(
                 volume: volume,
                 recovery: recovery,
-                figure: context.select<SettingsProvider, String>(
-                  (s) => s.bodyFigure,
-                ),
-                face: bodyFace(context),
+                figure: drawn,
+                face: face,
               ),
             ),
           ),
@@ -231,6 +237,7 @@ class NextWorkoutSection extends StatelessWidget {
     );
     Widget both(VoidCallback failed) => BothSides(
       shares: muscles!,
+      striped: striped,
       label: copy.musclePage.figure,
       onFailed: failed,
     );
@@ -273,15 +280,10 @@ class NextWorkoutSection extends StatelessWidget {
                         : IgnorePointer(
                             child: FigureView(
                               shares: muscles!,
-                              mix:
-                                  1 -
-                                  context.select<SettingsProvider, double>(
-                                    (s) => s.bodyMix,
-                                  ),
-                              cake: context.select<SettingsProvider, double>(
-                                (s) => s.cake,
-                              ),
-                              face: bodyFace(context),
+                              striped: striped,
+                              mix: 1 - mix,
+                              cake: cake,
+                              face: face,
                               onFailed: failed,
                             ),
                           ),

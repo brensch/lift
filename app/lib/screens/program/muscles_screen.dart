@@ -19,7 +19,7 @@ import '../../widgets/common/flat.dart';
 import '../../widgets/common/number_line.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/program_lines.dart';
-import '../muscles/groups_screen.dart';
+import '../muscles/muscles_page.dart';
 import 'rule_fields.dart';
 
 /// A region's name, from its key.
@@ -39,7 +39,7 @@ String regionName(String key) {
 /// The muscles: which are tracked and the weekly volume each aims for.
 /// The week is counted again on the way back.
 Future<void> editMuscles(BuildContext context) async {
-  if (MuscleCatalog.small) return openMuscleGroups(context);
+  if (MuscleCatalog.small) return openGroupsToArrange(context);
   final wp = context.read<WorkoutProvider>();
   final auth = context.read<AuthProvider>();
   final loaded = await documentForEditor(context);

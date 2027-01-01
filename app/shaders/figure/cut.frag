@@ -10,11 +10,11 @@ precision highp float;
 uniform Cut {
   vec4 around; // how far a pixel's surroundings go across and down, and in
                // pixels, and half the line's width in pixels
-  vec4 line;   // its colour
+  vec4 line;   // its colour, and how many pixels across from stripe to stripe
   vec4 middle; // to the middle of one of the first pass's pixels, and how much
                // of the picture fades out at each side
   vec4 head;   // the middle of the emoji in the picture, and half its size
-  vec4 whose;  // whether there is one
+  vec4 whose;  // whether there is one, and the colour between the stripes
 } cut;
 
 uniform sampler2D pieces;
@@ -24,9 +24,10 @@ in vec2 v_at;
 
 out vec4 colour;
 
-// Whether what is there is nearer than the emoji.
-float odd(float blue) {
-  return mod(floor(blue * 255.0 + 0.5), 2.0);
+// Whether what is there is nearer than the emoji, by its blue, or striped, by
+// its green.
+float odd(float part) {
+  return mod(floor(part * 255.0 + 0.5), 2.0);
 }
 
 // Keeps the first three pieces found that aren't this pixel's own. A place
@@ -112,6 +113,11 @@ void main() {
     float off = 0.5 * (first - second) * cut.around.z / 0.849;
     drawn = clamp(cut.around.w + 0.5 - off, 0.0, 1.0);
   }
+  // The stripes are flat on the picture too, so they are as wide everywhere.
+  vec2 spot_at = v_at * cut.around.z / cut.around.xy;
+  float along = abs(fract((spot_at.x + spot_at.y) / cut.line.w) - 0.5);
+  float between = clamp(0.5 + (along - 0.31) * cut.line.w * 0.7071, 0.0, 1.0);
+  most.rgb = mix(most.rgb, cut.whose.yzw, 0.78 * between * odd(most.g));
   // The emoji is flat on the picture, so it looks out of it from every side,
   // and is over all but what is nearer.
   vec2 on = 0.5 + 0.5 * (v_at - cut.head.xy) / cut.head.zw;

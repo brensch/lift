@@ -10,7 +10,6 @@ import 'gen/workout/v1/workout.pb.dart'
     show
         ExercisePlan,
         GetExerciseProgressResponse,
-        GetMuscleGroupResponse,
         GetProgramResponse,
         Quote,
         Ticket,
@@ -48,7 +47,6 @@ import 'screens/gym_bro_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/leaderboard_screen.dart';
 import 'screens/muscle_map_screen.dart';
-import 'screens/muscles/group_screen.dart';
 import 'screens/muscles/muscles_page.dart';
 import 'logic/exercises.dart' show MuscleCatalog;
 import 'screens/next_lift_screen.dart';
@@ -237,13 +235,6 @@ GoRouter appRouter({
           ),
         ),
         _route(path: '/muscles', builder: (_, __) => musclesPage()),
-        _route(
-          path: '/muscles/:group',
-          builder: (_, state) => MuscleGroupScreen(
-            id: state.pathParameters['group']!,
-            loaded: loadedAs<GetMuscleGroupResponse>(state),
-          ),
-        ),
         _route(
           path: '/next',
           builder: (_, state) {

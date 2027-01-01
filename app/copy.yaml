@@ -3354,26 +3354,21 @@ muscle_ticks:
 
 # Your muscle groups: the list, and one being made or changed.
 muscle_groups:
-  title: Muscle groups
-  hint: Drag to change the order, or to stop aiming for one.
+  hint: Drag a group to change the order, or to stop tracking it. Tap one to change what's in it.
   # Over the groups the next workout goes for, and over the rest.
-  aimed: Aiming for
-  not_aimed: Not aiming for
+  tracked: Tracking
+  not_tracked: Not tracking
   drop_here: Drag a group here
-  # {sets} is range, or one number where the fewest is the most.
-  group_sub: "{sets} sets each · {n} muscles"
-  group_sub_one: "{sets} sets · 1 muscle"
+  # How many sets, where the fewest isn't the most.
   range: "{low}–{high}"
-  off_sub: "{n} muscles"
-  off_sub_one: 1 muscle
   add: New group
   new_title: New group
   members: Muscles
   members_title: What's in it
   members_hint: Tick what counts for it.
   members_needed: Tick at least one muscle
-  aim: Aim for it
-  aim_detail: Shown in Last 7 days, and the next workout goes for it
+  track: Track
+  track_detail: Whether you want this muscle huge
   # The targets, and under them.
   target_low: Fewest sets a week for each muscle
   target_high: Most sets a week for each muscle
@@ -3395,13 +3390,9 @@ muscle_groups:
   failed: Couldn't save that. Check it and try again.
   # Said over its editor, when it was removed on another phone meanwhile.
   removed_elsewhere: This group was just removed, so your changes can't be saved.
-  # One opened: how full it is, and what each of its muscles got.
-  of_target: "of {n} sets for each muscle, last 7 days"
-  recovering: until recovered
-  each: Muscle by muscle
-  each_hint: Tap one to see it.
-  how: "{group} is full once every muscle here gets {n} sets. Big muscles count for more, and extra sets on one don't cover for another."
-  how_one: "{group} is full once this gets {n} sets."
+  # One opened.
+  # Hours.
+  recovering: "{n}h until recovered"
   from: Where it came from
   # With one muscle picked out.
   from_one: "Where {muscle} came from"
@@ -3410,37 +3401,27 @@ muscle_groups:
   nothing: Nothing in the last 7 days.
   all_deep: These sit too deep to see on the figure.
   edit: Edit group
-  # Under how full it is: what keeps it from being full, {muscles} as a list;
-  # {n} is how many more there are than it names.
-  short_on: "Short on: {muscles}."
-  short_more: "{n} more"
   # Opens the exercises that work those muscles; and the title of that list.
-  find: Find exercises for these
-  # On Adductors, when squats and the like are all that worked them.
-  adductors_half: Squats fill about half. Add hip adduction or side lunges.
+  find: Find exercises
   find_title: Exercises for these
 
 # The muscles page: every muscle's last 7 days.
 muscle_page:
   title: Last 7 days
   edit: Edit groups
-  worked: Worked
-  recovering: Recovering
-  no_groups: You're not aiming for any groups.
-  rested: Rested
+  # Done putting them in order.
+  done: Done
+  no_groups: You're not tracking any groups.
   # What the figure is, to a screen reader.
   figure: Your muscles, last 7 days
   # On Home in the figures' place, on a phone that can't draw them.
   no_figure: Tap to see your muscles
-  # Under the figure: what its colours mean, end to end, on each tab.
+  # Under the figure: what its orange means, end to end, and its stripes.
+  worked: Worked
   legend_none: No sets
   legend_full: "{n} sets"
-  legend_rested: Rested
-  legend_trained: Just trained
-  # Over the groups' bars, and under that, before the names of the ones
-  # furthest from full.
-  how_close: How close each group is to its weekly sets
-  least_done: "Least done:"
+  recovering: Still recovering
+  legend_hours: Hours left beside it
 
 # Settings → How it works → Credits.
 credits:
