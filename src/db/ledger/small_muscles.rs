@@ -276,7 +276,13 @@ fn compared(before: &Account, after: &Account, totals: &mut Totals) -> String {
     if before.programs.is_empty() {
         out.push_str("  never set a programme: plans by the one built in\n");
     }
-    let stuck = edit_refused(before);
+    let mut stuck = edit_refused(before);
+    // The apps out now refuse every change while one is missing.
+    let lost = before.exercises_lost();
+    stuck.extend(
+        lost.iter()
+            .map(|key| format!("{key:?} is done and missing")),
+    );
     totals.add(STUCK, usize::from(!stuck.is_empty()));
     for why in stuck {
         let _ = writeln!(out, "  can't be changed now: {why}");

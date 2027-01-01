@@ -586,6 +586,34 @@ impl Account {
         used
     }
 
+    /// Those of [`Self::exercises_used`] the programme has lost: taken out on
+    /// one phone and done on another, or ones only a newer app knows.
+    pub fn exercises_lost(&self) -> BTreeSet<String> {
+        // A lift's sets come one after another, and this is asked at every
+        // programme of a log: each run of them is looked up once.
+        let mut last = "";
+        let mut lost = BTreeSet::new();
+        let sets = self.workouts.iter().flat_map(|r| r.proposed_sets.iter());
+        let named = sets.map(|s| s.exercise.as_str());
+        let named = named.chain(self.overrides.keys().map(String::as_str));
+        for key in named.chain(self.starting_weights.keys().map(String::as_str)) {
+            if key != last && !key.is_empty() && !self.program.knows(key) {
+                lost.insert(key.to_string());
+            }
+            last = key;
+        }
+        lost
+    }
+
+    /// What a new programme must keep: what they have done and this one has.
+    /// One already lost isn't asked for, or nothing could be changed until it
+    /// was there again.
+    pub fn exercises_to_keep(&self) -> BTreeSet<String> {
+        let mut used = self.exercises_used();
+        used.retain(|key| self.program.knows(key));
+        used
+    }
+
     // ── Writes ──
 
     /// A body weight, in its place by when it was measured. One the account

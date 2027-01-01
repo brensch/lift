@@ -608,7 +608,7 @@ pub(super) fn known_exercises(program: &Program, keys: &[String]) -> Vec<String>
 /// has them, no workout name doubled, and where the phases would run on
 /// from. Validating, simulating and setting it check the same.
 pub(crate) fn as_set(account: &Account, program: &Program, now_ms: i64) -> Vec<Problem> {
-    let mut problems = program::validate_for_account(program, &account.exercises_used());
+    let mut problems = program::validate_for_account(program, &account.exercises_to_keep());
     problems.extend(program::names_doubled(&account.program, program));
     problems.extend(crate::phase::restart_problem(account, program, now_ms));
     problems

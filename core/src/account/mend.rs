@@ -65,7 +65,7 @@ impl Account {
         let named: BTreeSet<String> = match &event.fact {
             Fact::HeartRateRecorded(_) => return,
             Fact::OverrideSet(set) => [set.exercise.clone()].into(),
-            Fact::Onboarded(_) | Fact::HistoryImported(_) => self.exercises_used(),
+            Fact::Onboarded(_) | Fact::HistoryImported(_) => self.exercises_lost(),
             _ => {
                 let record = event.workout_id().and_then(|id| self.workout(id));
                 let sets = record.iter().flat_map(|r| &r.proposed_sets);
@@ -128,7 +128,7 @@ impl Account {
     /// every lift they have done, is of something there.
     pub(super) fn mend_program(&mut self, document: &Program) {
         self.bring_back(self.named_lifts());
-        self.bring_back(self.exercises_used());
+        self.bring_back(self.exercises_lost());
         self.mend_hints();
         self.bring_back_schemes();
         drop_schemes(Arc::make_mut(&mut self.program.0), true);

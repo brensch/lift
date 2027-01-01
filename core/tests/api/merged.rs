@@ -5,6 +5,7 @@
 use super::*;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
+use schlift_core::events::OverrideSet;
 use schlift_core::program::{check, edit, validate_for_account, Progression, Reps, WorkoutDef};
 use serde_json::{json, Value};
 
@@ -267,6 +268,10 @@ fn a_lift_deleted_before_the_switch_and_done_elsewhere_is_back() {
             }
             hears(&mut server, &other, base.log.len());
             if told_last {
+                // Done and gone, everything else can be changed meanwhile.
+                if !server.account.exercises_lost().is_empty() {
+                    sound(&mut phone(&server));
+                }
                 server.switch();
             }
             sound(&mut server);
@@ -367,6 +372,37 @@ fn a_scheme_that_never_was_is_dropped() {
     let now = &app.account.program.workouts[0].settings;
     assert_eq!((now.scheme.as_deref(), now.sets), (None, Some(4)));
     sound(&mut app);
+}
+
+/// A newer app's exercise, done on a phone that has it: one without it can
+/// still change everything else, and can't delete a lift it does know and
+/// they have done.
+#[test]
+fn a_lift_only_a_newer_app_knows_holds_up_no_edit() {
+    let mut app = base(true);
+    let weighed = |lift: &str| {
+        let set = OverrideSet {
+            exercise: lift.into(),
+            weight: 95.0,
+            reps: 5,
+            ..Default::default()
+        };
+        Event {
+            seq: 0,
+            id: format!("weighed-{lift}"),
+            at_ms: app.now_ms,
+            fact: Fact::OverrideSet(set),
+        }
+    };
+    let events = [weighed("from_a_newer_app"), weighed("walrus_row")];
+    for event in events {
+        assert!(app.account.replay(&event).is_none());
+        app.log.push(event);
+    }
+    assert!(app.account.exercises_lost().contains("from_a_newer_app"));
+    sound(&mut app);
+    let gone = tried(&mut app, &json!([{ "remove": "exercises[walrus_row]" }]));
+    assert!(gone.unwrap_err().contains("walrus_row"));
 }
 
 /// An event in the log of an account that isn't switched is folded as it

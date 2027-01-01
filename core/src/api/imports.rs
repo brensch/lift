@@ -246,7 +246,7 @@ impl<'a> Call<'a> {
         });
         // The program without it, checked against the workouts as they will
         // be, before anything is recorded.
-        let mut used = self.account.exercises_used();
+        let mut used = self.account.exercises_to_keep();
         used.remove(&key);
         let mut problems = program::check(&next);
         problems.extend(program::validate_for_account(&next, &used));
