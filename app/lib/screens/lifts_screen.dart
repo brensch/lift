@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../logic/name_search.dart';
 import '../services/app_logger.dart';
 import '../gen/workout/v1/settings.pbenum.dart';
 import '../gen/workout/v1/workout.pbenum.dart' show EquipmentKind;
@@ -169,12 +170,12 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
 
   /// [shown] through the filters, in the chosen order.
   List<_ExerciseProgress> _filtered(List<_ExerciseProgress> shown) {
-    final q = _query.trim().toLowerCase();
     final out = shown.where((s) {
       final info = ExerciseCatalog.of(s.exercise);
-      if (q.isNotEmpty &&
-          !exerciseName(s.exercise).toLowerCase().contains(q) &&
-          !exerciseShortName(s.exercise).toLowerCase().contains(q)) {
+      if (!nameMatches(_query, [
+        exerciseName(s.exercise),
+        exerciseShortName(s.exercise),
+      ])) {
         return false;
       }
       if (_part != null && !(info?.bodyParts.contains(_part) ?? false)) {

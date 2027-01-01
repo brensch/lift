@@ -25,3 +25,4 @@
 - On an iPhone set to Reduce Motion, the figures stand still.
 - An exercise you edit shows the change when you go back to its page.
 - The calendar on Home and the full one use the same colours: a dark dot for a workout done, an orange one for one coming up.
+- Searching your lifts finds a name however you type it: "muscle up" finds Muscle-Up.

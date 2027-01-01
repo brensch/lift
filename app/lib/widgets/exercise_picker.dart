@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/name_search.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart' show MuscleWeight;
 import '../screens/open_loaded.dart';
@@ -134,14 +135,13 @@ class _AddExercisesPageState extends State<_AddExercisesPage> {
 
   /// What the search and the body part leave, A to Z.
   List<CatalogExercise> get _filtered {
-    final q = _search.text.trim().toLowerCase();
     final found =
         exerciseCatalog
             .where(
               (info) =>
                   !widget.already.contains(info.key) &&
                   (_filter == null || info.bodyParts.contains(_filter)) &&
-                  (q.isEmpty || info.name.toLowerCase().contains(q)),
+                  nameMatches(_search.text, [info.name]),
             )
             .toList()
           ..sort(

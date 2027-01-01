@@ -10,6 +10,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/name_search.dart';
 import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/account.pb.dart';
@@ -404,12 +405,9 @@ class _LiftListState extends State<_LiftList> {
 
   @override
   Widget build(BuildContext context) {
-    final q = _query.trim().toLowerCase();
     final lifts = [
       for (final e in exerciseCatalog)
-        if ((widget.where?.call(e) ?? true) &&
-            (q.isEmpty || e.name.toLowerCase().contains(q)))
-          e,
+        if ((widget.where?.call(e) ?? true) && nameMatches(_query, [e.name])) e,
     ];
     return FlatPage(
       title: copy.appImport.pickLift,
