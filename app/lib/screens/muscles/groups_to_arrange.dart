@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/less_motion.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/muscles.dart';
@@ -74,7 +75,7 @@ class _GroupsToArrangeState extends State<GroupsToArrange> {
         return Scrollable.ensureVisible(
           row,
           alignment: 0.5,
-          duration: MediaQuery.disableAnimationsOf(context)
+          duration: lessMotion(context)
               ? Duration.zero
               : const Duration(milliseconds: 250),
         );

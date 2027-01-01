@@ -102,11 +102,25 @@ class FigureOr extends StatefulWidget {
 class _FigureOrState extends State<FigureOr> {
   bool _failed = false;
 
+  /// How often it couldn't be drawn: a phone short of memory for a moment is
+  /// asked again when what it shows changes, one that never can is not.
+  int _times = 0;
+
+  @override
+  void didUpdateWidget(FigureOr old) {
+    super.didUpdateWidget(old);
+    if (_times < 3) _failed = false;
+  }
+
   @override
   Widget build(BuildContext context) => _failed || FigureMoves.cannot
       ? widget.instead
       : widget.figure(() {
-          if (mounted) setState(() => _failed = true);
+          if (_failed || !mounted) return;
+          setState(() {
+            _failed = true;
+            _times++;
+          });
         });
 }
 

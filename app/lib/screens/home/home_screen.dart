@@ -47,6 +47,7 @@ import '../../widgets/waiting_changes.dart';
 import '../next_workout_screen.dart';
 import '../schedule_screen.dart';
 import '../../theme/app_icons.dart';
+import '../../logic/body_week.dart';
 import '../../logic/clock.dart';
 import 'template_card.dart';
 
@@ -287,15 +288,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onOpenWhy: suggested == null
                       ? _editTemplates
                       : () => openNextWorkout(context, suggested),
-                  volume: home.volume,
-                  recovery: home.recovery,
-                  muscles: home.smallMuscles
-                      ? {for (final m in home.muscles) m.id: m.level}
-                      : null,
-                  striped: {
-                    for (final m in home.muscles)
-                      if (m.hoursLeft > 0) m.id,
-                  },
+                  body: bodyWeek(home),
                   phase: home.hasPhase() ? home.phase : null,
                   laterDueAtMs: [
                     for (final u in home.upcoming.skip(1)) u.dueAtMs.toInt(),

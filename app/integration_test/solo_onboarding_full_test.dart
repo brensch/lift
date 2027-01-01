@@ -32,7 +32,7 @@ void main() {
 
       // Step 3 — which body (where the lifts start).
       await s.mustSee(o.figure.title, seconds: 6);
-      await s.tap(find.bySemanticsLabel(copy.muscles.figureF));
+      await s.pickBody(0);
       await s.shot('Onboarding 3/6 — which looks most like you');
       await s.tapText(o.next);
 

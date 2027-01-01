@@ -32,7 +32,7 @@ import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/local_core.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
-import 'package:schlift/widgets/body/body_figure.dart';
+import 'package:schlift/widgets/body/body_figure_picker.dart';
 import 'package:schlift/widgets/dialogs/weight_adjust_sheet.dart';
 
 import '../support/provider_harness.dart';
@@ -276,8 +276,8 @@ void main() {
     expect(find.text(copy.onboarding.marker.title), findsOneWidget);
   });
 
-  testWidgets('onboarding body step: Next waits for a body', (tester) async {
-    double? mix;
+  testWidgets('onboarding body step: a slider from F to M', (tester) async {
+    var mix = 0.5;
     var nexts = 0;
     await pumpAtPhoneSize(
       tester,
@@ -299,10 +299,13 @@ void main() {
     );
     expect(find.text(copy.onboarding.figure.title), findsOneWidget);
     expect(find.text(copy.onboarding.figure.body), findsOneWidget);
-    expect(find.byType(BodyFigure), findsNWidgets(2));
-    await tester.tap(find.text(copy.onboarding.next));
-    expect(nexts, 0, reason: 'nothing picked yet');
-    await tester.tap(find.bySemanticsLabel(copy.muscles.figureF));
+    final slider = tester.getRect(
+      find.descendant(
+        of: find.byType(BodySlider),
+        matching: find.byType(Slider),
+      ),
+    );
+    await tester.tapAt(Offset(slider.left + 2, slider.center.dy));
     await tester.pumpAndSettle();
     expect(mix, 0);
     await shoot(tester, 'onboarding_body');

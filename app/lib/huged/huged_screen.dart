@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../logic/less_motion.dart';
 import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
@@ -215,7 +216,7 @@ class _HugedScreenState extends State<HugedScreen> {
     final name = t.wordmark(
       TextStyle(fontSize: t.size.headlineLg, color: inkOn(context, ground)),
     );
-    final animated = !MediaQuery.disableAnimationsOf(context);
+    final animated = !lessMotion(context);
     final left = Rise.settled - _turned.elapsed;
     // Not half way up the page.
     if (animated && left > Duration.zero) await Future<void>.delayed(left);
@@ -674,7 +675,7 @@ class _HugedOnHomeState extends State<HugedOnHome>
   Future<void> _dismiss(int year) async {
     if (_leaving.isAnimating) return;
     final who = context.read<AuthProvider?>()?.userId;
-    final still = MediaQuery.disableAnimationsOf(context);
+    final still = lessMotion(context);
     unawaited(
       HugedHidden.hide(year, who).catchError((Object e) {
         AppLogger.instance.warn('Huged', 'not kept as put away', error: e);

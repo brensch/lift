@@ -139,3 +139,18 @@ fn light_exercises_of_their_own_are_no_fault() {
     let why = edited(&[light]).unwrap_err().message;
     assert!(why.contains("at least half a set"), "{why}");
 }
+
+/// Every muscle a person's programme could count is on the figure, so none of
+/// their week is missing from it before their account counts by small ones.
+#[test]
+fn every_muscle_of_a_programme_before_is_on_the_figure() {
+    let before = Program::builtin_before();
+    assert!(!before.small() && !before.muscles.is_empty());
+    for m in &before.muscles {
+        let on = shown_on(&before, m);
+        assert!(!on.is_empty(), "{} is nowhere", m.key);
+        for id in &on {
+            assert!(catalogue::muscle(id).is_some(), "{}: no {id}", m.key);
+        }
+    }
+}

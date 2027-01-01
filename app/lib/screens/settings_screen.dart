@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../logic/weight_units.dart';
-import '../logic/exercises.dart' show MuscleCatalog;
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 
@@ -197,13 +196,12 @@ class SettingsGroupScreen extends StatelessWidget {
               chevron: false,
               trailing: const BodyFigurePicker(),
             ),
-            if (MuscleCatalog.small)
-              FlatRow(
-                icon: AppIcons.cake,
-                label: c.cake,
-                chevron: false,
-                trailing: const CakePicker(),
-              ),
+            FlatRow(
+              icon: AppIcons.cake,
+              label: c.cake,
+              chevron: false,
+              trailing: const CakePicker(),
+            ),
             FlatRow(
               icon: AppIcons.palette,
               label: c.plateColours,

@@ -16482,6 +16482,7 @@ class MuscleInfo extends $pb.GeneratedMessage {
     $core.bool? ownTarget,
     $fixnum.Int64? recoveryHours,
     $core.bool? ownRecovery,
+    $core.Iterable<$core.String>? shownOn,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -16494,6 +16495,7 @@ class MuscleInfo extends $pb.GeneratedMessage {
     if (ownTarget != null) result.ownTarget = ownTarget;
     if (recoveryHours != null) result.recoveryHours = recoveryHours;
     if (ownRecovery != null) result.ownRecovery = ownRecovery;
+    if (shownOn != null) result.shownOn.addAll(shownOn);
     return result;
   }
 
@@ -16520,6 +16522,7 @@ class MuscleInfo extends $pb.GeneratedMessage {
     ..aOB(8, _omitFieldNames ? '' : 'ownTarget')
     ..aInt64(9, _omitFieldNames ? '' : 'recoveryHours')
     ..aOB(10, _omitFieldNames ? '' : 'ownRecovery')
+    ..pPS(11, _omitFieldNames ? '' : 'shownOn')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16634,6 +16637,10 @@ class MuscleInfo extends $pb.GeneratedMessage {
   $core.bool hasOwnRecovery() => $_has(9);
   @$pb.TagNumber(10)
   void clearOwnRecovery() => $_clearField(10);
+
+  /// The small muscles the figure shows it on.
+  @$pb.TagNumber(11)
+  $pb.PbList<$core.String> get shownOn => $_getList(10);
 }
 
 class Muscle extends $pb.GeneratedMessage {

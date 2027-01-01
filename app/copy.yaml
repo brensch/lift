@@ -3206,11 +3206,7 @@ muscles:
   # The switch beside your emoji on the body page: whether the body wears
   # it as a face.
   show_face: Your emoji on the body
-  # Which body the muscle map draws: the buttons in its corner, and
-  # in Settings.
-  figure_m: M
-  figure_f: F
-  # Where the slider between them is, said to a screen reader.
+  # Where the slider between the two bodies is, said to a screen reader.
   body_mix: "{m}% M, {f}% F"
   # What stands before that slider.
   body_sign: 👫

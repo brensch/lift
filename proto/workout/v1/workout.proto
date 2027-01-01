@@ -2143,6 +2143,8 @@ message MuscleInfo {
   bool own_target = 8;
   int64 recovery_hours = 9;
   bool own_recovery = 10;
+  // The small muscles the figure shows it on.
+  repeated string shown_on = 11;
 }
 
 // ── Small muscles and muscle groups (core/src/muscles.rs,

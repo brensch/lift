@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/less_motion.dart';
 import '../theme/theme_spec.dart';
 
 /// The SCHLIFT wordmark, in the spec's wordmark font, weight and spacing,
@@ -77,7 +78,7 @@ class _WordmarkState extends State<Wordmark> {
     // a move of its own.
     final still =
         context.tokens.wordmarkWobble == 0 ||
-        MediaQuery.disableAnimationsOf(context) ||
+        lessMotion(context) ||
         !TickerMode.valuesOf(context).enabled ||
         (_opening?.isAnimating ?? false) ||
         (_covered?.isAnimating ?? false);

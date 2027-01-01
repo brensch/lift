@@ -1,5 +1,5 @@
 /// Setup, six steps long: your marker, your unit, which body looks most
-/// like you (the muscle charts' body, and where a lift never done starts),
+/// like you (the figure's body, and where a lift never done starts),
 /// your bodyweight for calories, a bot to write your program (optional),
 /// and the library templates you want to start with. Finishing calls
 /// CompleteOnboarding, which copies the chosen templates — after that the
@@ -28,7 +28,6 @@ import '../../services/grpc_client.dart';
 import '../../services/health_service.dart';
 import '../../services/user_service.dart';
 import '../../services/workout_service.dart';
-import '../../logic/exercises.dart' show MuscleCatalog;
 import '../../services/onboarding_draft.dart';
 import '../../services/page_tracker.dart';
 import 'steps/bot_step.dart';
@@ -80,14 +79,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   double? _mix;
 
   /// The body to show picked: this setup's, else the account's, else the
-  /// middle of the slider, or neither of the two.
-  double? _shownBody(SettingsProvider settings) =>
-      _mix ??
-      (settings.bodyChosen
-          ? settings.bodyMix
-          : MuscleCatalog.small
-          ? 0.5
-          : null);
+  /// middle of the slider.
+  double _shownBody(SettingsProvider settings) =>
+      _mix ?? (settings.bodyChosen ? settings.bodyMix : 0.5);
 
   /// The body picked, kept with the account at once: the first plan
   /// starts its lifts from it.
@@ -99,9 +93,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// Kept with the body it is on, so that one is picked too.
   void _pickCake(double cake) {
     final settings = context.read<SettingsProvider>();
-    if (_shownBody(settings) case final shown? when _mix == null) {
-      _pickBody(shown);
-    }
+    if (_mix == null) _pickBody(_shownBody(settings));
     unawaited(settings.chooseCake(cake));
   }
 
@@ -456,8 +448,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         onBack: () => _goTo(1),
         onNext: () {
           // The account's own, shown picked, counts as this setup's.
-          final shown = _shownBody(context.read<SettingsProvider>());
-          if (_mix == null && shown != null) _pickBody(shown);
+          if (_mix == null) {
+            _pickBody(_shownBody(context.read<SettingsProvider>()));
+          }
           _goTo(3);
         },
       ),

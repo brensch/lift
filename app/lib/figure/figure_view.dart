@@ -11,6 +11,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/less_motion.dart';
 import 'figure_hold.dart';
 import 'figure_ink.dart';
 import 'figure_moves.dart';
@@ -309,7 +310,7 @@ class _FigureViewState extends State<FigureView>
   }
 
   void _hasMove(FigureRenderer figure) {
-    _turns = !MediaQuery.disableAnimationsOf(context);
+    _turns = !lessMotion(context);
     _still = !_turns || !FigureMoves.has(widget.move ?? '');
     if (_still) _phase = figure.pose.move.hardest;
   }
@@ -396,9 +397,7 @@ class _FigureViewState extends State<FigureView>
   }
 
   void _glide(FigureRenderer figure, _View to, double passed) {
-    final share = MediaQuery.disableAnimationsOf(context)
-        ? 1.0
-        : 1 - math.exp(-12 * passed);
+    final share = lessMotion(context) ? 1.0 : 1 - math.exp(-12 * passed);
     final (yaw, pitch, near, right, up) = to;
     figure
       ..yaw += (yaw - figure.yaw) * share

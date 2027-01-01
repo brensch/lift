@@ -12,6 +12,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../logic/less_motion.dart';
 import '../../services/app_logger.dart';
 import '../../theme/theme_spec.dart';
 import 'achievement_pictures.dart';
@@ -224,7 +225,7 @@ class _SpinningPlateState extends State<SpinningPlate>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _route = ModalRoute.of(context);
-    final moves = !MediaQuery.disableAnimationsOf(context);
+    final moves = !lessMotion(context);
     if (moves && !_ticker.isActive) {
       _last = Duration.zero;
       _ticker.start();

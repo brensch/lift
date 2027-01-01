@@ -110,6 +110,12 @@ pub fn muscles_of(document: &Program, key: &str) -> Option<Vec<String>> {
     })
 }
 
+/// The small muscles the figure shows `m` of `document` on: what it will be
+/// counted as, so the body looks the same once the account is.
+pub fn shown_on(document: &Program, m: &MuscleDef) -> Vec<String> {
+    muscles_of(document, &m.key).unwrap_or_else(|| own_group(m).muscles)
+}
+
 /// Words in the name of a group of someone's own, and the muscles they
 /// mean. The first that is there says it.
 const NAMED: &[(&[&str], &[&str])] = &[

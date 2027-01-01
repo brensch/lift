@@ -6,7 +6,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/theme_spec.dart';
 
-/// The face the body charts wear: the person's emoji, or none when they
+/// The head the body wears: the person's emoji, or none when they
 /// turned it off.
 String bodyFace(BuildContext context) {
   final shown = context.select<SettingsProvider?, bool>(
@@ -18,7 +18,7 @@ String bodyFace(BuildContext context) {
   return shown ? emoji : '';
 }
 
-/// The person's emoji and a switch: whether the body charts wear it.
+/// The person's emoji and a switch: whether the body wears it.
 class BodyFaceToggle extends StatelessWidget {
   const BodyFaceToggle({super.key});
 

@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/less_motion.dart';
 import 'figure_ink.dart';
 import 'figure_moves.dart';
 import 'figure_renderer.dart';
@@ -151,7 +152,7 @@ class _FigureRowState extends State<FigureRow> {
     super.didChangeDependencies();
     _ink = figureInk(context);
     _dense = MediaQuery.devicePixelRatioOf(context);
-    _calm = MediaQuery.disableAnimationsOf(context);
+    _calm = lessMotion(context);
     _covered = !TickerMode.valuesOf(context).enabled;
     _figure?.ink = _ink;
     if (_covered) {
@@ -210,10 +211,11 @@ class _FigureRowState extends State<FigureRow> {
   }
 
   /// Whether its next picture is to be drawn: not while the list has it ready
-  /// beyond the screen's edge, once it has one.
+  /// beyond the screen's edge, once it has one. One that only stands is asked
+  /// for once and is done, wherever it is.
   bool _due(Duration now) {
     final last = _last;
-    if (last == null) return true;
+    if (last == null || !_moves) return true;
     if (now - last < _each) return false;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return false;

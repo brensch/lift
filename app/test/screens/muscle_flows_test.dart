@@ -29,9 +29,9 @@ import 'package:schlift/screens/settings_screen.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_icons.dart';
-import 'package:schlift/widgets/body/body_figure.dart';
 import 'package:schlift/widgets/body/body_figure_picker.dart';
 import 'package:schlift/widgets/exercise_picker.dart';
+import 'package:schlift/screens/tutorial_screen.dart';
 import 'package:schlift/screens/workout_tutorial_screen.dart';
 import 'package:schlift/screens/muscles/exercise_editor.dart';
 import 'package:schlift/screens/muscles/group_editor.dart';
@@ -41,7 +41,7 @@ import 'package:schlift/widgets/change_card.dart';
 import 'package:schlift/widgets/common/flat.dart';
 import 'package:schlift/widgets/exercise_finder.dart';
 import 'package:schlift/widgets/exercise_info.dart';
-import 'package:schlift/widgets/figure.dart' show worksText;
+import 'package:schlift/widgets/figure.dart' show BothSides, worksText;
 
 import '../support/fake_figure.dart';
 import '../support/packed.dart';
@@ -65,6 +65,24 @@ class _Counting extends WorkoutServiceWrapper {
     read.add(key);
     return super.getExercise(key);
   }
+}
+
+/// Closes what is on show, and waits until the figure has let go of its
+/// pictures.
+Future<void> letGo(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(seconds: 20));
+  }
+}
+
+/// A phone that can draw the figure, for this test.
+void drawn() {
+  final chip = FakeChip();
+  FigureMoves.startOver(() async => chip.engine);
+  addTearDown(
+    () => FigureMoves.startOver(() async => throw StateError('no chip')),
+  );
 }
 
 void main() {
@@ -853,6 +871,49 @@ void main() {
     expect(done(), mine);
     expect(MuscleCatalog.small, isTrue);
   });
+
+  for (final small in [true, false]) {
+    testWidgets('the walkthrough has the body their own Home has, '
+        '${small ? 'by' : 'without'} small muscles', (tester) async {
+      final h = small
+          ? await bootSmall(tester, lifts: _lifts)
+          : (await tester.runAsync(ProviderHarness.boot))!;
+      if (!small) {
+        addTearDown(h.dispose);
+        await tester.runAsync(h.provider.refreshHome);
+      }
+      expect(MuscleCatalog.small, small);
+      drawn();
+      await pumpSmall(
+        tester,
+        h,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => openTutorial(context),
+            child: const Text('go'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      for (
+        var i = 0;
+        i < 200 && find.byType(BothSides).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(MuscleCatalog.small, small);
+      final body = tester.widget<BothSides>(find.byType(BothSides));
+      expect(body.shares['rectus_femoris'], greaterThan(0));
+      expect(body.shares['pectoralis_major_sternocostal'], greaterThan(0));
+      Navigator.of(tester.element(find.byType(TutorialScreen))).pop();
+      await turn(tester);
+      await letGo(tester);
+    });
+  }
 
   testWidgets('one is made from a search and is theirs', (tester) async {
     final h = await bootSmall(tester, lifts: _lifts);
@@ -1646,18 +1707,27 @@ void main() {
       return h;
     }
 
-    void none() {
+    /// The one body there is, with their week on it.
+    void coloured(WidgetTester tester) {
+      final body = tester.widget<BothSides>(find.byType(BothSides));
+      expect(body.shares['rectus_femoris'], greaterThan(0));
+      expect(body.striped, contains('rectus_femoris'));
+    }
+
+    void none({bool body = false}) {
       expect(find.byType(FigureView), findsNothing);
-      expect(find.byType(FigureStill), findsNothing);
+      if (!body) expect(find.byType(FigureStill), findsNothing);
       expect(find.byType(FigureRow), findsNothing);
       expect(find.textContaining('%'), findsNothing);
     }
 
     testWidgets('on Home', (tester) async {
+      drawn();
       await open(tester, const Scaffold(body: HomeScreen()));
       expect(find.byType(SelectedTemplateCard), findsOneWidget);
-      expect(find.byType(BodyFigure), findsWidgets);
-      none();
+      coloured(tester);
+      none(body: true);
+      await letGo(tester);
     });
 
     testWidgets('in the programme', (tester) async {
@@ -1671,10 +1741,12 @@ void main() {
     });
 
     testWidgets('on the Muscles page', (tester) async {
+      drawn();
       await open(tester, musclesPage());
       expect(find.byType(MuscleMapScreen), findsOneWidget);
-      expect(find.byType(BodyFigure), findsWidgets);
-      none();
+      coloured(tester);
+      none(body: true);
+      await letGo(tester);
     });
 
     testWidgets('where exercises are added', (tester) async {

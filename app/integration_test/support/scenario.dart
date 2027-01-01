@@ -32,6 +32,7 @@ import 'package:schlift/gen/workout/v1/wearable.pb.dart' show QuickAnswer;
 import 'package:schlift/widgets/workout_bar/quick_question.dart';
 
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/widgets/body/body_figure_picker.dart';
 import 'api.dart';
 import 'quiet.dart';
 
@@ -514,6 +515,20 @@ class Scenario {
     await mustSee(homeStart, seconds: 15);
   }
 
+  /// Setup's body, its slider all the way to F (0) or M (1).
+  Future<void> pickBody(double mix) async {
+    final slider = tester.getRect(
+      find.descendant(
+        of: find.byType(BodySlider),
+        matching: find.byType(Slider),
+      ),
+    );
+    await tester.tapAt(
+      Offset(mix == 0 ? slider.left + 2 : slider.right - 2, slider.center.dy),
+    );
+    await quiet();
+  }
+
   /// Walk the whole onboarding flow (marker → unit → body → bodyweight → bot →
   /// templates) accepting the defaults — the library's default templates
   /// (StrongLifts A and B) come pre-ticked — skip the first-run tutorial and
@@ -529,7 +544,7 @@ class Scenario {
     await mustSee(copy.onboarding.unit.title, seconds: 6);
     await tapText(copy.onboarding.next); // unit → body
     await mustSee(copy.onboarding.figure.title, seconds: 6);
-    await tap(find.bySemanticsLabel(copy.muscles.figureM)); // Next waits
+    await pickBody(1);
     await tapText(copy.onboarding.next); // body → bodyweight
     await mustSee(copy.onboarding.weight.field, seconds: 6);
     await tapText(copy.onboarding.next); // bodyweight → bot

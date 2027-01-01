@@ -17,8 +17,8 @@ import 'package:schlift/logic/muscles.dart';
 import 'package:schlift/screens/home/home_screen.dart';
 import 'package:schlift/screens/muscles/muscles_page.dart';
 import 'package:schlift/screens/onboarding/steps/figure_step.dart';
+import 'package:schlift/widgets/body/body_figure_picker.dart';
 import 'package:schlift/theme/theme_spec.dart' show RowLines;
-import 'package:schlift/widgets/body/body_figure.dart';
 import 'package:schlift/widgets/change_card.dart';
 import 'package:schlift/widgets/exercise_finder.dart';
 import 'package:schlift/widgets/exercise_info.dart';
@@ -361,7 +361,7 @@ void main() {
         await close(tester);
       });
 
-      testWidgets('lists and cards close up, setup draws it flat: $when', (
+      testWidgets('lists and cards close up, setup says so: $when', (
         tester,
       ) async {
         final h = await bootSmall(tester, lifts: _lifts);
@@ -394,8 +394,8 @@ void main() {
           noHole();
         }
         await pumpSmall(tester, h, setup);
-        // The nearer of the two.
-        expect(find.byType(BodyFigure), findsOneWidget);
+        expect(find.text(copy.liftInfo.noPicture), findsOneWidget);
+        expect(find.byType(BodySlider), findsOneWidget);
         noHole();
         await close(tester);
       });

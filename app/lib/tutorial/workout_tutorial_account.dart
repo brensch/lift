@@ -14,6 +14,7 @@ import '../gen/workout/v1/account.pb.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/clock.dart';
+import '../logic/exercises.dart' show MuscleCatalog;
 import '../logic/weight_units.dart';
 import '../services/local_core.dart';
 import '../services/workout_service.dart';
@@ -33,7 +34,10 @@ const _restAfterMiss = 300;
 
 /// The account, its workout under way with squat's first working set up next.
 Future<LocalCore> createWorkoutTutorialAccount(WeightUnit unit) async {
-  final core = await LocalCore.memory('workout-tutorial');
+  final core = await LocalCore.sample(
+    'workout-tutorial',
+    small: MuscleCatalog.small,
+  );
   final service = WorkoutServiceWrapper(FixedCore(core));
   double pounds(String lift) => unit == WeightUnit.WEIGHT_UNIT_KG
       ? poundsFromDisplayWeight(_lifts[lift]!.kg, unit)

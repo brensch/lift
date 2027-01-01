@@ -12,6 +12,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import '../services/local_core.dart';
 import '../services/workout_service.dart';
 import '../logic/clock.dart';
+import '../logic/exercises.dart' show MuscleCatalog;
 
 class TutorialAccount {
   final LocalCore core;
@@ -43,9 +44,10 @@ class TutorialAccount {
     'lateral_raise': 15.0,
   };
 
-  /// The account in the user's [unit], so its weights load on their plates.
+  /// The account in the user's [unit], so its weights load on their plates,
+  /// its muscles counted as their own account's are: its pages are theirs.
   static Future<TutorialAccount> create(WeightUnit unit) async {
-    final core = await LocalCore.memory('tutorial');
+    final core = await LocalCore.sample('tutorial', small: MuscleCatalog.small);
     final service = WorkoutServiceWrapper(FixedCore(core));
     final now = Clock.nowMs();
     await service.updateSetting(

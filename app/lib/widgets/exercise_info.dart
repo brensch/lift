@@ -4,9 +4,12 @@
 /// proposes, before it is accepted.
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/less_motion.dart';
 import '../figure/figure_ink.dart' show figureHidden;
 import '../figure/figure_moves.dart';
 import '../gen/copy.dart';
@@ -367,10 +370,26 @@ class ExerciseInfoBody extends StatefulWidget {
 class _ExerciseInfoBodyState extends State<ExerciseInfoBody> {
   late ExerciseInfo? _exercise = _read[widget.exercise]?.exercise;
 
+  /// The list's exercise this was read for: another once the lists are read
+  /// again, as they are after an edit.
+  late CatalogExercise? _listed = ExerciseCatalog.of(widget.exercise);
+
   @override
   void initState() {
     super.initState();
     if (_exercise == null) _load();
+  }
+
+  /// Reads it again when it may have been edited, on a page over this one.
+  void _follow() {
+    final listed = context.select<WorkoutProvider, CatalogExercise?>(
+      (_) => ExerciseCatalog.of(widget.exercise),
+    );
+    if (identical(listed, _listed)) return;
+    _listed = listed;
+    scheduleMicrotask(() {
+      if (mounted) unawaited(_load());
+    });
   }
 
   Future<void> _load() async {
@@ -384,10 +403,13 @@ class _ExerciseInfoBodyState extends State<ExerciseInfoBody> {
   }
 
   @override
-  Widget build(BuildContext context) => switch (_exercise) {
-    final exercise? => _Info(exercise: exercise, asked: widget.asked),
-    null => const SizedBox.shrink(),
-  };
+  Widget build(BuildContext context) {
+    _follow();
+    return switch (_exercise) {
+      final exercise? => _Info(exercise: exercise, asked: widget.asked),
+      null => const SizedBox.shrink(),
+    };
+  }
 }
 
 /// What it works as pills, the figure, and its words. A tap on a pill shows
@@ -498,7 +520,7 @@ class _InfoState extends State<_Info> {
       ],
       // The muscles of the pill tapped, and what each is worked.
       AnimatedSize(
-        duration: MediaQuery.disableAnimationsOf(context)
+        duration: lessMotion(context)
             ? Duration.zero
             : const Duration(milliseconds: 150),
         alignment: Alignment.topLeft,

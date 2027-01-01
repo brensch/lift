@@ -21,3 +21,6 @@
 - Home shows your next workout and its dates beside your body, front and back, and a long workout name is all there, on Home, as you train and once it's done.
 - Your year on Home takes less room, and can be dismissed. It stays on your own gym bro page.
 - Leaving the app during a workout on a small phone asks in full, even with a change waiting in the workout bar.
+- The tutorial and setup show the same body as the rest of the app.
+- On an iPhone set to Reduce Motion, the figures stand still.
+- An exercise you edit shows the change when you go back to its page.

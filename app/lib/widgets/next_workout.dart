@@ -6,16 +6,13 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../logic/body_week.dart';
 import '../logic/next_due.dart';
-import '../providers/settings_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../gen/workout/v1/workout.pb.dart';
-import 'body/body_face.dart';
-import 'body/body_figure.dart';
 import 'common/fitted_title.dart';
 import 'common/flat.dart';
 import 'figure.dart';
@@ -47,10 +44,7 @@ class NextWorkoutSection extends StatelessWidget {
     this.onOpen,
     this.onOpenWhy,
     this.onOpenBody,
-    this.volume = const [],
-    this.recovery = const [],
-    this.muscles,
-    this.striped = const {},
+    this.body = (shares: const {}, striped: const {}),
     this.phase,
   });
 
@@ -66,16 +60,8 @@ class NextWorkoutSection extends StatelessWidget {
   /// The body: its muscles' page.
   final VoidCallback? onOpenBody;
 
-  /// The muscles' week and recovery, for the body.
-  final List<MuscleVolume> volume;
-  final List<MuscleRecoveryStatus> recovery;
-
-  /// How much of its orange each small muscle has; null for an account that
-  /// doesn't count by them, whose body is drawn from the two above.
-  final Map<String, double>? muscles;
-
-  /// Those of them still recovering.
-  final Set<String> striped;
+  /// The muscles' week, on the body.
+  final BodyWeek body;
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -206,41 +192,26 @@ class NextWorkoutSection extends StatelessWidget {
         ),
       ),
     );
-    final drawn = context.select<SettingsProvider, String>((s) => s.bodyFigure);
-    final face = bodyFace(context);
     final body = _Opens(
       onTap: onOpenBody,
-      child: switch (muscles) {
-        final muscles? => FigureOr(
-          figure: (failed) => Stack(
-            children: [
-              const SizedBox(height: 144, width: double.infinity),
-              Positioned.fill(
-                top: 6,
-                bottom: 6,
-                child: BothSides(
-                  shares: muscles,
-                  striped: striped,
-                  label: copy.musclePage.figure,
-                  onFailed: failed,
-                ),
+      child: FigureOr(
+        figure: (failed) => Stack(
+          children: [
+            const SizedBox(height: 144, width: double.infinity),
+            Positioned.fill(
+              top: 6,
+              bottom: 6,
+              child: BothSides(
+                shares: this.body.shares,
+                striped: this.body.striped,
+                label: copy.musclePage.figure,
+                onFailed: failed,
               ),
-            ],
-          ),
-          instead: none,
-        ),
-        null => Padding(
-          padding: const EdgeInsets.all(10),
-          child: Center(
-            child: BodyFigure(
-              volume: volume,
-              recovery: recovery,
-              figure: drawn,
-              face: face,
             ),
-          ),
+          ],
         ),
-      },
+        instead: none,
+      ),
     );
     return FlatSection(
       flush: true,

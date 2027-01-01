@@ -85,14 +85,14 @@ class SettingsProvider extends ChangeNotifier {
   double get cake => _cake;
   double get cakeSlid => _cakeSlid ?? _cake;
 
-  /// The nearer of the two bodies there are flat charts and photos of.
+  /// The nearer of the two bodies the exercises' photos are of.
   String get bodyFigure => _bodyMix > 0.5 ? 'm' : 'f';
 
   /// Whether the account has a body of its own ([bodyMix] is 1 until it
   /// does).
   bool get bodyChosen => _bodyChosen;
 
-  /// Whether the body charts wear the person's emoji as a face: on until
+  /// Whether the body wears the person's emoji as a face: on until
   /// they turn it off, on this phone.
   bool get showFace => _showFace;
 

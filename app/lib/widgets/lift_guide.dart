@@ -8,6 +8,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/less_motion.dart';
 import '../gen/copy.dart';
 import '../logic/exercises.dart';
 import '../logic/guide_frames.dart';
@@ -215,7 +216,7 @@ class LiftGuide extends StatelessWidget {
       width: size ?? double.infinity,
       height: size ?? height,
       child: TickerMode(
-        enabled: !MediaQuery.of(context).disableAnimations,
+        enabled: !lessMotion(context),
         child: _inInk(
           context.tokens,
           Image(

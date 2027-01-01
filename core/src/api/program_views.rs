@@ -142,6 +142,7 @@ pub fn muscle_infos(program: &Program, groups: &MuscleGroups) -> Vec<MuscleInfo>
                 own_target: m.target.is_some(),
                 recovery_hours: m.recovery_hours.unwrap_or(program.recovery.default_hours),
                 own_recovery: m.recovery_hours.is_some(),
+                shown_on: crate::program::before::shown_on(program, m),
             }
         })
         .collect()
@@ -164,6 +165,7 @@ fn group_info(program: &Program, g: &MuscleGroup) -> MuscleInfo {
         own_target: g.target.is_some(),
         recovery_hours: hours,
         own_recovery: hours != g.rested_at(|m| standard.recovery_hours(m)),
+        shown_on: g.muscles.clone(),
     }
 }
 

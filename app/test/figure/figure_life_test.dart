@@ -42,11 +42,14 @@ void main() {
     ),
   );
 
-  /// On a phone set to show less, where it doesn't turn by itself.
-  Widget calm(Widget child) => app(
+  /// On a phone set to show less, where it doesn't turn by itself: an iPhone
+  /// says so in a way of its own.
+  Widget calm(Widget child, {bool iPhone = false}) => app(
     Builder(
       builder: (context) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        data: iPhone
+            ? MediaQuery.of(context).copyWith(reduceMotion: true)
+            : MediaQuery.of(context).copyWith(disableAnimations: true),
         child: child,
       ),
     ),
@@ -664,6 +667,39 @@ void main() {
       await close(tester);
       expect(chip.held, isEmpty);
     });
+
+    for (final iPhone in [false, true]) {
+      testWidgets('come back to on a phone set to show less, leave the app '
+          'alone: ${iPhone ? 'an iPhone' : 'Android'}', (tester) async {
+        // Most of them out of sight, beyond the screen's edge.
+        Widget under({required bool seen}) => calm(
+          TickerMode(
+            enabled: seen,
+            child: OverflowBox(
+              alignment: Alignment.topCenter,
+              maxHeight: 9000,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8000),
+                child: rows(),
+              ),
+            ),
+          ),
+          iPhone: iPhone,
+        );
+        await tester.pumpWidget(under(seen: true));
+        await frames(tester, 10);
+        expect(chip.drawn, hasLength(moves.length));
+        await tester.pumpWidget(under(seen: false));
+        await frames(tester, 2);
+        await tester.pumpWidget(under(seen: true));
+        await frames(tester, 20);
+        for (var i = 0; i < 20; i++) {
+          expect(atRest(), isTrue);
+          await frames(tester, 1);
+        }
+        await close(tester);
+      });
+    }
 
     testWidgets('one that fails leaves the others moving', (tester) async {
       chip

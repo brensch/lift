@@ -15,6 +15,7 @@ import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/multiplayer_service.dart';
 import 'package:schlift/screens/onboarding/steps/figure_step.dart';
+import 'package:schlift/widgets/body/body_figure_picker.dart';
 import 'package:schlift/services/onboarding_draft.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
@@ -103,9 +104,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  /// The body step's Next waits for a body.
-  Future<void> pickBody(WidgetTester tester, String label) async {
-    await tester.tap(find.bySemanticsLabel(label));
+  /// Its slider all the way to F (0) or M (1).
+  Future<void> pickBody(WidgetTester tester, double mix) async {
+    final slider = tester.getRect(
+      find.descendant(
+        of: find.byType(BodySlider),
+        matching: find.byType(Slider),
+      ),
+    );
+    await tester.tapAt(
+      Offset(mix == 0 ? slider.left + 2 : slider.right - 2, slider.center.dy),
+    );
     await tester.pump(const Duration(milliseconds: 100));
   }
 
@@ -130,13 +139,8 @@ void main() {
     await next(tester);
     await tester.tap(find.text(copy.onboarding.unit.kilograms));
     await next(tester);
-    await next(tester);
-    expect(
-      find.text(copy.onboarding.figure.title),
-      findsOneWidget,
-      reason: 'no body picked: Next waits',
-    );
-    await pickBody(tester, copy.muscles.figureF);
+    expect(find.text(copy.onboarding.figure.title), findsOneWidget);
+    await pickBody(tester, 0);
     await next(tester);
     await tester.enterText(find.byType(TextField), '82.5');
     await next(tester);
@@ -161,7 +165,7 @@ void main() {
     await open(tester);
     await next(tester);
     await next(tester);
-    await pickBody(tester, copy.muscles.figureM);
+    await pickBody(tester, 1);
     await next(tester);
     await tester.enterText(find.byType(TextField), '180');
     for (final state in [
@@ -195,7 +199,7 @@ void main() {
     );
     await next(tester);
     await next(tester);
-    await pickBody(tester, copy.muscles.figureM);
+    await pickBody(tester, 1);
     await next(tester);
     expect(find.text('176.4'), findsOneWidget);
 
