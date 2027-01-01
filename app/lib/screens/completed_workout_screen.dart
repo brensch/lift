@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fixnum/fixnum.dart';
+import '../widgets/common/fitted_title.dart';
 import '../services/app_logger.dart';
 import '../logic/say_error.dart';
 import 'workout/save_workout_page.dart';
@@ -336,8 +337,14 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
             icon: const Icon(AppIcons.back),
             onPressed: _handleBackNavigation,
           ),
-          title: PageTitle(
+          title: FittedTitle(
             workout.name.isNotEmpty ? workout.name : copy.summary.title,
+            style: const TextStyle(),
+            sizes: [
+              (context.tokens.size.title, 1),
+              (context.tokens.size.subtitle, 1),
+              (context.tokens.size.body, 2),
+            ],
           ),
           actions: [
             // How it went, as said when it was saved.

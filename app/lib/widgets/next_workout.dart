@@ -16,6 +16,7 @@ import '../theme/theme_spec.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import 'body/body_face.dart';
 import 'body/body_figure.dart';
+import 'common/fitted_title.dart';
 import 'common/flat.dart';
 import 'figure.dart';
 import 'phase_strip.dart' show phaseLine;
@@ -135,8 +136,14 @@ class NextWorkoutSection extends StatelessWidget {
                   ),
                 ),
               ),
-            _Fitted(
+            FittedTitle.rich(
               style: TextStyle(fontWeight: t.weight.heavy, color: t.text),
+              sizes: [
+                (t.size.headline, 2),
+                (t.size.title, 3),
+                (t.size.subtitle, 3),
+                (t.size.body, 4),
+              ],
               children: [
                 if (workout case final name?) ...[
                   TextSpan(
@@ -258,56 +265,6 @@ class NextWorkoutSection extends StatelessWidget {
           Expanded(flex: 9, child: body),
         ],
       ),
-    );
-  }
-}
-
-/// A heading as large as it can be with all of it there: a long name is
-/// smaller, and on more lines, before any of it is left out.
-class _Fitted extends StatelessWidget {
-  final TextStyle style;
-  final List<InlineSpan> children;
-
-  const _Fitted({required this.style, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final size = context.tokens.size;
-    final sizes = [
-      (size.headline, 2),
-      (size.title, 3),
-      (size.subtitle, 3),
-      (size.body, 4),
-    ];
-    final base = DefaultTextStyle.of(context).style.merge(style);
-    return LayoutBuilder(
-      builder: (context, box) {
-        TextSpan at(double size) => TextSpan(
-          style: base.copyWith(fontSize: size),
-          children: children,
-        );
-        bool fits((double, int) one) {
-          final painter = TextPainter(
-            text: at(one.$1),
-            maxLines: one.$2,
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-          )..layout(maxWidth: box.maxWidth);
-          // A word wider than the line would be broken in two.
-          final all =
-              !painter.didExceedMaxLines &&
-              painter.minIntrinsicWidth <= box.maxWidth;
-          painter.dispose();
-          return all;
-        }
-
-        final (size, lines) = sizes.firstWhere(fits, orElse: () => sizes.last);
-        return Text.rich(
-          at(size),
-          maxLines: lines,
-          overflow: TextOverflow.ellipsis,
-        );
-      },
     );
   }
 }

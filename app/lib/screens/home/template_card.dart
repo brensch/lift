@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../widgets/common/fitted_title.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../../gen/workout/v1/workout.pb.dart';
@@ -87,13 +88,14 @@ class SelectedTemplateCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    FittedTitle(
                       template.name,
-                      style: TextStyle(
-                        fontSize: context.tokens.size.titleLg,
-                        fontWeight: context.tokens.weight.heavy,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: context.tokens.weight.heavy),
+                      sizes: [
+                        (context.tokens.size.titleLg, 1),
+                        (context.tokens.size.title, 1),
+                        (context.tokens.size.title, 3),
+                      ],
                     ),
                   ],
                 ),
