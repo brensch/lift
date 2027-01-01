@@ -74,8 +74,9 @@ week is `.1`). Every version check compares numbers part by part (the
 server's `MIN_APP_VERSION` gate, the change log, the stores), so it sorts
 above the old `1.5.0`-style versions, which run up to 1.5.x. Use the ISO
 year with the ISO week: the last days of December can be week 1 of the
-next year (`27.1`), and the first days of January the last week of the old
-one.
+next year (`27.1`). The first days of January can be the last week of the old
+one: release those as week 1 of the new year, as 27.1.0 was on 2027-01-01,
+since a January release named for the old year looks wrong.
 
 ---
 

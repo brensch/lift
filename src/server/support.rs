@@ -137,7 +137,7 @@ pub fn revert_changes() -> bool {
 }
 
 /// The first app that reads and shows an account counted by small muscles.
-pub(super) const SMALL_MUSCLES_FROM: &str = "26.53.0";
+pub(super) const SMALL_MUSCLES_FROM: &str = "27.1.0";
 
 /// Whether accounts count by small muscles: the database has been switched,
 /// or `SMALL_MUSCLES=1` and every app this server lets in reads them, so
