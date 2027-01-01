@@ -549,7 +549,7 @@ class HugedBand extends StatelessWidget {
         child: Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 48, 10),
+              padding: const EdgeInsets.fromLTRB(16, 8, 60, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -586,16 +586,17 @@ class HugedBand extends StatelessWidget {
             if (onDismiss case final onDismiss?)
               Positioned(
                 top: 0,
+                bottom: 0,
                 right: 0,
                 child: Semantics(
                   button: true,
                   label: c.dismiss,
                   child: InkWell(
                     onTap: onDismiss,
-                    // More to hit than is seen.
+                    // More to hit than is seen: as tall as the band.
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 12, 16),
-                      child: Icon(AppIcons.close, size: 18, color: ink),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Icon(AppIcons.close, size: 28, color: ink),
                     ),
                   ),
                 ),
