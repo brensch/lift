@@ -33,8 +33,8 @@ of those. A **muscle group** is only the person's way of looking at them.
 >
 > **A body with a letter.** A body was "m" or "f" before it was a number from F
 > to M. Until an account is switched, a phone writes the nearest letter beside
-> the number, for a second device whose app knows no other. The account's
-> first word of small muscles comes with its body said again without one.
+> the number, for a second device whose app knows no other. As the account's
+> first word of small muscles folds, the letter goes and the number stays.
 > Events already stored keep theirs, which is read for good: "m" with no
 > number is 1, anything else is its number (`BodyFigureConfig::from_f_to_m`).
 >

@@ -606,3 +606,56 @@ async fn the_switch_is_rehearsed_on_a_copy() {
     assert!(again.starts_with("told 0 accounts in "), "{again}");
     assert!(again.contains("(3 told before)"), "{again}");
 }
+
+/// An account whose programme lost a lift they have a weight for, as two
+/// phones left it before the switch: counted by the dry run, and mended and
+/// not listed by the switch.
+#[tokio::test]
+async fn a_stuck_programme_is_counted_before_and_mended_by_the_switch() {
+    use crate::db::ledger::small_muscles::{dry_run, rehearse};
+    use schlift_core::events::{OverrideSet, ProgramSet};
+    use schlift_core::program::{Program, ProgramRef};
+    let before = Program::builtin_before();
+    let mut own = (*before).clone();
+    let mut walrus = own.exercise("barbell_row").unwrap().clone();
+    walrus.key = "walrus_row".into();
+    walrus.name = "Walrus Row".into();
+    walrus.builtin = false;
+    own.exercises.push(walrus);
+    let event = |id: &str, fact| Event {
+        seq: 0,
+        id: id.into(),
+        at_ms: 2,
+        fact,
+    };
+    let set = |program: &Program| {
+        Fact::ProgramSet(ProgramSet {
+            program: ProgramRef::new(program.clone()),
+            author: "app".into(),
+            note: String::new(),
+        })
+    };
+    let weighed = Fact::OverrideSet(OverrideSet {
+        exercise: "walrus_row".into(),
+        weight: 95.0,
+        reps: 5,
+        ..Default::default()
+    });
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    db.create_user_with_id("stuck", "stuck").await.unwrap();
+    let events = vec![
+        event("with", set(&own)),
+        event("weighed", weighed),
+        event("without", set(&before)),
+    ];
+    db.push_events("stuck", events).await.unwrap();
+    db.ledger.shut_down().await.unwrap();
+    drop(db);
+    let said = dry_run(&dir).await.unwrap();
+    let total = "accounts whose programme can't be changed now, before the switch: 1";
+    assert!(said.contains(total), "{said}");
+    assert!(!said.contains("can't be changed after"), "{said}");
+    let said = rehearse(&std::env::temp_dir(), &dir).await.unwrap();
+    assert!(!said.contains("wrong"), "{said}");
+}

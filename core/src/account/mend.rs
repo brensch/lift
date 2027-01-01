@@ -56,26 +56,27 @@ impl Account {
         workouts.chain(phases).cloned().collect()
     }
 
-    /// After `event`: a lift taken away on one phone that another went on to
-    /// do is there again.
+    /// After `event`: a lift taken away on one phone, whenever that was, that
+    /// another went on to do is there again.
     pub(super) fn mend_lifts(&mut self, event: &Event) {
-        if self.gone_exercises.is_empty() {
+        if !self.edited_small {
             return;
         }
         let named: BTreeSet<String> = match &event.fact {
+            Fact::HeartRateRecorded(_) => return,
             Fact::OverrideSet(set) => [set.exercise.clone()].into(),
             Fact::Onboarded(_) | Fact::HistoryImported(_) => self.exercises_used(),
             _ => {
                 let record = event.workout_id().and_then(|id| self.workout(id));
                 let sets = record.iter().flat_map(|r| &r.proposed_sets);
-                sets.map(|s| &s.exercise).cloned().collect()
+                let missing = sets.filter(|s| !self.program.knows(&s.exercise));
+                missing.map(|s| s.exercise.clone()).collect()
             }
         };
-        let gone = |key: &String| self.gone_exercises.iter().any(|e| e.key == *key);
-        let named: Vec<String> = named.into_iter().filter(gone).collect();
+        let missing = named.iter().any(|key| !self.program.knows(key));
         // A lift edited to say one is easier or harder that has gone.
         let edited = matches!(event.fact, Fact::ExerciseEdited(_));
-        if named.is_empty() && !edited {
+        if !missing && !edited {
             return;
         }
         self.bring_back(named);
@@ -83,6 +84,24 @@ impl Account {
         // A lift's new scheme comes after it (`api::Call::record_small`), so
         // none is dropped here.
         self.bring_back_schemes();
+    }
+
+    /// Whether `edited` is of a lift that has gone: it is made to the lift as
+    /// it is kept, which comes back with it if it does.
+    pub(super) fn edit_gone(&mut self, edited: &crate::pb::ExerciseEdited) -> bool {
+        let key = &edited.exercise;
+        if edited.builtin || edited.create || self.program.knows(key) {
+            return false;
+        }
+        let Some(had) = self.last_had(key) else {
+            return false;
+        };
+        let mut with = (*self.program).clone();
+        with.exercises.edit(|list| list.push(had));
+        with.edit_exercise(edited);
+        self.gone_exercises.retain(|e| e.key != *key);
+        self.gone_exercises.extend(with.exercises.get(key).cloned());
+        true
     }
 
     /// The account's programme with its workouts changed to `program`'s, each
@@ -105,22 +124,26 @@ impl Account {
         })
     }
 
-    /// After a programme is set, `document` as it came: every name in it is
-    /// of something there.
+    /// After a programme is set, `document` as it came: every name in it, and
+    /// every lift they have done, is of something there.
     pub(super) fn mend_program(&mut self, document: &Program) {
         self.bring_back(self.named_lifts());
+        self.bring_back(self.exercises_used());
         self.mend_hints();
         self.bring_back_schemes();
         drop_schemes(Arc::make_mut(&mut self.program.0), true);
-        // A lift's own settings from the one phone, and its reps in a
-        // workout or a phase from the other: as the programme that came has
-        // it, which was sound.
+        // A lift's share of their max from the one phone, and its reps in a
+        // workout or a phase from the other: how it goes on is as the
+        // programme that came has it, which was sound, and so are its own
+        // reps, where those are what is too many.
+        let came = |key: &str| document.exercise(key).map(|e| e.settings.clone());
         for key in percent_too_high(&self.program) {
-            let came = document.exercise(&key).map(|e| e.settings.clone());
-            self.change_settings(&key, |s| *s = came.unwrap_or_default());
+            let came = came(&key).unwrap_or_default();
+            self.change_settings(&key, |s| s.progression = came.progression);
         }
         for key in percent_too_high(&self.program) {
-            self.change_settings(&key, |s| s.progression = None);
+            let came = came(&key).unwrap_or_default();
+            self.change_settings(&key, |s| s.reps = came.reps);
         }
         drop_schemes(Arc::make_mut(&mut self.program.0), true);
     }

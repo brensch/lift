@@ -12,13 +12,14 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use schlift_core::account::Account;
-use schlift_core::api::View;
+use schlift_core::api::{Call, View};
 use schlift_core::events::{Event, Fact};
 use schlift_core::gym_stats::{week_met, Known, Training};
 use schlift_core::muscles::MuscleGroup;
+use schlift_core::pb::{EditProgramRequest, SetProgramRequest};
 use schlift_core::program::before::{converted, muscles_of, Converted};
 use schlift_core::program::stored::StoredExercise;
-use schlift_core::program::{catalogue, check, same_name, Program};
+use schlift_core::program::{catalogue, same_name, Program};
 use schlift_core::volume::weekly_sets;
 
 use super::cli::{accounts_files, events_in, without_state};
@@ -35,6 +36,43 @@ fn told(account: &Account) -> Result<Account, String> {
     };
     told.apply(&says).map_err(|e| e.to_string())?;
     Ok(told)
+}
+
+/// Why an edit to `account`'s programme, made as an app makes it, would be
+/// refused; nothing when it wouldn't. Nothing is written: it is made to a
+/// copy.
+fn edit_refused(account: &Account) -> Vec<String> {
+    let mut account = account.clone();
+    let rest = 60 + (account.program.defaults.rest_seconds + 1) % 100;
+    let small = account.program.small();
+    let mut whole = (*account.program).clone();
+    whole.defaults.rest_seconds = rest;
+    let mut call = Call::new(&mut account, crate::time::now_ms(), "trial");
+    let said = if small {
+        let edit = serde_json::json!({ "set": "defaults.rest_seconds", "value": rest });
+        let edit = EditProgramRequest {
+            edits_json: vec![edit.to_string()],
+            check: false,
+        };
+        call.edit_program(edit).map(|out| {
+            let wrong = out.problems.into_iter().filter(|p| p.error);
+            wrong
+                .map(|p| format!("{}: {}", p.path, p.message))
+                .collect()
+        })
+    } else {
+        let set = SetProgramRequest {
+            program_json: whole.to_json(),
+            ..Default::default()
+        };
+        call.set_program(set).map(|out| {
+            let wrong = out.problems.into_iter().filter(|p| p.error);
+            wrong
+                .map(|p| format!("{}: {}", p.path, p.message))
+                .collect()
+        })
+    };
+    said.unwrap_or_else(|e| vec![e.to_string()])
 }
 
 /// How a programme's own things were read.
@@ -83,10 +121,11 @@ const OWN_LIGHT: &str = "of those, under half a set for every muscle";
 const OWN_NAMED: &str = "of those, called what a built-in one is";
 const OWN_GROUPS: &str = "groups of their own";
 const HOURS: &str = "muscles with recovery hours they set";
+const STUCK: &str = "accounts whose programme can't be changed now, before the switch";
 const LOOK: &str = "things to LOOK AT";
 
 /// In the order they are said.
-const TOTALS: [&str; 21] = [
+const TOTALS: [&str; 22] = [
     READ,
     UNREADABLE,
     ALREADY,
@@ -107,6 +146,7 @@ const TOTALS: [&str; 21] = [
     OWN_NAMED,
     OWN_GROUPS,
     HOURS,
+    STUCK,
     LOOK,
 ];
 
@@ -132,19 +172,10 @@ pub async fn rehearse(data_dir: &Path, copy: &Path) -> DbResult<String> {
         .await?;
     let (mut counted, mut wrong) = (0, Vec::new());
     for user in &users {
-        let read = db.read_account(user, |a| {
-            let problems = check(&a.program).into_iter().filter(|p| p.error);
-            let problems: Vec<String> = problems
-                .map(|p| format!("{}: {}", p.path, p.message))
-                .collect();
-            (a.edited_small, a.lettered_body().is_some(), problems)
-        });
+        let read = db.read_account(user, |a| (a.edited_small, edit_refused(a)));
         match read.await {
-            Ok((small, lettered, problems)) => {
+            Ok((small, problems)) => {
                 counted += usize::from(small);
-                if small && lettered {
-                    wrong.push(format!("{user}: its body is still a letter"));
-                }
                 wrong.extend(problems.into_iter().map(|p| format!("{user}: {p}")));
             }
             Err(e) => wrong.push(format!("{user}: doesn't read: {e}")),
@@ -245,12 +276,17 @@ fn compared(before: &Account, after: &Account, totals: &mut Totals) -> String {
     if before.programs.is_empty() {
         out.push_str("  never set a programme: plans by the one built in\n");
     }
+    let stuck = edit_refused(before);
+    totals.add(STUCK, usize::from(!stuck.is_empty()));
+    for why in stuck {
+        let _ = writeln!(out, "  can't be changed now: {why}");
+    }
     let mut look_at = |out: &mut String, what: String| {
         look += 1;
         let _ = writeln!(out, "  LOOK AT {what}");
     };
-    for p in check(&after.program).iter().filter(|p| p.error) {
-        look_at(&mut out, format!("{}: {}", p.path, p.message));
+    for why in edit_refused(after) {
+        look_at(&mut out, format!("can't be changed after: {why}"));
     }
     for (path, message) in after.muscle_groups.problems() {
         look_at(&mut out, format!("{path}: {message}"));

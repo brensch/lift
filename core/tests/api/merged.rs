@@ -5,7 +5,7 @@
 use super::*;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
-use schlift_core::program::{check, edit, WorkoutDef};
+use schlift_core::program::{check, edit, validate_for_account, Progression, Reps, WorkoutDef};
 use serde_json::{json, Value};
 
 /// An account with a programme of two workouts, a lift of their own that is
@@ -237,6 +237,113 @@ fn a_scheme_deleted_on_one_phone_and_used_on_another_stays() {
     }
 }
 
+/// One phone deletes a lift before the switch; what another did with it is
+/// heard before the switch or after. Once switched, the lift is there.
+#[test]
+fn a_lift_deleted_before_the_switch_and_done_elsewhere_is_back() {
+    let base = base(false);
+    let mut one = phone(&base);
+    made(&mut one, json!([{ "remove": "exercises[walrus_row]" }]));
+    let mut trained = phone(&base);
+    let started = start(&mut trained, &["walrus_row", "squat"]);
+    let from = trained.now_ms + 60_000;
+    finish(&mut trained, &started, |s| s.target_reps.max(1), from);
+    let mut weighed = phone(&base);
+    let set = SetOverrideRequest {
+        exercise: "walrus_row".into(),
+        weight: 95.0,
+        reps: 5,
+        ..Default::default()
+    };
+    weighed.call().set_override(set).unwrap();
+    let mut saved = phone(&base);
+    saves(&mut saved, "walrus_row");
+    for other in [trained, weighed, saved] {
+        for told_last in [false, true] {
+            let mut server = phone(&base);
+            hears(&mut server, &one, base.log.len());
+            if !told_last {
+                server.switch();
+            }
+            hears(&mut server, &other, base.log.len());
+            if told_last {
+                server.switch();
+            }
+            sound(&mut server);
+            // A weight for a lift the programme lacked was refused, before.
+            let weighed = server.account.overrides.contains_key("walrus_row");
+            let used = server.account.exercises_used().contains("walrus_row")
+                || server
+                    .account
+                    .program
+                    .workouts
+                    .iter()
+                    .any(|w| w.exercises.contains(&"walrus_row".to_string()));
+            assert!(used || told_last && !weighed);
+            assert_eq!(server.account.program.knows("walrus_row"), used);
+        }
+    }
+}
+
+/// What the other phone changed of a lift that was deleted is kept, and is
+/// there when the lift is back.
+#[test]
+fn a_deleted_lift_comes_back_with_what_was_changed_of_it() {
+    for small in [false, true] {
+        let base = base(small);
+        let (mut one, mut other) = (phone(&base), phone(&base));
+        made(&mut one, json!([{ "remove": "exercises[walrus_row]" }]));
+        made(
+            &mut other,
+            json!([{ "set": "exercises[walrus_row].name", "value": "Walrus Heave" }]),
+        );
+        saves(&mut other, "walrus_row");
+        let mut server = phone(&base);
+        if !small {
+            server.switch();
+        }
+        hears(&mut server, &one, base.log.len());
+        hears(&mut server, &other, base.log.len());
+        let walrus = server.account.program.exercise("walrus_row").unwrap();
+        assert_eq!(walrus.name, "Walrus Heave");
+        sound(&mut server);
+    }
+}
+
+/// A share of their max from the one phone, and more reps than anyone does
+/// at it from the other: only what clashes goes back.
+#[test]
+fn a_share_too_high_takes_back_only_what_clashes() {
+    let base = base(true);
+    let (mut one, mut other) = (phone(&base), phone(&base));
+    let a = workout_id(&base, 0);
+    made(
+        &mut one,
+        json!([
+            { "set": "exercises[squat].settings.progression",
+                "value": { "kind": "percent_of_max", "fraction": 0.9 } },
+            { "set": "exercises[squat].settings.reps", "value": 3 },
+            { "set": "exercises[squat].settings.sets", "value": 7 },
+            { "set": "exercises[squat].settings.rest_seconds", "value": 222 },
+        ]),
+    );
+    made(
+        &mut other,
+        json!([{ "set": format!("workouts[{a}].lifts.squat.reps"), "value": 15 }]),
+    );
+    let mut server = phone(&base);
+    hears(&mut server, &one, base.log.len());
+    hears(&mut server, &other, base.log.len());
+    let squat = &server.account.program.exercise("squat").unwrap().settings;
+    assert_eq!((squat.sets, squat.rest_seconds), (Some(7), Some(222)));
+    assert_eq!(squat.reps, Some(Reps::One(3)));
+    assert!(!matches!(
+        squat.progression,
+        Some(Progression::PercentOfMax { .. })
+    ));
+    sound(&mut server);
+}
+
 /// A scheme no programme in the log ever had: its name is dropped, and
 /// nothing else of the lift's.
 #[test]
@@ -378,10 +485,15 @@ fn something(app: &mut App, rng: &mut StdRng) {
 }
 
 /// Two phones each do anything for a while, and the server hears them in
-/// pieces, in any order: after every piece the programme is sound.
+/// pieces, in any order, and is switched at any moment: after every piece
+/// from then on the programme is sound.
 #[test]
 fn any_two_phones_edits_make_a_sound_programme() {
-    for seed in 0..16 {
+    let seeds = std::env::var("SEEDS").ok().and_then(|n| n.parse().ok());
+    // Those after the first few each found something.
+    let mut unsound = Vec::new();
+    let found = [287, 303];
+    for seed in (0..seeds.unwrap_or(16)).chain(found) {
         let mut rng = StdRng::seed_from_u64(seed);
         let mut base = base(seed % 2 == 0);
         for (own, scheme) in OWN.iter().zip(SCHEMES) {
@@ -389,9 +501,6 @@ fn any_two_phones_edits_make_a_sound_programme() {
             made(&mut base, json!([lift, top_set(scheme)]));
         }
         let mut server = phone(&base);
-        if !server.account.edited_small {
-            server.switch();
-        }
         let mut parts: Vec<Vec<Vec<Event>>> = (0..2)
             .map(|_| {
                 let mut one = phone(&base);
@@ -406,16 +515,30 @@ fn any_two_phones_edits_make_a_sound_programme() {
                 did
             })
             .collect();
-        while parts.iter().any(|p| !p.is_empty()) {
+        let pieces: usize = parts.iter().map(Vec::len).sum();
+        let mut until_told = rng.gen_range(0..=pieces);
+        while !server.account.edited_small || parts.iter().any(|p| !p.is_empty()) {
+            if until_told == 0 && !server.account.edited_small {
+                server.switch();
+            }
+            until_told = until_told.saturating_sub(1);
             let from = rng.gen_range(0..2);
             for event in parts[from].pop().unwrap_or_default() {
                 let _ = server.account.replay(&event);
                 server.log.push(event);
             }
-            let wrong = check(&server.account.program);
+            if !server.account.edited_small {
+                continue;
+            }
+            let mut wrong = check(&server.account.program);
+            let used = server.account.exercises_used();
+            wrong.extend(validate_for_account(&server.account.program, &used));
             let wrong: Vec<_> = wrong.iter().filter(|p| p.error).collect();
-            assert!(wrong.is_empty(), "{seed}: {wrong:?}");
+            if !wrong.is_empty() {
+                unsound.push(format!("{seed}: {wrong:?}"));
+                break;
+            }
         }
-        sound(&mut server);
     }
+    assert!(unsound.is_empty(), "{unsound:#?}");
 }
