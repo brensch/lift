@@ -2,13 +2,19 @@
 /// starts with, how long it takes, and Start.
 library;
 
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../widgets/common/fitted_title.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/exercises.dart';
 import '../../logic/plan_text.dart';
+import '../../providers/settings_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../../tutorial/tutorial_target.dart';
 import '../next_lift_screen.dart';
@@ -82,13 +88,14 @@ class SelectedTemplateCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    FittedTitle(
                       template.name,
-                      style: TextStyle(
-                        fontSize: context.tokens.size.titleLg,
-                        fontWeight: context.tokens.weight.heavy,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: context.tokens.weight.heavy),
+                      sizes: [
+                        (context.tokens.size.titleLg, 1),
+                        (context.tokens.size.title, 1),
+                        (context.tokens.size.title, 3),
+                      ],
                     ),
                   ],
                 ),
@@ -165,14 +172,38 @@ class _Duration extends StatelessWidget {
 /// name has the rest of the row, and wraps rather than being cut.
 /// Tapped, a lift's page: why, its rule and how it's done. A superset's
 /// lifts are joined by a line at the left.
-class _ExerciseTable extends StatelessWidget {
+class _ExerciseTable extends StatefulWidget {
   final List<ExercisePlan> plans;
   final WeightUnit unit;
 
   const _ExerciseTable({required this.plans, required this.unit});
 
   @override
+  State<_ExerciseTable> createState() => _ExerciseTableState();
+}
+
+class _ExerciseTableState extends State<_ExerciseTable> {
+  /// What was read ahead: the lifts, and whose body their guides show.
+  List<String>? _ahead;
+
+  /// Each lift's page shows its guide: read them now, so it opens moving.
+  /// Once for the lifts it shows, not each time Home is drawn.
+  void _readAhead() {
+    final lifts = [for (final p in widget.plans) p.decision.exercise];
+    final body = context.select<SettingsProvider?, String>(
+      (s) => s?.bodyFigure ?? '',
+    );
+    final ahead = [body, ...lifts];
+    if (listEquals(ahead, _ahead)) return;
+    _ahead = ahead;
+    for (final lift in lifts) {
+      unawaited(precacheLiftGuide(context, lift));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _ExerciseTable(:plans, :unit) = widget;
     final t = context.tokens;
     final style = t.mono(
       TextStyle(
@@ -182,10 +213,7 @@ class _ExerciseTable extends StatelessWidget {
         color: t.text.withValues(alpha: 0.7),
       ),
     );
-    // Each lift's page shows its guide: read them now, so it opens moving.
-    for (final p in plans) {
-      precacheLiftGuide(context, p.decision.exercise);
-    }
+    _readAhead();
     final scaler = MediaQuery.textScalerOf(context);
     double width(String text) {
       if (text.isEmpty) return 0;
@@ -212,6 +240,10 @@ class _ExerciseTable extends StatelessWidget {
     final numberW = widest((l) => l.number);
     final unitW = widest((l) => l.unit);
     final atW = width('@');
+
+    // All a line in columns takes but its name.
+    double columns(_PlanParts l) =>
+        width(l.sets) + 16 + atW + numberW + (unitW > 0 ? 5 + unitW : 0);
 
     Widget column(double w, String text, {bool right = false}) => SizedBox(
       width: w,
@@ -273,7 +305,9 @@ class _ExerciseTable extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          if (!lines[i].at)
+                          // Nor one in columns, in large text on a small phone.
+                          if (!lines[i].at ||
+                              columns(lines[i]) > c.maxWidth * 0.6)
                             // At most most of the row, wrapping past that: a plan
                             // of several runs ("1×5 @ 225, 3×5 @ 80%") never
                             // pushes the name out.
@@ -282,7 +316,7 @@ class _ExerciseTable extends StatelessWidget {
                                 maxWidth: c.maxWidth * 0.6,
                               ),
                               child: Text(
-                                lines[i].sets,
+                                planLine(plan.decision, unit),
                                 style: style,
                                 textAlign: TextAlign.right,
                               ),

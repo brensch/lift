@@ -11,6 +11,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/less_motion.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercises.dart';
@@ -568,7 +569,7 @@ class _UpNext extends StatelessWidget {
     final t = context.tokens;
     final colors = t.series;
     // Still when the phone asks for no animation.
-    final still = MediaQuery.disableAnimationsOf(context);
+    final still = lessMotion(context);
     // One colour a second, so the screen is redrawn once a second and not
     // every frame. It repaints alone, not the whole bar it sits in.
     return RepaintBoundary(

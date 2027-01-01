@@ -53,19 +53,20 @@ pub(super) async fn simulate(
     let account = std::sync::Arc::new(ctx.mcp.db.read_account(&user.id, Clone::clone).await?);
     let drafted = source(ctx, user, &account, arguments, false).await?;
     let keep = |drafted: &Drafted| {
-        let base = base_of(&account.program, &drafted.standing_on);
+        let base = base_of(&account, &drafted.standing_on);
         ctx.mcp.drafts.keep(ctx.caller, &user.id, base, drafted)
     };
     let mut out = if arguments.get("sessions").and_then(Value::as_i64) == Some(0) {
         // Only checked.
-        if drafted.doc.is_empty() {
-            return Err(Failure::Tool(
-                "send a source or edits to check (sessions: 0 only checks a draft)".into(),
-            ));
-        }
-        let checked = View::new(&account, now).validate_program(ValidateProgramRequest {
-            program_json: drafted.doc.clone(),
-        })?;
+        // With no draft, their programme as it is.
+        let same = drafted.doc.is_empty();
+        let program_json = if same {
+            account.program.to_json()
+        } else {
+            drafted.doc.clone()
+        };
+        let checked =
+            View::new(&account, now).validate_program(ValidateProgramRequest { program_json })?;
         let ok = !checked.problems.iter().any(|p| p.error);
         let mut out = json!({
             "ok": ok,
@@ -73,7 +74,10 @@ pub(super) async fn simulate(
             "problems": problems(&checked.problems),
             "checked_only": "sessions: 0 only checks the draft; give sessions to run it",
         });
-        if ok {
+        if same {
+            out["no_draft"] =
+                json!("no source or edits were sent: this is their programme as it is");
+        } else if ok {
             out["draft"] = json!(keep(&drafted));
         }
         out
@@ -136,8 +140,20 @@ pub(super) async fn simulate(
     if let Some(note) = &drafted.note {
         out["source"] = json!(note);
     }
+    muscles::said_with(
+        &mut out,
+        muscles::effects(&account, now, &drafted, !user.me),
+    );
     if !drafted.replacing.is_empty() && !drafted.anew {
         out["builds_on"] = json!(drafted.replacing);
+    }
+    drafts::waiting_said(ctx, user, &account, &drafted, &mut out);
+    let asked = |name: &str| arguments.get(name).is_some_and(|v| !v.is_null());
+    let short = arguments["summary"].as_bool().unwrap_or_default();
+    let checked_only = arguments["sessions"].as_i64() == Some(0);
+    if account.program.small() && (short || checked_only || asked("muscles")) {
+        out["normal_week"] =
+            muscles::normal_week(&account, &drafted, arguments, !user.me).map_err(Failure::Tool)?;
     }
     Ok(out)
 }

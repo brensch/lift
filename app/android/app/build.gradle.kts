@@ -103,6 +103,11 @@ android {
             manifestPlaceholders["appLabel"] =
                 if (isDevChannel) "Schlift Dev Debug" else "Schlift Debug"
         }
+        // The figure's trial: full speed, over the debug app and its data.
+        getByName("profile") {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "Schlift Debug"
+        }
         release {
             // R8 shrinks and obfuscates. The phone-watch messages keep their
             // fields by the rules in shared-proto's jar (META-INF/proguard).

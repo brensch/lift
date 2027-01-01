@@ -57,6 +57,7 @@ pub mod history;
 pub mod ids;
 pub mod import;
 pub mod legacy;
+pub mod muscles;
 pub mod phase;
 pub mod plan;
 pub mod program;

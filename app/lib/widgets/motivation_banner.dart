@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/less_motion.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
 import '../logic/user_profile.dart';
@@ -62,9 +63,7 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
   bool _landed = false;
 
   /// Asked for less motion: Android's setting, or iOS's, which is its own.
-  bool get _still =>
-      MediaQuery.disableAnimationsOf(context) ||
-      MediaQuery.of(context).reduceMotion;
+  bool get _still => lessMotion(context);
 
   /// The one on screen is the one to show.
   bool get _right => widget.motivation?.id == _shown?.id;

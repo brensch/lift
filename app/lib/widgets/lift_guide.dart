@@ -8,12 +8,14 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/less_motion.dart';
 import '../gen/copy.dart';
 import '../logic/exercises.dart';
 import '../logic/guide_frames.dart';
 import '../providers/settings_provider.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
+import 'exercise_info.dart';
 
 /// The lifts with a guide, by key.
 const _guides = {
@@ -152,7 +154,9 @@ AssetImage _guide(String exercise, String? figure) {
 /// Done before such a page opens, and for the lifts Home shows, while it
 /// shows them; a lift without one is nothing to do.
 Future<void> precacheLiftGuide(BuildContext context, String exercise) =>
-    hasLiftGuide(exercise)
+    MuscleCatalog.small
+    ? readExerciseQuietly(context, exercise)
+    : hasLiftGuide(exercise)
     ? precacheImage(
         _guide(exercise, context.read<SettingsProvider?>()?.bodyFigure),
         context,
@@ -212,7 +216,7 @@ class LiftGuide extends StatelessWidget {
       width: size ?? double.infinity,
       height: size ?? height,
       child: TickerMode(
-        enabled: !MediaQuery.of(context).disableAnimations,
+        enabled: !lessMotion(context),
         child: _inInk(
           context.tokens,
           Image(
@@ -235,6 +239,8 @@ String liftForm(String exercise) {
 
 /// Whether [exercise] has anything for its info page: a guide or words.
 bool hasLiftInfo(String exercise) =>
+    // By small muscles, every exercise has a page.
+    (MuscleCatalog.small && ExerciseCatalog.of(exercise) != null) ||
     hasLiftGuide(exercise) ||
     liftForm(exercise).isNotEmpty ||
     (ExerciseCatalog.of(exercise)?.weights.isNotEmpty ?? false);
@@ -243,6 +249,10 @@ bool hasLiftInfo(String exercise) =>
 /// cues under it. The same from a workout and from the lift's page; over
 /// the whole app but the workout bar, which stays under it.
 Future<void> showLiftInfo(BuildContext context, String exercise) async {
+  if (MuscleCatalog.small) {
+    await showExerciseInfo(context, exercise);
+    return;
+  }
   await precacheLiftGuide(context, exercise);
   if (!context.mounted) return;
   await pushPage<void>(
@@ -262,14 +272,12 @@ class LiftInfoPage extends StatelessWidget {
   Widget build(BuildContext context) => FlatPage(
     key: const Key('lift-info'),
     title: exerciseName(exercise),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-      child: LiftInfoBody(exercise: exercise),
-    ),
+    child: LiftInfoBody(exercise: exercise),
   );
 }
 
-/// The guide, then the form cues.
+/// The guide, then the form cues, in the page's margins but for a figure that
+/// moves.
 class LiftInfoBody extends StatelessWidget {
   final String exercise;
 
@@ -277,6 +285,7 @@ class LiftInfoBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (MuscleCatalog.small) return ExerciseInfoBody(exercise: exercise);
     final t = context.tokens;
     final form = liftForm(exercise);
     final words = TextStyle(
@@ -286,57 +295,60 @@ class LiftInfoBody extends StatelessWidget {
     );
     final shares =
         ExerciseCatalog.of(exercise)?.weights ?? const <MuscleShare>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // What one working set counts for each muscle it trains, as pills,
-        // under the lift's name.
-        if (shares.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final w in shares)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: t.brSm,
-                    border: Border.all(color: t.hairline),
-                  ),
-                  child: Text.rich(
-                    TextSpan(
-                      text: muscleName(w.muscle),
-                      children: [
-                        TextSpan(
-                          text: '  ${shareText(w.sets)}',
-                          style: TextStyle(color: t.muted),
-                        ),
-                      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: FlatSection.margin),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // What one working set counts for each muscle it trains, as pills,
+          // under the lift's name.
+          if (shares.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final w in shares)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
                     ),
-                    style: TextStyle(
-                      fontSize: t.size.small,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
+                    decoration: BoxDecoration(
+                      borderRadius: t.brSm,
+                      border: Border.all(color: t.hairline),
+                    ),
+                    child: Text.rich(
+                      TextSpan(
+                        text: muscleName(w.muscle),
+                        children: [
+                          TextSpan(
+                            text: '  ${shareText(w.sets)}',
+                            style: TextStyle(color: t.muted),
+                          ),
+                        ],
+                      ),
+                      style: TextStyle(
+                        fontSize: t.size.small,
+                        fontWeight: t.weight.bold,
+                        color: t.text,
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
-        ],
-        if (hasLiftGuide(exercise)) ...[
+              ],
+            ),
+          ],
+          if (hasLiftGuide(exercise)) ...[
+            const SizedBox(height: 12),
+            LiftGuide(exercise: exercise),
+          ],
           const SizedBox(height: 12),
-          LiftGuide(exercise: exercise),
+          if (form.isEmpty)
+            Text(copy.liftInfo.none, style: words.copyWith(color: t.muted))
+          else
+            LiftSteps(form, style: words),
         ],
-        const SizedBox(height: 12),
-        if (form.isEmpty)
-          Text(copy.liftInfo.none, style: words.copyWith(color: t.muted))
-        else
-          LiftSteps(form, style: words),
-      ],
+      ),
     );
   }
 }

@@ -63,7 +63,7 @@ stored between workouts.
 | `estimated_max` | `sets.per_lift` | from the walked max in the class's rep range (below) |
 | `fixed` | given | given; never ramps |
 | `linear` | given, or `sets.per_lift` | fixed reps; a step (or `increment_lb`) heavier after every rep hit, the same after a miss, `deload_factor` of it after `deload_after_fails` misses in a row |
-| `double` | given, or `sets.per_lift` | reps climb one a session from `rep_low` to `rep_high` with every rep hit; past the top, a step heavier and back to `rep_low` |
+| `double` | given, or `sets.per_lift` | reps climb one `rep_step` a session from `rep_low` to `rep_high` with every rep hit; past the top, a step heavier and back to `rep_low`. By small muscles, a loaded lift counted in metres or seconds missed three times in a row at one weight goes a step lighter |
 | `cycle` | per step | one step a session, round and round: sets × reps at a fraction of the max |
 | `formula` | an expression, or `sets.per_lift` | expressions over the last session, the max, days off and the like (`core/src/program/formula.rs`: deterministic f64, no loops, state, clock or I/O, limits on length and depth) |
 
@@ -100,6 +100,10 @@ and [backend.md](backend.md#mcp-assistants).
 **A workout keeps its program.** The start records the `rules` its sets
 are laid out by, so a program set later, or placed
 earlier by sync, never changes a workout already started.
+
+Muscles as described here (a program's own `muscles` and a lift's `weights`)
+are how an account counts until it counts by small muscles
+([muscles.md](muscles.md)).
 
 ## Objects
 
@@ -175,8 +179,8 @@ removes it. A bodyweight lift can carry weight through an override.
 
 A lift **never done** starts from its starting weight (imported history,
 or an older app's strength slider at onboarding; else the program's
-`calibration.typical_start_lb` for the person's body figure, "m" until they
-pick one) and runs the calibration ramp (below). One set by hand skips the
+`calibration.typical_start_lb` as far between M's and F's as their body is, M's until they
+say) and runs the calibration ramp (below). One set by hand skips the
 ramp: its first session is working sets at what was set.
 A bodyweight lift never done starts at the bottom of its range.
 
@@ -289,7 +293,9 @@ their own section labels.
    for chest, back, traps, the legs and glutes, 36 h for shoulders and arms,
    24 h for calves and core). Home's recovery chips read the same.
 2. A template whose first lift's main muscle (the one its `weights` count
-   most) is still recovering is left out.
+   most) is still recovering is left out. By small muscles: while over half,
+   by size, of the muscles that lift works whole is recovering
+   ([muscles.md](muscles.md#recovery)).
 3. A template's score is the sum, over the tracked muscles it trains that
    have recovered, of how much of each one's gap to the low end of its
    weekly band (its `target`, else `volume.target_low`: 10 hard sets) one
@@ -314,6 +320,13 @@ The score adds muscles up, so a short template whose muscles a bigger one
 also trains (StrongLifts A inside Full Body, StrongLifts B beside Lower)
 seldom comes within 20% of it and can go weeks unsuggested; the rotation
 check's overlap warning names a pair that shares most of its lifts.
+
+An account that counts by small muscles is suggested to by the same steps
+with one difference: a template scores what it would add to the completion of
+the groups on Home, each muscle once
+([muscles.md](muscles.md#groups-that-overlap)), and only its recovered
+muscles count. The scenario lifter who follows Home for three weeks over five
+templates is given the same twelve workouts either way.
 
 `GetHome` also checks the rotation (`core/src/rotation.rs`,
 `RotationCheck`, the program's `rotation_check`): one lap of it, each
@@ -512,7 +525,10 @@ the equipment's opener. The numbers are the program's `calibration`
 (`reps`, `start_fraction`, `rung_factor`, `max_rungs`, `too_heavy_reps`,
 `step_down`, `max_jump_fraction`, the three answers' reserves), as the
 workout's recorded `rules` have them. Its Done decides what is appended
-straight after it (`would_append`):
+straight after it (`would_append`). By small muscles, a lift that goes up by
+metres and then weight (`Program::goes_further`: a carry, a sled, a loaded hold by its seconds) has rungs of
+its `rep_low` instead, too heavy under the same share of them (12 of 20 m),
+and settles on a distance rounded down to 5 m:
 
 - every rep → the next rung, about 10% heavier (at least one step),
   logged `CALIBRATION_STEP`;

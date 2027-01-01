@@ -4,7 +4,7 @@
 //! to write, so they are safe beside a live server or on a build older or
 //! newer than the data; `events` and `verify-rewrite` open it as the
 //! server does (migrating it, and rewriting what waits): `verify-rewrite`
-//! only on a copy.
+//! only on a copy. `small-muscles` reads a copy without migrating or writing.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -12,7 +12,7 @@ use std::str::FromStr;
 use std::time::Instant;
 
 use schlift_core::account::Account;
-use schlift_core::events::wire;
+use schlift_core::events::{wire, Event};
 use sqlx::sqlite::SqliteConnectOptions;
 use sqlx::{ConnectOptions, Connection};
 
@@ -237,7 +237,7 @@ pub async fn verify_rewrite(copy: &Path) -> DbResult<String> {
 
 /// The fields two folds of an account differ in, and in how many places:
 /// names only, never what a person wrote.
-fn fields_apart(before: &Account, now: &Account) -> String {
+pub(super) fn fields_apart(before: &Account, now: &Account) -> String {
     let lines = |account: &Account| {
         let mut counts: BTreeMap<String, i64> = BTreeMap::new();
         for line in format!("{account:#?}").lines() {
@@ -269,29 +269,112 @@ fn fields_apart(before: &Account, now: &Account) -> String {
 async fn snapshots_before(
     data_dir: &Path,
 ) -> DbResult<HashMap<String, (i64, Result<Account, String>)>> {
+    let rows = saved_accounts(data_dir).await?.into_iter();
+    Ok(rows
+        .filter(|saved| saved.fold != schlift_core::FOLD)
+        .map(|saved| (saved.user, (saved.seq, saved.account)))
+        .collect())
+}
+
+struct SavedAccount {
+    user: String,
+    seq: i64,
+    fold: String,
+    account: Result<Account, String>,
+}
+
+/// Every account's snapshot in the database, by whichever build's rules, read
+/// without migrating or writing.
+async fn saved_accounts(data_dir: &Path) -> DbResult<Vec<SavedAccount>> {
     let path = data_dir.join("server.sqlite");
     let mut conn = SqliteConnectOptions::from_str(&format!("sqlite://{}", path.display()))?
         .read_only(true)
         .connect()
         .await?;
-    let rows: Vec<(String, i64, Vec<u8>)> =
-        sqlx::query_as("SELECT user_id, seq, state FROM account_snapshots WHERE fold <> ?")
-            .bind(schlift_core::FOLD)
+    let rows: Vec<(String, i64, String, Vec<u8>)> =
+        sqlx::query_as("SELECT user_id, seq, fold, state FROM account_snapshots ORDER BY user_id")
             .fetch_all(&mut conn)
             .await?;
     conn.close().await?;
     Ok(rows
         .into_iter()
-        .map(|(user, seq, state)| {
+        .map(|(user, seq, fold, state)| {
             let account = schlift_core::legacy::base(&state)
                 .and_then(|state| schlift_core::snapshot::restore_by_any_rules(&state))
                 .map(|(mut account, _)| {
                     account.without_heart_rate = true;
                     account
                 });
-            (user, (seq, account))
+            SavedAccount {
+                user,
+                seq,
+                fold,
+                account,
+            }
         })
         .collect())
+}
+
+/// Each account of the copy in `data_dir` with the files that hold its
+/// events, in order, by the index.
+pub(super) async fn accounts_files(data_dir: &Path) -> DbResult<BTreeMap<String, Vec<String>>> {
+    let path = data_dir.join("server.sqlite");
+    let mut conn = SqliteConnectOptions::from_str(&format!("sqlite://{}", path.display()))?
+        .read_only(true)
+        .connect()
+        .await?;
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT user_id, file FROM event_files ORDER BY user_id, min_seq")
+            .fetch_all(&mut conn)
+            .await?;
+    conn.close().await?;
+    let mut files: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (user, file) in rows {
+        files.entry(user).or_default().push(file);
+    }
+    Ok(files)
+}
+
+/// Every event of `user` in `files` of the copy in `data_dir`, but for their
+/// heart rate, in order.
+pub(super) fn events_in(data_dir: &Path, user: &str, files: &[String]) -> DbResult<Vec<Event>> {
+    let dir = data_dir.join("events");
+    let mut rows = Vec::new();
+    for file in files {
+        rows.extend(files::read_rows(&Leased::unleased(&dir, file), Some(user))?);
+    }
+    rows.retain(|row| !row.heart_rate);
+    rows.sort_by_key(|row| row.seq);
+    rows.dedup_by_key(|row| row.seq);
+    let read = |row: files::Row| {
+        let event = wire::decode(&row.event);
+        event
+            .map(|event| Event {
+                seq: row.seq,
+                ..event
+            })
+            .map_err(|e| format!("event {}: {e}", row.id).into())
+    };
+    rows.into_iter().map(read).collect()
+}
+
+/// The users of the copy in `data_dir` with no saved state, and how many of
+/// those have events: a state is saved with every event placed, so none.
+pub(super) async fn without_state(data_dir: &Path) -> DbResult<(usize, usize)> {
+    let path = data_dir.join("server.sqlite");
+    let mut conn = SqliteConnectOptions::from_str(&format!("sqlite://{}", path.display()))?
+        .read_only(true)
+        .connect()
+        .await?;
+    let has_events: Vec<bool> = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM event_files f WHERE f.user_id = u.id) FROM users u
+         WHERE NOT EXISTS (SELECT 1 FROM account_snapshots s WHERE s.user_id = u.id)",
+    )
+    .fetch_all(&mut conn)
+    .await?;
+    conn.close().await?;
+    let with = has_events.iter().filter(|has| **has).count();
+    Ok((has_events.len(), with))
 }
 
 /// Accounts and events the index names, read without migrating.

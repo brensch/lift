@@ -46,6 +46,7 @@ pub mod compact;
 pub mod files;
 mod log;
 mod read;
+pub mod small_muscles;
 mod startup;
 #[cfg(test)]
 mod tests;

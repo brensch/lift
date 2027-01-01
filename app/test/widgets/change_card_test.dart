@@ -6,6 +6,7 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/settings.pbenum.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/change_rows.dart';
+import 'package:schlift/logic/clock.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/theme/theme_spec.dart';
 import 'package:schlift/widgets/change_card.dart';
@@ -195,6 +196,8 @@ void main() {
   });
 
   test('a workout thrown away is named, with its day', () {
+    Clock.set(DateTime(2026, 3, 5));
+    addTearDown(Clock.reset);
     final rows = changeRows(
       Change(
         steps: [

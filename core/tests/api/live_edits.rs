@@ -70,8 +70,7 @@ fn begin_in(app: &mut App, workout: &str) -> StartWorkoutResponse {
 }
 
 fn progression(p: &mut Program, lift: &str, to: Progression) {
-    p.exercises
-        .update(lift, |e| e.settings.progression = Some(to));
+    p.change_exercise(lift, |e| e.settings.progression = Some(to));
 }
 
 fn double() -> Progression {
@@ -338,8 +337,7 @@ fn a_last_set_as_many_as_they_can_is_a_scheme_that_carries_the_progression_on() 
 fn reps_inside_a_range_carry_on_and_outside_move_it() {
     let mut app = app_with(&[("squat", 200.0)], |p| {
         progression(p, "squat", double());
-        p.exercises
-            .update("squat", |e| e.settings.reps = Some(Reps::Range(8, 12)));
+        p.change_exercise("squat", |e| e.settings.reps = Some(Reps::Range(8, 12)));
     });
     begin(&mut app);
     let before = current(&app);
@@ -845,8 +843,7 @@ fn reps(reps: i32) -> SetAsk {
 }
 
 fn range(p: &mut Program, lift: &str, low: i32, high: i32) {
-    p.exercises
-        .update(lift, |e| e.settings.reps = Some(Reps::Range(low, high)));
+    p.change_exercise(lift, |e| e.settings.reps = Some(Reps::Range(low, high)));
 }
 
 /// The `at`th working set of a lift, asked to be something.
@@ -909,8 +906,7 @@ fn a_scheme_over_the_lifts_weight_doesnt_climb_on_itself() {
         let steps = json!({"steps": [step(json!("rest"), 1.0), step(json!(1), 1.1)]});
         p.schemes
             .insert("over".into(), serde_json::from_value(steps).unwrap());
-        p.exercises
-            .update("squat", |e| e.settings.scheme = Some("over".into()));
+        p.change_exercise("squat", |e| e.settings.scheme = Some("over".into()));
     });
     begin(&mut app);
     let first = laid(&app, "squat")[0].0;
@@ -1113,7 +1109,7 @@ fn reps_of_a_cycle_leave_its_scheme_alone() {
             fraction: 0.7,
         }];
         progression(p, "squat", Progression::Cycle { steps });
-        p.exercises.update("squat", |e| {
+        p.change_exercise("squat", |e| {
             e.settings.scheme = Some("top_backoff".into());
         });
     });
@@ -1126,7 +1122,7 @@ fn reps_of_a_cycle_leave_its_scheme_alone() {
 #[test]
 fn a_lift_finding_its_weight_takes_what_its_sets_will_be() {
     let mut app = App::new();
-    let mut p = (*Program::builtin()).clone();
+    let mut p = (*builds::builtin()).clone();
     p.workouts = vec![serde_json::from_value(json!({
         "id": "a", "name": "A", "exercises": ["squat"], "rotation": true, "notes": "",
         "groups": [], "lifts": {}, "settings": {}
@@ -1430,8 +1426,7 @@ fn a_top_sets_weight_leaves_the_other_sets_where_they_were() {
                     let mut app = app_with(&[("squat", 200.0)], |p| {
                         progression(p, "squat", by.clone());
                         range(p, "squat", 5, 8);
-                        p.exercises
-                            .update("squat", |e| e.settings.scheme = Some(scheme.into()));
+                        p.change_exercise("squat", |e| e.settings.scheme = Some(scheme.into()));
                     });
                     begin(&mut app);
                     finish_and_plan(&mut app);
@@ -1547,8 +1542,7 @@ fn schemed(scheme: &str, by: Progression) -> App {
     app_with(&[("squat", 205.0)], |p| {
         progression(p, "squat", by);
         range(p, "squat", 5, 8);
-        p.exercises
-            .update("squat", |e| e.settings.scheme = Some(scheme.into()));
+        p.change_exercise("squat", |e| e.settings.scheme = Some(scheme.into()));
     })
 }
 

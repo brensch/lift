@@ -20,9 +20,18 @@ reverted.
 
 1. Look first. `get_profile` says where the person stands, `get_progress`
    how each lift has moved (its estimated max and top set per session),
+<!-- groups -->
    `get_history` every set they did, and `get_program` the current program. Built-in exercises
    it leaves as they are aren't shown; `list_exercises` finds those (by
    muscle, equipment or name), and `list_library` has ready-made workouts.
+<!-- /groups -->
+<!-- small -->
+   `get_history` every set they did, `get_muscles` how the week stands for
+   each muscle and muscle group, and `get_program` the current program. Built-in
+   exercises aren't in it unless the person changed them; `list_exercises`
+   finds those (by name, muscle, muscle group or equipment), and
+   `list_library` has ready-made workouts.
+<!-- /small -->
 2. Change the program with **edits**, not by rewriting it (below). Send
    only what changes; everything else stays as it is.
 3. Run it: `simulate_program` with the same edits. It checks them (each
@@ -88,14 +97,29 @@ why.
 - **Paths** are dot-separated from the top of the document. An exercise is
   `exercises[<key>]` and a workout `workouts[<id>]`, by name, never by
   position. Lists without names use a position: `time_off[0].days`,
+<!-- groups -->
   `warmups.ladder[2].reps`. A phase is `phases[<id>]` and a muscle
   `muscles[<key>]`. A list of names, like a workout's lifts, names each by
   itself: `workouts[a].exercises[squat]`. Map entries are fields:
   `schemes.top_backoff`, `workouts[a].lifts.squat`,
   `muscles[chest].recovery_hours`.
+<!-- /groups -->
+<!-- small -->
+  `warmups.ladder[2].reps`. A phase is `phases[<id>]` and a muscle group
+  `muscle_groups[<id>]`. A list of names, like a workout's lifts or a
+  group's muscles, names each by itself: `workouts[a].exercises[squat]`,
+  `muscle_groups[back].muscles[teres_minor]`. Map entries are fields:
+  `schemes.top_backoff`, `workouts[a].lifts.squat`,
+  `exercises[squat].trains.gluteus_maximus`, `recovery.hours.soleus`.
+<!-- /small -->
 - **`set`** puts the value at the path, replacing what is there. To change
   one field, point at that field (`workouts[a].rotation`), not the whole
+<!-- groups -->
   item. Setting an exercise, workout, phase or muscle that doesn't exist
+<!-- /groups -->
+<!-- small -->
+  item. Setting an exercise, workout, phase or muscle group that doesn't exist
+<!-- /small -->
   adds it at the end, the first of a list too (`phases[volume]` on a
   program with none); its key or id comes from the path, and stays: to
   rename one, remove it and set the new one. A lift goes into a workout
@@ -109,14 +133,34 @@ why.
   the squat.
 - **`unset`** takes a setting back, so the level under it shows through
   (`exercises[squat].settings.reps`, `workouts[a].lifts.squat`); what it
+<!-- groups -->
   leaves empty goes too. Unsetting what isn't set does nothing.
+<!-- /groups -->
+<!-- small -->
+  leaves empty goes too. Unsetting what isn't set does nothing. On a
+  built-in exercise or a standard group it brings back the app's own:
+  `exercises[squat].name` one field, `exercises[squat]` all of it,
+  `muscle_groups[back].muscles` a group's muscles.
+<!-- /small -->
 - **`remove`** takes out a workout, an exercise of the program's own, a
+<!-- groups -->
   phase, a muscle, a list item or a map entry. Built-in exercises stay:
   leave one out of the workouts instead. A lift taken out of a workout
+<!-- /groups -->
+<!-- small -->
+  phase, a muscle group of the person's own, a list item or a map entry.
+  Built-in exercises stay: leave one out of the workouts instead. So do the
+  standard groups: leave one out with `on_home` false. A lift taken out of a workout
+<!-- /small -->
   (`workouts[a].exercises[squat]`) takes its settings there and its place
   in a group with it.
 - **`move`** reorders a named item in its list (a workout, exercise,
+<!-- groups -->
   phase, muscle, or a workout's lift): `"before"` names the item of the
+<!-- /groups -->
+<!-- small -->
+  phase, muscle group, or a workout's lift): `"before"` names the item of the
+<!-- /small -->
   same list it goes in front of, or `null` for the end.
 - `simulate_program` (with `sessions: 0` it only checks) and `set_program`
   take the same `edits`. `simulate_program` says how many `applied`;
@@ -124,10 +168,20 @@ why.
   names its path as the edits do, so the edit at fault is the one at that
   path.
 
+<!-- groups -->
 A whole document still works for a full rewrite: send `program` instead of
 `edits`. Every field is required and a field the program doesn't have is
 an error, which catches typos instead of quietly dropping them. Built-in
 exercises it leaves out are added back.
+<!-- /groups -->
+<!-- small -->
+A whole document still works for a full rewrite: send `program` instead of
+`edits`. Every field is required and a field the program doesn't have is
+an error, which catches typos instead of quietly dropping them. Built-in
+exercises are always there, in it or not. Muscle groups aren't part of a
+program: change them with `edits`, in the same call as edits to the program
+or alone, but not beside a whole `program`.
+<!-- /small -->
 
 All weights are in **pounds**, whatever unit the person lifts in. The app
 converts for display, and every planned weight is snapped to what their
@@ -138,10 +192,17 @@ equipment can load in their unit. 20 kg is 44.0925 lb. A 2.5 kg step is
 
 ```json
 {
+<!-- groups -->
   "schema": "schlift.program/v2",
+<!-- /groups -->
+<!-- small -->
+  "schema": "schlift.program/v3",
+<!-- /small -->
   "name": "Strength block",
   "notes": "Three days a week; wants a bigger squat.",
+<!-- groups -->
   "muscles": [ … ],
+<!-- /groups -->
   "exercises": [ … ],
   "workouts": [ … ],
   "next": "volume",
@@ -166,11 +227,17 @@ equipment can load in their unit. 20 kg is 44.0925 lb. A 2.5 kg step is
 }
 ```
 
+<!-- groups -->
 - `schema`: always `"schlift.program/v2"`.
+<!-- /groups -->
+<!-- small -->
+- `schema`: always `"schlift.program/v3"`.
+<!-- /small -->
 - `name`: what the person sees the program called.
 - `notes`: free text for whoever reads it next (you, later). Say who it is
   for and why it is the way it is.
 
+<!-- groups -->
 ### `muscles`
 
 The muscles the program counts, in the order Home shows them. The built-in
@@ -207,19 +274,121 @@ Add one with `{"set": "muscles[grip]", "value": {"name": "Grip", "region":
 "arms"}}`, change one field with `{"set": "muscles[forearms].tracked",
 "value": true}`. Don't remove a muscle a lift's `weights` name; untrack it
 instead.
+<!-- /groups -->
+<!-- small -->
+### `trains`
+
+Sets are counted for small muscles: the soleus, the long head of the
+triceps, the front of the shoulder. `get_muscles` with `all` lists every one
+with its `id`, plain name and the groups that hold it. An exercise's `trains` says
+how much of a set each muscle gets from one working set of it:
+
+- `1`: a main muscle, the one the lift is for.
+- `0.5`: works hard, but second.
+- `0.25`: helps.
+- Leave out the ones it only steadies.
+
+(Pelland et al. 2024 found that counting a muscle trained indirectly as half
+a set fits the growth data better than counting it whole or not at all;
+finer numbers are judgement.) At least one muscle gets 0.5 or more.
+
+```json
+{ "set": "exercises[anvil_squat].trains", "value": {
+    "quads": 1, "gluteus_maximus": 1, "adductor_magnus": 0.5, "lower_back": 0.25 } }
+```
+
+A muscle group's id or name (`quads`, `lower_back`) is short for its main
+muscles, each at that amount. That leaves out the small helpers a standard
+group also holds (`glutes` isn't the gluteus minimus): name those yourself
+when the lift works them. A muscle named beside its group has its own
+amount: `{"triceps": 1, "triceps_long": 0.5}`. What is stored is the muscles,
+so changing a group later never changes an exercise. The answer
+says which muscles each name meant. A plain name works too when only one
+muscle has it.
+
+Setting `trains` replaces all of it. To change one muscle, name it:
+`{"set": "exercises[squat].trains.soleus", "value": 0.25}`, and `unset` it
+to leave it out.
+
+Changing what an exercise trains changes how its past sets count too: this
+week's figures and older ones, never the sets themselves.
+
+### `muscle_groups`
+
+How the person looks at their muscles: Chest, Back, Quads. Groups are the
+person's, not the program's. Changing one changes no exercise and no
+workout, only what Last 7 days shows and what `next: "volume"` aims at. Two
+groups may hold the same muscle.
+
+There are twenty standard ones (`chest`, `back`, `lower_back`, `traps`,
+`front_delts`, `side_delts`, `rear_delts`, `biceps`, `triceps`, `forearms`,
+`quads`, `hamstrings`, `glutes`, `adductors`, `calves`, `core`,
+`hip_flexors`, `shoulder_stabilisers`, `neck`, `shins_and_feet`), and the
+person can have others. Between them they hold every muscle an exercise
+trains, each in one. `lower_back`, `front_delts`, `forearms` and the last four
+aren't aimed for until the person says so.
+
+```json
+[
+  { "set": "muscle_groups[my_push]", "value": {
+      "name": "Push", "muscles": ["chest", "front_delts", "triceps"],
+      "target": { "low": 12, "high": 18 } } },
+  { "set": "muscle_groups[back].muscles[rear_delts]", "value": "rear_delts" },
+  { "remove": "muscle_groups[back].muscles[teres_minor]" },
+  { "set": "muscle_groups[forearms].on_home", "value": true },
+  { "move": "muscle_groups[my_push]", "before": "muscle_groups[chest]" },
+  { "unset": "muscle_groups[back].muscles" }
+]
+```
+
+- The id comes from the path and stays. One of the person's own starts
+  with `my_`.
+- `name` (1 to 40 characters, no two the same); `short_name` (1 to 12;
+  defaults to the name).
+- `muscles`: at least one, by id. A group named here stands for all of its
+  muscles.
+- `on_home` (default true): whether they aim for it: Last 7 days shows it, and
+  the next workout is picked for it. (The app says "Aim for it"; so do you,
+  never "on Home".)
+- `target` (optional): the sets a week each of its muscles is meant to get,
+  over `volume.target_low` to `target_high`.
+
+How complete a group is this week: each of its muscles is as complete as its
+sets are of the group's low target, at most whole, and the group is their
+average, a bigger muscle counting for more. So a group has no number of sets
+of its own; `get_muscles` gives each muscle's.
+<!-- /small -->
 
 ### `exercises`
 
 Every lift the program knows, in the order the app's picker shows them.
+<!-- groups -->
 The built-in ones (squat, bench press and about 75 more) are in every
 program; `get_program` shows only those a program adds or changes, and
 `list_exercises` finds the rest (its `equipment` takes several, so a gym
 without cables or machines is `["barbell", "dumbbell", "bodyweight"]`).
 Each one looks like this:
+<!-- /groups -->
+<!-- small -->
+The built-in ones are always there to use and aren't in the document:
+`get_program` shows only those the person added, and what they changed of a
+built-in one. `list_exercises` finds the rest. Its `query` takes words in
+any order and gym shorthand ("db incline press", "rdl"), and its `equipment`
+several kinds, so a gym without cables or machines is `["barbell",
+"dumbbell", "bodyweight"]`. Look there before adding one: there are many, and
+most variations have their own. Its `keys` reads exercises in full.
+Each one looks like this:
+<!-- /small -->
 
 ```json
+<!-- groups -->
 { "key": "zercher_squat", "name": "Zercher Squat", "short_name": "Zercher",
   "equipment": "barbell", "weights": { "quads": 1, "glutes": 0.5, "adductors": 0.5, "core": 0.25 },
+<!-- /groups -->
+<!-- small -->
+{ "key": "anvil_squat", "name": "Anvil Squat", "short_name": "Anvil",
+  "equipment": "barbell", "trains": { "quads": 1, "gluteus_maximus": 1, "adductor_magnus": 0.5, "core": 0.25 },
+<!-- /small -->
   "settings": { "reps": [5, 8], "rest_seconds": 180, "warmups": true },
   "description": "The bar held in the crooks of the elbows." }
 ```
@@ -238,6 +407,12 @@ Each one looks like this:
   bodyweight one, with no weight. Make each band a lift of its own and
   link them with `easier` and `harder`.
 <!-- /new -->
+<!-- small -->
+  `kettlebell` and `other` (a sandbag, a stone, whatever they have) are said
+  and found as that, and their weights go up as a dumbbell's do: the
+  document has them as a `dumbbell` with `held`.
+<!-- /small -->
+<!-- groups -->
 - `weights`: what one working set of it counts toward each muscle's weekly
   sets, by the muscle's key: `1` is a whole set, `0.5` half of one, at most
   1 each. Give the main mover 1, a muscle it works hard but second 0.5, one
@@ -249,6 +424,15 @@ Each one looks like this:
   it. A muscle counts as trained by a lift (for recovery, the rotation
   check and the suggestion) when the lift gives it at least
   `recovery.min_credit` (0.5) of a set.
+<!-- /groups -->
+<!-- small -->
+  Say what it is loaded like: a kettlebell, a sandbag or a loose plate is a
+  `dumbbell`; an EZ bar, a trap bar or a landmine a `barbell`; a sled a
+  `machine`; rings `bodyweight`.
+- `trains`: how much of a set each muscle gets from one working set of it
+  (see `trains`). The muscles at 1 are its main ones: Home waits on them to
+  recover before suggesting a workout that opens on it.
+<!-- /small -->
 - `settings` (optional): its usual settings, over the programme's
   `defaults` (see Settings). Leave out what it does as the defaults do.
 - `description`: plain words on how to do it, up to 500 characters. The app
@@ -260,7 +444,9 @@ Each one looks like this:
 - `measure` (optional): what its number counts: `"reps"` (the default),
   `"seconds"` (a plank, a hang) or `"metres"` (a carry, a sled push). Its
   rule, scheme and history all count that: a `double` from 30 to 60 with
-  `rep_step` 5 climbs a hold five seconds a session. It walks like a
+  `rep_step` 5 climbs a hold five seconds a session.
+  A new one that says no reps and no progression is given that: 20 to 60
+  seconds, or 20 to 40 metres, then heavier. It walks like a
   bodyweight lift: its max is the most it has shown.
 - `per_side` (optional): the number is for each side (single-leg,
   single-arm work). The app says "each side".
@@ -290,6 +476,12 @@ Each one looks like this:
 To add a lift, add an entry with a new key. You cannot remove a lift the
 person has done, has a starting weight for, or has set by hand; validation
 refuses it. Leave it out of the workouts instead.
+<!-- small -->
+
+A name that is taken is refused, and the answer names the exercise that has
+it. The answer to adding one lists the exercises most like it: if one of
+those is what the person meant, use it instead.
+<!-- /small -->
 
 ### `workouts`
 
@@ -347,9 +539,16 @@ app. The app's template editor changes this list too.
 
 How Home picks the workout it suggests (the person can always start any):
 
+<!-- groups -->
 - `"volume"` (the default): the rotation workout that closes most of the
   rested, tracked muscles' gaps to this week's targets (`volume`), skipping
   one whose first lift's main muscle is still recovering (`recovery`). For
+<!-- /groups -->
+<!-- small -->
+- `"volume"` (the default): the rotation workout that would add most to how
+  complete the muscle groups they aim for are this week (`volume`), skipping one
+  whose first lift's main muscles are still recovering (`recovery`). For
+<!-- /small -->
   a program with no fixed order.
 - `"sequence"`: the rotation in its order, round and round: the workout
   after the last one started (the first when none has been). Recovery and
@@ -369,7 +568,12 @@ When the suggested workout is due, which Home shows and the phone reminds
 the person of: the least hours from starting one workout to the next.
 
 - By `sequence`: the next is due `rest_hours` after the last one started.
+<!-- groups -->
 - By `volume`: when its first lift's main muscle has recovered, and never
+<!-- /groups -->
+<!-- small -->
+- By `volume`: when its first lift's main muscles have recovered, and never
+<!-- /small -->
   sooner than `rest_hours` after the last one started.
 - By `schedule`: on its day; `rest_hours` doesn't count.
 
@@ -616,6 +820,12 @@ through the settings' `reps` range. Past the top, the weight goes up a
 step (`increment_lb`, where 0 means the equipment's step) and reps go back
 to the bottom. A miss holds both. A bodyweight lift with `increment_lb` 0
 stays at the top.
+<!-- small -->
+
+A loaded carry or sled (`measure` `"metres"`) is best at `rep_step` 10 and
+`increment_lb` 5: ten metres further, then a little heavier. Three misses in
+a row at one weight and distance take it one step lighter.
+<!-- /small -->
 
 #### `cycle`
 
@@ -871,6 +1081,10 @@ The ramp a loaded lift never done finds its max with:
 - `too_heavy_reps`: a rung with fewer reps than this was too heavy to say
   anything. The next rung is `step_down` of it, but never back at or under
   a rung done in full.
+<!-- small -->
+  A carry on a `double` tries the low end of its `reps` on each rung, not
+  `reps` metres here, and too heavy is the same share of that.
+<!-- /small -->
 - `max_rungs`: the ramp stops by then whatever happened.
 - `five_plus_factor` (default 1, at most 2): after a rung with five or more
   left, the next is at least this much heavier.
@@ -890,6 +1104,7 @@ settles the ramp), 2–4 counts `reserve_two_to_four`, and 5+ counts
 
 ### `volume`
 
+<!-- groups -->
 Hard sets per muscle over the last `window_days`, which Home shows against
 `target_low` to `target_high` (or the muscle's own `target`). A working set
 counts its lift's `weights`; a drop or mini set counts `partial_credit` of
@@ -900,21 +1115,58 @@ rested muscles' gaps (below `target_low`) one pass through it closes, each
 lift counting `rotation_check.sets_per_lift` sets times its weights.
 Workouts within `tie_fraction` of the best score are tied, and the tie goes
 to the one done least recently.
+<!-- /groups -->
+<!-- small -->
+Hard sets per muscle over the last `window_days`, against `target_low` to
+`target_high` (or its group's own `target`). A working set counts what its
+lift's `trains` says; a drop or mini set counts `partial_credit` of that
+(default 0.5).
+
+`next: "volume"` scores each rotation workout by what one pass through it
+would add to how complete the groups they aim for are, each lift counting
+`rotation_check.sets_per_lift` sets. A muscle several groups hold counts
+once, and one still recovering counts nothing. Workouts within
+`tie_fraction` of the best score are tied, and the tie goes to the one done
+least recently.
+<!-- /small -->
 
 ### `recovery`
 
+<!-- groups -->
 A muscle needs its `recovery_hours` (or `default_hours`) after a workout
 that trained it before Home counts it as rested. A lift trains a muscle
 when its weight for it is at least `min_credit` (default 0.5), so a
 quarter-set doesn't hold a muscle back. A rotation workout whose first
 lift's main muscle is still recovering is not suggested.
+<!-- /groups -->
+<!-- small -->
+Each small muscle has its own hours of recovery (`get_muscles` with a group
+gives them). They start when a workout has given it at least `min_sets` sets
+(default 2), counted as the week counts them. `hours` changes a muscle's
+for this program:
+
+```json
+{ "set": "recovery.hours.soleus", "value": 48 }
+```
+
+A rotation workout whose first lift's main muscles (those it gives a whole
+set) are still recovering is not suggested.
+<!-- /small -->
 
 ### `rotation_check`
 
+<!-- groups -->
 Home's check of the rotation's shape. One pass counts each lift as
 `sets_per_lift` sets. It warns of a tracked muscle nothing trains (at
 least `recovery.min_credit` of a set), and of two workouts sharing more
 than `overlap_fraction` of the smaller one's lifts.
+<!-- /groups -->
+<!-- small -->
+Home's check of the rotation's shape. One pass counts each lift as
+`sets_per_lift` sets. It warns of a muscle group they aim for that no lift gives at
+least half a set, and of two workouts sharing more than `overlap_fraction` of
+the smaller one's lifts.
+<!-- /small -->
 
 ### `end_of_exercise_rest_seconds`
 
@@ -968,10 +1220,18 @@ the document you set holds everything.
       { "sets": 3, "reps": 5, "fraction": 0.7 },
       { "sets": 3, "reps": 3, "fraction": 0.8 },
       { "sets": 1, "reps": 1, "fraction": 0.9 } ] } } },
+<!-- groups -->
   { "key": "pause_squat", "name": "Pause Squat", "short_name": "Pause Sq",
     "equipment": "barbell", "weights": { "quads": 1, "glutes": 0.5, "adductors": 0.5 },
     "settings": { "reps": [6, 10], "progression": { "kind": "double", "increment_lb": 0 } },
     "description": "A full two-second pause in the hole, then drive up." }
+<!-- /groups -->
+<!-- small -->
+  { "key": "anvil_squat", "name": "Anvil Squat", "short_name": "Anvil",
+    "equipment": "barbell", "trains": { "quads": 1, "gluteus_maximus": 1, "adductor_magnus": 0.5 },
+    "settings": { "reps": [6, 10], "progression": { "kind": "double", "increment_lb": 0 } },
+    "description": "A squat with an anvil held at the chest." }
+<!-- /small -->
 ],
 "workouts": [
   { "id": "mon", "name": "Monday", "exercises": ["squat", "bench_press", "barbell_row"],
@@ -980,7 +1240,12 @@ the document you set holds everything.
     "rotation": true, "notes": "",
     "lifts": { "squat": { "sets": 1, "reps": 20,
                           "progression": { "kind": "percent_of_max", "fraction": 0.5 } } } },
+<!-- groups -->
   { "id": "fri", "name": "Friday", "exercises": ["pause_squat", "bench_press", "barbell_row"],
+<!-- /groups -->
+<!-- small -->
+  { "id": "fri", "name": "Friday", "exercises": ["anvil_squat", "bench_press", "barbell_row"],
+<!-- /small -->
     "rotation": true, "notes": "" }
 ],
 "phases": [

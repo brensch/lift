@@ -247,7 +247,7 @@ async fn heart_rate_since_recorded_again_doesnt_keep_a_file() {
             sampled_at_ms: at + 700_000,
             bpm: 99.0,
         }];
-        call.record_heart_rate(&events[0].id, &samples).unwrap();
+        call.record_heart_rate(&started(&events), &samples).unwrap();
     });
     assert!(!again.is_empty());
     db.buffer_events("u", again.clone(), true).await.unwrap();

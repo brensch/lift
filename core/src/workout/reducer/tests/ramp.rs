@@ -1,6 +1,7 @@
 //! The calibration ramp by the reps each rung gets: climbing, stepping
 //! down, settling, and an append taken back.
 
+use super::super::ramp::would_append;
 use super::answers::answer;
 use super::*;
 
@@ -734,4 +735,65 @@ fn a_correction_adds_nothing_twice() {
     let done = done_id(&active, "c1");
     settle_rung(&mut active, &done, AppWeightUnit::Lb, 2_200);
     assert_eq!(active.proposed_sets, sets);
+}
+
+/// A carry's ramp tries the distance it starts at, reads under three fifths
+/// of it as too heavy, and settles on a round distance.
+#[test]
+fn a_carrys_ramp_goes_its_distance() {
+    a_ramp_goes_as_long_as_the_lift("goblet_carry", crate::pb::Measure::Metres);
+}
+
+/// A hold's the same, by its seconds: five of them say nothing of twenty.
+#[test]
+fn a_holds_ramp_lasts_its_time() {
+    for hold in ["barbell_hold", "farmers_hold", "plate_pinch"] {
+        a_ramp_goes_as_long_as_the_lift(hold, crate::pb::Measure::Seconds);
+    }
+}
+
+fn a_ramp_goes_as_long_as_the_lift(lift: &str, measure: crate::pb::Measure) {
+    let program = crate::program::Program::builtin_small();
+    let decision = crate::pb::ExerciseDecision {
+        exercise: lift.to_string(),
+        rep_low: 20,
+        rep_high: 40,
+        progression_kind: "double".to_string(),
+        measure: measure as i32,
+        ..ramp_decision(50.0)
+    };
+    let lb = AppWeightUnit::Lb;
+    let mut rung = planning::rung(&program, "w1", &decision, 50.0);
+    assert_eq!(rung.target_reps, 20);
+    rung.id = "r1".to_string();
+    let after = |metres: i32, answer: RepsLeft| {
+        let done = CompletedSet {
+            id: "d1".to_string(),
+            proposed_set_id: "r1".to_string(),
+            actual_reps: metres,
+            actual_weight: 50.0,
+            ended_at_ms: 1,
+            reps_left: answer as i32,
+            ..Default::default()
+        };
+        let sets = std::slice::from_ref(&rung);
+        would_append(&program, sets, &[done], &rung, "d1", &decision, lb)
+    };
+    let up = after(20, RepsLeft::Unspecified);
+    assert!(up[0].calibration && up[0].target_weight > 50.0);
+    assert_eq!(up[0].target_reps, 20);
+    let down = after(11, RepsLeft::Unspecified);
+    assert!(down[0].calibration && down[0].target_weight < 50.0);
+    for settled in [
+        after(12, RepsLeft::Unspecified),
+        after(17, RepsLeft::Unspecified),
+        after(20, RepsLeft::ZeroToOne),
+        after(20, RepsLeft::JustRight),
+    ] {
+        assert_eq!(settled.len(), 3);
+        assert!(!settled[0].calibration);
+        assert_eq!(settled[0].target_reps % 5, 0);
+        assert!((20..=40).contains(&settled[0].target_reps));
+        assert!(settled[0].target_weight <= 50.0);
+    }
 }

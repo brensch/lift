@@ -18,6 +18,7 @@ import '../widgets/body/body_figure_picker.dart';
 import '../widgets/common/choice.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/common/number_line.dart';
+import 'credits_screen.dart';
 import 'maths_screen.dart';
 import 'tutorial_screen.dart';
 import 'workout_tutorial_screen.dart';
@@ -196,6 +197,12 @@ class SettingsGroupScreen extends StatelessWidget {
               trailing: const BodyFigurePicker(),
             ),
             FlatRow(
+              icon: AppIcons.cake,
+              label: c.cake,
+              chevron: false,
+              trailing: const CakePicker(),
+            ),
+            FlatRow(
               icon: AppIcons.palette,
               label: c.plateColours,
               subtitle: c.plateColoursSub,
@@ -239,6 +246,13 @@ class SettingsGroupScreen extends StatelessWidget {
               label: copy.learn.maths,
               subtitle: copy.learn.mathsSub,
               onTap: () => _push(context, 'maths', const MathsScreen()),
+            ),
+            // Always: the figure is in every build, and its licence asks it.
+            FlatRow(
+              icon: AppIcons.info,
+              label: copy.credits.title,
+              subtitle: copy.credits.rowSub,
+              onTap: () => _push(context, 'credits', const CreditsScreen()),
             ),
           ],
           SettingsGroup.account => [

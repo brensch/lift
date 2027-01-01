@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/name_search.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart' show User;
 import '../logic/history_filter.dart';
@@ -77,13 +78,11 @@ class _HistoryFilterScreenState extends State<HistoryFilterScreen> {
   /// [kind]'s options, the search narrowing exercises; one that's on
   /// always stays.
   List<HistoryFilterOption> _of(HistoryFilterKind kind) {
-    final query = _search.trim().toLowerCase();
     return [
       for (final o in widget.options)
         if (o.kind == kind &&
             (kind != HistoryFilterKind.lift ||
-                query.isEmpty ||
-                o.label.toLowerCase().contains(query) ||
+                nameMatches(_search, [o.label]) ||
                 _filter.has(kind, o.value)))
           o,
     ];

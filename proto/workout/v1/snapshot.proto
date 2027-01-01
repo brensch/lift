@@ -48,6 +48,17 @@ message AccountSnapshot {
   // since: what a ChangeReverted works it out again from.
   SnapshotWorkout under_way_start = 20;
   repeated Event under_way_since = 21;
+  // The account's muscle groups, as JSON (core/src/muscles.rs).
+  string muscle_groups_json = 22;
+  // It holds an event about small muscles: a programme of the schema before
+  // set since changes neither its groups nor its exercises.
+  bool edited_small = 23;
+  // The last programme of the schema before, by its place, plus one; 0: none.
+  uint32 program_before = 24;
+  // When the first event about small muscles was recorded.
+  int64 small_since_ms = 25;
+  // The person's own exercises taken away since, each as JSON.
+  repeated string gone_exercises_json = 26;
 }
 
 message SnapshotProgramVersion {
@@ -92,9 +103,13 @@ message SnapshotChange {
   bool accepted = 5;
   bool withdrawn = 6;
   int64 answered_at_ms = 7;
-  // The programme it was sent against, as a digest: another now means the
-  // programme changed since.
+  // A whole programme: the one it was sent against, as a digest. Another now
+  // means the programme changed since.
   uint64 base = 8;
+  // What `base` is once the account counts by small muscles; 0 once it does.
+  uint64 base_small = 12;
   // ChangeAnswered.replaced_by.
   string replaced_by = 10;
+  // ChangeAnswered.said.
+  repeated string said = 11;
 }

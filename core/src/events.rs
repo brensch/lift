@@ -25,6 +25,7 @@
 
 use crate::pb;
 use crate::pb::ExerciseDecision;
+use crate::program::fields::exercise_is_newer;
 
 mod change;
 mod heart_rate;
@@ -34,15 +35,16 @@ mod workout;
 
 pub use crate::pb::{
     BodyMeasureAdded, BodyMeasureEdited, BodyMeasureRemoved, BodyMeasured, BodyMeasuredValue,
-    BodyWeightMeasured, ChangeReverted, EffortAnswered, ExerciseAdjusted, ExerciseRemoved,
-    ExercisesGrouped, ExercisesReordered, ExercisesUngrouped, HeartRateRecorded, HistoryImported,
-    LiftAnswered, OverrideSet, PhaseResume, PhaseStarted, Retired, RungAnswered, SessionSet,
+    BodyWeightMeasured, ChangeReverted, EffortAnswered, ExerciseAdjusted, ExerciseEdited,
+    ExerciseRemoved, ExercisesGrouped, ExercisesReordered, ExercisesUngrouped, HeartRateRecorded,
+    HistoryImported, LiftAnswered, MuscleGroupEdited, MuscleGroupRemoved, MuscleGroupsOrdered,
+    OverrideSet, OwnExerciseRemoved, PhaseResume, PhaseStarted, Retired, RungAnswered, SessionSet,
     SetCompleted, SetEdited, SetPlanned, SetStarted, SetUndone, SetsPlanned, SettingUpdated,
     WarmupsSkipped, WorkoutDiscarded, WorkoutEndMoved, WorkoutEnded, WorkoutNoted,
 };
 pub use change::{
     ChangeAnswered, ChangeOp, ChangeProposed, MAX_ANSWER_FACTS, MAX_CHANGE_MUTATIONS,
-    MAX_CHANGE_OPS, MAX_CHANGE_PROGRAM_BYTES,
+    MAX_CHANGE_OPS, MAX_CHANGE_PROGRAM_BYTES, MAX_SAID,
 };
 pub use program::{Onboarded, ProgramEdited, ProgramSet, WorkoutsEdit};
 pub use workout::{ExercisesAdded, WorkoutStarted};
@@ -117,11 +119,22 @@ fn fact_is_sane(fact: &Fact) -> bool {
         Fact::ChangeProposed(proposed) => proposed.is_sane(),
         Fact::ChangeAnswered(answered) => {
             answered.facts.len() <= MAX_ANSWER_FACTS
+                && answered.said.len() <= MAX_SAID.0
+                && answered
+                    .said
+                    .iter()
+                    .all(|line| line.len() <= 4 * MAX_SAID.1)
                 && answered
                     .facts
                     .iter()
                     .all(|f| ChangeAnswered::carries(f) && fact_is_sane(f))
         }
+        Fact::ExerciseEdited(edited) => {
+            crate::program::valid_key(&edited.exercise)
+                && edited.changes_json.len() <= crate::program::MAX_EXERCISE_JSON_BYTES
+        }
+        Fact::MuscleGroupEdited(edited) => crate::muscles::edit_is_sane(edited),
+        Fact::MuscleGroupsOrdered(ordered) => ordered.ids.len() <= crate::muscles::MAX_GROUPS * 2,
         Fact::ProgramEdited(edited) => match &edited.edit {
             WorkoutsEdit::Add { workouts } => workouts.len() <= 100,
             WorkoutsEdit::Reorder { workout_ids, .. } => workout_ids.len() <= 1000,
@@ -224,6 +237,11 @@ facts! {
     /// first), kept so no seq moves.
     Retired(Retired),
     ChangeReverted(ChangeReverted),
+    ExerciseEdited(ExerciseEdited),
+    OwnExerciseRemoved(OwnExerciseRemoved),
+    MuscleGroupEdited(MuscleGroupEdited),
+    MuscleGroupRemoved(MuscleGroupRemoved),
+    MuscleGroupsOrdered(MuscleGroupsOrdered),
 }
 
 impl Fact {
@@ -264,6 +282,41 @@ impl Fact {
             Fact::ChangeAnswered(answered) => answered.facts.iter().any(Fact::is_unknown),
             _ => false,
         }
+    }
+
+    /// Whether it holds a programme of small muscles, or a workout's rules
+    /// or an exercise added to one, or anything else in them added since:
+    /// what an app from before them can't read at all, or reads as something
+    /// else. (A kind it doesn't know, it keeps and leaves alone; an edit it
+    /// refuses when it is accepted, by its own checks.)
+    pub fn holds_small(&self) -> bool {
+        match self {
+            Fact::ProgramSet(set) => set.program.is_newer(),
+            Fact::ChangeProposed(proposed) => proposed
+                .ops
+                .iter()
+                .any(|op| matches!(op, ChangeOp::SetProgram { program, .. } if program.is_newer())),
+            Fact::ChangeAnswered(answered) => answered.facts.iter().any(Fact::holds_small),
+            Fact::WorkoutStarted(started) => started
+                .rules
+                .iter()
+                .any(|rules| rules.small || rules.exercises.iter().any(exercise_is_newer)),
+            Fact::ExercisesAdded(added) => added.definitions.iter().any(exercise_is_newer),
+            _ => false,
+        }
+    }
+
+    /// Whether it says by its kind alone that the account counts by small
+    /// muscles.
+    pub fn marks_small(&self) -> bool {
+        matches!(
+            self,
+            Fact::ExerciseEdited(_)
+                | Fact::OwnExerciseRemoved(_)
+                | Fact::MuscleGroupEdited(_)
+                | Fact::MuscleGroupRemoved(_)
+                | Fact::MuscleGroupsOrdered(_)
+        )
     }
 }
 
@@ -333,6 +386,11 @@ mod tests {
                 "HistoryImported",
                 "Retired",
                 "ChangeReverted",
+                "ExerciseEdited",
+                "OwnExerciseRemoved",
+                "MuscleGroupEdited",
+                "MuscleGroupRemoved",
+                "MuscleGroupsOrdered",
             ]
         );
         // Each is its member of the oneof, numbered 1, 2, 3… in this order.

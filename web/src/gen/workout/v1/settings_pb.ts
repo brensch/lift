@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/settings.proto.
  */
 export const file_workout_v1_settings: GenFile = /*@__PURE__*/
-  fileDesc("Chl3b3Jrb3V0L3YxL3NldHRpbmdzLnByb3RvEgp3b3Jrb3V0LnYxIi8KClBsYXRlQ29sb3ISDgoGd2VpZ2h0GAEgASgCEhEKCWhleF9jb2xvchgCIAEoCSI7ChFQbGF0ZUNvbG9yc0NvbmZpZxImCgZwbGF0ZXMYASADKAsyFi53b3Jrb3V0LnYxLlBsYXRlQ29sb3IiOAoQV2VpZ2h0VW5pdENvbmZpZxIkCgR1bml0GAEgASgOMhYud29ya291dC52MS5XZWlnaHRVbml0Ih0KDkZvb2RVbml0Q29uZmlnEgsKA2tleRgBIAEoCSIhCgRGb29kEgsKA2tleRgBIAEoCRIMCgRrY2FsGAIgASgFIiIKEEJvZHlGaWd1cmVDb25maWcSDgoGZmlndXJlGAEgASgJIicKDUJhcmJlbGxDb25maWcSCgoCbGIYASABKAISCgoCa2cYAiABKAIimAIKC1VzZXJTZXR0aW5nEjUKDHBsYXRlX2NvbG9ycxgKIAEoCzIdLndvcmtvdXQudjEuUGxhdGVDb2xvcnNDb25maWdIABIzCgt3ZWlnaHRfdW5pdBgMIAEoCzIcLndvcmtvdXQudjEuV2VpZ2h0VW5pdENvbmZpZ0gAEi8KCWZvb2RfdW5pdBgNIAEoCzIaLndvcmtvdXQudjEuRm9vZFVuaXRDb25maWdIABIzCgtib2R5X2ZpZ3VyZRgOIAEoCzIcLndvcmtvdXQudjEuQm9keUZpZ3VyZUNvbmZpZ0gAEiwKB2JhcmJlbGwYDyABKAsyGS53b3Jrb3V0LnYxLkJhcmJlbGxDb25maWdIAEIJCgdzZXR0aW5nIkAKFFVwZGF0ZVNldHRpbmdSZXF1ZXN0EigKB3NldHRpbmcYASABKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nIhcKFVVwZGF0ZVNldHRpbmdSZXNwb25zZSIUChJHZXRTZXR0aW5nc1JlcXVlc3QiQAoTR2V0U2V0dGluZ3NSZXNwb25zZRIpCghzZXR0aW5ncxgBIAMoCzIXLndvcmtvdXQudjEuVXNlclNldHRpbmciEgoQTGlzdEZvb2RzUmVxdWVzdCJXChFMaXN0Rm9vZHNSZXNwb25zZRIfCgVmb29kcxgBIAMoCzIQLndvcmtvdXQudjEuRm9vZBIhCgdjdXJyZW50GAIgASgLMhAud29ya291dC52MS5Gb29kKlEKCldlaWdodFVuaXQSGwoXV0VJR0hUX1VOSVRfVU5TUEVDSUZJRUQQABISCg5XRUlHSFRfVU5JVF9MQhABEhIKDldFSUdIVF9VTklUX0tHEAIyYQoPU2V0dGluZ3NTZXJ2aWNlEk4KC0dldFNldHRpbmdzEh4ud29ya291dC52MS5HZXRTZXR0aW5nc1JlcXVlc3QaHy53b3Jrb3V0LnYxLkdldFNldHRpbmdzUmVzcG9uc2ViBnByb3RvMw");
+  fileDesc("Chl3b3Jrb3V0L3YxL3NldHRpbmdzLnByb3RvEgp3b3Jrb3V0LnYxIi8KClBsYXRlQ29sb3ISDgoGd2VpZ2h0GAEgASgCEhEKCWhleF9jb2xvchgCIAEoCSI7ChFQbGF0ZUNvbG9yc0NvbmZpZxImCgZwbGF0ZXMYASADKAsyFi53b3Jrb3V0LnYxLlBsYXRlQ29sb3IiOAoQV2VpZ2h0VW5pdENvbmZpZxIkCgR1bml0GAEgASgOMhYud29ya291dC52MS5XZWlnaHRVbml0Ih0KDkZvb2RVbml0Q29uZmlnEgsKA2tleRgBIAEoCSIhCgRGb29kEgsKA2tleRgBIAEoCRIMCgRrY2FsGAIgASgFIj0KEEJvZHlGaWd1cmVDb25maWcSDgoGZmlndXJlGAEgASgJEgsKA21peBgCIAEoAhIMCgRjYWtlGAMgASgCIicKDUJhcmJlbGxDb25maWcSCgoCbGIYASABKAISCgoCa2cYAiABKAIimAIKC1VzZXJTZXR0aW5nEjUKDHBsYXRlX2NvbG9ycxgKIAEoCzIdLndvcmtvdXQudjEuUGxhdGVDb2xvcnNDb25maWdIABIzCgt3ZWlnaHRfdW5pdBgMIAEoCzIcLndvcmtvdXQudjEuV2VpZ2h0VW5pdENvbmZpZ0gAEi8KCWZvb2RfdW5pdBgNIAEoCzIaLndvcmtvdXQudjEuRm9vZFVuaXRDb25maWdIABIzCgtib2R5X2ZpZ3VyZRgOIAEoCzIcLndvcmtvdXQudjEuQm9keUZpZ3VyZUNvbmZpZ0gAEiwKB2JhcmJlbGwYDyABKAsyGS53b3Jrb3V0LnYxLkJhcmJlbGxDb25maWdIAEIJCgdzZXR0aW5nIkAKFFVwZGF0ZVNldHRpbmdSZXF1ZXN0EigKB3NldHRpbmcYASABKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nIhcKFVVwZGF0ZVNldHRpbmdSZXNwb25zZSIUChJHZXRTZXR0aW5nc1JlcXVlc3QiQAoTR2V0U2V0dGluZ3NSZXNwb25zZRIpCghzZXR0aW5ncxgBIAMoCzIXLndvcmtvdXQudjEuVXNlclNldHRpbmciEgoQTGlzdEZvb2RzUmVxdWVzdCJXChFMaXN0Rm9vZHNSZXNwb25zZRIfCgVmb29kcxgBIAMoCzIQLndvcmtvdXQudjEuRm9vZBIhCgdjdXJyZW50GAIgASgLMhAud29ya291dC52MS5Gb29kKlEKCldlaWdodFVuaXQSGwoXV0VJR0hUX1VOSVRfVU5TUEVDSUZJRUQQABISCg5XRUlHSFRfVU5JVF9MQhABEhIKDldFSUdIVF9VTklUX0tHEAIyYQoPU2V0dGluZ3NTZXJ2aWNlEk4KC0dldFNldHRpbmdzEh4ud29ya291dC52MS5HZXRTZXR0aW5nc1JlcXVlc3QaHy53b3Jrb3V0LnYxLkdldFNldHRpbmdzUmVzcG9uc2ViBnByb3RvMw");
 
 /**
  * @generated from message workout.v1.PlateColor
@@ -116,16 +116,36 @@ export const FoodSchema: GenMessage<Food> = /*@__PURE__*/
   messageDesc(file_workout_v1_settings, 4);
 
 /**
- * The body the muscle charts draw: "m" or "f". An account with none set
- * is drawn "m".
+ * The body the figure is drawn with, and that a lift never done starts by.
+ * An account with none set is drawn at 1.
  *
  * @generated from message workout.v1.BodyFigureConfig
  */
 export type BodyFigureConfig = Message<"workout.v1.BodyFigureConfig"> & {
   /**
+   * "m" or "f": what apps wrote before `mix`, and, until the account counts
+   * by small muscles, the nearest to `mix`, for an app that knows no other.
+   * "m" with a mix of 0 is an "m" alone, and reads as 1; anything else is
+   * read by `mix`. Read for good: events that hold it stay as they are.
+   *
    * @generated from field: string figure = 1;
    */
   figure: string;
+
+  /**
+   * How far from F (0) to M (1), anywhere between.
+   *
+   * @generated from field: float mix = 2;
+   */
+  mix: number;
+
+  /**
+   * How much more (to 1) or less (to -1) of a backside it has than it is
+   * drawn with. Only for how it looks.
+   *
+   * @generated from field: float cake = 3;
+   */
+  cake: number;
 };
 
 /**

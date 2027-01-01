@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 
 use super::Row;
 use crate::pb::{ExerciseDraft, MuscleWeight};
+use crate::program::{catalogue, search};
 use crate::program::{EquipmentStyle, ExerciseDef, Measure as LiftMeasure, Program};
 
 /// An exercise's name in lowercase words, and the equipment its
@@ -547,21 +548,28 @@ fn placeless(words: &BTreeSet<String>) -> BTreeSet<String> {
 struct Called<'a> {
     def: &'a ExerciseDef,
     said: Said,
+    /// It is its own name, not another it goes by.
+    by_name: bool,
+    /// The name is only it with every word: nothing of it may be left out.
+    whole: bool,
     /// The equipment the export must name (the other apps' names say).
     must: Option<EquipmentStyle>,
 }
 
 fn called(program: &Program) -> Vec<Called<'_>> {
     let mut out = Vec::new();
-    for def in &program.exercises {
+    for def in program.all_exercises() {
         let key = def.key.replace('_', " ");
-        for text in [def.name.as_str(), key.as_str()]
-            .into_iter()
-            .chain(def.also_called.iter().map(String::as_str))
-        {
+        let also = def.also_called.iter().map(|text| (text.as_str(), false));
+        let own = [(def.name.as_str(), true), (key.as_str(), false)];
+        for (n, (text, by_name)) in own.into_iter().chain(also).enumerate() {
             out.push(Called {
                 def,
                 said: said(text),
+                by_name: by_name && program.small(),
+                whole: program.small()
+                    && def.builtin
+                    && (n > 1 || catalogue::variation_of(&def.key).is_some()),
                 must: None,
             });
         }
@@ -571,6 +579,8 @@ fn called(program: &Program) -> Vec<Called<'_>> {
             out.push(Called {
                 def,
                 said: said(alias),
+                by_name: false,
+                whole: false,
                 must: *style,
             });
         }
@@ -618,8 +628,8 @@ impl<'a> Matcher<'a> {
 fn find(program: &Program, lifts: &[Called], name: &str, measure: LiftMeasure) -> Option<String> {
     let exact = words(name);
     let known: Vec<&ExerciseDef> = program
-        .exercises
-        .iter()
+        .all_exercises()
+        .into_iter()
         .filter(|e| e.measure == measure)
         .filter(|e| words(&e.name) == exact || e.also_called.iter().any(|a| words(a) == exact))
         .collect();
@@ -627,7 +637,8 @@ fn find(program: &Program, lifts: &[Called], name: &str, measure: LiftMeasure) -
         return Some(key);
     }
     let it = said(name);
-    if it.equip == Some(Equip::Assisted) || it.words.is_empty() {
+    let named = name.chars().any(char::is_alphabetic);
+    if it.equip == Some(Equip::Assisted) || it.words.is_empty() || !named {
         return None;
     }
     // The equipment the name says is the lift's; a name saying none is
@@ -655,38 +666,59 @@ fn find(program: &Program, lifts: &[Called], name: &str, measure: LiftMeasure) -
     let bare = placeless(&it.words);
     let placed = bare.len() != it.words.len();
     let loose = |s: &Said, typo: bool| !placed && same_words(&placeless(&s.words), &bare, typo);
-    let tiers: [&dyn Fn(&Said) -> bool; 4] = [
-        &|s: &Said| same_words(&s.words, &it.words, false),
-        &|s: &Said| same_words(&s.words, &bare, false),
-        &|s: &Said| loose(s, false),
-        &|s: &Said| same_words(&s.words, &it.words, true) || loose(s, true),
+    // Of the app's thousand, another name is only it whole ("Triceps
+    // Extension" isn't the skull crusher for being called the lying one), and
+    // so is a variation's ("Curl" isn't the strict one).
+    let loose = |c: &Called, typo: bool| !c.whole && loose(&c.said, typo);
+    let tiers: [&dyn Fn(&Called) -> bool; 4] = [
+        &|c| same_words(&c.said.words, &it.words, false),
+        &|c| same_words(&c.said.words, &bare, false),
+        &|c| loose(c, false),
+        &|c| same_words(&c.said.words, &it.words, true) || loose(c, true),
     ];
     for tier in tiers {
-        let keys: BTreeSet<&str> = lifts
-            .iter()
-            .filter(|c| fits(c) && tier(&c.said))
-            .map(|c| c.def.key.as_str())
-            .collect();
-        match keys.len() {
-            0 => continue,
-            1 => return keys.into_iter().next().map(str::to_string),
-            _ => return None,
+        let found = lifts.iter().filter(|c| fits(c) && tier(c));
+        let found: Vec<&Called> = found.collect();
+        if !found.is_empty() {
+            return the_one(&found);
         }
     }
     // A name that gives no equipment, whose words are only lifts that need
     // some said ("Triceps Extension": the dumbbell's): the one such lift,
     // never a pick of several ("Chest Fly": dumbbell, cable or machine).
     if it.equip.is_none() {
-        let keys: BTreeSet<&str> = lifts
+        let named: Vec<&Called> = lifts
             .iter()
-            .filter(|c| c.def.measure == measure && (tiers[0](&c.said) || tiers[1](&c.said)))
-            .map(|c| c.def.key.as_str())
+            .filter(|c| c.def.measure == measure && (tiers[0](c) || tiers[1](c)))
             .collect();
-        if keys.len() == 1 {
-            return keys.into_iter().next().map(str::to_string);
-        }
+        // With the thousand many a variation is so called too: what the
+        // other apps mean by it comes first.
+        let theirs = named.iter().filter(|c| program.small() && c.must.is_some());
+        let theirs = theirs.map(|c| c.def.key.as_str());
+        return only(named.iter().map(|c| c.def.key.as_str())).or_else(|| only(theirs));
     }
     None
+}
+
+/// The one lift among `found`: all the same one; else, of the app's
+/// thousand, the only one whose own name it is (the rest are also called
+/// so), or that the other apps mean by it, or the one all the others are
+/// ways of doing.
+fn the_one(found: &[&Called]) -> Option<String> {
+    let keys = |of: &dyn Fn(&Called) -> bool| {
+        let of = found.iter().filter(|c| of(c));
+        only(of.map(|c| c.def.key.as_str()))
+    };
+    if let Some(key) = keys(&|_| true) {
+        return Some(key);
+    }
+    let base = |c: &Called| catalogue::variation_of(&c.def.key).filter(|_| c.def.builtin);
+    let said_by_others = || keys(&|c| c.must.is_some());
+    keys(&|c| c.by_name).or_else(said_by_others).or_else(|| {
+        let key = keys(&|c| base(c).is_none())?;
+        let is_it = |c: &&Called| c.def.key == key || base(c) == Some(key.as_str());
+        found.iter().all(is_it).then_some(key)
+    })
 }
 
 /// The one key among `keys`, if they are all the same one.
@@ -804,12 +836,122 @@ pub(super) fn guess_weights(base: &str) -> Vec<(&'static str, f32)> {
             has("back extension") || has("hyperextension"),
             &[("back", 1.0), ("glutes", 0.5), ("hamstrings", 0.5)],
         ),
+        (has("shoulder") || has("delt"), &[("shoulders", 1.0)]),
     ];
     rules
         .iter()
         .find(|(hit, _)| *hit)
         .map(|(_, w)| w.to_vec())
         .unwrap_or_default()
+}
+
+/// Whether nothing in `name` says what it trains.
+pub fn says_no_muscle(name: &str) -> bool {
+    guess_weights(&split_name(name).0).is_empty()
+}
+
+/// A word this many exercises' names have at most says which one it is.
+const DISTINCTIVE: usize = 8;
+
+/// The lifts one called `name` may be, likest first: by the words of its
+/// name that few others have ("viking"), then by the part of the body, and
+/// last by what loads it.
+pub fn likely<'a>(program: &'a Program, name: &str, measure: LiftMeasure) -> Vec<&'a ExerciseDef> {
+    let scored = scored(program, name, measure).into_iter();
+    scored.map(|(_, _, e)| e).collect()
+}
+
+/// [`likely`], each with its score and whether a distinctive word says it.
+fn scored<'a>(
+    program: &'a Program,
+    name: &str,
+    measure: LiftMeasure,
+) -> Vec<(f32, bool, &'a ExerciseDef)> {
+    const PARTS: [(&str, &str); 14] = [
+        ("shoulder", "delt"),
+        ("delt", "delt"),
+        ("chest", "chest"),
+        ("pec", "chest"),
+        ("back", "lat"),
+        ("lat", "lat"),
+        ("trap", "trap"),
+        ("bicep", "bicep"),
+        ("tricep", "tricep"),
+        ("quad", "quad"),
+        ("hamstring", "hamstring"),
+        ("glute", "glute"),
+        ("calf", "calf"),
+        ("ab", "ab"),
+    ];
+    let mut asked = search::words(name);
+    asked.sort();
+    asked.dedup();
+    let lifts: Vec<(&ExerciseDef, Vec<String>)> = program
+        .all_exercises()
+        .into_iter()
+        .filter(|e| !e.unsorted)
+        .map(|e| {
+            let mut all = search::words(&e.name);
+            // A programme of before keeps no other names: the app's has them.
+            let apps = catalogue::exercise(&e.key).filter(|_| e.builtin || !program.small());
+            let also = apps.unwrap_or(e).also_called.iter();
+            all.extend(also.flat_map(|n| search::words(n)));
+            (e, all)
+        })
+        .collect();
+    let having = |w: &String| lifts.iter().filter(|(_, all)| all.contains(w)).count();
+    // Each word asked for: how many have it, and what having it is worth.
+    let worth: Vec<(&String, usize, f32)> = asked
+        .iter()
+        .map(|w| {
+            let n = having(w);
+            let part = PARTS.iter().any(|(said, _)| said == w);
+            let worth = if search::LOADING.contains(&w.as_str()) {
+                0.2
+            } else if part {
+                2.0
+            } else {
+                (lifts.len() as f32 / n.max(1) as f32).ln()
+            };
+            (w, n, worth)
+        })
+        .collect();
+    let mut out: Vec<(f32, bool, &ExerciseDef)> = Vec::new();
+    for (e, all) in &lifts {
+        if e.measure != measure {
+            continue;
+        }
+        let (mut score, mut distinctive, mut says) = (0.0, false, false);
+        for (w, n, worth) in &worth {
+            let loading = search::LOADING.contains(&w.as_str());
+            if all.contains(w) {
+                score += worth;
+                distinctive |= *n <= DISTINCTIVE && !loading;
+                says |= !loading;
+                continue;
+            }
+            // The part of the body, by what it works.
+            let part = PARTS.iter().find(|(said, _)| said == w);
+            let works = part.is_some_and(|(_, muscle)| {
+                let main = e.trains.iter().filter(|(_, amount)| **amount >= 1.0);
+                let mut names = main.filter_map(|(id, _)| catalogue::muscle(id));
+                names.any(|m| {
+                    let mut name = search::words(&m.name).into_iter();
+                    name.any(|t| t == *muscle)
+                })
+            });
+            if works {
+                score += worth * 0.75;
+                says = true;
+            }
+        }
+        if says {
+            let more = all.iter().filter(|w| !asked.contains(w)).count();
+            out.push((score - 0.05 * more as f32, distinctive, e));
+        }
+    }
+    out.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.2.key.cmp(&b.2.key)));
+    out
 }
 
 /// Where a muscle the program doesn't have counts instead: the nearest one
@@ -861,9 +1003,36 @@ pub(super) fn draft_for(
     };
     let like = if program.knows(like) { like } else { "" }.to_string();
     let list = &program.muscles;
-    let known = |m: &str| list.iter().any(|d| d.key == m);
+    // Small muscles: a guess names groups, read as their muscles when it is
+    // made one of the account's.
+    let known = |m: &str| {
+        let group = || crate::muscles::standard_groups().get(m).is_some();
+        list.iter().any(|d| d.key == m) || program.small() && group()
+    };
     let mut weights: Vec<MuscleWeight> = Vec::new();
-    for (muscle, sets) in guess_weights(&base) {
+    // One a word of its name is nearly alone in works what that one does.
+    let scored = if program.small() {
+        scored(program, name, measure)
+    } else {
+        Vec::new()
+    };
+    let like_it = scored.first().filter(|(_, distinctive, _)| *distinctive);
+    if let Some((_, _, e)) = like_it {
+        let works = e.trains.iter().map(|(muscle, sets)| MuscleWeight {
+            muscle: muscle.clone(),
+            sets: *sets,
+        });
+        weights.extend(works);
+    }
+    let guessed = like_it.map_or_else(|| guess_weights(&base), |_| Vec::new());
+    for (muscle, sets) in guessed {
+        if muscle == "shoulders" && program.small() {
+            for (muscle, sets) in [("front_delts", sets), ("side_delts", sets / 2.0)] {
+                let muscle = muscle.to_string();
+                weights.push(MuscleWeight { muscle, sets });
+            }
+            continue;
+        }
         let muscle = if known(muscle) {
             muscle
         } else {
@@ -878,8 +1047,9 @@ pub(super) fn draft_for(
     }
     // A program's lift trains something: a name that says nothing is core,
     // a guess the person can change, rather than a lift the program refuses
-    // (and the whole import with it).
-    if weights.is_empty() {
+    // (and the whole import with it). By small muscles one that isn't sorted
+    // yet may say nothing, and counts for nothing until it does.
+    if weights.is_empty() && !program.small() {
         let fallback = if known("core") {
             Some("core")
         } else {

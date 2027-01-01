@@ -47,6 +47,7 @@ import '../../widgets/waiting_changes.dart';
 import '../next_workout_screen.dart';
 import '../schedule_screen.dart';
 import '../../theme/app_icons.dart';
+import '../../logic/body_week.dart';
 import '../../logic/clock.dart';
 import 'template_card.dart';
 
@@ -283,11 +284,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                   onOpen: () => openSchedule(context),
                   onOpenBody: () => openMuscleMap(context),
+                  // Nothing to choose from: to where favourites are made.
                   onOpenWhy: suggested == null
-                      ? null
+                      ? _editTemplates
                       : () => openNextWorkout(context, suggested),
-                  volume: home.volume,
-                  recovery: home.recovery,
+                  body: bodyWeek(home),
                   phase: home.hasPhase() ? home.phase : null,
                   laterDueAtMs: [
                     for (final u in home.upcoming.skip(1)) u.dueAtMs.toInt(),

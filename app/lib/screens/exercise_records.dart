@@ -133,21 +133,28 @@ class ExerciseRecords extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: t.size.body,
-                    fontWeight: t.weight.bold,
-                    color: t.text,
-                  ),
-                ),
-                const SizedBox(width: 8),
+                // Large text takes the date to a line under the name.
                 Expanded(
-                  child: Text(
-                    date ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: t.size.caption, color: t.muted),
+                  child: Text.rich(
+                    TextSpan(
+                      text: label,
+                      style: TextStyle(
+                        fontSize: t.size.body,
+                        fontWeight: t.weight.bold,
+                        color: t.text,
+                      ),
+                      children: [
+                        if (date != null)
+                          TextSpan(
+                            text: '  $date',
+                            style: TextStyle(
+                              fontSize: t.size.caption,
+                              fontWeight: t.weight.regular,
+                              color: t.muted,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),

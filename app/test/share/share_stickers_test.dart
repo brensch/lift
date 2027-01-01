@@ -14,6 +14,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/clock.dart';
 import 'package:schlift/logic/exercises.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/providers/settings_provider.dart';
@@ -211,6 +212,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
   setUp(_catalog);
+  // The workouts here are from 2026, and a date from another year says so.
+  setUp(() => Clock.set(DateTime(2026, 12, 12)));
+  tearDown(Clock.reset);
 
   test('a workout is rolled up for the cards', () {
     final w = _workout();

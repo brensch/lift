@@ -13,12 +13,13 @@ use schlift_core::account::Account;
 use schlift_core::api::{Call, LiveEdits, View};
 use schlift_core::events::{ChangeOp, OverrideSet};
 use schlift_core::history::done_set_ids;
+use schlift_core::muscles::MuscleGroups;
 use schlift_core::pb::{
-    AnswerLiftRequest, AnswerRungRequest, ApplyLibraryPlanRequest, ChangeState, ChangeStep,
-    ChangeVerb, CompleteSetRequest, DeleteCompletedSetRequest, EditCompletedSetRequest,
-    EndWorkoutRequest, ExerciseDecision, GetProgramVersionRequest, LiftAnswer, PlanReasonKind,
-    PlanSetsRequest, RepsLeft, SetPlan, SetRole, SetStyle, SimulateProgramRequest, SimulatedEffort,
-    StartSetRequest, ValidateProgramRequest, WorkoutMutation, WriteWorkoutNoteRequest,
+    AnswerLiftRequest, AnswerRungRequest, ApplyLibraryPlanRequest, ChangeState, CompleteSetRequest,
+    DeleteCompletedSetRequest, EditCompletedSetRequest, EndWorkoutRequest, ExerciseDecision,
+    GetProgramVersionRequest, LiftAnswer, PlanReasonKind, PlanSetsRequest, RepsLeft, SetPlan,
+    SetRole, SetStyle, SimulateProgramRequest, SimulatedEffort, StartSetRequest,
+    ValidateProgramRequest, WorkoutMutation, WriteWorkoutNoteRequest,
 };
 use schlift_core::plan::Planner;
 use schlift_core::program::{edit, Context, Program, ProgramRef, GUIDE};
@@ -31,6 +32,7 @@ mod edit_workout;
 mod guide;
 mod listing;
 mod marks;
+mod muscles;
 mod reads;
 mod simulate;
 mod waiting;
@@ -45,13 +47,13 @@ pub use listing::list;
 use listing::{tools, WRITES};
 pub use marks::theirs;
 use marks::{answered, last_field, lift_name, mark_words, unmark};
-pub use reads::does;
 use reads::{
     changes, exercises, library, profile, program_part, progress, scheme, sets_done, unsorted,
 };
-use reads::{history, plan, problems, shown};
+use reads::{history, percent, plan, problems, shown};
+pub use schlift_core::api::does;
 use simulate::simulate;
-use waiting::{weigh, Before};
+use waiting::{still_waiting, weigh, Before};
 
 pub enum Failure {
     Unknown,
@@ -129,7 +131,7 @@ struct Ctx<'a> {
 
 /// Whether there is a tool of this name.
 pub fn named(name: &str) -> bool {
-    tools(true).iter().any(|t| t["name"] == name)
+    tools(true, true).iter().any(|t| t["name"] == name)
 }
 
 pub async fn call(
@@ -188,7 +190,7 @@ pub async fn call(
 /// read_guide and send_feedback: for no one's account.
 async fn about_the_tools(ctx: &Ctx<'_>, name: &str, arguments: &Value) -> Result<Value, Failure> {
     if name == "read_guide" {
-        let guide = full_guide(ctx.mcp.set_options);
+        let guide = full_guide(ctx.mcp.set_options, ctx.mcp.small_for(ctx.caller).await);
         let text = match arguments.get("section").and_then(Value::as_str) {
             Some(section) if !section.trim().is_empty() => guide_section(guide, section),
             _ => guide.to_string(),
@@ -326,6 +328,22 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
         "get_profile" => {
             let sent_by = format!("person:{}", ctx.caller);
             let me = user.me;
+            // One change alone: what became of it.
+            if let Some(id) = arguments["change"].as_str().map(str::to_string) {
+                let all = mcp
+                    .db
+                    .read_account(&user.id, move |a| changes(a, now, me, &sent_by))
+                    .await?;
+                let mut all = all.as_array().into_iter().flatten();
+                let found = all.find(|c| c["id"] == *id).cloned();
+                return found
+                    .map(|change| json!({ "change": change }))
+                    .ok_or_else(|| {
+                        Failure::Tool(format!(
+                            "no change {id:?} of yours is kept (the last 20 answered are)"
+                        ))
+                    });
+            }
             let mut out = mcp
                 .db
                 .read_account(&user.id, move |a| {
@@ -382,9 +400,34 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
             let args = arguments.clone();
             let found = mcp
                 .db
-                .read_account(&user.id, move |a| exercises(&a.program, &args, mark))
+                .read_account(&user.id, move |a| {
+                    if a.program.small() {
+                        muscles::exercises(a, now, &args, mark)
+                    } else {
+                        Ok(exercises(&a.program, &args, mark))
+                    }
+                })
                 .await?;
-            Ok(found)
+            found.map_err(Failure::Tool)
+        }
+        "get_muscles" => {
+            let everything = arguments["all"].as_bool().unwrap_or_default();
+            let group = arguments.get("group").and_then(Value::as_str);
+            let group = group.map(str::trim).filter(|g| !g.is_empty());
+            let group = group.map(str::to_string);
+            let weeks_ago = int(arguments, "weeks_ago", 0, 0, 104);
+            let found = mcp
+                .db
+                .read_account(&user.id, move |a| {
+                    let of = muscles::Asked {
+                        group,
+                        everything,
+                        weeks_ago,
+                    };
+                    muscles::standing(a, now, &of, mark)
+                })
+                .await?;
+            found.map_err(Failure::Tool)
         }
         "list_library" => Ok(library()),
         "list_unsorted_lifts" => {
@@ -499,20 +542,46 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                     .to_string()
             };
             let (exercise, into) = (get("exercise"), get("into"));
-            let waits = mcp
+            let says = arguments.get("trains").or_else(|| arguments.get("weights"));
+            let says = says.is_some_and(|w| !w.is_null());
+            let wrong = mcp
                 .db
                 .read_account(&user.id, {
-                    let exercise = exercise.clone();
-                    move |a| a.program.exercise(&exercise).is_some_and(|e| e.unsorted)
+                    let (exercise, into) = (exercise.clone(), into.clone());
+                    move |a| {
+                        let meant = |key: &str| {
+                            let meant = schlift_core::program::search::exercise_meant(&a.program, key);
+                            meant.unwrap_or_else(|| "list_exercises finds it by name".into())
+                        };
+                        let lift = a.program.exercise(&exercise);
+                        // One of their own can still turn out to be another.
+                        let waits = |e: &schlift_core::program::ExerciseDef| {
+                            e.unsorted || !e.builtin && !into.is_empty() && a.program.small()
+                        };
+                        let Some(lift) = lift.filter(|e| waits(e)) else {
+                            return Some(format!(
+                                "{exercise:?} is not a lift waiting to be sorted (list_unsorted_lifts)"
+                            ));
+                        };
+                        if !into.is_empty() {
+                            let known = a.program.knows(&into);
+                            return (!known)
+                                .then(|| format!("no exercise has the key {into:?}: {}", meant(&into)));
+                        }
+                        (a.program.small() && lift.trains.is_empty() && !says).then(|| {
+                            format!(
+                                "nothing in the name of {exercise:?} says what it works: give `trains`, or `into` if it is one there is already"
+                            )
+                        })
+                    }
                 })
                 .await?;
-            if !waits {
-                return Err(Failure::Tool(format!(
-                    "{exercise:?} is not a lift waiting to be sorted (list_unsorted_lifts)"
-                )));
+            if let Some(wrong) = wrong {
+                return Err(Failure::Tool(wrong));
             }
             let weights = arguments
-                .get("weights")
+                .get("trains")
+                .or_else(|| arguments.get("weights"))
                 .filter(|w| into.is_empty() && w.is_object())
                 .map(|w| serde_json::from_value(w.clone()))
                 .transpose()
@@ -548,10 +617,45 @@ async fn make(ctx: &Ctx<'_>, user: &User, op: ChangeOp) -> Result<Value, Failure
 /// set_program: the draft sent to be `user`'s programme.
 async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Value, Failure> {
     let account = ctx.mcp.db.read_account(&user.id, Clone::clone).await?;
+    let replaces = arguments["replaces"].as_str().unwrap_or_default().trim();
+    if !replaces.is_empty() {
+        still_waiting(ctx, &account, replaces)?;
+        // Nothing in its place: only taken back, whatever kind it is.
+        let says = [
+            "edits",
+            "draft",
+            "program",
+            "plan",
+            "from_user",
+            "starting_weights",
+        ];
+        let nothing = |v: &Value| match v {
+            Value::Null => true,
+            Value::Array(list) => list.is_empty(),
+            Value::String(text) => text.trim().is_empty(),
+            _ => false,
+        };
+        if says.iter().all(|k| nothing(&arguments[*k])) {
+            return people::withdraw(ctx.mcp, ctx.caller, user, replaces).await;
+        }
+    }
     let drafted = source(ctx, user, &account, arguments, true).await?;
     if drafted.doc.is_empty() {
         return Err(Failure::Tool(
             "send a source (draft, program, plan or from_user) or edits to set".into(),
+        ));
+    }
+    // What waits is taken back only by name: the sender may not know of it
+    // (another conversation of theirs made it).
+    let going = drafts::goes_on_from(ctx, user, &account, &drafted);
+    if drafted.anew && replaces != drafted.replacing {
+        return Err(Failure::Tool(
+            serde_json::to_string_pretty(&json!({
+                "sent": false,
+                "problem": "a programme change from here is still waiting for their yes, and this draft starts again without it. Send `edits` alone to go on from it (the two become one), or this draft with `replaces`: its id to put this in its place; set_program with `replaces` alone only takes it back. If you didn't make it, ask your person first",
+                "waiting": going,
+            }))
+            .unwrap_or_default(),
         ));
     }
     let note = arguments
@@ -562,6 +666,7 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
     let checked = View::new(&account, ctx.now).validate_program(ValidateProgramRequest {
         program_json: drafted.doc.clone(),
     })?;
+    let effects = muscles::effects(&account, ctx.now, &drafted, !user.me);
     if checked.problems.iter().any(|p| p.error) {
         return Err(Failure::Tool(
             serde_json::to_string_pretty(&json!({
@@ -572,7 +677,9 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
             .unwrap_or_default(),
         ));
     }
-    let (Some(program), _) = schlift_core::program::validate(&drafted.doc) else {
+    let (Some(program), _) =
+        schlift_core::program::validate_for(&drafted.doc, account.program.small())
+    else {
         return Err(Failure::Tool("the program doesn't read".into()));
     };
     // A programme of another name is a new one, called by it; the same
@@ -595,6 +702,16 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
     let weights = before.with_weights(weights);
     ops.extend(weights.into_iter().map(ChangeOp::SetWeight));
     ops.extend(workout);
+    // It leaves things as they are: what waited is taken back, and nothing
+    // is put in its place.
+    let same = matches!(&ops[..], [ChangeOp::SetProgram { program, .. }] if *program == account.program)
+        && drafted
+            .groups
+            .as_ref()
+            .is_none_or(|g| *g == account.muscle_groups);
+    if same && !drafted.replacing.is_empty() {
+        return people::withdraw(ctx.mcp, ctx.caller, user, &drafted.replacing).await;
+    }
     let sent = people::Sent {
         ops,
         note: if drafted.anew {
@@ -618,6 +735,7 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
     if let Some(source) = drafted.note {
         out["source"] = json!(source);
     }
+    muscles::said_with(&mut out, effects);
     if before.lapsed.is_some() {
         // Said already, and nothing of it is in this one.
     } else if drafted.anew {
@@ -635,6 +753,9 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
             "your change {} was still waiting: this one does what it did and what you sent now, and takes its place, so they answer one change",
             drafted.replacing
         ));
+        if let Some(going) = going {
+            out["it_did"] = going["does"].clone();
+        }
     }
     Ok(out)
 }

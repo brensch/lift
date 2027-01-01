@@ -147,7 +147,7 @@ enum Next {
 }
 
 /// The ramp rule, pure, by the workout's program (`calibration`): what a
-/// done `rung` appends. Too heavy (fewer than `too_heavy_reps` reps), with
+/// done `rung` appends. Too heavy (fewer than `too_heavy_reps` reps, `Calibration::too_heavy`), with
 /// rungs left → the next rung `step_down` of it
 /// (`planning::stepped_down_calibration_weight`), though never back at or
 /// under the heaviest rung already done in full; with nothing loadable
@@ -201,7 +201,9 @@ pub fn would_append(
     };
     let workout_id = &rung.workout_id;
     let more = rungs < c.max_rungs;
-    let too_heavy = done.actual_reps < c.too_heavy_reps;
+    let longer = program.goes_further(&rung.exercise, &decision.progression_kind);
+    let too_heavy = c.too_heavy(done.actual_reps, rung.target_reps, longer);
+    let rung_reps = if longer { rung.target_reps } else { c.reps };
     let stepped = if too_heavy && more {
         let best_full = heaviest_full_rung(
             proposed_sets,
@@ -256,7 +258,7 @@ pub fn would_append(
                 Some(reserve) => planning::answered_calibration_weight(
                     program,
                     &rung.exercise,
-                    lifted,
+                    (lifted, rung_reps),
                     reserve,
                     unit,
                 )
@@ -295,10 +297,7 @@ pub fn would_append(
         }
     });
     let mut appended = match next {
-        Next::Rung(weight) => vec![planning::dress(
-            planning::calibration_set(program, workout_id, &rung.exercise, weight),
-            decision,
-        )],
+        Next::Rung(weight) => vec![planning::rung(program, workout_id, decision, weight)],
         Next::Settle {
             weight,
             reps,

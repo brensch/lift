@@ -1,4 +1,6 @@
 use super::*;
+use crate::db::DbResult;
+use std::sync::OnceLock;
 
 /// Error for the hand-written helpers behind the RPC handlers.
 ///
@@ -59,10 +61,15 @@ const MIN_APP_VERSION_FLOOR: &str = "26.52.3";
 /// to be behind. Unset (a local backend, whose debug apps say 0.0.0), it
 /// lets every app in.
 fn check_app_version<T>(request: &Request<T>) -> ServerResult<()> {
-    let Ok(set) = std::env::var("MIN_APP_VERSION") else {
+    let Some(min) = minimum() else {
         return Ok(());
     };
-    let min = least(&set);
+    let min = min.as_str();
+    // A debug build, on a local backend: those set no version.
+    let built_here = request.metadata().get("x-app-version");
+    if std::env::var_os("MIN_APP_VERSION").is_none() && built_here.is_some_and(|v| v == "0.0.0") {
+        return Ok(());
+    }
     let metadata = request.metadata();
     if too_old(metadata, min) {
         let version = metadata
@@ -75,11 +82,35 @@ fn check_app_version<T>(request: &Request<T>) -> ServerResult<()> {
     Ok(())
 }
 
-/// The version the gate holds to: `MIN_APP_VERSION`, or the floor if that
-/// is lower.
-fn least(set: &str) -> &str {
-    if version_below(set, MIN_APP_VERSION_FLOOR) {
+/// Whether the database has been switched to small muscles, whatever the
+/// settings say, once [`settle_small_muscles`] has looked.
+static SWITCHED: OnceLock<bool> = OnceLock::new();
+
+/// The version the gate holds to now; none: it lets every app in.
+fn minimum() -> Option<String> {
+    let set = std::env::var("MIN_APP_VERSION").ok();
+    held(set.as_deref(), SWITCHED.get() == Some(&true)).map(str::to_string)
+}
+
+/// The same, by `MIN_APP_VERSION` and whether the database is switched.
+fn held(set: Option<&str>, switched: bool) -> Option<&str> {
+    match set {
+        Some(set) => Some(least(set, switched)),
+        None => switched.then_some(SMALL_MUSCLES_FROM),
+    }
+}
+
+/// The version the gate holds to: `MIN_APP_VERSION`, or, if that is lower,
+/// the floor; once accounts count by small muscles, the first app that reads
+/// them.
+fn least(set: &str, switched: bool) -> &str {
+    let floor = if switched {
+        SMALL_MUSCLES_FROM
+    } else {
         MIN_APP_VERSION_FLOOR
+    };
+    if version_below(set, floor) {
+        floor
     } else {
         set
     }
@@ -93,8 +124,7 @@ const SET_OPTIONS_FROM: &str = "26.52.4";
 /// may be written: `MIN_APP_VERSION` is that or later, or unset (a local
 /// backend, whose apps are built beside it).
 pub fn set_options() -> bool {
-    std::env::var("MIN_APP_VERSION")
-        .map_or(true, |set| !version_below(least(&set), SET_OPTIONS_FROM))
+    minimum().is_none_or(|min| !version_below(&min, SET_OPTIONS_FROM))
 }
 
 /// The first app that reads a change taken back (`ChangeReverted`).
@@ -103,8 +133,78 @@ const REVERT_CHANGES_FROM: &str = "26.52.5";
 /// Whether every app this server lets in reads a change taken back, so one
 /// may be written, as [`set_options`].
 pub fn revert_changes() -> bool {
-    std::env::var("MIN_APP_VERSION")
-        .map_or(true, |set| !version_below(least(&set), REVERT_CHANGES_FROM))
+    minimum().is_none_or(|min| !version_below(&min, REVERT_CHANGES_FROM))
+}
+
+/// The first app that reads and shows an account counted by small muscles.
+pub(super) const SMALL_MUSCLES_FROM: &str = "27.1.0";
+
+/// Whether accounts count by small muscles: the database has been switched,
+/// or `SMALL_MUSCLES=1` and every app this server lets in reads them, so
+/// `MIN_APP_VERSION` is [`SMALL_MUSCLES_FROM`] or later (or unset: a local
+/// backend, whose apps are built beside it). Nothing takes it back once it is
+/// on: each account is told (`ServerDb::switch_to_small_muscles`), and an
+/// older app can't read what is written in it from then on.
+pub fn small_muscles() -> bool {
+    let settled = SWITCHED.get().copied();
+    settled.unwrap_or_else(|| asked_by_env() == Ok(true))
+}
+
+fn asked_by_env() -> Result<bool, String> {
+    let var = |name| std::env::var(name).ok();
+    asked(
+        var("SMALL_MUSCLES").as_deref(),
+        var("MIN_APP_VERSION").as_deref(),
+    )
+}
+
+/// Whether these settings ask for small muscles, or why they can't.
+fn asked(set: Option<&str>, min: Option<&str>) -> Result<bool, String> {
+    if set != Some("1") {
+        return Ok(false);
+    }
+    match min {
+        Some(min) if version_below(min, SMALL_MUSCLES_FROM) => Err(format!(
+            "MIN_APP_VERSION lets in {min}, and the first app that reads small muscles is \
+             {SMALL_MUSCLES_FROM}"
+        )),
+        _ => Ok(true),
+    }
+}
+
+/// Before the server answers anyone: whether it is switched, by its settings
+/// or by having been before, from then on.
+pub async fn settle_small_muscles(db: &ServerDb) -> DbResult<()> {
+    let switched = settled(db, asked_by_env()).await?;
+    SWITCHED.get_or_init(|| switched);
+    Ok(())
+}
+
+/// Whether `db` is switched, when its settings ask for `asked`. Once it has
+/// been, it is, and settings that say otherwise are said to be wrong.
+async fn settled(db: &ServerDb, asked: Result<bool, String>) -> DbResult<bool> {
+    let kept = db.small_muscles_kept().await?;
+    let on = kept || asked == Ok(true);
+    match asked {
+        Ok(true) => {
+            if let Err(error) = db.keep_small_muscles().await {
+                // Not to be undone by the next start, or not done.
+                tracing::error!(%error, "SMALL_MUSCLES stays off: the database can't keep it");
+                return Ok(kept);
+            }
+        }
+        Ok(false) if kept => tracing::error!(
+            "SMALL_MUSCLES isn't 1, but this database was switched, which can't be taken back: \
+             accounts go on counting by small muscles, and no app from before \
+             {SMALL_MUSCLES_FROM} is let in"
+        ),
+        Err(why) if kept => tracing::error!(
+            "{why}. This database was switched, so it stays on, and no older app is let in"
+        ),
+        Err(why) => tracing::error!("SMALL_MUSCLES stays off: {why}"),
+        Ok(false) => {}
+    }
+    Ok(on)
 }
 
 /// Whether the caller is an app older than `min`.
@@ -300,13 +400,109 @@ mod version_gate_tests {
         assert!(!too_old(&with(&[("x-grpc-web", "1")]), "1.0.0"));
     }
 
+    /// Counting by small muscles writes what an older app can't read: the
+    /// setting does nothing while one is let in, and production's file never
+    /// asks for it.
+    #[test]
+    fn small_muscles_wait_for_the_apps_that_have_them() {
+        let from = SMALL_MUSCLES_FROM;
+        assert_eq!(asked(Some("1"), Some(from)), Ok(true));
+        assert_eq!(asked(Some("1"), Some("99.1.0")), Ok(true));
+        assert_eq!(asked(Some("1"), None), Ok(true));
+        for min in ["26.52.12", "1.0.0", ""] {
+            assert!(asked(Some("1"), Some(min)).is_err(), "{min}");
+        }
+        for off in [None, Some(""), Some("0")] {
+            assert_eq!(asked(off, Some(from)), Ok(false));
+        }
+        let production = include_str!("../../deploy/servers/production/schlift.env");
+        let set = |name: &str| {
+            let mut lines = production.lines();
+            lines.find_map(|line| line.strip_prefix(name)?.strip_prefix('='))
+        };
+        let min = set("MIN_APP_VERSION");
+        assert!(min.is_some());
+        asked(set("SMALL_MUSCLES"), min).expect("production's settings agree");
+    }
+
+    /// `SMALL_MUSCLES_FROM` is the release that has them: once it is filed,
+    /// its notes say so, and no release before it does. Those after it say
+    /// what they like.
+    #[test]
+    fn small_muscles_are_from_the_release_that_has_them() {
+        let changes = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("changes");
+        let mut filed = Vec::new();
+        for file in std::fs::read_dir(changes).unwrap() {
+            let path = file.unwrap().path();
+            let version = path.file_stem().unwrap().to_str().unwrap().to_string();
+            if version.starts_with(|c: char| c.is_ascii_digit()) {
+                filed.push((version, std::fs::read_to_string(&path).unwrap()));
+            }
+        }
+        assert!(filed.len() > 10, "{}", filed.len());
+        assert_eq!(wrongly_from(&filed), None);
+        // As it will be: the release out, and others after it.
+        let notes = |version: &str, notes: &str| (version.to_string(), notes.to_string());
+        let has = notes(SMALL_MUSCLES_FROM, "- Pick from 1000 exercises.");
+        let after = notes("99.1.0", "- Rests ring louder.");
+        filed.retain(|(version, _)| version != SMALL_MUSCLES_FROM);
+        filed.push(after.clone());
+        filed.push(has);
+        assert_eq!(wrongly_from(&filed), None);
+        let without = notes(SMALL_MUSCLES_FROM, "- Rests ring louder.");
+        assert!(wrongly_from(&[without, after]).is_some());
+        assert!(wrongly_from(&[notes("26.52.13", "- 1000 exercises.")]).is_some());
+    }
+
+    /// What is wrong with [`SMALL_MUSCLES_FROM`] by the releases `filed`, each
+    /// with its notes.
+    fn wrongly_from(filed: &[(String, String)]) -> Option<String> {
+        let has = |notes: &str| notes.contains("1000 exercises");
+        filed.iter().find_map(|(version, notes)| {
+            if version == SMALL_MUSCLES_FROM && !has(notes) {
+                return Some(format!("{version} is out without them"));
+            }
+            (version_below(version, SMALL_MUSCLES_FROM) && has(notes))
+                .then(|| format!("{version} has them already"))
+        })
+    }
+
+    /// Once the database was switched it is for good: settings that say
+    /// otherwise, or a minimum lowered, let no older app in to accounts it
+    /// can't read.
+    #[tokio::test]
+    async fn a_switched_database_stays_switched_whatever_the_settings_say() {
+        let dir = std::env::temp_dir().join(format!("lift-switched-{}", Uuid::new_v4()));
+        let db = ServerDb::new_in_dir(&dir).await.unwrap();
+        let old = Some("26.52.12");
+        assert!(!settled(&db, asked(None, old)).await.unwrap());
+        assert!(!settled(&db, asked(Some("1"), old)).await.unwrap());
+        assert!(!db.small_muscles_kept().await.unwrap());
+        assert!(settled(&db, asked(Some("1"), Some(SMALL_MUSCLES_FROM)))
+            .await
+            .unwrap());
+        for back in [
+            asked(Some("0"), old),
+            asked(None, None),
+            asked(Some("1"), old),
+        ] {
+            assert!(settled(&db, back).await.unwrap());
+        }
+        for set in [old, Some("1.0.0"), Some(""), None] {
+            assert_eq!(held(set, true), Some(SMALL_MUSCLES_FROM), "{set:?}");
+        }
+        assert_eq!(held(Some("99.1.0"), true), Some("99.1.0"));
+        assert_eq!(held(old, false), old);
+        assert_eq!(held(None, false), None);
+    }
+
     /// A setting lower than the floor is the floor; one higher stands.
     #[test]
     fn the_gate_never_lets_in_an_app_before_protobuf_events() {
-        assert_eq!(least("26.52.2"), "26.52.3");
-        assert_eq!(least("1.0.0"), "26.52.3");
-        assert_eq!(least("26.52.3"), "26.52.3");
-        assert_eq!(least("27.1.0"), "27.1.0");
+        assert_eq!(least("26.52.2", false), "26.52.3");
+        assert_eq!(least("1.0.0", false), "26.52.3");
+        assert_eq!(least("26.52.3", false), "26.52.3");
+        assert_eq!(least("27.1.0", false), "27.1.0");
     }
 
     #[test]

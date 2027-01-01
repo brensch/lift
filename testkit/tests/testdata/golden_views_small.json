@@ -1,0 +1,3898 @@
+{
+  "home": {
+    "addable_library_ids": [
+      "big_three",
+      "full_body",
+      "upper",
+      "lower",
+      "push",
+      "pull",
+      "legs",
+      "butt_stuff",
+      "arms",
+      "chest",
+      "back",
+      "shoulders",
+      "core",
+      "dumbbells_only",
+      "bodyweight",
+      "machines_only"
+    ],
+    "current_plan_id": "stronglifts",
+    "groups": [
+      {
+        "completion": 0.3212121,
+        "id": "chest",
+        "target": 10
+      },
+      {
+        "completion": 0.27714285,
+        "id": "back",
+        "target": 10
+      },
+      {
+        "completion": 0.3125,
+        "id": "traps",
+        "target": 10
+      },
+      {
+        "completion": 0.13214286,
+        "id": "side_delts",
+        "target": 10
+      },
+      {
+        "completion": 0.1,
+        "id": "rear_delts",
+        "target": 10
+      },
+      {
+        "completion": 0.1,
+        "id": "biceps",
+        "target": 10
+      },
+      {
+        "completion": 0.26710525,
+        "id": "triceps",
+        "target": 10
+      },
+      {
+        "completion": 0.6406667,
+        "id": "quads",
+        "target": 10
+      },
+      {
+        "completion": 0.21923077,
+        "id": "hamstrings",
+        "target": 10
+      },
+      {
+        "completion": 0.53181815,
+        "id": "glutes",
+        "target": 10
+      },
+      {
+        "completion": 0.3077381,
+        "id": "adductors",
+        "target": 10
+      },
+      {
+        "id": "calves",
+        "target": 10
+      },
+      {
+        "id": "core",
+        "target": 10
+      }
+    ],
+    "muscles": [
+      {
+        "completion": 0.125,
+        "id": "quadratus_lumborum",
+        "level": 0.0625,
+        "sets": 1.25
+      },
+      {
+        "completion": 0.325,
+        "id": "latissimus_dorsi",
+        "level": 0.1625,
+        "sets": 3.25
+      },
+      {
+        "completion": 0.075,
+        "id": "serratus_anterior",
+        "level": 0.0375,
+        "sets": 0.75
+      },
+      {
+        "completion": 0.2,
+        "id": "pectoralis_major_clavicular",
+        "level": 0.1,
+        "sets": 2.0
+      },
+      {
+        "completion": 0.4,
+        "id": "pectoralis_major_sternocostal",
+        "level": 0.2,
+        "sets": 4.0
+      },
+      {
+        "completion": 0.4,
+        "id": "pectoralis_major_abdominal",
+        "level": 0.2,
+        "sets": 4.0
+      },
+      {
+        "completion": 0.1,
+        "id": "pectoralis_minor",
+        "level": 0.05,
+        "sets": 1.0
+      },
+      {
+        "completion": 0.45,
+        "id": "trapezius_middle",
+        "level": 0.225,
+        "sets": 4.5
+      },
+      {
+        "completion": 0.175,
+        "id": "trapezius_lower",
+        "level": 0.0875,
+        "sets": 1.75
+      },
+      {
+        "completion": 0.325,
+        "id": "rhomboids",
+        "level": 0.1625,
+        "sets": 3.25
+      },
+      {
+        "completion": 0.225,
+        "id": "teres_major",
+        "level": 0.1125,
+        "sets": 2.25
+      },
+      {
+        "completion": 0.75,
+        "id": "erector_spinae",
+        "level": 0.375,
+        "sets": 7.5
+      },
+      {
+        "completion": 0.3,
+        "id": "deep_spinal_muscles",
+        "level": 0.15,
+        "sets": 3.0
+      },
+      {
+        "completion": 0.125,
+        "id": "levator_scapulae",
+        "level": 0.0625,
+        "sets": 1.25
+      },
+      {
+        "completion": 0.375,
+        "id": "trapezius_upper",
+        "level": 0.1875,
+        "sets": 3.75
+      },
+      {
+        "completion": 0.5,
+        "id": "deltoid_anterior",
+        "level": 0.25,
+        "sets": 5.0
+      },
+      {
+        "completion": 0.15,
+        "id": "deltoid_lateral",
+        "level": 0.075,
+        "sets": 1.5
+      },
+      {
+        "completion": 0.1,
+        "id": "deltoid_posterior",
+        "level": 0.05,
+        "sets": 1.0
+      },
+      {
+        "completion": 0.075,
+        "id": "supraspinatus",
+        "level": 0.0375,
+        "sets": 0.75
+      },
+      {
+        "completion": 0.1,
+        "id": "infraspinatus",
+        "level": 0.05,
+        "sets": 1.0
+      },
+      {
+        "completion": 0.1,
+        "id": "teres_minor",
+        "level": 0.05,
+        "sets": 1.0
+      },
+      {
+        "completion": 0.1,
+        "id": "biceps_brachii_long",
+        "level": 0.05,
+        "sets": 1.0
+      },
+      {
+        "completion": 0.1,
+        "id": "biceps_brachii_short",
+        "level": 0.05,
+        "sets": 1.0
+      },
+      {
+        "completion": 0.1,
+        "id": "brachialis",
+        "level": 0.05,
+        "sets": 1.0
+      },
+      {
+        "completion": 0.175,
+        "id": "triceps_long",
+        "level": 0.0875,
+        "sets": 1.75
+      },
+      {
+        "completion": 0.35,
+        "id": "triceps_lateral",
+        "level": 0.175,
+        "sets": 3.5
+      },
+      {
+        "completion": 0.35,
+        "id": "triceps_medial",
+        "level": 0.175,
+        "sets": 3.5
+      },
+      {
+        "completion": 0.05,
+        "id": "brachioradialis",
+        "level": 0.025,
+        "sets": 0.5
+      },
+      {
+        "completion": 0.175,
+        "id": "flexor_digitorum_superficialis",
+        "level": 0.0875,
+        "sets": 1.75
+      },
+      {
+        "completion": 0.175,
+        "id": "flexor_digitorum_profundus",
+        "level": 0.0875,
+        "sets": 1.75
+      },
+      {
+        "completion": 0.8,
+        "id": "gluteus_maximus",
+        "level": 0.4,
+        "sets": 8.0
+      },
+      {
+        "completion": 0.15,
+        "id": "gluteus_medius",
+        "level": 0.075,
+        "sets": 1.5
+      },
+      {
+        "completion": 0.15,
+        "id": "rectus_femoris",
+        "level": 0.075,
+        "sets": 1.5
+      },
+      {
+        "completion": 0.725,
+        "id": "vastus_lateralis",
+        "level": 0.3625,
+        "sets": 7.25
+      },
+      {
+        "completion": 0.725,
+        "id": "vastus_medialis",
+        "level": 0.3625,
+        "sets": 7.25
+      },
+      {
+        "completion": 0.725,
+        "id": "vastus_intermedius",
+        "level": 0.3625,
+        "sets": 7.25
+      },
+      {
+        "completion": 0.55,
+        "id": "adductor_magnus",
+        "level": 0.275,
+        "sets": 5.5
+      },
+      {
+        "completion": 0.25,
+        "id": "biceps_femoris_long",
+        "level": 0.125,
+        "sets": 2.5
+      },
+      {
+        "completion": 0.25,
+        "id": "semitendinosus",
+        "level": 0.125,
+        "sets": 2.5
+      },
+      {
+        "completion": 0.25,
+        "id": "semimembranosus",
+        "level": 0.125,
+        "sets": 2.5
+      }
+    ],
+    "onboarded": true,
+    "plans": [
+      {
+        "decision": {
+          "answers": {
+            "easy": 2,
+            "perfect": 1
+          },
+          "estimated_seconds": 660,
+          "exercise": "bench_press",
+          "max": 89.83333,
+          "progression_kind": "estimated_max",
+          "reasons": [
+            {
+              "after": 70.0,
+              "before": 70.0,
+              "cause": 1,
+              "kind": 10,
+              "reps_after": 6,
+              "reps_before": 5,
+              "sets_after": 3,
+              "sets_before": 4
+            },
+            {
+              "after": 89.83333,
+              "at_ms": 1789501754000,
+              "before": 88.666664,
+              "kind": 1,
+              "workout_id": "06479fc8-7577-4412-88d2-602878a6a8de"
+            }
+          ],
+          "rep_high": 8,
+          "rep_low": 5,
+          "reps": 6,
+          "rest_seconds": 180,
+          "scale": 1.0,
+          "sets": 3,
+          "warmups": true,
+          "weight": 70.0
+        },
+        "equipment": 1,
+        "last_performed_at_ms": 1789501754000,
+        "step": 5.0
+      },
+      {
+        "decision": {
+          "answers": {
+            "easy": 2,
+            "perfect": 1
+          },
+          "estimated_seconds": 660,
+          "exercise": "squat",
+          "max": 109.08333,
+          "progression_kind": "estimated_max",
+          "reasons": [
+            {
+              "after": 85.0,
+              "before": 85.0,
+              "cause": 4,
+              "kind": 11,
+              "reps_after": 6,
+              "reps_before": 7,
+              "sets_after": 3,
+              "sets_before": 2
+            },
+            {
+              "after": 109.08333,
+              "at_ms": 1789761232000,
+              "before": 109.08333,
+              "kind": 2,
+              "set_id": "9726a68b-2d66-5727-8ada-9fa65f0f822c",
+              "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
+            }
+          ],
+          "rep_high": 8,
+          "rep_low": 5,
+          "reps": 6,
+          "rest_seconds": 180,
+          "scale": 1.0,
+          "sets": 3,
+          "warmups": true,
+          "weight": 85.0
+        },
+        "equipment": 1,
+        "last_performed_at_ms": 1789761232000,
+        "step": 5.0
+      },
+      {
+        "decision": {
+          "answers": {
+            "easy": 2,
+            "perfect": 1
+          },
+          "estimated_seconds": 660,
+          "exercise": "overhead_press",
+          "max": 66.66667,
+          "progression_kind": "estimated_max",
+          "reasons": [
+            {
+              "after": 50.0,
+              "before": 50.0,
+              "cause": 1,
+              "kind": 10,
+              "reps_after": 8,
+              "reps_before": 7,
+              "sets_after": 3,
+              "sets_before": 3
+            },
+            {
+              "after": 66.66667,
+              "at_ms": 1789761232000,
+              "before": 65.0,
+              "kind": 1,
+              "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
+            }
+          ],
+          "rep_high": 8,
+          "rep_low": 5,
+          "reps": 8,
+          "rest_seconds": 180,
+          "scale": 1.0,
+          "sets": 3,
+          "warmups": true,
+          "weight": 50.0
+        },
+        "equipment": 1,
+        "last_performed_at_ms": 1789761232000,
+        "step": 5.0
+      },
+      {
+        "decision": {
+          "answers": {
+            "easy": 2,
+            "perfect": 1
+          },
+          "estimated_seconds": 660,
+          "exercise": "deadlift",
+          "max": 129.83333,
+          "progression_kind": "estimated_max",
+          "reasons": [
+            {
+              "after": 100.0,
+              "before": 95.0,
+              "cause": 4,
+              "kind": 8,
+              "reps_after": 6,
+              "reps_before": 8,
+              "sets_after": 3,
+              "sets_before": 5
+            },
+            {
+              "after": 129.83333,
+              "at_ms": 1789761232000,
+              "before": 129.83333,
+              "kind": 2,
+              "set_id": "ef5638f1-c815-5df0-b8f3-9858ec50da15",
+              "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
+            }
+          ],
+          "rep_high": 8,
+          "rep_low": 5,
+          "reps": 6,
+          "rest_seconds": 180,
+          "scale": 1.0,
+          "sets": 3,
+          "warmups": true,
+          "weight": 100.0
+        },
+        "equipment": 1,
+        "last_performed_at_ms": 1789761232000,
+        "step": 5.0
+      },
+      {
+        "decision": {
+          "answers": {
+            "easy": 2,
+            "perfect": 1
+          },
+          "estimated_seconds": 660,
+          "exercise": "barbell_row",
+          "max": 121.5,
+          "progression_kind": "estimated_max",
+          "reasons": [
+            {
+              "after": 90.0,
+              "before": 90.0,
+              "cause": 4,
+              "kind": 12,
+              "reps_after": 8,
+              "reps_before": 8,
+              "sets_after": 3,
+              "sets_before": 2
+            },
+            {
+              "after": 121.5,
+              "at_ms": 1789501754000,
+              "before": 120.0,
+              "kind": 1,
+              "workout_id": "06479fc8-7577-4412-88d2-602878a6a8de"
+            }
+          ],
+          "rep_high": 8,
+          "rep_low": 5,
+          "reps": 8,
+          "rest_seconds": 180,
+          "scale": 1.0,
+          "sets": 3,
+          "warmups": true,
+          "weight": 90.0
+        },
+        "equipment": 1,
+        "last_performed_at_ms": 1789501754000,
+        "step": 5.0
+      }
+    ],
+    "recent_started_at_ms": [
+      1788892079000,
+      1789150788000,
+      1789325805000,
+      1789498424000,
+      1789757972000
+    ],
+    "recovery": [
+      {
+        "key": "chest",
+        "recovered": true
+      },
+      {
+        "key": "back",
+        "recovered": true
+      },
+      {
+        "key": "lower_back",
+        "recovered": true
+      },
+      {
+        "key": "traps",
+        "recovered": true
+      },
+      {
+        "key": "front_delts",
+        "recovered": true
+      },
+      {
+        "key": "side_delts",
+        "recovered": true
+      },
+      {
+        "key": "rear_delts",
+        "recovered": true
+      },
+      {
+        "key": "biceps",
+        "recovered": true
+      },
+      {
+        "key": "triceps",
+        "recovered": true
+      },
+      {
+        "key": "forearms",
+        "recovered": true
+      },
+      {
+        "key": "quads",
+        "recovered": true
+      },
+      {
+        "key": "hamstrings",
+        "recovered": true
+      },
+      {
+        "key": "glutes",
+        "recovered": true
+      },
+      {
+        "key": "adductors",
+        "recovered": true
+      },
+      {
+        "key": "calves",
+        "recovered": true
+      },
+      {
+        "key": "core",
+        "recovered": true
+      },
+      {
+        "key": "hip_flexors",
+        "recovered": true
+      },
+      {
+        "key": "shoulder_stabilisers",
+        "recovered": true
+      },
+      {
+        "key": "neck",
+        "recovered": true
+      },
+      {
+        "key": "shins_and_feet",
+        "recovered": true
+      }
+    ],
+    "rotation_check": {
+      "additions": [
+        {
+          "library_id": "lower",
+          "muscle_keys": [
+            "calves",
+            "core"
+          ]
+        },
+        {
+          "library_id": "legs",
+          "muscle_keys": [
+            "calves",
+            "core"
+          ]
+        },
+        {
+          "library_id": "core",
+          "muscle_keys": [
+            "core"
+          ]
+        },
+        {
+          "library_id": "bodyweight",
+          "muscle_keys": [
+            "core"
+          ]
+        },
+        {
+          "library_id": "machines_only",
+          "muscle_keys": [
+            "calves"
+          ]
+        }
+      ],
+      "volume": [
+        {
+          "completed_sets_7d": 2.4090912,
+          "completion": 0.24090911,
+          "key": "chest",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "completed_sets_7d": 3.1714287,
+          "completion": 0.31714287,
+          "key": "back",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "completed_sets_7d": 2.4375,
+          "completion": 0.24375,
+          "key": "traps",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "completed_sets_7d": 1.3214285,
+          "completion": 0.13214286,
+          "key": "side_delts",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "completed_sets_7d": 1.5,
+          "completion": 0.15,
+          "key": "rear_delts",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "completed_sets_7d": 1.5,
+          "completion": 0.15,
+          "key": "biceps",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "completed_sets_7d": 2.2894738,
+          "completion": 0.22894739,
+          "key": "triceps",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "completed_sets_7d": 5.9800005,
+          "completion": 0.59800005,
+          "key": "quads",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "completed_sets_7d": 1.3153846,
+          "completion": 0.13153847,
+          "key": "hamstrings",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "completed_sets_7d": 4.078512,
+          "completion": 0.40785122,
+          "key": "glutes",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "completed_sets_7d": 2.517857,
+          "completion": 0.2517857,
+          "key": "adductors",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "key": "calves",
+          "target_high": 20,
+          "target_low": 10
+        },
+        {
+          "key": "core",
+          "target_high": 20,
+          "target_low": 10
+        }
+      ],
+      "warnings": [
+        {
+          "kind": 1,
+          "muscle_keys": [
+            "calves",
+            "core"
+          ]
+        }
+      ]
+    },
+    "setup_done": true,
+    "small_muscles": true,
+    "suggested_template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433",
+    "suggestion_reason": {
+      "behind": [
+        {
+          "completion": 0.1,
+          "key": "rear_delts",
+          "sets_7d": 1.0,
+          "target": 10
+        },
+        {
+          "completion": 0.1,
+          "key": "biceps",
+          "sets_7d": 1.0,
+          "target": 10
+        },
+        {
+          "completion": 0.26710525,
+          "key": "triceps",
+          "sets_7d": 2.6710525,
+          "target": 10
+        },
+        {
+          "completion": 0.27714285,
+          "key": "back",
+          "sets_7d": 2.7714286,
+          "target": 10
+        },
+        {
+          "completion": 0.3077381,
+          "key": "adductors",
+          "sets_7d": 3.077381,
+          "target": 10
+        },
+        {
+          "completion": 0.3212121,
+          "key": "chest",
+          "sets_7d": 3.212121,
+          "target": 10
+        },
+        {
+          "completion": 0.53181815,
+          "key": "glutes",
+          "sets_7d": 5.3181815,
+          "target": 10
+        },
+        {
+          "completion": 0.6406667,
+          "key": "quads",
+          "sets_7d": 6.406667,
+          "target": 10
+        }
+      ],
+      "due_at_ms": 1789930772000,
+      "score": 1.3986069
+    },
+    "template_plans": [
+      {
+        "estimated_seconds": 2340,
+        "plans": [
+          {
+            "decision": {
+              "answers": {
+                "easy": 2,
+                "perfect": 1
+              },
+              "estimated_seconds": 660,
+              "exercise": "squat",
+              "max": 109.08333,
+              "progression_kind": "estimated_max",
+              "reasons": [
+                {
+                  "after": 85.0,
+                  "before": 85.0,
+                  "cause": 4,
+                  "kind": 11,
+                  "reps_after": 6,
+                  "reps_before": 7,
+                  "sets_after": 3,
+                  "sets_before": 2
+                },
+                {
+                  "after": 109.08333,
+                  "at_ms": 1789761232000,
+                  "before": 109.08333,
+                  "kind": 2,
+                  "set_id": "9726a68b-2d66-5727-8ada-9fa65f0f822c",
+                  "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
+                }
+              ],
+              "rep_high": 8,
+              "rep_low": 5,
+              "reps": 6,
+              "rest_seconds": 180,
+              "scale": 1.0,
+              "sets": 3,
+              "warmups": true,
+              "weight": 85.0
+            },
+            "equipment": 1,
+            "last_performed_at_ms": 1789761232000,
+            "step": 5.0
+          },
+          {
+            "decision": {
+              "answers": {
+                "easy": 2,
+                "perfect": 1
+              },
+              "estimated_seconds": 840,
+              "exercise": "barbell_row",
+              "max": 121.5,
+              "progression_kind": "estimated_max",
+              "reasons": [
+                {
+                  "after": 90.0,
+                  "before": 90.0,
+                  "cause": 4,
+                  "kind": 12,
+                  "reps_after": 8,
+                  "reps_before": 8,
+                  "sets_after": 3,
+                  "sets_before": 2
+                },
+                {
+                  "after": 121.5,
+                  "at_ms": 1789501754000,
+                  "before": 120.0,
+                  "kind": 1,
+                  "workout_id": "06479fc8-7577-4412-88d2-602878a6a8de"
+                }
+              ],
+              "rep_high": 8,
+              "rep_low": 5,
+              "reps": 8,
+              "rest_seconds": 180,
+              "scale": 1.0,
+              "sets": 3,
+              "warmups": true,
+              "weight": 90.0
+            },
+            "equipment": 1,
+            "last_performed_at_ms": 1789501754000,
+            "step": 5.0
+          },
+          {
+            "decision": {
+              "answers": {
+                "easy": 2,
+                "perfect": 1
+              },
+              "estimated_seconds": 840,
+              "exercise": "bench_press",
+              "max": 89.83333,
+              "progression_kind": "estimated_max",
+              "reasons": [
+                {
+                  "after": 70.0,
+                  "before": 70.0,
+                  "cause": 1,
+                  "kind": 10,
+                  "reps_after": 6,
+                  "reps_before": 5,
+                  "sets_after": 3,
+                  "sets_before": 4
+                },
+                {
+                  "after": 89.83333,
+                  "at_ms": 1789501754000,
+                  "before": 88.666664,
+                  "kind": 1,
+                  "workout_id": "06479fc8-7577-4412-88d2-602878a6a8de"
+                }
+              ],
+              "rep_high": 8,
+              "rep_low": 5,
+              "reps": 6,
+              "rest_seconds": 180,
+              "scale": 1.0,
+              "sets": 3,
+              "warmups": true,
+              "weight": 70.0
+            },
+            "equipment": 1,
+            "last_performed_at_ms": 1789501754000,
+            "step": 5.0
+          }
+        ],
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "estimated_seconds": 2340,
+        "plans": [
+          {
+            "decision": {
+              "answers": {
+                "easy": 2,
+                "perfect": 1
+              },
+              "estimated_seconds": 660,
+              "exercise": "squat",
+              "max": 109.08333,
+              "progression_kind": "estimated_max",
+              "reasons": [
+                {
+                  "after": 85.0,
+                  "before": 85.0,
+                  "cause": 4,
+                  "kind": 11,
+                  "reps_after": 6,
+                  "reps_before": 7,
+                  "sets_after": 3,
+                  "sets_before": 2
+                },
+                {
+                  "after": 109.08333,
+                  "at_ms": 1789761232000,
+                  "before": 109.08333,
+                  "kind": 2,
+                  "set_id": "9726a68b-2d66-5727-8ada-9fa65f0f822c",
+                  "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
+                }
+              ],
+              "rep_high": 8,
+              "rep_low": 5,
+              "reps": 6,
+              "rest_seconds": 180,
+              "scale": 1.0,
+              "sets": 3,
+              "warmups": true,
+              "weight": 85.0
+            },
+            "equipment": 1,
+            "last_performed_at_ms": 1789761232000,
+            "step": 5.0
+          },
+          {
+            "decision": {
+              "answers": {
+                "easy": 2,
+                "perfect": 1
+              },
+              "estimated_seconds": 840,
+              "exercise": "overhead_press",
+              "max": 66.66667,
+              "progression_kind": "estimated_max",
+              "reasons": [
+                {
+                  "after": 50.0,
+                  "before": 50.0,
+                  "cause": 1,
+                  "kind": 10,
+                  "reps_after": 8,
+                  "reps_before": 7,
+                  "sets_after": 3,
+                  "sets_before": 3
+                },
+                {
+                  "after": 66.66667,
+                  "at_ms": 1789761232000,
+                  "before": 65.0,
+                  "kind": 1,
+                  "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
+                }
+              ],
+              "rep_high": 8,
+              "rep_low": 5,
+              "reps": 8,
+              "rest_seconds": 180,
+              "scale": 1.0,
+              "sets": 3,
+              "warmups": true,
+              "weight": 50.0
+            },
+            "equipment": 1,
+            "last_performed_at_ms": 1789761232000,
+            "step": 5.0
+          },
+          {
+            "decision": {
+              "answers": {
+                "easy": 2,
+                "perfect": 1
+              },
+              "estimated_seconds": 840,
+              "exercise": "deadlift",
+              "max": 129.83333,
+              "progression_kind": "estimated_max",
+              "reasons": [
+                {
+                  "after": 100.0,
+                  "before": 95.0,
+                  "cause": 4,
+                  "kind": 8,
+                  "reps_after": 6,
+                  "reps_before": 8,
+                  "sets_after": 3,
+                  "sets_before": 5
+                },
+                {
+                  "after": 129.83333,
+                  "at_ms": 1789761232000,
+                  "before": 129.83333,
+                  "kind": 2,
+                  "set_id": "ef5638f1-c815-5df0-b8f3-9858ec50da15",
+                  "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
+                }
+              ],
+              "rep_high": 8,
+              "rep_low": 5,
+              "reps": 6,
+              "rest_seconds": 180,
+              "scale": 1.0,
+              "sets": 3,
+              "warmups": true,
+              "weight": 100.0
+            },
+            "equipment": 1,
+            "last_performed_at_ms": 1789761232000,
+            "step": 5.0
+          }
+        ],
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      }
+    ],
+    "templates": [
+      {
+        "exercises": [
+          "squat",
+          "barbell_row",
+          "bench_press"
+        ],
+        "id": "d2869790-4a5b-5904-871c-65d3e2d7a433",
+        "in_rotation": true,
+        "name": "StrongLifts A"
+      },
+      {
+        "exercises": [
+          "squat",
+          "overhead_press",
+          "deadlift"
+        ],
+        "id": "94065164-31e1-530f-9a52-3b0e777f188f",
+        "in_rotation": true,
+        "name": "StrongLifts B"
+      }
+    ],
+    "upcoming": [
+      {
+        "due_at_ms": 1789930772000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1790172800000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1790345600000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1790518400000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1790691200000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1790864000000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1791036800000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1791209600000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1791382400000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1791555200000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1791728000000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1791900800000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1792073600000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1792246400000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1792419200000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1792592000000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1792764800000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1792937600000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1793110400000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1793283200000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1793456000000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      }
+    ],
+    "volume": [
+      {
+        "completed_sets_7d": 3.212121,
+        "completion": 0.3212121,
+        "key": "chest",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "completed_sets_7d": 2.7714286,
+        "completion": 0.27714285,
+        "key": "back",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "completed_sets_7d": 3.125,
+        "completion": 0.3125,
+        "key": "traps",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "completed_sets_7d": 1.3214285,
+        "completion": 0.13214286,
+        "key": "side_delts",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "completed_sets_7d": 1.0,
+        "completion": 0.1,
+        "key": "rear_delts",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "completed_sets_7d": 1.0,
+        "completion": 0.1,
+        "key": "biceps",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "completed_sets_7d": 2.6710525,
+        "completion": 0.26710525,
+        "key": "triceps",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "completed_sets_7d": 6.406667,
+        "completion": 0.6406667,
+        "key": "quads",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "completed_sets_7d": 2.1923077,
+        "completion": 0.21923077,
+        "key": "hamstrings",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "completed_sets_7d": 5.3181815,
+        "completion": 0.53181815,
+        "key": "glutes",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "completed_sets_7d": 3.077381,
+        "completion": 0.3077381,
+        "key": "adductors",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "key": "calves",
+        "target_high": 20,
+        "target_low": 10
+      },
+      {
+        "key": "core",
+        "target_high": 20,
+        "target_low": 10
+      }
+    ]
+  },
+  "progress": {
+    "exercises": [
+      {
+        "exercise": "squat",
+        "name": "Squat",
+        "points": [
+          {
+            "date_ms": 1782669709000,
+            "estimated_max": 89.83333,
+            "sets": 4,
+            "top_reps": 5,
+            "top_weight": 70.0,
+            "volume": 1400.0,
+            "workout_id": "3bf2ac64-54e6-41fa-9747-3f8fbb5a4c45"
+          },
+          {
+            "date_ms": 1782845093000,
+            "estimated_max": 85.16667,
+            "sets": 2,
+            "top_reps": 6,
+            "top_weight": 70.0,
+            "volume": 840.0,
+            "workout_id": "78471082-22b4-42fa-bdbf-5ece8c180431"
+          },
+          {
+            "date_ms": 1783102006000,
+            "estimated_max": 83.416664,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 65.0,
+            "volume": 1235.0,
+            "workout_id": "5573aed2-c7ca-453c-90eb-30bed49dd32c"
+          },
+          {
+            "date_ms": 1783276236000,
+            "estimated_max": 82.333336,
+            "sets": 5,
+            "top_reps": 5,
+            "top_weight": 65.0,
+            "volume": 1560.0,
+            "workout_id": "f9833d5b-1e9e-4d04-868c-f09ef7c8d1f4"
+          },
+          {
+            "date_ms": 1783447500000,
+            "estimated_max": 83.416664,
+            "sets": 2,
+            "top_reps": 6,
+            "top_weight": 65.0,
+            "volume": 780.0,
+            "workout_id": "222eb3be-6330-4f3f-a5cb-90a8b5cc5f6f"
+          },
+          {
+            "date_ms": 1783706654000,
+            "estimated_max": 85.58333,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 65.0,
+            "volume": 910.0,
+            "workout_id": "b123e4c2-90c5-487e-9aa7-037bf68fcaff"
+          },
+          {
+            "date_ms": 1783881823000,
+            "estimated_max": 87.75,
+            "sets": 4,
+            "top_reps": 7,
+            "top_weight": 65.0,
+            "volume": 1820.0,
+            "workout_id": "d307c89e-6517-4323-a9ee-9073645ebe76"
+          },
+          {
+            "date_ms": 1784054805000,
+            "estimated_max": 88.833336,
+            "sets": 5,
+            "top_reps": 7,
+            "top_weight": 65.0,
+            "volume": 2275.0,
+            "workout_id": "03f09ff1-2834-472d-b27b-88dd6c04bc7e"
+          },
+          {
+            "date_ms": 1784311530000,
+            "estimated_max": 91.0,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 70.0,
+            "volume": 1260.0,
+            "workout_id": "c6cc0c8f-5c27-457f-84ed-5d768c9f2212"
+          },
+          {
+            "date_ms": 1784486898000,
+            "estimated_max": 92.166664,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 70.0,
+            "volume": 980.0,
+            "workout_id": "a299fb26-a5e2-4b3d-bc99-bfb3f268dbba"
+          },
+          {
+            "date_ms": 1784656811000,
+            "estimated_max": 92.166664,
+            "sets": 4,
+            "top_reps": 6,
+            "top_weight": 70.0,
+            "volume": 1750.0,
+            "workout_id": "bd4131d5-93a0-4023-95a6-a88879e6a5b8"
+          },
+          {
+            "date_ms": 1784918401000,
+            "estimated_max": 91.0,
+            "sets": 5,
+            "top_reps": 6,
+            "top_weight": 70.0,
+            "volume": 2030.0,
+            "workout_id": "c1e5effe-dda4-49aa-8c3f-4636b3fb040c"
+          },
+          {
+            "date_ms": 1785091407000,
+            "estimated_max": 93.333336,
+            "sets": 3,
+            "top_reps": 7,
+            "top_weight": 70.0,
+            "volume": 1470.0,
+            "workout_id": "9ef0e7b9-b292-401c-9abb-d9306a7ff102"
+          },
+          {
+            "date_ms": 1785261963000,
+            "estimated_max": 94.5,
+            "sets": 2,
+            "top_reps": 8,
+            "top_weight": 70.0,
+            "volume": 1120.0,
+            "workout_id": "35512baf-40eb-4ab1-9a98-c73fa83f87ce"
+          },
+          {
+            "date_ms": 1785521483000,
+            "estimated_max": 96.833336,
+            "sets": 4,
+            "top_reps": 8,
+            "top_weight": 70.0,
+            "volume": 2240.0,
+            "workout_id": "e0adf9d1-a8ba-47ec-b0d5-c207530cc493"
+          },
+          {
+            "date_ms": 1785697152000,
+            "estimated_max": 95.666664,
+            "sets": 5,
+            "top_reps": 8,
+            "top_weight": 70.0,
+            "volume": 2730.0,
+            "workout_id": "438cf203-986a-4a8e-9ad4-f97da95eb327"
+          },
+          {
+            "date_ms": 1785868081000,
+            "estimated_max": 97.5,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 75.0,
+            "volume": 1350.0,
+            "workout_id": "39c80349-923c-47ac-ade9-ec2b3a52072a"
+          },
+          {
+            "date_ms": 1786127049000,
+            "estimated_max": 100.0,
+            "sets": 3,
+            "top_reps": 7,
+            "top_weight": 75.0,
+            "volume": 1575.0,
+            "workout_id": "9c7e6c77-66e1-4c10-a013-3d52033f9036"
+          },
+          {
+            "date_ms": 1786299573000,
+            "estimated_max": 102.5,
+            "sets": 3,
+            "top_reps": 8,
+            "top_weight": 75.0,
+            "volume": 1800.0,
+            "workout_id": "31623169-1a0e-4449-b880-af937b9e788f"
+          },
+          {
+            "date_ms": 1786474529000,
+            "estimated_max": 102.5,
+            "sets": 5,
+            "top_reps": 8,
+            "top_weight": 75.0,
+            "volume": 2925.0,
+            "workout_id": "455bea07-655e-49b6-b7db-7fe1a829eb10"
+          },
+          {
+            "date_ms": 1786731357000,
+            "estimated_max": 102.666664,
+            "sets": 2,
+            "top_reps": 6,
+            "top_weight": 80.0,
+            "volume": 960.0,
+            "workout_id": "4ddcef88-f38f-444a-a9f6-f0320eb47f85"
+          },
+          {
+            "date_ms": 1786903715000,
+            "estimated_max": 105.33333,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 80.0,
+            "volume": 1120.0,
+            "workout_id": "e5f9eef5-9df6-410b-9fc9-5ffe150bc4b0"
+          },
+          {
+            "date_ms": 1787078098000,
+            "estimated_max": 104.0,
+            "sets": 3,
+            "top_reps": 7,
+            "top_weight": 80.0,
+            "volume": 1600.0,
+            "workout_id": "9506159b-886f-4470-88f3-c1e38bd87497"
+          },
+          {
+            "date_ms": 1787336085000,
+            "estimated_max": 106.66667,
+            "sets": 5,
+            "top_reps": 6,
+            "top_weight": 80.0,
+            "volume": 2400.0,
+            "workout_id": "339bee15-58e1-4eff-b98d-6ceb0edc66ac"
+          },
+          {
+            "date_ms": 1787510960000,
+            "estimated_max": 109.333336,
+            "sets": 3,
+            "top_reps": 8,
+            "top_weight": 80.0,
+            "volume": 1920.0,
+            "workout_id": "964b1612-53c3-4d15-af10-3681bb3409ba"
+          },
+          {
+            "date_ms": 1787681879000,
+            "estimated_max": 111.916664,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 85.0,
+            "volume": 1190.0,
+            "workout_id": "de5a22d9-e86f-4f6f-9c77-f2e116826e76"
+          },
+          {
+            "date_ms": 1787943251000,
+            "estimated_max": 111.916664,
+            "sets": 4,
+            "top_reps": 7,
+            "top_weight": 85.0,
+            "volume": 2210.0,
+            "workout_id": "609f5fe6-dd2d-4ab6-b83f-f4dbfb8c1cac"
+          },
+          {
+            "date_ms": 1788114192000,
+            "estimated_max": 113.333336,
+            "sets": 3,
+            "top_reps": 7,
+            "top_weight": 85.0,
+            "volume": 1785.0,
+            "workout_id": "6f511560-386c-4946-99bb-a0e5cfad71a9"
+          },
+          {
+            "date_ms": 1788286551000,
+            "estimated_max": 113.333336,
+            "sets": 3,
+            "top_reps": 7,
+            "top_weight": 85.0,
+            "volume": 1955.0,
+            "workout_id": "7172ac23-77a6-42a1-9114-f8ad84457e8c"
+          },
+          {
+            "date_ms": 1788547361000,
+            "estimated_max": 111.916664,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 85.0,
+            "volume": 1275.0,
+            "workout_id": "2f1446a5-2706-4d08-bf3e-780749893ab2"
+          },
+          {
+            "date_ms": 1788719722000,
+            "estimated_max": 110.49999,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 85.0,
+            "volume": 1700.0,
+            "workout_id": "e90b20b5-dc0f-47a8-a2c0-97743f344587"
+          },
+          {
+            "date_ms": 1788892079000,
+            "estimated_max": 110.49999,
+            "sets": 5,
+            "top_reps": 6,
+            "top_weight": 85.0,
+            "volume": 2380.0,
+            "workout_id": "5dc40474-c63b-4982-a2a4-53bf1c2a067f"
+          },
+          {
+            "date_ms": 1789150788000,
+            "estimated_max": 111.916664,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 85.0,
+            "volume": 1190.0,
+            "workout_id": "9d354323-b80b-4692-bde8-3d736337279c"
+          },
+          {
+            "date_ms": 1789325805000,
+            "estimated_max": 111.916664,
+            "sets": 4,
+            "top_reps": 6,
+            "top_weight": 85.0,
+            "volume": 2210.0,
+            "workout_id": "63199480-3362-4c2e-a825-97443e3c209b"
+          },
+          {
+            "date_ms": 1789498424000,
+            "estimated_max": 109.08333,
+            "sets": 4,
+            "top_reps": 7,
+            "top_weight": 85.0,
+            "volume": 2210.0,
+            "workout_id": "06479fc8-7577-4412-88d2-602878a6a8de"
+          },
+          {
+            "date_ms": 1789757972000,
+            "estimated_max": 109.08333,
+            "sets": 2,
+            "top_reps": 6,
+            "top_weight": 85.0,
+            "volume": 1105.0,
+            "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
+          }
+        ]
+      },
+      {
+        "exercise": "barbell_row",
+        "name": "Barbell Row",
+        "points": [
+          {
+            "date_ms": 1782669709000,
+            "estimated_max": 104.0,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 80.0,
+            "volume": 1440.0,
+            "workout_id": "3bf2ac64-54e6-41fa-9747-3f8fbb5a4c45"
+          },
+          {
+            "date_ms": 1783102006000,
+            "estimated_max": 101.33333,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 80.0,
+            "volume": 1040.0,
+            "workout_id": "5573aed2-c7ca-453c-90eb-30bed49dd32c"
+          },
+          {
+            "date_ms": 1783447500000,
+            "estimated_max": 100.0,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 80.0,
+            "volume": 1360.0,
+            "workout_id": "222eb3be-6330-4f3f-a5cb-90a8b5cc5f6f"
+          },
+          {
+            "date_ms": 1783881823000,
+            "estimated_max": 102.666664,
+            "sets": 2,
+            "top_reps": 6,
+            "top_weight": 80.0,
+            "volume": 960.0,
+            "workout_id": "d307c89e-6517-4323-a9ee-9073645ebe76"
+          },
+          {
+            "date_ms": 1784311530000,
+            "estimated_max": 104.0,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 80.0,
+            "volume": 1440.0,
+            "workout_id": "c6cc0c8f-5c27-457f-84ed-5d768c9f2212"
+          },
+          {
+            "date_ms": 1784656811000,
+            "estimated_max": 105.33333,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 80.0,
+            "volume": 1120.0,
+            "workout_id": "bd4131d5-93a0-4023-95a6-a88879e6a5b8"
+          },
+          {
+            "date_ms": 1785091407000,
+            "estimated_max": 106.66667,
+            "sets": 3,
+            "top_reps": 7,
+            "top_weight": 80.0,
+            "volume": 1680.0,
+            "workout_id": "9ef0e7b9-b292-401c-9abb-d9306a7ff102"
+          },
+          {
+            "date_ms": 1785521483000,
+            "estimated_max": 108.0,
+            "sets": 2,
+            "top_reps": 8,
+            "top_weight": 80.0,
+            "volume": 1280.0,
+            "workout_id": "e0adf9d1-a8ba-47ec-b0d5-c207530cc493"
+          },
+          {
+            "date_ms": 1785868081000,
+            "estimated_max": 109.333336,
+            "sets": 3,
+            "top_reps": 8,
+            "top_weight": 80.0,
+            "volume": 1920.0,
+            "workout_id": "39c80349-923c-47ac-ade9-ec2b3a52072a"
+          },
+          {
+            "date_ms": 1786299573000,
+            "estimated_max": 110.49999,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 85.0,
+            "volume": 1530.0,
+            "workout_id": "31623169-1a0e-4449-b880-af937b9e788f"
+          },
+          {
+            "date_ms": 1786731357000,
+            "estimated_max": 113.333336,
+            "sets": 3,
+            "top_reps": 7,
+            "top_weight": 85.0,
+            "volume": 1785.0,
+            "workout_id": "4ddcef88-f38f-444a-a9f6-f0320eb47f85"
+          },
+          {
+            "date_ms": 1787078098000,
+            "estimated_max": 114.75,
+            "sets": 2,
+            "top_reps": 8,
+            "top_weight": 85.0,
+            "volume": 1360.0,
+            "workout_id": "9506159b-886f-4470-88f3-c1e38bd87497"
+          },
+          {
+            "date_ms": 1787510960000,
+            "estimated_max": 115.5,
+            "sets": 2,
+            "top_reps": 6,
+            "top_weight": 90.0,
+            "volume": 1080.0,
+            "workout_id": "964b1612-53c3-4d15-af10-3681bb3409ba"
+          },
+          {
+            "date_ms": 1787943251000,
+            "estimated_max": 114.0,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 90.0,
+            "volume": 1170.0,
+            "workout_id": "609f5fe6-dd2d-4ab6-b83f-f4dbfb8c1cac"
+          },
+          {
+            "date_ms": 1788286551000,
+            "estimated_max": 115.5,
+            "sets": 2,
+            "top_reps": 6,
+            "top_weight": 90.0,
+            "volume": 1080.0,
+            "workout_id": "7172ac23-77a6-42a1-9114-f8ad84457e8c"
+          },
+          {
+            "date_ms": 1788719722000,
+            "estimated_max": 118.49999,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 90.0,
+            "volume": 1260.0,
+            "workout_id": "e90b20b5-dc0f-47a8-a2c0-97743f344587"
+          },
+          {
+            "date_ms": 1789150788000,
+            "estimated_max": 120.0,
+            "sets": 3,
+            "top_reps": 7,
+            "top_weight": 90.0,
+            "volume": 1890.0,
+            "workout_id": "9d354323-b80b-4692-bde8-3d736337279c"
+          },
+          {
+            "date_ms": 1789498424000,
+            "estimated_max": 121.5,
+            "sets": 2,
+            "top_reps": 8,
+            "top_weight": 90.0,
+            "volume": 1440.0,
+            "workout_id": "06479fc8-7577-4412-88d2-602878a6a8de"
+          }
+        ]
+      },
+      {
+        "exercise": "bench_press",
+        "name": "Bench Press",
+        "points": [
+          {
+            "date_ms": 1782669709000,
+            "estimated_max": 83.416664,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 65.0,
+            "volume": 1235.0,
+            "workout_id": "3bf2ac64-54e6-41fa-9747-3f8fbb5a4c45"
+          },
+          {
+            "date_ms": 1783102006000,
+            "estimated_max": 82.333336,
+            "sets": 5,
+            "top_reps": 5,
+            "top_weight": 65.0,
+            "volume": 1560.0,
+            "workout_id": "5573aed2-c7ca-453c-90eb-30bed49dd32c"
+          },
+          {
+            "date_ms": 1783447500000,
+            "estimated_max": 82.333336,
+            "sets": 5,
+            "top_reps": 4,
+            "top_weight": 65.0,
+            "volume": 1560.0,
+            "workout_id": "222eb3be-6330-4f3f-a5cb-90a8b5cc5f6f"
+          },
+          {
+            "date_ms": 1783881823000,
+            "estimated_max": 82.333336,
+            "sets": 5,
+            "top_reps": 5,
+            "top_weight": 65.0,
+            "volume": 1560.0,
+            "workout_id": "d307c89e-6517-4323-a9ee-9073645ebe76"
+          },
+          {
+            "date_ms": 1784311530000,
+            "estimated_max": 82.333336,
+            "sets": 5,
+            "top_reps": 5,
+            "top_weight": 65.0,
+            "volume": 1560.0,
+            "workout_id": "c6cc0c8f-5c27-457f-84ed-5d768c9f2212"
+          },
+          {
+            "date_ms": 1784656811000,
+            "estimated_max": 82.333336,
+            "sets": 5,
+            "top_reps": 5,
+            "top_weight": 65.0,
+            "volume": 1560.0,
+            "workout_id": "bd4131d5-93a0-4023-95a6-a88879e6a5b8"
+          },
+          {
+            "date_ms": 1785091407000,
+            "estimated_max": 82.333336,
+            "sets": 5,
+            "top_reps": 5,
+            "top_weight": 65.0,
+            "volume": 1560.0,
+            "workout_id": "9ef0e7b9-b292-401c-9abb-d9306a7ff102"
+          },
+          {
+            "date_ms": 1785521483000,
+            "estimated_max": 84.5,
+            "sets": 5,
+            "top_reps": 5,
+            "top_weight": 65.0,
+            "volume": 1625.0,
+            "workout_id": "e0adf9d1-a8ba-47ec-b0d5-c207530cc493"
+          },
+          {
+            "date_ms": 1785868081000,
+            "estimated_max": 86.66667,
+            "sets": 5,
+            "top_reps": 6,
+            "top_weight": 65.0,
+            "volume": 1950.0,
+            "workout_id": "39c80349-923c-47ac-ade9-ec2b3a52072a"
+          },
+          {
+            "date_ms": 1786299573000,
+            "estimated_max": 88.833336,
+            "sets": 5,
+            "top_reps": 7,
+            "top_weight": 65.0,
+            "volume": 2275.0,
+            "workout_id": "31623169-1a0e-4449-b880-af937b9e788f"
+          },
+          {
+            "date_ms": 1786731357000,
+            "estimated_max": 88.833336,
+            "sets": 5,
+            "top_reps": 8,
+            "top_weight": 65.0,
+            "volume": 2535.0,
+            "workout_id": "4ddcef88-f38f-444a-a9f6-f0320eb47f85"
+          },
+          {
+            "date_ms": 1787078098000,
+            "estimated_max": 88.833336,
+            "sets": 5,
+            "top_reps": 7,
+            "top_weight": 65.0,
+            "volume": 2535.0,
+            "workout_id": "9506159b-886f-4470-88f3-c1e38bd87497"
+          },
+          {
+            "date_ms": 1787510960000,
+            "estimated_max": 91.0,
+            "sets": 5,
+            "top_reps": 8,
+            "top_weight": 65.0,
+            "volume": 2600.0,
+            "workout_id": "964b1612-53c3-4d15-af10-3681bb3409ba"
+          },
+          {
+            "date_ms": 1787943251000,
+            "estimated_max": 92.166664,
+            "sets": 4,
+            "top_reps": 6,
+            "top_weight": 70.0,
+            "volume": 1680.0,
+            "workout_id": "609f5fe6-dd2d-4ab6-b83f-f4dbfb8c1cac"
+          },
+          {
+            "date_ms": 1788286551000,
+            "estimated_max": 89.83333,
+            "sets": 5,
+            "top_reps": 6,
+            "top_weight": 70.0,
+            "volume": 1960.0,
+            "workout_id": "7172ac23-77a6-42a1-9114-f8ad84457e8c"
+          },
+          {
+            "date_ms": 1788719722000,
+            "estimated_max": 88.666664,
+            "sets": 5,
+            "top_reps": 4,
+            "top_weight": 70.0,
+            "volume": 1610.0,
+            "workout_id": "e90b20b5-dc0f-47a8-a2c0-97743f344587"
+          },
+          {
+            "date_ms": 1789150788000,
+            "estimated_max": 88.666664,
+            "sets": 5,
+            "top_reps": 5,
+            "top_weight": 70.0,
+            "volume": 1610.0,
+            "workout_id": "9d354323-b80b-4692-bde8-3d736337279c"
+          },
+          {
+            "date_ms": 1789498424000,
+            "estimated_max": 89.83333,
+            "sets": 4,
+            "top_reps": 5,
+            "top_weight": 70.0,
+            "volume": 1400.0,
+            "workout_id": "06479fc8-7577-4412-88d2-602878a6a8de"
+          }
+        ]
+      },
+      {
+        "exercise": "deadlift",
+        "name": "Deadlift",
+        "points": [
+          {
+            "date_ms": 1782845093000,
+            "estimated_max": 120.33333,
+            "sets": 3,
+            "top_reps": 5,
+            "top_weight": 95.0,
+            "volume": 1425.0,
+            "workout_id": "78471082-22b4-42fa-bdbf-5ece8c180431"
+          },
+          {
+            "date_ms": 1783276236000,
+            "estimated_max": 123.49999,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 95.0,
+            "volume": 1710.0,
+            "workout_id": "f9833d5b-1e9e-4d04-868c-f09ef7c8d1f4"
+          },
+          {
+            "date_ms": 1783706654000,
+            "estimated_max": 121.916664,
+            "sets": 4,
+            "top_reps": 5,
+            "top_weight": 95.0,
+            "volume": 2185.0,
+            "workout_id": "b123e4c2-90c5-487e-9aa7-037bf68fcaff"
+          },
+          {
+            "date_ms": 1784054805000,
+            "estimated_max": 120.33333,
+            "sets": 4,
+            "top_reps": 6,
+            "top_weight": 95.0,
+            "volume": 2185.0,
+            "workout_id": "03f09ff1-2834-472d-b27b-88dd6c04bc7e"
+          },
+          {
+            "date_ms": 1784486898000,
+            "estimated_max": 117.16667,
+            "sets": 4,
+            "top_reps": 5,
+            "top_weight": 95.0,
+            "volume": 1805.0,
+            "workout_id": "a299fb26-a5e2-4b3d-bc99-bfb3f268dbba"
+          },
+          {
+            "date_ms": 1784918401000,
+            "estimated_max": 118.49999,
+            "sets": 4,
+            "top_reps": 6,
+            "top_weight": 90.0,
+            "volume": 2160.0,
+            "workout_id": "c1e5effe-dda4-49aa-8c3f-4636b3fb040c"
+          },
+          {
+            "date_ms": 1785261963000,
+            "estimated_max": 121.5,
+            "sets": 4,
+            "top_reps": 7,
+            "top_weight": 90.0,
+            "volume": 2520.0,
+            "workout_id": "35512baf-40eb-4ab1-9a98-c73fa83f87ce"
+          },
+          {
+            "date_ms": 1785697152000,
+            "estimated_max": 123.0,
+            "sets": 3,
+            "top_reps": 8,
+            "top_weight": 90.0,
+            "volume": 2160.0,
+            "workout_id": "438cf203-986a-4a8e-9ad4-f97da95eb327"
+          },
+          {
+            "date_ms": 1786127049000,
+            "estimated_max": 124.5,
+            "sets": 4,
+            "top_reps": 8,
+            "top_weight": 90.0,
+            "volume": 2880.0,
+            "workout_id": "9c7e6c77-66e1-4c10-a013-3d52033f9036"
+          },
+          {
+            "date_ms": 1786474529000,
+            "estimated_max": 125.08333,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 95.0,
+            "volume": 1330.0,
+            "workout_id": "455bea07-655e-49b6-b7db-7fe1a829eb10"
+          },
+          {
+            "date_ms": 1786903715000,
+            "estimated_max": 125.08333,
+            "sets": 4,
+            "top_reps": 6,
+            "top_weight": 95.0,
+            "volume": 2565.0,
+            "workout_id": "e5f9eef5-9df6-410b-9fc9-5ffe150bc4b0"
+          },
+          {
+            "date_ms": 1787336085000,
+            "estimated_max": 125.08333,
+            "sets": 2,
+            "top_reps": 7,
+            "top_weight": 95.0,
+            "volume": 1425.0,
+            "workout_id": "339bee15-58e1-4eff-b98d-6ceb0edc66ac"
+          },
+          {
+            "date_ms": 1787681879000,
+            "estimated_max": 126.66667,
+            "sets": 5,
+            "top_reps": 6,
+            "top_weight": 95.0,
+            "volume": 2850.0,
+            "workout_id": "de5a22d9-e86f-4f6f-9c77-f2e116826e76"
+          },
+          {
+            "date_ms": 1788114192000,
+            "estimated_max": 126.66667,
+            "sets": 3,
+            "top_reps": 8,
+            "top_weight": 95.0,
+            "volume": 2185.0,
+            "workout_id": "6f511560-386c-4946-99bb-a0e5cfad71a9"
+          },
+          {
+            "date_ms": 1788547361000,
+            "estimated_max": 126.66667,
+            "sets": 5,
+            "top_reps": 7,
+            "top_weight": 95.0,
+            "volume": 3230.0,
+            "workout_id": "2f1446a5-2706-4d08-bf3e-780749893ab2"
+          },
+          {
+            "date_ms": 1788892079000,
+            "estimated_max": 128.25,
+            "sets": 2,
+            "top_reps": 8,
+            "top_weight": 95.0,
+            "volume": 1520.0,
+            "workout_id": "5dc40474-c63b-4982-a2a4-53bf1c2a067f"
+          },
+          {
+            "date_ms": 1789325805000,
+            "estimated_max": 129.83333,
+            "sets": 3,
+            "top_reps": 8,
+            "top_weight": 95.0,
+            "volume": 2280.0,
+            "workout_id": "63199480-3362-4c2e-a825-97443e3c209b"
+          },
+          {
+            "date_ms": 1789757972000,
+            "estimated_max": 129.83333,
+            "sets": 5,
+            "top_reps": 7,
+            "top_weight": 95.0,
+            "volume": 3610.0,
+            "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
+          }
+        ]
+      },
+      {
+        "exercise": "overhead_press",
+        "name": "Overhead Press",
+        "points": [
+          {
+            "date_ms": 1782845093000,
+            "estimated_max": 65.0,
+            "sets": 5,
+            "top_reps": 6,
+            "top_weight": 50.0,
+            "volume": 1450.0,
+            "workout_id": "78471082-22b4-42fa-bdbf-5ece8c180431"
+          },
+          {
+            "date_ms": 1783276236000,
+            "estimated_max": 64.166664,
+            "sets": 2,
+            "top_reps": 6,
+            "top_weight": 50.0,
+            "volume": 650.0,
+            "workout_id": "f9833d5b-1e9e-4d04-868c-f09ef7c8d1f4"
+          },
+          {
+            "date_ms": 1783706654000,
+            "estimated_max": 63.333332,
+            "sets": 5,
+            "top_reps": 5,
+            "top_weight": 50.0,
+            "volume": 1200.0,
+            "workout_id": "b123e4c2-90c5-487e-9aa7-037bf68fcaff"
+          },
+          {
+            "date_ms": 1784054805000,
+            "estimated_max": 61.666668,
+            "sets": 2,
+            "top_reps": 6,
+            "top_weight": 50.0,
+            "volume": 550.0,
+            "workout_id": "03f09ff1-2834-472d-b27b-88dd6c04bc7e"
+          },
+          {
+            "date_ms": 1784486898000,
+            "estimated_max": 63.0,
+            "sets": 5,
+            "top_reps": 8,
+            "top_weight": 45.0,
+            "volume": 1800.0,
+            "workout_id": "a299fb26-a5e2-4b3d-bc99-bfb3f268dbba"
+          },
+          {
+            "date_ms": 1784918401000,
+            "estimated_max": 61.666668,
+            "sets": 2,
+            "top_reps": 6,
+            "top_weight": 50.0,
+            "volume": 550.0,
+            "workout_id": "c1e5effe-dda4-49aa-8c3f-4636b3fb040c"
+          },
+          {
+            "date_ms": 1785261963000,
+            "estimated_max": 61.5,
+            "sets": 5,
+            "top_reps": 8,
+            "top_weight": 45.0,
+            "volume": 1755.0,
+            "workout_id": "35512baf-40eb-4ab1-9a98-c73fa83f87ce"
+          },
+          {
+            "date_ms": 1785697152000,
+            "estimated_max": 61.5,
+            "sets": 3,
+            "top_reps": 9,
+            "top_weight": 45.0,
+            "volume": 1170.0,
+            "workout_id": "438cf203-986a-4a8e-9ad4-f97da95eb327"
+          },
+          {
+            "date_ms": 1786127049000,
+            "estimated_max": 62.25,
+            "sets": 4,
+            "top_reps": 8,
+            "top_weight": 45.0,
+            "volume": 1440.0,
+            "workout_id": "9c7e6c77-66e1-4c10-a013-3d52033f9036"
+          },
+          {
+            "date_ms": 1786474529000,
+            "estimated_max": 60.833336,
+            "sets": 3,
+            "top_reps": 5,
+            "top_weight": 50.0,
+            "volume": 700.0,
+            "workout_id": "455bea07-655e-49b6-b7db-7fe1a829eb10"
+          },
+          {
+            "date_ms": 1786903715000,
+            "estimated_max": 62.25,
+            "sets": 4,
+            "top_reps": 8,
+            "top_weight": 45.0,
+            "volume": 1440.0,
+            "workout_id": "e5f9eef5-9df6-410b-9fc9-5ffe150bc4b0"
+          },
+          {
+            "date_ms": 1787336085000,
+            "estimated_max": 63.333332,
+            "sets": 3,
+            "top_reps": 5,
+            "top_weight": 50.0,
+            "volume": 750.0,
+            "workout_id": "339bee15-58e1-4eff-b98d-6ceb0edc66ac"
+          },
+          {
+            "date_ms": 1787681879000,
+            "estimated_max": 65.0,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 50.0,
+            "volume": 900.0,
+            "workout_id": "de5a22d9-e86f-4f6f-9c77-f2e116826e76"
+          },
+          {
+            "date_ms": 1788114192000,
+            "estimated_max": 64.166664,
+            "sets": 4,
+            "top_reps": 5,
+            "top_weight": 50.0,
+            "volume": 1100.0,
+            "workout_id": "6f511560-386c-4946-99bb-a0e5cfad71a9"
+          },
+          {
+            "date_ms": 1788547361000,
+            "estimated_max": 63.333332,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 50.0,
+            "volume": 850.0,
+            "workout_id": "2f1446a5-2706-4d08-bf3e-780749893ab2"
+          },
+          {
+            "date_ms": 1788892079000,
+            "estimated_max": 65.0,
+            "sets": 3,
+            "top_reps": 6,
+            "top_weight": 50.0,
+            "volume": 900.0,
+            "workout_id": "5dc40474-c63b-4982-a2a4-53bf1c2a067f"
+          },
+          {
+            "date_ms": 1789325805000,
+            "estimated_max": 65.0,
+            "sets": 3,
+            "top_reps": 7,
+            "top_weight": 50.0,
+            "volume": 1000.0,
+            "workout_id": "63199480-3362-4c2e-a825-97443e3c209b"
+          },
+          {
+            "date_ms": 1789757972000,
+            "estimated_max": 66.66667,
+            "sets": 3,
+            "top_reps": 7,
+            "top_weight": 50.0,
+            "volume": 1050.0,
+            "workout_id": "263e038d-9c52-4f9c-9107-3e176ec77c3c"
+          }
+        ]
+      }
+    ],
+    "since_ms": 1782669709000,
+    "total_volume": 175750.0,
+    "workout_count": 36
+  },
+  "settings": {
+    "settings": [
+      {
+        "barbell": {
+          "kg": 20.0,
+          "lb": 45.0
+        }
+      }
+    ]
+  },
+  "workouts": {
+    "workouts": [
+      {
+        "summary": {
+          "duration_ms": 3260000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 38,
+              "total_sets": 5,
+              "total_volume": 3610.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 13,
+              "total_sets": 2,
+              "total_volume": 1105.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 21,
+              "total_sets": 3,
+              "total_volume": 1050.0
+            }
+          ],
+          "kcal": 272.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2100000,
+          "total_volume": 5765.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1789761232000,
+          "id": "263e038d-9c52-4f9c-9107-3e176ec77c3c",
+          "name": "StrongLifts B",
+          "planned_seconds": 2560,
+          "started_at_ms": 1789757972000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3330000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 26,
+              "total_sets": 4,
+              "total_volume": 2210.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 90.0,
+              "name": "Barbell Row",
+              "total_reps": 16,
+              "total_sets": 2,
+              "total_volume": 1440.0
+            },
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 70.0,
+              "name": "Bench Press",
+              "total_reps": 20,
+              "total_sets": 4,
+              "total_volume": 1400.0
+            }
+          ],
+          "kcal": 278.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2130000,
+          "total_volume": 5050.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1789501754000,
+          "id": "06479fc8-7577-4412-88d2-602878a6a8de",
+          "name": "StrongLifts A",
+          "planned_seconds": 2560,
+          "started_at_ms": 1789498424000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3260000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 24,
+              "total_sets": 3,
+              "total_volume": 2280.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 26,
+              "total_sets": 4,
+              "total_volume": 2210.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 20,
+              "total_sets": 3,
+              "total_volume": 1000.0
+            }
+          ],
+          "kcal": 272.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2100000,
+          "total_volume": 5490.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1789329065000,
+          "id": "63199480-3362-4c2e-a825-97443e3c209b",
+          "name": "StrongLifts B",
+          "planned_seconds": 2560,
+          "started_at_ms": 1789325805000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3330000,
+          "exercises": [
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 90.0,
+              "name": "Barbell Row",
+              "total_reps": 21,
+              "total_sets": 3,
+              "total_volume": 1890.0
+            },
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 70.0,
+              "name": "Bench Press",
+              "total_reps": 23,
+              "total_sets": 5,
+              "total_volume": 1610.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 14,
+              "total_sets": 2,
+              "total_volume": 1190.0
+            }
+          ],
+          "kcal": 278.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2130000,
+          "total_volume": 4690.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1789154118000,
+          "id": "9d354323-b80b-4692-bde8-3d736337279c",
+          "name": "StrongLifts A",
+          "planned_seconds": 2560,
+          "started_at_ms": 1789150788000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3260000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 28,
+              "total_sets": 5,
+              "total_volume": 2380.0
+            },
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 16,
+              "total_sets": 2,
+              "total_volume": 1520.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 18,
+              "total_sets": 3,
+              "total_volume": 900.0
+            }
+          ],
+          "kcal": 272.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2100000,
+          "total_volume": 4800.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1788895339000,
+          "id": "5dc40474-c63b-4982-a2a4-53bf1c2a067f",
+          "name": "StrongLifts B",
+          "planned_seconds": 2560,
+          "started_at_ms": 1788892079000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3330000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 20,
+              "total_sets": 3,
+              "total_volume": 1700.0
+            },
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 70.0,
+              "name": "Bench Press",
+              "total_reps": 23,
+              "total_sets": 5,
+              "total_volume": 1610.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 90.0,
+              "name": "Barbell Row",
+              "total_reps": 14,
+              "total_sets": 2,
+              "total_volume": 1260.0
+            }
+          ],
+          "kcal": 278.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2130000,
+          "total_volume": 4570.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1788723052000,
+          "id": "e90b20b5-dc0f-47a8-a2c0-97743f344587",
+          "name": "StrongLifts A",
+          "planned_seconds": 2560,
+          "started_at_ms": 1788719722000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3260000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 34,
+              "total_sets": 5,
+              "total_volume": 3230.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 15,
+              "total_sets": 2,
+              "total_volume": 1275.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 17,
+              "total_sets": 3,
+              "total_volume": 850.0
+            }
+          ],
+          "kcal": 272.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2100000,
+          "total_volume": 5355.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1788550621000,
+          "id": "2f1446a5-2706-4d08-bf3e-780749893ab2",
+          "name": "StrongLifts B",
+          "planned_seconds": 2560,
+          "started_at_ms": 1788547361000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3330000,
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 70.0,
+              "name": "Bench Press",
+              "total_reps": 28,
+              "total_sets": 5,
+              "total_volume": 1960.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 23,
+              "total_sets": 3,
+              "total_volume": 1955.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 90.0,
+              "name": "Barbell Row",
+              "total_reps": 12,
+              "total_sets": 2,
+              "total_volume": 1080.0
+            }
+          ],
+          "kcal": 278.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2130000,
+          "total_volume": 4995.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1788289881000,
+          "id": "7172ac23-77a6-42a1-9114-f8ad84457e8c",
+          "name": "StrongLifts A",
+          "planned_seconds": 2560,
+          "started_at_ms": 1788286551000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3260000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 23,
+              "total_sets": 3,
+              "total_volume": 2185.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 21,
+              "total_sets": 3,
+              "total_volume": 1785.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 22,
+              "total_sets": 4,
+              "total_volume": 1100.0
+            }
+          ],
+          "kcal": 272.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2100000,
+          "total_volume": 5070.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1788117452000,
+          "id": "6f511560-386c-4946-99bb-a0e5cfad71a9",
+          "name": "StrongLifts B",
+          "planned_seconds": 2560,
+          "started_at_ms": 1788114192000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3330000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 26,
+              "total_sets": 4,
+              "total_volume": 2210.0
+            },
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 70.0,
+              "name": "Bench Press",
+              "total_reps": 24,
+              "total_sets": 4,
+              "total_volume": 1680.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 90.0,
+              "name": "Barbell Row",
+              "total_reps": 13,
+              "total_sets": 2,
+              "total_volume": 1170.0
+            }
+          ],
+          "kcal": 278.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2130000,
+          "total_volume": 5060.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1787946581000,
+          "id": "609f5fe6-dd2d-4ab6-b83f-f4dbfb8c1cac",
+          "name": "StrongLifts A",
+          "planned_seconds": 2560,
+          "started_at_ms": 1787943251000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3260000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 30,
+              "total_sets": 5,
+              "total_volume": 2850.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 85.0,
+              "name": "Squat",
+              "total_reps": 14,
+              "total_sets": 2,
+              "total_volume": 1190.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 18,
+              "total_sets": 3,
+              "total_volume": 900.0
+            }
+          ],
+          "kcal": 272.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2100000,
+          "total_volume": 4940.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1787685139000,
+          "id": "de5a22d9-e86f-4f6f-9c77-f2e116826e76",
+          "name": "StrongLifts B",
+          "planned_seconds": 2560,
+          "started_at_ms": 1787681879000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3330000,
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 40,
+              "total_sets": 5,
+              "total_volume": 2600.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 80.0,
+              "name": "Squat",
+              "total_reps": 24,
+              "total_sets": 3,
+              "total_volume": 1920.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 90.0,
+              "name": "Barbell Row",
+              "total_reps": 12,
+              "total_sets": 2,
+              "total_volume": 1080.0
+            }
+          ],
+          "kcal": 278.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2130000,
+          "total_volume": 5600.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1787514290000,
+          "id": "964b1612-53c3-4d15-af10-3681bb3409ba",
+          "name": "StrongLifts A",
+          "planned_seconds": 2560,
+          "started_at_ms": 1787510960000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3260000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 80.0,
+              "name": "Squat",
+              "total_reps": 30,
+              "total_sets": 5,
+              "total_volume": 2400.0
+            },
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 15,
+              "total_sets": 2,
+              "total_volume": 1425.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 15,
+              "total_sets": 3,
+              "total_volume": 750.0
+            }
+          ],
+          "kcal": 272.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2100000,
+          "total_volume": 4575.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1787339345000,
+          "id": "339bee15-58e1-4eff-b98d-6ceb0edc66ac",
+          "name": "StrongLifts B",
+          "planned_seconds": 2560,
+          "started_at_ms": 1787336085000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3330000,
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 39,
+              "total_sets": 5,
+              "total_volume": 2535.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 80.0,
+              "name": "Squat",
+              "total_reps": 20,
+              "total_sets": 3,
+              "total_volume": 1600.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 85.0,
+              "name": "Barbell Row",
+              "total_reps": 16,
+              "total_sets": 2,
+              "total_volume": 1360.0
+            }
+          ],
+          "kcal": 278.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2130000,
+          "total_volume": 5495.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1787081428000,
+          "id": "9506159b-886f-4470-88f3-c1e38bd87497",
+          "name": "StrongLifts A",
+          "planned_seconds": 2560,
+          "started_at_ms": 1787078098000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3470000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 27,
+              "total_sets": 4,
+              "total_volume": 2565.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 45.0,
+              "name": "Overhead Press",
+              "total_reps": 32,
+              "total_sets": 4,
+              "total_volume": 1440.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 80.0,
+              "name": "Squat",
+              "total_reps": 14,
+              "total_sets": 2,
+              "total_volume": 1120.0
+            }
+          ],
+          "kcal": 289.0,
+          "lifting_ms": 800000,
+          "resting_ms": 2190000,
+          "total_volume": 5125.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1786907185000,
+          "id": "e5f9eef5-9df6-410b-9fc9-5ffe150bc4b0",
+          "name": "StrongLifts B",
+          "planned_seconds": 2560,
+          "started_at_ms": 1786903715000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3330000,
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 39,
+              "total_sets": 5,
+              "total_volume": 2535.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 85.0,
+              "name": "Barbell Row",
+              "total_reps": 21,
+              "total_sets": 3,
+              "total_volume": 1785.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 80.0,
+              "name": "Squat",
+              "total_reps": 12,
+              "total_sets": 2,
+              "total_volume": 960.0
+            }
+          ],
+          "kcal": 278.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2130000,
+          "total_volume": 5280.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1786734687000,
+          "id": "4ddcef88-f38f-444a-a9f6-f0320eb47f85",
+          "name": "StrongLifts A",
+          "planned_seconds": 2560,
+          "started_at_ms": 1786731357000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3260000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 75.0,
+              "name": "Squat",
+              "total_reps": 39,
+              "total_sets": 5,
+              "total_volume": 2925.0
+            },
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 14,
+              "total_sets": 2,
+              "total_volume": 1330.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 14,
+              "total_sets": 3,
+              "total_volume": 700.0
+            }
+          ],
+          "kcal": 272.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2100000,
+          "total_volume": 4955.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1786477789000,
+          "id": "455bea07-655e-49b6-b7db-7fe1a829eb10",
+          "name": "StrongLifts B",
+          "planned_seconds": 2560,
+          "started_at_ms": 1786474529000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3550000,
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 35,
+              "total_sets": 5,
+              "total_volume": 2275.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 75.0,
+              "name": "Squat",
+              "total_reps": 24,
+              "total_sets": 3,
+              "total_volume": 1800.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 85.0,
+              "name": "Barbell Row",
+              "total_reps": 18,
+              "total_sets": 3,
+              "total_volume": 1530.0
+            }
+          ],
+          "kcal": 296.0,
+          "lifting_ms": 760000,
+          "resting_ms": 2310000,
+          "total_volume": 5605.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1786303123000,
+          "id": "31623169-1a0e-4449-b880-af937b9e788f",
+          "name": "StrongLifts A",
+          "planned_seconds": 2675,
+          "started_at_ms": 1786299573000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3690000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 90.0,
+              "name": "Deadlift",
+              "total_reps": 32,
+              "total_sets": 4,
+              "total_volume": 2880.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 75.0,
+              "name": "Squat",
+              "total_reps": 21,
+              "total_sets": 3,
+              "total_volume": 1575.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 45.0,
+              "name": "Overhead Press",
+              "total_reps": 32,
+              "total_sets": 4,
+              "total_volume": 1440.0
+            }
+          ],
+          "kcal": 308.0,
+          "lifting_ms": 840000,
+          "resting_ms": 2370000,
+          "total_volume": 5895.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1786130739000,
+          "id": "9c7e6c77-66e1-4c10-a013-3d52033f9036",
+          "name": "StrongLifts B",
+          "planned_seconds": 2570,
+          "started_at_ms": 1786127049000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3550000,
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 30,
+              "total_sets": 5,
+              "total_volume": 1950.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 80.0,
+              "name": "Barbell Row",
+              "total_reps": 24,
+              "total_sets": 3,
+              "total_volume": 1920.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 75.0,
+              "name": "Squat",
+              "total_reps": 18,
+              "total_sets": 3,
+              "total_volume": 1350.0
+            }
+          ],
+          "kcal": 296.0,
+          "lifting_ms": 760000,
+          "resting_ms": 2310000,
+          "total_volume": 5220.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1785871631000,
+          "id": "39c80349-923c-47ac-ade9-ec2b3a52072a",
+          "name": "StrongLifts A",
+          "planned_seconds": 2570,
+          "started_at_ms": 1785868081000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3620000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 70.0,
+              "name": "Squat",
+              "total_reps": 39,
+              "total_sets": 5,
+              "total_volume": 2730.0
+            },
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 90.0,
+              "name": "Deadlift",
+              "total_reps": 24,
+              "total_sets": 3,
+              "total_volume": 2160.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 45.0,
+              "name": "Overhead Press",
+              "total_reps": 26,
+              "total_sets": 3,
+              "total_volume": 1170.0
+            }
+          ],
+          "kcal": 302.0,
+          "lifting_ms": 800000,
+          "resting_ms": 2340000,
+          "total_volume": 6060.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1785700772000,
+          "id": "438cf203-986a-4a8e-9ad4-f97da95eb327",
+          "name": "StrongLifts B",
+          "planned_seconds": 2570,
+          "started_at_ms": 1785697152000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3480000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 70.0,
+              "name": "Squat",
+              "total_reps": 32,
+              "total_sets": 4,
+              "total_volume": 2240.0
+            },
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 25,
+              "total_sets": 5,
+              "total_volume": 1625.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 80.0,
+              "name": "Barbell Row",
+              "total_reps": 16,
+              "total_sets": 2,
+              "total_volume": 1280.0
+            }
+          ],
+          "kcal": 290.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2280000,
+          "total_volume": 5145.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1785524963000,
+          "id": "e0adf9d1-a8ba-47ec-b0d5-c207530cc493",
+          "name": "StrongLifts A",
+          "planned_seconds": 2570,
+          "started_at_ms": 1785521483000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3620000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 90.0,
+              "name": "Deadlift",
+              "total_reps": 28,
+              "total_sets": 4,
+              "total_volume": 2520.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 45.0,
+              "name": "Overhead Press",
+              "total_reps": 39,
+              "total_sets": 5,
+              "total_volume": 1755.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 70.0,
+              "name": "Squat",
+              "total_reps": 16,
+              "total_sets": 2,
+              "total_volume": 1120.0
+            }
+          ],
+          "kcal": 302.0,
+          "lifting_ms": 800000,
+          "resting_ms": 2340000,
+          "total_volume": 5395.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1785265583000,
+          "id": "35512baf-40eb-4ab1-9a98-c73fa83f87ce",
+          "name": "StrongLifts B",
+          "planned_seconds": 2570,
+          "started_at_ms": 1785261963000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3480000,
+          "exercises": [
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 80.0,
+              "name": "Barbell Row",
+              "total_reps": 21,
+              "total_sets": 3,
+              "total_volume": 1680.0
+            },
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 24,
+              "total_sets": 5,
+              "total_volume": 1560.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 70.0,
+              "name": "Squat",
+              "total_reps": 21,
+              "total_sets": 3,
+              "total_volume": 1470.0
+            }
+          ],
+          "kcal": 290.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2280000,
+          "total_volume": 4710.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1785094887000,
+          "id": "9ef0e7b9-b292-401c-9abb-d9306a7ff102",
+          "name": "StrongLifts A",
+          "planned_seconds": 2570,
+          "started_at_ms": 1785091407000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3410000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 90.0,
+              "name": "Deadlift",
+              "total_reps": 24,
+              "total_sets": 4,
+              "total_volume": 2160.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 70.0,
+              "name": "Squat",
+              "total_reps": 29,
+              "total_sets": 5,
+              "total_volume": 2030.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 11,
+              "total_sets": 2,
+              "total_volume": 550.0
+            }
+          ],
+          "kcal": 284.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2250000,
+          "total_volume": 4740.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1784921811000,
+          "id": "c1e5effe-dda4-49aa-8c3f-4636b3fb040c",
+          "name": "StrongLifts B",
+          "planned_seconds": 2570,
+          "started_at_ms": 1784918401000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3480000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 70.0,
+              "name": "Squat",
+              "total_reps": 25,
+              "total_sets": 4,
+              "total_volume": 1750.0
+            },
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 24,
+              "total_sets": 5,
+              "total_volume": 1560.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 80.0,
+              "name": "Barbell Row",
+              "total_reps": 14,
+              "total_sets": 2,
+              "total_volume": 1120.0
+            }
+          ],
+          "kcal": 290.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2280000,
+          "total_volume": 4430.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1784660291000,
+          "id": "bd4131d5-93a0-4023-95a6-a88879e6a5b8",
+          "name": "StrongLifts A",
+          "planned_seconds": 2570,
+          "started_at_ms": 1784656811000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3620000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 19,
+              "total_sets": 4,
+              "total_volume": 1805.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 45.0,
+              "name": "Overhead Press",
+              "total_reps": 40,
+              "total_sets": 5,
+              "total_volume": 1800.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 70.0,
+              "name": "Squat",
+              "total_reps": 14,
+              "total_sets": 2,
+              "total_volume": 980.0
+            }
+          ],
+          "kcal": 302.0,
+          "lifting_ms": 800000,
+          "resting_ms": 2340000,
+          "total_volume": 4585.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1784490518000,
+          "id": "a299fb26-a5e2-4b3d-bc99-bfb3f268dbba",
+          "name": "StrongLifts B",
+          "planned_seconds": 2570,
+          "started_at_ms": 1784486898000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3480000,
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 24,
+              "total_sets": 5,
+              "total_volume": 1560.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 80.0,
+              "name": "Barbell Row",
+              "total_reps": 18,
+              "total_sets": 3,
+              "total_volume": 1440.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 70.0,
+              "name": "Squat",
+              "total_reps": 18,
+              "total_sets": 3,
+              "total_volume": 1260.0
+            }
+          ],
+          "kcal": 290.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2280000,
+          "total_volume": 4260.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1784315010000,
+          "id": "c6cc0c8f-5c27-457f-84ed-5d768c9f2212",
+          "name": "StrongLifts A",
+          "planned_seconds": 2570,
+          "started_at_ms": 1784311530000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3410000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 65.0,
+              "name": "Squat",
+              "total_reps": 35,
+              "total_sets": 5,
+              "total_volume": 2275.0
+            },
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 23,
+              "total_sets": 4,
+              "total_volume": 2185.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 11,
+              "total_sets": 2,
+              "total_volume": 550.0
+            }
+          ],
+          "kcal": 284.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2250000,
+          "total_volume": 5010.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1784058215000,
+          "id": "03f09ff1-2834-472d-b27b-88dd6c04bc7e",
+          "name": "StrongLifts B",
+          "planned_seconds": 2570,
+          "started_at_ms": 1784054805000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3480000,
+          "exercises": [
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 65.0,
+              "name": "Squat",
+              "total_reps": 28,
+              "total_sets": 4,
+              "total_volume": 1820.0
+            },
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 24,
+              "total_sets": 5,
+              "total_volume": 1560.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 80.0,
+              "name": "Barbell Row",
+              "total_reps": 12,
+              "total_sets": 2,
+              "total_volume": 960.0
+            }
+          ],
+          "kcal": 290.0,
+          "lifting_ms": 720000,
+          "resting_ms": 2280000,
+          "total_volume": 4340.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1783885303000,
+          "id": "d307c89e-6517-4323-a9ee-9073645ebe76",
+          "name": "StrongLifts A",
+          "planned_seconds": 2570,
+          "started_at_ms": 1783881823000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3410000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 23,
+              "total_sets": 4,
+              "total_volume": 2185.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 24,
+              "total_sets": 5,
+              "total_volume": 1200.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 65.0,
+              "name": "Squat",
+              "total_reps": 14,
+              "total_sets": 2,
+              "total_volume": 910.0
+            }
+          ],
+          "kcal": 284.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2250000,
+          "total_volume": 4295.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1783710064000,
+          "id": "b123e4c2-90c5-487e-9aa7-037bf68fcaff",
+          "name": "StrongLifts B",
+          "planned_seconds": 2570,
+          "started_at_ms": 1783706654000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3260000,
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 24,
+              "total_sets": 5,
+              "total_volume": 1560.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 80.0,
+              "name": "Barbell Row",
+              "total_reps": 17,
+              "total_sets": 3,
+              "total_volume": 1360.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 65.0,
+              "name": "Squat",
+              "total_reps": 12,
+              "total_sets": 2,
+              "total_volume": 780.0
+            }
+          ],
+          "kcal": 272.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2100000,
+          "total_volume": 3700.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1783450760000,
+          "id": "222eb3be-6330-4f3f-a5cb-90a8b5cc5f6f",
+          "name": "StrongLifts A",
+          "planned_seconds": 2620,
+          "started_at_ms": 1783447500000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3190000,
+          "exercises": [
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 18,
+              "total_sets": 3,
+              "total_volume": 1710.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 65.0,
+              "name": "Squat",
+              "total_reps": 24,
+              "total_sets": 5,
+              "total_volume": 1560.0
+            },
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 13,
+              "total_sets": 2,
+              "total_volume": 650.0
+            }
+          ],
+          "kcal": 266.0,
+          "lifting_ms": 640000,
+          "resting_ms": 2070000,
+          "total_volume": 3920.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1783279426000,
+          "id": "f9833d5b-1e9e-4d04-868c-f09ef7c8d1f4",
+          "name": "StrongLifts B",
+          "planned_seconds": 2620,
+          "started_at_ms": 1783276236000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3260000,
+          "exercises": [
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 24,
+              "total_sets": 5,
+              "total_volume": 1560.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 65.0,
+              "name": "Squat",
+              "total_reps": 19,
+              "total_sets": 3,
+              "total_volume": 1235.0
+            },
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 80.0,
+              "name": "Barbell Row",
+              "total_reps": 13,
+              "total_sets": 2,
+              "total_volume": 1040.0
+            }
+          ],
+          "kcal": 272.0,
+          "lifting_ms": 680000,
+          "resting_ms": 2100000,
+          "total_volume": 3835.0,
+          "yapping_ms": 240000
+        },
+        "workout": {
+          "ended_at_ms": 1783105266000,
+          "id": "5573aed2-c7ca-453c-90eb-30bed49dd32c",
+          "name": "StrongLifts A",
+          "planned_seconds": 2620,
+          "started_at_ms": 1783102006000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3130000,
+          "exercises": [
+            {
+              "exercise": "overhead_press",
+              "heaviest_set_weight": 50.0,
+              "name": "Overhead Press",
+              "total_reps": 29,
+              "total_sets": 5,
+              "total_volume": 1450.0
+            },
+            {
+              "exercise": "deadlift",
+              "heaviest_set_weight": 95.0,
+              "name": "Deadlift",
+              "total_reps": 15,
+              "total_sets": 3,
+              "total_volume": 1425.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 70.0,
+              "name": "Squat",
+              "total_reps": 12,
+              "total_sets": 2,
+              "total_volume": 840.0
+            }
+          ],
+          "kcal": 261.0,
+          "lifting_ms": 640000,
+          "resting_ms": 1950000,
+          "total_volume": 3715.0,
+          "yapping_ms": 300000
+        },
+        "workout": {
+          "ended_at_ms": 1782848223000,
+          "id": "78471082-22b4-42fa-bdbf-5ece8c180431",
+          "name": "StrongLifts B",
+          "planned_seconds": 2620,
+          "started_at_ms": 1782845093000,
+          "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+        }
+      },
+      {
+        "summary": {
+          "duration_ms": 3360000,
+          "exercises": [
+            {
+              "exercise": "barbell_row",
+              "heaviest_set_weight": 80.0,
+              "name": "Barbell Row",
+              "total_reps": 18,
+              "total_sets": 3,
+              "total_volume": 1440.0
+            },
+            {
+              "exercise": "squat",
+              "heaviest_set_weight": 70.0,
+              "name": "Squat",
+              "total_reps": 20,
+              "total_sets": 4,
+              "total_volume": 1400.0
+            },
+            {
+              "exercise": "bench_press",
+              "heaviest_set_weight": 65.0,
+              "name": "Bench Press",
+              "total_reps": 19,
+              "total_sets": 3,
+              "total_volume": 1235.0
+            }
+          ],
+          "kcal": 280.0,
+          "lifting_ms": 720000,
+          "resting_ms": 1980000,
+          "total_volume": 4075.0,
+          "yapping_ms": 420000
+        },
+        "workout": {
+          "ended_at_ms": 1782673069000,
+          "id": "3bf2ac64-54e6-41fa-9747-3f8fbb5a4c45",
+          "name": "StrongLifts A",
+          "planned_seconds": 2620,
+          "started_at_ms": 1782669709000,
+          "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+        }
+      }
+    ]
+  }
+}

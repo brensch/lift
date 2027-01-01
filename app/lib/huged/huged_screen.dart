@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../logic/less_motion.dart';
 import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
@@ -36,6 +37,7 @@ import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/gym_bro/spinning_plate.dart';
 import 'art.dart';
+import 'hidden.dart';
 import 'pages.dart';
 import 'year.dart';
 
@@ -214,7 +216,7 @@ class _HugedScreenState extends State<HugedScreen> {
     final name = t.wordmark(
       TextStyle(fontSize: t.size.headlineLg, color: inkOn(context, ground)),
     );
-    final animated = !MediaQuery.disableAnimationsOf(context);
+    final animated = !lessMotion(context);
     final left = Rise.settled - _turned.elapsed;
     // Not half way up the page.
     if (animated && left > Duration.zero) await Future<void>.delayed(left);
@@ -530,7 +532,11 @@ class _Bar extends StatelessWidget {
 /// The way to it on Home, or a page of your own: a band the full width.
 class HugedBand extends StatelessWidget {
   final int year;
-  const HugedBand(this.year, {super.key});
+
+  /// Puts it away; null where it stays.
+  final VoidCallback? onDismiss;
+
+  const HugedBand(this.year, {super.key, this.onDismiss});
 
   @override
   Widget build(BuildContext context) {
@@ -541,32 +547,62 @@ class HugedBand extends StatelessWidget {
       color: t.posters.orange,
       child: InkWell(
         onTap: () => openHuged(context, year),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      c.title.replaceAll('{year}', '$year'),
-                      style: t
-                          .wordmark(TextStyle(fontSize: t.size.bodyLg))
-                          .copyWith(fontWeight: t.weight.heavy, color: ink),
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 60, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          c.title.replaceAll('{year}', '$year'),
+                          style: t
+                              .wordmark(TextStyle(fontSize: t.size.bodyLg))
+                              .copyWith(
+                                fontWeight: t.weight.heavy,
+                                height: 1.2,
+                                color: ink,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(AppIcons.forward, size: 20, color: ink),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    c.cardSub,
+                    style: TextStyle(
+                      fontSize: t.size.small,
+                      height: 1.2,
+                      color: ink,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      c.cardSub,
-                      style: TextStyle(fontSize: t.size.body, color: ink),
+                  ),
+                ],
+              ),
+            ),
+            if (onDismiss case final onDismiss?)
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                child: Semantics(
+                  button: true,
+                  label: c.dismiss,
+                  child: InkWell(
+                    onTap: onDismiss,
+                    // More to hit than is seen: as tall as the band.
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Icon(AppIcons.close, size: 28, color: ink),
                     ),
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Icon(AppIcons.forward, color: ink),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -582,10 +618,32 @@ class HugedOnHome extends StatefulWidget {
   State<HugedOnHome> createState() => _HugedOnHomeState();
 }
 
-class _HugedOnHomeState extends State<HugedOnHome> {
+class _HugedOnHomeState extends State<HugedOnHome>
+    with SingleTickerProviderStateMixin {
+  /// From there to gone: it slides off to the side, and what is under it
+  /// comes up into its place.
+  late final _leaving = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 480),
+  );
+  late final _aside = Tween(begin: Offset.zero, end: const Offset(-1, 0))
+      .animate(
+        CurvedAnimation(
+          parent: _leaving,
+          curve: const Interval(0, 0.65, curve: Curves.easeInCubic),
+        ),
+      );
+  late final _room = Tween(begin: 1.0, end: 0.0).animate(
+    CurvedAnimation(
+      parent: _leaving,
+      curve: const Interval(0.45, 1, curve: Curves.easeInOutCubic),
+    ),
+  );
+
   /// The year read, and whether they trained in it.
   int? _read;
   bool _trained = false;
+  bool _hidden = false;
 
   /// The Home it was read beside.
   Object? _home;
@@ -595,15 +653,42 @@ class _HugedOnHomeState extends State<HugedOnHome> {
     final year = hugedYear(now);
     if (!hugedOnHome(now)) return;
     try {
-      final sums = await context.read<WorkoutServiceWrapper>().getYear(year);
+      final service = context.read<WorkoutServiceWrapper>();
+      final who = context.read<AuthProvider?>()?.userId;
+      final hidden = await HugedHidden.has(year, who);
+      final sums = await service.getYear(year);
       if (!mounted) return;
       setState(() {
         _read = year;
         _trained = sums.startedAtMs.isNotEmpty;
+        // Put away while this was read: it is on its way out.
+        if (!_leaving.isAnimating) {
+          _hidden = hidden;
+          _leaving.value = 0;
+        }
       });
     } catch (e) {
       AppLogger.instance.warn('Huged', 'not read for Home', error: e);
     }
+  }
+
+  Future<void> _dismiss(int year) async {
+    if (_leaving.isAnimating) return;
+    final who = context.read<AuthProvider?>()?.userId;
+    final still = lessMotion(context);
+    unawaited(
+      HugedHidden.hide(year, who).catchError((Object e) {
+        AppLogger.instance.warn('Huged', 'not kept as put away', error: e);
+      }),
+    );
+    if (!still) await _leaving.forward();
+    if (mounted) setState(() => _hidden = true);
+  }
+
+  @override
+  void dispose() {
+    _leaving.dispose();
+    super.dispose();
   }
 
   @override
@@ -616,8 +701,16 @@ class _HugedOnHomeState extends State<HugedOnHome> {
       unawaited(_look());
     }
     final year = _read;
-    return _trained && year != null && hugedOnHome(Clock.now())
-        ? HugedBand(year)
-        : const SizedBox.shrink();
+    if (!_trained || _hidden || year == null || !hugedOnHome(Clock.now())) {
+      return const SizedBox.shrink();
+    }
+    return SizeTransition(
+      sizeFactor: _room,
+      alignment: Alignment.topCenter,
+      child: SlideTransition(
+        position: _aside,
+        child: HugedBand(year, onDismiss: () => unawaited(_dismiss(year))),
+      ),
+    );
   }
 }

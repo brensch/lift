@@ -396,7 +396,8 @@ impl MultiplayerService for ServerMultiplayerService {
             schlift_core::api::View::new(&account, now).waiting_program(&sender, "")
         {
             replacing.clone_from(&waiting.id);
-            if let Some((Ok(program), made)) = waiting.program_over(&account.program) {
+            let over = waiting.program_over(&account.program, &account.muscle_groups);
+            if let Some((Ok((program, _)), made)) = over {
                 base = program;
                 edits.extend_from_slice(made);
                 titles.insert(0, waiting.proposed.title.clone());

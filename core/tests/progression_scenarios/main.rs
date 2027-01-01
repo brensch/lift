@@ -30,7 +30,7 @@ use std::collections::HashMap;
 
 use schlift_core::account::{Account, CoreError};
 use schlift_core::api::{Call, View};
-use schlift_core::events::Event;
+use schlift_core::events::{Event, Fact};
 use schlift_core::pb::workout_mutation::Mutation;
 use schlift_core::pb::*;
 use schlift_core::plan::Planner;
@@ -48,9 +48,19 @@ use runner::*;
 use scenarios::*;
 use suggestion::rotation;
 
+/// Whether the lifters' accounts count by small muscles, from their first
+/// event (`progression_scenarios_small.rs`).
+fn small() -> bool {
+    env!("CARGO_CRATE_NAME") == "progression_scenarios_small"
+}
+
 /// The program every scenario trains under: the built-in one.
 fn builtin() -> ProgramRef {
-    Program::builtin()
+    if small() {
+        Program::builtin_small()
+    } else {
+        Program::builtin_before()
+    }
 }
 
 fn is_bodyweight(ex: &str) -> bool {
@@ -134,7 +144,6 @@ const DAY: i64 = 24 * HOUR;
 const T0: i64 = 1_767_596_400_000;
 /// How long the lifter takes to lift one set.
 const LIFT_MS: i64 = 40_000;
-const SNAPSHOT: &str = "../testdata/progression_scenarios.json";
 const UPDATE_ENV: &str = "UPDATE_SCENARIOS";
 
 // ── The phone, minus storage ──
@@ -148,9 +157,21 @@ struct App {
 
 impl App {
     fn new(prefix: &str) -> Self {
+        let mut account = Account::default();
+        let mut log = Vec::new();
+        if small() {
+            let says = Event {
+                seq: 0,
+                id: format!("{prefix}-says"),
+                at_ms: T0 - DAY,
+                fact: Fact::MuscleGroupsOrdered(MuscleGroupsOrdered::default()),
+            };
+            account.apply(&says).expect("it is taken");
+            log.push(says);
+        }
         Self {
-            account: Account::default(),
-            log: Vec::new(),
+            account,
+            log,
             prefix: prefix.to_string(),
             calls: 0,
         }
@@ -360,7 +381,13 @@ fn progression_scenarios() {
     doc.write(&mut text, 0);
     text.push('\n');
 
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SNAPSHOT);
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../testdata")
+        .join(if small() {
+            "progression_scenarios_small.json"
+        } else {
+            "progression_scenarios.json"
+        });
     if std::env::var_os(UPDATE_ENV).is_some() {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, &text).unwrap();

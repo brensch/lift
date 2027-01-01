@@ -121,7 +121,7 @@ fn a_name_is_needed_and_used_once() {
     assert!(rename(&mut app, &hips, "WAIST").is_err());
     assert!(rename(&mut app, &waist, "WAIST").is_ok(), "its own name");
     assert!(rename(&mut app, "nope", "Neck").is_err());
-    assert_eq!(app.log.len(), 3);
+    assert_eq!(app.recorded().len(), 3);
 }
 
 /// A measurement is all or nothing: one bad value records none of it,

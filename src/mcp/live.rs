@@ -323,6 +323,11 @@ impl Follow {
     /// to one is left out, and a programme set or workout thrown
     /// away from someone else's change comes without who or why.
     async fn for_this_stream<'a>(&self, event: &'a Event) -> Option<Cow<'a, Event>> {
+        // One that only says the account counts by small muscles is nothing
+        // they did.
+        if matches!(&event.fact, Fact::MuscleGroupsOrdered(o) if o.ids.is_empty()) {
+            return None;
+        }
         if self.owner.me {
             return Some(Cow::Borrowed(event));
         }
@@ -615,6 +620,12 @@ fn text(fact: &Fact) -> Option<String> {
             }
             text
         }
+        Fact::ExerciseEdited(f) if f.create => format!("An exercise added: {}", f.exercise),
+        Fact::ExerciseEdited(f) => format!("An exercise changed: {}", f.exercise),
+        Fact::OwnExerciseRemoved(f) => format!("An exercise removed: {}", f.exercise),
+        Fact::MuscleGroupEdited(f) => format!("A muscle group changed: {}", f.id),
+        Fact::MuscleGroupRemoved(f) => format!("A muscle group removed: {}", f.id),
+        Fact::MuscleGroupsOrdered(_) => "The muscle groups reordered".into(),
         Fact::ProgramEdited(_) => "The program's workouts edited in the app".into(),
         // Who sent it, and what it says, is theirs: not on the stream.
         Fact::ChangeProposed(_) => "A change sent to them, waiting for their answer".into(),

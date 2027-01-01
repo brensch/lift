@@ -65,7 +65,18 @@ class LocalCore {
     }
   }
 
-  /// An account that lives only while open: the tutorial, tests.
+  /// A pretend account for a lesson, in memory: one that counts its sets by
+  /// small muscles when [small], as the person's own does.
+  static Future<LocalCore> sample(String name, {required bool small}) async {
+    await init();
+    try {
+      return LocalCore._(await native.openSample(name: name, small: small));
+    } catch (e) {
+      throw CoreException.from(e);
+    }
+  }
+
+  /// An account that lives only while open: tests.
   static Future<LocalCore> memory(String userId) => open(':memory:', userId);
 
   Stream<void> get writes => _writes.stream;

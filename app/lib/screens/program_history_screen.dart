@@ -76,7 +76,6 @@ class _ProgramHistoryScreenState extends State<ProgramHistoryScreen> {
           context,
           summary: s,
           byline: by,
-          json: current ? _program.programJson : null,
           current: current,
         );
         if (!changed) return;

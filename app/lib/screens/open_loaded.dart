@@ -42,6 +42,18 @@ Future<T?> openLoaded<T>(
   return context.push<T>(path, extra: loaded);
 }
 
+/// Runs [read] for a page about to open, called [page] here: false when it is
+/// already being read for, and so is about to open anyway.
+Future<bool> readyOnce(String page, Future<void> Function() read) async {
+  if (!_opening.add(page)) return false;
+  try {
+    await read();
+    return true;
+  } finally {
+    _opening.remove(page);
+  }
+}
+
 /// The route's `extra` as a [T], if that is what it is.
 T? loadedAs<T>(GoRouterState state) {
   final extra = state.extra;

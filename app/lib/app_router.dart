@@ -47,6 +47,8 @@ import 'screens/gym_bro_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/leaderboard_screen.dart';
 import 'screens/muscle_map_screen.dart';
+import 'screens/muscles/muscles_page.dart';
+import 'logic/exercises.dart' show MuscleCatalog;
 import 'screens/next_lift_screen.dart';
 import 'screens/next_workout_screen.dart';
 import 'screens/schedule_screen.dart';
@@ -76,6 +78,10 @@ import 'widgets/recovery_alert_banner.dart';
 import 'widgets/session_expired_banner.dart';
 import 'logic/clock.dart';
 import 'logic/busy.dart';
+
+/// Every muscle's last 7 days.
+Widget musclesPage() =>
+    MuscleCatalog.small ? const MusclesPage() : const MuscleMapScreen();
 
 /// The app's one router, made once as it starts: the pages answer to these
 /// two, and are sent elsewhere as they change.
@@ -228,7 +234,7 @@ GoRouter appRouter({
             plan: loadedAs<ExercisePlan>(state) ?? ExercisePlan(),
           ),
         ),
-        _route(path: '/muscles', builder: (_, __) => const MuscleMapScreen()),
+        _route(path: '/muscles', builder: (_, __) => musclesPage()),
         _route(
           path: '/next',
           builder: (_, state) {

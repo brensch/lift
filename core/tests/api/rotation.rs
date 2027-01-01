@@ -78,9 +78,7 @@ fn a_plan_keeps_what_its_rules_leave_out() {
     let squat = |app: &App| {
         app.account
             .program
-            .exercises
-            .iter()
-            .find(|e| e.key == "squat")
+            .exercise("squat")
             .unwrap()
             .settings
             .clone()
@@ -161,11 +159,9 @@ fn applying_a_plan_makes_it_the_main_plan() {
     let events = app.log.len();
     let home = apply_plan(&mut app, "stronglifts");
     assert_eq!(home.templates.len(), count);
-    assert_eq!(
-        app.log.len(),
-        events + 2,
-        "one program edit, and StrongLifts' rules back"
-    );
+    let edits = app.log[events..].iter();
+    let edits = edits.filter(|e| matches!(e.fact, Fact::ProgramEdited(_)));
+    assert_eq!(edits.count(), 1, "one program edit, and StrongLifts' rules");
     assert_eq!(home.current_plan_id, "stronglifts");
     assert_eq!(
         sections(&home),

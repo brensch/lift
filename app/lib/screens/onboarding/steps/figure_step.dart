@@ -1,31 +1,43 @@
-/// Setup: which body looks most like you. The men's and women's muscle
-/// charts from the front, side by side; the one picked is the body the
-/// muscle charts draw, and says where a lift never done starts (the
+/// Setup: which body looks most like you, on a slider from F to M under it.
+/// It is the body the figure has, and says where a lift never done starts (the
 /// program's typical weight for that body). Words in app/copy.yaml.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../gen/copy.dart';
-import '../../../theme/theme_spec.dart';
-import '../../../widgets/body/body_figure.dart';
+import '../../../widgets/body/body_figure_picker.dart';
+import '../../../widgets/common/flat.dart';
+import '../../../widgets/figure.dart';
 import '../widgets/onboarding_page.dart';
 
 class FigureStep extends StatelessWidget {
-  /// "m" or "f"; null until one is picked.
-  final String? figure;
+  /// From F (0) to M (1).
+  final double mix;
 
   /// The emoji they picked a step before, on both bodies' faces.
   final String emoji;
-  final ValueChanged<String> onPick;
+
+  /// Where the slider is while it is held.
+  final ValueChanged<double> onSlide;
+  final ValueChanged<double> onPick;
+
+  /// How big its butt is, -1 to 1.
+  final double cake;
+  final ValueChanged<double> onSlideCake;
+  final ValueChanged<double> onPickCake;
   final VoidCallback onBack;
   final VoidCallback onNext;
 
   const FigureStep({
     super.key,
-    required this.figure,
+    required this.mix,
     required this.emoji,
+    required this.onSlide,
     required this.onPick,
+    required this.cake,
+    required this.onSlideCake,
+    required this.onPickCake,
     required this.onBack,
     required this.onNext,
   });
@@ -38,95 +50,41 @@ class FigureStep extends StatelessWidget {
       body: t.body,
       scroll: false,
       onBack: onBack,
-      primary: OnboardingNext(
-        label: copy.onboarding.next,
-        onPressed: figure == null ? null : onNext,
-      ),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Row(
-            children: [
-              for (final (key, label) in [
-                ('m', copy.muscles.figureM),
-                ('f', copy.muscles.figureF),
-              ]) ...[
-                if (key == 'f') const SizedBox(width: 12),
-                Expanded(
-                  child: _Choice(
-                    figure: key,
-                    emoji: emoji,
-                    label: label,
-                    selected: figure == key,
-                    onTap: () => onPick(key),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
+      primary: OnboardingNext(label: copy.onboarding.next, onPressed: onNext),
+      children: _slid(),
     );
   }
-}
 
-/// How tall each body is drawn.
-const double _figureHeight = 240;
-
-/// One body to pick: its muscle chart from the front.
-class _Choice extends StatelessWidget {
-  final String figure;
-  final String emoji;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _Choice({
-    required this.figure,
-    required this.emoji,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        color: selected ? t.primary.withValues(alpha: 0.08) : t.panel,
-        shape: RoundedRectangleBorder(
-          borderRadius: t.brLg,
-          side: BorderSide(
-            color: selected ? t.primary : t.hairline,
-            width: selected ? 3 : 1,
+  /// The figure takes what room the rest leaves, so that all of it is on
+  /// any screen at once.
+  List<Widget> _slid() {
+    return [
+      Expanded(
+        child: FigureOr(
+          figure: (failed) => LiveFigure(
+            mix: mix,
+            face: emoji,
+            label: copy.onboarding.figure.title,
+            onFailed: failed,
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            // Both bodies the same height, whatever their shape.
-            child: SizedBox(
-              height: _figureHeight,
-              child: Center(
-                child: BodyFigure(
-                  volume: const [],
-                  recovery: const [],
-                  figure: figure,
-                  frontOnly: true,
-                  face: emoji,
-                ),
-              ),
-            ),
+          instead: Padding(
+            padding: const EdgeInsets.all(FlatSection.margin),
+            child: Center(child: Text(copy.liftInfo.noPicture)),
           ),
         ),
       ),
-    );
+      Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: FlatSection.margin,
+          vertical: 8,
+        ),
+        child: Column(
+          children: [
+            BodySlider(mix: mix, onSlide: onSlide, onDone: onPick),
+            CakeSlider(cake: cake, onSlide: onSlideCake, onDone: onPickCake),
+          ],
+        ),
+      ),
+    ];
   }
 }

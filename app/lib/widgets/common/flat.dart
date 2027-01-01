@@ -199,6 +199,9 @@ class FlatScrollTabs extends StatelessWidget {
 /// hairline between them, edge to edge.
 class FlatRow extends StatelessWidget {
   final IconData? icon;
+
+  /// Before everything, in the icon's place (a drag handle).
+  final Widget? leading;
   final String label;
   final String? subtitle;
   final Widget? trailing;
@@ -219,6 +222,7 @@ class FlatRow extends StatelessWidget {
   const FlatRow({
     super.key,
     this.icon,
+    this.leading,
     required this.label,
     this.subtitle,
     this.trailing,
@@ -254,6 +258,7 @@ class FlatRow extends StatelessWidget {
           ),
           child: Row(
             children: [
+              ?leading,
               if (icon != null) ...[
                 Icon(
                   icon,

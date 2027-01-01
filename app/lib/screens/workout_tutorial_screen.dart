@@ -52,17 +52,20 @@ Future<void> maybeShowWorkoutTutorial(BuildContext context) async {
 /// Open the walkthrough, its pretend workout already under way.
 Future<void> openWorkoutTutorial(BuildContext context) async {
   final settings = context.read<SettingsProvider>();
+  final own = context.read<WorkoutProvider?>();
   final WorkoutTutorialSandbox sandbox;
   try {
     sandbox = await buildWorkoutTutorial(settings);
   } catch (e) {
     // Better the workout they came for than an error about a lesson.
     AppLogger.instance.warn('Tutorial', 'workout tutorial not built', error: e);
+    await own?.reloadExercises();
     return;
   }
   if (!context.mounted) {
     sandbox.workouts.dispose();
     unawaited(sandbox.core.close());
+    await own?.reloadExercises();
     return;
   }
   // The real workout's bar steps aside for the sandbox's own.
@@ -77,6 +80,7 @@ Future<void> openWorkoutTutorial(BuildContext context) async {
   } finally {
     workoutBarAway.value = false;
   }
+  await own?.reloadExercises();
 }
 
 /// The pretend workout and what runs it.

@@ -54,6 +54,10 @@ import 'workout_focus.dart';
 const _maxPartnersInView = 3;
 const _gap = 6.0;
 
+/// The bar's drawer folded away while a question over the page needs the
+/// room, and out again after if it was.
+final workoutBarFolded = ValueNotifier<bool>(false);
+
 class WorkoutBottomBar extends StatefulWidget {
   const WorkoutBottomBar({super.key});
 
@@ -86,6 +90,17 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
     );
     _timers.roster.addListener(_timersChanged);
     _timers.editing.addListener(_editingChanged);
+    workoutBarFolded.addListener(_folded);
+  }
+
+  /// Whether the drawer was out when it was folded for a question.
+  bool _wasOpen = false;
+
+  void _folded() {
+    if (!mounted) return;
+    if (workoutBarFolded.value) _wasOpen = _open.value >= 0.5;
+    if (!_wasOpen) return;
+    _open.animateTo(workoutBarFolded.value ? 0 : 1, curve: Curves.easeOut);
   }
 
   /// A timer's length being typed: the bar rides up over the keyboard,
@@ -123,6 +138,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
   void dispose() {
     _timers.roster.removeListener(_timersChanged);
     _timers.editing.removeListener(_editingChanged);
+    workoutBarFolded.removeListener(_folded);
     _open.dispose();
     super.dispose();
   }

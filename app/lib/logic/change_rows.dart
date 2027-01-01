@@ -5,7 +5,11 @@ library;
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../gen/workout/v1/workout.pb.dart';
+import '../screens/muscles/exercise_editor.dart' show equipmentOf, measureOf;
+import 'exercises.dart' show exerciseName, kitOf;
+import 'muscles.dart';
 import 'program_doc.dart' show answersText;
+import 'rotation_text.dart' show joinList;
 import 'session_state.dart' show formatRestClock;
 import 'utils.dart' show dayDate;
 import 'weight_units.dart';
@@ -19,6 +23,8 @@ typedef ChangeRow = ({String heading, String about, List<String> what});
 /// What kind of change it is, its card's title.
 String changeHeading(Change change) {
   final c = copy.changes;
+  final several = changeThings(change).length;
+  if (several > 1) return c.headingMany.replaceAll('{n}', '$several');
   final kinds = {for (final s in change.steps) s.kind};
   return switch (kinds.length == 1 ? kinds.single : '') {
     'workout' => c.headingWorkout,
@@ -28,8 +34,81 @@ String changeHeading(Change change) {
     'start_phase' => c.headingPhase,
     'discard' => c.headingDiscard,
     'sort_lift' => c.headingSort,
+    'exercise' => _exerciseHeading(change.steps),
+    'muscle_groups' => c.headingGroups,
     _ => c.headingOther,
   };
+}
+
+/// A thing a change does: what it is called, and whether it is new.
+typedef ChangeThing = ({String name, bool made});
+
+/// Each exercise and muscle group [change] makes, changes or takes away, and
+/// each other step of it. Empty for one with neither: its rows say it.
+List<ChangeThing> changeThings(Change change) {
+  if (!change.steps.any(saidByMuscle)) return const [];
+  return [
+    for (final s in change.steps)
+      if (s.hasExerciseEffect())
+        (
+          name: s.exerciseEffect.hasAfter()
+              ? s.exerciseEffect.after.name
+              : s.exerciseEffect.before.name,
+          made: !s.exerciseEffect.hasBefore(),
+        )
+      else if (s.kind == 'muscle_groups')
+        ..._groupThings(s)
+      else
+        (name: s.lines.firstOrNull ?? '', made: false),
+  ];
+}
+
+List<ChangeThing> _groupThings(ChangeStep step) {
+  final before = {for (final g in step.groupsBefore) g.id: g};
+  final after = {for (final g in step.groupsAfter) g.id};
+  final things = [
+    for (final g in step.groupsAfter)
+      if (before[g.id] != g) (name: g.name, made: !before.containsKey(g.id)),
+    for (final g in step.groupsBefore)
+      if (!after.contains(g.id)) (name: g.name, made: false),
+  ];
+  // Only their order.
+  return things.isEmpty ? [(name: copy.changes.order, made: false)] : things;
+}
+
+/// What became of [change] once it was answered: "Added Sled Drag and Push".
+String answeredText(Change change, bool accept) {
+  final c = copy.changes;
+  if (!accept) return c.denied;
+  final things = changeThings(change);
+  if (things.isEmpty || !things.every((t) => t.made)) return c.accepted;
+  return c.added.replaceAll(
+    '{things}',
+    things.length > 3
+        ? c.thingsCount.replaceAll('{n}', '${things.length}')
+        : joinList([for (final t in things) t.name]),
+  );
+}
+
+/// What Accept does, for a change that does several things; '' for one.
+String acceptNote(Change change) {
+  final c = copy.changes;
+  final things = changeThings(change);
+  if (things.length < 2 || change.problem.isNotEmpty) return '';
+  final both = things.length == 2;
+  final said = things.every((t) => t.made)
+      ? (both ? c.addsBoth : c.addsAll)
+      : (both ? c.makesBoth : c.makesAll);
+  return said.replaceAll('{n}', '${things.length}');
+}
+
+/// One of their own made, one there is changed, or one taken away.
+String _exerciseHeading(List<ChangeStep> steps) {
+  final c = copy.changes;
+  final effects = [for (final s in steps) s.exerciseEffect];
+  if (effects.every((e) => !e.hasBefore())) return c.headingExercise;
+  if (effects.every((e) => !e.hasAfter())) return c.headingExerciseRemove;
+  return c.headingExerciseUpdate;
 }
 
 /// What a change is called on its one line on Home: its title; for the
@@ -38,6 +117,14 @@ String titleOfChange(Change change) {
   if (change.title.isNotEmpty) return change.title;
   if (change.steps.any((s) => s.kind == 'set_program')) {
     return copy.changes.programChanged;
+  }
+  switch (changeThings(change)) {
+    // What it works is on its card.
+    case [(:final name, made: true)]:
+      return copy.changes.made.replaceAll('{name}', name);
+    // How many more there are is said after it ([WaitingChangeLine]).
+    case [(:final name, made: _), _, ...] when name.isNotEmpty:
+      return name;
   }
   for (final s in change.steps) {
     if (s.lines.isNotEmpty) return s.lines.first;
@@ -58,14 +145,170 @@ String changeNote(Change change) => {
 /// made since it was sent. Empty when there's nothing.
 String changeCaution(Change change) {
   final c = copy.changes;
-  if (change.problem.isNotEmpty) return change.problem;
+  if (change.problem.isNotEmpty) {
+    return switch (change.problemCode) {
+      'gone' => c.gone,
+      'name_taken' => c.groupTaken,
+      'old_muscles' => c.oldMuscles,
+      _ => change.problem,
+    };
+  }
+  final effects = [
+    for (final s in change.steps)
+      if (s.hasExerciseEffect()) s.exerciseEffect,
+  ];
   return [
-    if (change.nothingNew)
+    if (change.steps.any((s) => s.caution == 'name_taken')) c.exerciseTaken,
+    // Of several, which one it is like would be anyone's guess.
+    if (effects.length == 1 &&
+        effects.single.similar.isNotEmpty &&
+        change.steps.every((s) => s.caution.isEmpty))
+      c.similar.replaceAll(
+        '{name}',
+        exerciseName(effects.single.similar.first),
+      ),
+    if (effects.any((e) => e.changesPast)) c.countsPast,
+    // An exercise or a group isn't sent to change them.
+    if (change.nothingNew && !change.steps.every(saidByMuscle))
       change.heldByPhase.isEmpty
           ? c.nothingNew
           : c.heldByPhase.replaceAll('{phase}', change.heldByPhase),
     if (change.programMoved) c.programMoved,
   ].join('\n');
+}
+
+/// Whether [step] is told by [exerciseRows] or [groupRows], not in lines.
+bool saidByMuscle(ChangeStep step) =>
+    step.hasExerciseEffect() || step.kind == 'muscle_groups';
+
+/// What proposing [effect]'s exercise says of it under its name: how much it
+/// works what, and how it's loaded and counted; of one there is, only what
+/// changes, and what it was.
+List<ChangeRow> exerciseRows(ExerciseEffect effect) {
+  final c = copy.changes;
+  final e = copy.exerciseEditor;
+  if (!effect.hasAfter()) return const [];
+  final now = effect.after;
+  final was = effect.hasBefore() ? effect.before : null;
+  final (worksNow, worksWas) = (_works(now), was == null ? null : _works(was));
+  ChangeRow row(String about, String what, [String? before]) => (
+    heading: '',
+    about: about,
+    what: [
+      what,
+      if (before != null && before.isNotEmpty)
+        c.was.replaceAll('{before}', before),
+    ],
+  );
+  String onOff(bool on) => on ? copy.rules.on : copy.rules.off;
+  final amounts = {...worksNow.keys, ...?worksWas?.keys}.toList()
+    ..sort((a, b) => b.compareTo(a));
+  final (load, loadWas) = (
+    equipmentOf(kitOf(now)),
+    was == null ? null : kitOf(was),
+  );
+  return [
+    if (was != null && was.name != now.name) row(e.name, now.name, was.name),
+    for (final sets in amounts)
+      if (was == null || worksNow[sets] != worksWas![sets])
+        row(
+          amountText(sets),
+          worksNow[sets] ?? copy.rules.none,
+          was == null ? null : worksWas![sets] ?? copy.rules.none,
+        ),
+    if (load.isNotEmpty && loadWas != kitOf(now))
+      row(c.equipment, load, loadWas == null ? null : equipmentOf(loadWas)),
+    if (was == null
+        ? now.measure != Measure.MEASURE_UNSPECIFIED
+        : was.measure != now.measure)
+      row(
+        e.measure,
+        measureOf(now.measure),
+        was == null ? null : measureOf(was.measure),
+      ),
+    if ((was?.perSide ?? false) != now.perSide)
+      row(e.perSide, onOff(now.perSide)),
+    if ((was?.oneDumbbell ?? false) != now.oneDumbbell)
+      row(e.oneDumbbell, onOff(now.oneDumbbell)),
+    if (was != null &&
+        (was.form != now.form || was.description != now.description))
+      row(c.words, c.wordsChanged),
+  ];
+}
+
+/// What [e] works at each amount, by standard group where all of one is.
+Map<double, String> _works(ExerciseInfo e) {
+  final by = <double, List<String>>{};
+  for (final w in e.trains) {
+    (by[w.sets] ??= []).add(w.muscle);
+  }
+  return {
+    for (final MapEntry(:key, :value) in by.entries)
+      key: namesOf(value, Muscles.standard, main: true).join(', '),
+  };
+}
+
+/// What [step] does to the person's muscle groups: each one's rows under its
+/// name.
+List<ChangeRow> groupRows(ChangeStep step) {
+  final c = copy.changes;
+  final before = {for (final g in step.groupsBefore) g.id: g};
+  final after = {for (final g in step.groupsAfter) g.id: g};
+  String members(MuscleGroup g) => namesOf(
+    g.muscles,
+    Muscles.standard.where((s) => s.id != g.id),
+  ).join(', ');
+  String target(MuscleGroup g) =>
+      c.targetValue.replaceAll('{sets}', weekText(g.targetLow, g.targetHigh));
+  String onHome(MuscleGroup g) => g.onHome ? copy.rules.on : copy.rules.off;
+  final rows = <ChangeRow>[];
+  for (final g in step.groupsAfter) {
+    final was = before[g.id];
+    void row(String about, String Function(MuscleGroup) said) {
+      final (now, then) = (said(g), was == null ? null : said(was));
+      if (now == then) return;
+      rows.add((
+        heading: c.thing
+            .replaceAll('{name}', g.name)
+            .replaceAll('{what}', was == null ? c.groupNew : c.groupChanged),
+        about: about,
+        what: [now, if (then != null) c.was.replaceAll('{before}', then)],
+      ));
+    }
+
+    // A new one's is over its rows.
+    if (was != null) row(copy.muscles.name, (g) => g.name);
+    row(c.members, members);
+    if (g.onHome) row(c.target, target);
+    row(c.onHome, onHome);
+  }
+  for (final g in step.groupsBefore) {
+    if (!after.containsKey(g.id)) {
+      rows.add((heading: '', about: g.name, what: [c.workoutRemoved]));
+    }
+  }
+  // The same ones, and nothing of any of them: another order.
+  if (rows.isEmpty) {
+    rows.add((
+      heading: '',
+      about: c.order,
+      what: [
+        for (final g in step.groupsAfter)
+          if (g.onHome) g.name,
+      ],
+    ));
+  }
+  return rows;
+}
+
+/// The one group [step] makes or changes; null for several, or none.
+MuscleGroup? onlyGroup(ChangeStep step) {
+  final before = {for (final g in step.groupsBefore) g.id: g};
+  final changed = [
+    for (final g in step.groupsAfter)
+      if (before[g.id] != g) g,
+  ];
+  return changed.length == 1 ? changed.single : null;
 }
 
 /// The rows of [change], weights in [unit]: what its steps say, by what
@@ -76,6 +319,7 @@ List<ChangeRow> changeRows(Change change, WeightUnit unit) {
   final kept = change.steps.any((s) => s.inWorkouts.isNotEmpty);
   final parts = {for (final s in change.steps) s.kind}.length > 1;
   for (final step in change.steps) {
+    if (saidByMuscle(step)) continue;
     // Said apart: what is only today's, and what stays.
     final heading = !kept && !parts
         ? ''
@@ -150,7 +394,11 @@ void _programRows(
         ChangeVerb.CHANGE_VERB_REMOVE => c.workoutRemoved,
         _ => c.workoutChanged,
       },
-      if (w.exercises.isNotEmpty) w.exercises.join(', '),
+      // One new, with each lift's sets.
+      if (w.exercisesDone.isNotEmpty)
+        ...w.exercisesDone
+      else if (w.exercises.isNotEmpty)
+        w.exercises.join(', '),
     ]);
   }
   for (final l in diff.lifts) {

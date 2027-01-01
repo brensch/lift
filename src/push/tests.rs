@@ -596,7 +596,11 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
         let events = std::mem::take(&mut call.events);
         let placed = w.db.push_events(&bob, events).await.unwrap();
         tell_changes_sent(&w.db, &notifier, &bob, &placed).await;
-        proposed.extend(placed);
+        proposed.extend(
+            placed
+                .into_iter()
+                .filter(|e| matches!(e.fact, schlift_core::events::Fact::ChangeProposed(_))),
+        );
     }
     let sent = google.sent.lock().unwrap().clone();
     assert_eq!(sent.len(), 1, "once in ten minutes");

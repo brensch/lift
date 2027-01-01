@@ -74,8 +74,9 @@ week is `.1`). Every version check compares numbers part by part (the
 server's `MIN_APP_VERSION` gate, the change log, the stores), so it sorts
 above the old `1.5.0`-style versions, which run up to 1.5.x. Use the ISO
 year with the ISO week: the last days of December can be week 1 of the
-next year (`27.1`), and the first days of January the last week of the old
-one.
+next year (`27.1`). The first days of January can be the last week of the old
+one: release those as week 1 of the new year, as 27.1.0 was on 2027-01-01,
+since a January release named for the old year looks wrong.
 
 ---
 
@@ -166,6 +167,12 @@ a day or more. Two things keep that safe:
   in `core/src/rewrite.rs`). Once it is set, a native call without
   `x-app-version` is refused as too old; the website (grpc-web) sends none
   and passes.
+- **Small muscles are switched on after their release, not by it.** The
+  release works with them off. Once both stores have it, one pull request
+  raises `MIN_APP_VERSION` to it and sets `SMALL_MUSCLES=1`
+  (`deploy/servers/production/schlift.env`), and `make servers` applies it:
+  the server starts again, answers, and tells every account. It can't be
+  undone. See [Switching on small muscles](#switching-on-small-muscles).
 - **Each store releases as soon as it can; neither waits for the other.**
   A `prod-v*` tag sends Play's production release out (Google reviews it,
   usually within hours, then it is live) and submits the App Store version
@@ -180,6 +187,54 @@ Promote with `hold=true`, then dispatch Store Go Live with the `version`
 when you want it out: it releases Play's draft and, once Apple has
 approved, the App Store version (`android_only=true` releases Play's draft
 alone).
+
+## Switching on small muscles
+
+Once, after the release that has them is live in both stores. What it does is
+in [muscles.md](architecture/muscles.md).
+
+**Rehearse it on a copy** of production's data: a night's backup, opened as
+[deploy/backup](../deploy/backup/README.md#restoring) says.
+
+```bash
+deploy/backup/restore-backup.sh <night> key.txt ~/schlift-rehearsal
+COPY=~/schlift-rehearsal             # never a server's own data folder
+cargo build --release
+# What would change for each account. Writes nothing.
+./target/release/schlift ledger small-muscles "$COPY" > before.txt
+# The switch itself, as the server makes it: writes to the copy.
+./target/release/schlift ledger switch "$COPY"
+# Again: everyone was told before, and nobody is told twice.
+./target/release/schlift ledger switch "$COPY"
+```
+
+`switch` prints how long it took, how many accounts count by small muscles and
+how many are left, then a line for each account that failed: `not told:` with
+why, or `wrong:` with what stops its programme being changed (it tries an edit
+on each, in memory). `before.txt` ends with totals, among them how many accounts
+are stuck like that now, which the switch mends. Go on only with `0 left` and
+no such line. The second run says `told 0 accounts`. Delete the copy after: it
+is everyone's data.
+
+**Switch it on.** One pull request, in
+`deploy/servers/production/schlift.env`: `MIN_APP_VERSION` to the release
+(`SMALL_MUSCLES_FROM` in `src/server/support.rs` names the same one) and
+`SMALL_MUSCLES=1`. Merge it, then `make servers`.
+
+**See it finished.** At each start the server logs how many it told, how many
+had been told before and how many are left:
+
+```bash
+ssh ubuntu@170.9.26.227 "sudo journalctl -u schlift --since today -o cat | grep -E 'small muscles'"
+```
+
+It is finished when `accounts switched to small muscles` says `left=0`. Each
+account left has a line of its own, `an account isn't switched to small
+muscles`, with its id and why: mend that and restart the server, which goes on
+with those left. Sign-ups made meanwhile are told as they are made.
+
+**If something is wrong**, mend it forward. `SMALL_MUSCLES=0` or a lower
+`MIN_APP_VERSION` changes nothing from then on but an error in the log.
 
 ## Promote to production
 

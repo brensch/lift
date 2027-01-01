@@ -64,7 +64,9 @@ class Assistant {
         ),
         allow: true,
       ),
-      options: CallOptions(metadata: {'x-session-token': person.token}),
+      options: CallOptions(
+        metadata: {'x-session-token': person.token, ...Api.version},
+      ),
     );
     final code = Uri.parse(answer.redirectTo).queryParameters['code']!;
     final tokens = await _post(

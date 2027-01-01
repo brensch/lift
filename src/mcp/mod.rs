@@ -60,6 +60,10 @@ pub struct Mcp {
     /// Every app that can call reads what only 26.52.4 on does
     /// (`crate::server::set_options`): assistants may write it.
     pub set_options: bool,
+    /// Accounts count by small muscles here. What an assistant is told goes
+    /// by its person's own account ([`Mcp::small_for`]); this, if that can't
+    /// be read.
+    pub small_muscles: bool,
     /// Where people reach this server: `https://schlift.com`.
     pub origin: String,
     /// Registrations each address may make: open to anyone, and the cap
@@ -120,6 +124,13 @@ fn caller(headers: &HeaderMap) -> String {
 }
 
 impl Mcp {
+    /// Whether `user`'s assistant is told of small muscles and muscle
+    /// groups, not of a programme's own muscles: as their account counts.
+    pub async fn small_for(&self, user: &str) -> bool {
+        let read = self.db.read_account(user, |account| account.edited_small);
+        read.await.unwrap_or(self.small_muscles)
+    }
+
     pub fn new(db: ServerDb) -> Self {
         let origin = std::env::var("PUBLIC_ORIGIN")
             .or_else(|_| std::env::var("WEBAUTHN_RP_ORIGIN"))
@@ -127,6 +138,7 @@ impl Mcp {
         Self {
             db,
             set_options: crate::server::set_options(),
+            small_muscles: crate::server::small_muscles(),
             origin: origin.trim_end_matches('/').to_string(),
             registrations: std::sync::Arc::new(crate::rate::Limiter::new(
                 REGISTRATIONS_BURST,
@@ -679,13 +691,16 @@ async fn endpoint(State(mcp): State<Mcp>, headers: HeaderMap, body: Bytes) -> Re
                         "logging": {},
                     },
                     "serverInfo": { "name": "schlift", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": tools::instructions(mcp.set_options),
+                    "instructions": tools::instructions(mcp.set_options, mcp.small_for(&user_id).await),
                 }),
             )
         }
         // Every live event is `info`; the level asked for changes nothing.
         "ping" | "logging/setLevel" => rpc_result(&id, json!({})),
-        "tools/list" => rpc_result(&id, json!({ "tools": tools::list(mcp.set_options) })),
+        "tools/list" => rpc_result(
+            &id,
+            json!({ "tools": tools::list(mcp.set_options, mcp.small_for(&user_id).await) }),
+        ),
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let arguments = params.get("arguments").cloned().unwrap_or(json!({}));

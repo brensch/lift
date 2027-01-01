@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../gen/copy.dart';
+import 'workout_bar/workout_bottom_bar.dart' show workoutBarFolded;
 
 /// Back with nothing left to go back to asks before it closes the app.
 ///
@@ -20,9 +21,13 @@ class ExitGuard extends StatelessWidget {
   const ExitGuard({super.key, required this.child});
 
   Future<void> _confirmExit(BuildContext context) async {
+    // A change open in the workout bar leaves a small phone no room to ask.
+    workoutBarFolded.value = true;
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        // While the bar is still folding.
+        scrollable: true,
         title: Text(copy.startup.exitTitle),
         content: Text(copy.startup.exitBody),
         actions: [
@@ -37,6 +42,7 @@ class ExitGuard extends StatelessWidget {
         ],
       ),
     );
+    workoutBarFolded.value = false;
     if (leave == true) await SystemNavigator.pop();
   }
 

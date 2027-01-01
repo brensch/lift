@@ -6,6 +6,7 @@ pub mod logs;
 
 use std::path::PathBuf;
 
+use schlift_core::events::{Event, Fact};
 use schlift_core::sync::{pack, unpack, unpack_raw};
 
 use crate::early;
@@ -37,6 +38,21 @@ pub fn open_account(path: String, user_id: String, name: String) -> StoreResult<
         None => Store::open(&path, &user_id, &name)?,
     };
     early::remember(&path, &user_id);
+    insert(store)
+}
+
+/// A pretend account for a lesson, in memory: one that counts its sets by
+/// small muscles when `small`, told so as the server tells an account.
+pub fn open_sample(name: String, small: bool) -> StoreResult<u32> {
+    let mut store = Store::open(&PathBuf::from(":memory:"), &name, "")?;
+    if small {
+        store.receive(vec![Event {
+            seq: 1,
+            id: "small-muscles".into(),
+            at_ms: now_ms(),
+            fact: Fact::MuscleGroupsOrdered(Default::default()),
+        }])?;
+    }
     insert(store)
 }
 

@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/snapshot.proto.
  */
 export const file_workout_v1_snapshot: GenFile = /*@__PURE__*/
-  fileDesc("Chl3b3Jrb3V0L3YxL3NuYXBzaG90LnByb3RvEgp3b3Jrb3V0LnYxIu4FCg9BY2NvdW50U25hcHNob3QSDAoEZm9sZBgBIAEoCRILCgNzZXEYAiABKAMSEAoIcHJvZ3JhbXMYAyADKAkSKQoIc2V0dGluZ3MYBCADKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nEjQKCHZlcnNpb25zGAUgAygLMiIud29ya291dC52MS5TbmFwc2hvdFByb2dyYW1WZXJzaW9uEg8KB3Byb2dyYW0YBiABKA0SPAoQc3RhcnRpbmdfd2VpZ2h0cxgHIAMoCzIiLndvcmtvdXQudjEuU25hcHNob3RTdGFydGluZ1dlaWdodBIvCglvdmVycmlkZXMYCCADKAsyHC53b3Jrb3V0LnYxLlNuYXBzaG90T3ZlcnJpZGUSLQoId29ya291dHMYCSADKAsyGy53b3Jrb3V0LnYxLlNuYXBzaG90V29ya291dBIZChFhY3RpdmVfd29ya291dF9pZBgLIAEoCRIRCglvbmJvYXJkZWQYDCABKAgSGgoSd2l0aG91dF9oZWFydF9yYXRlGA0gASgIEjMKDGJvZHlfd2VpZ2h0cxgOIAMoCzIdLndvcmtvdXQudjEuQm9keVdlaWdodFJlYWRpbmcSKQoIbWVhc3VyZXMYDyADKAsyFy53b3Jrb3V0LnYxLkJvZHlNZWFzdXJlEisKB2NoYW5nZXMYESADKAsyGi53b3Jrb3V0LnYxLlNuYXBzaG90Q2hhbmdlEi8KDXBoYXNlX3N0YXJ0ZWQYEiABKAsyGC53b3Jrb3V0LnYxLlBoYXNlU3RhcnRlZBIbChNwaGFzZV9zdGFydGVkX2F0X21zGBMgASgDEjQKD3VuZGVyX3dheV9zdGFydBgUIAEoCzIbLndvcmtvdXQudjEuU25hcHNob3RXb3Jrb3V0EioKD3VuZGVyX3dheV9zaW5jZRgVIAMoCzIRLndvcmtvdXQudjEuRXZlbnRKBAgKEAtKBAgQEBFSC3N1Z2dlc3Rpb25zImIKFlNuYXBzaG90UHJvZ3JhbVZlcnNpb24SCgoCaWQYASABKAkSDQoFYXRfbXMYAiABKAMSDgoGYXV0aG9yGAMgASgJEgwKBG5vdGUYBCABKAkSDwoHcHJvZ3JhbRgFIAEoDSI2ChZTbmFwc2hvdFN0YXJ0aW5nV2VpZ2h0EgwKBGxpZnQYASABKAkSDgoGd2VpZ2h0GAIgASgCIm0KEFNuYXBzaG90T3ZlcnJpZGUSDAoEbGlmdBgBIAEoCRINCgVhdF9tcxgCIAEoAxIOCgZ3ZWlnaHQYAyABKAISDAoEcmVwcxgEIAEoBRIQCghoYXNfc2V0cxgFIAEoCBIMCgRzZXRzGAYgASgFIrQCCg9TbmFwc2hvdFdvcmtvdXQSJAoHd29ya291dBgBIAEoCzITLndvcmtvdXQudjEuV29ya291dBIuCg1wcm9wb3NlZF9zZXRzGAIgAygLMhcud29ya291dC52MS5Qcm9wb3NlZFNldBIwCg5jb21wbGV0ZWRfc2V0cxgDIAMoCzIYLndvcmtvdXQudjEuQ29tcGxldGVkU2V0Ei4KDWV4ZXJjaXNlX2xvZ3MYBCADKAsyFy53b3Jrb3V0LnYxLkV4ZXJjaXNlTG9nEgoKAmtnGAUgASgIEg8KB3Byb2dyYW0YBiABKA0SNQoKaGVhcnRfcmF0ZRgHIAMoCzIhLndvcmtvdXQudjEuV29ya291dEhlYXJ0UmF0ZVBvaW50EhUKDWRvbmVfaW5fb3JkZXIYCCABKAgi0QEKDlNuYXBzaG90Q2hhbmdlEgoKAmlkGAEgASgJEg0KBWF0X21zGAIgASgDEiwKCHByb3Bvc2VkGAkgASgLMhoud29ya291dC52MS5DaGFuZ2VQcm9wb3NlZBIQCghhbnN3ZXJlZBgEIAEoCBIQCghhY2NlcHRlZBgFIAEoCBIRCgl3aXRoZHJhd24YBiABKAgSFgoOYW5zd2VyZWRfYXRfbXMYByABKAMSDAoEYmFzZRgIIAEoBBITCgtyZXBsYWNlZF9ieRgKIAEoCUoECAMQBGIGcHJvdG8z", [file_workout_v1_events, file_workout_v1_settings, file_workout_v1_workout]);
+  fileDesc("Chl3b3Jrb3V0L3YxL3NuYXBzaG90LnByb3RvEgp3b3Jrb3V0LnYxIu0GCg9BY2NvdW50U25hcHNob3QSDAoEZm9sZBgBIAEoCRILCgNzZXEYAiABKAMSEAoIcHJvZ3JhbXMYAyADKAkSKQoIc2V0dGluZ3MYBCADKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nEjQKCHZlcnNpb25zGAUgAygLMiIud29ya291dC52MS5TbmFwc2hvdFByb2dyYW1WZXJzaW9uEg8KB3Byb2dyYW0YBiABKA0SPAoQc3RhcnRpbmdfd2VpZ2h0cxgHIAMoCzIiLndvcmtvdXQudjEuU25hcHNob3RTdGFydGluZ1dlaWdodBIvCglvdmVycmlkZXMYCCADKAsyHC53b3Jrb3V0LnYxLlNuYXBzaG90T3ZlcnJpZGUSLQoId29ya291dHMYCSADKAsyGy53b3Jrb3V0LnYxLlNuYXBzaG90V29ya291dBIZChFhY3RpdmVfd29ya291dF9pZBgLIAEoCRIRCglvbmJvYXJkZWQYDCABKAgSGgoSd2l0aG91dF9oZWFydF9yYXRlGA0gASgIEjMKDGJvZHlfd2VpZ2h0cxgOIAMoCzIdLndvcmtvdXQudjEuQm9keVdlaWdodFJlYWRpbmcSKQoIbWVhc3VyZXMYDyADKAsyFy53b3Jrb3V0LnYxLkJvZHlNZWFzdXJlEisKB2NoYW5nZXMYESADKAsyGi53b3Jrb3V0LnYxLlNuYXBzaG90Q2hhbmdlEi8KDXBoYXNlX3N0YXJ0ZWQYEiABKAsyGC53b3Jrb3V0LnYxLlBoYXNlU3RhcnRlZBIbChNwaGFzZV9zdGFydGVkX2F0X21zGBMgASgDEjQKD3VuZGVyX3dheV9zdGFydBgUIAEoCzIbLndvcmtvdXQudjEuU25hcHNob3RXb3Jrb3V0EioKD3VuZGVyX3dheV9zaW5jZRgVIAMoCzIRLndvcmtvdXQudjEuRXZlbnQSGgoSbXVzY2xlX2dyb3Vwc19qc29uGBYgASgJEhQKDGVkaXRlZF9zbWFsbBgXIAEoCBIWCg5wcm9ncmFtX2JlZm9yZRgYIAEoDRIWCg5zbWFsbF9zaW5jZV9tcxgZIAEoAxIbChNnb25lX2V4ZXJjaXNlc19qc29uGBogAygJSgQIChALSgQIEBARUgtzdWdnZXN0aW9ucyJiChZTbmFwc2hvdFByb2dyYW1WZXJzaW9uEgoKAmlkGAEgASgJEg0KBWF0X21zGAIgASgDEg4KBmF1dGhvchgDIAEoCRIMCgRub3RlGAQgASgJEg8KB3Byb2dyYW0YBSABKA0iNgoWU25hcHNob3RTdGFydGluZ1dlaWdodBIMCgRsaWZ0GAEgASgJEg4KBndlaWdodBgCIAEoAiJtChBTbmFwc2hvdE92ZXJyaWRlEgwKBGxpZnQYASABKAkSDQoFYXRfbXMYAiABKAMSDgoGd2VpZ2h0GAMgASgCEgwKBHJlcHMYBCABKAUSEAoIaGFzX3NldHMYBSABKAgSDAoEc2V0cxgGIAEoBSK0AgoPU25hcHNob3RXb3Jrb3V0EiQKB3dvcmtvdXQYASABKAsyEy53b3Jrb3V0LnYxLldvcmtvdXQSLgoNcHJvcG9zZWRfc2V0cxgCIAMoCzIXLndvcmtvdXQudjEuUHJvcG9zZWRTZXQSMAoOY29tcGxldGVkX3NldHMYAyADKAsyGC53b3Jrb3V0LnYxLkNvbXBsZXRlZFNldBIuCg1leGVyY2lzZV9sb2dzGAQgAygLMhcud29ya291dC52MS5FeGVyY2lzZUxvZxIKCgJrZxgFIAEoCBIPCgdwcm9ncmFtGAYgASgNEjUKCmhlYXJ0X3JhdGUYByADKAsyIS53b3Jrb3V0LnYxLldvcmtvdXRIZWFydFJhdGVQb2ludBIVCg1kb25lX2luX29yZGVyGAggASgIIvMBCg5TbmFwc2hvdENoYW5nZRIKCgJpZBgBIAEoCRINCgVhdF9tcxgCIAEoAxIsCghwcm9wb3NlZBgJIAEoCzIaLndvcmtvdXQudjEuQ2hhbmdlUHJvcG9zZWQSEAoIYW5zd2VyZWQYBCABKAgSEAoIYWNjZXB0ZWQYBSABKAgSEQoJd2l0aGRyYXduGAYgASgIEhYKDmFuc3dlcmVkX2F0X21zGAcgASgDEgwKBGJhc2UYCCABKAQSEgoKYmFzZV9zbWFsbBgMIAEoBBITCgtyZXBsYWNlZF9ieRgKIAEoCRIMCgRzYWlkGAsgAygJSgQIAxAEYgZwcm90bzM", [file_workout_v1_events, file_workout_v1_settings, file_workout_v1_workout]);
 
 /**
  * @generated from message workout.v1.AccountSnapshot
@@ -134,6 +134,42 @@ export type AccountSnapshot = Message<"workout.v1.AccountSnapshot"> & {
    * @generated from field: repeated workout.v1.Event under_way_since = 21;
    */
   underWaySince: Event[];
+
+  /**
+   * The account's muscle groups, as JSON (core/src/muscles.rs).
+   *
+   * @generated from field: string muscle_groups_json = 22;
+   */
+  muscleGroupsJson: string;
+
+  /**
+   * It holds an event about small muscles: a programme of the schema before
+   * set since changes neither its groups nor its exercises.
+   *
+   * @generated from field: bool edited_small = 23;
+   */
+  editedSmall: boolean;
+
+  /**
+   * The last programme of the schema before, by its place, plus one; 0: none.
+   *
+   * @generated from field: uint32 program_before = 24;
+   */
+  programBefore: number;
+
+  /**
+   * When the first event about small muscles was recorded.
+   *
+   * @generated from field: int64 small_since_ms = 25;
+   */
+  smallSinceMs: bigint;
+
+  /**
+   * The person's own exercises taken away since, each as JSON.
+   *
+   * @generated from field: repeated string gone_exercises_json = 26;
+   */
+  goneExercisesJson: string[];
 };
 
 /**
@@ -336,12 +372,19 @@ export type SnapshotChange = Message<"workout.v1.SnapshotChange"> & {
   answeredAtMs: bigint;
 
   /**
-   * The programme it was sent against, as a digest: another now means the
-   * programme changed since.
+   * A whole programme: the one it was sent against, as a digest. Another now
+   * means the programme changed since.
    *
    * @generated from field: uint64 base = 8;
    */
   base: bigint;
+
+  /**
+   * What `base` is once the account counts by small muscles; 0 once it does.
+   *
+   * @generated from field: uint64 base_small = 12;
+   */
+  baseSmall: bigint;
 
   /**
    * ChangeAnswered.replaced_by.
@@ -349,6 +392,13 @@ export type SnapshotChange = Message<"workout.v1.SnapshotChange"> & {
    * @generated from field: string replaced_by = 10;
    */
   replacedBy: string;
+
+  /**
+   * ChangeAnswered.said.
+   *
+   * @generated from field: repeated string said = 11;
+   */
+  said: string[];
 };
 
 /**

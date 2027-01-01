@@ -9,6 +9,7 @@ fn a_refused_write_leaves_no_trace() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Kg);
     let before = app.account.clone();
+    let logged = app.log.len();
     let err = app
         .call()
         .add_library_templates(AddLibraryTemplatesRequest {
@@ -18,11 +19,7 @@ fn a_refused_write_leaves_no_trace() {
         .unwrap_err();
     assert!(matches!(err, CoreError::InvalidArgument(_)));
     assert_eq!(app.account, before, "not even the valid half");
-    assert_eq!(
-        app.log.len(),
-        3,
-        "only the onboarding (with its rules, then the built-in ones)"
-    );
+    assert_eq!(app.log.len(), logged, "nothing recorded");
 }
 
 /// The app's way in: method name and proto bytes, both ways.

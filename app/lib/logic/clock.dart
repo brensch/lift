@@ -14,8 +14,12 @@ abstract final class Clock {
   /// How far the clock runs from the system's: zero but in a test.
   static Duration _skew = Duration.zero;
 
+  /// The moment it stands still at, in a test; else null.
+  static DateTime? _still;
+
   /// Now.
   static DateTime now() {
+    if (_still case final still?) return still;
     final system = DateTime.now();
     return _skew == Duration.zero ? system : system.add(_skew);
   }
@@ -25,13 +29,26 @@ abstract final class Clock {
 
   /// Run the clock on by [by] at once.
   @visibleForTesting
-  static void advance(Duration by) => _skew += by;
+  static void advance(Duration by) {
+    _still = _still?.add(by);
+    _skew += by;
+  }
 
   /// Set the clock to [to]; it runs on from there.
   @visibleForTesting
-  static void set(DateTime to) => _skew = to.difference(DateTime.now());
+  static void set(DateTime to) {
+    _still = null;
+    _skew = to.difference(DateTime.now());
+  }
+
+  /// Stand the clock still at [at], however long the machine takes.
+  @visibleForTesting
+  static void hold(DateTime at) => _still = at;
 
   /// Back to the system's clock.
   @visibleForTesting
-  static void reset() => _skew = Duration.zero;
+  static void reset() {
+    _still = null;
+    _skew = Duration.zero;
+  }
 }

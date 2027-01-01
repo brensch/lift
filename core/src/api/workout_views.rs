@@ -141,13 +141,14 @@ impl<'a> View<'a> {
         // The program as it was at the start: a later one may cost a set
         // or a rest differently.
         let began = record.workout.started_at_ms;
-        let program = self
-            .account
-            .programs
-            .iter()
-            .rev()
-            .find(|v| v.at_ms <= began)
-            .map_or(&self.account.program, |v| &v.program);
+        let versions = &self.account.programs;
+        let builtin = Program::builtin();
+        let program = match versions.iter().rev().find(|v| v.at_ms <= began) {
+            Some(version) => &version.program,
+            // The first was set since: it began under the app's own.
+            None if !versions.is_empty() => &builtin,
+            None => &self.account.program,
+        };
         let costs = crate::plan::Costs::learned(program, &before, began);
         let left = crate::plan::workout_left(&costs, record);
         WorkoutLeft {

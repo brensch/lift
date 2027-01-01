@@ -10,6 +10,7 @@ mod asking;
 mod connecting;
 mod friends;
 mod from_now_on;
+mod muscles;
 mod programmes;
 mod streams;
 mod workouts;
@@ -30,6 +31,12 @@ impl cimd::Fetch for Documents {
     }
 }
 
+/// Someone signs up, and is told how their sets are counted.
+async fn joins(db: &ServerDb, id: &str, name: &str) {
+    db.create_user_with_id(id, name).await.unwrap();
+    db.begin_account(id).await;
+}
+
 async fn mcp() -> Mcp {
     mcp_serving(json!({})).await
 }
@@ -38,7 +45,7 @@ async fn mcp() -> Mcp {
 async fn mcp_serving(documents: Value) -> Mcp {
     let dir = std::env::temp_dir().join(format!("lift-mcp-{}", uuid::Uuid::new_v4()));
     let db = ServerDb::new_in_dir(&dir).await.unwrap();
-    db.create_user_with_id("u1", "Lyss").await.unwrap();
+    joins(&db, "u1", "Lyss").await;
     let documents = documents
         .as_object()
         .unwrap()
@@ -46,6 +53,7 @@ async fn mcp_serving(documents: Value) -> Mcp {
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
     Mcp {
+        small_muscles: crate::server::small_muscles(),
         db,
         set_options: true,
         origin: "https://schlift.test".into(),
@@ -254,7 +262,7 @@ async fn training_for(mcp: &Mcp, user: &str) -> String {
 
 /// "u2" (Sam) and "u1" (Lyss) are friends.
 async fn with_sam(mcp: &Mcp) {
-    mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
+    joins(&mcp.db, "u2", "Sam").await;
     mcp.db.befriend("u2", "u1").await.unwrap();
 }
 

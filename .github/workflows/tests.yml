@@ -203,6 +203,16 @@ jobs:
       - name: Run Rust tests
         run: cargo test --workspace --all-targets
 
+      # The same server with its switch on (`server::small_muscles`): the core's
+      # tests are built both ways already (api_switched, *_small).
+      - name: Run the server's tests counting by small muscles
+        env:
+          SMALL_MUSCLES: "1"
+        run: cargo test -p schlift --bins
+
+      - name: The oldest app let in reads what this build writes
+        run: scripts/released_reads.sh
+
       # The dev-login build (make dev, make store-capture) compiles code
       # nothing else does, such as the demo seed; keep it building.
       - name: Check the test-auth build

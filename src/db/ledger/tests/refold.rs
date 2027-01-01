@@ -424,3 +424,238 @@ async fn a_move_is_checked_against_what_the_build_before_folded() {
         assert_eq!(checked.is_ok(), passes, "{checked:?}");
     }
 }
+
+/// Five weeks of every group trained enough, brought in.
+fn five_good_weeks() -> Event {
+    use schlift_core::pb::{CompletedSet, ImportedWorkout, ProposedSet, Workout};
+    use schlift_core::program::{Measure, Program};
+    let app = Program::builtin_before();
+    let lifts: Vec<&str> = app
+        .muscles
+        .iter()
+        .filter(|m| m.tracked)
+        .map(|m| {
+            let all = app.exercises.iter().filter(|e| e.measure == Measure::Reps);
+            let mut whole = all.filter(|e| e.weights.get(&m.key) == Some(&1.0));
+            whole.next().expect("a lift for each").key.as_str()
+        })
+        .collect();
+    let week = |n: i64| {
+        let (id, at_ms) = (format!("w{n}"), 1_790_000_000_000 + n * 7 * 86_400_000);
+        let sets = (0..lifts.len() * 12).map(|set| (set, format!("{id}-{set}")));
+        let proposed_sets = sets.clone().map(|(set, set_id)| ProposedSet {
+            id: set_id,
+            workout_id: id.clone(),
+            exercise: lifts[set / 12].into(),
+            target_reps: 8,
+            target_weight: 50.0,
+            ..Default::default()
+        });
+        let completed_sets = sets.map(|(set, set_id)| CompletedSet {
+            id: format!("{set_id}-done"),
+            workout_id: id.clone(),
+            proposed_set_id: set_id,
+            actual_reps: 8,
+            actual_weight: 50.0,
+            ended_at_ms: at_ms + set as i64 * 60_000,
+            ..Default::default()
+        });
+        ImportedWorkout {
+            proposed_sets: proposed_sets.collect(),
+            completed_sets: completed_sets.collect(),
+            workout: Some(Workout {
+                id: id.clone(),
+                started_at_ms: at_ms,
+                ended_at_ms: at_ms + 86_400_000 / 2,
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
+    };
+    Event {
+        seq: 0,
+        id: "good-weeks".into(),
+        at_ms: 1,
+        fact: Fact::HistoryImported(schlift_core::events::HistoryImported {
+            workouts: (0..5).map(week).collect(),
+            ..Default::default()
+        }),
+    }
+}
+
+/// The dry run of counting by small muscles folds each account's events as
+/// the build before and as the one switched: what of an account someone
+/// should look at is said, and the data folder is left as it was.
+#[tokio::test]
+async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
+    use schlift_core::events::{ChangeOp, ChangeProposed, ProgramSet};
+    use schlift_core::program::{MuscleDef, Program, ProgramRef};
+    let mut own = (*Program::builtin_before()).clone();
+    own.change_exercise("bench_press", |bench| {
+        bench.weights.insert("shoulders".into(), 0.25);
+    });
+    let grip = MuscleDef {
+        key: "grip".into(),
+        name: "Grip".into(),
+        tracked: true,
+        ..own.muscles[0].clone()
+    };
+    own.muscles.push(grip);
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    for (user, program) in [
+        ("own", own),
+        ("plain", (*Program::builtin_before()).clone()),
+    ] {
+        db.create_user_with_id(user, user).await.unwrap();
+        let set = Event {
+            seq: 0,
+            id: format!("set-{user}"),
+            at_ms: 2,
+            fact: Fact::ProgramSet(ProgramSet {
+                program: ProgramRef::new(program),
+                author: "app".into(),
+                note: String::new(),
+            }),
+        };
+        // Two changes sent, one before the programme they have and one after.
+        let sent = |id: &str| Event {
+            seq: 0,
+            id: format!("{id}-{user}"),
+            at_ms: 3,
+            fact: Fact::ChangeProposed(ChangeProposed {
+                ops: vec![ChangeOp::SetProgram {
+                    program: Program::builtin_before(),
+                    edits: Vec::new(),
+                    note: String::new(),
+                }],
+                from: format!("person:{id}"),
+                ..Default::default()
+            }),
+        };
+        let events = vec![five_good_weeks(), sent("first"), set, sent("last")];
+        db.push_events(user, events).await.unwrap();
+    }
+    db.flush().await.unwrap();
+    // The checkpoint made in the background would write to the file later.
+    sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
+        .execute(&db.write_pool)
+        .await
+        .unwrap();
+    db.read_pool.close().await;
+    db.write_pool.close().await;
+    drop(db);
+    let held = || {
+        let mut files = crate::db::ledger::files::list(&dir.join("events")).unwrap();
+        files.sort();
+        (std::fs::read(dir.join("server.sqlite")).unwrap(), files)
+    };
+    let before = held();
+    let said = crate::db::ledger::small_muscles::dry_run(&dir)
+        .await
+        .unwrap();
+    assert!(
+        said.contains("LOOK AT exercises[bench_press]: they changed its muscles"),
+        "{said}"
+    );
+    assert!(
+        said.contains("their group \"Grip\" is my_grip by its name"),
+        "{said}"
+    );
+    for total in [
+        "accounts read: 2",
+        "accounts that don't read or convert: 0",
+        "accounts with no sets done: 0",
+        "accounts whose weeks in a row change: 0",
+        "achievements lost: 0",
+        "built-in exercises whose muscles they changed: 1",
+        "groups of their own: 1",
+        "things to LOOK AT: 1",
+    ] {
+        assert!(said.contains(&format!("  {total}\n")), "{total}: {said}");
+    }
+    assert!(held() == before, "nothing written");
+}
+
+/// `schlift ledger switch`: everyone in a copy told, and counted; told once;
+/// and never done to the folder the server runs on.
+#[tokio::test]
+async fn the_switch_is_rehearsed_on_a_copy() {
+    use crate::db::ledger::small_muscles::rehearse;
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    for user in ["a", "b"] {
+        db.create_user_with_id(user, user).await.unwrap();
+        db.push_events(user, vec![five_good_weeks()]).await.unwrap();
+    }
+    db.ledger.shut_down().await.unwrap();
+    drop(db);
+    assert!(rehearse(&dir, &dir).await.is_err());
+    let live = std::env::temp_dir();
+    let said = rehearse(&live, &dir).await.unwrap();
+    assert!(said.starts_with("told 3 accounts in "), "{said}");
+    assert!(
+        said.contains("3 of 3 accounts count by small muscles, 0 left"),
+        "{said}"
+    );
+    assert!(
+        !said.contains("not told") && !said.contains("wrong"),
+        "{said}"
+    );
+    let again = rehearse(&live, &dir).await.unwrap();
+    assert!(again.starts_with("told 0 accounts in "), "{again}");
+    assert!(again.contains("(3 told before)"), "{again}");
+}
+
+/// An account whose programme lost a lift they have a weight for, as two
+/// phones left it before the switch: counted by the dry run, and mended and
+/// not listed by the switch.
+#[tokio::test]
+async fn a_stuck_programme_is_counted_before_and_mended_by_the_switch() {
+    use crate::db::ledger::small_muscles::{dry_run, rehearse};
+    use schlift_core::events::{OverrideSet, ProgramSet};
+    use schlift_core::program::{Program, ProgramRef};
+    let before = Program::builtin_before();
+    let mut own = (*before).clone();
+    let mut walrus = own.exercise("barbell_row").unwrap().clone();
+    walrus.key = "walrus_row".into();
+    walrus.name = "Walrus Row".into();
+    walrus.builtin = false;
+    own.exercises.push(walrus);
+    let event = |id: &str, fact| Event {
+        seq: 0,
+        id: id.into(),
+        at_ms: 2,
+        fact,
+    };
+    let set = |program: &Program| {
+        Fact::ProgramSet(ProgramSet {
+            program: ProgramRef::new(program.clone()),
+            author: "app".into(),
+            note: String::new(),
+        })
+    };
+    let weighed = Fact::OverrideSet(OverrideSet {
+        exercise: "walrus_row".into(),
+        weight: 95.0,
+        reps: 5,
+        ..Default::default()
+    });
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    db.create_user_with_id("stuck", "stuck").await.unwrap();
+    let events = vec![
+        event("with", set(&own)),
+        event("weighed", weighed),
+        event("without", set(&before)),
+    ];
+    db.push_events("stuck", events).await.unwrap();
+    db.ledger.shut_down().await.unwrap();
+    drop(db);
+    let said = dry_run(&dir).await.unwrap();
+    let total = "accounts whose programme can't be changed now, before the switch: 1";
+    assert!(said.contains(total), "{said}");
+    assert!(!said.contains("can't be changed after"), "{said}");
+    let said = rehearse(&std::env::temp_dir(), &dir).await.unwrap();
+    assert!(!said.contains("wrong"), "{said}");
+}

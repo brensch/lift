@@ -184,7 +184,9 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                   ),
 
-                  if (kDebugMode) ...[
+                  // A profile build too: it runs beside the debug one, on
+                  // the same local server.
+                  if (!kReleaseMode) ...[
                     const SizedBox(height: 32),
 
                     const Divider(),

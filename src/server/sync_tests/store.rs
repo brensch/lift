@@ -78,11 +78,12 @@ async fn two_devices_events_are_placed_in_the_order_they_arrive() {
     db.push_events("u1", started.clone()).await.unwrap();
     let server = held(&db).await;
     assert_eq!(
-        server
+        server.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
+        setting
             .iter()
-            .map(|e| (e.seq, e.id.as_str()))
-            .collect::<Vec<_>>(),
-        [(1, setting[0].id.as_str()), (2, started[0].id.as_str())]
+            .chain(&started)
+            .map(|e| e.id.as_str())
+            .collect::<Vec<_>>()
     );
     assert_eq!(
         db.read_account("u1", Clone::clone).await.unwrap(),

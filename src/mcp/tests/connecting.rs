@@ -171,6 +171,10 @@ async fn an_assistant_connects_and_sets_a_program() {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
+    // One more once accounts count by small muscles.
+    let one_more = mcp.small_muscles;
+    assert_eq!(names.contains(&"get_muscles"), one_more);
+    let names: Vec<&str> = names.into_iter().filter(|n| *n != "get_muscles").collect();
     assert_eq!(
         names,
         [
@@ -228,7 +232,8 @@ async fn an_assistant_connects_and_sets_a_program() {
 
     let (_, _, got) = send(&mcp, call("get_program", json!({}))).await;
     let mut program = structured(&got)["program"].clone();
-    assert_eq!(program["schema"], "schlift.program/v2");
+    let version = if mcp.small_muscles { 3 } else { 2 };
+    assert_eq!(program["schema"], format!("schlift.program/v{version}"));
     program["name"] = "From Claude".into();
 
     let mut broken = program.clone();
@@ -282,7 +287,7 @@ async fn an_assistant_connects_and_sets_a_program() {
         &mcp,
         call(
             "set_program",
-            json!({ "program": program, "note": "Again" }),
+            json!({ "edits": [{ "set": "notes", "value": "Again" }], "note": "Again" }),
         ),
     )
     .await;
@@ -294,7 +299,7 @@ async fn an_assistant_connects_and_sets_a_program() {
     let (_, _, opened) = send(&mcp, call("get_program", json!({ "id": earlier }))).await;
     assert_eq!(
         structured(&opened)["program"]["schema"],
-        "schlift.program/v2"
+        format!("schlift.program/v{version}")
     );
     let (_, _, missing) = send(&mcp, call("get_program", json!({ "id": "nope" }))).await;
     assert_eq!(missing["result"]["isError"], true);

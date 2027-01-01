@@ -338,6 +338,10 @@ fn double_steps(
     })
 }
 
+/// Sessions in a row that miss the same distance with the same weight before
+/// a carry gets a step lighter: it has no max to come down by.
+const LIGHTER_AFTER_MISSES: i32 = 3;
+
 fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
     let LiftInputs {
         program: p,
@@ -590,6 +594,21 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
                             );
                             (p.snap_lb(ex, weight, unit), reps)
                         }
+                        PlanChangeCause::Missed
+                            if track.fails_in_row >= LIGHTER_AFTER_MISSES
+                                && p.goes_further(ex, rule.kind())
+                                && last.weight > step =>
+                        {
+                            let lighter = p.snap_down_lb(ex, last.weight - step, unit);
+                            d.reasons.push(PlanReason {
+                                kind: PlanReasonKind::Deload as i32,
+                                before: last.weight,
+                                after: lighter,
+                                count: track.fails_in_row,
+                                ..Default::default()
+                            });
+                            (lighter, reps)
+                        }
                         _ => (p.snap_lb(ex, last.weight, unit), reps),
                     };
                     d.weight = resume_floor(d.weight, d.reps);
@@ -610,7 +629,7 @@ fn plan_unscaled(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
                 (None, _) => {
                     (d.weight, d.reps) = match last_weight {
                         Some(last) => (p.snap_lb(ex, last, unit), rep_low),
-                        None => p.choose(ex, max, None, Shape::of(&d), unit),
+                        None => p.start_from(&d, max, unit),
                     };
                     d.reasons.extend(walk.reason.clone());
                 }

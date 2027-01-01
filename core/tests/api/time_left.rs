@@ -157,15 +157,9 @@ fn drops_and_minis_left_fresh_are_the_plan() {
         NOW - 2 * DAY,
     );
     let mut p = program(&app);
-    p.exercises.edit(|list| {
-        for e in list.iter_mut() {
-            match e.key.as_str() {
-                "bench_press" => e.settings.scheme = Some("drop_finish".into()),
-                "lateral_raise" => e.settings.scheme = Some("myo".into()),
-                _ => {}
-            }
-        }
-    });
+    for (lift, scheme) in [("bench_press", "drop_finish"), ("lateral_raise", "myo")] {
+        p.change_exercise(lift, |e| e.settings.scheme = Some(scheme.into()));
+    }
     set_program(&mut app, &p);
     for lifts in [
         &["bench_press"][..],

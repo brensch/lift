@@ -137,6 +137,7 @@ impl ServerDb {
         )
         .await?;
         tx.commit().await?;
+        self.begin_account(user_id).await;
         Ok(())
     }
 

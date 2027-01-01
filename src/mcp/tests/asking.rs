@@ -215,13 +215,27 @@ async fn starting_again_is_said() {
     .await
     .unwrap_err();
     assert!(refused.contains("a change of yours"), "{refused}");
-    let again = tool(
-        &mcp,
-        "set_program",
-        json!({ "from_user": "me", "edits": adds("again"), "note": "Again" }),
-    )
-    .await
-    .unwrap();
+    // Starting again takes back what waits only when it is named: the sender
+    // may not have made it.
+    let mut again = json!({ "from_user": "me", "edits": adds("again"), "note": "Again" });
+    let tried = json!({ "from_user": "me", "edits": adds("again"), "sessions": 0 });
+    let tried = tool(&mcp, "simulate_program", tried).await.unwrap();
+    assert_eq!(tried["waiting"]["id"], change_id(&first));
+    assert!(tried["waiting"]["then"].to_string().contains("replaces"));
+    let refused = tool(&mcp, "set_program", again.clone()).await.unwrap_err();
+    assert!(
+        refused.contains(change_id(&first)) && refused.contains("one: new workout"),
+        "{refused}"
+    );
+    let waiting = read_changes(&mcp, "u1").await;
+    assert!(waiting.iter().all(|c| c.answer.is_none()));
+    again["replaces"] = json!(change_id(&first));
+    let again = tool(&mcp, "set_program", again).await.unwrap();
+    let only = json!({ "change": change_id(&first) });
+    let first_is = tool(&mcp, "get_profile", only).await.unwrap();
+    assert_eq!(first_is["change"]["state"], "withdrawn");
+    let why = first_is["change"]["why"].as_str().unwrap();
+    assert!(why.contains(change_id(&again)), "{why}");
     let said = again["replaced"].as_str().unwrap();
     assert!(said.contains(change_id(&first)), "{said}");
     assert_eq!(answer(&mcp, "u1", change_id(&again), true).await, "");
@@ -379,6 +393,7 @@ async fn a_lift_waits_to_be_sorted() {
         program.exercises.push(schlift_core::program::ExerciseDef {
             key: "sled".into(),
             name: "Sled".into(),
+            builtin: false,
             unsorted: true,
             ..like
         });
@@ -406,14 +421,17 @@ async fn they_are_told_that_changes_wait() {
         panic!("the guide reads");
     };
     let guide = guide["content"][0]["text"].as_str().unwrap();
-    let (before, now) = (tools::instructions(false), tools::instructions(true));
+    let (before, now) = (
+        tools::instructions(false, false),
+        tools::instructions(true, false),
+    );
     for (what, text) in [("before", before.as_str()), ("now", &now), ("guide", guide)] {
         for said in ["your own person's too", "taps Accept", "`status: waiting`"] {
             let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(text.contains(said), "{what}: {said}");
         }
     }
-    for tool in tools::list(true) {
+    for tool in tools::list(true, false) {
         let says = tool["inputSchema"]["properties"]["user"]["description"]
             .as_str()
             .is_some_and(|d| d.contains("waits for their yes"));

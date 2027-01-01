@@ -80,6 +80,28 @@ reset keeps the workouts and custom lifts, and a draft can be simulated.
 **Every test also checks that replaying its recorded events rebuilds exactly
 the same account** — the property the phone and the server both rely on.
 
+### One build reading what another wrote
+
+A phone and the server are seldom the same build, and an account is switched
+to counting by small muscles while its phones are in use. Every API test runs
+twice, with an account that isn't switched (`api`) and one that is from the
+start (`api_switched`), and when a test ends its account's events are folded
+again with the switch put in at other places: nothing the person did may be
+lost (`core/tests/api/builds.rs`). A write no test there calls fails
+`every_write_is_tried_over_the_switch`; a new kind of event is covered by
+being in `stored_events.pb`. The server's tests run once more with
+`SMALL_MUSCLES=1`, as production will, and
+`src/server/sync_tests/stream/switch.rs` takes one account over the switch with
+a phone training, a phone away and an older app. `core/tests/api/fields.rs` reads a
+programme's fields off the types and tries each that is new, everywhere it
+could be, by every way a programme comes in. `core/tests/api/merged.rs` has two
+phones change one programme apart, by hand and at random, and asks that what
+they make together is sound and can be changed again.
+
+`scripts/released_reads.sh` does the same with the core of the oldest app
+still let in (`MIN_APP_VERSION`): each account those tests made, read by that
+release and by this build.
+
 ## Progression scenarios and the rotation
 
 `core/tests/progression_scenarios/` drives scripted lifters through the

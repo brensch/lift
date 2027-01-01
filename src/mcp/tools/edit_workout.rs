@@ -276,8 +276,9 @@ fn live(
     let mut chain = Some(Vec::new());
     let mut programmed = false;
     match before.program.clone() {
-        Some((Ok(program), made_by)) => {
+        Some((Ok((program, groups)), made_by)) => {
             copy.program = ProgramRef::new(program);
+            copy.muscle_groups = groups;
             chain = made_by;
             programmed = true;
         }
@@ -287,13 +288,18 @@ fn live(
     if !edits.is_empty() {
         let mut edits = edits.to_vec();
         edits.iter_mut().for_each(unmark);
-        let doc = edit::apply(&copy.program, &edits).map_err(|e| {
+        let applied = edit::apply_all(&copy.program, &copy.muscle_groups, &edits);
+        let (doc, groups) = applied.map_err(|e| {
             Failure::Tool(format!(
                 "edits[{}] ({}): {}; nothing changed",
                 e.index, e.path, e.message
             ))
         })?;
-        let (program, found) = schlift_core::program::validate(&doc.to_string());
+        let (program, mut found) =
+            schlift_core::program::validate_for(&doc.to_string(), copy.program.small());
+        if let Some(program) = &program {
+            found.extend(View::new(&copy, ctx.now).exercise_problems(program));
+        }
         let program = match (program, found.iter().find(|p| p.error)) {
             (Some(program), None) => program,
             (_, problem) => {
@@ -304,6 +310,7 @@ fn live(
             }
         };
         copy.program = ProgramRef::new(program);
+        copy.muscle_groups = groups;
         if let Some(chain) = &mut chain {
             chain.extend(edits);
         }
@@ -374,6 +381,13 @@ fn live(
     if programmed {
         // Too many together go as the programme they make.
         let chain = chain.filter(|all| all.len() <= edit::MAX_EDITS);
+        if chain.is_none() && copy.muscle_groups != account.muscle_groups {
+            return Err(Failure::Tool(
+                "muscle groups can't change together with a whole programme: send their edits on \
+                 their own, with set_program"
+                    .into(),
+            ));
+        }
         sent.ops.push(ChangeOp::SetProgram {
             program: copy.program.clone(),
             edits: chain.unwrap_or_default(),

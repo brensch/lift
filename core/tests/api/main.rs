@@ -12,15 +12,18 @@ use uuid::Uuid;
 mod batches;
 mod body_measures;
 mod body_weight;
+mod builds;
 mod calibration;
 mod changes;
 mod ending;
+mod fields;
 mod heart_rate_fold;
 mod home_and_onboarding;
 mod how_it_went;
 mod imports;
 mod lifting;
 mod live_edits;
+mod merged;
 mod merges;
 mod overrides;
 mod phases;
@@ -34,6 +37,7 @@ mod sessions;
 mod set_types;
 mod sets;
 mod settings;
+mod small_muscles;
 mod starting_weights;
 mod templates;
 mod the_log;
@@ -59,11 +63,36 @@ struct App {
 
 impl App {
     fn new() -> Self {
-        Self {
+        Self::of(builds::this())
+    }
+
+    /// A new account, which counts by small muscles from its first event or
+    /// not at all.
+    fn of(small: bool) -> Self {
+        let mut app = Self {
             account: Account::default(),
             now_ms: NOW,
             log: Vec::new(),
+        };
+        if small {
+            app.switch();
         }
+        app
+    }
+
+    /// The server's word that the account counts by small muscles from now
+    /// on, as it writes it once it is switched.
+    fn switch(&mut self) {
+        let says = builds::says(self.now_ms);
+        self.account.apply(&says).expect("it is taken");
+        self.log.push(says);
+    }
+
+    /// What was recorded, but for the event that only says the account counts
+    /// by small muscles.
+    fn recorded(&self) -> Vec<&Event> {
+        let says = |e: &&Event| matches!(&e.fact, Fact::MuscleGroupsOrdered(ordered) if ordered.ids.is_empty());
+        self.log.iter().filter(|e| !says(e)).collect()
     }
 
     fn view(&self) -> View<'_> {
@@ -112,6 +141,7 @@ impl Drop for App {
             return;
         }
         assert_eq!(Account::fold(&self.log), self.account, "replay rebuilds it");
+        builds::each_reads(&self.log);
         // The server's fold is the same, less every heart-rate reading.
         let mut server = self.account.clone();
         server.without_heart_rate = true;
@@ -128,14 +158,15 @@ impl Drop for App {
 
 /// Setup's defaults (the StrongLifts workouts), then the built-in rules
 /// again: what most of these tests walk is the estimated max.
-/// The body figure picked (`"m"` or `"f"`), which says where a lift never
-/// done starts.
-fn set_figure(app: &mut App, figure: &str) {
+/// The body picked, from F (0) to M (1), which says where a lift never done
+/// starts.
+fn set_body(app: &mut App, mix: f32) {
     app.call()
         .update_setting(UpdateSettingRequest {
             setting: Some(UserSetting {
                 setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
-                    figure: figure.into(),
+                    mix,
+                    ..Default::default()
                 })),
             }),
         })

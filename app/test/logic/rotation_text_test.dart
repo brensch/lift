@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/exercises.dart';
+import 'package:schlift/logic/muscles.dart';
 import 'package:schlift/logic/rotation_text.dart';
 
 SuggestionMuscle behind(String muscle, double sets) =>
@@ -13,6 +15,40 @@ void main() {
   final r = copy.rotation;
 
   group('suggestionLine', () {
+    test('a group of small muscles is how full it is', () {
+      MuscleCatalog.set(const [], small: true);
+      addTearDown(() => MuscleCatalog.set(const []));
+      final line = suggestionLine(
+        SuggestionReason(
+          behind: [SuggestionMuscle(key: 'chest', sets7d: 6.6, target: 10)],
+        ),
+      );
+      expect(line, contains('66%'));
+      expect(line, isNot(contains('/10')));
+    });
+
+    test('a group part rested, part recovering, names the part, once', () {
+      Muscles.set(
+        ListMusclesResponse(
+          muscles: [Muscle(id: 'deltoid_lateral', name: 'Side delt')],
+        ),
+      );
+      addTearDown(() => Muscles.set(ListMusclesResponse()));
+      RecoveringMuscle waiting(String group) => RecoveringMuscle(
+        key: group,
+        muscle: 'deltoid_lateral',
+        hoursRemaining: 2,
+      );
+      final reason = SuggestionReason(
+        behind: [behind('side_delts', 6), behind('chest', 8)],
+        recovering: [waiting('side_delts'), waiting('push')],
+      );
+      final line = suggestionLine(reason);
+      expect(line, isNot(contains('rested')));
+      expect('side delt recovering'.allMatches(line), hasLength(1));
+      expect(waitingOf(reason), hasLength(1));
+    });
+
     test('two rested muscles, then what is recovering', () {
       final line = suggestionLine(
         SuggestionReason(

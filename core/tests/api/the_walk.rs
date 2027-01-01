@@ -14,7 +14,7 @@ fn a_hit_climbs_a_rep_then_steps_up() {
     assert_eq!(squat.weight, 200.0, "the last weight");
     assert_eq!(
         squat.reps,
-        schlift_core::program::Program::builtin()
+        super::builds::builtin()
             .estimate
             .reps_covered(squat.max, 200.0, squat.sets, false),
         "as many reps as the max covers over the planned sets"

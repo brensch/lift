@@ -61,7 +61,7 @@ fn the_built_in_program_moves_to_the_built_in_program() {
     let mut program: serde_json::Map<String, Value> = serde_json::from_str(PROGRAM_BEFORE).unwrap();
     schlift_core::legacy::program_now(&mut program);
     let mut moved = Program::parse(&Value::Object(program).to_string()).unwrap();
-    let builtin = Program::builtin();
+    let builtin = Program::builtin_before();
     moved.notes = builtin.notes.clone();
     // The lifts added since 1.x come from the account (`set_program`).
     let moved = moved.with_every_builtin();
@@ -74,7 +74,7 @@ fn the_built_in_program_moves_to_the_built_in_program() {
 #[test]
 fn a_built_in_muscle_takes_the_name_it_has_now() {
     let glutes = |name: &str| {
-        let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+        let mut program = serde_json::to_value(&*Program::builtin_before()).unwrap();
         for muscle in program["muscles"].as_array_mut().unwrap() {
             if muscle["key"] == "glutes" {
                 muscle["name"] = name.into();
@@ -111,7 +111,7 @@ fn reps_left_become_a_hint() {
         }
         step
     };
-    let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+    let mut program = serde_json::to_value(&*Program::builtin_before()).unwrap();
     let defaults = program["defaults"].as_object_mut().unwrap();
     defaults.remove("answers");
     defaults.insert("scheme".into(), "one".into());
@@ -206,7 +206,7 @@ fn reps_left_become_a_hint() {
 /// from before it could say is given what each answer does.
 #[test]
 fn a_program_that_asks_nothing_still_asks_nothing() {
-    let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+    let mut program = serde_json::to_value(&*Program::builtin_before()).unwrap();
     program["defaults"]["answers"] = "none".into();
     let Value::Object(mut program) = program else {
         panic!("a program")
@@ -236,4 +236,69 @@ fn a_weight_set_by_hand_is_a_set_weight() {
             clear_sets: false,
         })]
     );
+}
+
+/// A body stored as a letter alone reads as how far it is from F to M; one
+/// with a letter beside that, for an app that knew no other, by the number.
+/// None is changed where it is stored.
+#[test]
+fn a_body_stored_as_a_letter_is_a_number() {
+    use schlift_core::events::{wire, SettingUpdated};
+    use schlift_core::pb::{user_setting, BodyFigureConfig, UserSetting};
+    use schlift_core::rewrite::{self, Stored};
+    for (figure, stored, mix) in [
+        ("m", 0.0, 1.0),
+        ("f", 0.0, 0.0),
+        ("m", 0.6, 0.6),
+        ("f", 0.35, 0.35),
+        ("", 0.35, 0.35),
+        ("", 0.0, 0.0),
+    ] {
+        let event = Event {
+            seq: 1,
+            id: "body".into(),
+            at_ms: 1,
+            fact: Fact::SettingUpdated(SettingUpdated {
+                setting: Some(UserSetting {
+                    setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+                        figure: figure.into(),
+                        mix: stored,
+                        ..Default::default()
+                    })),
+                }),
+            }),
+        };
+        let read = rewrite::read(Stored::Proto(&wire::encode(&event))).unwrap();
+        assert_eq!(read, event);
+        let folded = schlift_core::account::Account::fold([&event]);
+        assert_eq!(folded.body_mix(), mix);
+        // Once the account is switched the letter has gone, and says no more.
+        let told = Event {
+            id: "told".into(),
+            fact: Fact::MuscleGroupsOrdered(Default::default()),
+            ..event.clone()
+        };
+        let alone = Some(UserSetting {
+            setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+                mix,
+                ..Default::default()
+            })),
+        });
+        for order in [[&event, &told], [&told, &event]] {
+            let account = schlift_core::account::Account::fold(order);
+            assert_eq!(account.settings.first(), alone.as_ref());
+        }
+    }
+}
+
+/// A lift never done starts as far between M's typical weight and F's as
+/// the body is, and at either end from exactly that one.
+#[test]
+fn a_body_between_starts_between() {
+    let calibration = &Program::builtin().calibration;
+    let start = |mix| calibration.typical_start(mix, "squat");
+    assert_eq!(start(1.0), Some(135.0));
+    assert_eq!(start(0.5), Some(105.0));
+    assert_eq!(start(0.0), Some(75.0));
+    assert_eq!(calibration.typical_start(0.5, "no_such_lift"), None);
 }

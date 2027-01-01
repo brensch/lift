@@ -10,7 +10,7 @@ use super::*;
 fn a_lift_never_done_ramps_from_the_figures_typical_weight() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
-    let Fact::Onboarded(recorded) = &app.log[0].fact else {
+    let Fact::Onboarded(recorded) = &app.recorded()[0].fact else {
         panic!("onboarding recorded");
     };
     assert!(recorded.starting_weights.is_empty());
@@ -21,7 +21,7 @@ fn a_lift_never_done_ramps_from_the_figures_typical_weight() {
     assert_eq!(squat.weight, 80.0, "60% of 135, loadable");
     assert_eq!(plan(&app, "deadlift").weight, 95.0, "60% of 155");
 
-    set_figure(&mut app, "f");
+    set_body(&mut app, 0.0);
     let squat = plan(&app, "squat");
     assert_eq!(squat.reasons[0].before, 75.0);
     assert_eq!(squat.weight, 45.0, "60% of 75, never under the bar");

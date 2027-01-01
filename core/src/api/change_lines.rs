@@ -4,6 +4,71 @@ use super::net_lines::{About, Said};
 use super::set_words::{count_words, every_words, pace_words, sets_words, style_words};
 use super::*;
 use crate::pb::{ChangeVerb, LiftPlan, PlanSetsRequest, PlannedSet, ProposedSet, SetRole};
+use crate::program::edit::NO_MUSCLES;
+
+/// Said of a programme change none of the rest says anything of.
+const OTHER_DETAILS: &str = "Programme: Other details changed";
+
+/// What stopped a change, for the app to say in its own words
+/// (`Change.problem_code`).
+pub(super) fn problem_code_of(error: &CoreError) -> &'static str {
+    let CoreError::InvalidArgument(why) = error else {
+        return "";
+    };
+    if why.contains("there is none named") {
+        "gone"
+    } else if why.contains("another group is called") {
+        "name_taken"
+    } else if why.contains(NO_MUSCLES) {
+        "old_muscles"
+    } else {
+        ""
+    }
+}
+
+/// What a step of a change does, in lines: its own, then what its programme
+/// changes.
+pub fn does(step: &ChangeStep) -> Vec<String> {
+    let mut lines = step.lines.clone();
+    for workout in &step.in_workouts {
+        let from_now_on = |line: &String| format!("From now on, in {}: {line}", workout.name);
+        lines.extend(workout.lines.iter().map(from_now_on));
+    }
+    let Some(diff) = &step.diff else {
+        return lines;
+    };
+    lines.extend(diff.workouts.iter().map(|w| {
+        let verb = match ChangeVerb::try_from(w.verb) {
+            Ok(ChangeVerb::Add) => "new workout",
+            Ok(ChangeVerb::Remove) => "workout removed",
+            _ => "workout changed",
+        };
+        let with = w.exercises_done.join("; ");
+        if with.is_empty() {
+            format!("{}: {verb}", w.name)
+        } else {
+            format!("{}: {verb}, {with}", w.name)
+        }
+    }));
+    // One a workout's own lines say already is not said again.
+    let said = |name: &str| {
+        let its = format!("{name}: ");
+        let mut lines = step.in_workouts.iter().flat_map(|w| &w.lines);
+        lines.any(|line| line.starts_with(&its))
+    };
+    lines.extend(
+        diff.lifts
+            .iter()
+            .filter(|l| !said(&l.name))
+            .map(|l| format!("{}: Sets, rest or progression changed", l.name)),
+    );
+    lines.extend(
+        diff.numbers
+            .iter()
+            .map(|n| format!("{}: {} → {}", n.path, n.before, n.after)),
+    );
+    lines
+}
 
 impl<'a> View<'a> {
     /// Every change sent to the account: waiting first, oldest first, then
@@ -41,12 +106,16 @@ impl<'a> View<'a> {
         };
         // Done on a copy: what accepting it would say now.
         let mut problem = String::new();
+        let mut problem_code = "";
         let mut nothing_new = None;
         if c.answer.is_none() {
             let mut copy = self.account.clone();
             let accepted = Call::new(&mut copy, self.now_ms, c.id.clone()).accept_change(c);
             match accepted {
-                Err(e) => problem = why_not(c, e),
+                Err(e) => {
+                    problem_code = problem_code_of(&e);
+                    problem = why_not(c, e);
+                }
                 Ok(_) if sets_program(p) => {
                     nothing_new = crate::plan::nothing_new(self.account, &copy, self.now_ms);
                 }
@@ -70,25 +139,50 @@ impl<'a> View<'a> {
                     .iter()
                     .any(|op| matches!(op, ChangeOp::Workout { .. } | ChangeOp::Discard { .. })),
             problem,
+            problem_code: problem_code.into(),
             nothing_new: nothing_new.is_some(),
             held_by_phase: nothing_new.map(|n| n.phase).unwrap_or_default(),
-            // Only while it waits, and only for a whole programme: one made
-            // as edits goes on the programme as it is.
+            // Only while it waits, and only for a whole programme.
             program_moved: c.answer.is_none()
-                && p.ops
-                    .iter()
-                    .any(|op| matches!(op, ChangeOp::SetProgram { edits, .. } if edits.is_empty()))
-                && c.base != crate::account::program_digest(&self.account.program),
-            // Today first, then what is so from now on.
-            steps: {
-                let (today, after): (Vec<_>, Vec<_>) = p
-                    .ops
-                    .iter()
-                    .partition(|op| matches!(op, ChangeOp::Workout { .. }));
-                let all = today.into_iter().chain(after);
-                all.map(|op| self.change_step(op)).collect()
-            },
+                && p.sets_whole_program()
+                && c.base != self.account.digest(),
+            replaced_by: c.replaced_by.clone(),
+            steps: self.steps_of(c),
         }
+    }
+
+    /// What a change does, step by step: today first, then what is so from
+    /// now on. Answered, what was said of it then.
+    pub(super) fn steps_of(&self, c: &crate::account::Change) -> Vec<ChangeStep> {
+        if c.answer.is_some() && !c.said.is_empty() {
+            return vec![ChangeStep {
+                lines: c.said.clone(),
+                ..Default::default()
+            }];
+        }
+        let ops = c.proposed.ops.iter();
+        let (today, after): (Vec<_>, Vec<_>) =
+            ops.partition(|op| matches!(op, ChangeOp::Workout { .. }));
+        let all = today.into_iter().chain(after);
+        all.flat_map(|op| self.change_steps(op)).collect()
+    }
+
+    /// A lift said to be another all along, and what that does to the past.
+    fn folded_line(&self, exercise: &str, into: &str, lift: &dyn Fn(&str) -> String) -> String {
+        let mut out = format!("{}: The same lift as {}", lift(exercise), lift(into));
+        let has = |r: &&std::sync::Arc<crate::history::WorkoutRecord>| {
+            r.proposed_sets.iter().any(|s| s.exercise == exercise)
+        };
+        let done = self.account.workouts.iter().filter(has).count();
+        if done > 0 {
+            let workouts = if done == 1 { "workout" } else { "workouts" };
+            out.push_str(&format!(". Its {done} {workouts} become {}'s", lift(into)));
+            let program = self.program();
+            if program.weights(exercise) != program.weights(into) {
+                out.push_str(", so past weeks count differently too");
+            }
+        }
+        out
     }
 
     /// What one change to a workout does, in words.
@@ -114,7 +208,38 @@ impl<'a> View<'a> {
             .to_proto() as i32
     }
 
-    /// One op as the app shows it: its facts, and a few lines in words.
+    /// One op as the app shows it: what it does to each exercise and to the
+    /// muscle groups on its own, then the rest.
+    pub(super) fn change_steps(&self, op: &ChangeOp) -> Vec<ChangeStep> {
+        let ChangeOp::SetProgram { program, edits, .. } = op else {
+            return vec![self.change_step(op)];
+        };
+        let (now, groups) = (self.program(), &self.account.muscle_groups);
+        let sent = if now.small() {
+            program_sent(now, groups, program, edits).ok()
+        } else {
+            None
+        };
+        let Some((after, groups_after)) = sent else {
+            return vec![self.change_step(op)];
+        };
+        let mut steps = self.exercise_steps(&after);
+        if *groups != groups_after {
+            steps.push(self.groups_step(&after, &groups_after));
+        }
+        let mut rest = self.change_step(op);
+        let says_nothing = rest.lines == [OTHER_DETAILS] && !steps.is_empty();
+        if !says_nothing {
+            rest.note = String::new();
+            steps.insert(0, rest);
+        }
+        if let (Some(first), ChangeOp::SetProgram { note, .. }) = (steps.first_mut(), op) {
+            first.note.clone_from(note);
+        }
+        steps
+    }
+
+    /// One op in one step: its facts, and a few lines in words.
     pub(super) fn change_step(&self, op: &ChangeOp) -> ChangeStep {
         let unit = self.account.unit();
         let weight = |lb: f32| weight_text(lb, unit);
@@ -130,8 +255,9 @@ impl<'a> View<'a> {
                 edits,
                 note,
             } => {
-                let after = program_sent(self.program(), program, edits);
-                let after = after.as_ref().unwrap_or(program);
+                let groups = &self.account.muscle_groups;
+                let after = program_sent(self.program(), groups, program, edits);
+                let after = after.as_ref().map_or(&**program, |(program, _)| program);
                 let mut diff = program_diff(self.program(), after);
                 let mut in_workouts = super::kept_lines::in_workouts(self.program(), after, unit);
                 // The one they are doing first: it is what they asked about.
@@ -158,7 +284,7 @@ impl<'a> View<'a> {
                     && diff.numbers.is_empty()
                     && in_workouts.is_empty()
                 {
-                    lines.push("Programme: Other details changed".into());
+                    lines.push(OTHER_DETAILS.into());
                 }
                 ChangeStep {
                     kind: "set_program".into(),
@@ -251,7 +377,7 @@ impl<'a> View<'a> {
                 lines: vec![if into.is_empty() {
                     format!("{}: A lift of its own", lift(exercise))
                 } else {
-                    format!("{}: The same lift as {}", lift(exercise), lift(into))
+                    self.folded_line(exercise, into, &lift)
                 }],
                 exercise: exercise.clone(),
                 ..Default::default()

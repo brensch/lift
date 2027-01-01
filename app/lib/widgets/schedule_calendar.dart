@@ -9,6 +9,7 @@ import '../gen/copy.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
+import 'day_marks.dart';
 
 /// A workout on a day: one done (with its id, to open it) or one coming.
 class CalendarEntry {
@@ -262,8 +263,8 @@ class _MonthGrid extends StatelessWidget {
   }
 }
 
-/// A day: its date, and a mark for each workout on it, filled for one done
-/// and ringed for one coming.
+/// A day: its date, and a mark for each workout on it, as on Home; today
+/// filled as it is there, and the day picked ringed.
 class _DayCell extends StatelessWidget {
   final DateTime day;
   final bool inMonth;
@@ -289,13 +290,11 @@ class _DayCell extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(1),
       child: Material(
-        color: isSelected
-            ? t.primary.withValues(alpha: 0.14)
-            : Colors.transparent,
+        color: isToday ? DayMarks.today(t) : Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: t.brSm,
-          side: isToday
-              ? BorderSide(color: t.primary, width: 1.5)
+          side: isSelected
+              ? BorderSide(color: t.text, width: 1.5)
               : BorderSide.none,
         ),
         clipBehavior: Clip.antiAlias,
@@ -309,37 +308,13 @@ class _DayCell extends StatelessWidget {
                 style: t.mono(
                   TextStyle(
                     fontSize: t.size.body,
-                    fontWeight: isToday ? t.weight.heavy : t.weight.bold,
-                    color: !inMonth
-                        ? t.muted.withValues(alpha: 0.5)
-                        : isToday
-                        ? t.primary
-                        : t.text,
+                    fontWeight: t.weight.bold,
+                    color: !inMonth ? t.muted.withValues(alpha: 0.5) : t.text,
                   ),
                 ),
               ),
               const SizedBox(height: 4),
-              SizedBox(
-                height: 7,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 3,
-                  children: [
-                    for (final e in entries.take(3))
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: e.done ? t.primary : null,
-                          border: e.done
-                              ? null
-                              : Border.all(color: t.primary, width: 1.5),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              DayMarks([for (final e in entries) e.done]),
             ],
           ),
         ),

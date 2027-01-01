@@ -34,6 +34,13 @@ class EquipmentKind extends $pb.ProtobufEnum {
   static const EquipmentKind EQUIPMENT_KIND_BAND =
       EquipmentKind._(6, _omitEnumNames ? '' : 'EQUIPMENT_KIND_BAND');
 
+  /// Only what an exercise is shown and looked for as (ExerciseInfo.shown_as):
+  /// both load as a dumbbell.
+  static const EquipmentKind EQUIPMENT_KIND_KETTLEBELL =
+      EquipmentKind._(7, _omitEnumNames ? '' : 'EQUIPMENT_KIND_KETTLEBELL');
+  static const EquipmentKind EQUIPMENT_KIND_OTHER =
+      EquipmentKind._(8, _omitEnumNames ? '' : 'EQUIPMENT_KIND_OTHER');
+
   static const $core.List<EquipmentKind> values = <EquipmentKind>[
     EQUIPMENT_KIND_UNSPECIFIED,
     EQUIPMENT_KIND_BARBELL,
@@ -42,10 +49,12 @@ class EquipmentKind extends $pb.ProtobufEnum {
     EQUIPMENT_KIND_CABLE,
     EQUIPMENT_KIND_BODYWEIGHT,
     EQUIPMENT_KIND_BAND,
+    EQUIPMENT_KIND_KETTLEBELL,
+    EQUIPMENT_KIND_OTHER,
   ];
 
   static final $core.List<EquipmentKind?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 6);
+      $pb.ProtobufEnum.$_initByValueList(values, 8);
   static EquipmentKind? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

@@ -11,12 +11,32 @@ impl<'a> Call<'a> {
     /// no errors in it, and every exercise the account has used still in
     /// it. Returns the problems either way; nothing is recorded with an
     /// error among them.
+    ///
+    /// By small muscles, what changed of the exercises is recorded as that
+    /// (`ExerciseEdited`), and the programme only where the rest of it did.
     pub fn record_program(
         &mut self,
-        mut program: Program,
+        program: Program,
         author: &str,
         note: &str,
     ) -> Result<Vec<Problem>, CoreError> {
+        self.record_edited(program, None, author, note)
+    }
+
+    /// [`Self::record_program`], with the account's muscle groups as edited
+    /// beside it.
+    pub(super) fn record_edited(
+        &mut self,
+        mut program: Program,
+        groups: Option<MuscleGroups>,
+        author: &str,
+        note: &str,
+    ) -> Result<Vec<Problem>, CoreError> {
+        let small = self.account.program.small();
+        if small && !program.small() {
+            // One from before (an earlier version of theirs, gone back to).
+            program = program::before::converted(&program, &program).program;
+        }
         if !self.set_options {
             let had = new_words(&self.account.program);
             if let Some(word) = new_words(&program).difference(&had).next() {
@@ -27,7 +47,18 @@ impl<'a> Call<'a> {
         }
         self.keep_schemes(&mut program)?;
         let mut problems = program::check(&program);
+        problems.extend(program::not_yet_small(&program, small));
         problems.extend(as_set(self.account, &program, self.now_ms));
+        problems.extend(
+            groups
+                .iter()
+                .flat_map(|now| now.problems_since(&self.account.muscle_groups))
+                .map(|(path, message)| Problem {
+                    path,
+                    message,
+                    error: true,
+                }),
+        );
         if problems.iter().any(|p| p.error) {
             return Ok(problems);
         }
@@ -43,11 +74,18 @@ impl<'a> Call<'a> {
             }),
             _ => None,
         };
-        self.record(Fact::ProgramSet(ProgramSet {
-            program: ProgramRef::new(program),
-            author: author.to_string(),
-            note: note.chars().take(MAX_NOTE_CHARS).collect(),
-        }))?;
+        let set = |program: Program| {
+            Fact::ProgramSet(ProgramSet {
+                program: ProgramRef::new(program),
+                author: author.to_string(),
+                note: note.chars().take(MAX_NOTE_CHARS).collect(),
+            })
+        };
+        if small {
+            self.record_small(program, groups, set)?;
+        } else {
+            self.record(set(program))?;
+        }
         // Phases added: they run from now, the first first.
         if let (true, Some(phase_id)) = (gains_phases, first_phase) {
             self.record(Fact::PhaseStarted(PhaseStarted {
@@ -60,6 +98,58 @@ impl<'a> Call<'a> {
             self.record(Fact::PhaseStarted(started))?;
         }
         Ok(problems)
+    }
+
+    /// What makes the account's exercises, groups and programme these, each
+    /// as its own small fact: exercises first, as the programme may name a
+    /// new one, and those taken away last, once it doesn't. How a lift is
+    /// done (its settings) is the programme's: changed, it's a version of
+    /// it, to go back to; what an exercise is isn't.
+    fn record_small(
+        &mut self,
+        program: Program,
+        groups: Option<MuscleGroups>,
+        set: impl FnOnce(Program) -> Fact,
+    ) -> Result<(), CoreError> {
+        let mut gone = Vec::new();
+        let set_so = |p: &Program| -> BTreeMap<String, crate::program::Settings> {
+            let settings = p.exercises.iter().map(|e| (e.key.clone(), e));
+            let set = settings.filter(|(key, e)| {
+                let apps = program::catalogue::exercise(key).filter(|_| e.builtin);
+                apps.map_or(!e.settings.is_empty(), |a| a.settings != e.settings)
+            });
+            set.map(|(key, e)| (key, e.settings.clone())).collect()
+        };
+        let resettled = set_so(&self.account.program) != set_so(&program);
+        for change in self.account.program.exercise_changes_to(&program) {
+            match change {
+                ExerciseChange::Edited(edited) => {
+                    self.record(Fact::ExerciseEdited(edited))?;
+                }
+                ExerciseChange::Removed(exercise) => gone.push(exercise),
+            }
+        }
+        for change in groups
+            .map(|now| self.account.muscle_groups.changes_to(&now))
+            .unwrap_or_default()
+        {
+            self.record(match change {
+                GroupChange::Edited(edited) => Fact::MuscleGroupEdited(edited),
+                GroupChange::Removed(id) => Fact::MuscleGroupRemoved(MuscleGroupRemoved { id }),
+                GroupChange::Ordered(ids) => Fact::MuscleGroupsOrdered(MuscleGroupsOrdered { ids }),
+            })?;
+        }
+        let rest = |p: &Program| Program {
+            exercises: Vec::new().into(),
+            ..p.clone()
+        };
+        if resettled || rest(&self.account.program) != rest(&program) {
+            self.record(set(program))?;
+        }
+        for exercise in gone {
+            self.record(Fact::OwnExerciseRemoved(OwnExerciseRemoved { exercise }))?;
+        }
+        Ok(())
     }
 
     /// The schemes a workout's kept changes made stay in the programme
@@ -145,7 +235,8 @@ impl<'a> Call<'a> {
     }
 
     pub fn set_program(&mut self, req: SetProgramRequest) -> Result<SetProgramResponse, CoreError> {
-        let (program, mut problems) = program::validate(&req.program_json);
+        let (program, mut problems) =
+            program::validate_for(&req.program_json, self.account.program.small());
         if let Some(offset) = req.utc_offset_seconds {
             self.utc_offset_seconds = offset;
         }
@@ -189,6 +280,12 @@ impl<'a> Call<'a> {
             (version.program.clone(), format!("Back to {name}"))
         };
         let mut program = rules.with_workouts(current.workouts.clone());
+        if current.small() {
+            if !program.small() {
+                program = program::before::converted(&program, &program).program;
+            }
+            program = program::under_rules_of(&program, &current);
+        }
         let mut keep: BTreeSet<String> = self.account.exercises_used();
         keep.extend(current.workouts.iter().flat_map(|w| w.exercises.clone()));
         // Done by the rules it goes back to; a workout's own way naming a
@@ -326,6 +423,9 @@ impl<'a> Call<'a> {
         req: SetOverrideRequest,
     ) -> Result<SetOverrideResponse, CoreError> {
         let exercise = req.exercise.clone();
+        if !self.account.program.knows(&exercise) {
+            return Err(CoreError::InvalidArgument("Unknown exercise".into()));
+        }
         self.record(Fact::OverrideSet(OverrideSet {
             exercise: req.exercise,
             weight: req.weight,
@@ -508,7 +608,7 @@ pub(super) fn known_exercises(program: &Program, keys: &[String]) -> Vec<String>
 /// has them, no workout name doubled, and where the phases would run on
 /// from. Validating, simulating and setting it check the same.
 pub(crate) fn as_set(account: &Account, program: &Program, now_ms: i64) -> Vec<Problem> {
-    let mut problems = program::validate_for_account(program, &account.exercises_used());
+    let mut problems = program::validate_for_account(program, &account.exercises_to_keep());
     problems.extend(program::names_doubled(&account.program, program));
     problems.extend(crate::phase::restart_problem(account, program, now_ms));
     problems

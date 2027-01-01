@@ -8,8 +8,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart' show QuickAnswer;
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/weight_units.dart' show Dumbbells;
+import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/services/workout_service.dart';
 
+import '../support/packed.dart';
 import '../support/provider_harness.dart';
+
+/// Notes which lifts a plan is asked for, and can plan none of them.
+class _Asked extends WorkoutServiceWrapper {
+  final asked = <String>[];
+  bool none = false;
+
+  _Asked(super.core);
+
+  @override
+  Future<TemplatePlan> getTemplatePlan(
+    List<String> exercises, {
+    String templateId = '',
+  }) {
+    asked.addAll(exercises);
+    return none
+        ? Future.value(TemplatePlan())
+        : super.getTemplatePlan(exercises, templateId: templateId);
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -146,8 +168,18 @@ void main() {
       reason: 'past the top: the next dumbbell, 2.5 lb up',
     );
     expect(h.provider.dumbbellsOf(raise), Dumbbells.pair);
-    expect(h.provider.dumbbellsOf('goblet_squat'), Dumbbells.one);
     expect(h.provider.dumbbellsOf(squat), Dumbbells.none);
+    // Never done and in no workout: planned once it is in one.
+    await h.start(['goblet_squat']);
+    for (
+      var i = 0;
+      i < 100 && h.provider.planFor('goblet_squat') == null;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(h.provider.weightStepOf('goblet_squat'), greaterThan(0));
+    expect(h.provider.dumbbellsOf('goblet_squat'), Dumbbells.one);
   });
 
   test('an override is the next plan, and removing it goes back', () async {
@@ -407,5 +439,67 @@ void main() {
       first.targetWeight,
     );
     expect(h.provider.questionSetId, isEmpty);
+  });
+
+  group('a lift Home has no plan for', () {
+    const curl = 'landmine_press';
+    late _Asked service;
+    late WorkoutProvider provider;
+
+    setUp(() async {
+      // By small muscles, Home plans only the lifts in use.
+      await h.core.receive(
+        packed([
+          event(1, 'small', 1, {
+            'muscleGroupsOrdered': {'ids': <String>[]},
+          }),
+        ]),
+      );
+      service = _Asked(FixedCore(h.core));
+      provider = WorkoutProvider(service, h.settings, sandbox: true);
+      await provider.refreshHome();
+    });
+
+    tearDown(() => provider.dispose());
+
+    test('is asked for once, and again when Home changes', () async {
+      expect(provider.planFor(curl), isNull);
+      await Future.wait([
+        provider.planLifts([curl, squat]),
+        provider.planLifts([curl]),
+      ]);
+      expect(service.asked, [curl]);
+      expect(provider.planFor(curl), isNotNull);
+      await provider.refreshHome();
+      // What there was stays until the new one is there.
+      expect(provider.planFor(curl), isNotNull);
+      await provider.planLifts([curl]);
+      expect(service.asked, [curl, curl]);
+    });
+
+    test("that can't be planned isn't asked for at every update", () async {
+      service.none = true;
+      var told = 0;
+      provider.addListener(() => told++);
+      for (var i = 0; i < 3; i++) {
+        await provider.planLifts([curl]);
+      }
+      expect(service.asked, [curl]);
+      expect(told, 0);
+    });
+
+    test('is forgotten with the account and with the workout', () async {
+      await provider.planLifts([curl]);
+      await provider.clear();
+      expect(provider.planFor(curl), isNull);
+
+      await provider.loadActiveWorkout('test');
+      await provider.planLifts([curl]);
+      expect(provider.planFor(curl), isNotNull);
+      await provider.startWorkout('Test', exercises: [squat]);
+      await provider.planLifts([curl]);
+      await provider.discardWorkout();
+      expect(provider.planFor(curl), isNull);
+    });
   });
 }

@@ -69,6 +69,8 @@ Future<void> addLifts(
       add: LiveAdd(lift: LiftAsk(exercise: lift)),
     ),
   ]);
+  // Its step and what loads it, which the page shows.
+  await wp.planLifts([lift]);
   if (!context.mounted) return;
   if (after == null || !after.hasWorkoutState()) {
     return wp.addPrescribedExercises(picked);
@@ -250,6 +252,7 @@ class _LiftPageState extends State<_LiftPage> {
         if (info != null && info.easier.isNotEmpty) info.easier: c.easier,
         if (info != null && info.harder.isNotEmpty) info.harder: c.harder,
       },
+      insteadOf: _exercise,
     );
     if (to == null || !mounted) return;
     await _make([
@@ -326,7 +329,11 @@ class _LiftPageState extends State<_LiftPage> {
           onSave: _save,
           doneLabel: c.done,
           onDone: () => Navigator.pop(context),
-          saveLabel: widget.adding ? c.addConfirm : null,
+          saveLabel: !widget.adding
+              ? null
+              : MuscleCatalog.small
+              ? c.addToWorkout
+              : c.addConfirm,
           tooLong: _form.tooLong,
         ),
         child: Column(

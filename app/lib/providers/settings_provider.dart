@@ -40,12 +40,19 @@ class SettingsProvider extends ChangeNotifier {
   Map<double, Color> _plateColors = defaultPlateColors();
   WeightUnit _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
   BarbellConfig _barbell = _standardBarbell;
-  String _bodyFigure = 'm';
-  bool _bodyFigureChosen = false;
+  double _bodyMix = 1;
+  double? _bodySlid;
+  double _cake = 0;
+  double? _cakeSlid;
+  bool _bodyChosen = false;
   bool _showFace = true;
+  bool _figureHint = false;
+  bool _figureMovesHint = false;
 
   /// Where this phone keeps [showFace].
   static const _showFaceKey = 'schlift-show-face';
+  static const _figureHintKey = 'schlift-figure-hint-seen';
+  static const _figureMovesHintKey = 'schlift-figure-moves-hint-seen';
 
   /// What a lifetime's calories can be counted in, the default first, and
   /// the one they are counted in, as the core says.
@@ -65,15 +72,27 @@ class SettingsProvider extends ChangeNotifier {
   /// What their empty barbell weighs, in [weightUnit].
   double get barWeight => isMetricUnit(_weightUnit) ? _barbell.kg : _barbell.lb;
 
-  /// The body the muscle charts draw: "m" or "f"; "m" for an account that
-  /// never chose.
-  String get bodyFigure => _bodyFigure;
+  /// How far from F (0) to M (1) the person's body is; 1 for an account
+  /// that never said.
+  double get bodyMix => _bodyMix;
 
-  /// Whether the account has a body figure of its own ([bodyFigure] is
-  /// "m" until it does).
-  bool get bodyFigureChosen => _bodyFigureChosen;
+  /// [bodyMix], or where the slider has been moved to and not yet let go:
+  /// for a figure on the page the slider is on, which moves with it.
+  double get bodyMixSlid => _bodySlid ?? _bodyMix;
 
-  /// Whether the body charts wear the person's emoji as a face: on until
+  /// How much of a backside it has: -1 to 1, 0 as it is drawn. And while its
+  /// slider is held, as [bodyMixSlid].
+  double get cake => _cake;
+  double get cakeSlid => _cakeSlid ?? _cake;
+
+  /// The nearer of the two bodies the exercises' photos are of.
+  String get bodyFigure => _bodyMix > 0.5 ? 'm' : 'f';
+
+  /// Whether the account has a body of its own ([bodyMix] is 1 until it
+  /// does).
+  bool get bodyChosen => _bodyChosen;
+
+  /// Whether the body wears the person's emoji as a face: on until
   /// they turn it off, on this phone.
   bool get showFace => _showFace;
 
@@ -82,6 +101,26 @@ class SettingsProvider extends ChangeNotifier {
     _showFace = on;
     notifyListeners();
     await (await SharedPreferences.getInstance()).setBool(_showFaceKey, on);
+  }
+
+  /// Whether they have yet to see how a figure is turned, on this phone.
+  bool get figureHint => _figureHint;
+
+  /// The first figure they see says it, and no other.
+  Future<void> figureHintSeen() async {
+    _figureHint = false;
+    await (await SharedPreferences.getInstance()).setBool(_figureHintKey, true);
+  }
+
+  /// Whether they have yet to see one that moves, which a tap stops.
+  bool get figureMovesHint => _figureMovesHint;
+
+  Future<void> figureMovesHintSeen() async {
+    _figureMovesHint = false;
+    await (await SharedPreferences.getInstance()).setBool(
+      _figureMovesHintKey,
+      true,
+    );
   }
 
   /// The food totals are counted in (the core's `Account::food`); null
@@ -108,8 +147,10 @@ class SettingsProvider extends ChangeNotifier {
   /// what it shows stays as it was.
   Future<void> load() async {
     await _loadFoods();
-    _showFace =
-        (await SharedPreferences.getInstance()).getBool(_showFaceKey) ?? true;
+    final kept = await SharedPreferences.getInstance();
+    _showFace = kept.getBool(_showFaceKey) ?? true;
+    _figureHint = !(kept.getBool(_figureHintKey) ?? false);
+    _figureMovesHint = !(kept.getBool(_figureMovesHintKey) ?? false);
     final List<UserSetting> settings;
     try {
       settings = await _account.getSettings();
@@ -120,8 +161,9 @@ class SettingsProvider extends ChangeNotifier {
     }
     var unit = WeightUnit.WEIGHT_UNIT_LB;
     var barbell = _standardBarbell;
-    var figure = 'm';
-    var figureChosen = false;
+    var body = 1.0;
+    var cake = 0.0;
+    var bodyChosen = false;
     var chosen = <double, Color>{};
     for (final setting in settings) {
       if (setting.whichSetting() == UserSetting_Setting.plateColors) {
@@ -131,14 +173,16 @@ class SettingsProvider extends ChangeNotifier {
       } else if (setting.whichSetting() == UserSetting_Setting.barbell) {
         barbell = setting.barbell;
       } else if (setting.whichSetting() == UserSetting_Setting.bodyFigure) {
-        figure = setting.bodyFigure.figure == 'f' ? 'f' : 'm';
-        figureChosen = true;
+        body = setting.bodyFigure.mix;
+        cake = setting.bodyFigure.cake;
+        bodyChosen = true;
       }
     }
     _weightUnit = unit;
     _barbell = barbell;
-    _bodyFigure = figure;
-    _bodyFigureChosen = figureChosen;
+    _bodyMix = body;
+    _cake = cake;
+    _bodyChosen = bodyChosen;
     _chosenColors = chosen;
     _plateColors = _colorsFor(unit, chosen);
     notifyListeners();
@@ -157,8 +201,11 @@ class SettingsProvider extends ChangeNotifier {
   void clear() {
     _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
     _barbell = _standardBarbell;
-    _bodyFigure = 'm';
-    _bodyFigureChosen = false;
+    _bodyMix = 1;
+    _bodySlid = null;
+    _cake = 0;
+    _cakeSlid = null;
+    _bodyChosen = false;
     _food = null;
     _chosenColors = {};
     _plateColors = defaultPlateColors(_weightUnit);
@@ -210,27 +257,48 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
-  /// Draws the muscle charts as [figure] ("m" or "f") from now on: shown
-  /// at once, and back to the one before if the core doesn't record it.
-  Future<void> chooseBodyFigure(String figure) async {
-    final before = _bodyFigure;
-    final wasChosen = _bodyFigureChosen;
-    if (before == figure && wasChosen) return;
-    _bodyFigure = figure;
-    _bodyFigureChosen = true;
+  /// Shows [mix] while the slider is held, without keeping it.
+  void slideBody(double mix) {
+    _bodySlid = mix;
     notifyListeners();
+  }
+
+  void slideCake(double cake) {
+    _cakeSlid = cake;
+    notifyListeners();
+  }
+
+  /// Draws the figure [mix] of the way from F to M from now on.
+  Future<void> chooseBody(double mix) {
+    _bodySlid = null;
+    return _keepBody(mix, _cake);
+  }
+
+  /// Draws the figure with this much of a backside from now on.
+  Future<void> chooseCake(double cake) {
+    _cakeSlid = null;
+    return _keepBody(_bodyMix, cake);
+  }
+
+  /// Shown at once, and back to the one before if the core doesn't record it.
+  Future<void> _keepBody(double mix, double cake) async {
+    final before = (_bodyMix, _cake, _bodyChosen);
+    _bodyMix = mix;
+    _cake = cake;
+    _bodyChosen = true;
+    notifyListeners();
+    if (before == (mix, cake, true)) return;
     try {
       await _account.updateSetting(
-        UserSetting(bodyFigure: BodyFigureConfig(figure: figure)),
+        UserSetting(
+          bodyFigure: BodyFigureConfig(mix: mix, cake: cake),
+        ),
       );
     } catch (e) {
-      AppLogger.instance.warn(
-        'Settings',
-        'body figure update failed',
-        error: e,
-      );
-      _bodyFigure = before;
-      _bodyFigureChosen = wasChosen;
+      AppLogger.instance.warn('Settings', 'body update failed', error: e);
+      _bodyMix = before.$1;
+      _cake = before.$2;
+      _bodyChosen = before.$3;
       notifyListeners();
     }
   }

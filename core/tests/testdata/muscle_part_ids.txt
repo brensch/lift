@@ -1,0 +1,92 @@
+rectus_abdominis	Rectus abdominis
+external_oblique	External oblique
+internal_oblique	Internal oblique
+transversus_abdominis	Transversus abdominis
+quadratus_lumborum	Quadratus lumborum
+latissimus_dorsi	Latissimus dorsi
+serratus_anterior	Serratus anterior
+pectoralis_major_clavicular	Pectoralis major, clavicular part
+pectoralis_major_sternocostal	Pectoralis major, sternocostal part
+pectoralis_major_abdominal	Pectoralis major, abdominal part
+pectoralis_minor	Pectoralis minor
+trapezius_middle	Trapezius, middle part
+trapezius_lower	Trapezius, lower part
+rhomboids	Rhomboids
+teres_major	Teres major
+erector_spinae	Erector spinae
+deep_spinal_muscles	Deep spinal muscles (multifidus group)
+serratus_posterior_inferior	Serratus posterior inferior
+intercostals	Intercostal muscles
+sternocleidomastoid	Sternocleidomastoid
+scalenes	Scalene muscles
+levator_scapulae	Levator scapulae
+splenius	Splenius
+semispinalis_capitis	Semispinalis capitis
+infrahyoid_muscles	Infrahyoid muscles
+trapezius_upper	Trapezius, upper part
+deltoid_anterior	Deltoid, front part
+deltoid_lateral	Deltoid, middle part
+deltoid_posterior	Deltoid, rear part
+supraspinatus	Supraspinatus
+infraspinatus	Infraspinatus
+teres_minor	Teres minor
+subscapularis	Subscapularis
+biceps_brachii_long	Biceps brachii, long head
+biceps_brachii_short	Biceps brachii, short head
+coracobrachialis	Coracobrachialis
+brachialis	Brachialis
+triceps_long	Triceps brachii, long head
+triceps_lateral	Triceps brachii, lateral head
+triceps_medial	Triceps brachii, medial head
+anconeus	Anconeus
+brachioradialis	Brachioradialis
+pronator_teres	Pronator teres
+flexor_carpi_radialis	Flexor carpi radialis
+palmaris_longus	Palmaris longus
+flexor_carpi_ulnaris	Flexor carpi ulnaris
+flexor_digitorum_superficialis	Flexor digitorum superficialis
+flexor_digitorum_profundus	Flexor digitorum profundus
+flexor_pollicis_longus	Flexor pollicis longus
+pronator_quadratus	Pronator quadratus
+extensor_carpi_radialis_longus	Extensor carpi radialis longus
+extensor_carpi_radialis_brevis	Extensor carpi radialis brevis
+extensor_digitorum	Extensor digitorum
+extensor_carpi_ulnaris	Extensor carpi ulnaris
+supinator	Supinator
+thumb_extensors	Long thumb muscles (abductor and extensors)
+gluteus_maximus	Gluteus maximus
+gluteus_medius	Gluteus medius
+gluteus_minimus	Gluteus minimus
+tensor_fasciae_latae	Tensor fasciae latae
+piriformis	Piriformis
+deep_hip_rotators	Deep hip rotators
+iliacus	Iliacus
+psoas_major	Psoas major
+sartorius	Sartorius
+rectus_femoris	Rectus femoris
+vastus_lateralis	Vastus lateralis
+vastus_medialis	Vastus medialis
+vastus_intermedius	Vastus intermedius
+adductor_longus	Adductor longus
+adductor_brevis	Adductor brevis
+adductor_magnus	Adductor magnus
+gracilis	Gracilis
+pectineus	Pectineus
+biceps_femoris_long	Biceps femoris, long head
+biceps_femoris_short	Biceps femoris, short head
+semitendinosus	Semitendinosus
+semimembranosus	Semimembranosus
+gastrocnemius_medial	Gastrocnemius, medial head
+gastrocnemius_lateral	Gastrocnemius, lateral head
+soleus	Soleus
+popliteus	Popliteus
+tibialis_posterior	Tibialis posterior
+flexor_digitorum_longus	Flexor digitorum longus
+flexor_hallucis_longus	Flexor hallucis longus
+tibialis_anterior	Tibialis anterior
+extensor_digitorum_longus	Extensor digitorum longus
+extensor_hallucis_longus	Extensor hallucis longus
+fibularis_longus	Fibularis longus
+fibularis_brevis	Fibularis brevis
+pelvic_floor	Pelvic floor
+suprahyoid_muscles	Suprahyoid muscles

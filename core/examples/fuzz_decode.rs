@@ -141,6 +141,7 @@ fn nested(depth: usize) -> Vec<u8> {
                 withdrawn: false,
                 facts: vec![fact],
                 replaced_by: String::new(),
+                said: vec!["Pull: Added".into()],
             })),
         };
     }

@@ -84,6 +84,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if args.first().map(String::as_str) == Some("admin") {
         return admin_command(&server_db, &args[1..]).await;
     }
+    server::settle_small_muscles(&server_db).await?;
     // Dev/demo only: SEED_DEMO_USER=<name> writes a lifter with weeks of
     // history (store screenshots, local demos). Compiled out of prod.
     #[cfg(feature = "test-auth")]
@@ -205,6 +206,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // Once it listens: phones are answered while programmes are put right.
     let correct_db = server_db.clone();
     tokio::spawn(async move {
+        if server::small_muscles() {
+            match correct_db.switch_to_small_muscles().await {
+                Ok(done) => info!(
+                    told = done.told,
+                    already = done.already,
+                    left = done.left.len(),
+                    "accounts switched to small muscles"
+                ),
+                Err(error) => error!(%error, "switching accounts to small muscles"),
+            }
+        }
         match correct_db.correct_programs().await {
             Ok(accounts) => info!(accounts, "programmes put right"),
             Err(error) => error!(%error, "putting programmes right"),
@@ -354,7 +366,8 @@ async fn apple_app_site_association_handler() -> Json<serde_json::Value> {
 /// Admins are granted by username but stored by user id, so the name has to
 /// belong to a real account at the moment of the grant.
 /// `schlift ledger rewrites-known | rewrites-asked | census | events
-/// <account> | verify-rewrite <copy of a data folder>` (`db::ledger::cli`).
+/// <account> | small-muscles <copy of a data folder> | switch <copy of a data
+/// folder> | verify-rewrite <copy of a data folder>` (`db::ledger::cli`).
 async fn ledger_command(
     data_dir: &std::path::Path,
     args: &[String],
@@ -369,9 +382,15 @@ async fn ledger_command(
             let db = ServerDb::new_in_dir(data_dir).await?;
             cli::events(&db, account).await?
         }
+        ["small-muscles", copy] => {
+            db::ledger::small_muscles::dry_run(std::path::Path::new(copy)).await?
+        }
+        ["switch", copy] => {
+            db::ledger::small_muscles::rehearse(data_dir, std::path::Path::new(copy)).await?
+        }
         ["verify-rewrite", copy] => cli::verify_rewrite(std::path::Path::new(copy)).await?,
         _ => return Err(
-            "usage: schlift ledger rewrites-known | rewrites-asked | census | events <account> | verify-rewrite <copy of a data folder>"
+            "usage: schlift ledger rewrites-known | rewrites-asked | census | events <account> | small-muscles <copy of a data folder> | switch <copy of a data folder> | verify-rewrite <copy of a data folder>"
                 .into(),
         ),
     };

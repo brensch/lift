@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/less_motion.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/gym_bro/drawing.dart';
 import 'pictures.dart';
@@ -88,7 +89,7 @@ class _LifterState extends State<Lifter> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (lessMotion(context)) {
       _press.stop();
     } else if (!_press.isAnimating) {
       _press.repeat(reverse: true);
@@ -165,7 +166,7 @@ class _RiseState extends State<Rise> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (lessMotion(context)) {
       _rise.value = 1;
     } else if (!_rise.isCompleted) {
       _rise.forward();

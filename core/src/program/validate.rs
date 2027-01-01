@@ -16,12 +16,13 @@ mod numbers;
 mod paths;
 mod workouts;
 
+pub use lifts::percent_too_high;
 pub use paths::name_paths;
 
 use formulas::check_progression;
 use lifts::{
-    check_defaults, check_exercises, check_lifts, check_muscles, check_pace, check_percent_of_max,
-    check_settings,
+    check_defaults, check_exercise, check_exercises, check_lifts, check_muscles, check_pace,
+    check_percent_of_max, check_settings,
 };
 use numbers::check_numbers;
 use paths::{error_path, path_of};
@@ -55,9 +56,50 @@ impl Problem {
 /// The most a program holds: past these it is not a program anyone
 /// trains from, and folding it on every device would cost.
 pub const MAX_EXERCISES: usize = 500;
+/// The most exercises of the person's own, beside those they changed of the
+/// app's (as many as it has).
+pub const MAX_OWN_EXERCISES: usize = 500;
 pub const MAX_WORKOUTS: usize = 100;
 pub const MAX_PHASES: usize = 12;
 pub const MAX_JSON_BYTES: usize = 512 * 1024;
+
+/// [`validate`], for an account that counts by small muscles or doesn't: a
+/// program of the new schema is no account's that doesn't, and the schema a
+/// wrong one is told to have is the account's own.
+pub fn validate_for(json: &str, small: bool) -> (Option<Program>, Vec<Problem>) {
+    let (program, mut problems) = validate(json);
+    let own = if small { SCHEMA } else { SCHEMA_BEFORE };
+    for problem in problems.iter_mut().filter(|p| p.path == "schema") {
+        problem.message = format!("must be {own:?}");
+    }
+    problems.extend(program.as_ref().and_then(|p| schema_too_new(p, small)));
+    (program, problems)
+}
+
+/// What is wrong with setting `program` for an account that counts by small
+/// muscles or doesn't: an app from before them can't read one of theirs, nor
+/// anything that comes with it.
+pub fn not_yet_small(program: &Program, small: bool) -> Vec<Problem> {
+    if let Some(problem) = schema_too_new(program, small) {
+        return vec![problem];
+    }
+    let doc = serde_json::to_value(program).unwrap_or_default();
+    let mut problems: Vec<Problem> = super::fields::newer_fields(&doc)
+        .into_iter()
+        .map(newer_field)
+        .collect();
+    name_paths(program, &mut problems);
+    problems
+}
+
+fn schema_too_new(program: &Program, small: bool) -> Option<Problem> {
+    let refused = program.schema == SCHEMA && !small;
+    refused.then(|| Problem::error("schema", format!("must be {SCHEMA_BEFORE:?}")))
+}
+
+fn newer_field(path: String) -> Problem {
+    Problem::error(path, "not a field of a program")
+}
 
 /// A draft as JSON: parsed, then checked. The program comes back when it
 /// parsed, whatever else is wrong with it.
@@ -81,14 +123,23 @@ pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {
     let mut not_a_field = |at: serde_ignored::Path| {
         problems.push(Problem::error(path_of(&at), "not a field of a program"));
     };
+    let newer = super::fields::newer_fields(&value);
     let unknown = serde_ignored::Deserializer::new(value.clone(), &mut not_a_field);
-    let program: Program = match serde_path_to_error::deserialize(unknown) {
+    let mut program: Program = match serde_path_to_error::deserialize(unknown) {
         Ok(p) => p,
         Err(e) => {
             let path = error_path(&value, e.path());
-            return (None, vec![Problem::error(path, e.into_inner().to_string())]);
+            return (None, vec![Problem::error(path, in_words(&e.into_inner()))]);
         }
     };
+    problems.extend(newer.into_iter().map(newer_field));
+    name_paths(&program, &mut problems);
+    if program.small() {
+        // Said, but as the app has it: nothing of it is changed.
+        let as_shipped = |e: &ExerciseDef| catalogue::exercise(&e.key) == Some(e);
+        let list = &mut program.exercises;
+        list.edit(|list| list.retain(|e| !as_shipped(e)));
+    }
     problems.extend(check(&program));
     name_paths(&program, &mut problems);
     (Some(program), problems)
@@ -96,11 +147,23 @@ pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {
 
 struct Checker {
     out: Vec<Problem>,
+    /// Folding what was recorded: a newer app may have named an exercise, a
+    /// muscle or a settings value this version doesn't have, and it is kept.
+    folding: bool,
 }
 
 impl Checker {
     fn err(&mut self, path: impl Into<String>, message: impl Into<String>) {
         self.out.push(Problem::error(path, message));
+    }
+
+    /// Something named that isn't there.
+    fn missing(&mut self, path: impl Into<String>, message: impl Into<String>) {
+        if self.folding {
+            self.warn(path, message);
+        } else {
+            self.err(path, message);
+        }
     }
 
     fn warn(&mut self, path: impl Into<String>, message: impl Into<String>) {
@@ -176,16 +239,51 @@ pub fn same_name(a: &str, b: &str) -> bool {
     name_key(a) == name_key(b)
 }
 
+/// Why something didn't read, without this code's own names for things.
+pub(super) fn in_words(error: &serde_json::Error) -> String {
+    let said = error.to_string();
+    let Some((before, after)) = said.split_once("struct ") else {
+        return said;
+    };
+    let name = after.split(|c: char| !c.is_alphanumeric()).next();
+    format!("{before}an object{}", &after[name.map_or(0, str::len)..])
+}
+
 /// Every check on a parsed program, paths by name ([`name_paths`]).
 pub fn check(p: &Program) -> Vec<Problem> {
-    let mut out = check_positions(p);
+    let mut out = check_positions(p, false);
     name_paths(p, &mut out);
     out
 }
 
-fn check_positions(p: &Program) -> Vec<Problem> {
-    let mut c = Checker { out: Vec::new() };
-    if p.schema != SCHEMA {
+/// [`check`], for a program an event leaves: of the new schema, one naming
+/// what only a newer app has is no error, and is kept until this one has it
+/// too. What is written is checked whole before it is recorded.
+pub fn check_folded(p: &Program) -> Vec<Problem> {
+    let mut out = check_positions(p, p.small());
+    name_paths(p, &mut out);
+    out
+}
+
+/// Whether `e` can be one of `p`'s exercises, by the same rules.
+pub(super) fn exercise_folds(p: &Program, e: &ExerciseDef) -> bool {
+    let mut c = Checker {
+        out: Vec::new(),
+        folding: true,
+    };
+    check_exercise(p, e, "", &mut c);
+    // Its scheme may come after it, with the programme; without one it's
+    // laid out straight.
+    let later = |problem: &Problem| problem.path.ends_with("settings.scheme");
+    !c.out.iter().any(|problem| problem.error && !later(problem))
+}
+
+fn check_positions(p: &Program, folding: bool) -> Vec<Problem> {
+    let mut c = Checker {
+        out: Vec::new(),
+        folding,
+    };
+    if ![SCHEMA, SCHEMA_BEFORE].contains(&p.schema.as_str()) {
         c.err("schema", format!("must be {SCHEMA:?}"));
     }
     if p.name.trim().is_empty() {

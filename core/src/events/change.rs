@@ -51,6 +51,14 @@ pub const MAX_CHANGE_MUTATIONS: usize = 100;
 pub const MAX_CHANGE_PROGRAM_BYTES: usize = 200_000;
 
 impl ChangeProposed {
+    /// Whether it sets a programme whole: one made as edits goes on the
+    /// programme as it is.
+    pub fn sets_whole_program(&self) -> bool {
+        self.ops
+            .iter()
+            .any(|op| matches!(op, ChangeOp::SetProgram { edits, .. } if edits.is_empty()))
+    }
+
     /// Within the caps, and every programme in it one the core would set.
     pub fn is_sane(&self) -> bool {
         (1..=MAX_CHANGE_OPS).contains(&self.ops.len())
@@ -136,7 +144,12 @@ pub struct ChangeAnswered {
     /// its place: accepted without knowing that (offline), it counts whole
     /// and withdraws the other.
     pub replaced_by: String,
+    /// What it did, in lines, as its card said it.
+    pub said: Vec<String>,
 }
+
+/// The most lines [`ChangeAnswered::said`] holds, and the longest one.
+pub const MAX_SAID: (usize, usize) = (40, 400);
 
 /// The most facts an accepted change carries: a lift sorted into another
 /// throws away each workout it was in and imports it again.
@@ -154,6 +167,11 @@ impl ChangeAnswered {
                 | Fact::PhaseStarted(_)
                 | Fact::WorkoutDiscarded(_)
                 | Fact::HistoryImported(_)
+                | Fact::ExerciseEdited(_)
+                | Fact::OwnExerciseRemoved(_)
+                | Fact::MuscleGroupEdited(_)
+                | Fact::MuscleGroupRemoved(_)
+                | Fact::MuscleGroupsOrdered(_)
         )
     }
 }
@@ -327,6 +345,7 @@ impl AsMessage for ChangeAnswered {
             withdrawn,
             facts,
             replaced_by,
+            said,
         } = self;
         pb::ChangeAnswered {
             change_id: change_id.clone(),
@@ -334,6 +353,7 @@ impl AsMessage for ChangeAnswered {
             withdrawn: *withdrawn,
             facts: facts.iter().map(Fact::to_message).collect(),
             replaced_by: replaced_by.clone(),
+            said: said.clone(),
         }
     }
 
@@ -346,6 +366,7 @@ impl AsMessage for ChangeAnswered {
             withdrawn,
             facts,
             replaced_by,
+            said,
         } = message;
         let facts = facts
             .into_iter()
@@ -360,6 +381,7 @@ impl AsMessage for ChangeAnswered {
             withdrawn,
             facts,
             replaced_by,
+            said,
         })
     }
 }

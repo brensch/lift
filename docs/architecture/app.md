@@ -243,12 +243,13 @@ tutorial puts a frame of its own around its sandbox app.
 
 `OnboardingScreen` is six steps (marker, unit, which body looks most like
 you, optional bodyweight for calories, a bot to write the program,
-templates) ending in `CompleteOnboarding`. The body picked is saved at once
-as the account's body figure setting. The app sends the unit and the chosen
+templates) ending in `CompleteOnboarding`. The body picked, from F (0)
+to M (1) on a slider, is saved as it is let go as the account's body
+setting (`BodyFigureConfig.mix`). The app sends the unit and the chosen
 library ids; the core records copies of the chosen library workouts, which
 join the program when it has none yet. A lift never done calibrates from
 its starting weight: an imported one, else the program's
-`calibration.typical_start_lb` for the body figure. An
+`calibration.typical_start_lb`, as far between M's and F's as the body is. An
 account counts as onboarded once it has onboarded, or has any templates
 or workouts (`GetHomeResponse.onboarded`). Until setup ends its page and
 answers are a draft in device storage (`services/onboarding_draft.dart`),

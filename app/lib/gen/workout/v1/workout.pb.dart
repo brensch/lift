@@ -8452,12 +8452,14 @@ class MuscleVolume extends $pb.GeneratedMessage {
     $core.int? targetLow,
     $core.int? targetHigh,
     $core.String? key,
+    $core.double? completion,
   }) {
     final result = create();
     if (completedSets7d != null) result.completedSets7d = completedSets7d;
     if (targetLow != null) result.targetLow = targetLow;
     if (targetHigh != null) result.targetHigh = targetHigh;
     if (key != null) result.key = key;
+    if (completion != null) result.completion = completion;
     return result;
   }
 
@@ -8479,6 +8481,7 @@ class MuscleVolume extends $pb.GeneratedMessage {
     ..aI(3, _omitFieldNames ? '' : 'targetLow')
     ..aI(4, _omitFieldNames ? '' : 'targetHigh')
     ..aOS(5, _omitFieldNames ? '' : 'key')
+    ..aD(6, _omitFieldNames ? '' : 'completion', fieldType: $pb.PbFieldType.OF)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8500,6 +8503,8 @@ class MuscleVolume extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<MuscleVolume>(create);
   static MuscleVolume? _defaultInstance;
 
+  /// For a muscle group of small muscles, its completion as sets of
+  /// target_low, so a bar of one over the other is right.
   @$pb.TagNumber(2)
   $core.double get completedSets7d => $_getN(0);
   @$pb.TagNumber(2)
@@ -8535,6 +8540,16 @@ class MuscleVolume extends $pb.GeneratedMessage {
   $core.bool hasKey() => $_has(3);
   @$pb.TagNumber(5)
   void clearKey() => $_clearField(5);
+
+  /// How much of its week it has had, 0 to 1 (core/src/muscles.rs).
+  @$pb.TagNumber(6)
+  $core.double get completion => $_getN(4);
+  @$pb.TagNumber(6)
+  set completion($core.double value) => $_setFloat(4, value);
+  @$pb.TagNumber(6)
+  $core.bool hasCompletion() => $_has(4);
+  @$pb.TagNumber(6)
+  void clearCompletion() => $_clearField(6);
 }
 
 class MuscleRecoveryStatus extends $pb.GeneratedMessage {
@@ -8689,6 +8704,9 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     $core.Iterable<UpcomingWorkout>? upcoming,
     PhaseStatus? phase,
     $core.bool? setupDone,
+    $core.Iterable<MuscleStanding>? muscles,
+    $core.Iterable<GroupStanding>? groups,
+    $core.bool? smallMuscles,
   }) {
     final result = create();
     if (templates != null) result.templates.addAll(templates);
@@ -8710,6 +8728,9 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     if (upcoming != null) result.upcoming.addAll(upcoming);
     if (phase != null) result.phase = phase;
     if (setupDone != null) result.setupDone = setupDone;
+    if (muscles != null) result.muscles.addAll(muscles);
+    if (groups != null) result.groups.addAll(groups);
+    if (smallMuscles != null) result.smallMuscles = smallMuscles;
     return result;
   }
 
@@ -8752,6 +8773,11 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     ..aOM<PhaseStatus>(21, _omitFieldNames ? '' : 'phase',
         subBuilder: PhaseStatus.create)
     ..aOB(22, _omitFieldNames ? '' : 'setupDone')
+    ..pPM<MuscleStanding>(23, _omitFieldNames ? '' : 'muscles',
+        subBuilder: MuscleStanding.create)
+    ..pPM<GroupStanding>(24, _omitFieldNames ? '' : 'groups',
+        subBuilder: GroupStanding.create)
+    ..aOB(25, _omitFieldNames ? '' : 'smallMuscles')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8898,6 +8924,24 @@ class GetHomeResponse extends $pb.GeneratedMessage {
   $core.bool hasSetupDone() => $_has(15);
   @$pb.TagNumber(22)
   void clearSetupDone() => $_clearField(22);
+
+  /// Every small muscle with a set this week or some recovery left.
+  @$pb.TagNumber(23)
+  $pb.PbList<MuscleStanding> get muscles => $_getList(16);
+
+  /// The groups on Home, in order.
+  @$pb.TagNumber(24)
+  $pb.PbList<GroupStanding> get groups => $_getList(17);
+
+  /// The account counts its sets for small muscles (ListExercisesResponse).
+  @$pb.TagNumber(25)
+  $core.bool get smallMuscles => $_getBF(18);
+  @$pb.TagNumber(25)
+  set smallMuscles($core.bool value) => $_setBool(18, value);
+  @$pb.TagNumber(25)
+  $core.bool hasSmallMuscles() => $_has(18);
+  @$pb.TagNumber(25)
+  void clearSmallMuscles() => $_clearField(25);
 }
 
 /// The phase running and where in it.
@@ -9394,11 +9438,13 @@ class SuggestionMuscle extends $pb.GeneratedMessage {
     $core.double? sets7d,
     $core.int? target,
     $core.String? key,
+    $core.double? completion,
   }) {
     final result = create();
     if (sets7d != null) result.sets7d = sets7d;
     if (target != null) result.target = target;
     if (key != null) result.key = key;
+    if (completion != null) result.completion = completion;
     return result;
   }
 
@@ -9419,6 +9465,7 @@ class SuggestionMuscle extends $pb.GeneratedMessage {
         protoName: 'sets_7d', fieldType: $pb.PbFieldType.OF)
     ..aI(3, _omitFieldNames ? '' : 'target')
     ..aOS(4, _omitFieldNames ? '' : 'key')
+    ..aD(5, _omitFieldNames ? '' : 'completion', fieldType: $pb.PbFieldType.OF)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -9466,16 +9513,27 @@ class SuggestionMuscle extends $pb.GeneratedMessage {
   $core.bool hasKey() => $_has(2);
   @$pb.TagNumber(4)
   void clearKey() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.double get completion => $_getN(3);
+  @$pb.TagNumber(5)
+  set completion($core.double value) => $_setFloat(3, value);
+  @$pb.TagNumber(5)
+  $core.bool hasCompletion() => $_has(3);
+  @$pb.TagNumber(5)
+  void clearCompletion() => $_clearField(5);
 }
 
 class RecoveringMuscle extends $pb.GeneratedMessage {
   factory RecoveringMuscle({
     $core.int? hoursRemaining,
     $core.String? key,
+    $core.String? muscle,
   }) {
     final result = create();
     if (hoursRemaining != null) result.hoursRemaining = hoursRemaining;
     if (key != null) result.key = key;
+    if (muscle != null) result.muscle = muscle;
     return result;
   }
 
@@ -9494,6 +9552,7 @@ class RecoveringMuscle extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aI(2, _omitFieldNames ? '' : 'hoursRemaining')
     ..aOS(3, _omitFieldNames ? '' : 'key')
+    ..aOS(4, _omitFieldNames ? '' : 'muscle')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -9532,6 +9591,16 @@ class RecoveringMuscle extends $pb.GeneratedMessage {
   $core.bool hasKey() => $_has(1);
   @$pb.TagNumber(3)
   void clearKey() => $_clearField(3);
+
+  /// The small muscle itself; "" for a programme that counts by groups.
+  @$pb.TagNumber(4)
+  $core.String get muscle => $_getSZ(2);
+  @$pb.TagNumber(4)
+  set muscle($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(4)
+  $core.bool hasMuscle() => $_has(2);
+  @$pb.TagNumber(4)
+  void clearMuscle() => $_clearField(4);
 }
 
 /// One pass through the rotation, each template once with three working
@@ -13567,11 +13636,13 @@ class WorkoutChange extends $pb.GeneratedMessage {
     ChangeVerb? verb,
     $core.String? name,
     $core.Iterable<$core.String>? exercises,
+    $core.Iterable<$core.String>? exercisesDone,
   }) {
     final result = create();
     if (verb != null) result.verb = verb;
     if (name != null) result.name = name;
     if (exercises != null) result.exercises.addAll(exercises);
+    if (exercisesDone != null) result.exercisesDone.addAll(exercisesDone);
     return result;
   }
 
@@ -13592,6 +13663,7 @@ class WorkoutChange extends $pb.GeneratedMessage {
         enumValues: ChangeVerb.values)
     ..aOS(2, _omitFieldNames ? '' : 'name')
     ..pPS(3, _omitFieldNames ? '' : 'exercises')
+    ..pPS(4, _omitFieldNames ? '' : 'exercisesDone')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -13634,6 +13706,10 @@ class WorkoutChange extends $pb.GeneratedMessage {
   /// Its lifts, by name, with the change.
   @$pb.TagNumber(3)
   $pb.PbList<$core.String> get exercises => $_getList(2);
+
+  /// One added: each of `exercises` with its sets, "Lat Pulldown 3 × 8–12".
+  @$pb.TagNumber(4)
+  $pb.PbList<$core.String> get exercisesDone => $_getList(3);
 }
 
 /// A progression as numbers, for the app to say in a sentence.
@@ -14166,6 +14242,11 @@ class ChangeStep extends $pb.GeneratedMessage {
     $core.String? phaseId,
     $core.bool? deload,
     $core.Iterable<WorkoutLines>? inWorkouts,
+    ExerciseEffect? exerciseEffect,
+    $core.Iterable<MuscleGroup>? groupsBefore,
+    $core.Iterable<MuscleGroup>? groupsAfter,
+    $core.String? caution,
+    $core.String? other,
   }) {
     final result = create();
     if (kind != null) result.kind = kind;
@@ -14185,6 +14266,11 @@ class ChangeStep extends $pb.GeneratedMessage {
     if (phaseId != null) result.phaseId = phaseId;
     if (deload != null) result.deload = deload;
     if (inWorkouts != null) result.inWorkouts.addAll(inWorkouts);
+    if (exerciseEffect != null) result.exerciseEffect = exerciseEffect;
+    if (groupsBefore != null) result.groupsBefore.addAll(groupsBefore);
+    if (groupsAfter != null) result.groupsAfter.addAll(groupsAfter);
+    if (caution != null) result.caution = caution;
+    if (other != null) result.other = other;
     return result;
   }
 
@@ -14219,6 +14305,14 @@ class ChangeStep extends $pb.GeneratedMessage {
     ..aOB(15, _omitFieldNames ? '' : 'deload')
     ..pPM<WorkoutLines>(17, _omitFieldNames ? '' : 'inWorkouts',
         subBuilder: WorkoutLines.create)
+    ..aOM<ExerciseEffect>(18, _omitFieldNames ? '' : 'exerciseEffect',
+        subBuilder: ExerciseEffect.create)
+    ..pPM<MuscleGroup>(19, _omitFieldNames ? '' : 'groupsBefore',
+        subBuilder: MuscleGroup.create)
+    ..pPM<MuscleGroup>(20, _omitFieldNames ? '' : 'groupsAfter',
+        subBuilder: MuscleGroup.create)
+    ..aOS(21, _omitFieldNames ? '' : 'caution')
+    ..aOS(22, _omitFieldNames ? '' : 'other')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14239,8 +14333,8 @@ class ChangeStep extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<ChangeStep>(create);
   static ChangeStep? _defaultInstance;
 
-  /// set_program, set_weight, body_weight, start_phase, discard, sort_lift
-  /// or workout.
+  /// set_program, set_weight, body_weight, start_phase, discard, sort_lift,
+  /// workout, exercise or muscle_groups.
   @$pb.TagNumber(1)
   $core.String get kind => $_getSZ(0);
   @$pb.TagNumber(1)
@@ -14383,6 +14477,45 @@ class ChangeStep extends $pb.GeneratedMessage {
   /// A set_program: what changes in each workout from now on.
   @$pb.TagNumber(17)
   $pb.PbList<WorkoutLines> get inWorkouts => $_getList(15);
+
+  /// An `exercise` step: one it makes or changes.
+  @$pb.TagNumber(18)
+  ExerciseEffect get exerciseEffect => $_getN(16);
+  @$pb.TagNumber(18)
+  set exerciseEffect(ExerciseEffect value) => $_setField(18, value);
+  @$pb.TagNumber(18)
+  $core.bool hasExerciseEffect() => $_has(16);
+  @$pb.TagNumber(18)
+  void clearExerciseEffect() => $_clearField(18);
+  @$pb.TagNumber(18)
+  ExerciseEffect ensureExerciseEffect() => $_ensure(16);
+
+  /// A `muscle_groups` step: every group, before and after.
+  @$pb.TagNumber(19)
+  $pb.PbList<MuscleGroup> get groupsBefore => $_getList(17);
+
+  @$pb.TagNumber(20)
+  $pb.PbList<MuscleGroup> get groupsAfter => $_getList(18);
+
+  /// Something to know of it, which doesn't stop it: `name_taken`, an
+  /// exercise is called this already (`other`, its key). "" for nothing.
+  @$pb.TagNumber(21)
+  $core.String get caution => $_getSZ(19);
+  @$pb.TagNumber(21)
+  set caution($core.String value) => $_setString(19, value);
+  @$pb.TagNumber(21)
+  $core.bool hasCaution() => $_has(19);
+  @$pb.TagNumber(21)
+  void clearCaution() => $_clearField(21);
+
+  @$pb.TagNumber(22)
+  $core.String get other => $_getSZ(20);
+  @$pb.TagNumber(22)
+  set other($core.String value) => $_setString(20, value);
+  @$pb.TagNumber(22)
+  $core.bool hasOther() => $_has(20);
+  @$pb.TagNumber(22)
+  void clearOther() => $_clearField(22);
 }
 
 /// What becomes of one of the programme's workouts, in short lines.
@@ -14463,6 +14596,8 @@ class Change extends $pb.GeneratedMessage {
     $core.Iterable<ChangeStep>? steps,
     $core.bool? nothingNew,
     $core.String? heldByPhase,
+    $core.String? problemCode,
+    $core.String? replacedBy,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -14480,6 +14615,8 @@ class Change extends $pb.GeneratedMessage {
     if (steps != null) result.steps.addAll(steps);
     if (nothingNew != null) result.nothingNew = nothingNew;
     if (heldByPhase != null) result.heldByPhase = heldByPhase;
+    if (problemCode != null) result.problemCode = problemCode;
+    if (replacedBy != null) result.replacedBy = replacedBy;
     return result;
   }
 
@@ -14513,6 +14650,8 @@ class Change extends $pb.GeneratedMessage {
         subBuilder: ChangeStep.create)
     ..aOB(14, _omitFieldNames ? '' : 'nothingNew')
     ..aOS(15, _omitFieldNames ? '' : 'heldByPhase')
+    ..aOS(16, _omitFieldNames ? '' : 'problemCode')
+    ..aOS(17, _omitFieldNames ? '' : 'replacedBy')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14670,6 +14809,29 @@ class Change extends $pb.GeneratedMessage {
   $core.bool hasHeldByPhase() => $_has(14);
   @$pb.TagNumber(15)
   void clearHeldByPhase() => $_clearField(15);
+
+  /// What `problem` is, for the app to say in its own words: `gone` (what it
+  /// changes isn't there any more), `name_taken` (a muscle group is called
+  /// that), `old_muscles` (it changes a muscle as they were before small ones
+  /// were counted), or "" (only `problem` says).
+  @$pb.TagNumber(16)
+  $core.String get problemCode => $_getSZ(15);
+  @$pb.TagNumber(16)
+  set problemCode($core.String value) => $_setString(15, value);
+  @$pb.TagNumber(16)
+  $core.bool hasProblemCode() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearProblemCode() => $_clearField(16);
+
+  /// Withdrawn: the change that took its place, if one did.
+  @$pb.TagNumber(17)
+  $core.String get replacedBy => $_getSZ(16);
+  @$pb.TagNumber(17)
+  set replacedBy($core.String value) => $_setString(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasReplacedBy() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearReplacedBy() => $_clearField(17);
 }
 
 class GetChangesRequest extends $pb.GeneratedMessage {
@@ -14904,7 +15066,9 @@ class AnswerChangeResponse extends $pb.GeneratedMessage {
   void clearProblem() => $_clearField(1);
 }
 
-/// One earlier program's document (from GetProgramResponse.history).
+/// One earlier program's document (from GetProgramResponse.history), or with
+/// no id the one in use: what it holds itself, to read. To edit, it is
+/// GetProgramResponse.program_json.
 class GetProgramVersionRequest extends $pb.GeneratedMessage {
   factory GetProgramVersionRequest({
     $core.String? id,
@@ -15931,6 +16095,15 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     $core.String? form,
     $core.String? easier,
     $core.String? harder,
+    $core.Iterable<MuscleWeight>? trains,
+    $core.String? variationOf,
+    $core.int? variations,
+    $core.Iterable<$core.String>? changed,
+    $fixnum.Int64? lastDoneMs,
+    $core.bool? removable,
+    $core.String? twin,
+    $core.Iterable<$core.String>? mayBe,
+    EquipmentKind? shownAs,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -15947,6 +16120,15 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     if (form != null) result.form = form;
     if (easier != null) result.easier = easier;
     if (harder != null) result.harder = harder;
+    if (trains != null) result.trains.addAll(trains);
+    if (variationOf != null) result.variationOf = variationOf;
+    if (variations != null) result.variations = variations;
+    if (changed != null) result.changed.addAll(changed);
+    if (lastDoneMs != null) result.lastDoneMs = lastDoneMs;
+    if (removable != null) result.removable = removable;
+    if (twin != null) result.twin = twin;
+    if (mayBe != null) result.mayBe.addAll(mayBe);
+    if (shownAs != null) result.shownAs = shownAs;
     return result;
   }
 
@@ -15980,6 +16162,17 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     ..aOS(16, _omitFieldNames ? '' : 'form')
     ..aOS(17, _omitFieldNames ? '' : 'easier')
     ..aOS(18, _omitFieldNames ? '' : 'harder')
+    ..pPM<MuscleWeight>(19, _omitFieldNames ? '' : 'trains',
+        subBuilder: MuscleWeight.create)
+    ..aOS(20, _omitFieldNames ? '' : 'variationOf')
+    ..aI(21, _omitFieldNames ? '' : 'variations')
+    ..pPS(22, _omitFieldNames ? '' : 'changed')
+    ..aInt64(23, _omitFieldNames ? '' : 'lastDoneMs')
+    ..aOB(24, _omitFieldNames ? '' : 'removable')
+    ..aOS(25, _omitFieldNames ? '' : 'twin')
+    ..pPS(26, _omitFieldNames ? '' : 'mayBe')
+    ..aE<EquipmentKind>(27, _omitFieldNames ? '' : 'shownAs',
+        enumValues: EquipmentKind.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16129,6 +16322,83 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   $core.bool hasHarder() => $_has(13);
   @$pb.TagNumber(18)
   void clearHarder() => $_clearField(18);
+
+  /// The small muscles it works, by id, most first. With these, `weights` is
+  /// what that counts for each of the app's own muscle groups
+  /// (ListMusclesResponse.standard_groups), whatever the person made of theirs.
+  @$pb.TagNumber(19)
+  $pb.PbList<MuscleWeight> get trains => $_getList(14);
+
+  /// The key of the exercise it is a variation of; "" for none.
+  @$pb.TagNumber(20)
+  $core.String get variationOf => $_getSZ(15);
+  @$pb.TagNumber(20)
+  set variationOf($core.String value) => $_setString(15, value);
+  @$pb.TagNumber(20)
+  $core.bool hasVariationOf() => $_has(15);
+  @$pb.TagNumber(20)
+  void clearVariationOf() => $_clearField(20);
+
+  /// How many are variations of it.
+  @$pb.TagNumber(21)
+  $core.int get variations => $_getIZ(16);
+  @$pb.TagNumber(21)
+  set variations($core.int value) => $_setSignedInt32(16, value);
+  @$pb.TagNumber(21)
+  $core.bool hasVariations() => $_has(16);
+  @$pb.TagNumber(21)
+  void clearVariations() => $_clearField(21);
+
+  /// The fields of a built-in one the person has changed.
+  @$pb.TagNumber(22)
+  $pb.PbList<$core.String> get changed => $_getList(17);
+
+  /// When it was last done (unix ms); 0: never.
+  @$pb.TagNumber(23)
+  $fixnum.Int64 get lastDoneMs => $_getI64(18);
+  @$pb.TagNumber(23)
+  set lastDoneMs($fixnum.Int64 value) => $_setInt64(18, value);
+  @$pb.TagNumber(23)
+  $core.bool hasLastDoneMs() => $_has(18);
+  @$pb.TagNumber(23)
+  void clearLastDoneMs() => $_clearField(23);
+
+  /// One of the person's own that can be taken away: in no workout of the
+  /// programme and nothing of it recorded. Only said by GetExercise.
+  @$pb.TagNumber(24)
+  $core.bool get removable => $_getBF(19);
+  @$pb.TagNumber(24)
+  set removable($core.bool value) => $_setBool(19, value);
+  @$pb.TagNumber(24)
+  $core.bool hasRemovable() => $_has(19);
+  @$pb.TagNumber(24)
+  void clearRemovable() => $_clearField(24);
+
+  /// Of one of the person's own, the app's exercise called the same; of the
+  /// app's, theirs called so. The picker says which is which.
+  @$pb.TagNumber(25)
+  $core.String get twin => $_getSZ(20);
+  @$pb.TagNumber(25)
+  set twin($core.String value) => $_setString(20, value);
+  @$pb.TagNumber(25)
+  $core.bool hasTwin() => $_has(20);
+  @$pb.TagNumber(25)
+  void clearTwin() => $_clearField(25);
+
+  /// Of an `unsorted` one, the exercises it may be (keys), likeliest first.
+  @$pb.TagNumber(26)
+  $pb.PbList<$core.String> get mayBe => $_getList(21);
+
+  /// What it is done with, to say and to filter by: `equipment`, which says
+  /// how it loads, but for a kettlebell and for something else held.
+  @$pb.TagNumber(27)
+  EquipmentKind get shownAs => $_getN(22);
+  @$pb.TagNumber(27)
+  set shownAs(EquipmentKind value) => $_setField(27, value);
+  @$pb.TagNumber(27)
+  $core.bool hasShownAs() => $_has(22);
+  @$pb.TagNumber(27)
+  void clearShownAs() => $_clearField(27);
 }
 
 class MuscleWeight extends $pb.GeneratedMessage {
@@ -16212,6 +16482,7 @@ class MuscleInfo extends $pb.GeneratedMessage {
     $core.bool? ownTarget,
     $fixnum.Int64? recoveryHours,
     $core.bool? ownRecovery,
+    $core.Iterable<$core.String>? shownOn,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -16224,6 +16495,7 @@ class MuscleInfo extends $pb.GeneratedMessage {
     if (ownTarget != null) result.ownTarget = ownTarget;
     if (recoveryHours != null) result.recoveryHours = recoveryHours;
     if (ownRecovery != null) result.ownRecovery = ownRecovery;
+    if (shownOn != null) result.shownOn.addAll(shownOn);
     return result;
   }
 
@@ -16250,6 +16522,7 @@ class MuscleInfo extends $pb.GeneratedMessage {
     ..aOB(8, _omitFieldNames ? '' : 'ownTarget')
     ..aInt64(9, _omitFieldNames ? '' : 'recoveryHours')
     ..aOB(10, _omitFieldNames ? '' : 'ownRecovery')
+    ..pPS(11, _omitFieldNames ? '' : 'shownOn')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16364,6 +16637,1544 @@ class MuscleInfo extends $pb.GeneratedMessage {
   $core.bool hasOwnRecovery() => $_has(9);
   @$pb.TagNumber(10)
   void clearOwnRecovery() => $_clearField(10);
+
+  /// The small muscles the figure shows it on.
+  @$pb.TagNumber(11)
+  $pb.PbList<$core.String> get shownOn => $_getList(10);
+}
+
+class Muscle extends $pb.GeneratedMessage {
+  factory Muscle({
+    $core.String? id,
+    $core.String? name,
+    $core.String? anatomicalName,
+    $core.String? region,
+    $core.bool? deep,
+    $core.int? size,
+    $fixnum.Int64? recoveryHours,
+    $core.bool? ownRecovery,
+    $core.Iterable<$core.String>? groups,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (name != null) result.name = name;
+    if (anatomicalName != null) result.anatomicalName = anatomicalName;
+    if (region != null) result.region = region;
+    if (deep != null) result.deep = deep;
+    if (size != null) result.size = size;
+    if (recoveryHours != null) result.recoveryHours = recoveryHours;
+    if (ownRecovery != null) result.ownRecovery = ownRecovery;
+    if (groups != null) result.groups.addAll(groups);
+    return result;
+  }
+
+  Muscle._();
+
+  factory Muscle.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory Muscle.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Muscle',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'name')
+    ..aOS(3, _omitFieldNames ? '' : 'anatomicalName')
+    ..aOS(4, _omitFieldNames ? '' : 'region')
+    ..aOB(5, _omitFieldNames ? '' : 'deep')
+    ..aI(6, _omitFieldNames ? '' : 'size')
+    ..aInt64(7, _omitFieldNames ? '' : 'recoveryHours')
+    ..aOB(8, _omitFieldNames ? '' : 'ownRecovery')
+    ..pPS(9, _omitFieldNames ? '' : 'groups')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Muscle clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Muscle copyWith(void Function(Muscle) updates) =>
+      super.copyWith((message) => updates(message as Muscle)) as Muscle;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static Muscle create() => Muscle._();
+  @$core.override
+  Muscle createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static Muscle getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Muscle>(create);
+  static Muscle? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get name => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set name($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get anatomicalName => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set anatomicalName($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasAnatomicalName() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearAnatomicalName() => $_clearField(3);
+
+  /// chest, back, shoulders, arms, legs, glutes or core.
+  @$pb.TagNumber(4)
+  $core.String get region => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set region($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasRegion() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearRegion() => $_clearField(4);
+
+  /// Under others: not seen on the figure.
+  @$pb.TagNumber(5)
+  $core.bool get deep => $_getBF(4);
+  @$pb.TagNumber(5)
+  set deep($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasDeep() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearDeep() => $_clearField(5);
+
+  /// Its size against the others: what it weighs in a group's completion.
+  @$pb.TagNumber(6)
+  $core.int get size => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set size($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSize() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearSize() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get recoveryHours => $_getI64(6);
+  @$pb.TagNumber(7)
+  set recoveryHours($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasRecoveryHours() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearRecoveryHours() => $_clearField(7);
+
+  /// Those hours are the person's own.
+  @$pb.TagNumber(8)
+  $core.bool get ownRecovery => $_getBF(7);
+  @$pb.TagNumber(8)
+  set ownRecovery($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasOwnRecovery() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearOwnRecovery() => $_clearField(8);
+
+  /// The person's groups it is in, by id.
+  @$pb.TagNumber(9)
+  $pb.PbList<$core.String> get groups => $_getList(8);
+}
+
+class MuscleGroup extends $pb.GeneratedMessage {
+  factory MuscleGroup({
+    $core.String? id,
+    $core.String? name,
+    $core.String? shortName,
+    $core.Iterable<$core.String>? muscles,
+    $core.bool? onHome,
+    $core.int? targetLow,
+    $core.int? targetHigh,
+    $core.bool? ownTarget,
+    $core.bool? standard,
+    $core.bool? changed,
+    $core.String? region,
+    $core.Iterable<$core.String>? main,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (name != null) result.name = name;
+    if (shortName != null) result.shortName = shortName;
+    if (muscles != null) result.muscles.addAll(muscles);
+    if (onHome != null) result.onHome = onHome;
+    if (targetLow != null) result.targetLow = targetLow;
+    if (targetHigh != null) result.targetHigh = targetHigh;
+    if (ownTarget != null) result.ownTarget = ownTarget;
+    if (standard != null) result.standard = standard;
+    if (changed != null) result.changed = changed;
+    if (region != null) result.region = region;
+    if (main != null) result.main.addAll(main);
+    return result;
+  }
+
+  MuscleGroup._();
+
+  factory MuscleGroup.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory MuscleGroup.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'MuscleGroup',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'name')
+    ..aOS(3, _omitFieldNames ? '' : 'shortName')
+    ..pPS(4, _omitFieldNames ? '' : 'muscles')
+    ..aOB(5, _omitFieldNames ? '' : 'onHome')
+    ..aI(6, _omitFieldNames ? '' : 'targetLow')
+    ..aI(7, _omitFieldNames ? '' : 'targetHigh')
+    ..aOB(8, _omitFieldNames ? '' : 'ownTarget')
+    ..aOB(9, _omitFieldNames ? '' : 'standard')
+    ..aOB(10, _omitFieldNames ? '' : 'changed')
+    ..aOS(11, _omitFieldNames ? '' : 'region')
+    ..pPS(12, _omitFieldNames ? '' : 'main')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MuscleGroup clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MuscleGroup copyWith(void Function(MuscleGroup) updates) =>
+      super.copyWith((message) => updates(message as MuscleGroup))
+          as MuscleGroup;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static MuscleGroup create() => MuscleGroup._();
+  @$core.override
+  MuscleGroup createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static MuscleGroup getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<MuscleGroup>(create);
+  static MuscleGroup? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get name => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set name($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get shortName => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set shortName($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasShortName() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearShortName() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $pb.PbList<$core.String> get muscles => $_getList(3);
+
+  /// Shown on Home, with a target the suggestion aims at.
+  @$pb.TagNumber(5)
+  $core.bool get onHome => $_getBF(4);
+  @$pb.TagNumber(5)
+  set onHome($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasOnHome() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearOnHome() => $_clearField(5);
+
+  /// Sets a week, and whether they are its own (not the programme's).
+  @$pb.TagNumber(6)
+  $core.int get targetLow => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set targetLow($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasTargetLow() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearTargetLow() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.int get targetHigh => $_getIZ(6);
+  @$pb.TagNumber(7)
+  set targetHigh($core.int value) => $_setSignedInt32(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasTargetHigh() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearTargetHigh() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.bool get ownTarget => $_getBF(7);
+  @$pb.TagNumber(8)
+  set ownTarget($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasOwnTarget() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearOwnTarget() => $_clearField(8);
+
+  /// One the app came with: it can be changed and hidden, not removed.
+  @$pb.TagNumber(9)
+  $core.bool get standard => $_getBF(8);
+  @$pb.TagNumber(9)
+  set standard($core.bool value) => $_setBool(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasStandard() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearStandard() => $_clearField(9);
+
+  /// A standard one that isn't as the app has it.
+  @$pb.TagNumber(10)
+  $core.bool get changed => $_getBF(9);
+  @$pb.TagNumber(10)
+  set changed($core.bool value) => $_setBool(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasChanged() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearChanged() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.String get region => $_getSZ(10);
+  @$pb.TagNumber(11)
+  set region($core.String value) => $_setString(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasRegion() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearRegion() => $_clearField(11);
+
+  /// The muscles an exercise works that is said to work the group: what
+  /// ticking it adds. All of `muscles` but a standard one's small helpers.
+  @$pb.TagNumber(12)
+  $pb.PbList<$core.String> get main => $_getList(11);
+}
+
+class ListMusclesRequest extends $pb.GeneratedMessage {
+  factory ListMusclesRequest() => create();
+
+  ListMusclesRequest._();
+
+  factory ListMusclesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListMusclesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListMusclesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListMusclesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListMusclesRequest copyWith(void Function(ListMusclesRequest) updates) =>
+      super.copyWith((message) => updates(message as ListMusclesRequest))
+          as ListMusclesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListMusclesRequest create() => ListMusclesRequest._();
+  @$core.override
+  ListMusclesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListMusclesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListMusclesRequest>(create);
+  static ListMusclesRequest? _defaultInstance;
+}
+
+class ListMusclesResponse extends $pb.GeneratedMessage {
+  factory ListMusclesResponse({
+    $core.Iterable<Muscle>? muscles,
+    $core.Iterable<MuscleGroup>? groups,
+    $core.Iterable<MuscleGroup>? standardGroups,
+  }) {
+    final result = create();
+    if (muscles != null) result.muscles.addAll(muscles);
+    if (groups != null) result.groups.addAll(groups);
+    if (standardGroups != null) result.standardGroups.addAll(standardGroups);
+    return result;
+  }
+
+  ListMusclesResponse._();
+
+  factory ListMusclesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListMusclesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListMusclesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<Muscle>(1, _omitFieldNames ? '' : 'muscles',
+        subBuilder: Muscle.create)
+    ..pPM<MuscleGroup>(2, _omitFieldNames ? '' : 'groups',
+        subBuilder: MuscleGroup.create)
+    ..pPM<MuscleGroup>(3, _omitFieldNames ? '' : 'standardGroups',
+        subBuilder: MuscleGroup.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListMusclesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListMusclesResponse copyWith(void Function(ListMusclesResponse) updates) =>
+      super.copyWith((message) => updates(message as ListMusclesResponse))
+          as ListMusclesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListMusclesResponse create() => ListMusclesResponse._();
+  @$core.override
+  ListMusclesResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListMusclesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListMusclesResponse>(create);
+  static ListMusclesResponse? _defaultInstance;
+
+  /// Every one, in order.
+  @$pb.TagNumber(1)
+  $pb.PbList<Muscle> get muscles => $_getList(0);
+
+  /// The person's, in their order.
+  @$pb.TagNumber(2)
+  $pb.PbList<MuscleGroup> get groups => $_getList(1);
+
+  /// The app's, as they came.
+  @$pb.TagNumber(3)
+  $pb.PbList<MuscleGroup> get standardGroups => $_getList(2);
+}
+
+/// How one small muscle stands: its week and its recovery.
+class MuscleStanding extends $pb.GeneratedMessage {
+  factory MuscleStanding({
+    $core.String? id,
+    $core.double? sets,
+    $core.double? level,
+    $core.int? hoursLeft,
+    $core.double? recoveryLeft,
+    $core.double? completion,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (sets != null) result.sets = sets;
+    if (level != null) result.level = level;
+    if (hoursLeft != null) result.hoursLeft = hoursLeft;
+    if (recoveryLeft != null) result.recoveryLeft = recoveryLeft;
+    if (completion != null) result.completion = completion;
+    return result;
+  }
+
+  MuscleStanding._();
+
+  factory MuscleStanding.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory MuscleStanding.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'MuscleStanding',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aD(2, _omitFieldNames ? '' : 'sets', fieldType: $pb.PbFieldType.OF)
+    ..aD(3, _omitFieldNames ? '' : 'level', fieldType: $pb.PbFieldType.OF)
+    ..aI(4, _omitFieldNames ? '' : 'hoursLeft')
+    ..aD(5, _omitFieldNames ? '' : 'recoveryLeft',
+        fieldType: $pb.PbFieldType.OF)
+    ..aD(6, _omitFieldNames ? '' : 'completion', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MuscleStanding clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  MuscleStanding copyWith(void Function(MuscleStanding) updates) =>
+      super.copyWith((message) => updates(message as MuscleStanding))
+          as MuscleStanding;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static MuscleStanding create() => MuscleStanding._();
+  @$core.override
+  MuscleStanding createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static MuscleStanding getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<MuscleStanding>(create);
+  static MuscleStanding? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get sets => $_getN(1);
+  @$pb.TagNumber(2)
+  set sets($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasSets() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearSets() => $_clearField(2);
+
+  /// 0 to 1: how strongly the figure shows it, full at the top of the
+  /// programme's weekly target. The same for every muscle.
+  @$pb.TagNumber(3)
+  $core.double get level => $_getN(2);
+  @$pb.TagNumber(3)
+  set level($core.double value) => $_setFloat(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasLevel() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearLevel() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get hoursLeft => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set hoursLeft($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasHoursLeft() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearHoursLeft() => $_clearField(4);
+
+  /// Of its recovery, 1 just trained to 0 recovered.
+  @$pb.TagNumber(5)
+  $core.double get recoveryLeft => $_getN(4);
+  @$pb.TagNumber(5)
+  set recoveryLeft($core.double value) => $_setFloat(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasRecoveryLeft() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearRecoveryLeft() => $_clearField(5);
+
+  /// In a group: how much of the group's target, 0 to 1.
+  @$pb.TagNumber(6)
+  $core.double get completion => $_getN(5);
+  @$pb.TagNumber(6)
+  set completion($core.double value) => $_setFloat(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasCompletion() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearCompletion() => $_clearField(6);
+}
+
+class GroupStanding extends $pb.GeneratedMessage {
+  factory GroupStanding({
+    $core.String? id,
+    $core.double? completion,
+    $core.int? target,
+    $core.int? hoursLeft,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (completion != null) result.completion = completion;
+    if (target != null) result.target = target;
+    if (hoursLeft != null) result.hoursLeft = hoursLeft;
+    return result;
+  }
+
+  GroupStanding._();
+
+  factory GroupStanding.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GroupStanding.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GroupStanding',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aD(2, _omitFieldNames ? '' : 'completion', fieldType: $pb.PbFieldType.OF)
+    ..aI(3, _omitFieldNames ? '' : 'target')
+    ..aI(4, _omitFieldNames ? '' : 'hoursLeft')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GroupStanding clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GroupStanding copyWith(void Function(GroupStanding) updates) =>
+      super.copyWith((message) => updates(message as GroupStanding))
+          as GroupStanding;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GroupStanding create() => GroupStanding._();
+  @$core.override
+  GroupStanding createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GroupStanding getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GroupStanding>(create);
+  static GroupStanding? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  /// The size-weighted average of its muscles' completion, 0 to 1.
+  @$pb.TagNumber(2)
+  $core.double get completion => $_getN(1);
+  @$pb.TagNumber(2)
+  set completion($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCompletion() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCompletion() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get target => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set target($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTarget() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTarget() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get hoursLeft => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set hoursLeft($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasHoursLeft() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearHoursLeft() => $_clearField(4);
+}
+
+class GetMuscleGroupRequest extends $pb.GeneratedMessage {
+  factory GetMuscleGroupRequest({
+    $core.String? id,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    return result;
+  }
+
+  GetMuscleGroupRequest._();
+
+  factory GetMuscleGroupRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetMuscleGroupRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetMuscleGroupRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetMuscleGroupRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetMuscleGroupRequest copyWith(
+          void Function(GetMuscleGroupRequest) updates) =>
+      super.copyWith((message) => updates(message as GetMuscleGroupRequest))
+          as GetMuscleGroupRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetMuscleGroupRequest create() => GetMuscleGroupRequest._();
+  @$core.override
+  GetMuscleGroupRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetMuscleGroupRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetMuscleGroupRequest>(create);
+  static GetMuscleGroupRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+}
+
+class GetMuscleGroupResponse extends $pb.GeneratedMessage {
+  factory GetMuscleGroupResponse({
+    MuscleGroup? group,
+    GroupStanding? standing,
+    $core.Iterable<MuscleStanding>? muscles,
+    $core.Iterable<GroupSource>? from,
+    $core.Iterable<MuscleWeight>? shortOf,
+  }) {
+    final result = create();
+    if (group != null) result.group = group;
+    if (standing != null) result.standing = standing;
+    if (muscles != null) result.muscles.addAll(muscles);
+    if (from != null) result.from.addAll(from);
+    if (shortOf != null) result.shortOf.addAll(shortOf);
+    return result;
+  }
+
+  GetMuscleGroupResponse._();
+
+  factory GetMuscleGroupResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetMuscleGroupResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetMuscleGroupResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOM<MuscleGroup>(1, _omitFieldNames ? '' : 'group',
+        subBuilder: MuscleGroup.create)
+    ..aOM<GroupStanding>(2, _omitFieldNames ? '' : 'standing',
+        subBuilder: GroupStanding.create)
+    ..pPM<MuscleStanding>(3, _omitFieldNames ? '' : 'muscles',
+        subBuilder: MuscleStanding.create)
+    ..pPM<GroupSource>(4, _omitFieldNames ? '' : 'from',
+        subBuilder: GroupSource.create)
+    ..pPM<MuscleWeight>(5, _omitFieldNames ? '' : 'shortOf',
+        subBuilder: MuscleWeight.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetMuscleGroupResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetMuscleGroupResponse copyWith(
+          void Function(GetMuscleGroupResponse) updates) =>
+      super.copyWith((message) => updates(message as GetMuscleGroupResponse))
+          as GetMuscleGroupResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetMuscleGroupResponse create() => GetMuscleGroupResponse._();
+  @$core.override
+  GetMuscleGroupResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetMuscleGroupResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetMuscleGroupResponse>(create);
+  static GetMuscleGroupResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  MuscleGroup get group => $_getN(0);
+  @$pb.TagNumber(1)
+  set group(MuscleGroup value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasGroup() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearGroup() => $_clearField(1);
+  @$pb.TagNumber(1)
+  MuscleGroup ensureGroup() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  GroupStanding get standing => $_getN(1);
+  @$pb.TagNumber(2)
+  set standing(GroupStanding value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasStanding() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearStanding() => $_clearField(2);
+  @$pb.TagNumber(2)
+  GroupStanding ensureStanding() => $_ensure(1);
+
+  /// In the group's order.
+  @$pb.TagNumber(3)
+  $pb.PbList<MuscleStanding> get muscles => $_getList(2);
+
+  /// What this week's sets came from, most first.
+  @$pb.TagNumber(4)
+  $pb.PbList<GroupSource> get from => $_getList(3);
+
+  /// The muscles that keep it from being full, and how many sets each is
+  /// missing: those that would fill it most first, by size and sets missing.
+  @$pb.TagNumber(5)
+  $pb.PbList<MuscleWeight> get shortOf => $_getList(4);
+}
+
+class GroupSource extends $pb.GeneratedMessage {
+  factory GroupSource({
+    $core.String? exercise,
+    $core.int? setsDone,
+    $core.Iterable<MuscleWeight>? counted,
+  }) {
+    final result = create();
+    if (exercise != null) result.exercise = exercise;
+    if (setsDone != null) result.setsDone = setsDone;
+    if (counted != null) result.counted.addAll(counted);
+    return result;
+  }
+
+  GroupSource._();
+
+  factory GroupSource.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GroupSource.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GroupSource',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'exercise')
+    ..aI(2, _omitFieldNames ? '' : 'setsDone')
+    ..pPM<MuscleWeight>(3, _omitFieldNames ? '' : 'counted',
+        subBuilder: MuscleWeight.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GroupSource clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GroupSource copyWith(void Function(GroupSource) updates) =>
+      super.copyWith((message) => updates(message as GroupSource))
+          as GroupSource;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GroupSource create() => GroupSource._();
+  @$core.override
+  GroupSource createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GroupSource getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GroupSource>(create);
+  static GroupSource? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get exercise => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set exercise($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasExercise() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearExercise() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get setsDone => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set setsDone($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasSetsDone() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearSetsDone() => $_clearField(2);
+
+  /// What they counted for each of the group's muscles.
+  @$pb.TagNumber(3)
+  $pb.PbList<MuscleWeight> get counted => $_getList(2);
+}
+
+class SearchExercisesRequest extends $pb.GeneratedMessage {
+  factory SearchExercisesRequest({
+    $core.String? query,
+    $core.String? muscle,
+    $core.Iterable<EquipmentKind>? equipment,
+    $core.String? family,
+    $core.String? region,
+    $core.Iterable<MuscleWeight>? shortOf,
+  }) {
+    final result = create();
+    if (query != null) result.query = query;
+    if (muscle != null) result.muscle = muscle;
+    if (equipment != null) result.equipment.addAll(equipment);
+    if (family != null) result.family = family;
+    if (region != null) result.region = region;
+    if (shortOf != null) result.shortOf.addAll(shortOf);
+    return result;
+  }
+
+  SearchExercisesRequest._();
+
+  factory SearchExercisesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory SearchExercisesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SearchExercisesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'query')
+    ..aOS(2, _omitFieldNames ? '' : 'muscle')
+    ..pc<EquipmentKind>(
+        3, _omitFieldNames ? '' : 'equipment', $pb.PbFieldType.KE,
+        valueOf: EquipmentKind.valueOf,
+        enumValues: EquipmentKind.values,
+        defaultEnumValue: EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED)
+    ..aOS(4, _omitFieldNames ? '' : 'family')
+    ..aOS(5, _omitFieldNames ? '' : 'region')
+    ..pPM<MuscleWeight>(6, _omitFieldNames ? '' : 'shortOf',
+        subBuilder: MuscleWeight.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SearchExercisesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SearchExercisesRequest copyWith(
+          void Function(SearchExercisesRequest) updates) =>
+      super.copyWith((message) => updates(message as SearchExercisesRequest))
+          as SearchExercisesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static SearchExercisesRequest create() => SearchExercisesRequest._();
+  @$core.override
+  SearchExercisesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static SearchExercisesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SearchExercisesRequest>(create);
+  static SearchExercisesRequest? _defaultInstance;
+
+  /// Any words, in any order.
+  @$pb.TagNumber(1)
+  $core.String get query => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set query($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasQuery() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearQuery() => $_clearField(1);
+
+  /// Works this for half a set or more: a muscle's id or a group's.
+  @$pb.TagNumber(2)
+  $core.String get muscle => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set muscle($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMuscle() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMuscle() => $_clearField(2);
+
+  /// Done with one of these (ExerciseInfo.shown_as); none: with anything.
+  @$pb.TagNumber(3)
+  $pb.PbList<EquipmentKind> get equipment => $_getList(2);
+
+  /// This exercise and its variations.
+  @$pb.TagNumber(4)
+  $core.String get family => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set family($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasFamily() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearFamily() => $_clearField(4);
+
+  /// Works a muscle of this part of the body for half a set or more
+  /// (Muscle.region).
+  @$pb.TagNumber(5)
+  $core.String get region => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set region($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasRegion() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearRegion() => $_clearField(5);
+
+  /// Works one of these for half a set or more, and best first is what gives
+  /// the most of these missing sets (GetMuscleGroupResponse.short_of), a
+  /// bigger muscle's worth more.
+  @$pb.TagNumber(6)
+  $pb.PbList<MuscleWeight> get shortOf => $_getList(5);
+}
+
+class SearchExercisesResponse extends $pb.GeneratedMessage {
+  factory SearchExercisesResponse({
+    $core.Iterable<$core.String>? keys,
+    $core.bool? near,
+  }) {
+    final result = create();
+    if (keys != null) result.keys.addAll(keys);
+    if (near != null) result.near = near;
+    return result;
+  }
+
+  SearchExercisesResponse._();
+
+  factory SearchExercisesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory SearchExercisesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SearchExercisesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPS(1, _omitFieldNames ? '' : 'keys')
+    ..aOB(2, _omitFieldNames ? '' : 'near')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SearchExercisesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SearchExercisesResponse copyWith(
+          void Function(SearchExercisesResponse) updates) =>
+      super.copyWith((message) => updates(message as SearchExercisesResponse))
+          as SearchExercisesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static SearchExercisesResponse create() => SearchExercisesResponse._();
+  @$core.override
+  SearchExercisesResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static SearchExercisesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SearchExercisesResponse>(create);
+  static SearchExercisesResponse? _defaultInstance;
+
+  /// Best first.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get keys => $_getList(0);
+
+  /// Nothing has every word asked for: these have the most of them.
+  @$pb.TagNumber(2)
+  $core.bool get near => $_getBF(1);
+  @$pb.TagNumber(2)
+  set near($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasNear() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearNear() => $_clearField(2);
+}
+
+class GetExerciseRequest extends $pb.GeneratedMessage {
+  factory GetExerciseRequest({
+    $core.String? key,
+  }) {
+    final result = create();
+    if (key != null) result.key = key;
+    return result;
+  }
+
+  GetExerciseRequest._();
+
+  factory GetExerciseRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetExerciseRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetExerciseRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'key')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetExerciseRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetExerciseRequest copyWith(void Function(GetExerciseRequest) updates) =>
+      super.copyWith((message) => updates(message as GetExerciseRequest))
+          as GetExerciseRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetExerciseRequest create() => GetExerciseRequest._();
+  @$core.override
+  GetExerciseRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetExerciseRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetExerciseRequest>(create);
+  static GetExerciseRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get key => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set key($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKey() => $_clearField(1);
+}
+
+class GetExerciseResponse extends $pb.GeneratedMessage {
+  factory GetExerciseResponse({
+    ExerciseInfo? exercise,
+    ExerciseInfo? app,
+    $core.Iterable<$core.String>? family,
+    $core.Iterable<$core.String>? otherWays,
+  }) {
+    final result = create();
+    if (exercise != null) result.exercise = exercise;
+    if (app != null) result.app = app;
+    if (family != null) result.family.addAll(family);
+    if (otherWays != null) result.otherWays.addAll(otherWays);
+    return result;
+  }
+
+  GetExerciseResponse._();
+
+  factory GetExerciseResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetExerciseResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetExerciseResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOM<ExerciseInfo>(1, _omitFieldNames ? '' : 'exercise',
+        subBuilder: ExerciseInfo.create)
+    ..aOM<ExerciseInfo>(2, _omitFieldNames ? '' : 'app',
+        subBuilder: ExerciseInfo.create)
+    ..pPS(3, _omitFieldNames ? '' : 'family')
+    ..pPS(4, _omitFieldNames ? '' : 'otherWays')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetExerciseResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetExerciseResponse copyWith(void Function(GetExerciseResponse) updates) =>
+      super.copyWith((message) => updates(message as GetExerciseResponse))
+          as GetExerciseResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetExerciseResponse create() => GetExerciseResponse._();
+  @$core.override
+  GetExerciseResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetExerciseResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetExerciseResponse>(create);
+  static GetExerciseResponse? _defaultInstance;
+
+  /// Whole, its text too.
+  @$pb.TagNumber(1)
+  ExerciseInfo get exercise => $_getN(0);
+  @$pb.TagNumber(1)
+  set exercise(ExerciseInfo value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasExercise() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearExercise() => $_clearField(1);
+  @$pb.TagNumber(1)
+  ExerciseInfo ensureExercise() => $_ensure(0);
+
+  /// As the app has it, when the person changed it.
+  @$pb.TagNumber(2)
+  ExerciseInfo get app => $_getN(1);
+  @$pb.TagNumber(2)
+  set app(ExerciseInfo value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasApp() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearApp() => $_clearField(2);
+  @$pb.TagNumber(2)
+  ExerciseInfo ensureApp() => $_ensure(1);
+
+  /// The others of its family, by key: its base first.
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get family => $_getList(2);
+
+  /// What to do in its place, by key: the plainest with each other kind of
+  /// equipment, then the rest of its family. Some may be of another family.
+  @$pb.TagNumber(4)
+  $pb.PbList<$core.String> get otherWays => $_getList(3);
+}
+
+/// Changes to exercises, muscle groups and the programme, as the edits an
+/// assistant sends (core/programs/GUIDE.md, "Editing"), made at once.
+class EditProgramRequest extends $pb.GeneratedMessage {
+  factory EditProgramRequest({
+    $core.Iterable<$core.String>? editsJson,
+    $core.bool? check_2,
+  }) {
+    final result = create();
+    if (editsJson != null) result.editsJson.addAll(editsJson);
+    if (check_2 != null) result.check_2 = check_2;
+    return result;
+  }
+
+  EditProgramRequest._();
+
+  factory EditProgramRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory EditProgramRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EditProgramRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPS(1, _omitFieldNames ? '' : 'editsJson')
+    ..aOB(2, _omitFieldNames ? '' : 'check')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EditProgramRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EditProgramRequest copyWith(void Function(EditProgramRequest) updates) =>
+      super.copyWith((message) => updates(message as EditProgramRequest))
+          as EditProgramRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static EditProgramRequest create() => EditProgramRequest._();
+  @$core.override
+  EditProgramRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static EditProgramRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<EditProgramRequest>(create);
+  static EditProgramRequest? _defaultInstance;
+
+  /// Each as JSON: {"set": "exercises[squat].trains.quads", "value": 0.5}.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get editsJson => $_getList(0);
+
+  /// Look only: record nothing, and say what it would do.
+  @$pb.TagNumber(2)
+  $core.bool get check_2 => $_getBF(1);
+  @$pb.TagNumber(2)
+  set check_2($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCheck_2() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCheck_2() => $_clearField(2);
+}
+
+class EditProgramResponse extends $pb.GeneratedMessage {
+  factory EditProgramResponse({
+    $core.Iterable<EditProblem>? problems,
+    $core.bool? saved,
+    $core.Iterable<ExerciseEffect>? exercises,
+    $core.Iterable<MuscleGroup>? groups,
+  }) {
+    final result = create();
+    if (problems != null) result.problems.addAll(problems);
+    if (saved != null) result.saved = saved;
+    if (exercises != null) result.exercises.addAll(exercises);
+    if (groups != null) result.groups.addAll(groups);
+    return result;
+  }
+
+  EditProgramResponse._();
+
+  factory EditProgramResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory EditProgramResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EditProgramResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<EditProblem>(1, _omitFieldNames ? '' : 'problems',
+        subBuilder: EditProblem.create)
+    ..aOB(2, _omitFieldNames ? '' : 'saved')
+    ..pPM<ExerciseEffect>(3, _omitFieldNames ? '' : 'exercises',
+        subBuilder: ExerciseEffect.create)
+    ..pPM<MuscleGroup>(4, _omitFieldNames ? '' : 'groups',
+        subBuilder: MuscleGroup.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EditProgramResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EditProgramResponse copyWith(void Function(EditProgramResponse) updates) =>
+      super.copyWith((message) => updates(message as EditProgramResponse))
+          as EditProgramResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static EditProgramResponse create() => EditProgramResponse._();
+  @$core.override
+  EditProgramResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static EditProgramResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<EditProgramResponse>(create);
+  static EditProgramResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<EditProblem> get problems => $_getList(0);
+
+  /// Recorded (never when `check`, or with an error among the problems).
+  @$pb.TagNumber(2)
+  $core.bool get saved => $_getBF(1);
+  @$pb.TagNumber(2)
+  set saved($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasSaved() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearSaved() => $_clearField(2);
+
+  /// Each exercise it makes or changes, as it is after.
+  @$pb.TagNumber(3)
+  $pb.PbList<ExerciseEffect> get exercises => $_getList(2);
+
+  /// The groups after, when it changes them.
+  @$pb.TagNumber(4)
+  $pb.PbList<MuscleGroup> get groups => $_getList(3);
+}
+
+class EditProblem extends $pb.GeneratedMessage {
+  factory EditProblem({
+    $core.String? path,
+    $core.String? message,
+    $core.bool? error,
+    $core.String? code,
+    $core.String? other,
+  }) {
+    final result = create();
+    if (path != null) result.path = path;
+    if (message != null) result.message = message;
+    if (error != null) result.error = error;
+    if (code != null) result.code = code;
+    if (other != null) result.other = other;
+    return result;
+  }
+
+  EditProblem._();
+
+  factory EditProblem.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory EditProblem.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EditProblem',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'path')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..aOB(3, _omitFieldNames ? '' : 'error')
+    ..aOS(4, _omitFieldNames ? '' : 'code')
+    ..aOS(5, _omitFieldNames ? '' : 'other')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EditProblem clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EditProblem copyWith(void Function(EditProblem) updates) =>
+      super.copyWith((message) => updates(message as EditProblem))
+          as EditProblem;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static EditProblem create() => EditProblem._();
+  @$core.override
+  EditProblem createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static EditProblem getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<EditProblem>(create);
+  static EditProblem? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get path => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set path($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPath() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPath() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get error => $_getBF(2);
+  @$pb.TagNumber(3)
+  set error($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasError() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearError() => $_clearField(3);
+
+  /// What it is, for the app to say in its own words: "name_taken", "name",
+  /// "no_muscles", "not_a_muscle", "group_empty", "has_history", or "" for
+  /// any other.
+  @$pb.TagNumber(4)
+  $core.String get code => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set code($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasCode() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearCode() => $_clearField(4);
+
+  /// The one it clashes with, by key or id.
+  @$pb.TagNumber(5)
+  $core.String get other => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set other($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasOther() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearOther() => $_clearField(5);
+}
+
+class ExerciseEffect extends $pb.GeneratedMessage {
+  factory ExerciseEffect({
+    ExerciseInfo? before,
+    ExerciseInfo? after,
+    $core.Iterable<$core.String>? similar,
+    $core.bool? changesPast,
+  }) {
+    final result = create();
+    if (before != null) result.before = before;
+    if (after != null) result.after = after;
+    if (similar != null) result.similar.addAll(similar);
+    if (changesPast != null) result.changesPast = changesPast;
+    return result;
+  }
+
+  ExerciseEffect._();
+
+  factory ExerciseEffect.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ExerciseEffect.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ExerciseEffect',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOM<ExerciseInfo>(1, _omitFieldNames ? '' : 'before',
+        subBuilder: ExerciseInfo.create)
+    ..aOM<ExerciseInfo>(2, _omitFieldNames ? '' : 'after',
+        subBuilder: ExerciseInfo.create)
+    ..pPS(3, _omitFieldNames ? '' : 'similar')
+    ..aOB(4, _omitFieldNames ? '' : 'changesPast')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExerciseEffect clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExerciseEffect copyWith(void Function(ExerciseEffect) updates) =>
+      super.copyWith((message) => updates(message as ExerciseEffect))
+          as ExerciseEffect;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ExerciseEffect create() => ExerciseEffect._();
+  @$core.override
+  ExerciseEffect createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ExerciseEffect getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ExerciseEffect>(create);
+  static ExerciseEffect? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  ExerciseInfo get before => $_getN(0);
+  @$pb.TagNumber(1)
+  set before(ExerciseInfo value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasBefore() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearBefore() => $_clearField(1);
+  @$pb.TagNumber(1)
+  ExerciseInfo ensureBefore() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  ExerciseInfo get after => $_getN(1);
+  @$pb.TagNumber(2)
+  set after(ExerciseInfo value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAfter() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAfter() => $_clearField(2);
+  @$pb.TagNumber(2)
+  ExerciseInfo ensureAfter() => $_ensure(1);
+
+  /// Exercises there are already that are much like it, by key.
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get similar => $_getList(2);
+
+  /// It counts differently for its muscles, and has been done: past weeks'
+  /// numbers change with it.
+  @$pb.TagNumber(4)
+  $core.bool get changesPast => $_getBF(3);
+  @$pb.TagNumber(4)
+  set changesPast($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasChangesPast() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearChangesPast() => $_clearField(4);
 }
 
 /// Bar and plates in one unit's own scale, heaviest plate first.
@@ -16428,7 +18239,13 @@ class PlateProfile extends $pb.GeneratedMessage {
 }
 
 class ListExercisesRequest extends $pb.GeneratedMessage {
-  factory ListExercisesRequest() => create();
+  factory ListExercisesRequest({
+    $core.bool? light,
+  }) {
+    final result = create();
+    if (light != null) result.light = light;
+    return result;
+  }
 
   ListExercisesRequest._();
 
@@ -16443,6 +18260,7 @@ class ListExercisesRequest extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'ListExercisesRequest',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
+    ..aOB(1, _omitFieldNames ? '' : 'light')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16463,6 +18281,17 @@ class ListExercisesRequest extends $pb.GeneratedMessage {
   static ListExercisesRequest getDefault() => _defaultInstance ??=
       $pb.GeneratedMessage.$_defaultFor<ListExercisesRequest>(create);
   static ListExercisesRequest? _defaultInstance;
+
+  /// Without each one's description and cues: with a thousand to list, a
+  /// screen reads those of the one opened (GetExercise).
+  @$pb.TagNumber(1)
+  $core.bool get light => $_getBF(0);
+  @$pb.TagNumber(1)
+  set light($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasLight() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearLight() => $_clearField(1);
 }
 
 class ListExercisesResponse extends $pb.GeneratedMessage {
@@ -16471,12 +18300,14 @@ class ListExercisesResponse extends $pb.GeneratedMessage {
     PlateProfile? lb,
     PlateProfile? kg,
     $core.Iterable<MuscleInfo>? muscles,
+    $core.bool? smallMuscles,
   }) {
     final result = create();
     if (exercises != null) result.exercises.addAll(exercises);
     if (lb != null) result.lb = lb;
     if (kg != null) result.kg = kg;
     if (muscles != null) result.muscles.addAll(muscles);
+    if (smallMuscles != null) result.smallMuscles = smallMuscles;
     return result;
   }
 
@@ -16501,6 +18332,7 @@ class ListExercisesResponse extends $pb.GeneratedMessage {
         subBuilder: PlateProfile.create)
     ..pPM<MuscleInfo>(4, _omitFieldNames ? '' : 'muscles',
         subBuilder: MuscleInfo.create)
+    ..aOB(6, _omitFieldNames ? '' : 'smallMuscles')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -16552,6 +18384,17 @@ class ListExercisesResponse extends $pb.GeneratedMessage {
   /// In Home's order.
   @$pb.TagNumber(4)
   $pb.PbList<MuscleInfo> get muscles => $_getList(3);
+
+  /// The account counts its sets for small muscles: each exercise's `trains`
+  /// is said, and EditProgram works.
+  @$pb.TagNumber(6)
+  $core.bool get smallMuscles => $_getBF(4);
+  @$pb.TagNumber(6)
+  set smallMuscles($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSmallMuscles() => $_has(4);
+  @$pb.TagNumber(6)
+  void clearSmallMuscles() => $_clearField(6);
 }
 
 class GetUserRequest extends $pb.GeneratedMessage {

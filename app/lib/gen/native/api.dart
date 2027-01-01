@@ -20,6 +20,11 @@ Future<int> openAccount({
   name: name,
 );
 
+/// A pretend account for a lesson, in memory: one that counts its sets by
+/// small muscles when `small`, told so as the server tells an account.
+Future<int> openSample({required String name, required bool small}) =>
+    RustLib.instance.api.crateApiOpenSample(name: name, small: small);
+
 Future<void> closeAccount({required int handle}) =>
     RustLib.instance.api.crateApiCloseAccount(handle: handle);
 

@@ -278,10 +278,10 @@ fn a_change_to_one_set_names_it_and_all_that_changes() {
         ),
         (
             SetPlan {
-                target_reps: Some(8),
+                target_reps: Some(9),
                 ..bare.clone()
             },
-            "8 reps",
+            "9 reps",
         ),
         (
             SetPlan {
@@ -294,11 +294,11 @@ fn a_change_to_one_set_names_it_and_all_that_changes() {
         ),
         (
             SetPlan {
-                target_reps: Some(6),
+                target_reps: Some(7),
                 amrap: Some(false),
                 ..bare.clone()
             },
-            "6 reps, a plain set",
+            "7 reps, a plain set",
         ),
         (
             SetPlan {
@@ -501,7 +501,13 @@ fn a_programme_change_says_its_phases() {
         { "set": "exercises[hammer_curl].settings.reps", "value": 12 },
         { "set": "exercises[squat].form", "value": "Chest up." }
     ]);
+    let small = app.account.program.small();
     let curls = lines(&mut app, curls, false);
+    if small {
+        // What an exercise is changes as a step of its own.
+        assert_eq!(curls, ["Hammer Curl: 3 × 12"]);
+        return;
+    }
     assert_eq!(curls.len(), 2, "{curls:?}");
     assert!(
         curls

@@ -22,7 +22,7 @@ fn doing(settings: Settings, weight: f32, reps: i32) -> App {
     onboard(&mut app, WeightUnit::Lb);
     import_session(&mut app, "squat", weight, 5, &[5, 5, 5], NOW - 9 * DAY);
     let mut p: Program = (*app.account.program).clone();
-    p.exercises.update("squat", |e| e.settings = settings);
+    p.change_exercise("squat", |e| e.settings = settings);
     set(&mut app, &p);
     by_hand(&mut app, weight, reps);
     app

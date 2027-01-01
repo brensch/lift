@@ -18,6 +18,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../logic/less_motion.dart';
 import '../services/app_logger.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pbenum.dart' show AppMoment;
@@ -832,7 +833,7 @@ class _SpinState extends State<_Spin> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (lessMotion(context)) {
       _round.stop();
     } else if (!_round.isAnimating) {
       _round.repeat();

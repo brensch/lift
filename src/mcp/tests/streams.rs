@@ -128,7 +128,7 @@ async fn the_live_stream_needs_a_token_and_an_event_stream() {
 #[tokio::test]
 async fn the_live_stream_sends_each_event_once_and_only_the_persons() {
     let mcp = mcp().await;
-    mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
+    joins(&mcp.db, "u2", "Sam").await;
     let token = grant(&mcp, "u1").await;
     let mut stream = Listening::open(&mcp, &token).await;
 
@@ -267,7 +267,7 @@ fn listen_to(token: &str, user: &str) -> Request<Body> {
 async fn a_friends_stream_carries_their_training_until_they_let_go() {
     let mcp = mcp().await;
     with_sam(&mcp).await;
-    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    joins(&mcp.db, "u3", "Kim").await;
     mcp.db.befriend("u2", "u3").await.unwrap();
     let token = grant(&mcp, "u1").await;
     let (status, _, _) = send(&mcp, listen_to(&token, "Kim")).await;

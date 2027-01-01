@@ -42,6 +42,11 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     $fixnum.Int64? phaseStartedAtMs,
     SnapshotWorkout? underWayStart,
     $core.Iterable<$2.Event>? underWaySince,
+    $core.String? muscleGroupsJson,
+    $core.bool? editedSmall,
+    $core.int? programBefore,
+    $fixnum.Int64? smallSinceMs,
+    $core.Iterable<$core.String>? goneExercisesJson,
   }) {
     final result = create();
     if (fold != null) result.fold = fold;
@@ -63,6 +68,12 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     if (phaseStartedAtMs != null) result.phaseStartedAtMs = phaseStartedAtMs;
     if (underWayStart != null) result.underWayStart = underWayStart;
     if (underWaySince != null) result.underWaySince.addAll(underWaySince);
+    if (muscleGroupsJson != null) result.muscleGroupsJson = muscleGroupsJson;
+    if (editedSmall != null) result.editedSmall = editedSmall;
+    if (programBefore != null) result.programBefore = programBefore;
+    if (smallSinceMs != null) result.smallSinceMs = smallSinceMs;
+    if (goneExercisesJson != null)
+      result.goneExercisesJson.addAll(goneExercisesJson);
     return result;
   }
 
@@ -109,6 +120,12 @@ class AccountSnapshot extends $pb.GeneratedMessage {
         subBuilder: SnapshotWorkout.create)
     ..pPM<$2.Event>(21, _omitFieldNames ? '' : 'underWaySince',
         subBuilder: $2.Event.create)
+    ..aOS(22, _omitFieldNames ? '' : 'muscleGroupsJson')
+    ..aOB(23, _omitFieldNames ? '' : 'editedSmall')
+    ..aI(24, _omitFieldNames ? '' : 'programBefore',
+        fieldType: $pb.PbFieldType.OU3)
+    ..aInt64(25, _omitFieldNames ? '' : 'smallSinceMs')
+    ..pPS(26, _omitFieldNames ? '' : 'goneExercisesJson')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -254,6 +271,51 @@ class AccountSnapshot extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(21)
   $pb.PbList<$2.Event> get underWaySince => $_getList(18);
+
+  /// The account's muscle groups, as JSON (core/src/muscles.rs).
+  @$pb.TagNumber(22)
+  $core.String get muscleGroupsJson => $_getSZ(19);
+  @$pb.TagNumber(22)
+  set muscleGroupsJson($core.String value) => $_setString(19, value);
+  @$pb.TagNumber(22)
+  $core.bool hasMuscleGroupsJson() => $_has(19);
+  @$pb.TagNumber(22)
+  void clearMuscleGroupsJson() => $_clearField(22);
+
+  /// It holds an event about small muscles: a programme of the schema before
+  /// set since changes neither its groups nor its exercises.
+  @$pb.TagNumber(23)
+  $core.bool get editedSmall => $_getBF(20);
+  @$pb.TagNumber(23)
+  set editedSmall($core.bool value) => $_setBool(20, value);
+  @$pb.TagNumber(23)
+  $core.bool hasEditedSmall() => $_has(20);
+  @$pb.TagNumber(23)
+  void clearEditedSmall() => $_clearField(23);
+
+  /// The last programme of the schema before, by its place, plus one; 0: none.
+  @$pb.TagNumber(24)
+  $core.int get programBefore => $_getIZ(21);
+  @$pb.TagNumber(24)
+  set programBefore($core.int value) => $_setUnsignedInt32(21, value);
+  @$pb.TagNumber(24)
+  $core.bool hasProgramBefore() => $_has(21);
+  @$pb.TagNumber(24)
+  void clearProgramBefore() => $_clearField(24);
+
+  /// When the first event about small muscles was recorded.
+  @$pb.TagNumber(25)
+  $fixnum.Int64 get smallSinceMs => $_getI64(22);
+  @$pb.TagNumber(25)
+  set smallSinceMs($fixnum.Int64 value) => $_setInt64(22, value);
+  @$pb.TagNumber(25)
+  $core.bool hasSmallSinceMs() => $_has(22);
+  @$pb.TagNumber(25)
+  void clearSmallSinceMs() => $_clearField(25);
+
+  /// The person's own exercises taken away since, each as JSON.
+  @$pb.TagNumber(26)
+  $pb.PbList<$core.String> get goneExercisesJson => $_getList(23);
 }
 
 class SnapshotProgramVersion extends $pb.GeneratedMessage {
@@ -672,6 +734,8 @@ class SnapshotChange extends $pb.GeneratedMessage {
     $fixnum.Int64? base,
     $2.ChangeProposed? proposed,
     $core.String? replacedBy,
+    $core.Iterable<$core.String>? said,
+    $fixnum.Int64? baseSmall,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -683,6 +747,8 @@ class SnapshotChange extends $pb.GeneratedMessage {
     if (base != null) result.base = base;
     if (proposed != null) result.proposed = proposed;
     if (replacedBy != null) result.replacedBy = replacedBy;
+    if (said != null) result.said.addAll(said);
+    if (baseSmall != null) result.baseSmall = baseSmall;
     return result;
   }
 
@@ -710,6 +776,10 @@ class SnapshotChange extends $pb.GeneratedMessage {
     ..aOM<$2.ChangeProposed>(9, _omitFieldNames ? '' : 'proposed',
         subBuilder: $2.ChangeProposed.create)
     ..aOS(10, _omitFieldNames ? '' : 'replacedBy')
+    ..pPS(11, _omitFieldNames ? '' : 'said')
+    ..a<$fixnum.Int64>(
+        12, _omitFieldNames ? '' : 'baseSmall', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -785,8 +855,8 @@ class SnapshotChange extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   void clearAnsweredAtMs() => $_clearField(7);
 
-  /// The programme it was sent against, as a digest: another now means the
-  /// programme changed since.
+  /// A whole programme: the one it was sent against, as a digest. Another now
+  /// means the programme changed since.
   @$pb.TagNumber(8)
   $fixnum.Int64 get base => $_getI64(6);
   @$pb.TagNumber(8)
@@ -816,6 +886,20 @@ class SnapshotChange extends $pb.GeneratedMessage {
   $core.bool hasReplacedBy() => $_has(8);
   @$pb.TagNumber(10)
   void clearReplacedBy() => $_clearField(10);
+
+  /// ChangeAnswered.said.
+  @$pb.TagNumber(11)
+  $pb.PbList<$core.String> get said => $_getList(9);
+
+  /// What `base` is once the account counts by small muscles; 0 once it does.
+  @$pb.TagNumber(12)
+  $fixnum.Int64 get baseSmall => $_getI64(10);
+  @$pb.TagNumber(12)
+  set baseSmall($fixnum.Int64 value) => $_setInt64(10, value);
+  @$pb.TagNumber(12)
+  $core.bool hasBaseSmall() => $_has(10);
+  @$pb.TagNumber(12)
+  void clearBaseSmall() => $_clearField(12);
 }
 
 const $core.bool _omitFieldNames =

@@ -1,6 +1,8 @@
 //! What the tools read: the profile, the history, progress, the programme's
 //! parts, the exercises and the library.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use super::*;
 
 /// A program as an assistant sees it ([`edit::compact`]), with a word on
@@ -69,45 +71,6 @@ pub(super) fn plan(d: &ExerciseDecision) -> Value {
     })
 }
 
-/// What a step of a change does, in lines: the core's, then what its
-/// programme changes.
-pub fn does(step: &ChangeStep) -> Vec<String> {
-    let mut lines = step.lines.clone();
-    for workout in &step.in_workouts {
-        let from_now_on = |line: &String| format!("From now on, in {}: {line}", workout.name);
-        lines.extend(workout.lines.iter().map(from_now_on));
-    }
-    let Some(diff) = &step.diff else {
-        return lines;
-    };
-    lines.extend(diff.workouts.iter().map(|w| {
-        let verb = match ChangeVerb::try_from(w.verb) {
-            Ok(ChangeVerb::Add) => "Added",
-            Ok(ChangeVerb::Remove) => "Removed",
-            _ => "Changed",
-        };
-        format!("{}: {verb}", w.name)
-    }));
-    // One a workout's own lines say already is not said again.
-    let said = |name: &str| {
-        let its = format!("{name}: ");
-        let mut lines = step.in_workouts.iter().flat_map(|w| &w.lines);
-        lines.any(|line| line.starts_with(&its))
-    };
-    lines.extend(
-        diff.lifts
-            .iter()
-            .filter(|l| !said(&l.name))
-            .map(|l| format!("{}: Sets, rest or progression changed", l.name)),
-    );
-    lines.extend(
-        diff.numbers
-            .iter()
-            .map(|n| format!("{}: {} → {}", n.path, n.before, n.after)),
-    );
-    lines
-}
-
 /// The changes sent to an account: for the person, those waiting for them,
 /// from anyone, and what became of their own assistants'; for a friend,
 /// only those the caller sent (`sent_by`), never anyone else's.
@@ -148,6 +111,13 @@ pub(super) fn changes(account: &Account, now: i64, me: bool, sent_by: &str) -> V
             if c.nothing_new && !other {
                 out["changes_nothing"] = json!(changes_nothing(&c.held_by_phase));
             }
+            if state == "withdrawn" {
+                out["why"] = json!(if c.replaced_by.is_empty() {
+                    "taken back by who sent it, or what it was for was over".into()
+                } else {
+                    format!("another took its place: {}", c.replaced_by)
+                });
+            }
             if c.answered_at_ms > 0 {
                 out["answered_on"] = json!(date(c.answered_at_ms));
             }
@@ -163,13 +133,6 @@ pub(super) fn changes(account: &Account, now: i64, me: bool, sent_by: &str) -> V
 /// `mark`: for someone else, the names they gave marked as theirs.
 pub(super) fn unsorted(account: &Account, mark: bool) -> Value {
     let program = &account.program;
-    let words = |name: &str| -> Vec<String> {
-        name.to_lowercase()
-            .split(|c: char| !c.is_alphanumeric())
-            .filter(|w| w.len() > 2)
-            .map(str::to_string)
-            .collect()
-    };
     let lifts: Vec<Value> = program
         .exercises
         .iter()
@@ -209,13 +172,9 @@ pub(super) fn unsorted(account: &Account, mark: bool) -> Value {
                 .take(5)
                 .map(|s| json!({ "weight_lb": round(s.1), "reps": s.2, "on": date(s.0) }))
                 .collect();
-            let own = words(&e.name);
-            let maybe: Vec<Value> = program
-                .exercises
-                .iter()
-                .filter(|o| !o.unsorted && o.measure == e.measure)
-                .filter(|o| words(&o.name).iter().any(|w| own.contains(w)))
-                .take(8)
+            let maybe: Vec<Value> = schlift_core::import::likely(program, &e.name, e.measure)
+                .into_iter()
+                .take(5)
                 .map(|o| json!({ "key": o.key, "name": lift_name(&o.key, &o.name, mark), "equipment": serde_json::to_value(o).unwrap_or(Value::Null)["equipment"] }))
                 .collect();
             json!({
@@ -234,6 +193,9 @@ pub(super) fn unsorted(account: &Account, mark: bool) -> Value {
             })
         })
         .collect();
+    if program.small() {
+        return json!({ "waiting": lifts.len(), "lifts": lifts });
+    }
     json!({
         "waiting": lifts.len(),
         "lifts": lifts,
@@ -243,7 +205,7 @@ pub(super) fn unsorted(account: &Account, mark: bool) -> Value {
 
 /// `mark`: for someone else, the names they gave marked as theirs.
 pub(super) fn exercises(program: &Program, arguments: &Value, mark: bool) -> Value {
-    let builtin = edit::builtin_keys();
+    let builtin = edit::builtin_keys(program);
     let get = |name: &str| arguments.get(name).and_then(Value::as_str);
     let query = get("query").map(str::to_lowercase);
     let keys: Option<Vec<&str>> = arguments
@@ -356,11 +318,21 @@ pub(super) fn problems(problems: &[schlift_core::pb::ProgramProblem]) -> Vec<Val
         .collect()
 }
 
+/// A share as a whole number out of a hundred.
+pub(super) fn percent(share: f32) -> i64 {
+    (f64::from(share) * 100.0).round() as i64
+}
+
 /// Where the person stands, for an assistant.
 /// One path of the program; a lift with its settings as they are now,
 /// where each comes from, and each workout's own way of doing it.
 pub(super) fn program_part(account: &Account, path: &str, now: i64) -> Result<Value, String> {
     let program = &account.program;
+    if program.small() && path.starts_with("muscle") {
+        return Err(
+            "get_muscles gives the muscles and the groups: they aren't in the programme".into(),
+        );
+    }
     let value = edit::part(program, path)?;
     let Some(key) = path
         .strip_prefix("exercises[")
@@ -419,6 +391,13 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
         schlift_core::weight_units::AppWeightUnit::Kg => "kg",
         schlift_core::weight_units::AppWeightUnit::Lb => "lb",
     };
+    // Those of the rest are what setting up guessed: noise here.
+    let done: BTreeSet<&String> = {
+        let plans = home.plans.iter().filter(|p| p.last_performed_at_ms > 0);
+        plans
+            .filter_map(|p| Some(&p.decision.as_ref()?.exercise))
+            .collect()
+    };
     let lifts: Vec<Value> = home
         .plans
         .iter()
@@ -451,17 +430,23 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
         })).collect::<Vec<_>>(),
         "suggested_next": home.suggested_template_id,
         "finished_workouts": view.finished().len(),
-        "starting_weights_lb": account.starting_weights,
+        "starting_weights_lb": account.starting_weights.iter().filter(|(lift, _)| done.contains(*lift)).collect::<BTreeMap<_, _>>(),
         "body_weight_lb": account.body_weights.last().map(|b| round(kg_to_pounds(b.weight_kg))),
         "weights_set": account.overrides.iter().map(|(k, o)| json!({
             "exercise": k, "weight_lb": round(o.weight), "reps": o.reps, "sets": o.sets, "on": date(o.at_ms),
         })).collect::<Vec<_>>(),
-        "this_week": home.volume.iter().map(|v| json!({
+        "this_week": if program.small() { home.groups.iter().map(|g| json!({
+            "group": g.id,
+            "done_percent": schlift_core::muscles::percent_done(g.completion),
+            "target_sets": g.target,
+        })).collect::<Vec<_>>() } else { home.volume.iter().map(|v| json!({
             "muscle": v.key, "hard_sets": round(v.completed_sets_7d), "target": [v.target_low, v.target_high],
-        })).collect::<Vec<_>>(),
-        "recovering": home.recovery.iter().filter(|r| !r.recovered).map(|r| json!({
+        })).collect::<Vec<_>>() },
+        "recovering": if program.small() { home.groups.iter().filter(|g| g.hours_left > 0).map(|g| json!({
+            "group": g.id, "hours_left": g.hours_left,
+        })).collect::<Vec<_>>() } else { home.recovery.iter().filter(|r| !r.recovered).map(|r| json!({
             "muscle": r.key, "hours_left": r.hours_remaining,
-        })).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>() },
         "lifts": lifts,
     })
 }
@@ -477,6 +462,7 @@ pub(super) fn history(
     mark: bool,
 ) -> Value {
     let view = View::new(account, 0);
+    let program = &account.program;
     // The workout under way first, as far as it has got: the set just done
     // is in it (the server folds what the phone sent a moment ago).
     let workouts: Vec<Value> = account
@@ -551,6 +537,15 @@ pub(super) fn history(
                             // or not.
                             if let Some(c) = done {
                                 set["done_id"] = json!(c.id);
+                            }
+                            if done.is_some() && !s.is_working() {
+                                set["not_counted"] = json!(if s.calibration {
+                                    "it finds what they can lift"
+                                } else {
+                                    "warmup"
+                                });
+                            } else if done.is_some() && s.is_partial() {
+                                set["counts_as_sets"] = json!(round(program.volume.partial_credit));
                             }
                             if s.rep_ms > 0 {
                                 set["rep_seconds"] = json!(f64::from(s.rep_ms) / 1000.0);

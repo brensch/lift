@@ -14,7 +14,7 @@ async fn compaction_changes_the_files_and_nothing_else() {
     let mut workouts = Vec::new();
     for n in 0..4 {
         let events = phone.workout(now_ms() - 4 * 3_600_000 + n * 1_000_000, 1, true);
-        workouts.push(events[0].id.clone());
+        workouts.push(started(&events));
         all.extend(events.clone());
         db.buffer_events("u", events, true).await.unwrap();
         written(&db, all.len() as i64).await;
@@ -134,7 +134,7 @@ async fn a_deleted_accounts_rows_leave_the_files_on_compaction() {
 /// One workout ended and written in a batch file of its own; its id.
 async fn one_written(db: &ServerDb, phone: &mut Phone, at: i64, all: &mut Vec<Event>) -> String {
     let events = phone.workout(at, 1, true);
-    let workout = events[0].id.clone();
+    let workout = started(&events);
     all.extend(events.clone());
     db.buffer_events("u", events, true).await.unwrap();
     written(db, all.len() as i64).await;
@@ -236,7 +236,7 @@ async fn reads_while_compacting_see_each_event_once() {
         for n in 0..2 {
             let at = base + (3 + round * 2 + n) * 1_000_000;
             let events = phone.workout(at, 1, true);
-            let workout = events[0].id.clone();
+            let workout = started(&events);
             pushed.lock().unwrap().extend(events.clone());
             all.extend(events.clone());
             db.buffer_events("u", events, true).await.unwrap();
