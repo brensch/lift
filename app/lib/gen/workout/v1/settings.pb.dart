@@ -364,9 +364,10 @@ class BodyFigureConfig extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<BodyFigureConfig>(create);
   static BodyFigureConfig? _defaultInstance;
 
-  /// "m" or "f": what apps wrote before `mix`, read as 1 and 0. Nothing
-  /// writes it now; it is reserved once every stored event has been moved to
-  /// `mix` (core/src/rewrite.rs).
+  /// "m" or "f": what apps wrote before `mix`, and, until the account counts
+  /// by small muscles, the nearest to `mix`, for an app that knows no other.
+  /// "m" with a mix of 0 is an "m" alone, and reads as 1; anything else is
+  /// read by `mix`. Read for good: events that hold it stay as they are.
   @$pb.TagNumber(1)
   $core.String get figure => $_getSZ(0);
   @$pb.TagNumber(1)

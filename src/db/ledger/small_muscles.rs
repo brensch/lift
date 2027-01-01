@@ -22,7 +22,7 @@ use schlift_core::program::{catalogue, check, same_name, Program};
 use schlift_core::volume::weekly_sets;
 
 use super::cli::{accounts_files, events_in, without_state};
-use crate::db::DbResult;
+use crate::db::{DbResult, ServerDb};
 
 /// `account` once it is told that it counts by small muscles.
 fn told(account: &Account) -> Result<Account, String> {
@@ -109,6 +109,69 @@ const TOTALS: [&str; 21] = [
     HOURS,
     LOOK,
 ];
+
+/// `schlift ledger switch <copy>`: the switch itself, made on a copy of a
+/// data folder as a switched server makes it after it starts: how long it
+/// took, how many accounts were told, and each that wasn't, or that can't be
+/// edited after, with why. It writes to what it is given, so never the
+/// folder this server runs on (`data_dir`).
+pub async fn rehearse(data_dir: &Path, copy: &Path) -> DbResult<String> {
+    let copy = copy.canonicalize()?;
+    if data_dir.canonicalize().is_ok_and(|live| live == copy) {
+        return Err("that is the data folder in use: give a copy of it".into());
+    }
+    let db = ServerDb::new_in_dir(&copy).await?;
+    let started = std::time::Instant::now();
+    let done = db.switch_to_small_muscles().await?;
+    let took = started.elapsed();
+    let started = std::time::Instant::now();
+    let corrected = db.correct_programs().await?;
+    let corrected_in = started.elapsed();
+    let users: Vec<String> = sqlx::query_scalar("SELECT id FROM users ORDER BY id")
+        .fetch_all(&db.read_pool)
+        .await?;
+    let (mut counted, mut wrong) = (0, Vec::new());
+    for user in &users {
+        let read = db.read_account(user, |a| {
+            let problems = check(&a.program).into_iter().filter(|p| p.error);
+            let problems: Vec<String> = problems
+                .map(|p| format!("{}: {}", p.path, p.message))
+                .collect();
+            (a.edited_small, a.lettered_body().is_some(), problems)
+        });
+        match read.await {
+            Ok((small, lettered, problems)) => {
+                counted += usize::from(small);
+                if small && lettered {
+                    wrong.push(format!("{user}: its body is still a letter"));
+                }
+                wrong.extend(problems.into_iter().map(|p| format!("{user}: {p}")));
+            }
+            Err(e) => wrong.push(format!("{user}: doesn't read: {e}")),
+        }
+    }
+    let mut out = format!(
+        "told {} accounts in {:.1}s ({} told before); put {corrected} programmes right in {:.1}s\n\
+         {counted} of {} accounts count by small muscles, {} left\n",
+        done.told,
+        took.as_secs_f32(),
+        done.already,
+        corrected_in.as_secs_f32(),
+        users.len(),
+        users.len() - counted,
+    );
+    for (user, why) in &done.left {
+        let _ = writeln!(out, "not told: {user}: {why}");
+    }
+    for line in &wrong {
+        let _ = writeln!(out, "wrong: {line}");
+    }
+    // An account that can't be written would hold this up for ever too.
+    if done.left.is_empty() {
+        db.ledger.shut_down().await?;
+    }
+    Ok(out)
+}
 
 pub async fn dry_run(copy: &Path) -> DbResult<String> {
     let mut out = String::new();

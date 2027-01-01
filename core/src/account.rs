@@ -2,6 +2,8 @@
 //! events. `apply` is the only way it changes, and it runs the same on the
 //! phone (to show a write now) and on the server (to keep its copy).
 
+mod mend;
+
 use crate::collections::FastSet;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -19,7 +21,9 @@ use crate::pb::{
     WorkoutNote,
 };
 use crate::plan::Override;
-use crate::program::{before, catalogue, ExerciseChange, PerUnit, Program, ProgramRef};
+use crate::program::{
+    before, catalogue, ExerciseChange, ExerciseDef, PerUnit, Program, ProgramRef,
+};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
 use crate::workout::{self as reducer, WorkoutError};
 
@@ -181,6 +185,10 @@ pub struct Account {
     /// The last programme of the schema before; none: the built-in one of
     /// it. What a past week was judged by then still counts (`gym_stats`).
     pub program_before: Option<ProgramRef>,
+    /// The person's own exercises taken away since it counts by small
+    /// muscles, each as it was: another phone may have gone on with one
+    /// (`account/mend.rs`).
+    pub gone_exercises: Vec<ExerciseDef>,
     /// Per exercise: the weight a lift never done calibrates from (lb),
     /// from onboarding or imported history.
     pub starting_weights: BTreeMap<String, f32>,
@@ -453,6 +461,7 @@ impl Account {
                 }
             }
         }
+        self.mend_lifts(event);
         Ok(())
     }
 
@@ -526,6 +535,15 @@ impl Account {
                 _ => None,
             })
             .unwrap_or(1.0)
+    }
+
+    /// The body in force, where a letter is stored with it
+    /// (`BodyFigureConfig.figure`).
+    pub fn lettered_body(&self) -> Option<&crate::pb::BodyFigureConfig> {
+        self.settings.iter().find_map(|s| match &s.setting {
+            Some(user_setting::Setting::BodyFigure(c)) if !c.figure.is_empty() => Some(c),
+            _ => None,
+        })
     }
 
     /// The id of the program that plans; empty for the built-in one.
@@ -979,16 +997,20 @@ impl Account {
         // The history keeps the document as set; what the account lifts by
         // has the built-in lifts added since, too, and is on their barbell.
         let mut program = (*set.program).clone();
+        let mut document = None;
         let mut gone = Vec::new();
         if set.program.small() {
             self.count_by_small_muscles(at);
         } else {
             program = program.with_every_builtin();
             if self.edited_small {
-                (program, gone) = self.set_from_before(&set.program, program);
+                let converted;
+                (program, converted, gone) = self.set_from_before(&set.program, program);
+                document = Some(converted);
             }
         }
         if self.edited_small && set.program.small() {
+            document = Some(program.clone());
             // Exercises are changed one by one (`ExerciseEdited`), so what a
             // programme set offline says of one changed since doesn't undo
             // it; one it brings that isn't here is new.
@@ -1015,15 +1037,22 @@ impl Account {
             note: set.note.clone(),
             program: set.program.clone(),
         });
+        if let Some(document) = document {
+            self.mend_program(&document);
+        }
     }
 
     /// A programme of the schema before (`document`, and `whole` with every
     /// built-in lift) for an account that counts by small muscles: set by a
     /// phone that hadn't heard. Its exercises and groups are the account's
     /// with what it changed of the last such one: nothing changed there while
-    /// offline is lost, nor anything changed here since. Also the exercises
-    /// it took out.
-    fn set_from_before(&mut self, document: &ProgramRef, whole: Program) -> (Program, Vec<String>) {
+    /// offline is lost, nor anything changed here since. Also the document as
+    /// one of small muscles, and the exercises it took out.
+    fn set_from_before(
+        &mut self,
+        document: &ProgramRef,
+        whole: Program,
+    ) -> (Program, Program, Vec<String>) {
         let was = self.program_before.replace(ProgramRef::new(whole));
         let was = was.unwrap_or_else(Program::builtin_before);
         let (was, now) = (
@@ -1046,7 +1075,7 @@ impl Account {
                 GroupChange::Ordered(ids) => self.muscle_groups.order(&ids),
             }
         }
-        (program, gone)
+        (program, now.program, gone)
     }
 
     /// From here on the account counts by small muscles, whatever it was set
@@ -1084,18 +1113,26 @@ impl Account {
     fn remove_exercise(&mut self, key: &str) {
         let own = self.program.exercises.get(key).is_some_and(|e| !e.builtin);
         let in_workout = |w: &crate::program::WorkoutDef| w.exercises.iter().any(|e| e == key);
+        let in_phase = |p: &crate::program::Phase| p.lifts.contains_key(key);
         // With the app's of the same key there, what was done and what is
         // planned are of that one from now on.
         let apps = catalogue::exercise(key);
         if !own
             || apps.is_none()
                 && (self.exercises_used().contains(key)
-                    || self.program.workouts.iter().any(in_workout))
+                    || self.program.workouts.iter().any(in_workout)
+                    || self.program.phases.iter().any(in_phase))
         {
             return;
         }
+        if apps.is_none() {
+            let was = self.program.exercises.get(key).cloned();
+            self.gone_exercises.retain(|e| e.key != key);
+            self.gone_exercises.extend(was);
+        }
         let program = Arc::make_mut(&mut self.program.0);
         program.exercises.edit(|list| list.retain(|e| e.key != key));
+        self.mend_hints();
     }
 
     /// The change still waiting that took the place of the one at `index`,
@@ -1119,6 +1156,11 @@ impl Account {
     /// leaves checks out.
     fn edit_program(&mut self, edited: &ProgramEdited) -> Result<(), CoreError> {
         let program = edited_program(&self.program, &edited.edit)?;
+        if self.edited_small {
+            return self
+                .mend_edited(program)
+                .map_err(|problem| invalid(format!("{}: {}", problem.path, problem.message)));
+        }
         if let Some(problem) = crate::program::check_folded(&program)
             .into_iter()
             .find(|p| p.error)
@@ -1130,8 +1172,9 @@ impl Account {
     }
 
     fn set_setting(&mut self, mut setting: UserSetting) -> Result<(), CoreError> {
-        // One an older app wrote.
-        crate::rewrite::body_to_mix(&mut setting);
+        if let Some(user_setting::Setting::BodyFigure(body)) = &mut setting.setting {
+            body.mix = body.from_f_to_m();
+        }
         let kind = setting_kind(&setting).ok_or_else(|| invalid("setting is empty"))?;
         if let Some(user_setting::Setting::Barbell(bar)) = &setting.setting {
             if !BARBELL_LB.contains(&bar.lb) || !BARBELL_KG.contains(&bar.kg) {

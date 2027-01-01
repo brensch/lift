@@ -52,7 +52,7 @@ impl<'a> Call<'a> {
         problems.extend(
             groups
                 .iter()
-                .flat_map(MuscleGroups::problems)
+                .flat_map(|now| now.problems_since(&self.account.muscle_groups))
                 .map(|(path, message)| Problem {
                     path,
                     message,

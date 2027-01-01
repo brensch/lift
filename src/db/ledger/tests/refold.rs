@@ -316,9 +316,7 @@ async fn a_rewrite_that_cant_move_an_event_changes_nothing() {
             .fetch_all(&pool)
             .await
             .unwrap();
-    // A switched server asks for the body's move too.
-    let waiting: Vec<&str> = waiting.iter().map(String::as_str).collect();
-    assert!(waiting.contains(&"proto-events"), "{waiting:?}");
+    assert_eq!(waiting, ["proto-events"]);
     let named: Vec<String> = sqlx::query_scalar("SELECT DISTINCT file FROM event_files")
         .fetch_all(&pool)
         .await
@@ -579,50 +577,32 @@ async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
     assert!(held() == before, "nothing written");
 }
 
-/// The move of the bodies stored as a letter: each is written again as how
-/// far it is from F to M, in its place, once.
+/// `schlift ledger switch`: everyone in a copy told, and counted; told once;
+/// and never done to the folder the server runs on.
 #[tokio::test]
-async fn bodies_stored_as_letters_move_to_numbers_once() {
-    use schlift_core::events::SettingUpdated;
-    use schlift_core::pb::{user_setting, BodyFigureConfig, UserSetting};
-    let body = |seq: i64, figure: &str, mix: f32| Event {
-        seq,
-        id: format!("body-{seq}"),
-        at_ms: now_ms(),
-        fact: Fact::SettingUpdated(SettingUpdated {
-            setting: Some(UserSetting {
-                setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
-                    figure: figure.into(),
-                    mix,
-                    ..Default::default()
-                })),
-            }),
-        }),
-    };
+async fn the_switch_is_rehearsed_on_a_copy() {
+    use crate::db::ledger::small_muscles::rehearse;
     let dir = dir();
     let db = open(&dir, holding()).await;
-    let stored = vec![body(1, "m", 0.0), body(2, "f", 0.0), body(3, "", 0.25)];
-    db.buffer_events("u", stored, true).await.unwrap();
-    written(&db, 3).await;
-    // Asked for, as a server that finds itself switched does.
-    sqlx::query("INSERT OR REPLACE INTO ledger_rewrites (name) VALUES ('body-mix')")
-        .execute(&db.write_pool)
-        .await
-        .unwrap();
+    for user in ["a", "b"] {
+        db.create_user_with_id(user, user).await.unwrap();
+        db.push_events(user, vec![five_good_weeks()]).await.unwrap();
+    }
+    db.ledger.shut_down().await.unwrap();
     drop(db);
-
-    let db = open(&dir, holding()).await;
-    let moved = db.events_after("u", 0, i64::MAX).await.unwrap();
-    let facts = |events: &[Event]| -> Vec<Fact> { events.iter().map(|e| e.fact.clone()).collect() };
-    assert_eq!(
-        facts(&moved),
-        facts(&[body(1, "", 1.0), body(2, "", 0.0), body(3, "", 0.25)])
+    assert!(rehearse(&dir, &dir).await.is_err());
+    let live = std::env::temp_dir();
+    let said = rehearse(&live, &dir).await.unwrap();
+    assert!(said.starts_with("told 3 accounts in "), "{said}");
+    assert!(
+        said.contains("3 of 3 accounts count by small muscles, 0 left"),
+        "{said}"
     );
-    assert_eq!(db.read_account("u", |a| a.body_mix()).await.unwrap(), 0.25);
-    let events_dir = dir.join("events");
-    let files_then = files::list(&events_dir).unwrap();
-    db.ledger.ask_for("body-mix").await.unwrap();
-    drop(db);
-    let _db = open(&dir, holding()).await;
-    assert_eq!(files::list(&events_dir).unwrap(), files_then, "once");
+    assert!(
+        !said.contains("not told") && !said.contains("wrong"),
+        "{said}"
+    );
+    let again = rehearse(&live, &dir).await.unwrap();
+    assert!(again.starts_with("told 0 accounts in "), "{again}");
+    assert!(again.contains("(3 told before)"), "{again}");
 }

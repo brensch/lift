@@ -12,6 +12,7 @@ use crate::time::now_ms;
 /// account's, so an account is put right once, and a lift someone then sets
 /// back stays as they set it.
 const CORRECTION: &str = "timed-planks";
+const CORRECTED_WITHIN: std::time::Duration = std::time::Duration::from_secs(20);
 const NOTE: &str = "Planks and mountain climbers are timed, and one-sided lifts say each side";
 
 impl ServerDb {
@@ -25,7 +26,10 @@ impl ServerDb {
             .await?;
         let mut corrected = 0;
         for user in users {
-            match self.correct_program(&user).await {
+            // One that can't be written is waited for no longer than this.
+            let corrected_in = tokio::time::timeout(CORRECTED_WITHIN, self.correct_program(&user));
+            let done = corrected_in.await;
+            match done.unwrap_or_else(|_| Err("not written in time".into())) {
                 Ok(done) => corrected += usize::from(done),
                 Err(error) => tracing::error!(%user, %error, "correcting an account's programme"),
             }
@@ -138,7 +142,7 @@ mod tests {
         db.push_events("none", vec![onboarded]).await.unwrap();
 
         if crate::server::small_muscles() {
-            assert_eq!(db.switch_to_small_muscles().await.unwrap(), 4);
+            assert_eq!(db.switch_to_small_muscles().await.unwrap().told, 4);
             // Counted by small muscles, the app's exercises are read as they
             // are now: right with nothing set.
             assert_eq!(db.correct_programs().await.unwrap(), 0);

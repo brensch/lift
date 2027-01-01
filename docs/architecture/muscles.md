@@ -19,19 +19,40 @@ of those. A **muscle group** is only the person's way of looking at them.
 > `SMALL_MUSCLES_FROM` (`src/server/support.rs`): such an app would drop what
 > it can't read, and has no words for an exercise it lacks. So the two are
 > raised together, once both stores have that version. It can't be taken back:
-> with the setting off again, accounts already told stay so, and read rightly.
-> The same start moves every body stored as a letter to a number (`body-mix`,
-> `core/src/rewrite.rs`), which waited for the same apps.
+> before the first account is told, the database keeps that it was switched
+> (`small-muscles` in `ledger_rewrites`), and from then on the server counts
+> so and lets in nothing before `SMALL_MUSCLES_FROM`, whatever its settings
+> say; it logs an error if they disagree
+> (`server::settle_small_muscles`). No build from before can be put back on
+> that database either (`deploy/puller/release.sh`).
+>
+> **Nothing is rewritten, and nobody waits.** The server answers first and
+> tells the accounts after. One that can't be written in time is logged and
+> left for the next start; it goes on counting the old way, soundly, until
+> then. [How to rehearse it, and to see it finished](../releasing.md#switching-on-small-muscles).
+>
+> **A body with a letter.** A body was "m" or "f" before it was a number from F
+> to M. Until an account is switched, a phone writes the nearest letter beside
+> the number, for a second device whose app knows no other. The account's
+> first word of small muscles comes with its body said again without one.
+> Events already stored keep theirs, which is read for good: "m" with no
+> number is 1, anything else is its number (`BodyFigureConfig::from_f_to_m`).
 >
 > **What a phone did before it heard is all there.** A programme it sends from
 > before the switch is read as the changes it makes to the one it was made
 > from, and those are laid on the account (`Account::set_from_before`).
 > A programme of the old schema that holds a field added since is refused: what
 > one may hold is a list, `fields_before.txt` (`program/fields.rs`).
+> Two phones can also leave a name of something gone: one deletes a lift or a
+> scheme, the other plans with it. The fold brings it back as the log last had
+> it, or drops the name (`core/src/account/mend.rs`), so the programme they
+> make together is always one that can be edited. A lift the log never had is
+> a newer app's: its name stays.
 > `core/tests/api/builds.rs` puts the switch at the start, in the middle and at
 > the end of every test's events (see [testing](testing.md)).
 > `schlift ledger small-muscles <copy>` tells a copy of real accounts and says
-> what changes in each.
+> what changes in each, writing nothing; `schlift ledger switch <copy>` makes
+> the switch on it.
 
 ## The files
 

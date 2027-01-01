@@ -91,8 +91,12 @@ async fn an_account_is_switched_with_its_phones_in_use() {
     link.push(events).await;
     db.flush().await.unwrap();
     seen.extend(link.events_through(seen.len() as i64 + 1).await);
-    assert!(db.switch_to_small_muscles().await.unwrap() >= 1);
-    assert_eq!(db.switch_to_small_muscles().await.unwrap(), 0, "once each");
+    assert!(db.switch_to_small_muscles().await.unwrap().told >= 1);
+    assert_eq!(
+        db.switch_to_small_muscles().await.unwrap().told,
+        0,
+        "once each"
+    );
     let told = link.events_through(seen.len() as i64 + 1).await;
     assert_eq!(told.len(), 1);
     assert!(told[0].fact.marks_small());
@@ -151,7 +155,7 @@ async fn an_account_is_switched_with_its_phones_in_use() {
 
     // Someone who signs up now is told before anything else.
     db.create_user_with_id("new", "new").await.unwrap();
-    assert!(db.switch_to_small_muscles().await.unwrap() == 1);
+    assert!(db.switch_to_small_muscles().await.unwrap().told == 1);
     let new = db.read_account("new", |a| a.program.clone()).await.unwrap();
     assert_eq!(new, Program::builtin_small());
 }

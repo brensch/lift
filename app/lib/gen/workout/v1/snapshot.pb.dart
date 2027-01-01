@@ -46,6 +46,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     $core.bool? editedSmall,
     $core.int? programBefore,
     $fixnum.Int64? smallSinceMs,
+    $core.Iterable<$core.String>? goneExercisesJson,
   }) {
     final result = create();
     if (fold != null) result.fold = fold;
@@ -71,6 +72,8 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     if (editedSmall != null) result.editedSmall = editedSmall;
     if (programBefore != null) result.programBefore = programBefore;
     if (smallSinceMs != null) result.smallSinceMs = smallSinceMs;
+    if (goneExercisesJson != null)
+      result.goneExercisesJson.addAll(goneExercisesJson);
     return result;
   }
 
@@ -122,6 +125,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     ..aI(24, _omitFieldNames ? '' : 'programBefore',
         fieldType: $pb.PbFieldType.OU3)
     ..aInt64(25, _omitFieldNames ? '' : 'smallSinceMs')
+    ..pPS(26, _omitFieldNames ? '' : 'goneExercisesJson')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -308,6 +312,10 @@ class AccountSnapshot extends $pb.GeneratedMessage {
   $core.bool hasSmallSinceMs() => $_has(22);
   @$pb.TagNumber(25)
   void clearSmallSinceMs() => $_clearField(25);
+
+  /// The person's own exercises taken away since, each as JSON.
+  @$pb.TagNumber(26)
+  $pb.PbList<$core.String> get goneExercisesJson => $_getList(23);
 }
 
 class SnapshotProgramVersion extends $pb.GeneratedMessage {

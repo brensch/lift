@@ -11,34 +11,29 @@
 //!   Every move JSON ever had is made first (`crate::legacy`, which alone
 //!   reads JSON); retired kinds become `Retired`, so no seq moves.
 //!
-//! - The body, "m" or "f", becomes how far it is from F to M
-//!   ([`body_to_mix`]). Made whenever an event is read here, and as one
-//!   folds. It is named in [`STEPS`], so that the server moves what it has
-//!   stored, once every app out there reads `mix`: an older one draws a body
-//!   with no letter as M.
-//!
 //! An event already in today's shape reads as it is.
 
-use crate::events::{wire, Event, Fact};
-use crate::pb::{user_setting, UserSetting};
+use crate::events::{wire, Event};
 
 /// Every rewrite this core makes, by its name in `ledger_rewrites`: the
 /// JSON moves before 26.52.3 (each made by [read], through
 /// `crate::legacy`) and those since. A server never runs on a database
 /// that waits on one it doesn't know, nor goes back to a build that doesn't
-/// know one done (`deploy/puller/release.sh`).
+/// know one done (`deploy/puller/release.sh`). [`SMALL_MUSCLES`] moves
+/// nothing: it is there, done, from when a server is switched, for that.
 pub const STEPS: &[&str] = &[
     "2.0",
     "muscle-names",
     "lift-answers",
     "set-weight",
     "proto-events",
-    BODY_MIX,
+    SMALL_MUSCLES,
 ];
 
-/// The body's move. The server asks for it at the start that finds it
-/// switched to small muscles, which waits for the same apps.
-pub const BODY_MIX: &str = "body-mix";
+/// The switch to counting by small muscles: in the database, done, from just
+/// before the first account is told. No build from before it can read those
+/// accounts.
+pub const SMALL_MUSCLES: &str = "small-muscles";
 
 /// An event as stored: JSON, before 26.52.3, or its bytes.
 #[derive(Clone, Copy, Debug)]
@@ -56,23 +51,16 @@ pub fn read(stored: Stored) -> Result<Event, String> {
         }
         Stored::Proto(bytes) => wire::decode(bytes),
     }
-    .map(|mut event| {
-        if let Fact::SettingUpdated(updated) = &mut event.fact {
-            if let Some(setting) = &mut updated.setting {
-                body_to_mix(setting);
-            }
-        }
-        event
-    })
 }
 
-/// A body stored as a letter, as how far it is from F to M.
-pub fn body_to_mix(setting: &mut UserSetting) {
-    if let Some(user_setting::Setting::BodyFigure(body)) = &mut setting.setting {
-        match std::mem::take(&mut body.figure).as_str() {
-            "" => {}
-            "f" => body.mix = 0.0,
-            _ => body.mix = 1.0,
+impl crate::pb::BodyFigureConfig {
+    /// How far it is from F (0) to M (1). "m" alone is from an app that knew
+    /// only the two letters.
+    pub fn from_f_to_m(&self) -> f32 {
+        if self.figure == "m" && self.mix == 0.0 {
+            1.0
+        } else {
+            self.mix
         }
     }
 }

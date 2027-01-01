@@ -299,9 +299,18 @@ fn a_body_is_from_0_to_1() {
     set(&mut app, body(0.35));
     let settings = app.view().get_settings().settings;
     assert_eq!(settings.len(), 3, "{settings:?}");
-    assert!(settings.contains(&UserSetting {
-        setting: Some(body(0.35))
-    }));
+    // Until the account is switched, the nearest letter is beside it, for a
+    // device whose app knows no other.
+    let kept = |mix: f32, letter: &str| UserSetting {
+        setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+            figure: if builds::this() { "" } else { letter }.into(),
+            mix,
+            ..Default::default()
+        })),
+    };
+    assert!(settings.contains(&kept(0.35, "f")), "{settings:?}");
+    set(&mut app, body(0.6));
+    assert!(app.view().get_settings().settings.contains(&kept(0.6, "m")));
     let letter = user_setting::Setting::BodyFigure(BodyFigureConfig {
         figure: "f".into(),
         ..Default::default()

@@ -16,6 +16,7 @@ mod numbers;
 mod paths;
 mod workouts;
 
+pub use lifts::percent_too_high;
 pub use paths::name_paths;
 
 use formulas::check_progression;
