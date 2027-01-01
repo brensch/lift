@@ -47,6 +47,7 @@ Future<TutorialSandbox> _buildSandbox(SettingsProvider settings) async {
 /// it comes in whole rather than as a spinner while the account is made.
 Future<void> openTutorial(BuildContext context) async {
   final settings = context.read<SettingsProvider>();
+  final own = context.read<WorkoutProvider?>();
   TutorialSandbox? sandbox;
   try {
     sandbox = await _buildSandbox(settings);
@@ -56,6 +57,7 @@ Future<void> openTutorial(BuildContext context) async {
   if (!context.mounted) {
     sandbox?.workouts.dispose();
     unawaited(sandbox?.account.core.close());
+    await own?.reloadExercises();
     return;
   }
   await Navigator.of(context, rootNavigator: true).push(
@@ -64,6 +66,7 @@ Future<void> openTutorial(BuildContext context) async {
       builder: (_) => TutorialScreen(sandbox: sandbox),
     ),
   );
+  await own?.reloadExercises();
 }
 
 class TutorialScreen extends StatefulWidget {

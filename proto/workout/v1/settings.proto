@@ -39,10 +39,19 @@ message Food {
 
 // ─── Body figure ──────────────────────────────────────────────────────────────
 
-// The body the muscle charts draw: "m" or "f". An account with none set
-// is drawn "m".
+// The body the figure is drawn with, and that a lift never done starts by.
+// An account with none set is drawn at 1.
 message BodyFigureConfig {
+  // "m" or "f": what apps wrote before `mix`, and, until the account counts
+  // by small muscles, the nearest to `mix`, for an app that knows no other.
+  // "m" with a mix of 0 is an "m" alone, and reads as 1; anything else is
+  // read by `mix`. Read for good: events that hold it stay as they are.
   string figure = 1;
+  // How far from F (0) to M (1), anywhere between.
+  float mix = 2;
+  // How much more (to 1) or less (to -1) of a backside it has than it is
+  // drawn with. Only for how it looks.
+  float cake = 3;
 }
 
 // ─── Barbell ──────────────────────────────────────────────────────────────────

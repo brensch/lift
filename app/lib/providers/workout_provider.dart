@@ -336,6 +336,55 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       ..clear()
       ..addAll(blocksFromSets(_proposed));
     _showLiveStatus();
+    if (hasActiveWorkout) {
+      unawaited(planLifts(_proposed.map((s) => s.exercise)));
+    }
+  }
+
+  /// Plans of lifts Home has none for, by lift ([planLifts]).
+  final _otherPlans = <String, ExercisePlan>{};
+
+  /// The lifts asked for since Home last changed, those there is no plan for
+  /// too: they aren't asked for again until it does.
+  final _planned = <String, Future<void>>{};
+
+  /// Have a plan for each of [lifts], for its step and what loads it: Home
+  /// has those in use, not one about to be done for the first time.
+  Future<void> planLifts(Iterable<String> lifts) async {
+    if (_home == null) return;
+    final home = {for (final plan in plans) plan.decision.exercise};
+    final others = {
+      for (final l in lifts)
+        if (!home.contains(l)) l,
+    };
+    final missing = [
+      for (final l in others)
+        if (!_planned.containsKey(l)) l,
+    ];
+    if (missing.isNotEmpty) {
+      final asked = _planOthers(missing);
+      for (final l in missing) {
+        _planned[l] = asked;
+      }
+    }
+    await Future.wait([for (final l in others) ?_planned[l]]);
+  }
+
+  Future<void> _planOthers(List<String> lifts) async {
+    final user = _userId;
+    try {
+      final planned = (await planTemplate(lifts)).plans;
+      if (_home == null || _userId != user) return;
+      var changed = false;
+      for (final plan in planned) {
+        final lift = plan.decision.exercise;
+        changed |= _otherPlans[lift] != plan;
+        _otherPlans[lift] = plan;
+      }
+      if (changed) notifyListeners();
+    } catch (e) {
+      AppLogger.instance.warn('Workout', 'lifts not planned', error: e);
+    }
   }
 
   /// Keep the live status (LiveStatus) saying what the workout is at: the
@@ -802,6 +851,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     // Changes arrive with everything else: look again when Home does.
     if (!_sandbox) unawaited(refreshChanges());
     _home = home;
+    _planned.clear();
     _homeOf = _today();
     _onboarded.value = home?.onboarded;
     // The reminder follows what's due: a workout done, the program changed.
@@ -814,16 +864,16 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// One lap of the rotation: sets per muscle and what is wrong with it.
   RotationCheck? get rotationCheck => _home?.rotationCheck;
 
-  /// Every exercise in the catalog, planned at the home's now on its own.
+  /// The exercises in use, each planned at the home's now on its own.
   List<ExercisePlan> get plans => _home?.plans ?? const [];
 
-  /// One exercise's plan. The home has one for every exercise, so this only
-  /// misses before the first load.
+  /// One exercise's plan; null before the first load, and for one not in use
+  /// until [planLifts] has been asked for it.
   ExercisePlan? planFor(String exercise) {
     for (final plan in plans) {
       if (plan.decision.exercise == exercise) return plan;
     }
-    return null;
+    return _otherPlans[exercise];
   }
 
   /// How [exercise] is loaded (barbell, dumbbell, bodyweight, …).
@@ -1251,6 +1301,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _endTelling();
     _nextUp = null;
     _blocksCache.clear();
+    _planned.clear();
+    _otherPlans.clear();
     _applyStateSnapshot(null);
     _stopMoments();
   }
@@ -1262,6 +1314,17 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     } catch (e) {
       AppLogger.instance.warn('Workout', 'refreshHome failed', error: e);
+    }
+  }
+
+  /// The account's own exercises, back in the catalogs a tutorial's account
+  /// had filled with its own.
+  Future<void> reloadExercises() async {
+    try {
+      await _service.loadExercises();
+      notifyListeners();
+    } catch (e) {
+      AppLogger.instance.warn('Workout', 'exercises not reloaded', error: e);
     }
   }
 
@@ -1284,6 +1347,20 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final errors = res.problems.where((p) => p.error).toList();
     if (errors.isEmpty) await refreshHome();
     return errors;
+  }
+
+  /// [edits] to exercises and muscle groups, made at once
+  /// ([WorkoutServiceWrapper.editProgram]), then Home again. The errors that
+  /// stopped them, if any; none when made.
+  Future<List<EditProblem>> editProgram(
+    List<Map<String, Object?>> edits,
+  ) async {
+    final made = await _service.editProgram(edits);
+    if (made.saved) await refreshHome();
+    return [
+      for (final p in made.problems)
+        if (p.error) p,
+    ];
   }
 
   /// What setting [document] would meet: its errors and warnings.

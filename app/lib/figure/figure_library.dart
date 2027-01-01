@@ -8,6 +8,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'figure_kit.dart';
@@ -62,6 +63,15 @@ class FigureRope {
   FigureRope._(this.group, this.place, this.thick, this.tint);
 }
 
+/// Where a small movement's picture opens: [middle], and how far above and
+/// below it is seen, in the first body's metres.
+class FigureClose {
+  final List<double> middle;
+  final double half;
+
+  const FigureClose(this.middle, this.half);
+}
+
 class FigureMove {
   final bool _loop;
 
@@ -70,6 +80,9 @@ class FigureMove {
 
   /// Which way it is seen from as it opens, in turns of the clock's 360.
   final int view;
+
+  /// How far down on it the camera looks as it opens, in the same.
+  final int tilt;
   final int _legs;
   final int _count;
 
@@ -83,14 +96,24 @@ class FigureMove {
   /// How far through it is hardest: what a still picture shows.
   final double hardest;
 
+  /// The part a small movement opens close on; null opens on all of it.
+  final FigureClose? close;
+
+  /// The pieces of the body on the arm or leg that only rests, in an exercise
+  /// done a side at a time.
+  final Set<int> resting;
+
   FigureMove._(
     this._loop,
     this.even,
     this.view,
+    this.tilt,
     this._legs,
     this._count,
     this._when,
     this.hardest,
+    this.close,
+    this.resting,
     this.turns,
     this.root,
     this.kit,
@@ -98,6 +121,13 @@ class FigureMove {
   );
 
   double get seconds => _when.last.$1;
+
+  /// Enough moments to tell how much room it takes: ten a second, so that the
+  /// top of a jump isn't missed, and never few.
+  List<double> get moments {
+    final count = math.max(12, (seconds * 10).ceil());
+    return [hardest, for (var i = 0; i < count; i++) i / count];
+  }
 
   /// How far along the path it is [phase] (0 to 1) of the way through.
   double _along(double phase) {
@@ -144,6 +174,8 @@ class _Reader {
   int _at;
 
   _Reader(this._bytes, this._at);
+
+  int get small => _bytes.getInt8(_at++);
 
   int get byte => _bytes.getUint8(_at++);
 
@@ -197,6 +229,9 @@ class FigureLibrary {
   /// The pieces of the body each muscle is, by the muscle's id.
   final Map<String, List<int>> cells;
 
+  /// The pieces of each limb: the left arm, the right, the left leg, the right.
+  final List<List<int>> limbs;
+
   FigureLibrary._(this._bytes, this._start, Map<String, dynamic> head)
     : _moves = head['moves'] as Map<String, dynamic>,
       _kits = head['kits'] as List,
@@ -216,7 +251,10 @@ class FigureLibrary {
         for (final MapEntry(:key, :value)
             in (head['cells'] as Map<String, dynamic>).entries)
           key: List<int>.from(value as List),
-      };
+      },
+      limbs = [
+        for (final limb in head['limbs'] as List) List<int>.from(limb as List),
+      ];
 
   factory FigureLibrary.read(ByteData bytes) {
     final long = bytes.getUint32(4, Endian.little);
@@ -241,6 +279,7 @@ class FigureLibrary {
     final flags = r.byte;
     final loop = flags & 1 == 1;
     final view = r.signed;
+    final tilt = r.small;
     final legs = r.byte;
     final knots = r.byte;
     final count = loop ? knots : knots + 2;
@@ -248,6 +287,11 @@ class FigureLibrary {
       for (var i = r.byte; i > 0; i--) (r.number, r.number, r.number),
     ];
     final hardest = r.number;
+    final close = flags & 4 == 0
+        ? null
+        : FigureClose([
+            for (var c = 0; c < 3; c++) r.signed / _placeBy,
+          ], r.signed / _placeBy);
     final joints = [for (var i = r.byte; i > 0; i--) (r.byte, r.byte)];
     final turns = {
       for (final (joint, how) in joints)
@@ -259,10 +303,16 @@ class FigureLibrary {
       loop,
       flags & 2 != 0,
       view,
+      tilt,
       legs,
       knots,
       when,
       hardest,
+      close,
+      {
+        for (final (i, limb) in limbs.indexed)
+          if (flags & 8 << i != 0) ...limb,
+      },
       turns,
       root,
       still,

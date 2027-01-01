@@ -3,6 +3,7 @@ import '../widgets/common/flat.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../logic/exercises.dart' show MuscleCatalog;
 import '../providers/auth_provider.dart';
 import '../services/health_service.dart';
 import '../theme/theme_spec.dart';
@@ -110,6 +111,27 @@ class MathsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
+          if (MuscleCatalog.small) ...[
+            _SectionLabel(c.musclesLabel, cs),
+            const SizedBox(height: 8),
+            Text(
+              c.musclesTitle,
+              style: TextStyle(
+                fontSize: context.tokens.size.title,
+                fontWeight: context.tokens.weight.heavy,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              c.musclesBody,
+              style: TextStyle(
+                fontSize: context.tokens.size.body,
+                height: 1.5,
+                color: cs.onSurface.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
           _SectionLabel(c.referencesLabel, cs),
           const SizedBox(height: 8),
           ..._references(context, cs),

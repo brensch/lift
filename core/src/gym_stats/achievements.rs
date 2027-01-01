@@ -422,16 +422,25 @@ impl Training<'_> {
             .collect()
     }
 
+    /// Whether a set of `exercise` is a whole one for the group `key`.
+    fn whole_set_for(&self, exercise: &str, key: &str) -> bool {
+        let program = &self.account.program;
+        if program.small() {
+            let trains = program.exercise(exercise).map(|e| &e.trains);
+            let group = crate::muscles::standard(key);
+            return trains
+                .zip(group)
+                .is_some_and(|(trains, g)| g.credit(trains) >= 1.0);
+        }
+        let mut weights = program.weights(exercise).into_iter();
+        weights.any(|(m, credit)| m == key && credit >= 1.0)
+    }
+
     /// Whether every lift done in `record` is mainly for one of `muscles`.
     fn all_for(&self, record: &WorkoutRecord, muscles: &[&str]) -> bool {
         let mut lifts = working_done(record).peekable();
         lifts.peek().is_some()
-            && lifts.all(|set| {
-                let weights = self.account.program.weights(&set.exercise);
-                weights
-                    .iter()
-                    .any(|(m, credit)| *credit >= 1.0 && muscles.contains(&m.as_str()))
-            })
+            && lifts.all(|set| muscles.iter().any(|m| self.whole_set_for(&set.exercise, m)))
     }
 
     /// Whether `record` has a set of one rep of `exercise` at the max it
@@ -581,12 +590,9 @@ impl Training<'_> {
             let trained_legs = record.proposed_sets.iter().any(|set| {
                 set.is_working()
                     && done.contains(&set.id)
-                    && *legs.entry(set.exercise.as_str()).or_insert_with(|| {
-                        let weights = self.account.program.weights(&set.exercise);
-                        weights
-                            .iter()
-                            .any(|(m, credit)| m == "quads" && *credit >= 1.0)
-                    })
+                    && *legs
+                        .entry(set.exercise.as_str())
+                        .or_insert_with(|| self.whole_set_for(&set.exercise, "quads"))
             });
             if trained_legs {
                 weeks.entry(self.week(at_ms)).or_insert(at_ms);

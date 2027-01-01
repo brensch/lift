@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
-import '../../logic/exercises.dart' show shareText;
+import '../../logic/exercises.dart' show MuscleCatalog, shareText;
 import '../../logic/program_doc.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/workout_provider.dart';
@@ -19,6 +19,7 @@ import '../../widgets/common/flat.dart';
 import '../../widgets/common/number_line.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/program_lines.dart';
+import '../muscles/muscles_page.dart';
 import 'rule_fields.dart';
 
 /// A region's name, from its key.
@@ -38,6 +39,7 @@ String regionName(String key) {
 /// The muscles: which are tracked and the weekly volume each aims for.
 /// The week is counted again on the way back.
 Future<void> editMuscles(BuildContext context) async {
+  if (MuscleCatalog.small) return openGroupsToArrange(context);
   final wp = context.read<WorkoutProvider>();
   final auth = context.read<AuthProvider>();
   final loaded = await documentForEditor(context);

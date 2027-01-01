@@ -9,7 +9,7 @@ import '../services/account_sync.dart';
 
 mixin ReloadOnAccountChange<T extends StatefulWidget> on State<T> {
   late final AccountSync _sync = context.read<AccountSync>();
-  late int _revision = _sync.revision;
+  late int _revision;
 
   /// Read the account again.
   void reload();
@@ -23,6 +23,9 @@ mixin ReloadOnAccountChange<T extends StatefulWidget> on State<T> {
   @override
   void initState() {
     super.initState();
+    // As it is now: read only when the first change comes, that one would
+    // look like no change.
+    _revision = _sync.revision;
     _sync.addListener(_onSync);
   }
 

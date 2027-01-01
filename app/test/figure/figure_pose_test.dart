@@ -92,6 +92,26 @@ void main() {
     });
   }
 
+  test('more cake is further back, and only there', () {
+    final pose = posed(null)..set(0, 0);
+    Float64List cloud(double cake) => (pose..cake = cake).cloudOf(
+      {...library.cells['gluteus_maximus']!},
+      0,
+      0,
+    );
+    double furthest(Float64List at) =>
+        [for (var i = 2; i < at.length; i += 3) at[i]].reduce(math.min);
+    final drawn = furthest(cloud(0));
+    expect(drawn - furthest(cloud(1)), inInclusiveRange(0.05, 0.08));
+    expect(furthest(cloud(-1)) - drawn, inInclusiveRange(0.015, 0.04));
+    final calves = library.cells['soleus']!.toSet();
+    final before = (pose..cake = 0).cloudOf(calves, 0, 0);
+    final after = (pose..cake = 1).cloudOf(calves, 0, 0);
+    for (var i = 0; i < before.length; i++) {
+      expect(after[i], closeTo(before[i], 1e-5));
+    }
+  });
+
   for (final mix in [0.0, 0.5, 1.0]) {
     test('it stands on the floor, as tall, at $mix', () {
       final pose = posed('squat')..set(0, mix);
@@ -100,6 +120,22 @@ void main() {
       expect(high, closeTo(1.71, 0.05));
     });
   }
+
+  test('a muscle is looked at from where it is seen', () {
+    const front = 0.0;
+    const back = math.pi;
+    double from(String? move, String muscle) => posed(move).seenBest(
+      library.cells[muscle]!.toSet(),
+      library.read(move).hardest,
+      0,
+      const [front, back],
+    );
+    expect(from(null, 'rectus_abdominis'), front);
+    expect(from(null, 'latissimus_dorsi'), back);
+    // Palms forward standing, against the thighs with a bar in hand.
+    expect(from(null, 'flexor_digitorum_superficialis'), front);
+    expect(from('romanian_deadlift', 'flexor_digitorum_superficialis'), back);
+  });
 
   test('every move poses it, and comes round to where it began', () {
     for (final name in ['squat', 'push_up', 'chin_up', 'crunch']) {
@@ -125,6 +161,9 @@ void main() {
           'move': String move,
           'shape': int shape,
           'phase': num phase,
+          'close': List<dynamic>? close,
+          'view': int view,
+          'tilt': int tilt,
           'joints': Map<String, dynamic> joints,
           'kit': List<dynamic> kit,
         }
@@ -133,6 +172,15 @@ void main() {
       final pose = FigurePose(body, made, made.read(move))
         ..set(phase.toDouble(), mix);
       final where = '$move, shape $shape, at $phase';
+      expect(pose.move.view, view, reason: where);
+      expect(pose.move.tilt, tilt, reason: where);
+      final opens = pose.move.close;
+      expect(opens == null, close == null, reason: where);
+      if (opens != null && close != null) {
+        for (final (i, value) in [...opens.middle, opens.half].indexed) {
+          expect(value, closeTo(close[i] as num, 0.001), reason: where);
+        }
+      }
       for (final MapEntry(key: joint, value: at) in joints.entries) {
         final slot = body.slots.indexOf(int.parse(joint));
         if (slot < 0) continue;
@@ -189,6 +237,96 @@ void main() {
         expect(pose.places.every((v) => v.isFinite), isTrue, reason: key);
       }
     }
+  });
+
+  test('one side works in a move done a side at a time', () {
+    final lab = FigureLibrary.read(
+      ByteData.sublistView(
+        File('test/figure/moves_golden.bin').readAsBytesSync(),
+      ),
+    );
+    final [left, right, ...] = lab.limbs;
+    expect(lab.read('single_arm_cable_row').resting, right.toSet());
+    expect(lab.read('landmine_press').resting, isNotEmpty);
+    expect(lab.read('ex_clean').resting, isEmpty);
+    expect(left.toSet().intersection(right.toSet()), isEmpty);
+  });
+
+  test('all of a quick move is in the picture', () {
+    (List<double>, List<double>) ends(Iterable<List<double>> clouds) {
+      final low = List.filled(3, 1e9);
+      final high = List.filled(3, -1e9);
+      for (final cloud in clouds) {
+        for (final (i, at) in cloud.indexed) {
+          low[i % 3] = math.min(low[i % 3], at);
+          high[i % 3] = math.max(high[i % 3], at);
+        }
+      }
+      return (low, high);
+    }
+
+    for (final key in ['burpee', 'broad_jump', 'tire_flip', 'squat']) {
+      final pose = posed(key);
+      final (low, high) = ends([pose.cloud(pose.move.moments, 0)]);
+      final (lowest, highest) = ends([
+        for (var i = 0; i < 100; i++) placed(pose..set(i / 100, 0), 0),
+      ]);
+      for (var c = 0; c < 3; c++) {
+        expect(low[c] - lowest[c], lessThan(0.08), reason: '$key $c');
+        expect(highest[c] - high[c], lessThan(0.08), reason: '$key $c');
+      }
+    }
+  });
+
+  test('kit is whole where that costs little', () {
+    for (final (key, whole) in [
+      ('calf_raise', true),
+      ('cable_fly', true),
+      ('battle_ropes', false),
+    ]) {
+      final pose = posed(key);
+      final cloud = pose.cloud(pose.move.moments, 0);
+      double end(int c, double Function(double, double) further) =>
+          [for (var i = c; i < cloud.length; i += 3) cloud[i]].reduce(further);
+      final low = [for (var c = 0; c < 3; c++) end(c, math.min)];
+      final high = [for (var c = 0; c < 3; c++) end(c, math.max)];
+      var missed = 0.0;
+      for (final moment in pose.move.moments) {
+        pose.set(moment, 0);
+        for (var i = 0; i < pose.kit.joints.length; i++) {
+          final joint = 4 * pose.kit.joints[i];
+          final at = _turned(pose.turns, joint, [
+            for (var c = 0; c < 3; c++) pose.kit.places[3 * i + c],
+          ]);
+          for (var c = 0; c < 3; c++) {
+            final place = at[c] + pose.places[joint + c] * pose.scale(0);
+            missed = math.max(
+              missed,
+              math.max(low[c] - place, place - high[c]),
+            );
+          }
+        }
+      }
+      expect(missed, whole ? lessThan(0.001) : greaterThan(0.1), reason: key);
+    }
+  });
+
+  test('where a bar is fixed to the floor is in the picture', () {
+    final lab = FigureLibrary.read(
+      ByteData.sublistView(
+        File('test/figure/moves_golden.bin').readAsBytesSync(),
+      ),
+    );
+    final move = lab.read('landmine_press');
+    final fixed = move.groups.firstWhere(
+      (group) => group.parts.isNotEmpty && !group.place.moves,
+    );
+    final cloud = FigurePose(body, lab, move).cloud([0, 0.5], 0);
+    var far = cloud[2];
+    for (var i = 2; i < cloud.length; i += 3) {
+      far = math.max(far, cloud[i]);
+    }
+    expect(far, greaterThan(fixed.place.first[2]));
   });
 
   test('every muscle colours pieces the body has', () {

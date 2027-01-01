@@ -55,19 +55,18 @@ pub fn stepped_down_calibration_weight(
     (down < weight - 1e-3).then_some(down)
 }
 
-/// The rung after one done in full at `weight` whose answer counted
+/// The rung after one of `reps` done in full at `weight` whose answer counted
 /// `reserve` reps left: the max that shows (`Estimate::shown_max`), and
 /// from it the heaviest loadable weight leaving the usual reserve on a
 /// rung — never lighter than the usual rung (`next_calibration_weight`).
 pub fn answered_calibration_weight(
     program: &Program,
     exercise: &str,
-    weight: f32,
+    (weight, reps): (f32, i32),
     reserve: f32,
     unit: AppWeightUnit,
 ) -> f32 {
     let usual = next_calibration_weight(program, exercise, weight, unit);
-    let reps = program.calibration.reps;
     let max = program.estimate.shown_max(weight, reps, reserve, 1, false);
     let one_left = program.estimate.weight_for(max, reps, 1);
     program.snap_down_lb(exercise, one_left, unit).max(usual)

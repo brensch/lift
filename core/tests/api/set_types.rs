@@ -36,7 +36,7 @@ fn trained(lifts: &[(&str, f32)]) -> App {
 
 fn scheme_on(app: &mut App, lift: &str, scheme: &str) {
     let mut p = current(app);
-    p.exercises.update(lift, |e| {
+    p.change_exercise(lift, |e| {
         e.settings.scheme = Some(scheme.into());
     });
     set_program(app, &p);
@@ -449,7 +449,7 @@ fn a_new_weight_keeps_each_share() {
 fn a_timed_lift_says_what_it_counts() {
     let mut app = trained(&[]);
     let mut p = current(&app);
-    p.exercises.update("plank", |e| {
+    p.change_exercise("plank", |e| {
         e.measure = Measure::Seconds;
         e.per_side = true;
         e.tempo = "hold".into();
@@ -475,11 +475,18 @@ fn a_timed_lift_says_what_it_counts() {
 fn drops_count_half_and_judge_nothing() {
     let mut app = trained(&[("bench_press", 150.0)]);
     scheme_on(&mut app, "bench_press", "drop_finish");
-    let before = home(&mut app)
-        .volume
-        .iter()
-        .find(|v| v.key == "chest")
-        .map_or(0.0, |v| v.completed_sets_7d);
+    // A muscle a bench press gives whole sets.
+    let chest = |app: &App| {
+        let account = &app.account;
+        let had = schlift_core::volume::weekly_sets(&account.program, &account.workouts, NOW + 1);
+        let muscle = if account.program.small() {
+            "pectoralis_major_sternocostal"
+        } else {
+            "chest"
+        };
+        had.get(muscle).copied().unwrap_or(0.0)
+    };
+    let before = chest(&app);
     let started = start(&mut app, &["bench_press"]);
     let mains = working(&started.proposed_sets, "bench_press")
         .iter()
@@ -497,11 +504,7 @@ fn drops_count_half_and_judge_nothing() {
         },
         NOW,
     );
-    let after = home(&mut app)
-        .volume
-        .iter()
-        .find(|v| v.key == "chest")
-        .map_or(0.0, |v| v.completed_sets_7d);
+    let after = chest(&app);
     assert!(
         (after - before - (mains + 2.0 * 0.5)).abs() < 1e-3,
         "{before} → {after}"

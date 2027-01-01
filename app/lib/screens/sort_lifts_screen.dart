@@ -34,48 +34,6 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
   String? _note;
   bool _noteIsError = false;
 
-  /// The lifts it may be, likeliest first: the same measure, a word of
-  /// the name in common (not its equipment's), the same equipment before
-  /// another.
-  static List<CatalogExercise> _maybe(CatalogExercise lift) {
-    final own = _words(lift.name);
-    final scored = <(double, CatalogExercise)>[];
-    for (final e in exerciseCatalog) {
-      if (e.unsorted || e.key == lift.key || !_sameMeasure(e, lift)) continue;
-      final shared = _words(e.name).where(own.contains).length;
-      if (shared == 0) continue;
-      scored.add((shared + (e.equipment == lift.equipment ? 0.5 : 0), e));
-    }
-    scored.sort((a, b) => b.$1.compareTo(a.$1));
-    return [for (final (_, e) in scored.take(3)) e];
-  }
-
-  /// A name's words that say what the lift is: not its equipment, which
-  /// the other app puts in brackets.
-  static Set<String> _words(String name) => {
-    for (final w
-        in name
-            .toLowerCase()
-            .replaceAll(RegExp(r'\(.*?\)'), ' ')
-            .split(RegExp(r'[^a-z0-9]+')))
-      if (w.length > 2 && !_equipmentWords.contains(w)) w,
-  };
-
-  static const _equipmentWords = {
-    'barbell',
-    'dumbbell',
-    'dumbbells',
-    'machine',
-    'cable',
-    'band',
-    'smith',
-    'kettlebell',
-    'bodyweight',
-    'the',
-    'and',
-    'with',
-  };
-
   /// Unspecified is reps, so equal measures are equal values.
   static bool _sameMeasure(CatalogExercise a, CatalogExercise b) =>
       a.measure == b.measure;
@@ -125,7 +83,6 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
 
   Future<void> _choose(CatalogExercise lift) async {
     final c = copy.sortLifts;
-    final maybe = _maybe(lift);
     final into = await pushPage<String>(
       context,
       page: (context) => FlatPage(
@@ -133,11 +90,11 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final m in maybe)
+            for (final key in lift.mayBe)
               FlatRow(
-                label: m.name,
+                label: exerciseName(key),
                 subtitle: c.maybeHeading,
-                onTap: () => Navigator.pop(context, m.key),
+                onTap: () => Navigator.pop(context, key),
               ),
             FlatRow(
               label: c.isMine,
@@ -200,7 +157,8 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
                       '{muscles}',
                       lift.muscles.map(muscleName).join(', '),
                     ),
-                  for (final m in _maybe(lift)) '${c.maybeHeading}: ${m.name}',
+                  for (final key in lift.mayBe)
+                    '${c.maybeHeading}: ${exerciseName(key)}',
                 ].join('\n'),
                 onTap: _busy ? null : () => _choose(lift),
               ),

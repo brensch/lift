@@ -162,17 +162,18 @@ fn run_user(
     // weights) most of the time, then the default templates.
     let figure = rng
         .gen_bool(0.8)
-        .then(|| if rng.gen_bool(0.5) { "f" } else { "m" });
-    if let Some(figure) = figure {
+        .then(|| if rng.gen_bool(0.5) { 1.0 } else { 0.0 });
+    if let Some(mix) = figure {
         sim.call(now_ms)
             .update_setting(UpdateSettingRequest {
                 setting: Some(UserSetting {
                     setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
-                        figure: figure.into(),
+                        mix,
+                        ..Default::default()
                     })),
                 }),
             })
-            .expect("m and f are figures");
+            .expect("both ends are bodies");
     }
     let onboarded = sim
         .call(now_ms)

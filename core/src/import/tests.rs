@@ -7,7 +7,8 @@ use crate::api::Call;
 use crate::collections::FastSet;
 use crate::events::Event;
 use crate::pb::{
-    ImportFileRequest, MuscleWeight, PreviewImportRequest, SortExerciseRequest, WeightUnit,
+    EquipmentKind, ImportFileRequest, MuscleWeight, PreviewImportRequest, SortExerciseRequest,
+    WeightUnit,
 };
 
 /// Strong, as an iPhone writes it: no units, durations in words, a warmup,
@@ -19,7 +20,7 @@ Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,
 2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Bench Press (Barbell),2,185,5,0,0,\"felt \"\"good\"\"\",,
 2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Bench Press (Barbell),Rest Timer,0,0,0,90,,,
 2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Lateral Raise (Dumbbell),1,20,12,0,0,,,
-2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Viking Press,1,70,10,0,0,,,
+2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Walrus Press,1,70,10,0,0,,,
 2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Plank,1,0,0,0,60,,,
 2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Note,Note,0,0,0,0,,,
 2024-03-06 07:30:00,Legs,45m,Squat (Barbell),1,225,5,0,0,,,
@@ -327,7 +328,7 @@ fn names_match_the_builtin_lifts() {
         m("Squat (Smith Machine)").as_deref(),
         Some("smith_machine_squat")
     );
-    assert_eq!(m("Viking Press"), None);
+    assert_eq!(m("Walrus Press"), None);
     // A plank held for time is the plank only if the plank is timed.
     let plank = p.exercise("plank").unwrap().measure;
     assert_eq!(match_exercise(&p, "Plank", plank).as_deref(), Some("plank"));
@@ -337,7 +338,7 @@ fn names_match_the_builtin_lifts() {
 /// program takes: one without muscles turned a whole Strong import away.
 #[test]
 fn a_draft_for_a_name_that_says_nothing() {
-    let p = Program::builtin();
+    let p = Program::builtin_before();
     for name in [
         "Kettle bell tilt",
         "prayo",
@@ -371,17 +372,17 @@ fn a_draft_for_a_name_that_says_nothing() {
 
 #[test]
 fn a_draft_for_what_no_lift_is() {
-    let p = Program::builtin();
+    let p = Program::builtin_before();
     let row = Row {
-        exercise: "Viking Press".into(),
+        exercise: "Walrus Press".into(),
         kind: Kind::Working,
         weight_lb: 70.0,
         reps: 10,
         seconds: 0,
         metres: 0,
     };
-    let d = draft_for(&p, "Viking Press", &[&row], &FastSet::default());
-    assert_eq!(d.key, "viking_press");
+    let d = draft_for(&p, "Walrus Press", &[&row], &FastSet::default());
+    assert_eq!(d.key, "walrus_press");
     // Done by the programme's defaults; a heavy barbell lift like the squat.
     assert_eq!(d.like, "");
     let row_bar = Row {
@@ -400,10 +401,10 @@ fn a_draft_for_what_no_lift_is() {
         p.exercise("squat").unwrap().settings
     );
     assert_eq!(d.weights[0].muscle, "chest");
-    let taken: FastSet<String> = ["viking_press".to_string()].into_iter().collect();
+    let taken: FastSet<String> = ["walrus_press".to_string()].into_iter().collect();
     assert_eq!(
-        draft_for(&p, "Viking Press", &[&row], &taken).key,
-        "viking_press_2"
+        draft_for(&p, "Walrus Press", &[&row], &taken).key,
+        "walrus_press_2"
     );
     let d = draft_for(&p, "Squat (Smith Machine)", &[&row], &FastSet::default());
     assert_eq!(d.key, "squat_smith_machine");
@@ -448,7 +449,7 @@ fn import_through_the_api() {
         vec![
             ("Bench Press (Barbell)", "bench_press"),
             ("Lateral Raise (Dumbbell)", "lateral_raise"),
-            ("Viking Press", ""),
+            ("Walrus Press", ""),
             (
                 "Plank",
                 if Program::builtin().exercise("plank").unwrap().measure == LiftMeasure::Seconds {
@@ -460,29 +461,29 @@ fn import_through_the_api() {
             ("Squat (Barbell)", "squat"),
         ]
     );
-    // Take every match, add the viking press as its own lift.
-    let viking = preview.exercises[2].draft.clone().unwrap();
+    // Take every match, add the walrus press as its own lift.
+    let walrus = preview.exercises[2].draft.clone().unwrap();
     let mut chosen: HashMap<String, String> = preview
         .exercises
         .iter()
         .filter(|e| !e.exercise.is_empty())
         .map(|e| (e.name.clone(), e.exercise.clone()))
         .collect();
-    chosen.insert("Viking Press".into(), viking.key.clone());
+    chosen.insert("Walrus Press".into(), walrus.key.clone());
     let request = ImportFileRequest {
         csv: STRONG.into(),
         unit: WeightUnit::Lb as i32,
         utc_offset_seconds: 0,
         unit_chosen: false,
         exercises: chosen,
-        new_exercises: vec![viking.clone()],
+        new_exercises: vec![walrus.clone()],
     };
     let mut c = call(&mut account, 1);
     let done = c.import_file(request.clone()).unwrap();
     let events: Vec<Event> = std::mem::take(&mut c.events);
     assert_eq!(done.workouts, 2);
     assert_eq!(done.already_here, 0);
-    assert!(account.program.knows(&viking.key));
+    assert!(account.program.knows(&walrus.key));
     assert_eq!(account.workouts.len(), 2);
     let push = &account.workouts[0];
     assert_eq!(push.workout.name, "Push, heavy");
@@ -529,9 +530,9 @@ fn import_through_the_api() {
     assert_eq!(account.workouts.len(), 2);
 }
 
-/// The STRONG export brought in with the viking press as a lift of its
+/// The STRONG export brought in with the walrus press as a lift of its
 /// own: the account, and every event it took.
-fn with_viking() -> (Account, Vec<Event>, String) {
+fn with_walrus() -> (Account, Vec<Event>, String) {
     let mut account = Account::default();
     let preview = call(&mut account, 0)
         .view()
@@ -542,14 +543,14 @@ fn with_viking() -> (Account, Vec<Event>, String) {
             unit_chosen: false,
         })
         .unwrap();
-    let viking = preview.exercises[2].draft.clone().unwrap();
+    let walrus = preview.exercises[2].draft.clone().unwrap();
     let mut chosen: HashMap<String, String> = preview
         .exercises
         .iter()
         .filter(|e| !e.exercise.is_empty())
         .map(|e| (e.name.clone(), e.exercise.clone()))
         .collect();
-    chosen.insert("Viking Press".into(), viking.key.clone());
+    chosen.insert("Walrus Press".into(), walrus.key.clone());
     let mut c = call(&mut account, 1);
     c.import_file(ImportFileRequest {
         csv: STRONG.into(),
@@ -557,11 +558,11 @@ fn with_viking() -> (Account, Vec<Event>, String) {
         utc_offset_seconds: 0,
         unit_chosen: false,
         exercises: chosen,
-        new_exercises: vec![viking.clone()],
+        new_exercises: vec![walrus.clone()],
     })
     .unwrap();
     let events = std::mem::take(&mut c.events);
-    (account, events, viking.key)
+    (account, events, walrus.key)
 }
 
 fn fold(events: &[Event]) -> Account {
@@ -577,7 +578,7 @@ fn fold(events: &[Event]) -> Account {
 /// An import's own lift is held until sorted; kept, it is held no more.
 #[test]
 fn an_imported_lift_kept_as_its_own() {
-    let (mut account, mut events, key) = with_viking();
+    let (mut account, mut events, key) = with_walrus();
     assert!(account.program.exercise(&key).unwrap().unsorted);
     let listed = call(&mut account, 2).view().list_exercises();
     assert!(listed.exercises.iter().any(|e| e.key == key && e.unsorted));
@@ -602,7 +603,7 @@ fn an_imported_lift_kept_as_its_own() {
 /// phone that folds them, and it leaves the program.
 #[test]
 fn an_imported_lift_sorted_into_another() {
-    let (mut account, mut events, key) = with_viking();
+    let (mut account, mut events, key) = with_walrus();
     let before = account.workouts.len();
     let sets = account.workouts[0].completed_sets.len();
     let mut c = call(&mut account, 2);
@@ -618,9 +619,9 @@ fn an_imported_lift_sorted_into_another() {
         assert!(!account.program.knows(&key));
         // It remembers the import's name: the next import of it is it.
         let press = account.program.exercise("overhead_press").unwrap();
-        assert_eq!(press.also_called, ["Viking Press"]);
+        assert_eq!(press.also_called.last().unwrap(), "Walrus Press");
         assert_eq!(
-            match_exercise(&account.program, "viking press", LiftMeasure::Reps).as_deref(),
+            match_exercise(&account.program, "walrus press", LiftMeasure::Reps).as_deref(),
             Some("overhead_press")
         );
         assert_eq!(account.workouts.len(), before);
@@ -638,7 +639,7 @@ fn an_imported_lift_sorted_into_another() {
         assert!(!account.exercises_used().contains(&key));
     }
     // A lift that counts something else isn't it; nor is one not there.
-    let (mut account, _, key) = with_viking();
+    let (mut account, _, key) = with_walrus();
     assert!(call(&mut account, 4)
         .sort_exercise(SortExerciseRequest {
             exercise: key.clone(),
@@ -653,9 +654,9 @@ fn a_new_lift_with_an_error_records_nothing() {
     let mut account = Account::default();
     let mut bad = draft_for(
         &Program::builtin(),
-        "Viking Press",
+        "Walrus Press",
         &[&Row {
-            exercise: "Viking Press".into(),
+            exercise: "Walrus Press".into(),
             kind: Kind::Working,
             weight_lb: 70.0,
             reps: 10,
@@ -674,7 +675,7 @@ fn a_new_lift_with_an_error_records_nothing() {
         unit: WeightUnit::Lb as i32,
         utc_offset_seconds: 0,
         unit_chosen: false,
-        exercises: [("Viking Press".to_string(), bad.key.clone())].into(),
+        exercises: [("Walrus Press".to_string(), bad.key.clone())].into(),
         new_exercises: vec![bad],
     });
     assert!(result.is_err());
@@ -799,7 +800,15 @@ fn names_people_type() {
         ("Inclne Dumbbell Press", "incline_dumbbell_press"),
         ("Dumb bell row", "dumbbell_row"),
         ("Bent Over One Arm Row (Dumbbell)", "dumbbell_row"),
-        ("Seated Leg Press (Machine)", "leg_press"),
+        // The seated one is the horizontal one, once the app has it.
+        (
+            "Seated Leg Press (Machine)",
+            if p.small() {
+                "horizontal_leg_press"
+            } else {
+                "leg_press"
+            },
+        ),
         ("Seated Calf Raise (Plate Loaded)", "seated_calf_raise"),
         ("Standing Calf Raises", "calf_raise"),
         ("Strict Military Press (Barbell)", "overhead_press"),
@@ -824,8 +833,6 @@ fn names_people_type() {
         assert_eq!(m(name).as_deref(), Some(key), "{name}");
     }
     for name in [
-        "Lat Pulldown (Machine)",
-        "Squat (Dumbbell)",
         "Chin Up (Assisted)",
         "Chest Fly",
         "Curl",
@@ -835,6 +842,13 @@ fn names_people_type() {
         "21",
     ] {
         assert_eq!(m(name), None, "{name}");
+    }
+    // Exercises of their own once the app has them.
+    for (name, key) in [
+        ("Lat Pulldown (Machine)", "machine_pulldown"),
+        ("Squat (Dumbbell)", "dumbbell_squat"),
+    ] {
+        assert_eq!(m(name).as_deref(), p.small().then_some(key), "{name}");
     }
 }
 
@@ -859,7 +873,7 @@ fn a_lift_picked_for_a_name_remembers_it() {
         .filter(|e| !e.exercise.is_empty())
         .map(|e| (e.name.clone(), e.exercise.clone()))
         .collect();
-    chosen.insert("Viking Press".into(), "overhead_press".into());
+    chosen.insert("Walrus Press".into(), "overhead_press".into());
     let mut c = call(&mut account, 1);
     c.import_file(ImportFileRequest {
         csv: STRONG.into(),
@@ -874,12 +888,46 @@ fn a_lift_picked_for_a_name_remembers_it() {
     drop(c);
     for account in [&account, &fold(&events)] {
         let press = account.program.exercise("overhead_press").unwrap();
-        assert_eq!(press.also_called, ["Viking Press"]);
-        assert!(account
-            .program
-            .exercise("squat")
-            .unwrap()
-            .also_called
-            .is_empty());
+        assert_eq!(press.also_called.last().unwrap(), "Walrus Press");
+        let squat = account.program.exercise("squat").unwrap();
+        let apps = Program::builtin();
+        assert_eq!(
+            squat.also_called,
+            apps.exercise("squat").unwrap().also_called
+        );
     }
+}
+
+/// By small muscles, a lift of their own is guessed by the word of its name
+/// few others have; one whose name says nothing counts for nothing.
+#[test]
+fn small_muscles_are_guessed_only_on_evidence() {
+    let account = Account {
+        program: crate::program::Program::builtin_small(),
+        ..Account::default()
+    };
+    let program = &account.program;
+    let guess = |name: &str| {
+        let row = Row {
+            exercise: name.into(),
+            kind: Kind::Working,
+            weight_lb: 70.0,
+            reps: 8,
+            seconds: 0,
+            metres: 0,
+        };
+        let draft = matching::draft_for(program, name, &[&row], &FastSet::default());
+        let weights = draft.weights.into_iter();
+        weights
+            .map(|w| (w.muscle, w.sets))
+            .collect::<HashMap<_, _>>()
+    };
+    let reps = crate::program::Measure::Reps;
+    let first = likely(program, "Viking Shoulder Machine", reps)[0];
+    assert_eq!(first.key, "viking_press");
+    let viking = guess("Viking Shoulder Machine");
+    assert_eq!(viking["deltoid_anterior"], 1.0);
+    assert!(!viking.contains_key("core"));
+    assert!(guess("Kettle bell tilt").is_empty());
+    assert!(likely(program, "Barbell thing", reps).is_empty());
 }

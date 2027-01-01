@@ -1,8 +1,8 @@
-/// Home's next workout: the phase it's in, when it's due ("Due now: Day
-/// A", "Thu: Day B"), and under it two halves: last week, this week and next, Monday to
-/// Sunday, the days trained marked and the days the next ones fall on (to Schedule's
-/// calendar); and the body, its muscles as worked as they are (to their
-/// page).
+/// Home's next workout, in two halves. On the left the phase it's in, when it's
+/// due ("Due now: Day A", "Thu: Day B"), and under it last week, this week and
+/// next, Monday to Sunday, the days trained marked and the days the next ones
+/// fall on (to Schedule's calendar). On the right, as tall as the two, the body
+/// from both sides, its muscles as worked as they are (to their page).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +16,9 @@ import '../theme/theme_spec.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import 'body/body_face.dart';
 import 'body/body_figure.dart';
+import 'common/fitted_title.dart';
 import 'common/flat.dart';
+import 'figure.dart';
 import 'phase_strip.dart' show phaseLine;
 import 'common/even_row.dart';
 
@@ -47,6 +49,8 @@ class NextWorkoutSection extends StatelessWidget {
     this.onOpenBody,
     this.volume = const [],
     this.recovery = const [],
+    this.muscles,
+    this.striped = const {},
     this.phase,
   });
 
@@ -65,6 +69,13 @@ class NextWorkoutSection extends StatelessWidget {
   /// The muscles' week and recovery, for the body.
   final List<MuscleVolume> volume;
   final List<MuscleRecoveryStatus> recovery;
+
+  /// How much of its orange each small muscle has; null for an account that
+  /// doesn't count by them, whose body is drawn from the two above.
+  final Map<String, double>? muscles;
+
+  /// Those of them still recovering.
+  final Set<String> striped;
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -100,135 +111,158 @@ class NextWorkoutSection extends StatelessWidget {
       );
     }
 
-    // No heading: the line says it ("Sat: Day A").
-    return FlatSection(
-      flush: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Opens(
-            onTap: onOpenWhy,
-            caret: true,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                FlatSection.margin,
-                14,
-                FlatSection.margin + 20,
-                12,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (phase case final phase?)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
-                        phaseLine(phase),
-                        style: TextStyle(
-                          fontSize: t.size.small,
-                          fontWeight: t.weight.bold,
-                          color: t.primary,
-                        ),
-                      ),
-                    ),
-                  Text.rich(
-                    TextSpan(
-                      style: TextStyle(
-                        fontSize: t.size.headline,
-                        fontWeight: t.weight.heavy,
-                        color: t.text,
-                      ),
-                      children: [
-                        if (workout case final name?) ...[
-                          TextSpan(
-                            text: '${dueLabel(dueAtMs, now)}: ',
-                            style: TextStyle(color: isDue ? t.primary : t.text),
-                          ),
-                          TextSpan(text: name),
-                        ] else
-                          TextSpan(
-                            text: copy.next.nothing,
-                            style: TextStyle(color: t.muted),
-                          ),
-                      ],
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // Two halves: the fortnight, to the calendar; the body, to its
-          // muscles.
-          Container(
-            decoration: BoxDecoration(
-              border: RowLines(t.hairline, under: false),
-            ),
-            child: EvenRow(
-              children: [
-                // The calendar the wider: the figure is narrow.
-                Expanded(
-                  flex: 3,
-                  child: _Opens(
-                    onTap: onOpen,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Row(
-                            children: [
-                              for (final d in n.daysShort)
-                                Expanded(
-                                  child: Text(
-                                    d.characters.first,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: t.size.caption,
-                                      fontWeight: t.weight.bold,
-                                      color: t.muted,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          // Last week, this week, next week.
-                          for (var w = -1; w < 2; w++)
-                            Row(
-                              children: [
-                                for (var i = 0; i < 7; i++)
-                                  Expanded(child: cell(w * 7 + i)),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
+    final heading = _Opens(
+      onTap: onOpenWhy,
+      caret: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          FlatSection.margin,
+          14,
+          FlatSection.margin + 20,
+          12,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (phase case final phase?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  phaseLine(phase),
+                  style: TextStyle(
+                    fontSize: t.size.small,
+                    fontWeight: t.weight.bold,
+                    color: t.primary,
                   ),
                 ),
-                SizedBox(width: 1, child: ColoredBox(color: t.hairline)),
-                Expanded(
-                  flex: 2,
-                  child: _Opens(
-                    onTap: onOpenBody,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Center(
-                        child: BodyFigure(
-                          volume: volume,
-                          recovery: recovery,
-                          figure: context.select<SettingsProvider, String>(
-                            (s) => s.bodyFigure,
-                          ),
-                          face: bodyFace(context),
-                        ),
+              ),
+            FittedTitle.rich(
+              style: TextStyle(fontWeight: t.weight.heavy, color: t.text),
+              sizes: [
+                (t.size.headline, 2),
+                (t.size.title, 3),
+                (t.size.subtitle, 3),
+                (t.size.body, 4),
+              ],
+              children: [
+                if (workout case final name?) ...[
+                  TextSpan(
+                    text: '${dueLabel(dueAtMs, now)}: ',
+                    style: TextStyle(color: isDue ? t.primary : t.text),
+                  ),
+                  TextSpan(text: name),
+                ] else
+                  TextSpan(
+                    text: copy.next.nothing,
+                    style: TextStyle(color: t.muted),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final calendar = _Opens(
+      onTap: onOpen,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              children: [
+                for (final d in n.daysShort)
+                  Expanded(
+                    child: Text(
+                      d.characters.first,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: t.size.caption,
+                        fontWeight: t.weight.bold,
+                        color: t.muted,
                       ),
                     ),
                   ),
+              ],
+            ),
+            // Last week, this week, next week.
+            for (final w in const [-1, 0, 1])
+              Row(
+                children: [
+                  for (var i = 0; i < 7; i++) Expanded(child: cell(w * 7 + i)),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+    final none = Padding(
+      padding: const EdgeInsets.all(10),
+      child: Center(
+        child: Text(
+          copy.musclePage.noFigure,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: t.size.small, color: t.muted),
+        ),
+      ),
+    );
+    final drawn = context.select<SettingsProvider, String>((s) => s.bodyFigure);
+    final face = bodyFace(context);
+    final body = _Opens(
+      onTap: onOpenBody,
+      child: switch (muscles) {
+        final muscles? => FigureOr(
+          figure: (failed) => Stack(
+            children: [
+              const SizedBox(height: 144, width: double.infinity),
+              Positioned.fill(
+                top: 6,
+                bottom: 6,
+                child: BothSides(
+                  shares: muscles,
+                  striped: striped,
+                  label: copy.musclePage.figure,
+                  onFailed: failed,
+                ),
+              ),
+            ],
+          ),
+          instead: none,
+        ),
+        null => Padding(
+          padding: const EdgeInsets.all(10),
+          child: Center(
+            child: BodyFigure(
+              volume: volume,
+              recovery: recovery,
+              figure: drawn,
+              face: face,
+            ),
+          ),
+        ),
+      },
+    );
+    return FlatSection(
+      flush: true,
+      child: EvenRow(
+        children: [
+          Expanded(
+            flex: 11,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                heading,
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: RowLines(t.hairline, under: false),
+                  ),
+                  child: calendar,
                 ),
               ],
             ),
           ),
+          SizedBox(width: 1, child: ColoredBox(color: t.hairline)),
+          Expanded(flex: 9, child: body),
         ],
       ),
     );
@@ -244,9 +278,18 @@ class _DayCell extends StatelessWidget {
 
   const _DayCell({required this.day, required this.today, required this.mark});
 
+  static const _unseen = Colors.transparent;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final date = t.mono(
+      TextStyle(
+        fontSize: t.size.small,
+        fontWeight: t.weight.bold,
+        color: t.text,
+      ),
+    );
     return Container(
       margin: const EdgeInsets.all(1),
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -256,14 +299,18 @@ class _DayCell extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(
-            '${day.day}',
-            style: t.mono(
-              TextStyle(
-                fontSize: t.size.small,
-                fontWeight: t.weight.bold,
-                color: t.text,
-              ),
+          // Room for two figures whatever the day, so where large text makes
+          // them wider than the day all of them shrink alike.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                ExcludeSemantics(
+                  child: Text('00', style: date.copyWith(color: _unseen)),
+                ),
+                Text('${day.day}', style: date),
+              ],
             ),
           ),
           const SizedBox(height: 3),

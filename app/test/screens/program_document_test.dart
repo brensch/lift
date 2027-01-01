@@ -112,7 +112,7 @@ void main() {
     expect(changed, isTrue);
     final now = (await tester.runAsync(h.provider.getProgram))!;
     expect(now.summary.note, 'Back to Short rests');
-    expect(now.programJson, contains('"rest_seconds": 20'));
+    expect(jsonDecode(now.programJson)['warmups']['rest_seconds'], 20);
     expect(h.provider.templates, hasLength(1));
   });
 }

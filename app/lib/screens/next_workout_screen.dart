@@ -105,7 +105,7 @@ class NextWorkoutScreen extends StatelessWidget {
             TextSpan(text: '$name '),
             TextSpan(
               text: n,
-              style: TextStyle(fontWeight: t.weight.bold, color: t.primary),
+              style: TextStyle(fontWeight: t.weight.bold, color: t.primaryText),
             ),
           ],
         ],
@@ -132,7 +132,7 @@ class NextWorkoutScreen extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: t.weight.heavy,
                         color: dueNow(reason.dueAtMs.toInt(), now)
-                            ? t.primary
+                            ? t.primaryText
                             : t.text,
                       ),
                     ),
@@ -153,14 +153,17 @@ class NextWorkoutScreen extends StatelessWidget {
             line(w.pickedHeading, Text(suggestionLine(reason), style: body)),
             if (reason.behind.isNotEmpty)
               line(
-                w.behindHeading,
+                MuscleCatalog.small ? w.behindAndIn : w.behindHeading,
                 muscles([
                   for (final m in reason.behind)
                     (
                       muscleName(m.key),
-                      w.setsOfTarget
-                          .replaceAll('{sets}', _sets(m.sets7d))
-                          .replaceAll('{target}', '${m.target}'),
+                      MuscleCatalog.small
+                          ? standingOf(m)
+                          : w.setsOfTarget.replaceAll(
+                              '{standing}',
+                              standingOf(m),
+                            ),
                     ),
                 ]),
               ),
@@ -168,9 +171,9 @@ class NextWorkoutScreen extends StatelessWidget {
               line(
                 w.recoveringHeading,
                 muscles([
-                  for (final m in reason.recovering)
+                  for (final m in waitingOf(reason))
                     (
-                      muscleName(m.key),
+                      m.muscle.isEmpty ? muscleName(m.key) : waitingName(m),
                       w.hoursLeft.replaceAll('{hours}', '${m.hoursRemaining}'),
                     ),
                 ]),
@@ -190,8 +193,4 @@ class NextWorkoutScreen extends StatelessWidget {
       ),
     );
   }
-
-  static String _sets(double sets) => sets == sets.roundToDouble()
-      ? '${sets.toInt()}'
-      : sets.toStringAsFixed(1);
 }

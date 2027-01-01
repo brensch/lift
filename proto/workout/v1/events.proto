@@ -83,6 +83,12 @@ message Fact {
     HistoryImported history_imported = 36;
     Retired retired = 37;
     ChangeReverted change_reverted = 38;
+    // Written only for an account that counts by small muscles.
+    ExerciseEdited exercise_edited = 39;
+    OwnExerciseRemoved own_exercise_removed = 40;
+    MuscleGroupEdited muscle_group_edited = 41;
+    MuscleGroupRemoved muscle_group_removed = 42;
+    MuscleGroupsOrdered muscle_groups_ordered = 43;
   }
 }
 
@@ -576,6 +582,71 @@ message ChangeAnswered {
   // took its place. One accepted without knowing that (offline) still
   // counts, whole, and withdraws the other.
   string replaced_by = 5;
+  // What it did, in lines, as its card said it: once it is made, nothing
+  // can tell what was there before. Only where small muscles are counted.
+  repeated string said = 6;
+}
+
+// ─── Exercises and muscle groups ─────────────────────────────────────────────
+//
+// Each folds onto what the account has by then: only what it names changes,
+// so one made offline undoes nothing done meanwhile, and one to an exercise
+// or a group removed since does nothing.
+
+// An exercise made, or changed: the person's own, or how they have a
+// built-in one.
+message ExerciseEdited {
+  string exercise = 1;
+  // One of the app's. An app that doesn't have it yet keeps the change.
+  bool builtin = 2;
+  // A new one of the person's own; not set, one that isn't there stays so.
+  bool create = 3;
+  // The fields it changes, as a JSON object: each as the exercise's document
+  // has it, null for back to the app's (or to nothing, for one of their
+  // own). `settings` is an object of the settings it changes, the same way,
+  // and `without_settings` lists those it is left without where the app's
+  // has one (the programme's defaults decide); `trains`, the muscles, is the whole of them.
+  string changes_json = 4;
+}
+
+// An exercise of the person's own, gone.
+message OwnExerciseRemoved {
+  string exercise = 1;
+}
+
+// A muscle group made, or changed.
+message MuscleGroupEdited {
+  string id = 1;
+  // A new one of the person's own; not set, one that isn't there stays so.
+  bool create = 2;
+  // A standard one, back to how the app has it, before the rest.
+  bool reset = 3;
+  optional string name = 4;
+  optional string short_name = 5;
+  // Shown on Home, with a target the suggestion aims at.
+  optional bool on_home = 6;
+  SetBand target = 7;
+  // Back to the programme's target.
+  bool clear_target = 8;
+  // Muscles, by id.
+  repeated string add_muscles = 9;
+  repeated string remove_muscles = 10;
+}
+
+// Sets a week.
+message SetBand {
+  int32 low = 1;
+  int32 high = 2;
+}
+
+// A group of the person's own, gone; a standard one only leaves Home.
+message MuscleGroupRemoved {
+  string id = 1;
+}
+
+// The groups in this order, any not named after, as they were.
+message MuscleGroupsOrdered {
+  repeated string ids = 1;
 }
 
 // ─── Retired ─────────────────────────────────────────────────────────────────

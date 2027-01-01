@@ -6,6 +6,10 @@
 //! for it) sets `last_trained_at_ms`, from when that workout started (so a
 //! long session does not push its first lift's recovery back); recovered
 //! at `last + window`.
+//!
+//! A small muscle is trained by a workout that gave it `recovery.min_sets`
+//! sets or more, counted as the week counts them: a set or two that only
+//! brushed it doesn't start it over.
 
 use crate::collections::FastMap;
 use crate::history::WorkoutRecord;
@@ -60,6 +64,9 @@ pub fn per_muscle_recovery(
     program: &Program,
     history: &[impl AsRef<WorkoutRecord>],
 ) -> Vec<MuscleRecovery> {
+    if program.small() {
+        return small_muscle_recovery(program, history);
+    }
     let mut latest: FastMap<String, i64> = FastMap::default();
     let min_credit = program.recovery.min_credit;
 
@@ -101,6 +108,43 @@ pub fn per_muscle_recovery(
                     def.recovery_hours.unwrap_or(program.recovery.default_hours) * HOUR_MS,
                 ),
             }
+        })
+        .collect()
+}
+
+/// Longer than anything takes to recover: `recovery.hours` is at most ten
+/// days.
+const LONGEST_MS: i64 = 11 * 24 * HOUR_MS;
+
+/// Recovery for each small muscle that still has some to do at its last
+/// workout, or had lately.
+fn small_muscle_recovery(
+    program: &Program,
+    history: &[impl AsRef<WorkoutRecord>],
+) -> Vec<MuscleRecovery> {
+    let started = |r: &WorkoutRecord| r.workout.started_at_ms;
+    let last = history.iter().map(|r| started(r.as_ref())).max();
+    let since = last.unwrap_or(0).saturating_sub(LONGEST_MS).max(0);
+    let mut latest: std::collections::BTreeMap<String, i64> = Default::default();
+    for record in history.iter().map(AsRef::as_ref) {
+        let at = started(record);
+        if at <= since {
+            continue;
+        }
+        let one = std::slice::from_ref(&record);
+        for (muscle, sets) in crate::volume::sets_done(program, one, i64::MIN) {
+            if sets >= program.recovery.min_sets {
+                let entry = latest.entry(muscle).or_insert(0);
+                *entry = (*entry).max(at);
+            }
+        }
+    }
+    latest
+        .into_iter()
+        .map(|(muscle, at)| MuscleRecovery {
+            last_trained_at_ms: at,
+            recovered_at_ms: at.saturating_add(program.recovery_hours(&muscle) * HOUR_MS),
+            muscle,
         })
         .collect()
 }

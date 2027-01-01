@@ -9,6 +9,24 @@ use crate::account::ChangeAnswer;
 /// count of their own, so a friend's never keep out the person's own.
 pub const MAX_WAITING_PER_SENDER: usize = 20;
 
+/// Why a change that does nothing isn't kept for the person to answer.
+pub const NOTHING_CHANGES: &str = "It changes nothing: all of it is so already";
+
+/// Whether two accounts stand the same: all but what was sent to them and
+/// the history of their programmes.
+fn same_standing(a: &Account, b: &Account) -> bool {
+    a.program == b.program
+        && a.muscle_groups == b.muscle_groups
+        && a.settings == b.settings
+        && a.starting_weights == b.starting_weights
+        && a.overrides == b.overrides
+        && a.workouts == b.workouts
+        && a.active_workout_id == b.active_workout_id
+        && a.body_weights == b.body_weights
+        && a.measures == b.measures
+        && a.phase_start == b.phase_start
+}
+
 impl<'a> Call<'a> {
     /// Run `f` on a copy of the account: what it records is kept only if
     /// it succeeds; on an error the account and the call are as they were.
@@ -146,10 +164,15 @@ impl<'a> Call<'a> {
                 proposed: proposed.clone(),
                 answer: None,
                 base: 0,
+                base_small: 0,
                 replaced_by: String::new(),
+                said: Vec::new(),
             };
             dry.run_ops(&change, false)?;
             dry.run_ops(&change, true)?;
+            if same_standing(self.account, &copy) {
+                return Err(CoreError::FailedPrecondition(NOTHING_CHANGES.into()));
+            }
         }
         self.all_or_none(|call| {
             let one_waits = call.set_options && goes_on(call.account, &proposed);
@@ -173,6 +196,7 @@ impl<'a> Call<'a> {
                 }
                 if let Some(change_id) = waiting.filter(|_| !one_waits) {
                     call.record(Fact::ChangeAnswered(ChangeAnswered {
+                        said: call.said(&change_id),
                         change_id,
                         withdrawn: true,
                         ..Default::default()
@@ -193,6 +217,7 @@ impl<'a> Call<'a> {
                 .collect();
             for change_id in over {
                 call.record(Fact::ChangeAnswered(ChangeAnswered {
+                    said: call.said(&change_id),
                     change_id,
                     withdrawn: true,
                     ..Default::default()
@@ -213,6 +238,7 @@ impl<'a> Call<'a> {
             let id = call.record(Fact::ChangeProposed(proposed))?;
             if let Some(change_id) = replaced {
                 call.record(Fact::ChangeAnswered(ChangeAnswered {
+                    said: call.said(&change_id),
                     change_id,
                     withdrawn: true,
                     replaced_by: id.clone(),
@@ -229,6 +255,20 @@ impl<'a> Call<'a> {
         use workout_mutation::Mutation as M;
         let or_now = |at_ms: i64| if at_ms > 0 { at_ms } else { self.now_ms };
         Ok(match op {
+            ChangeOp::SetProgram {
+                program,
+                edits,
+                note,
+            } => ChangeOp::SetProgram {
+                program,
+                edits: program::edit::as_kept(
+                    &self.account.program,
+                    &self.account.muscle_groups,
+                    &edits,
+                )
+                .map_err(CoreError::InvalidArgument)?,
+                note,
+            },
             ChangeOp::BodyWeight {
                 weight_kg,
                 measured_at_ms,
@@ -310,8 +350,10 @@ impl<'a> Call<'a> {
                     } else {
                         note
                     };
-                    let program = program_sent(&self.account.program, program, edits)?;
-                    let problems = self.record_program(program, &author, note)?;
+                    let groups = &self.account.muscle_groups;
+                    let (program, groups) =
+                        program_sent(&self.account.program, groups, program, edits)?;
+                    let problems = self.record_edited(program, Some(groups), &author, note)?;
                     if problems.iter().any(|p| p.error) {
                         return Err(CoreError::InvalidArgument(first_error(&problems)));
                     }
@@ -432,6 +474,7 @@ impl<'a> Call<'a> {
             if !req.accept {
                 self.record(Fact::ChangeAnswered(ChangeAnswered {
                     change_id: change.id.clone(),
+                    said: self.said(&change.id),
                     ..Default::default()
                 }))?;
             } else if let Err(error) = self.all_or_none(|call| call.accept_change(change)) {
@@ -463,6 +506,7 @@ impl<'a> Call<'a> {
             events: Vec::new(),
         };
         trial.run_ops(change, false)?;
+        let said = self.said(&change.id);
         let facts: Vec<Fact> = trial.events.into_iter().map(|e| e.fact).collect();
         if let Some(fact) = facts.iter().find(|f| !ChangeAnswered::carries(f)) {
             return Err(CoreError::FailedPrecondition(format!(
@@ -476,8 +520,26 @@ impl<'a> Call<'a> {
             withdrawn: false,
             facts,
             replaced_by: String::new(),
+            said,
         }))?;
         self.run_ops(change, true)
+    }
+
+    /// What the waiting change `id` does, as its card says it now: kept with
+    /// its answer, since afterwards nothing can tell what was there before.
+    /// Only where small muscles are counted, by apps that all read it.
+    fn said(&self, id: &str) -> Vec<String> {
+        let changes = self.account.changes.iter();
+        let change = changes.filter(|_| self.account.program.small());
+        let Some(change) = change.clone().find(|c| c.id == id) else {
+            return Vec::new();
+        };
+        let steps = self.view().steps_of(change);
+        let (most, longest) = crate::events::MAX_SAID;
+        let lines = steps.iter().flat_map(does).take(most);
+        lines
+            .map(|line| line.chars().take(longest).collect())
+            .collect()
     }
 
     /// One change of `from`'s taken back. An answered one is an error that
@@ -501,6 +563,7 @@ impl<'a> Call<'a> {
         }
         self.record(Fact::ChangeAnswered(ChangeAnswered {
             change_id: id.to_string(),
+            said: self.said(id),
             withdrawn: true,
             ..Default::default()
         }))?;
@@ -520,6 +583,7 @@ impl<'a> Call<'a> {
         for change_id in &waiting {
             self.record(Fact::ChangeAnswered(ChangeAnswered {
                 change_id: change_id.clone(),
+                said: self.said(change_id),
                 withdrawn: true,
                 ..Default::default()
             }))?;
@@ -552,38 +616,57 @@ pub(super) fn program_edited(
     program: &Program,
     edits: &[serde_json::Value],
 ) -> Result<Program, CoreError> {
-    let doc = program::edit::apply(program, edits)
+    all_edited(program, &MuscleGroups::default(), edits).map(|(program, _)| program)
+}
+
+/// `program` and the account's `groups` with `edits` made to them.
+pub(super) fn all_edited(
+    program: &Program,
+    groups: &MuscleGroups,
+    edits: &[serde_json::Value],
+) -> Result<(Program, MuscleGroups), CoreError> {
+    let (doc, groups) = program::edit::apply_all(program, groups, edits)
         .map_err(|e| CoreError::InvalidArgument(format!("{}: {}", e.path, e.message)))?;
-    let (edited, problems) = program::validate(&doc.to_string());
+    let (edited, problems) = program::validate_for(&doc.to_string(), program.small());
     edited
         .filter(|_| !problems.iter().any(|p| p.error))
+        .map(|program| (program, groups))
         .ok_or_else(|| CoreError::InvalidArgument(first_error(&problems)))
 }
 
-/// The programme a `SetProgram` sets over `now`: its edits made to it, or
-/// (a whole one) itself.
+/// The programme and groups a `SetProgram` sets over `now` and `groups`:
+/// its edits made to them, or (a whole programme) itself, the groups as they
+/// are.
 pub(super) fn program_sent(
     now: &Program,
+    groups: &MuscleGroups,
     program: &program::ProgramRef,
     edits: &[serde_json::Value],
-) -> Result<Program, CoreError> {
-    if edits.is_empty() {
-        Ok((*program.0).clone())
-    } else {
-        program_edited(now, edits)
+) -> Result<(Program, MuscleGroups), CoreError> {
+    if !edits.is_empty() {
+        return all_edited(now, groups, edits);
     }
+    let mut program = (*program.0).clone();
+    if now.small() && !program.small() {
+        // Sent before the account counted by small muscles.
+        program = program::before::converted(&program, &program).program;
+    }
+    Ok((program, groups.clone()))
 }
+
+/// What a change makes of a programme and groups, and its edits.
+type MadeOver<'a> = (
+    Result<(Program, MuscleGroups), CoreError>,
+    &'a [serde_json::Value],
+);
 
 impl crate::account::Change {
     /// The programme it makes of `now`, and the edits it makes it with
     /// (none: a whole one); None when it sets none.
-    pub fn program_over(
-        &self,
-        now: &Program,
-    ) -> Option<(Result<Program, CoreError>, &[serde_json::Value])> {
+    pub fn program_over(&self, now: &Program, groups: &MuscleGroups) -> Option<MadeOver<'_>> {
         self.proposed.ops.iter().find_map(|op| match op {
             ChangeOp::SetProgram { program, edits, .. } => {
-                Some((program_sent(now, program, edits), edits.as_slice()))
+                Some((program_sent(now, groups, program, edits), edits.as_slice()))
             }
             _ => None,
         })
@@ -593,11 +676,13 @@ impl crate::account::Change {
 /// Why accepting `change` failed, for the person: the rules' own words when
 /// its moment has passed, never a path or a number's range.
 pub(super) fn why_not(change: &crate::account::Change, error: CoreError) -> String {
-    if let CoreError::FailedPrecondition(why) = error {
-        return why;
+    if let CoreError::FailedPrecondition(why) = &error {
+        return why.clone();
     }
     let ops = &change.proposed.ops;
-    if sets_program(&change.proposed) {
+    if super::change_lines::problem_code_of(&error) == "old_muscles" {
+        "It was made before each muscle was counted on its own. Ask for it again"
+    } else if sets_program(&change.proposed) {
         "It doesn't fit your programme as it is now"
     } else if ops.iter().any(|op| matches!(op, ChangeOp::Workout { .. })) {
         "It can't be made to the workout as it is now"

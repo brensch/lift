@@ -1,5 +1,6 @@
 import '../gen/workout/v1/workout.pb.dart' as pb;
 import '../gen/workout/v1/workout.pbenum.dart';
+import 'muscles.dart';
 
 /// Body-part groupings used for tags + the exercise-picker filters.
 /// `ass` is its own first-class group (glutes are a focus, not an afterthought).
@@ -26,6 +27,10 @@ const Map<String, BodyPart> _bodyPartOfRegion = {
   'core': BodyPart.core,
 };
 
+/// A picker's group as the core names it: a muscle's region.
+String regionOf(BodyPart part) =>
+    _bodyPartOfRegion.entries.firstWhere((region) => region.value == part).key;
+
 /// What one working set of a lift counts for one muscle.
 class MuscleShare {
   final String muscle;
@@ -34,6 +39,19 @@ class MuscleShare {
   final double sets;
   const MuscleShare(this.muscle, this.sets);
 }
+
+/// What [exercise] is shown and found as being done with: what its weight
+/// goes up like ([pb.ExerciseInfo.equipment]), but for a kettlebell and other
+/// things.
+EquipmentKind kitOf(pb.ExerciseInfo exercise) =>
+    _kit(exercise.equipment, exercise.shownAs);
+
+/// Only an account that counts by small muscles has names and chips for more
+/// than what weights go up like: in any other, [equipment] is all there is.
+EquipmentKind _kit(EquipmentKind equipment, EquipmentKind shownAs) =>
+    !MuscleCatalog.small || shownAs == EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED
+    ? equipment
+    : shownAs;
 
 /// An exercise as the person's program defines it: the core's answer
 /// (`ListExercises`, and each workout's own lifts), never a list in the app.
@@ -46,6 +64,10 @@ class CatalogExercise {
   final List<MuscleShare> weights;
   final EquipmentKind equipment;
 
+  /// What it is shown and found as being done with ([kitOf]).
+  EquipmentKind get shownAs => _kit(equipment, _shownAs);
+  final EquipmentKind _shownAs;
+
   /// Plain words on how to do it: shown for a lift with no picture.
   final String description;
 
@@ -57,10 +79,35 @@ class CatalogExercise {
   /// after all, or a lift of its own (the Sort lifts page).
   final bool unsorted;
 
+  /// The keys of those an [unsorted] one may be, likeliest first.
+  final List<String> mayBe;
+
   /// The same movement made easier, and harder: offered first in its place.
   /// '' for none.
   final String easier;
   final String harder;
+
+  /// What one working set counts for each small muscle, most first. Empty
+  /// for an account that counts by its programme's muscles.
+  final List<MuscleShare> trains;
+
+  /// The exercise it is a variation of; '' for none.
+  final String variationOf;
+
+  /// Of one of their own, the app's exercise called the same, which isn't
+  /// offered beside it. '' for none.
+  final String twin;
+
+  /// The app's own, not one the person made.
+  final bool builtin;
+
+  /// What the person changed of one of the app's, by field.
+  final Set<String> changed;
+  final bool perSide;
+  final bool oneDumbbell;
+
+  /// When it was last done (unix ms); 0: never.
+  final int lastDoneMs;
 
   const CatalogExercise({
     required this.key,
@@ -68,13 +115,23 @@ class CatalogExercise {
     required this.shortName,
     this.weights = const [],
     this.equipment = EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED,
+    EquipmentKind shownAs = EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED,
     this.description = '',
     this.form = '',
     this.measure = Measure.MEASURE_UNSPECIFIED,
     this.unsorted = false,
+    this.mayBe = const [],
     this.easier = '',
     this.harder = '',
-  });
+    this.trains = const [],
+    this.variationOf = '',
+    this.twin = '',
+    this.builtin = true,
+    this.changed = const {},
+    this.perSide = false,
+    this.oneDumbbell = false,
+    this.lastDoneMs = 0,
+  }) : _shownAs = shownAs;
 
   factory CatalogExercise.from(pb.ExerciseInfo proto) => CatalogExercise(
     key: proto.key,
@@ -82,20 +139,38 @@ class CatalogExercise {
     shortName: proto.shortName,
     weights: [for (final w in proto.weights) MuscleShare(w.muscle, w.sets)],
     equipment: proto.equipment,
+    shownAs: proto.shownAs,
     description: proto.description,
     form: proto.form,
     measure: proto.measure,
     unsorted: proto.unsorted,
+    mayBe: proto.mayBe,
     easier: proto.easier,
     harder: proto.harder,
+    trains: [for (final w in proto.trains) MuscleShare(w.muscle, w.sets)],
+    variationOf: proto.variationOf,
+    twin: proto.twin,
+    builtin: proto.builtin,
+    changed: {...proto.changed},
+    perSide: proto.perSide,
+    oneDumbbell: proto.oneDumbbell,
+    lastDoneMs: proto.lastDoneMs.toInt(),
   );
 
   /// The muscles it trains, most first.
   List<String> get muscles => [for (final w in weights) w.muscle];
 
-  /// The picker's groups it falls in, from its muscles, most first.
+  /// The picker's groups it falls in, from its muscles, most first: those it
+  /// works for half a set or more, where it counts by small muscles.
   List<BodyPart> get bodyParts {
     final out = <BodyPart>[];
+    if (trains.isNotEmpty) {
+      for (final w in trains.where((w) => w.sets >= 0.5)) {
+        final part = _bodyPartOfRegion[Muscles.of(w.muscle)?.region];
+        if (part != null && !out.contains(part)) out.add(part);
+      }
+      return out;
+    }
     for (final w in weights) {
       final part = _bodyPartOfRegion[MuscleCatalog.of(w.muscle)?.region];
       if (part != null && !out.contains(part)) out.add(part);
@@ -111,7 +186,14 @@ class MuscleCatalog {
 
   static final Map<String, pb.MuscleInfo> _byKey = {};
 
-  static void set(Iterable<pb.MuscleInfo> muscles) {
+  /// The account counts its sets for small muscles: its exercises and
+  /// muscle groups aren't in its programme's document but are changed on
+  /// their own, on screens of their own (screens/muscles/). While it is
+  /// false every screen is as it was before small muscles.
+  static bool small = false;
+
+  static void set(Iterable<pb.MuscleInfo> muscles, {bool small = false}) {
+    MuscleCatalog.small = small;
     _byKey
       ..clear()
       ..addEntries(muscles.map((m) => MapEntry(m.key, m)));
@@ -123,13 +205,13 @@ class MuscleCatalog {
 /// A muscle's short name, from its key: its own, or the key made readable.
 String muscleShort(String key) {
   final own = MuscleCatalog.of(key)?.shortName ?? '';
-  return own.isNotEmpty ? own : _readable(key);
+  return own.isNotEmpty ? own : readableKey(key);
 }
 
 /// A muscle's name, from its key.
 String muscleName(String key) {
   final own = MuscleCatalog.of(key)?.name ?? '';
-  return own.isNotEmpty ? own : _readable(key);
+  return own.isNotEmpty ? own : readableKey(key);
 }
 
 /// The exercises the app knows: the account's program's, in its order (the
@@ -174,7 +256,7 @@ List<CatalogExercise> get unsortedLifts => [
 ];
 
 /// A key made readable when nothing names it: `zercher_squat` → "Zercher Squat".
-String _readable(String key) => key
+String readableKey(String key) => key
     .split('_')
     .where((w) => w.isNotEmpty)
     .map((w) => w[0].toUpperCase() + w.substring(1))
@@ -182,11 +264,11 @@ String _readable(String key) => key
 
 /// An exercise's name.
 String exerciseName(String key) =>
-    ExerciseCatalog.of(key)?.name ?? _readable(key);
+    ExerciseCatalog.of(key)?.name ?? readableKey(key);
 
 /// An exercise's short name.
 String exerciseShortName(String key) =>
-    ExerciseCatalog.of(key)?.shortName ?? _readable(key);
+    ExerciseCatalog.of(key)?.shortName ?? readableKey(key);
 
 /// A share of a set as said: "1", "0.5", "0.25".
 String shareText(double sets) {

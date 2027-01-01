@@ -10,6 +10,7 @@ fn an_empty_mutation_is_skipped() {
     onboard(&mut app, WeightUnit::Lb);
     let started = start(&mut app, &["lateral_raise"]);
     let set = started.proposed_sets[0].clone();
+    let logged = app.log.len();
     let state = batch(
         &mut app,
         vec![
@@ -20,11 +21,7 @@ fn an_empty_mutation_is_skipped() {
     .workout_state
     .unwrap();
     assert_eq!(state.completed_sets.len(), 1);
-    assert_eq!(
-        app.log.len(),
-        5,
-        "onboarding (with its rules, then the built-in ones), the start and the set"
-    );
+    assert_eq!(app.log.len(), logged + 1, "the set");
 }
 
 /// A done set with negative reps or a negative or non-finite weight

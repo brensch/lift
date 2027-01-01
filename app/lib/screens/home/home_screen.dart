@@ -283,11 +283,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                   onOpen: () => openSchedule(context),
                   onOpenBody: () => openMuscleMap(context),
+                  // Nothing to choose from: to where favourites are made.
                   onOpenWhy: suggested == null
-                      ? null
+                      ? _editTemplates
                       : () => openNextWorkout(context, suggested),
                   volume: home.volume,
                   recovery: home.recovery,
+                  muscles: home.smallMuscles
+                      ? {for (final m in home.muscles) m.id: m.level}
+                      : null,
+                  striped: {
+                    for (final m in home.muscles)
+                      if (m.hoursLeft > 0) m.id,
+                  },
                   phase: home.hasPhase() ? home.phase : null,
                   laterDueAtMs: [
                     for (final u in home.upcoming.skip(1)) u.dueAtMs.toInt(),

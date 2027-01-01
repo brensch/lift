@@ -2,6 +2,7 @@
 //! rule and the numbers.
 
 use super::*;
+use crate::program::Context;
 
 /// What a programme change does, `before` to `after`: what the week
 /// becomes, each trained lift's rule where it changes, and the other
@@ -26,12 +27,14 @@ pub(super) fn program_diff(before: &Program, after: &Program) -> ProgramDiff {
             None => workouts.push(WorkoutChange {
                 verb: ChangeVerb::Add as i32,
                 name: w.name.clone(),
+                exercises_done: w.exercises.iter().map(|k| in_sets(after, w, k)).collect(),
                 exercises: lift_names(after, &w.exercises),
             }),
             Some(was) if !same_shape(was, w) => workouts.push(WorkoutChange {
                 verb: ChangeVerb::Change as i32,
                 name: w.name.clone(),
                 exercises: lift_names(after, &w.exercises),
+                ..Default::default()
             }),
             Some(_) => {}
         }
@@ -41,7 +44,7 @@ pub(super) fn program_diff(before: &Program, after: &Program) -> ProgramDiff {
             workouts.push(WorkoutChange {
                 verb: ChangeVerb::Remove as i32,
                 name: w.name.clone(),
-                exercises: Vec::new(),
+                ..Default::default()
             });
         }
     }
@@ -86,6 +89,18 @@ pub(super) fn program_diff(before: &Program, after: &Program) -> ProgramDiff {
         lifts,
         numbers: number_changes(before, after),
     }
+}
+
+/// A lift with its sets in `workout`: "Lat Pulldown 3 × 8–12".
+fn in_sets(program: &Program, workout: &WorkoutDef, key: &str) -> String {
+    let context = Context {
+        workout: Some(&workout.id),
+        phase: None,
+    };
+    let settings = program.resolve(key, context);
+    let words = super::set_words::settings_words(program, key, &settings);
+    let name = &program.exercise_or_unknown(key).name;
+    format!("{name} {}", words.join(", "))
 }
 
 /// Whether two versions of a workout have the same lifts, groups, name and

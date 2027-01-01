@@ -390,5 +390,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         context: context,
         already: {for (final b in wp.exerciseBlocks) b.exercise},
         onAdd: (picked) => unawaited(addLifts(context, wp, picked)),
+        next: wp.setOptions,
       );
 }

@@ -8,6 +8,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::muscles::MuscleGroups;
 use crate::pb::{
     LibraryTemplate, RotationAddition, RotationCheck, RotationWarning, RotationWarningKind,
 };
@@ -29,7 +30,11 @@ fn lifts<'a>(program: &Program, workout: &'a WorkoutDef) -> Vec<&'a str> {
 /// workouts out of rotation, and the [library] entries given (the ones the
 /// user does not have), are each an addition when they train a tracked
 /// muscle the pass trains none of.
-pub fn rotation_check(program: &Program, library: &[LibraryTemplate]) -> RotationCheck {
+pub fn rotation_check(
+    program: &Program,
+    groups: &MuscleGroups,
+    library: &[LibraryTemplate],
+) -> RotationCheck {
     let rotation: Vec<&WorkoutDef> = program.workouts.iter().filter(|t| t.rotation).collect();
     let per_lift = program.rotation_check.sets_per_lift;
 
@@ -41,22 +46,21 @@ pub fn rotation_check(program: &Program, library: &[LibraryTemplate]) -> Rotatio
             }
         }
     }
-    let volume = volume_rows(program, &sets);
+    let volume = volume_rows(program, groups, &sets);
     // A tracked muscle no lift of the pass trains as one of its main ones.
     let trained: Vec<String> = rotation
         .iter()
-        .flat_map(|w| trained_muscles(program, &w.exercises))
+        .flat_map(|w| trained_muscles(program, groups, &w.exercises))
         .map(|(m, _)| m)
         .collect();
-    let untrained: Vec<String> = program
-        .muscles
+    let untrained: Vec<String> = volume
         .iter()
-        .filter(|m| m.tracked && !trained.contains(&m.key))
-        .map(|m| m.key.clone())
+        .map(|row| row.key.clone())
+        .filter(|key| !trained.contains(key))
         .collect();
 
     let added = |exercises: &[String]| -> Vec<String> {
-        let trains: Vec<String> = trained_muscles(program, exercises)
+        let trains: Vec<String> = trained_muscles(program, groups, exercises)
             .into_iter()
             .map(|(m, _)| m)
             .collect();
@@ -147,7 +151,8 @@ mod tests {
 
     fn check(templates: &[WorkoutDef], library: &[LibraryTemplate]) -> RotationCheck {
         rotation_check(
-            &Program::builtin().with_workouts(templates.to_vec()),
+            &Program::builtin_before().with_workouts(templates.to_vec()),
+            &MuscleGroups::default(),
             library,
         )
     }

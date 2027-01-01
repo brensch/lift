@@ -1,0 +1,22 @@
+[
+  {"id": "chest", "name": "Chest", "short_name": "Chest", "on_home": true, "muscles": ["pectoralis_major_clavicular", "pectoralis_major_sternocostal", "pectoralis_major_abdominal", "pectoralis_minor"], "helpers": ["pectoralis_minor"]},
+  {"id": "back", "name": "Back", "short_name": "Back", "on_home": true, "muscles": ["latissimus_dorsi", "teres_major", "rhomboids", "trapezius_middle", "trapezius_lower", "infraspinatus", "teres_minor"], "helpers": ["infraspinatus", "teres_minor"]},
+  {"id": "lower_back", "name": "Lower back", "short_name": "Low back", "on_home": false, "muscles": ["erector_spinae", "deep_spinal_muscles", "quadratus_lumborum"], "helpers": ["quadratus_lumborum"]},
+  {"id": "traps", "name": "Traps", "short_name": "Traps", "on_home": true, "muscles": ["trapezius_upper", "levator_scapulae"]},
+  {"id": "front_delts", "name": "Front delts", "short_name": "Front delts", "on_home": false, "muscles": ["deltoid_anterior"]},
+  {"id": "side_delts", "name": "Side delts", "short_name": "Side delts", "on_home": true, "muscles": ["deltoid_lateral", "supraspinatus"]},
+  {"id": "rear_delts", "name": "Rear delts", "short_name": "Rear delts", "on_home": true, "muscles": ["deltoid_posterior"]},
+  {"id": "biceps", "name": "Biceps", "short_name": "Biceps", "on_home": true, "muscles": ["biceps_brachii_long", "biceps_brachii_short", "brachialis"]},
+  {"id": "triceps", "name": "Triceps", "short_name": "Triceps", "on_home": true, "muscles": ["triceps_long", "triceps_lateral", "triceps_medial", "anconeus"], "helpers": ["anconeus"]},
+  {"id": "forearms", "name": "Forearms", "short_name": "Forearms", "on_home": false, "muscles": ["brachioradialis", "pronator_teres", "flexor_carpi_radialis", "palmaris_longus", "flexor_carpi_ulnaris", "flexor_digitorum_superficialis", "flexor_digitorum_profundus", "flexor_pollicis_longus", "pronator_quadratus", "extensor_carpi_radialis_longus", "extensor_carpi_radialis_brevis", "extensor_digitorum", "extensor_carpi_ulnaris", "supinator", "thumb_extensors"], "helpers": ["pronator_teres", "palmaris_longus", "flexor_pollicis_longus", "pronator_quadratus", "supinator", "thumb_extensors"]},
+  {"id": "quads", "name": "Quads", "short_name": "Quads", "on_home": true, "muscles": ["rectus_femoris", "vastus_lateralis", "vastus_medialis", "vastus_intermedius"]},
+  {"id": "hamstrings", "name": "Hamstrings", "short_name": "Hams", "on_home": true, "muscles": ["biceps_femoris_long", "biceps_femoris_short", "semitendinosus", "semimembranosus"], "helpers": ["biceps_femoris_short"]},
+  {"id": "glutes", "name": "Ass", "short_name": "Ass", "on_home": true, "muscles": ["gluteus_maximus", "gluteus_medius", "gluteus_minimus", "piriformis", "deep_hip_rotators"], "helpers": ["gluteus_minimus", "piriformis", "deep_hip_rotators"]},
+  {"id": "adductors", "name": "Adductors", "short_name": "Adductors", "on_home": true, "muscles": ["adductor_longus", "adductor_brevis", "adductor_magnus", "gracilis", "pectineus"], "helpers": ["pectineus"]},
+  {"id": "calves", "name": "Calves", "short_name": "Calves", "on_home": true, "muscles": ["gastrocnemius_medial", "gastrocnemius_lateral", "soleus"]},
+  {"id": "core", "name": "Core", "short_name": "Core", "on_home": true, "muscles": ["rectus_abdominis", "external_oblique", "internal_oblique", "transversus_abdominis"]},
+  {"id": "hip_flexors", "name": "Hip flexors", "short_name": "Hip flexors", "on_home": false, "muscles": ["psoas_major", "iliacus", "sartorius", "tensor_fasciae_latae"], "helpers": ["sartorius", "tensor_fasciae_latae"]},
+  {"id": "shoulder_stabilisers", "name": "Shoulder stabilisers", "short_name": "Stabilisers", "on_home": false, "muscles": ["serratus_anterior", "subscapularis", "coracobrachialis"], "helpers": ["coracobrachialis"]},
+  {"id": "neck", "name": "Neck", "short_name": "Neck", "on_home": false, "muscles": ["sternocleidomastoid", "scalenes", "splenius", "semispinalis_capitis", "infrahyoid_muscles", "suprahyoid_muscles"], "helpers": ["infrahyoid_muscles", "suprahyoid_muscles"]},
+  {"id": "shins_and_feet", "name": "Shins & feet", "short_name": "Shins & feet", "on_home": false, "muscles": ["tibialis_anterior", "tibialis_posterior", "extensor_digitorum_longus", "extensor_hallucis_longus", "fibularis_longus", "fibularis_brevis", "flexor_digitorum_longus", "flexor_hallucis_longus"], "helpers": ["extensor_digitorum_longus", "extensor_hallucis_longus", "flexor_digitorum_longus", "flexor_hallucis_longus"]}
+]

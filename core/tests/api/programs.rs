@@ -28,13 +28,26 @@ fn errors(problems: &[ProgramProblem]) -> Vec<String> {
 }
 
 fn jefferson() -> ExerciseDef {
+    let small = builds::builtin().small();
+    let of = |muscles: &[(&str, f32)]| muscles.iter().map(|(m, n)| (m.to_string(), *n)).collect();
     ExerciseDef {
+        builtin: false,
+        trains: of(if small {
+            &[("rectus_femoris", 1.0), ("gluteus_maximus", 0.5)]
+        } else {
+            &[]
+        }),
         key: "jefferson_squat".into(),
         name: "Jefferson Squat".into(),
         short_name: "Jefferson".into(),
         equipment: schlift_core::program::EquipmentStyle::Barbell,
+        held: Default::default(),
         one_dumbbell: false,
-        weights: [("quads".to_string(), 1.0), ("glutes".to_string(), 0.5)].into(),
+        weights: of(if small {
+            &[]
+        } else {
+            &[("quads", 1.0), ("glutes", 0.5)]
+        }),
         // Heavy: warmups, a long rest, and linear.
         settings: Settings {
             rest_seconds: Some(180),
@@ -69,7 +82,7 @@ fn linear() -> Settings {
 
 /// `p` with `lift` on [linear].
 fn with_linear(mut p: Program, lift: &str) -> Program {
-    p.exercises.update(lift, |e| {
+    p.change_exercise(lift, |e| {
         e.settings = linear();
     });
     p
@@ -97,14 +110,24 @@ fn a_program_set_plans_and_is_kept() {
     assert_eq!(squat.sets, 3, "the lift's sets");
 
     let got = app.view().get_program();
-    assert_eq!(Program::parse(&got.program_json).unwrap(), p);
+    // The exercises are a list with no order of its own.
+    let by_key = |mut p: Program| {
+        p.exercises.edit(|list| {
+            list.retain(|e| builds::builtin().exercise(&e.key) != Some(e));
+            list.sort_by(|a, b| a.key.cmp(&b.key));
+        });
+        p
+    };
+    let kept = Program::parse(&got.program_json).unwrap();
+    assert_eq!(by_key(kept), by_key(p.clone()));
     assert!(got.guide.contains("# Writing a Schlift program"));
     assert_eq!(got.summary.unwrap().name, "Linear");
     let version = app
         .view()
         .get_program_version(GetProgramVersionRequest { id: summary.id })
         .unwrap();
-    assert_eq!(Program::parse(&version.program_json).unwrap(), p);
+    let kept = Program::parse(&version.program_json).unwrap();
+    assert_eq!(by_key(kept), by_key(p));
 }
 
 /// A draft with an error is refused and nothing is recorded: its
@@ -177,6 +200,12 @@ fn a_program_keeps_the_lifts_the_account_has_done() {
         w.exercises.retain(|e| e != "squat");
     }
     let response = set(&mut app, &p, "mcp:test");
+    if p.small() {
+        // One of the app's is only as the app has it again.
+        assert_eq!(errors(&response.problems), Vec::<String>::new());
+        assert!(app.account.program.knows("squat"));
+        return;
+    }
     assert!(errors(&response.problems)
         .iter()
         .any(|e| e.contains("\"squat\" has history")));

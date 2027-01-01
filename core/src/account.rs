@@ -2,6 +2,8 @@
 //! events. `apply` is the only way it changes, and it runs the same on the
 //! phone (to show a write now) and on the server (to keep its copy).
 
+mod mend;
+
 use crate::collections::FastSet;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -13,12 +15,15 @@ use crate::events::{
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
+use crate::muscles::{GroupChange, MuscleGroups};
 use crate::pb::{
     user_setting, BodyMeasure, BodyMeasureReading, BodyWeightReading, UserSetting, Workout,
     WorkoutNote,
 };
 use crate::plan::Override;
-use crate::program::{PerUnit, Program, ProgramRef};
+use crate::program::{
+    before, catalogue, ExerciseChange, ExerciseDef, PerUnit, Program, ProgramRef,
+};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
 use crate::workout::{self as reducer, WorkoutError};
 
@@ -90,11 +95,18 @@ pub struct Change {
     pub proposed: ChangeProposed,
     /// How it was answered, and when; None while it waits.
     pub answer: Option<(ChangeAnswer, i64)>,
-    /// The programme it was sent against ([`program_digest`]): another
-    /// now means the programme changed since, in any way.
+    /// Of one that sets a whole programme, the one it was sent against
+    /// ([`Account::digest`]): another now means theirs changed since, in any
+    /// way. It is said of it, and stops nothing. 0 of any other change.
     pub base: u64,
+    /// What `base` is once the account counts by small muscles, so a build
+    /// that counted so when it was sent and one told later say the same of
+    /// it; 0 once it does.
+    pub base_small: u64,
     /// The change that took its place, when it was withdrawn for one.
     pub replaced_by: String,
+    /// What it did, said when it was answered.
+    pub said: Vec<String>,
 }
 
 /// What an empty barbell can weigh: from a light training bar to a heavy
@@ -109,7 +121,19 @@ pub const MAX_ANSWERED_CHANGES: usize = 20;
 /// two that differ in anything differ here but by chance.
 pub fn program_digest(program: &Program) -> u64 {
     let json = serde_json::to_vec(program).expect("a program serialises");
-    json.iter().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+    fnv(0xcbf2_9ce4_8422_2325, &json)
+}
+
+/// A programme's digest with the muscle groups that go with it.
+fn with_groups(program: u64, groups: &MuscleGroups) -> u64 {
+    fnv(
+        program,
+        &serde_json::to_vec(groups).expect("groups serialise"),
+    )
+}
+
+fn fnv(from: u64, bytes: &[u8]) -> u64 {
+    bytes.iter().fold(from, |hash, byte| {
         (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
     })
 }
@@ -150,6 +174,21 @@ pub struct Account {
     pub programs: Vec<ProgramVersion>,
     /// The program that plans: the last set, or the built-in one.
     pub program: ProgramRef,
+    /// The person's muscle groups, in their order.
+    pub muscle_groups: MuscleGroups,
+    /// Whether an event about small muscles is in the log. From then on the
+    /// groups and the exercises are changed by those alone: a programme set
+    /// by an app from before them changes neither.
+    pub edited_small: bool,
+    /// When the first of those was recorded (unix ms).
+    pub small_since_ms: i64,
+    /// The last programme of the schema before; none: the built-in one of
+    /// it. What a past week was judged by then still counts (`gym_stats`).
+    pub program_before: Option<ProgramRef>,
+    /// The person's own exercises taken away since it counts by small
+    /// muscles, each as it was: another phone may have gone on with one
+    /// (`account/mend.rs`).
+    pub gone_exercises: Vec<ExerciseDef>,
     /// Per exercise: the weight a lift never done calibrates from (lb),
     /// from onboarding or imported history.
     pub starting_weights: BTreeMap<String, f32>,
@@ -239,17 +278,47 @@ impl Account {
             }
             Fact::ProgramSet(set) => self.set_program(set, &event.id, at),
             Fact::ProgramEdited(edited) => self.edit_program(edited)?,
+            Fact::ExerciseEdited(edited) => {
+                self.count_by_small_muscles(at);
+                if !self.edit_gone(edited) {
+                    Arc::make_mut(&mut self.program.0).edit_exercise(edited);
+                }
+            }
+            Fact::OwnExerciseRemoved(removed) => {
+                self.count_by_small_muscles(at);
+                self.remove_exercise(&removed.exercise);
+            }
+            Fact::MuscleGroupEdited(edited) => {
+                self.count_by_small_muscles(at);
+                self.muscle_groups.edit(edited);
+            }
+            Fact::MuscleGroupRemoved(removed) => {
+                self.count_by_small_muscles(at);
+                self.muscle_groups.remove(&removed.id);
+            }
+            Fact::MuscleGroupsOrdered(ordered) => {
+                self.count_by_small_muscles(at);
+                self.muscle_groups.order(&ordered.ids);
+            }
             Fact::ChangeProposed(proposed) => {
                 if !(1..=crate::events::MAX_CHANGE_OPS).contains(&proposed.ops.len()) {
                     return Err(invalid("a change is 1 to 20 things to do"));
                 }
+                // Only a whole programme takes the place of one.
+                let (base, base_small) = if proposed.sets_whole_program() {
+                    (self.digest(), self.digest_small())
+                } else {
+                    (0, 0)
+                };
                 self.changes.push(Change {
                     id: event.id.clone(),
                     at_ms: at,
                     proposed: proposed.clone(),
                     answer: None,
-                    base: program_digest(&self.program),
+                    base,
+                    base_small,
                     replaced_by: String::new(),
+                    said: Vec::new(),
                 });
             }
             Fact::ChangeAnswered(answered) => {
@@ -299,6 +368,7 @@ impl Account {
                 let change = &mut self.changes[index];
                 change.answer = Some((answer, at));
                 change.replaced_by.clone_from(&answered.replaced_by);
+                change.said.clone_from(&answered.said);
                 // What it did is in the log: answered, it keeps who sent it
                 // and what it was called, not the programmes it held.
                 change.proposed.ops.clear();
@@ -393,10 +463,39 @@ impl Account {
                 }
             }
         }
+        self.mend_lifts(event);
         Ok(())
     }
 
     // ── Reads the rules need ──
+
+    /// Whether `fact` holds a programme of small muscles for an account that
+    /// doesn't count by them: an app from before them refuses every event it
+    /// comes with, and stops syncing. Never recorded, and refused from a
+    /// phone.
+    pub fn too_new_for(&self, fact: &Fact) -> bool {
+        !self.program.small() && fact.holds_small()
+    }
+
+    /// What an assistant's change is made against, as a number: the
+    /// programme, and the muscle groups once they are the account's own.
+    pub fn digest(&self) -> u64 {
+        let program = program_digest(&self.program);
+        if !self.program.small() {
+            return program;
+        }
+        with_groups(program, &self.muscle_groups)
+    }
+
+    /// What [`Self::digest`] is once the account counts by small muscles; 0
+    /// when it does.
+    fn digest_small(&self) -> u64 {
+        if self.program.small() {
+            return 0;
+        }
+        let converted = self.converted();
+        with_groups(program_digest(&converted.program), &converted.groups)
+    }
 
     /// The unit the user picked; every snap and step rounds in it.
     pub fn unit(&self) -> AppWeightUnit {
@@ -429,16 +528,15 @@ impl Account {
         crate::foods::food(chosen.unwrap_or_default())
     }
 
-    /// The body figure the person picked (`"m"` or `"f"`); empty until
-    /// they pick one.
-    pub fn body_figure(&self) -> &str {
+    /// How far from F (0) to M (1) the person's body is; 1 until they say.
+    pub fn body_mix(&self) -> f32 {
         self.settings
             .iter()
             .find_map(|s| match &s.setting {
-                Some(user_setting::Setting::BodyFigure(c)) => Some(c.figure.as_str()),
+                Some(user_setting::Setting::BodyFigure(c)) => Some(c.mix),
                 _ => None,
             })
-            .unwrap_or_default()
+            .unwrap_or(1.0)
     }
 
     /// The id of the program that plans; empty for the built-in one.
@@ -485,6 +583,34 @@ impl Account {
         used.extend(self.overrides.keys().cloned());
         used.extend(self.starting_weights.keys().cloned());
         used.remove("");
+        used
+    }
+
+    /// Those of [`Self::exercises_used`] the programme has lost: taken out on
+    /// one phone and done on another, or ones only a newer app knows.
+    pub fn exercises_lost(&self) -> BTreeSet<String> {
+        // A lift's sets come one after another, and this is asked at every
+        // programme of a log: each run of them is looked up once.
+        let mut last = "";
+        let mut lost = BTreeSet::new();
+        let sets = self.workouts.iter().flat_map(|r| r.proposed_sets.iter());
+        let named = sets.map(|s| s.exercise.as_str());
+        let named = named.chain(self.overrides.keys().map(String::as_str));
+        for key in named.chain(self.starting_weights.keys().map(String::as_str)) {
+            if key != last && !key.is_empty() && !self.program.knows(key) {
+                lost.insert(key.to_string());
+            }
+            last = key;
+        }
+        lost
+    }
+
+    /// What a new programme must keep: what they have done and this one has.
+    /// One already lost isn't asked for, or nothing could be changed until it
+    /// was there again.
+    pub fn exercises_to_keep(&self) -> BTreeSet<String> {
+        let mut used = self.exercises_used();
+        used.retain(|key| self.program.knows(key));
         used
     }
 
@@ -620,7 +746,7 @@ impl Account {
             .rules
             .as_ref()
             .map(|rules| ProgramRef::new(rules.program()))
-            .unwrap_or_else(Program::builtin);
+            .unwrap_or_else(Program::builtin_before);
         reducer::apply_add_exercises(&mut record, &req.decisions, unit, ids)?;
         let record = Arc::new(record);
         self.under_way = Some(UnderWay {
@@ -884,13 +1010,47 @@ impl Account {
     /// checked when recorded (`api::Call::set_program`, and the server for
     /// a pushed one); the fold takes what was recorded.
     fn set_program(&mut self, set: &ProgramSet, id: &str, at: i64) {
+        let cleaned = set.program.as_before().map(|program| ProgramSet {
+            program: ProgramRef::new(program),
+            ..set.clone()
+        });
+        let set = cleaned.as_ref().unwrap_or(set);
         // The history keeps the document as set; what the account lifts by
         // has the built-in lifts added since, too, and is on their barbell.
-        let mut program = (*set.program).clone().with_every_builtin();
+        let mut program = (*set.program).clone();
+        let mut document = None;
+        let mut gone = Vec::new();
+        if set.program.small() {
+            self.count_by_small_muscles(at);
+        } else {
+            program = program.with_every_builtin();
+            if self.edited_small {
+                let converted;
+                (program, converted, gone) = self.set_from_before(&set.program, program);
+                document = Some(converted);
+            }
+        }
+        if self.edited_small && set.program.small() {
+            document = Some(program.clone());
+            // Exercises are changed one by one (`ExerciseEdited`), so what a
+            // programme set offline says of one changed since doesn't undo
+            // it; one it brings that isn't here is new.
+            let new: Vec<_> = program
+                .exercises
+                .iter()
+                .filter(|e| self.program.exercises.get(&e.key).is_none() && !e.builtin)
+                .cloned()
+                .collect();
+            program.exercises = self.program.exercises.clone();
+            program.exercises.edit(|list| list.extend(new));
+        }
         if let Some(bar) = self.barbell() {
             program.equipment.plates.bar = bar;
         }
         self.program = ProgramRef::new(program);
+        for key in gone {
+            self.remove_exercise(&key);
+        }
         self.programs.push(ProgramVersion {
             id: id.to_string(),
             at_ms: at,
@@ -898,6 +1058,116 @@ impl Account {
             note: set.note.clone(),
             program: set.program.clone(),
         });
+        if let Some(document) = document {
+            self.mend_program(&document);
+        }
+    }
+
+    /// A programme of the schema before (`document`, and `whole` with every
+    /// built-in lift) for an account that counts by small muscles: set by a
+    /// phone that hadn't heard. Its exercises and groups are the account's
+    /// with what it changed of the last such one: nothing changed there while
+    /// offline is lost, nor anything changed here since. Also the document as
+    /// one of small muscles, and the exercises it took out.
+    fn set_from_before(
+        &mut self,
+        document: &ProgramRef,
+        whole: Program,
+    ) -> (Program, Program, Vec<String>) {
+        let was = self.program_before.replace(ProgramRef::new(whole));
+        let was = was.unwrap_or_else(Program::builtin_before);
+        let (was, now) = (
+            before::converted(&was, &was),
+            before::converted(document, document),
+        );
+        let mut program = now.program.clone();
+        program.exercises = self.program.exercises.clone();
+        let mut gone = Vec::new();
+        for change in was.program.exercise_changes_to(&now.program) {
+            match change {
+                ExerciseChange::Edited(edited) => {
+                    if !self.edit_gone(&edited) {
+                        program.edit_exercise(&edited);
+                    }
+                }
+                ExerciseChange::Removed(key) => gone.push(key),
+            }
+        }
+        for change in was.groups.changes_to(&now.groups) {
+            match change {
+                GroupChange::Edited(edited) => self.muscle_groups.edit(&edited),
+                GroupChange::Removed(id) => self.muscle_groups.remove(&id),
+                GroupChange::Ordered(ids) => self.muscle_groups.order(&ids),
+            }
+        }
+        (program, now.program, gone)
+    }
+
+    /// From here on the account counts by small muscles, whatever it was set
+    /// by: its programme is read as one that does, and its groups are its
+    /// own.
+    pub(crate) fn count_by_small_muscles(&mut self, at_ms: i64) {
+        if self.edited_small {
+            return;
+        }
+        self.edited_small = true;
+        self.small_since_ms = at_ms;
+        // Its body is the number alone from here on: no app that reads only
+        // the letter reads this account.
+        for setting in &mut self.settings {
+            if let Some(user_setting::Setting::BodyFigure(body)) = &mut setting.setting {
+                body.figure.clear();
+            }
+        }
+        if self.program.small() {
+            return;
+        }
+        let converted = self.converted();
+        self.program_before = Some(self.program.clone());
+        self.program = ProgramRef::new(converted.program);
+        self.muscle_groups = converted.groups;
+        // What each change was made against, read anew: as every build that
+        // counted so when it was sent has it.
+        for change in &mut self.changes {
+            change.base = std::mem::take(&mut change.base_small);
+        }
+        // What two phones left named and missing before then.
+        let document = self.program.clone();
+        self.mend_program(&document);
+    }
+
+    /// The programme and groups once the account counts by small muscles.
+    fn converted(&self) -> before::Converted {
+        let builtin = Program::builtin_before();
+        let document = self.programs.last().map_or(&builtin, |v| &v.program);
+        before::converted(document, &self.program)
+    }
+
+    /// An exercise of the person's own taken away, unless their history or
+    /// their workouts have it.
+    fn remove_exercise(&mut self, key: &str) {
+        let own = self.program.exercises.get(key).is_some_and(|e| !e.builtin);
+        let in_workout = |w: &crate::program::WorkoutDef| w.exercises.iter().any(|e| e == key);
+        let in_phase = |p: &crate::program::Phase| p.lifts.contains_key(key);
+        // With the app's of the same key there, what was done and what is
+        // planned are of that one from now on.
+        let apps = catalogue::exercise(key);
+        if !own
+            || apps.is_none()
+                && (self.exercises_used().contains(key)
+                    || self.program.workouts.iter().any(in_workout)
+                    || self.program.phases.iter().any(in_phase))
+        {
+            return;
+        }
+        if apps.is_none() {
+            let was = self.program.exercises.get(key).cloned();
+            self.gone_exercises.retain(|e| e.key != key);
+            self.gone_exercises.extend(was);
+        }
+        let program = Arc::make_mut(&mut self.program.0);
+        program.exercises.edit(|list| list.retain(|e| e.key != key));
+        self.mend_hints();
     }
 
     /// The change still waiting that took the place of the one at `index`,
@@ -921,7 +1191,12 @@ impl Account {
     /// leaves checks out.
     fn edit_program(&mut self, edited: &ProgramEdited) -> Result<(), CoreError> {
         let program = edited_program(&self.program, &edited.edit)?;
-        if let Some(problem) = crate::program::check(&program)
+        if self.edited_small {
+            return self
+                .mend_edited(program)
+                .map_err(|problem| invalid(format!("{}: {}", problem.path, problem.message)));
+        }
+        if let Some(problem) = crate::program::check_folded(&program)
             .into_iter()
             .find(|p| p.error)
         {
@@ -931,7 +1206,13 @@ impl Account {
         Ok(())
     }
 
-    fn set_setting(&mut self, setting: UserSetting) -> Result<(), CoreError> {
+    fn set_setting(&mut self, mut setting: UserSetting) -> Result<(), CoreError> {
+        if let Some(user_setting::Setting::BodyFigure(body)) = &mut setting.setting {
+            body.mix = body.from_f_to_m();
+            if self.edited_small {
+                body.figure.clear();
+            }
+        }
         let kind = setting_kind(&setting).ok_or_else(|| invalid("setting is empty"))?;
         if let Some(user_setting::Setting::Barbell(bar)) = &setting.setting {
             if !BARBELL_LB.contains(&bar.lb) || !BARBELL_KG.contains(&bar.kg) {
@@ -953,7 +1234,9 @@ impl Account {
     /// The user's own weight and reps (and maybe sets) for a lift, replacing
     /// any before; reps of 0 removes it.
     fn set_override(&mut self, req: &OverrideSet, at: i64) -> Result<(), CoreError> {
-        if !self.program.knows(&req.exercise) {
+        // One this version doesn't have yet (a newer app's) keeps what was
+        // set for it.
+        if !self.program.small() && !self.program.knows(&req.exercise) {
             return Err(invalid("Unknown exercise"));
         }
         if req.clear_sets {

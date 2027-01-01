@@ -12,6 +12,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schlift/figure/figure_ink.dart';
 import 'package:schlift/figure/figure_moves.dart';
+import 'package:schlift/figure/figure_renderer.dart';
 import 'package:schlift/figure/figure_still.dart';
 import 'package:schlift/figure/figure_view.dart';
 import 'package:schlift/theme/app_theme.dart';
@@ -29,6 +30,13 @@ const _shares = {
 };
 
 const _seconds = int.fromEnvironment('EACH', defaultValue: 4);
+
+/// With this, only the moves and stills, so many times over; below nought,
+/// only the stills, once.
+const _again = int.fromEnvironment('ROUNDS');
+
+/// With this, every move there is, six at a time.
+const _every = bool.fromEnvironment('EVERY');
 
 void main() => runApp(const _Look());
 
@@ -79,12 +87,86 @@ class _LookState extends State<_Look> {
     debugPrint('LOOK $step ${ProcessInfo.currentRss ~/ (1 << 20)} MB$times');
   }
 
+  /// Spread over the whole file: its neighbours are each other's variations.
+  List<String> _some(List<String> keys, int count) => [
+    for (var i = 0; i < count; i++) keys[i * keys.length ~/ count],
+  ];
+
+  /// The same moves and stills over and over: does memory level off?
+  Future<void> _rounds(List<String> keys) async {
+    for (var round = 1; round <= _again; round++) {
+      for (final (i, key) in _some(keys, 25).indexed) {
+        _show(FigureView(move: key, shares: _shares, mix: i.isEven ? 0 : 1));
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
+      }
+      _show(_stills(keys));
+      await _wait(4);
+      _show(const SizedBox.expand());
+      await _wait(8);
+      _say('round$round');
+      await _wait(3);
+    }
+    await _wait(40);
+    _say('after');
+  }
+
+  /// Every move, six on the screen at once: says which, and which took longest
+  /// to read.
+  Future<void> _all(FigureEngine engine, List<String> keys) async {
+    var longest = Duration.zero;
+    var slowest = '';
+    var read = 0;
+    for (final key in keys) {
+      final took = Stopwatch()..start();
+      final move = engine.library.read(key);
+      if (took.elapsed > longest) (longest, slowest) = (took.elapsed, key);
+      if (FigureMoves.has(key) && move.seconds > 0) read++;
+    }
+    _say('read:$read:of:${keys.length}:$slowest:${longest.inMicroseconds}us');
+    for (var i = 0; i < keys.length; i += 6) {
+      final six = keys.skip(i).take(6).toList();
+      _show(
+        GridView.count(
+          crossAxisCount: 2,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (final key in six)
+              FigureView(
+                key: ValueKey(key),
+                move: key,
+                shares: _shares,
+                mix: i % 12 == 0 ? 0 : 1,
+              ),
+          ],
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      debugPrint('LOOK six ${six.join(' ')}');
+      await Future<void>.delayed(const Duration(milliseconds: 2900));
+    }
+    _say('every');
+    _show(const SizedBox.expand());
+    await _wait(20);
+    _say('after');
+  }
+
   Future<void> _run() async {
     await _wait(6);
     _say('before');
     await _wait(3);
-    final engine = await FigureMoves.load();
+    final engine = (await FigureMoves.load())!;
     final keys = engine.library.keys.where((k) => !k.startsWith('_')).toList();
+    await _wait(4);
+    _say('loaded');
+    await _wait(3);
+    if (_again < 0) {
+      _show(_stills(keys));
+      await _wait(8);
+      _say('stills');
+      return;
+    }
+    if (_again > 0) return _rounds(keys);
+    if (_every) return _all(engine, keys);
     _show(const FigureView(move: 'squat', shares: _shares));
     await _wait(8);
     _say('open');
@@ -98,11 +180,9 @@ class _LookState extends State<_Look> {
     await _wait(4);
     _say('reopened');
     await _wait(3);
-    // Spread over the whole file: its neighbours are each other's variations.
-    final some = [for (var i = 0; i < 25; i++) keys[i * keys.length ~/ 25]];
-    for (final (i, key) in some.indexed) {
+    for (final (i, key) in _some(keys, 25).indexed) {
       debugPrint('LOOK move $key');
-      _show(FigureView(move: key, shares: _shares, body: i.isEven ? 'm' : 'f'));
+      _show(FigureView(move: key, shares: _shares, mix: i.isEven ? 0 : 1));
       await _wait();
     }
     _say('moves');
@@ -127,6 +207,29 @@ class _LookState extends State<_Look> {
     );
     await _wait(6);
     _say('dark');
+    for (final key in [
+      'band_ankle_eversion',
+      'hand_gripper',
+      'neck_side_raise',
+      'wrist_curl',
+      'squat',
+      'pallof_press',
+      'overhead_shrug',
+      'landmine_squat',
+      'deadlift',
+    ]) {
+      _show(
+        Center(
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: FigureView(move: key, shares: _shares),
+          ),
+        ),
+      );
+      await _wait(1);
+      debugPrint('LOOK move $key');
+      await _wait();
+    }
     await _wait(3);
     _show(_stills(keys));
     await _wait(6);
@@ -144,22 +247,19 @@ class _LookState extends State<_Look> {
           height: 220,
           child: Row(
             children: [
-              for (final body in ['m', 'f'])
+              for (final mix in [0.0, 1.0])
                 Expanded(
-                  child: FigureStill(shares: _shares, side: side, body: body),
+                  child: FigureStill(shares: _shares, side: side, mix: mix),
                 ),
             ],
           ),
         ),
       Wrap(
         children: [
-          for (var i = 0; i < 30; i++)
+          for (final key in _some(keys, 30))
             SizedBox.square(
               dimension: 56,
-              child: FigureStill(
-                move: keys[i * keys.length ~/ 30],
-                shares: _shares,
-              ),
+              child: FigureStill(move: key, shares: _shares),
             ),
         ],
       ),

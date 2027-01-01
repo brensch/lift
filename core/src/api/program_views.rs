@@ -1,6 +1,7 @@
 //! The program as the app shows it: its parts, versions, library and lifts.
 
 use super::*;
+use crate::muscles::MuscleGroup;
 
 impl<'a> View<'a> {
     pub fn list_template_library(&self) -> ListTemplateLibraryResponse {
@@ -41,16 +42,24 @@ impl<'a> View<'a> {
         let versions = &self.account.programs;
         GetProgramResponse {
             summary: Some(self.program_summary()),
-            program_json: self.program().to_json(),
+            program_json: program::edit::for_editors(self.program()),
             history: versions.iter().rev().skip(1).map(version_summary).collect(),
             guide: GUIDE.to_string(),
         }
     }
 
+    /// A version to read, not to edit: what it holds itself. No id: the
+    /// one in use.
     pub fn get_program_version(
         &self,
         req: GetProgramVersionRequest,
     ) -> Result<GetProgramVersionResponse, CoreError> {
+        if req.id.is_empty() {
+            return Ok(GetProgramVersionResponse {
+                summary: Some(self.program_summary()),
+                program_json: self.program().to_json(),
+            });
+        }
         let version = self
             .account
             .programs
@@ -67,9 +76,11 @@ impl<'a> View<'a> {
         &self,
         req: ValidateProgramRequest,
     ) -> Result<ValidateProgramResponse, CoreError> {
-        let (program, mut problems) = program::validate(&req.program_json);
+        let (program, mut problems) =
+            program::validate_for(&req.program_json, self.program().small());
         if let Some(program) = &program {
             problems.extend(as_set(self.account, program, self.now_ms));
+            problems.extend(self.exercise_problems(program));
         }
         Ok(ValidateProgramResponse {
             problems: problems.iter().map(problem_proto).collect(),
@@ -107,32 +118,14 @@ impl<'a> View<'a> {
                 && goes_on(self.account, &c.proposed)
         })
     }
-
-    /// The program's exercises as every screen shows them, and the plates.
-    pub fn list_exercises(&self) -> ListExercisesResponse {
-        let program = self.program();
-        let plates = &program.equipment.plates;
-        ListExercisesResponse {
-            exercises: program
-                .exercises
-                .iter()
-                .map(|e| exercise_info(program, e))
-                .collect(),
-            lb: Some(PlateProfile {
-                bar: plates.bar.lb,
-                plates: plates.lb.clone(),
-            }),
-            kg: Some(PlateProfile {
-                bar: plates.bar.kg,
-                plates: plates.kg.clone(),
-            }),
-            muscles: muscle_infos(program),
-        }
-    }
 }
 
-/// The program's muscles as the screens show them, in Home's order.
-pub fn muscle_infos(program: &Program) -> Vec<MuscleInfo> {
+/// The muscle groups as the screens show them, in Home's order.
+pub fn muscle_infos(program: &Program, groups: &MuscleGroups) -> Vec<MuscleInfo> {
+    if program.small() {
+        let all = groups.iter();
+        return all.map(|g| group_info(program, g)).collect();
+    }
     program
         .muscles
         .iter()
@@ -154,27 +147,23 @@ pub fn muscle_infos(program: &Program) -> Vec<MuscleInfo> {
         .collect()
 }
 
-/// An exercise as every screen shows it.
-pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> ExerciseInfo {
-    ExerciseInfo {
-        key: e.key.clone(),
-        name: e.name.clone(),
-        short_name: e.short_name.clone(),
-        equipment: e.equipment.to_proto() as i32,
-        description: e.description.clone(),
-        form: crate::program::form(e).to_string(),
-        weights: program
-            .weights(&e.key)
-            .into_iter()
-            .map(|(muscle, sets)| MuscleWeight { muscle, sets })
-            .collect(),
-        measure: e.measure.to_proto() as i32,
-        per_side: e.per_side,
-        builtin: Program::builtin().knows(&e.key),
-        one_dumbbell: program.one_dumbbell(&e.key),
-        unsorted: e.unsorted,
-        easier: e.easier.clone(),
-        harder: e.harder.clone(),
+/// A group of small muscles as one: its hours are what most of it, by size,
+/// takes.
+fn group_info(program: &Program, g: &MuscleGroup) -> MuscleInfo {
+    let (low, high) = g.band(program);
+    let standard = Program::builtin_small();
+    let hours = g.rested_at(|m| program.recovery_hours(m));
+    MuscleInfo {
+        key: g.id.clone(),
+        name: g.name.clone(),
+        short_name: g.short_name.clone(),
+        region: g.region().key().to_string(),
+        tracked: g.on_home,
+        target_low: low,
+        target_high: high,
+        own_target: g.target.is_some(),
+        recovery_hours: hours,
+        own_recovery: hours != g.rested_at(|m| standard.recovery_hours(m)),
     }
 }
 

@@ -4,7 +4,7 @@ use super::*;
 use schlift_core::weight_units::AppWeightUnit;
 
 fn snap_loadable_lb(weight_lb: f32, unit: AppWeightUnit) -> f32 {
-    schlift_core::program::Program::builtin().snap_on_bar_lb(weight_lb, unit)
+    super::builds::builtin().snap_on_bar_lb(weight_lb, unit)
 }
 
 fn set(app: &mut App, setting: user_setting::Setting) {
@@ -95,7 +95,7 @@ fn an_unknown_food_is_refused_but_folds_as_the_default() {
             .unwrap_err();
         assert!(matches!(refused, CoreError::InvalidArgument(_)), "{key}");
     }
-    assert!(app.log.is_empty());
+    assert!(app.recorded().is_empty());
 
     let event = Event {
         seq: 1,
@@ -145,7 +145,7 @@ fn an_empty_setting_is_refused() {
             .unwrap_err();
         assert!(matches!(refused, CoreError::InvalidArgument(_)));
     }
-    assert!(app.log.is_empty());
+    assert!(app.recorded().is_empty());
     assert!(app.account.settings.is_empty());
 }
 
@@ -282,31 +282,53 @@ fn onboarding_again_without_a_unit_keeps_it() {
     assert_eq!(app.account.unit(), AppWeightUnit::Kg);
 }
 
-fn figure(figure: &str) -> user_setting::Setting {
+fn body(mix: f32) -> user_setting::Setting {
     user_setting::Setting::BodyFigure(BodyFigureConfig {
-        figure: figure.into(),
+        mix,
+        ..Default::default()
     })
 }
 
-/// The body the muscle charts draw is "m" or "f", kept beside the other
-/// settings; anything else is refused.
+/// A body is anywhere from F to M, kept beside the other settings;
+/// anything else is refused, and so is a letter.
 #[test]
-fn a_body_figure_is_m_or_f() {
+fn a_body_is_from_0_to_1() {
     let mut app = App::new();
     set(&mut app, unit(WeightUnit::Kg));
-    set(&mut app, figure("f"));
-    set(&mut app, figure("m"));
+    set(&mut app, body(1.0));
+    set(&mut app, body(0.35));
     let settings = app.view().get_settings().settings;
     assert_eq!(settings.len(), 3, "{settings:?}");
-    assert!(settings.contains(&UserSetting {
-        setting: Some(figure("m"))
-    }));
-    for bad in ["", "x", "F"] {
+    // Until the account is switched, the nearest letter is beside it, for a
+    // device whose app knows no other.
+    let kept = |mix: f32, letter: &str| UserSetting {
+        setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+            figure: if builds::this() { "" } else { letter }.into(),
+            mix,
+            ..Default::default()
+        })),
+    };
+    assert!(settings.contains(&kept(0.35, "f")), "{settings:?}");
+    set(&mut app, body(0.6));
+    assert!(app.view().get_settings().settings.contains(&kept(0.6, "m")));
+    let letter = user_setting::Setting::BodyFigure(BodyFigureConfig {
+        figure: "f".into(),
+        ..Default::default()
+    });
+    let cake = |cake| {
+        user_setting::Setting::BodyFigure(BodyFigureConfig {
+            cake,
+            ..Default::default()
+        })
+    };
+    set(&mut app, cake(-1.0));
+    set(&mut app, cake(1.0));
+    for bad in [body(-0.1), body(1.1), body(f32::NAN), cake(1.5), letter] {
         let refused = app
             .call()
             .update_setting(UpdateSettingRequest {
                 setting: Some(UserSetting {
-                    setting: Some(figure(bad)),
+                    setting: Some(bad.clone()),
                 }),
             })
             .unwrap_err();
@@ -319,7 +341,7 @@ fn a_body_figure_is_m_or_f() {
 #[test]
 fn a_built_in_muscle_without_names_reads_with_the_built_in_ones() {
     use schlift_core::program::Program;
-    let builtin = Program::builtin();
+    let builtin = Program::builtin_before();
     let mut doc = serde_json::to_value(&*builtin).unwrap();
     for muscle in doc["muscles"].as_array_mut().unwrap() {
         let map = muscle.as_object_mut().unwrap();
@@ -382,5 +404,5 @@ fn a_barbell_out_of_range_is_refused() {
             })
             .unwrap_err();
     }
-    assert!(app.log.is_empty());
+    assert!(app.recorded().is_empty());
 }

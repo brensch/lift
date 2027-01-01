@@ -171,8 +171,11 @@ void main() {
     );
     await tester.runAsync(() => r.follow.start(r.session.partners.single));
     // Their three, from the start.
-    await until(tester, () => _count(r, 'bench_press').$1 == 3);
-    expect(_count(r, 'squat').$1, 3);
+    // Each lift is its own change, one after the other.
+    await until(
+      tester,
+      () => ['bench_press', 'squat'].every((l) => _count(r, l).$1 == 3),
+    );
     final weights = {
       for (final s in r.h.provider.proposedSets) s.id: s.targetWeight,
     };
@@ -345,7 +348,7 @@ void main() {
     // Before the rotation's.
     expect(
       tester.getTopLeft(chip).dx,
-      lessThan(tester.getTopLeft(find.text('StrongLifts A')).dx),
+      lessThan(tester.getTopLeft(find.text('StrongLifts A').first).dx),
     );
     final fill = participantProfileColor(partner);
     final box = tester.widget<Container>(

@@ -42,16 +42,19 @@ void main() {
       const pixels = 3.5;
       var at = letters(tester);
       var moved = 0;
-      for (var i = 0; i < 600; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
+      for (var ms = 0; ms < 30000; ms += 10) {
+        // Often enough that no two steps are taken for one.
+        await tester.pump(const Duration(milliseconds: 10));
         final now = letters(tester);
         for (final (i, l) in now.indexed) {
-          expect((l - at[i]).distance * pixels, lessThan(0.7));
+          // Faster while they first drift apart.
+          final most = ms < 2500 ? 1.0 : 0.7;
+          expect((l - at[i]).distance * pixels, lessThan(most));
         }
         if (now.first != at.first) moved++;
         at = now;
       }
-      expect(moved, greaterThan(500), reason: 'it never stands still');
+      expect(moved, greaterThan(250), reason: 'it never stands still');
     });
   }
 

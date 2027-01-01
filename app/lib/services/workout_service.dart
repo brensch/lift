@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:protobuf/protobuf.dart' show GeneratedMessage;
 import 'package:fixnum/fixnum.dart';
 
@@ -8,6 +11,7 @@ import '../gen/workout/v1/group.pb.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercises.dart';
+import '../logic/muscles.dart';
 import 'local_core.dart';
 import '../logic/clock.dart';
 
@@ -303,6 +307,7 @@ class WorkoutServiceWrapper {
       ),
       GetHomeResponse.fromBuffer,
     );
+    _small = home.smallMuscles;
     await loadExercises();
     return home;
   }
@@ -379,16 +384,92 @@ class WorkoutServiceWrapper {
     ResetProgramResponse.fromBuffer,
   );
 
-  /// The program's exercises, into the catalog.
+  /// The program's exercises, into the catalog; and the muscles and groups,
+  /// for an account that counts by small muscles. Asked for with every
+  /// Home, so an answer that is byte for byte the last one is not read
+  /// again: with a thousand exercises, reading it is the most of it.
   Future<void> loadExercises() async {
-    final listed = await _call(
-      'ListExercises',
-      ListExercisesRequest(),
-      ListExercisesResponse.fromBuffer,
-    );
-    MuscleCatalog.set(listed.muscles);
+    var listed = await _listExercises(light: _small);
+    // Each one's words are asked for as it opens, but only where that is
+    // how the screens are.
+    if (listed.smallMuscles != _small) {
+      _small = listed.smallMuscles;
+      listed = await _listExercises(light: _small);
+    }
+    final muscles = _small ? await _listMuscles() : _noMuscles;
+    if (identical(_shown.$1, listed) && identical(_shown.$2, muscles)) return;
+    _shown = (listed, muscles);
+    MuscleCatalog.set(listed.muscles, small: _small);
+    Muscles.set(muscles);
     ExerciseCatalog.setProgram(listed.exercises.map(CatalogExercise.from));
   }
+
+  /// Whether the account counts by small muscles, as of its last Home or
+  /// list.
+  bool _small = false;
+  static final _noMuscles = ListMusclesResponse();
+  final _exercisesRead = _Read(ListExercisesResponse.fromBuffer);
+  final _musclesRead = _Read(ListMusclesResponse.fromBuffer);
+
+  /// The lists the catalogs hold: the tutorial's account sets them too.
+  static (Object?, Object?) _shown = (null, null);
+
+  Future<ListExercisesResponse> _listExercises({required bool light}) => _call(
+    'ListExercises',
+    ListExercisesRequest(light: light),
+    _exercisesRead.call,
+  );
+
+  Future<ListMusclesResponse> _listMuscles() =>
+      _call('ListMuscles', ListMusclesRequest(), _musclesRead.call);
+
+  /// The exercises [query]'s words find, loaded by [equipment] and working
+  /// [region] (any when null), best first, by key: the search an assistant's
+  /// is too. Near when nothing has every word. With [shortOf], what gives most
+  /// of those sets first.
+  Future<SearchExercisesResponse> searchExercises(
+    String query, {
+    EquipmentKind? equipment,
+    String? region,
+    List<MuscleWeight> shortOf = const [],
+  }) => _call(
+    'SearchExercises',
+    SearchExercisesRequest(
+      query: query,
+      equipment: [?equipment],
+      region: region,
+      shortOf: shortOf,
+    ),
+    SearchExercisesResponse.fromBuffer,
+  );
+
+  /// One exercise whole, its words too, and its family.
+  Future<GetExerciseResponse> getExercise(String key) => _call(
+    'GetExercise',
+    GetExerciseRequest(key: key),
+    GetExerciseResponse.fromBuffer,
+  );
+
+  Future<GetMuscleGroupResponse> getMuscleGroup(String id) => _call(
+    'GetMuscleGroup',
+    GetMuscleGroupRequest(id: id),
+    GetMuscleGroupResponse.fromBuffer,
+  );
+
+  /// [edits] to exercises and muscle groups, made at once: the ones an
+  /// assistant sends (core/programs/GUIDE.md, "Editing"). With [check],
+  /// only what they would do.
+  Future<EditProgramResponse> editProgram(
+    List<Map<String, Object?>> edits, {
+    bool check = false,
+  }) => _call(
+    'EditProgram',
+    EditProgramRequest(
+      editsJson: [for (final e in edits) jsonEncode(e)],
+      check_2: check,
+    ),
+    EditProgramResponse.fromBuffer,
+  );
 
   /// What another app's export holds, and which lift each of its
   /// exercises is: its weights in [unit] if [unitChosen], else in the unit
@@ -673,4 +754,21 @@ class WorkoutServiceWrapper {
     ),
     RecordMeasurementsResponse.fromBuffer,
   );
+}
+
+/// An answer read once for as long as it stays the same, byte for byte.
+class _Read<T> {
+  final T Function(List<int>) _parse;
+  List<int> _bytes = const [];
+  T? _answer;
+
+  _Read(this._parse);
+
+  T call(List<int> bytes) {
+    if (_answer case final answer? when listEquals(bytes, _bytes)) {
+      return answer;
+    }
+    _bytes = bytes;
+    return _answer = _parse(bytes);
+  }
 }

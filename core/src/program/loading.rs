@@ -4,7 +4,7 @@
 //! in and out; each is rounded in the user's unit, so it reads as a clean
 //! loadable number in that unit.
 
-use super::{ordered_weights, EquipmentStyle, Program};
+use super::{amounts, catalogue, ordered_weights, EquipmentStyle, Measure, Program};
 use crate::weight_units::{round_to_unit_increment, snap_barbell, snap_loadable, AppWeightUnit};
 
 impl Program {
@@ -20,7 +20,16 @@ impl Program {
 
     /// Whether its number is reps, not seconds or metres.
     pub fn counts_reps(&self, key: &str) -> bool {
-        self.exercise_or_unknown(key).measure == super::Measure::Reps
+        self.exercise_or_unknown(key).measure == Measure::Reps
+    }
+
+    /// Whether a lift planned by `rule` is carried further or held longer and
+    /// then heavier: metres or seconds with a weight, climbing by a double
+    /// progression. Its ramp tries the distance or time the lift starts at,
+    /// those it is given are round, and one missed again and again gets
+    /// lighter. Only since small muscles.
+    pub fn goes_further(&self, key: &str, rule: &str) -> bool {
+        self.small() && rule == "double" && !self.counts_reps(key) && !self.is_bodyweight(key)
     }
 
     pub fn is_bodyweight(&self, key: &str) -> bool {
@@ -30,10 +39,23 @@ impl Program {
         )
     }
 
-    /// What one working set of it counts for each muscle it trains, most
-    /// first. An exercise the program doesn't know trains nothing.
+    /// What one working set of it counts for each muscle it trains (small
+    /// ones by id; of the schema before, groups by key), most first. An
+    /// exercise the program doesn't know trains nothing.
     pub fn weights(&self, key: &str) -> Vec<(String, f32)> {
+        if self.small() {
+            return amounts(&self.exercise_or_unknown(key).trains);
+        }
         ordered_weights(&self.exercise_or_unknown(key).weights, &self.muscles)
+    }
+
+    /// The muscles it is mainly for: those a set of it is a whole set for,
+    /// or, for one that is none for any, those it trains most.
+    pub fn main_muscles(&self, key: &str) -> Vec<String> {
+        let weights = self.weights(key);
+        let most = weights.first().map_or(1.0, |(_, amount)| *amount).min(1.0);
+        let main = weights.into_iter().filter(|(_, amount)| *amount >= most);
+        main.map(|(m, _)| m).collect()
     }
 
     /// The muscle it trains most.
@@ -55,6 +77,10 @@ impl Program {
     pub fn opener_lb(&self, key: &str, unit: AppWeightUnit) -> f32 {
         let style = self.equipment_of(key);
         let loading = self.loading(style);
+        let own = catalogue::opener_lb(key).filter(|_| self.small());
+        if let Some(lb) = own.filter(|_| loading.opener.is_some()) {
+            return self.snap_lb(key, lb, unit);
+        }
         match style {
             EquipmentStyle::Barbell => {
                 let bar = self.equipment.plates.bar(unit);

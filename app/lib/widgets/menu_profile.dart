@@ -322,7 +322,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
             (copy.menu.workouts, show((x) => x.workouts, (v) => '$v'), null),
             (copy.menu.time, show((x) => x.seconds, formatHoursMinutes), null),
             (
-              food == null ? '' : foodName(food.key),
+              copy.menu.burned,
               food == null
                   ? '–'
                   : show(

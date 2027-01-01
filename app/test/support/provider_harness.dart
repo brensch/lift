@@ -21,6 +21,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Load the host build of the core. Tests run from app/.
 Future<void> loadCore() {
+  // An app has the core in it.
+  if (Platform.isIOS) return LocalCore.init();
   final lib = Platform.isMacOS
       ? 'libschlift_native.dylib'
       : Platform.isWindows

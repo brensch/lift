@@ -23,7 +23,7 @@ mod rungs;
 mod tests;
 
 pub use groups::{apply_group_exercises, apply_ungroup_exercises};
-pub use layout::{calibration_set, dress, scaled, share, working_sets_after_calibration};
+pub use layout::{rung, scaled, share, working_sets_after_calibration};
 pub use rungs::{
     answered_calibration_weight, jumped_calibration_weight, next_calibration_weight,
     stepped_down_calibration_weight,

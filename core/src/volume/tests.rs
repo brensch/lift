@@ -67,12 +67,17 @@ fn secondary_muscles_get_half_credit() {
             ("bench_press", false),
         ],
     )];
-    let volume = muscle_volume(&Program::builtin(), &history, now_ms);
+    let volume = muscle_volume(
+        &Program::builtin_before(),
+        crate::muscles::standard_groups(),
+        &history,
+        now_ms,
+    );
     assert_eq!(volume_for(&volume, "chest"), 3.0);
     assert_eq!(volume_for(&volume, "triceps"), 1.5);
     assert_eq!(volume_for(&volume, "shoulders"), 1.5);
     assert_eq!(volume_for(&volume, "quads"), 0.0);
-    let tracked = Program::builtin()
+    let tracked = Program::builtin_before()
         .muscles
         .iter()
         .filter(|m| m.tracked)
@@ -94,7 +99,12 @@ fn warmups_and_old_sets_are_excluded() {
         record_with_sets(now_ms - 3_600_000, &[("squat", true), ("squat", false)]),
         record_with_sets(now_ms - 7 * DAY_MS - 100, &[("squat", false)]),
     ];
-    let volume = muscle_volume(&Program::builtin(), &history, now_ms);
+    let volume = muscle_volume(
+        &Program::builtin_before(),
+        crate::muscles::standard_groups(),
+        &history,
+        now_ms,
+    );
     assert_eq!(volume_for(&volume, "quads"), 1.0);
 }
 
@@ -117,10 +127,10 @@ fn suggest(
     now_ms: i64,
     last: &FastMap<String, i64>,
 ) -> Option<Suggestion> {
-    let program = Program::builtin().with_workouts(templates.to_vec());
+    let program = Program::builtin_before().with_workouts(templates.to_vec());
     suggest_template(
         &program,
-        &muscle_volume(&program, history, now_ms),
+        &muscle_volume(&program, crate::muscles::standard_groups(), history, now_ms),
         &per_muscle_recovery(&program, history),
         now_ms,
         last,
@@ -154,7 +164,7 @@ fn suggestion_picks_the_biggest_deficit() {
     assert_eq!(got.reason.behind[0].sets_7d, 0.0);
     assert_eq!(
         got.reason.behind[0].target,
-        Program::builtin().volume.target_low
+        Program::builtin_before().volume.target_low
     );
     assert!(got.reason.recovering.is_empty());
     assert!(!got.reason.fallback);
@@ -296,7 +306,7 @@ fn reserves_are_never_suggested() {
 /// skip one.
 #[test]
 fn sequence_goes_in_order() {
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("a", &["squat"]),
         template("b", &["bench_press"]),
         template("c", &["deadlift"]),
@@ -320,7 +330,7 @@ fn sequence_goes_in_order() {
 /// the next day that has one. The day is the phone's, by its offset.
 #[test]
 fn schedule_reads_the_day() {
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("upper", &["bench_press"]),
         template("lower", &["squat"]),
     ]);
@@ -370,7 +380,7 @@ fn schedule_reads_the_day() {
 #[test]
 fn due_by_each_rule() {
     const H: i64 = 3_600_000;
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("a", &["squat"]),
         template("b", &["bench_press"]),
     ]);
@@ -394,7 +404,8 @@ fn due_by_each_rule() {
 
     // By volume, with b alone: its chest recovers in 60 hours, later
     // than the rest.
-    let mut program = Program::builtin().with_workouts(vec![template("b", &["bench_press"])]);
+    let mut program =
+        Program::builtin_before().with_workouts(vec![template("b", &["bench_press"])]);
     program.rest_hours = 48;
     program.next = Next::Volume;
     let chest = MuscleRecovery {
@@ -427,7 +438,7 @@ fn due_by_each_rule() {
 fn upcoming_chains_each_on_the_last() {
     const H: i64 = 3_600_000;
     let now = 1_740_996_000_000;
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("a", &["squat"]),
         template("b", &["bench_press"]),
     ]);
@@ -435,7 +446,7 @@ fn upcoming_chains_each_on_the_last() {
     program.next = Next::Sequence;
     let last = FastMap::from_iter([("b".to_string(), now - 10 * H)]);
     let got = upcoming(
-        &program,
+        (&program, crate::muscles::standard_groups()),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -454,11 +465,11 @@ fn upcoming_chains_each_on_the_last() {
 
     // By volume with one workout: it waits for its own muscle each
     // time, never sooner than the rest.
-    let mut program = Program::builtin().with_workouts(vec![template("a", &["squat"])]);
+    let mut program = Program::builtin_before().with_workouts(vec![template("a", &["squat"])]);
     program.rest_hours = 24;
     program.next = Next::Volume;
     let got = upcoming(
-        &program,
+        (&program, crate::muscles::standard_groups()),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -478,7 +489,7 @@ fn upcoming_chains_each_on_the_last() {
 #[test]
 fn upcoming_weeks_ahead_keeps_the_rhythm() {
     let now = 1_740_996_000_000;
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("a", &["squat", "leg_curl"]),
         template("b", &["bench_press", "overhead_press"]),
         template("c", &["barbell_row", "lat_pulldown"]),
@@ -487,7 +498,7 @@ fn upcoming_weeks_ahead_keeps_the_rhythm() {
     program.next = Next::Volume;
     let end = now + 42 * DAY_MS;
     let got = upcoming(
-        &program,
+        (&program, crate::muscles::standard_groups()),
         &[] as &[WorkoutRecord],
         &[],
         now..end,
@@ -518,7 +529,7 @@ fn upcoming_weeks_ahead_keeps_the_rhythm() {
 fn upcoming_without_rest_and_after_freestyle() {
     const H: i64 = 3_600_000;
     let now = 1_740_996_000_000;
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("a", &["squat"]),
         template("b", &["bench_press"]),
     ]);
@@ -526,7 +537,7 @@ fn upcoming_without_rest_and_after_freestyle() {
     program.next = Next::Sequence;
     let last = FastMap::from_iter([("b".to_string(), now - 10 * H)]);
     let ids: Vec<String> = upcoming(
-        &program,
+        (&program, crate::muscles::standard_groups()),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -545,7 +556,7 @@ fn upcoming_without_rest_and_after_freestyle() {
         (String::new(), now - 10 * H),
     ]);
     let got = upcoming(
-        &program,
+        (&program, crate::muscles::standard_groups()),
         &[] as &[WorkoutRecord],
         &[],
         now..i64::MAX,
@@ -560,14 +571,18 @@ fn upcoming_without_rest_and_after_freestyle() {
 /// scores it against.
 #[test]
 fn a_muscles_own_target() {
-    let mut program = Program::clone(&Program::builtin());
+    let mut program = Program::clone(&Program::builtin_before());
     program
         .muscles
         .iter_mut()
         .find(|m| m.key == "shoulders")
         .unwrap()
         .target = Some(crate::program::Band { low: 16, high: 24 });
-    let rows = volume_rows(&program, &BTreeMap::new());
+    let rows = volume_rows(
+        &program,
+        crate::muscles::standard_groups(),
+        &BTreeMap::new(),
+    );
     let shoulders = rows.iter().find(|r| r.key == "shoulders").unwrap();
     assert_eq!((shoulders.target_low, shoulders.target_high), (16, 24));
     let chest = rows.iter().find(|r| r.key == "chest").unwrap();
@@ -582,7 +597,7 @@ fn a_muscles_own_target() {
 #[test]
 fn a_muscle_of_its_own() {
     let now_ms = 1_000_000_000;
-    let mut program = Program::builtin().with_workouts(vec![
+    let mut program = Program::builtin_before().with_workouts(vec![
         template("grip", &["hammer_curl", "shrug"]),
         template("calves", &["calf_raise"]),
     ]);
@@ -594,7 +609,12 @@ fn a_muscle_of_its_own() {
         now_ms - 3 * 86_400_000,
         &[("calf_raise", false); 10],
     )];
-    let volume = muscle_volume(&program, &history, now_ms);
+    let volume = muscle_volume(
+        &program,
+        crate::muscles::standard_groups(),
+        &history,
+        now_ms,
+    );
     assert_eq!(keys(&volume, |v| &v.key), ["forearms", "calves"]);
     let got = suggest_template(
         &program,
@@ -607,4 +627,56 @@ fn a_muscle_of_its_own() {
     .unwrap();
     assert_eq!(got.template_id, "grip");
     assert_eq!(keys(&got.reason.behind, |m| &m.key), ["forearms"]);
+}
+
+/// The workout suggested by small muscles, `hours` after `lifts` were done.
+fn suggest_small(templates: &[WorkoutDef], lifts: &[(&str, usize)], hours: i64) -> Suggestion {
+    let now_ms = 1_000_000_000_000;
+    let program = Program::builtin_small().with_workouts(templates.to_vec());
+    let sets: Vec<(&str, bool)> = lifts
+        .iter()
+        .flat_map(|(ex, n)| std::iter::repeat_n((*ex, false), *n))
+        .collect();
+    // Recovery counts from when a workout started, an hour before its end.
+    let history = vec![record_with_sets(now_ms - (hours - 1) * 3_600_000, &sets)];
+    let groups = MuscleGroups::default();
+    let week = weekly_sets(&program, &history, now_ms);
+    let standing = Standing {
+        program: &program,
+        groups: &groups,
+        sets: &week,
+        recovery: &per_muscle_recovery(&program, &history),
+    };
+    super::suggest(standing, now_ms, &FastMap::default(), 0).unwrap()
+}
+
+/// A workout waits while over half of what its first lift is for recovers,
+/// by size: the middle traps and rhomboids tired from face pulls leave the
+/// lats to row with; pull-ups don't, nor the bench another bench.
+#[test]
+fn a_small_tired_muscle_keeps_nobody_from_their_row() {
+    let push = template("push", &["bench_press", "overhead_press"]);
+    let pull = template("pull", &["barbell_row", "barbell_curl"]);
+    let both = [push.clone(), pull.clone()];
+    let day = |lifts: &[(&str, usize)]| suggest_small(&both, lifts, 24);
+
+    let got = day(&[("bench_press", 4), ("face_pull", 4)]);
+    assert_eq!(got.template_id, "pull");
+    assert!(got.reason.first_lift_recovering.is_none());
+
+    // Alone, it is due as soon as its lats are, and not when the last of
+    // the small ones is.
+    let got = suggest_small(std::slice::from_ref(&pull), &[("face_pull", 4)], 24);
+    assert!(got.reason.first_lift_recovering.is_none());
+    assert!(got.reason.due_at_ms <= 1_000_000_000_000);
+
+    // Both of these rule their own day out.
+    assert_eq!(day(&[("pull_up", 4)]).template_id, "push");
+    assert_eq!(day(&[("bench_press", 4)]).template_id, "pull");
+    for (only, done) in [(pull, "pull_up"), (push, "bench_press")] {
+        let got = suggest_small(&[only], &[(done, 4)], 24);
+        let waiting = got.reason.first_lift_recovering.expect("says so");
+        assert_eq!(waiting.hours_remaining, 24, "{}", waiting.key);
+        assert_eq!(got.reason.due_at_ms, 1_000_000_000_000 + 24 * 3_600_000);
+    }
 }

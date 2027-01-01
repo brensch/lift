@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../logic/weight_units.dart';
+import '../logic/exercises.dart' show MuscleCatalog;
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 
@@ -18,6 +19,7 @@ import '../widgets/body/body_figure_picker.dart';
 import '../widgets/common/choice.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/common/number_line.dart';
+import 'credits_screen.dart';
 import 'maths_screen.dart';
 import 'tutorial_screen.dart';
 import 'workout_tutorial_screen.dart';
@@ -195,6 +197,13 @@ class SettingsGroupScreen extends StatelessWidget {
               chevron: false,
               trailing: const BodyFigurePicker(),
             ),
+            if (MuscleCatalog.small)
+              FlatRow(
+                icon: AppIcons.cake,
+                label: c.cake,
+                chevron: false,
+                trailing: const CakePicker(),
+              ),
             FlatRow(
               icon: AppIcons.palette,
               label: c.plateColours,
@@ -239,6 +248,13 @@ class SettingsGroupScreen extends StatelessWidget {
               label: copy.learn.maths,
               subtitle: copy.learn.mathsSub,
               onTap: () => _push(context, 'maths', const MathsScreen()),
+            ),
+            // Always: the figure is in every build, and its licence asks it.
+            FlatRow(
+              icon: AppIcons.info,
+              label: copy.credits.title,
+              subtitle: copy.credits.rowSub,
+              onTap: () => _push(context, 'credits', const CreditsScreen()),
             ),
           ],
           SettingsGroup.account => [

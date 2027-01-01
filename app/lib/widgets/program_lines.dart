@@ -198,6 +198,10 @@ class ProgramLine extends StatelessWidget {
   final VoidCallback? onTap;
   final double labelWidth;
 
+  /// Whether a long value goes on to further lines, not cut at the first,
+  /// and what is said of a [control] is whole and under it.
+  final bool wraps;
+
   /// Shown in place of [value]: a choice's toggle, set on the row itself.
   final Widget? control;
 
@@ -212,6 +216,7 @@ class ProgramLine extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.labelWidth = 104,
+    this.wraps = false,
     this.control,
   });
 
@@ -219,6 +224,64 @@ class ProgramLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final body = TextStyle(fontSize: t.size.body, fontWeight: t.weight.bold);
+    // Text so large that a label's column cuts it short: over its value.
+    final large = MediaQuery.textScalerOf(context).scale(10) >= 16;
+    final noteUnder = large || (wraps && control != null);
+    final name = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: body.copyWith(color: strongLabel ? t.text : t.muted),
+    );
+    final note = detail == null
+        ? null
+        : Text(
+            detail!,
+            maxLines: noteUnder ? null : 2,
+            overflow: noteUnder ? null : TextOverflow.ellipsis,
+            style: TextStyle(fontSize: t.size.small, color: t.muted),
+          );
+    final what = control != null
+        // The control whole, smaller where it is wider than the
+        // room; the detail in what it leaves.
+        ? LayoutBuilder(
+            builder: (context, room) => Row(
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: room.maxWidth),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: control,
+                  ),
+                ),
+                if (note != null && !noteUnder)
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: note,
+                    ),
+                  ),
+              ],
+            ),
+          )
+        : Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: value,
+                  style: body.copyWith(color: quiet ? t.muted : t.text),
+                ),
+                if (detail case final detail?)
+                  TextSpan(
+                    text: '  $detail',
+                    style: TextStyle(fontSize: t.size.small, color: t.muted),
+                  ),
+              ],
+            ),
+            maxLines: wraps ? null : 1,
+            overflow: wraps ? null : TextOverflow.ellipsis,
+          );
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -230,57 +293,43 @@ class ProgramLine extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: labelWidth,
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: body.copyWith(color: strongLabel ? t.text : t.muted),
-              ),
-            ),
             Expanded(
-              child: control != null
-                  ? Row(
-                      children: [
-                        control!,
-                        if (detail case final detail?) ...[
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              detail,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: t.size.small,
-                                color: t.muted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    )
-                  : Text.rich(
-                      TextSpan(
+              child: large
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          TextSpan(
-                            text: value,
-                            style: body.copyWith(
-                              color: quiet ? t.muted : t.text,
-                            ),
-                          ),
-                          if (detail case final detail?)
-                            TextSpan(
-                              text: '  $detail',
-                              style: TextStyle(
-                                fontSize: t.size.small,
-                                color: t.muted,
-                              ),
+                          name,
+                          what,
+                          if (control != null && note != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: note,
                             ),
                         ],
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    )
+                  : Padding(
+                      padding: EdgeInsets.symmetric(vertical: wraps ? 12 : 0),
+                      child: Row(
+                        crossAxisAlignment: wraps
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.center,
+                        children: [
+                          SizedBox(width: labelWidth, child: name),
+                          Expanded(
+                            child: control != null && wraps && note != null
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    spacing: 6,
+                                    children: [what, note],
+                                  )
+                                : what,
+                          ),
+                        ],
+                      ),
                     ),
             ),
             ...tags,

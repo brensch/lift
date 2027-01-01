@@ -22,7 +22,10 @@ use prost_types::field_descriptor_proto::Type;
 use prost_types::{DescriptorProto, FileDescriptorSet};
 use schlift_core::account::Account;
 use schlift_core::events::{wire, Event, Fact};
-use schlift_core::pb::{user_setting, BarbellConfig, SettingUpdated, UserSetting};
+use schlift_core::pb::{
+    user_setting, BarbellConfig, ExerciseEdited, MuscleGroupEdited, MuscleGroupRemoved,
+    MuscleGroupsOrdered, OwnExerciseRemoved, SetBand, SettingUpdated, UserSetting,
+};
 use serde_json::Value;
 
 const STORED: &str = include_str!("testdata/stored_events.json");
@@ -50,7 +53,43 @@ fn since() -> Vec<Event> {
     events.push(reverted());
     events.extend(grouped());
     events.push(started_in_order());
+    events.push(said());
+    events.push(body());
     events
+}
+
+/// A change answered with what it did said.
+fn said() -> Event {
+    use schlift_core::events::ChangeAnswered;
+    Event {
+        seq: 90,
+        id: "every-field-said".into(),
+        at_ms: 1,
+        fact: Fact::ChangeAnswered(ChangeAnswered {
+            change_id: "every-field-said-of".into(),
+            said: vec!["Pull: Added".into()],
+            ..Default::default()
+        }),
+    }
+}
+
+/// A body between M and F.
+fn body() -> Event {
+    use schlift_core::pb::BodyFigureConfig;
+    Event {
+        seq: 91,
+        id: "every-field-body".into(),
+        at_ms: 1,
+        fact: Fact::SettingUpdated(SettingUpdated {
+            setting: Some(UserSetting {
+                setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+                    mix: 0.35,
+                    cake: -0.5,
+                    ..Default::default()
+                })),
+            }),
+        }),
+    }
 }
 
 fn barbell() -> Event {
@@ -314,6 +353,48 @@ fn set_options() -> Vec<Event> {
             title: "Its own weight".into(),
             from: "person:someone".into(),
             ..Default::default()
+        }),
+        // Small muscles: exercises and muscle groups changed on their own.
+        Fact::ExerciseEdited(ExerciseEdited {
+            exercise: "squat".into(),
+            builtin: true,
+            create: false,
+            changes_json: r#"{"name":"Back Squat","trains":{"gluteus_maximus":1.0,"vastus_lateralis":1.0}}"#.into(),
+        }),
+        Fact::ExerciseEdited(ExerciseEdited {
+            exercise: "zercher_squat".into(),
+            builtin: false,
+            create: true,
+            changes_json: r#"{"equipment":"barbell","name":"Zercher Squat","short_name":"Zercher","trains":{"vastus_lateralis":1.0}}"#
+                .into(),
+        }),
+        Fact::OwnExerciseRemoved(OwnExerciseRemoved {
+            exercise: "zercher_squat".into(),
+        }),
+        Fact::MuscleGroupEdited(MuscleGroupEdited {
+            id: "my_grip".into(),
+            create: true,
+            reset: false,
+            name: Some("Grip".into()),
+            short_name: Some("Grip".into()),
+            on_home: Some(true),
+            target: Some(SetBand { low: 6, high: 12 }),
+            clear_target: false,
+            add_muscles: vec!["flexor_digitorum_superficialis".into()],
+            remove_muscles: Vec::new(),
+        }),
+        Fact::MuscleGroupEdited(MuscleGroupEdited {
+            id: "back".into(),
+            reset: true,
+            clear_target: true,
+            remove_muscles: vec!["teres_major".into()],
+            ..Default::default()
+        }),
+        Fact::MuscleGroupsOrdered(MuscleGroupsOrdered {
+            ids: vec!["my_grip".into(), "back".into()],
+        }),
+        Fact::MuscleGroupRemoved(MuscleGroupRemoved {
+            id: "my_grip".into(),
         }),
     ];
     (61..)

@@ -158,6 +158,29 @@ void main() {
     expect(deny.hitTestable(), findsOne);
   });
 
+  testWidgets('large text on a small phone: the card leaves room above it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final change = _change([for (var i = 0; i < 5; i++) 'Lift $i: Added'])
+      ..note = 'Something for your knees, and one for all you press with';
+    await pump(tester, change);
+    // The workout's own box is as tall as what is left, and more.
+    expect(tester.getSize(find.byType(ChangeCard)).height, lessThan(400));
+    expect(find.text(copy.changes.headingWorkout).hitTestable(), findsOne);
+    expect(accept.hitTestable(), findsOne);
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -2000),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Lift 4').hitTestable(), findsOne);
+  });
+
   for (final (button, said) in [(accept, 'w:yes'), (deny, 'w:no')]) {
     testWidgets('answered $said once, the buttons off until it is in', (
       tester,

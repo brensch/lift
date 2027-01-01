@@ -19,11 +19,13 @@ import 'package:schlift/services/multiplayer_service.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/widgets/common/choice.dart';
+import 'package:schlift/widgets/exit_guard.dart';
 import 'package:schlift/widgets/lift_guide.dart';
 import 'package:schlift/widgets/main_layout.dart';
 import 'package:schlift/widgets/workout_bar/workout_bar_frame.dart';
 import 'package:schlift/widgets/workout_bar/workout_bottom_bar.dart';
 
+import '../support/packed.dart';
 import '../support/provider_harness.dart';
 
 void main() {
@@ -45,9 +47,9 @@ void main() {
   /// A workout of squats under way, the app built as it is: the bar under
   /// the navigator. Its page opens the lift's info, a dialog, a menu and
   /// the end drawer.
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {Size size = screen}) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = screen;
+    tester.view.physicalSize = size;
     addTearDown(tester.view.reset);
     addTearDown(Clock.reset);
     await tester.runAsync(() async {
@@ -82,43 +84,45 @@ void main() {
             builder: (context) {
               // Read over the page's Scaffold, which takes the inset.
               pageKeyboard = MediaQuery.viewInsetsOf(context).bottom;
-              return Scaffold(
-                body: Builder(
-                  builder: (context) {
-                    return Column(
-                      children: [
-                        TextButton(
-                          onPressed: () => showLiftInfo(context, 'squat'),
-                          child: const Text('info'),
-                        ),
-                        TextButton(
-                          onPressed: () => showDialog<void>(
-                            context: context,
-                            builder: (_) =>
-                                const AlertDialog(content: Text('dialog')),
+              return ExitGuard(
+                child: Scaffold(
+                  body: Builder(
+                    builder: (context) {
+                      return Column(
+                        children: [
+                          TextButton(
+                            onPressed: () => showLiftInfo(context, 'squat'),
+                            child: const Text('info'),
                           ),
-                          child: const Text('dialog'),
-                        ),
-                        const Spacer(),
-                        // At the bottom of the page: its menu has to go up.
-                        Choice<int>(
-                          title: 'Pick',
-                          selected: 0,
-                          options: [
-                            for (var i = 0; i < 6; i++) (i, 'Opt $i', ''),
-                          ],
-                          onPicked: (_) {},
-                          row: (_, open) => SizedBox(
-                            height: 48,
-                            child: InkWell(
-                              onTap: open,
-                              child: const Text('menu'),
+                          TextButton(
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (_) =>
+                                  const AlertDialog(content: Text('dialog')),
+                            ),
+                            child: const Text('dialog'),
+                          ),
+                          const Spacer(),
+                          // At the bottom of the page: its menu has to go up.
+                          Choice<int>(
+                            title: 'Pick',
+                            selected: 0,
+                            options: [
+                              for (var i = 0; i < 6; i++) (i, 'Opt $i', ''),
+                            ],
+                            onPicked: (_) {},
+                            row: (_, open) => SizedBox(
+                              height: 48,
+                              child: InkWell(
+                                onTap: open,
+                                child: const Text('menu'),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
               );
             },
@@ -157,6 +161,60 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
     barClear(tester, find.byKey(const Key('lift-info')));
+  });
+
+  testWidgets('leaving is asked in full on a small phone with a change '
+      'waiting, which is back after', (tester) async {
+    await pump(tester, size: const Size(320, 568));
+    await tester.runAsync(() async {
+      await h.core.receive(
+        packed([
+          event(1, 'w1', DateTime.now().millisecondsSinceEpoch, {
+            'changeProposed': {
+              'ops': [
+                {
+                  'workout': {
+                    'workoutId': h.provider.workout!.id,
+                    'mutations': [
+                      for (final weight in [185, 205, 225])
+                        {
+                          'adjustExerciseWeight': {
+                            'workoutId': h.provider.workout!.id,
+                            'exercise': 'squat',
+                            'workingWeight': weight,
+                            'targetReps': 5,
+                          },
+                        },
+                    ],
+                  },
+                },
+              ],
+              'note': 'You asked for more room in the day, so fewer sets. ' * 3,
+              'from': 'person:u2',
+              'fromName': 'Sam',
+              'via': 'Claude',
+            },
+          }),
+        ]),
+      );
+      await h.provider.refreshChanges();
+    });
+    await settle(tester);
+    expect(h.provider.workoutChange, isNotNull);
+    final tall = tester.getSize(bar).height;
+    // This test's own page, a column that can't scroll, has no room either.
+    tester.takeException();
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(find.text(copy.startup.exitConfirm)).bottom,
+      lessThan(tester.getRect(bar).top),
+    );
+    expect(tester.getSize(bar).height, lessThan(tall));
+    await tester.tap(find.text(copy.startup.exitCancel));
+    await settle(tester);
+    expect(tester.getSize(bar).height, tall);
   });
 
   testWidgets('a dialog and its shade stop at the bar', (tester) async {
@@ -264,9 +322,11 @@ void main() {
 
     /// Time run on by [ms], the app drawn whenever it asks to be; how many
     /// times it did.
+    Clock.hold(Clock.now());
     Future<int> run(int ms) async {
       var drawn = 0;
       for (var i = 0; i < ms; i += 10) {
+        // Held between: a busy machine's own time isn't in it.
         Clock.advance(const Duration(milliseconds: 10));
         await tester.binding.delayed(const Duration(milliseconds: 10));
         if (!tester.binding.hasScheduledFrame) continue;
@@ -280,9 +340,10 @@ void main() {
     expect(await run(5000), 0, reason: 'stopped, nothing on it changes');
     timers.toggle(w);
     await tester.pump();
+    // A little past the turn, so none falls between two runs.
+    await run(30);
     for (var left = 89; left > 80; left--) {
       expect(await run(1000), 1, reason: 'once a second');
-      // A little past the turn; the test's own time runs on as well.
       expect(find.text('$left'), findsOneWidget);
     }
     timers.toggle(w);

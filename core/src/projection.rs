@@ -329,7 +329,15 @@ pub fn account_export_statements(user_id: &str, account: &Account) -> Vec<Statem
             ],
         ));
     }
-    for (n, e) in program.exercises.iter().enumerate() {
+    // Every exercise it holds, and the app's own that its workouts name.
+    let mut exercises: Vec<_> = program.exercises.iter().collect();
+    let named = program.workouts.iter().flat_map(|w| w.exercises.clone());
+    for key in named.chain(account.exercises_used()) {
+        if !exercises.iter().any(|e| e.key == key) {
+            exercises.extend(program.exercise(&key));
+        }
+    }
+    for (n, e) in exercises.into_iter().enumerate() {
         let text = |v: serde_json::Value| v.as_str().unwrap_or_default().to_string();
         let muscles: Vec<String> = program
             .weights(&e.key)

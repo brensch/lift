@@ -32,7 +32,7 @@ const _draft = OnboardingDraft(
   emoji: '🐙',
   colorHex: '#FF0000',
   unit: WeightUnit.WEIGHT_UNIT_KG,
-  figure: 'f',
+  body: 1,
   bodyWeight: '',
   libraryIds: null,
 );
@@ -150,7 +150,7 @@ void main() {
     expect(find.text('kg'), findsOneWidget);
     await tester.tap(find.text(copy.onboarding.back));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(tester.widget<FigureStep>(find.byType(FigureStep)).figure, 'f');
+    expect(tester.widget<FigureStep>(find.byType(FigureStep)).mix, 0);
     await close(tester);
   });
 
@@ -299,14 +299,16 @@ void main() {
     expect(find.text(copy.onboarding.bot.done), findsNothing);
     await tester.ensureVisible(find.text(copy.changes.accept));
     await tester.tap(find.text(copy.changes.accept));
-    for (var i = 0; i < 10; i++) {
+    // However long the core takes over it.
+    final done = find.text(copy.onboarding.bot.done);
+    for (var i = 0; i < 200 && done.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.byType(ChangeCard), findsNothing);
-    expect(find.text(copy.onboarding.bot.done), findsOneWidget);
+    expect(done, findsOneWidget);
     expect(find.text('Push'), findsOneWidget);
     await close(tester);
   });

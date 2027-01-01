@@ -3,11 +3,15 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
+import '../gen/workout/v1/workout.pb.dart' show MuscleWeight;
+import '../screens/open_loaded.dart';
 import '../screens/program/exercise_edit_screen.dart';
 import '../logic/exercises.dart';
 import '../theme/theme_spec.dart';
 import 'dialogs/confirm_dialog.dart';
 import 'common/flat.dart';
+import 'exercise_finder.dart';
+import 'exercise_info.dart' show readExerciseQuietly, waysOf;
 import 'lift_guide.dart';
 import '../theme/app_icons.dart';
 
@@ -18,32 +22,83 @@ import '../theme/app_icons.dart';
 /// the root navigator, over the menu and any join request's banner.
 ///
 /// [already] are the lifts in the workout: not offered (a lift is in a
-/// workout once). [onAdd] gets the picks, in the order they were tapped.
+/// workout once). [onAdd] gets the picks, in the order they were tapped; with
+/// none, a tap only shows an exercise's page. [shortOf] narrows the list to
+/// what works those muscles, and [next] says that picking one goes on to its
+/// sets and reps, for an account that counts by small muscles.
 Future<void> showExercisePicker({
   required BuildContext context,
   required Set<String> already,
-  required void Function(List<String> picked) onAdd,
-}) => Navigator.of(context, rootNavigator: true).push(
-  MaterialPageRoute<void>(
-    settings: const RouteSettings(name: 'page/add-exercises'),
-    builder: (_) => _AddExercisesPage(already: already, onAdd: onAdd),
-  ),
-);
+  required void Function(List<String> picked)? onAdd,
+  String? title,
+  List<MuscleWeight> shortOf = const [],
+  bool next = false,
+}) async {
+  var order = const <String>[];
+  var best = const <String>[];
+  if (MuscleCatalog.small) {
+    final ready = await readyOnce('picker', () async {
+      order = await everydayFirst(context);
+      if (shortOf.isEmpty || !context.mounted) return;
+      best = await bestFor(context, shortOf);
+    });
+    if (!ready) return;
+  }
+  if (!context.mounted) return;
+  await Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'page/add-exercises'),
+      builder: (_) => MuscleCatalog.small
+          ? FindExercisesPage(
+              already: already,
+              onAdd: onAdd,
+              title: title,
+              shortOf: shortOf,
+              best: best,
+              next: next,
+              looks: onAdd == null,
+              order: order,
+            )
+          : _AddExercisesPage(already: already, onAdd: onAdd),
+    ),
+  );
+}
 
 /// Pick one lift, on the same page: a tap picks it and closes. [first] are
-/// shown over the rest, each with what it is ("Easier"). Null when put away.
+/// shown over the rest, each with what it is ("Easier"), then others of the
+/// family of the one it is picked [insteadOf]. Null when put away.
 Future<String?> pickExercise({
   required BuildContext context,
   required String title,
   required Set<String> already,
   Map<String, String> first = const {},
-}) => Navigator.of(context, rootNavigator: true).push<String>(
-  MaterialPageRoute<String>(
-    settings: const RouteSettings(name: 'page/swap-exercise'),
-    builder: (_) =>
-        _AddExercisesPage(already: already, title: title, first: first),
-  ),
-);
+  String? insteadOf,
+}) async {
+  var order = const <String>[];
+  if (MuscleCatalog.small) {
+    final ready = await readyOnce('picker', () async {
+      order = await everydayFirst(context);
+      if (insteadOf == null || !context.mounted) return;
+      await readExerciseQuietly(context, insteadOf);
+    });
+    if (!ready) return null;
+  }
+  if (!context.mounted) return null;
+  return Navigator.of(context, rootNavigator: true).push<String>(
+    MaterialPageRoute<String>(
+      settings: const RouteSettings(name: 'page/swap-exercise'),
+      builder: (_) => MuscleCatalog.small
+          ? FindExercisesPage(
+              already: already,
+              title: title,
+              first: first,
+              ways: waysOf(insteadOf ?? ''),
+              order: order,
+            )
+          : _AddExercisesPage(already: already, title: title, first: first),
+    ),
+  );
+}
 
 class _AddExercisesPage extends StatefulWidget {
   final Set<String> already;
@@ -303,9 +358,9 @@ class _ExerciseRow extends StatelessWidget {
                       spacing: 5,
                       runSpacing: 5,
                       children: [
-                        if (tag case final tag?) _Tag(tag),
+                        if (tag case final tag?) ExerciseTag(tag),
                         for (final part in info.bodyParts)
-                          _Tag(bodyPartLabels[part]!),
+                          ExerciseTag(bodyPartLabels[part]!),
                       ],
                     ),
                   ],
@@ -329,33 +384,6 @@ class _ExerciseRow extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A body part it trains, or why it is offered first: a plain pill, one colour for all.
-class _Tag extends StatelessWidget {
-  final String text;
-
-  const _Tag(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        borderRadius: t.brSm,
-        border: Border.all(color: t.hairline),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: t.size.caption,
-          fontWeight: t.weight.bold,
-          color: t.muted,
         ),
       ),
     );

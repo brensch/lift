@@ -28,10 +28,10 @@ class Wordmark extends StatefulWidget {
 class _WordmarkState extends State<Wordmark> {
   static const _word = 'SCHLIFT';
 
-  /// Seconds since the letters appeared. A clock, not a loop: nothing here
-  /// repeats, so neither does the motion.
+  /// Seconds the letters have drifted for. Time, not a loop: nothing here
+  /// repeats, so neither does the motion. Counted by the step: on a busy
+  /// phone one comes late, and is still no further than any other.
   final _seconds = ValueNotifier<double>(0);
-  final _clock = Stopwatch();
 
   /// A step of the drift ([Wordmark.fps]), for every letter: the app
   /// wakes for those alone, not at every refresh of the screen.
@@ -84,17 +84,14 @@ class _WordmarkState extends State<Wordmark> {
     if (still) {
       _step?.cancel();
       _step = null;
-      _clock.stop();
     } else if (_step == null) {
-      _clock.start();
+      final step = Duration(
+        microseconds:
+            1000000 * context.tokens.size.titleLg ~/ (Wordmark.fps * _fontSize),
+      );
       _step = Timer.periodic(
-        Duration(
-          microseconds:
-              1000000 *
-              context.tokens.size.titleLg ~/
-              (Wordmark.fps * _fontSize),
-        ),
-        (_) => _seconds.value = _clock.elapsedMicroseconds / 1e6,
+        step,
+        (_) => _seconds.value += step.inMicroseconds / 1e6,
       );
     }
   }

@@ -23,11 +23,22 @@ class NumberLine extends StatefulWidget {
   final num min;
   final num max;
   final num step;
+
+  /// The slider's own ends, where they are wider than [min] to [max]: two
+  /// lines that hold each other in are drawn on one scale.
+  final (num, num)? scale;
   final String Function(num)? show;
   final ValueChanged<num> onChanged;
   final String? detail;
   final Widget? trailing;
   final bool quiet;
+
+  /// Under the slider, small: what the number means.
+  final String? note;
+
+  /// Whether a number typed is passed on with each figure, not only when the
+  /// box is left: as near to it as [min] to [max] allow.
+  final bool live;
 
   const NumberLine({
     super.key,
@@ -37,10 +48,13 @@ class NumberLine extends StatefulWidget {
     required this.max,
     required this.onChanged,
     this.step = 1,
+    this.scale,
     this.show,
     this.detail,
     this.trailing,
     this.quiet = false,
+    this.note,
+    this.live = false,
   });
 
   /// The most steps a slider is given; past this it's the box alone.
@@ -63,7 +77,9 @@ class _NumberLineState extends State<NumberLine> {
   /// Whole numbers only: a whole step from a whole start.
   bool get _whole => widget.step is int && widget.min is int;
 
-  int get _stops => ((widget.max - widget.min) / widget.step).round();
+  (num, num) get _ends => widget.scale ?? (widget.min, widget.max);
+
+  int get _stops => ((_ends.$2 - _ends.$1) / widget.step).round();
 
   bool get _slides => _stops > 0 && _stops <= NumberLine.sliderStops;
 
@@ -116,6 +132,16 @@ class _NumberLineState extends State<NumberLine> {
     widget.onChanged(kept);
   }
 
+  /// A figure typed in the box, which is left as it is.
+  void _typing(String text) {
+    final typed = num.tryParse(text.trim());
+    if (typed == null) return;
+    final v = _tidy(typed.clamp(widget.min, widget.max));
+    if (v == _passed) return;
+    setState(() => _shown = _passed = v);
+    widget.onChanged(_shown);
+  }
+
   /// What's in the box, kept; back to the number when it's empty.
   void _typed() {
     final v = num.tryParse(_box.text.trim());
@@ -128,7 +154,7 @@ class _NumberLineState extends State<NumberLine> {
 
   /// A slider's place, on the nearest step.
   num _snap(double v) => _tidy(
-    widget.min + ((v - widget.min) / widget.step).round() * widget.step,
+    _clamp(_ends.$1 + ((v - _ends.$1) / widget.step).round() * widget.step),
   );
 
   @override
@@ -147,7 +173,10 @@ class _NumberLineState extends State<NumberLine> {
         ],
       ),
     );
-    final box = SizedBox(width: 76, child: _field(t));
+    final box = SizedBox(
+      width: 76,
+      child: Semantics(label: widget.label, child: _field(t)),
+    );
     // Back with the box still in hand keeps what was typed, as leaving it
     // any other way does.
     return PopScope(
@@ -171,8 +200,21 @@ class _NumberLineState extends State<NumberLine> {
                     children: [
                       Expanded(child: _slider(t)),
                       box,
+                      // To the page's margin.
+                      const SizedBox(width: FlatSection.margin - 8),
                     ],
                   ),
+                  if (widget.note case final note?)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8, bottom: 4),
+                      child: Text(
+                        note,
+                        style: TextStyle(
+                          fontSize: t.size.small,
+                          color: t.muted,
+                        ),
+                      ),
+                    ),
                 ],
               )
             : Row(
@@ -187,8 +229,8 @@ class _NumberLineState extends State<NumberLine> {
   }
 
   Widget _slider(ThemeSpec t) {
-    final min = widget.min.toDouble();
-    final max = widget.max.toDouble();
+    final min = _ends.$1.toDouble();
+    final max = _ends.$2.toDouble();
     final at = _clamp(_shown).toDouble();
     return SliderTheme(
       data: SliderTheme.of(context).copyWith(
@@ -256,6 +298,7 @@ class _NumberLineState extends State<NumberLine> {
         border: OutlineInputBorder(),
         contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 10),
       ),
+      onChanged: widget.live ? _typing : null,
       onSubmitted: (_) => _typed(),
       onTapOutside: (_) => _focus.unfocus(),
     );

@@ -19,6 +19,17 @@ void main() {
     expect(after - before, lessThan(2 * 86400000 + 1000));
   });
 
+  test('held, it stands still until moved', () async {
+    final at = DateTime(2030, 1, 2, 3, 4, 5);
+    Clock.hold(at);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(Clock.now(), at);
+    Clock.advance(const Duration(seconds: 1));
+    expect(Clock.now(), at.add(const Duration(seconds: 1)));
+    Clock.reset();
+    expect(Clock.now().year, DateTime.now().year);
+  });
+
   test('set puts it at a moment', () {
     final at = DateTime(2030, 1, 2, 3, 4, 5);
     Clock.set(at);

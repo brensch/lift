@@ -25,6 +25,7 @@ use crate::account::{Account, Change, ChangeAnswer, PhaseStart, ProgramVersion, 
 use crate::events::wire::AsMessage;
 use crate::events::{ChangeProposed, Event};
 use crate::history::WorkoutRecord;
+use crate::muscles::MuscleGroups;
 use crate::pb::{
     AccountSnapshot, SnapshotChange, SnapshotOverride, SnapshotProgramVersion,
     SnapshotStartingWeight, SnapshotWorkout,
@@ -109,6 +110,11 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         measures,
         phase_start,
         under_way,
+        muscle_groups,
+        edited_small,
+        small_since_ms,
+        program_before,
+        gone_exercises,
     } = account;
     let mut shared = Programs::default();
     let versions = programs
@@ -135,6 +141,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         .iter()
         .map(|w| write_workout(w, &mut shared))
         .collect();
+    let program_before = program_before.as_ref().map_or(0, |p| shared.place(p) + 1);
     let under_way_start = under_way
         .as_ref()
         .map(|u| write_workout(&u.start, &mut shared));
@@ -184,6 +191,14 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         measures: measures.clone(),
         phase_started: phase_start.as_ref().map(|p| p.started.clone()),
         phase_started_at_ms: phase_start.as_ref().map_or(0, |p| p.at_ms),
+        muscle_groups_json: serde_json::to_string(muscle_groups).expect("groups serialise"),
+        edited_small: *edited_small,
+        small_since_ms: *small_since_ms,
+        gone_exercises_json: gone_exercises
+            .iter()
+            .map(|e| serde_json::to_string(e).expect("an exercise serialises"))
+            .collect(),
+        program_before,
         under_way_start,
         under_way_since: under_way
             .iter()
@@ -199,7 +214,9 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
                     proposed,
                     answer,
                     base,
+                    base_small,
                     replaced_by,
+                    said,
                 } = c;
                 SnapshotChange {
                     id: id.clone(),
@@ -210,7 +227,9 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
                     withdrawn: matches!(answer, Some((ChangeAnswer::Withdrawn, _))),
                     answered_at_ms: answer.map_or(0, |(_, at)| at),
                     base: *base,
+                    base_small: *base_small,
                     replaced_by: replaced_by.clone(),
+                    said: said.clone(),
                 }
             })
             .collect(),
@@ -267,6 +286,22 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
         None => None,
     };
     let account = Account {
+        muscle_groups: match snapshot.muscle_groups_json.as_str() {
+            // From before accounts had them (read by any rules).
+            "" => MuscleGroups::default(),
+            json => serde_json::from_str(json).map_err(|e| e.to_string())?,
+        },
+        edited_small: snapshot.edited_small,
+        small_since_ms: snapshot.small_since_ms,
+        gone_exercises: snapshot
+            .gone_exercises_json
+            .iter()
+            .map(|json| serde_json::from_str(json).map_err(|e| e.to_string()))
+            .collect::<Result<_, _>>()?,
+        program_before: match snapshot.program_before {
+            0 => None,
+            place => Some(program(place - 1)?),
+        },
         under_way,
         settings: snapshot.settings,
         programs: snapshot
@@ -323,7 +358,9 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
                     proposed: ChangeProposed::from_message(c.proposed.unwrap_or_default())?,
                     answer: c.answered.then_some((answer, c.answered_at_ms)),
                     base: c.base,
+                    base_small: c.base_small,
                     replaced_by: c.replaced_by,
+                    said: c.said,
                 })
             })
             .collect::<Result<_, String>>()?,

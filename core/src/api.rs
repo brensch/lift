@@ -18,6 +18,7 @@ use crate::events::*;
 use crate::history::WorkoutRecord;
 use crate::ids::derived_id;
 use crate::import;
+use crate::muscles::{GroupChange, MuscleGroups};
 use crate::pb::{
     user_setting, workout_mutation, AddBodyMeasureRequest, AddBodyMeasureResponse,
     AddExercisesRequest, AddLibraryTemplatesRequest, AddLibraryTemplatesResponse,
@@ -57,11 +58,13 @@ use crate::pb::{
     WorkoutNoted, WorkoutTemplate, WorkoutWithSummary, WriteWorkoutNoteRequest,
 };
 use crate::plan::Planner;
-use crate::program::{self, GroupDef, Problem, Program, ProgramRef, WorkoutDef, GUIDE};
+use crate::program::{
+    self, ExerciseChange, GroupDef, Problem, Program, ProgramRef, WorkoutDef, GUIDE,
+};
 use crate::progress::{compute_exercise_progress, compute_workout_summary, name_lifts};
-use crate::recovery::per_muscle_recovery;
+use crate::recovery::{per_muscle_recovery, MuscleRecovery};
 use crate::rotation::rotation_check;
-use crate::volume::{muscle_volume, suggest_template};
+use crate::volume::{suggest, volume_rows, weekly_sets, Standing};
 use crate::weight_units::unit_from_proto;
 use crate::workout::{
     get_workout_response_from_active, lift_asks, lift_done, rung_append_lifted,
@@ -71,12 +74,14 @@ use crate::workout::{
 mod body;
 mod change_lines;
 mod changes;
+mod exercises;
 mod home;
 mod imports;
 mod kept_lines;
 mod lapsed;
 mod last_change;
 mod live_edits;
+mod muscles;
 mod net_lines;
 mod new_sets;
 mod program_diff;
@@ -87,17 +92,21 @@ mod set_words;
 mod workout_views;
 mod workouts;
 
+pub use change_lines::does;
 use change_lines::set_name;
 pub use changes::MAX_WAITING_PER_SENDER;
 use changes::{goes_on, program_edited, program_sent, sets_program, why_not};
+pub use exercises::{exercise_info, twin};
 use lapsed::{
     discard_lapsed, lapsed, moment_passed, mutation_workout, not_before_the_last_set, workout_over,
 };
 pub use live_edits::{Kept, LiveChange, LiveEdits, COUNT_IN_MS};
+pub use muscles::group_proto;
+use muscles::group_protos;
 pub use new_sets::NewSets;
 use program_diff::program_diff;
 use program_views::{current_plan, has_library_entry, library_entries, problem_text};
-pub use program_views::{exercise_info, muscle_infos, problem_proto, template_of};
+pub use program_views::{muscle_infos, problem_proto, template_of};
 pub(crate) use programs::as_set;
 use programs::{check_decisions, known_exercises, library_copy, MAX_NOTE_CHARS};
 pub use set_names::{name_of_set, set_named};
@@ -172,6 +181,11 @@ impl<'a> Call<'a> {
         if !event.reads_back() {
             return Err(CoreError::InvalidArgument(
                 "A number in it can't be stored".into(),
+            ));
+        }
+        if self.account.too_new_for(&event.fact) {
+            return Err(CoreError::FailedPrecondition(
+                "Small muscles aren't counted yet".into(),
             ));
         }
         self.account.apply(&event)?;
@@ -281,7 +295,7 @@ impl<'a> Call<'a> {
         &mut self,
         req: UpdateSettingRequest,
     ) -> Result<UpdateSettingResponse, CoreError> {
-        let setting = req
+        let mut setting = req
             .setting
             .ok_or_else(|| CoreError::InvalidArgument("setting is required".into()))?;
         if let Some(user_setting::Setting::FoodUnit(food)) = &setting.setting {
@@ -292,12 +306,20 @@ impl<'a> Call<'a> {
                 )));
             }
         }
-        if let Some(user_setting::Setting::BodyFigure(body)) = &setting.setting {
-            if !matches!(body.figure.as_str(), "m" | "f") {
+        if let Some(user_setting::Setting::BodyFigure(body)) = &mut setting.setting {
+            if !body.figure.is_empty()
+                || !(0.0..=1.0).contains(&body.mix)
+                || !(-1.0..=1.0).contains(&body.cake)
+            {
                 return Err(CoreError::InvalidArgument(format!(
-                    "no body figure {:?}",
-                    body.figure
+                    "a body is from 0 to 1 and its cake from -1 to 1, not {:?} {} {}",
+                    body.figure, body.mix, body.cake
                 )));
+            }
+            // Until every app that may be on the account reads `mix`, the
+            // letter nearest it too, for one that knows only those.
+            if !self.account.edited_small {
+                body.figure = if body.mix > 0.5 { "m" } else { "f" }.into();
             }
         }
         self.record(Fact::SettingUpdated(SettingUpdated {
@@ -406,6 +428,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "RecordMeasurements" => record_measurements,
             "SortExercise" => sort_exercise,
             "StartPhase" => start_phase,
+            "EditProgram" => edit_program,
         }
         reads {
             "GetWorkout" => get_workout,
@@ -420,6 +443,11 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "ValidateProgram" => validate_program,
             "PreviewImport" => preview_import,
             "ListExerciseNotes" => list_exercise_notes,
+            "ListExercises" => list_exercises_as,
+            "SearchExercises" => search_exercises,
+            "GetExercise" => get_exercise,
+            "ListMuscles" => list_muscles,
+            "GetMuscleGroup" => get_muscle_group,
         }
         plain {
             "GetActiveWorkout" => get_active_workout,
@@ -429,7 +457,6 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetSettings" => get_settings,
             "ListFoods" => list_foods,
             "GetProgram" => get_program,
-            "ListExercises" => list_exercises,
             "GetChanges" => get_changes,
             "GetBodyWeight" => get_body_weight,
             "GetBodyMeasures" => get_body_measures,

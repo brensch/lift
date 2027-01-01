@@ -23,9 +23,11 @@ use std::sync::Arc;
 use crate::account::Account;
 use crate::collections::FastMap;
 use crate::history::{done_set_ids, WorkoutRecord};
+use crate::muscles::percent_done;
 use crate::pb::{self, GymStats, LiftGain, Workout};
 use crate::phase::week_of;
 use crate::plan::{Planner, DAY_MS};
+use crate::program::catalogue::standard_groups;
 use crate::program::{Measure, Next, Program, ProgramRef};
 use crate::progress::{compute_workout_summary, workout_kcal};
 use crate::session::SHOWN_FOR_MS;
@@ -316,7 +318,107 @@ fn muscle_weeks(
     trained: &[&WorkoutRecord],
     week: impl Fn(i64) -> i64,
 ) -> BTreeMap<i64, i64> {
-    let today = &account.program;
+    if !account.program.small() {
+        return group_weeks(account, &account.program, trained, &week);
+    }
+    // A week met the way it was counted then still is, so nobody loses a
+    // streak or what they earned by one.
+    let builtin = Program::builtin_before();
+    let before = account.program_before.as_ref().unwrap_or(&builtin);
+    let mut hit = group_weeks(account, before, trained, &week);
+    let until = account.small_since_ms.saturating_add(COUNTED_BOTH_WAYS_MS);
+    hit.retain(|_, at_ms| *at_ms < until);
+    for (week, at_ms) in small_muscle_weeks(account, &week) {
+        hit.entry(week)
+            .and_modify(|at| *at = at_ms.min(*at))
+            .or_insert(at_ms);
+    }
+    hit
+}
+
+/// How much of a standard group's week, in percent, makes it met, for the streak and what
+/// is earned by it alone: every screen shows the completion itself. Under
+/// all of it, because an average over a group's muscles says less of the same
+/// training than counting its best-trained muscle did: at three quarters, a
+/// group the app's own plans met before is still met, but for the one they
+/// give no work of its own (`docs/architecture/muscles.md`).
+pub const WEEK_MET: i32 = 75;
+
+/// Whether a group this complete has met its week: by the number they see
+/// ([`percent_done`]), so nobody reads 75% of a week that isn't met.
+pub fn week_met(completion: f32) -> bool {
+    percent_done(completion) >= WEEK_MET
+}
+
+/// For how long after an account begins to count by small muscles a week of
+/// its also counts if it met its programme's groups as they were counted
+/// before: eight weeks, so a streak has weeks of the new count in it by the
+/// time the old one goes.
+pub const COUNTED_BOTH_WAYS_MS: i64 = 56 * 86_400_000;
+
+/// A standard group on Home that the streak doesn't ask for: only its largest
+/// muscle works in squats, lunges and hinges, which never take it past 56%,
+/// so asking would make inner thigh work a condition of every streak.
+const NOT_FOR_STREAK: &str = "adductors";
+
+/// Whether a week of `sets` (by muscle) met every group the streak asks for.
+fn met_by(sets: &BTreeMap<String, f32>) -> bool {
+    let standard = Program::builtin_small();
+    let mut asked = standard_groups()
+        .iter()
+        .filter(|g| g.on_home && g.id != NOT_FOR_STREAK);
+    asked.all(|g| week_met(g.completion(&standard, sets)))
+}
+
+/// The weeks each standard group that starts on Home, but for
+/// [`NOT_FOR_STREAK`], was at least [`WEEK_MET`] complete, at the standard
+/// target, each with when the last of
+/// them was. Whatever the person makes of their own groups: a streak is the
+/// same thing for everyone.
+fn small_muscle_weeks(account: &Account, week: impl Fn(i64) -> i64) -> BTreeMap<i64, i64> {
+    let program = &account.program;
+    let mut weeks: BTreeMap<i64, Vec<(i64, String, f32)>> = BTreeMap::new();
+    for set in dated_sets_after(program, &account.workouts, i64::MIN) {
+        weeks.entry(week(set.0)).or_default().push(set);
+    }
+    let sum = |sets: &[(i64, String, f32)]| {
+        let mut out: BTreeMap<String, f32> = BTreeMap::new();
+        for (_, muscle, credit) in sets {
+            *out.entry(muscle.clone()).or_default() += credit;
+        }
+        out
+    };
+    weeks
+        .into_iter()
+        .filter_map(|(week, mut sets)| {
+            if !met_by(&sum(&sets)) {
+                return None;
+            }
+            sets.sort_by_key(|(at_ms, _, _)| *at_ms);
+            // More sets never undo it: the first that meets it is found by
+            // halves.
+            let (mut short, mut enough) = (0, sets.len());
+            while short + 1 < enough {
+                let half = usize::midpoint(short, enough);
+                if met_by(&sum(&sets[..half])) {
+                    enough = half;
+                } else {
+                    short = half;
+                }
+            }
+            Some((week, sets[enough - 1].0))
+        })
+        .collect()
+}
+
+/// The weeks each muscle group a programme tracks got its sets, counted by
+/// groups: how it was before small muscles.
+fn group_weeks(
+    account: &Account,
+    today: &ProgramRef,
+    trained: &[&WorkoutRecord],
+    week: impl Fn(i64) -> i64,
+) -> BTreeMap<i64, i64> {
     let mut under: BTreeMap<i64, &ProgramRef> = BTreeMap::new();
     for record in trained {
         under.insert(week(record.workout.started_at_ms), &record.program);

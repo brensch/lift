@@ -2,6 +2,7 @@
 /// first row, the add-exercise row.
 library;
 
+import '../../widgets/common/fitted_title.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/last_change.dart';
@@ -71,15 +72,16 @@ class WorkoutRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: FittedTitle(
               title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: t.size.title,
-                fontWeight: t.weight.heavy,
-                color: t.text,
-              ),
+              style: TextStyle(fontWeight: t.weight.heavy, color: t.text),
+              // No taller than the buttons beside it.
+              sizes: [
+                (t.size.title, 1),
+                (t.size.subtitle, 1),
+                (t.size.body, 2),
+                (t.size.small, 2),
+              ],
             ),
           ),
           const MultiplayerButton(),

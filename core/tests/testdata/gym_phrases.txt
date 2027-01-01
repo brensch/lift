@@ -1,0 +1,178 @@
+# What people type for an exercise, and the one that must come first; with a
+# 3 between, among the first three. The app and an assistant search alike.
+bench | bench_press
+bench press | bench_press
+flat bench | bench_press
+barbell bench | bench_press
+db bench | dumbbell_bench_press
+dumbbell bench press | dumbbell_bench_press
+incline bench | incline_bench_press
+incline db press | incline_dumbbell_press
+db incline press | incline_dumbbell_press
+decline bench | decline_bench_press
+cgbp | close_grip_bench_press
+close grip bench | close_grip_bench_press
+chest press | machine_chest_press
+chest press machine | machine_chest_press
+chest fly | 3 | dumbbell_fly
+chest flyes | 3 | cable_fly
+chest fly machine | pec_deck
+pec deck | pec_deck
+pec dec | pec_deck
+pec fly | 3 | pec_deck
+machine fly | pec_deck
+cable crossover | cable_fly
+db fly | dumbbell_fly
+pushup | push_up
+push-ups | push_up
+press ups | push_up
+squat | squat
+back squat | squat
+squats | squat
+squatting | squat
+front squats | front_squat
+goblet squat | goblet_squat
+hack squat | hack_squat
+air squat | bodyweight_squat
+bss | bulgarian_split_squat
+bulgarians | bulgarian_split_squat
+split squat | split_squat
+lunges | lunge
+walking lunges | walking_lunge
+leg press | leg_press
+leg extensions | leg_extension
+quad extension | leg_extension
+leg curl | leg_curl
+hamstring curl | leg_curl
+lying leg curl | leg_curl
+seated leg curl | seated_leg_curl
+hammies | 3 | leg_curl
+hams | 3 | romanian_deadlift
+deadlift | deadlift
+dead lift | deadlift
+deadlifts | deadlift
+rdl | romanian_deadlift
+rdls | romanian_deadlift
+db rdl | dumbbell_romanian_deadlift
+sldl | stiff_leg_deadlift
+sumo | sumo_deadlift
+sumo deadlift | sumo_deadlift
+hex bar deadlift | trap_bar_deadlift
+trap bar deadlift | trap_bar_deadlift
+hip thrust | hip_thrust
+glute bridge | glute_bridge
+butt | 3 | hip_thrust
+bum | 3 | hip_thrust
+booty | 3 | hip_thrust
+glute kickback | glute_kickback
+abductor machine | hip_abduction
+adductor machine | hip_adduction
+calf raises | calf_raise
+calves | 3 | standing_calf_raise_machine
+seated calf raise | seated_calf_raise
+ohp | overhead_press
+overhead press | overhead_press
+military press | overhead_press
+shoulder press | 3 | dumbbell_shoulder_press
+db shoulder press | dumbbell_shoulder_press
+arnold press | arnold_press
+lat raise | lateral_raise
+lateral raises | lateral_raise
+side raises | lateral_raise
+side laterals | lateral_raise
+front raises | front_raise
+rear delt fly | rear_delt_fly
+reverse fly | rear_delt_fly
+rear delt machine | reverse_pec_deck
+face pulls | face_pull
+facepulls | face_pull
+shrugs | 3 | dumbbell_shrug
+upright rows | upright_row
+row | 3 | barbell_row
+rowing | 3 | barbell_row
+rows | 3 | dumbbell_row
+bent over row | barbell_row
+bb row | barbell_row
+db row | dumbbell_row
+1 arm row | dumbbell_row
+one arm row | dumbbell_row
+single arm row | dumbbell_row
+seated row | seated_cable_row
+cable row | seated_cable_row
+t bar row | t_bar_row
+tbar row | t_bar_row
+chest supported row | chest_supported_row
+lat pulldown | lat_pulldown
+lat pull down | lat_pulldown
+latpulldown | lat_pulldown
+lat pull-downs | lat_pulldown
+pulldown | lat_pulldown
+chest | 3 | bench_press
+back | 3 | barbell_row
+lats | 3 | pull_up
+shoulders | 3 | overhead_press
+glutes | 3 | hip_thrust
+quads | 3 | squat
+triceps | 3 | tricep_pushdown
+arms | 3 | dumbbell_curl
+one leg squat | pistol_squat
+latpulldowns | lat_pulldown
+traps | 3 | dumbbell_shrug
+legs | 3 | leg_press
+lat machine | lat_pulldown
+pullups | pull_up
+pull ups | pull_up
+chins | chin_up
+chinups | chin_up
+curls | 3 | dumbbell_curl
+bicep curl | 3 | dumbbell_curl
+biceps | 3 | barbell_curl
+db curl | dumbbell_curl
+barbell curl | barbell_curl
+hammer curls | hammer_curl
+preacher curl | preacher_curl
+ez bar curl | ez_bar_curl
+skullcrusher | skull_crusher
+skullcrushers | skull_crusher
+skull crushers | skull_crusher
+tricep pushdown | tricep_pushdown
+tricep push down | tricep_pushdown
+pushdowns | tricep_pushdown
+rope pushdown | rope_pushdown
+tricep extension | 3 | overhead_tricep_extension
+overhead tricep extension | overhead_tricep_extension
+dips | 3 | chest_dip
+tricep dips | tricep_dip
+bench dips | bench_dip
+abs | 3 | crunch
+crunches | crunch
+situps | sit_up
+sit ups | sit_up
+plank | plank
+planks | plank
+leg raises | 3 | hanging_leg_raise
+hanging leg raise | hanging_leg_raise
+russian twists | russian_twist
+ab wheel | ab_wheel_rollout
+ab roller | ab_wheel_rollout
+cable crunch | cable_crunch
+back extensions | back_extension
+hyperextensions | back_extension
+good mornings | good_morning
+kb swing | kettlebell_swing
+swings | kettlebell_swing
+farmers walk | farmers_carry
+farmer carry | farmers_carry
+power clean | power_clean
+wrist curls | wrist_curl
+box jumps | box_jump
+nordics | nordic_curl
+turkish getup | turkish_get_up
+benchpress | bench_press
+bench pres | bench_press
+deadlfit | deadlift
+bum exercises | 3 | hip_thrust
+inner thigh | 3 | hip_adduction
+six pack | 3 | crunch
+lower back | 3 | deadlift
+lower back exercises | 3 | back_extension

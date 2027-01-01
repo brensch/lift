@@ -196,7 +196,7 @@ pub(super) fn check_workouts(p: &Program, c: &mut Checker) {
         let mut seen = BTreeSet::new();
         for (j, key) in w.exercises.iter().enumerate() {
             if !p.knows(key) {
-                c.err(
+                c.missing(
                     format!("{at}.exercises[{j}]"),
                     format!("no exercise {key:?}"),
                 );

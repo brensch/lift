@@ -86,16 +86,37 @@ class SaveBar extends StatelessWidget {
   /// Whether there is anything to save.
   final bool edited;
 
+  /// What is still to fill in before it can be saved, said over the button;
+  /// null for nothing.
+  final String? needs;
+
   const SaveBar({
     super.key,
     required this.onSave,
     required this.edited,
     this.busy = false,
+    this.needs,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final button = SizedBox(
+      height: 54,
+      child: FilledButton(
+        onPressed: busy || !edited || needs != null ? null : onSave,
+        child: busy
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text(
+                copy.rules.save,
+                style: TextStyle(fontWeight: t.weight.heavy),
+              ),
+      ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(border: RowLines(t.hairline, under: false)),
       child: SafeArea(
@@ -107,21 +128,21 @@ class SaveBar extends StatelessWidget {
             FlatSection.margin,
             12,
           ),
-          child: SizedBox(
-            height: 54,
-            child: FilledButton(
-              onPressed: busy || !edited ? null : onSave,
-              child: busy
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      copy.rules.save,
-                      style: TextStyle(fontWeight: t.weight.heavy),
-                    ),
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (needs case final needs?)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    needs,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: t.size.small, color: t.muted),
+                  ),
+                ),
+              button,
+            ],
           ),
         ),
       ),

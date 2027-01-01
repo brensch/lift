@@ -1,0 +1,235 @@
+squat	
+bench_press	
+deadlift	
+overhead_press	
+barbell_row	
+hip_thrust	
+bulgarian_split_squat	split_squat
+romanian_deadlift	
+glute_bridge	
+lunge	
+leg_curl	
+incline_bench_press	bench_press
+dumbbell_bench_press	
+incline_dumbbell_press	dumbbell_bench_press
+dumbbell_fly	
+cable_fly	
+push_up	
+chest_dip	
+machine_chest_press	
+pec_deck	
+pull_up	
+chin_up	pull_up
+lat_pulldown	
+seated_cable_row	
+dumbbell_row	
+t_bar_row	
+pendlay_row	barbell_row
+face_pull	
+shrug	
+back_extension	
+dumbbell_shoulder_press	
+arnold_press	dumbbell_shoulder_press
+lateral_raise	
+front_raise	
+rear_delt_fly	
+upright_row	
+barbell_curl	
+dumbbell_curl	
+hammer_curl	
+preacher_curl	
+concentration_curl	dumbbell_curl
+cable_curl	
+tricep_pushdown	
+overhead_tricep_extension	
+skull_crusher	
+close_grip_bench_press	bench_press
+tricep_dip	
+tricep_kickback	
+front_squat	squat
+leg_press	
+leg_extension	
+hack_squat	
+goblet_squat	
+walking_lunge	lunge
+step_up	
+calf_raise	
+seated_calf_raise	calf_raise
+nordic_curl	
+good_morning	
+glute_kickback	
+sumo_deadlift	deadlift
+sumo_squat	goblet_squat
+curtsy_lunge	lunge
+frog_pump	glute_bridge
+single_leg_hip_thrust	hip_thrust
+cable_pull_through	
+hip_abduction	
+hip_adduction	
+plank	
+hanging_leg_raise	
+cable_crunch	crunch
+russian_twist	
+ab_wheel_rollout	
+sit_up	
+crunch	
+mountain_climber	
+box_squat	squat
+pause_squat	squat
+zercher_squat	squat
+overhead_squat	squat
+safety_bar_squat	squat
+smith_machine_squat	squat
+split_squat	
+reverse_lunge	lunge
+barbell_lunge	lunge
+lateral_lunge	
+cossack_squat	lateral_lunge
+pistol_squat	bodyweight_squat
+sissy_squat	
+bodyweight_squat	
+jump_squat	bodyweight_squat
+box_jump	
+wall_sit	
+belt_squat	squat
+single_leg_press	leg_press
+pendulum_squat	hack_squat
+landmine_squat	
+heel_elevated_goblet_squat	goblet_squat
+trap_bar_deadlift	deadlift
+rack_pull	deadlift
+deficit_deadlift	deadlift
+stiff_leg_deadlift	romanian_deadlift
+dumbbell_romanian_deadlift	romanian_deadlift
+single_leg_romanian_deadlift	romanian_deadlift
+kettlebell_swing	
+single_leg_glute_bridge	glute_bridge
+machine_hip_thrust	hip_thrust
+smith_machine_hip_thrust	hip_thrust
+cable_hip_abduction	hip_abduction
+cable_hip_adduction	hip_adduction
+side_lying_hip_raise	
+banded_lateral_walk	
+reverse_hyperextension	
+glute_ham_raise	
+seated_leg_curl	leg_curl
+standing_leg_curl	leg_curl
+swiss_ball_leg_curl	leg_curl
+single_leg_extension	leg_extension
+standing_calf_raise_machine	calf_raise
+leg_press_calf_raise	calf_raise
+single_leg_calf_raise	calf_raise
+donkey_calf_raise	calf_raise
+decline_bench_press	bench_press
+decline_dumbbell_press	dumbbell_bench_press
+floor_press	bench_press
+dumbbell_floor_press	dumbbell_bench_press
+pause_bench_press	bench_press
+smith_machine_bench_press	bench_press
+smith_machine_incline_press	machine_chest_press
+incline_machine_press	machine_chest_press
+incline_dumbbell_fly	dumbbell_fly
+low_cable_fly	cable_fly
+high_cable_fly	cable_fly
+cable_chest_press	
+dumbbell_pullover	
+svend_press	
+landmine_press	
+incline_push_up	push_up
+decline_push_up	push_up
+diamond_push_up	push_up
+pike_push_up	push_up
+handstand_push_up	
+sumo_deadlift_high_pull	
+chest_supported_row	dumbbell_row
+seal_row	
+meadows_row	dumbbell_row
+machine_row	
+single_arm_cable_row	seated_cable_row
+inverted_row	
+smith_machine_row	barbell_row
+close_grip_lat_pulldown	lat_pulldown
+reverse_grip_lat_pulldown	lat_pulldown
+single_arm_lat_pulldown	lat_pulldown
+straight_arm_pulldown	
+neutral_grip_pull_up	pull_up
+wide_grip_pull_up	pull_up
+assisted_pull_up	pull_up
+scapular_pull_up	pull_up
+muscle_up	
+dead_hang	
+superman	
+bird_dog	
+dumbbell_shrug	shrug
+trap_bar_shrug	shrug
+power_clean	
+hang_clean	power_clean
+power_snatch	
+push_press	overhead_press
+seated_barbell_press	overhead_press
+machine_shoulder_press	
+smith_machine_shoulder_press	machine_shoulder_press
+single_arm_dumbbell_press	dumbbell_shoulder_press
+z_press	overhead_press
+cable_lateral_raise	lateral_raise
+machine_lateral_raise	lateral_raise
+leaning_lateral_raise	lateral_raise
+cable_front_raise	front_raise
+plate_front_raise	front_raise
+reverse_pec_deck	rear_delt_fly
+cable_rear_delt_fly	rear_delt_fly
+y_raise	
+cable_external_rotation	
+ez_bar_curl	barbell_curl
+incline_dumbbell_curl	dumbbell_curl
+spider_curl	dumbbell_curl
+machine_preacher_curl	preacher_curl
+reverse_curl	barbell_curl
+zottman_curl	dumbbell_curl
+cross_body_hammer_curl	hammer_curl
+rope_hammer_curl	hammer_curl
+bayesian_curl	cable_curl
+drag_curl	barbell_curl
+rope_pushdown	tricep_pushdown
+single_arm_pushdown	tricep_pushdown
+overhead_cable_extension	overhead_tricep_extension
+dumbbell_skull_crusher	skull_crusher
+jm_press	
+bench_dip	tricep_dip
+machine_dip	tricep_dip
+assisted_dip	chest_dip
+wrist_curl	
+reverse_wrist_curl	wrist_curl
+plate_pinch	
+side_plank	plank
+hollow_hold	
+dead_bug	
+bicycle_crunch	crunch
+reverse_crunch	crunch
+lying_leg_raise	
+hanging_knee_raise	hanging_leg_raise
+captains_chair_knee_raise	
+v_up	
+flutter_kicks	
+toe_touch	
+decline_sit_up	sit_up
+machine_crunch	crunch
+pallof_press	
+cable_wood_chop	
+side_bend	
+reverse_plank	plank
+plank_shoulder_tap	plank
+toes_to_bar	hanging_leg_raise
+l_sit	
+farmers_carry	
+suitcase_carry	farmers_carry
+overhead_carry	farmers_carry
+sled_push	
+sled_pull	
+bear_crawl	
+burpee	
+thruster	
+turkish_get_up	
+wall_ball	
+medicine_ball_slam	
+battle_ropes	
