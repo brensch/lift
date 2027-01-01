@@ -2512,9 +2512,8 @@ settings:
   barbell: Barbell weight
   # Beside its slider from F to M; under it, the one for its butt.
   body: Body
-  body_sub: Who you see in your muscles and exercise guides
-  cake: Butt
-  cake_sub: Can be actual or aspirational
+  body_sub: Shoulders or pelvis
+  cake: Cake
   plate_colours: Plate colours
   plate_colours_sub: Assign colours to plate weights
   sync: Sync

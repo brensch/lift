@@ -201,7 +201,6 @@ class SettingsGroupScreen extends StatelessWidget {
               FlatRow(
                 icon: AppIcons.cake,
                 label: c.cake,
-                subtitle: c.cakeSub,
                 chevron: false,
                 trailing: const CakePicker(),
               ),
