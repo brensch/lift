@@ -44,15 +44,16 @@ FigureSide sideOf(Iterable<String> muscles) =>
     ? FigureSide.back
     : FigureSide.front;
 
+/// The model is drawn from M (0) to F (1), the other way from a person's body.
 double _mixOf(BuildContext context) =>
-    context.select<SettingsProvider?, double>((s) => s?.bodyMix ?? 0);
+    1 - context.select<SettingsProvider?, double>((s) => s?.bodyMix ?? 1);
 
 double _cakeOf(BuildContext context) =>
     context.select<SettingsProvider?, double>((s) => s?.cake ?? 0);
 
 /// As [_mixOf], but going with the slider as it is moved.
 double _mixSlid(BuildContext context) =>
-    context.select<SettingsProvider?, double>((s) => s?.bodyMixSlid ?? 0);
+    1 - context.select<SettingsProvider?, double>((s) => s?.bodyMixSlid ?? 1);
 
 double _cakeSlid(BuildContext context) =>
     context.select<SettingsProvider?, double>((s) => s?.cakeSlid ?? 0);
@@ -121,7 +122,7 @@ class LiveFigure extends StatefulWidget {
   final Set<String>? focus;
   final FigureSide side;
 
-  /// How far from M (0) to F (1) its body is; the person's when null.
+  /// How far from F (0) to M (1) its body is; the person's when null.
   final double? mix;
 
   /// The emoji on its head; the person's when null.
@@ -209,7 +210,10 @@ class _LiveFigureState extends State<LiveFigure> {
                 FigureView(
                   move: widget.exercise,
                   shares: widget.shares,
-                  mix: widget.mix ?? _mixSlid(context),
+                  mix: switch (widget.mix) {
+                    final mix? => 1 - mix,
+                    null => _mixSlid(context),
+                  },
                   cake: _cakeSlid(context),
                   face: widget.face ?? bodyFace(context),
                   focus: widget.focus,

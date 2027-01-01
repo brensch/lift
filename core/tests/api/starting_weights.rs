@@ -21,7 +21,7 @@ fn a_lift_never_done_ramps_from_the_figures_typical_weight() {
     assert_eq!(squat.weight, 80.0, "60% of 135, loadable");
     assert_eq!(plan(&app, "deadlift").weight, 95.0, "60% of 155");
 
-    set_body(&mut app, 1.0);
+    set_body(&mut app, 0.0);
     let squat = plan(&app, "squat");
     assert_eq!(squat.reasons[0].before, 75.0);
     assert_eq!(squat.weight, 45.0, "60% of 75, never under the bar");

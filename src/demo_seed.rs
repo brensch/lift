@@ -98,7 +98,7 @@ pub struct AccountSpec {
     pub emoji: String,
     #[serde(default)]
     pub colour: String,
-    /// How far the body is from M (0) to F (1); none keeps the default.
+    /// How far the body is from F (0) to M (1); none keeps the default.
     #[serde(default)]
     pub body: Option<f32>,
     /// Library workouts in the rotation, in order; the history cycles them.

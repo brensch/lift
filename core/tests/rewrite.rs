@@ -238,7 +238,7 @@ fn a_weight_set_by_hand_is_a_set_weight() {
     );
 }
 
-/// A body stored as a letter reads as how far it is from M to F, moved
+/// A body stored as a letter reads as how far it is from F to M, moved
 /// before it folds or as it does; one stored since is as it was.
 #[test]
 fn a_body_stored_as_a_letter_is_a_number() {
@@ -260,8 +260,8 @@ fn a_body_stored_as_a_letter_is_a_number() {
         }),
     };
     for (stored, mix) in [
-        (event("m", 0.0), 0.0),
-        (event("f", 0.0), 1.0),
+        (event("m", 0.0), 1.0),
+        (event("f", 0.0), 0.0),
         (event("", 0.35), 0.35),
         (event("", 0.0), 0.0),
     ] {
@@ -282,8 +282,8 @@ fn a_body_stored_as_a_letter_is_a_number() {
 fn a_body_between_starts_between() {
     let calibration = &Program::builtin().calibration;
     let start = |mix| calibration.typical_start(mix, "squat");
-    assert_eq!(start(0.0), Some(135.0));
+    assert_eq!(start(1.0), Some(135.0));
     assert_eq!(start(0.5), Some(105.0));
-    assert_eq!(start(1.0), Some(75.0));
+    assert_eq!(start(0.0), Some(75.0));
     assert_eq!(calibration.typical_start(0.5, "no_such_lift"), None);
 }

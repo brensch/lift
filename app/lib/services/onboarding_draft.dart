@@ -22,7 +22,7 @@ class OnboardingDraft {
   final String colorHex;
   final WeightUnit unit;
 
-  /// The body picked, from M (0) to F (1); null until one is.
+  /// The body picked, from F (0) to M (1); null until one is.
   final double? body;
 
   /// What they typed, in [unit].
@@ -50,7 +50,7 @@ class OnboardingDraft {
     unit: WeightUnit.valueOf(json['unit'] as int) ?? WeightUnit.WEIGHT_UNIT_LB,
     body: switch (json['body'] ?? json['figure']) {
       // Kept by an app from before the slider.
-      final String figure => figure == 'f' ? 1 : 0,
+      final String figure => figure == 'f' ? 0 : 1,
       final Object? mix => (mix as num?)?.toDouble(),
     },
     bodyWeight: json['body_weight'] as String,

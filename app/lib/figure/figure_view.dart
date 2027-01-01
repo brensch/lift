@@ -160,7 +160,13 @@ class _FigureViewState extends State<FigureView>
       if (old.side != widget.side || !setEquals(old.focus, widget.focus)) {
         _face(figure);
       }
-      if (old.cake != widget.cake) _faceAway(figure);
+      // What is being changed is seen: the whole body from in front, its
+      // backside from behind and to a side.
+      if (old.mix != widget.mix) {
+        _show(figure, FigureSide.front, 0);
+      } else if (old.cake != widget.cake) {
+        _show(figure, FigureSide.back, _aside);
+      }
       _dress(figure);
       _wake();
     } catch (e) {
@@ -269,17 +275,24 @@ class _FigureViewState extends State<FigureView>
     _wake();
   }
 
-  /// Turns so that what is being changed is seen, from behind and to a side.
-  void _faceAway(FigureRenderer figure) {
+  /// Turns to be seen level from [side], and [aside] of it.
+  void _show(FigureRenderer figure, FigureSide side, double aside) {
+    final move = figure.pose.move;
     final to =
-        FigureMoves.turnTo(widget.move, FigureSide.back) +
-        figure.pose.move.view * math.pi / 180 +
-        _aside;
+        FigureMoves.turnTo(widget.move, side) +
+        move.view * math.pi / 180 +
+        aside;
     const round = 2 * math.pi;
     final at = to + round * ((figure.yaw - to) / round).round();
     _spin = 0;
     _wait = _leftAlone;
-    _going = (at, figure.pitch, figure.near, figure.right, figure.up);
+    _going = (
+      at,
+      move.tilt * math.pi / 180,
+      figure.near,
+      figure.right,
+      figure.up,
+    );
   }
 
   void _hasMove(FigureRenderer figure) {

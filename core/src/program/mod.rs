@@ -762,14 +762,14 @@ impl Calibration {
     }
 
     /// The typical starting weight of `exercise` for a body `mix` of the way
-    /// from M to F: as far between the program's two. Where it has only one,
+    /// from F to M: as far between the program's two. Where it has only one,
     /// that is for the bodies nearer to it.
     pub fn typical_start(&self, mix: f32, exercise: &str) -> Option<f32> {
         let of = |figure: &str| self.typical_start_lb.get(figure)?.get(exercise).copied();
         match (of("m"), of("f")) {
-            (Some(m), Some(f)) => Some(m * (1.0 - mix) + f * mix),
+            (Some(m), Some(f)) => Some(f * (1.0 - mix) + m * mix),
             (m, f) => {
-                if mix < 0.5 {
+                if mix > 0.5 {
                     m
                 } else {
                     f

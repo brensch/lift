@@ -9,7 +9,7 @@ import '../../logic/exercises.dart' show MuscleCatalog;
 import '../../providers/settings_provider.dart';
 import '../../theme/theme_spec.dart';
 
-/// Which body is drawn, kept with the account: anywhere from M to F, or one
+/// Which body is drawn, kept with the account: anywhere from F to M, or one
 /// of the two where only flat charts are drawn.
 class BodyFigurePicker extends StatelessWidget {
   const BodyFigurePicker({super.key});
@@ -51,7 +51,7 @@ class CakePicker extends StatelessWidget {
 /// be.
 const double _beside = 176;
 
-/// A slider from M to F.
+/// A slider from F to M.
 class BodySlider extends StatelessWidget {
   final double mix;
 
@@ -72,8 +72,8 @@ class BodySlider extends StatelessWidget {
     least: 0,
     sign: copy.muscles.bodySign,
     said: (v) => copy.muscles.bodyMix
-        .replaceAll('{m}', '${100 - (v * 100).round()}')
-        .replaceAll('{f}', '${(v * 100).round()}'),
+        .replaceAll('{m}', '${(v * 100).round()}')
+        .replaceAll('{f}', '${100 - (v * 100).round()}'),
     onSlide: onSlide,
     onDone: onDone,
   );
@@ -211,7 +211,7 @@ class _Letters extends StatelessWidget {
         selected: on,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: on ? null : () => settings.chooseBody(figure == 'f' ? 1 : 0),
+          onTap: on ? null : () => settings.chooseBody(figure == 'f' ? 0 : 1),
           child: SizedBox(
             width: 32,
             height: 44,

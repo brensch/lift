@@ -313,7 +313,7 @@ class Food extends $pb.GeneratedMessage {
 }
 
 /// The body the figure is drawn with, and that a lift never done starts by.
-/// An account with none set is drawn at 0.
+/// An account with none set is drawn at 1.
 class BodyFigureConfig extends $pb.GeneratedMessage {
   factory BodyFigureConfig({
     $core.String? figure,
@@ -364,7 +364,7 @@ class BodyFigureConfig extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<BodyFigureConfig>(create);
   static BodyFigureConfig? _defaultInstance;
 
-  /// "m" or "f": what apps wrote before `mix`, read as 0 and 1. Nothing
+  /// "m" or "f": what apps wrote before `mix`, read as 1 and 0. Nothing
   /// writes it now; it is reserved once every stored event has been moved to
   /// `mix` (core/src/rewrite.rs).
   @$pb.TagNumber(1)
@@ -376,7 +376,7 @@ class BodyFigureConfig extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearFigure() => $_clearField(1);
 
-  /// How far from M (0) to F (1), anywhere between.
+  /// How far from F (0) to M (1), anywhere between.
   @$pb.TagNumber(2)
   $core.double get mix => $_getN(1);
   @$pb.TagNumber(2)

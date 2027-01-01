@@ -289,7 +289,7 @@ fn body(mix: f32) -> user_setting::Setting {
     })
 }
 
-/// A body is anywhere from M to F, kept beside the other settings;
+/// A body is anywhere from F to M, kept beside the other settings;
 /// anything else is refused, and so is a letter.
 #[test]
 fn a_body_is_from_0_to_1() {

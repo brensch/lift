@@ -2507,7 +2507,7 @@ settings:
   kilograms_sub: Standard international gym loading
   # What the empty bar weighs, on a line with a slider; the unit follows it.
   barbell: Barbell weight
-  # Beside its slider from M to F; under it, the one for its butt.
+  # Beside its slider from F to M; under it, the one for its butt.
   body: Body
   body_sub: Who you see in your muscles and exercise guides
   cake: Butt

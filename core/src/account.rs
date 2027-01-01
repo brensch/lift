@@ -515,7 +515,7 @@ impl Account {
         crate::foods::food(chosen.unwrap_or_default())
     }
 
-    /// How far from M (0) to F (1) the person's body is; 0 until they say.
+    /// How far from F (0) to M (1) the person's body is; 1 until they say.
     pub fn body_mix(&self) -> f32 {
         self.settings
             .iter()
@@ -523,7 +523,7 @@ impl Account {
                 Some(user_setting::Setting::BodyFigure(c)) => Some(c.mix),
                 _ => None,
             })
-            .unwrap_or_default()
+            .unwrap_or(1.0)
     }
 
     /// The id of the program that plans; empty for the built-in one.

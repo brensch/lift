@@ -75,7 +75,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late String _selectedColorHex;
   late WeightUnit _unit;
 
-  /// The body picked here, from M (0) to F (1); null until one is (the
+  /// The body picked here, from F (0) to M (1); null until one is (the
   /// account's own, when it has one, shows picked).
   double? _mix;
 

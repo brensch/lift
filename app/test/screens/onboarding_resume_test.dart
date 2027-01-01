@@ -150,7 +150,7 @@ void main() {
     expect(find.text('kg'), findsOneWidget);
     await tester.tap(find.text(copy.onboarding.back));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(tester.widget<FigureStep>(find.byType(FigureStep)).mix, 1);
+    expect(tester.widget<FigureStep>(find.byType(FigureStep)).mix, 0);
     await close(tester);
   });
 

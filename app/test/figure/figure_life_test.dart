@@ -213,6 +213,30 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('a body being changed turns to show what changes', (
+      tester,
+    ) async {
+      Future<List<double>> changed({double mix = 0, double cake = 0}) async {
+        await tester.pumpWidget(calm(FigureView(mix: mix, cake: cake)));
+        await frames(tester, 120);
+        return [...chip.views.last];
+      }
+
+      final front = await changed();
+      // Turned and tipped by hand first.
+      await tester.drag(find.byType(FigureView), const Offset(90, 60));
+      await frames(tester, 10);
+      expect(chip.views.last[0], isNot(closeTo(front[0], 0.05)));
+      final slid = await changed(mix: 0.4);
+      for (final (i, n) in slid.indexed) {
+        expect(n, closeTo(front[i], 0.02), reason: '$i');
+      }
+      // Behind, across is the other way.
+      expect((await changed(mix: 0.4, cake: 0.5))[0] * front[0], lessThan(0));
+      expect((await changed(mix: 0.9, cake: 0.5))[0], closeTo(front[0], 0.02));
+      await close(tester);
+    });
+
     testWidgets('a muscle picked out turns it there, and all in view', (
       tester,
     ) async {

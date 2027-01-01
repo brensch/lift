@@ -1,4 +1,4 @@
-/// Setup: which body looks most like you, on a slider from M to F under it
+/// Setup: which body looks most like you, on a slider from F to M under it
 /// (or, where only flat charts are drawn, one of the two side by side). It is
 /// the body the figure has, and says where a lift never done starts (the
 /// program's typical weight for that body). Words in app/copy.yaml.
@@ -16,7 +16,7 @@ import '../../../widgets/figure.dart';
 import '../widgets/onboarding_page.dart';
 
 class FigureStep extends StatelessWidget {
-  /// From M (0) to F (1); null until one is picked.
+  /// From F (0) to M (1); null until one is picked.
   final double? mix;
 
   /// The emoji they picked a step before, on both bodies' faces.
@@ -77,7 +77,7 @@ class FigureStep extends StatelessWidget {
           ),
           instead: Padding(
             padding: const EdgeInsets.all(FlatSection.margin),
-            child: _flat(mix < 0.5 ? 'm' : 'f', emoji),
+            child: _flat(mix > 0.5 ? 'm' : 'f', emoji),
           ),
         ),
       ),
@@ -101,10 +101,10 @@ class FigureStep extends StatelessWidget {
     child: Row(
       children: [
         for (final (at, key, label) in [
-          (0.0, 'm', copy.muscles.figureM),
-          (1.0, 'f', copy.muscles.figureF),
+          (0.0, 'f', copy.muscles.figureF),
+          (1.0, 'm', copy.muscles.figureM),
         ]) ...[
-          if (key == 'f') const SizedBox(width: 12),
+          if (key == 'm') const SizedBox(width: 12),
           Expanded(
             child: _Choice(
               figure: key,

@@ -154,7 +154,7 @@ impl Drop for App {
 
 /// Setup's defaults (the StrongLifts workouts), then the built-in rules
 /// again: what most of these tests walk is the estimated max.
-/// The body picked, from M (0) to F (1), which says where a lift never done
+/// The body picked, from F (0) to M (1), which says where a lift never done
 /// starts.
 fn set_body(app: &mut App, mix: f32) {
     app.call()

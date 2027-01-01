@@ -11,7 +11,7 @@
 //!   Every move JSON ever had is made first (`crate::legacy`, which alone
 //!   reads JSON); retired kinds become `Retired`, so no seq moves.
 //!
-//! - The body, "m" or "f", becomes how far it is from one to the other
+//! - The body, "m" or "f", becomes how far it is from F to M
 //!   ([`body_to_mix`]). Made whenever an event is read here, and as one
 //!   folds. It is named in [`STEPS`], so that the server moves what it has
 //!   stored, once every app out there reads `mix`: an older one draws a body
@@ -61,13 +61,13 @@ pub fn read(stored: Stored) -> Result<Event, String> {
     })
 }
 
-/// A body stored as a letter, as how far it is from M to F.
+/// A body stored as a letter, as how far it is from F to M.
 pub fn body_to_mix(setting: &mut UserSetting) {
     if let Some(user_setting::Setting::BodyFigure(body)) = &mut setting.setting {
         match std::mem::take(&mut body.figure).as_str() {
             "" => {}
-            "f" => body.mix = 1.0,
-            _ => body.mix = 0.0,
+            "f" => body.mix = 0.0,
+            _ => body.mix = 1.0,
         }
     }
 }

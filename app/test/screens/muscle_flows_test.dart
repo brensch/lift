@@ -111,7 +111,7 @@ void main() {
     await tapOn(tester, find.text('go'));
   }
 
-  testWidgets('the body is anywhere from M to F, kept when let go', (
+  testWidgets('the body is anywhere from F to M, kept when let go', (
     tester,
   ) async {
     final h = await bootSmall(tester, lifts: _lifts);
@@ -129,7 +129,7 @@ void main() {
       const Scaffold(body: Center(child: BodyFigurePicker())),
     );
     final slider = find.byType(Slider);
-    expect(tester.widget<Slider>(slider).value, 0);
+    expect(tester.widget<Slider>(slider).value, 1);
     final box = tester.getRect(slider);
     final held = await tester.startGesture(box.center);
     await held.moveBy(const Offset(20, 0));
@@ -137,7 +137,7 @@ void main() {
     await tester.pump();
     // The figure on its page goes with it; the account's waits.
     expect(h.settings.bodyMixSlid, closeTo(0.5, 0.02));
-    expect(h.settings.bodyMix, 0);
+    expect(h.settings.bodyMix, 1);
     expect(await kept(), isNull);
     await held.up();
     await tester.pump();

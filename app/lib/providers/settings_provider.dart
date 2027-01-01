@@ -40,7 +40,7 @@ class SettingsProvider extends ChangeNotifier {
   Map<double, Color> _plateColors = defaultPlateColors();
   WeightUnit _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
   BarbellConfig _barbell = _standardBarbell;
-  double _bodyMix = 0;
+  double _bodyMix = 1;
   double? _bodySlid;
   double _cake = 0;
   double? _cakeSlid;
@@ -72,7 +72,7 @@ class SettingsProvider extends ChangeNotifier {
   /// What their empty barbell weighs, in [weightUnit].
   double get barWeight => isMetricUnit(_weightUnit) ? _barbell.kg : _barbell.lb;
 
-  /// How far from M (0) to F (1) the person's body is; 0 for an account
+  /// How far from F (0) to M (1) the person's body is; 1 for an account
   /// that never said.
   double get bodyMix => _bodyMix;
 
@@ -86,9 +86,9 @@ class SettingsProvider extends ChangeNotifier {
   double get cakeSlid => _cakeSlid ?? _cake;
 
   /// The nearer of the two bodies there are flat charts and photos of.
-  String get bodyFigure => _bodyMix < 0.5 ? 'm' : 'f';
+  String get bodyFigure => _bodyMix > 0.5 ? 'm' : 'f';
 
-  /// Whether the account has a body of its own ([bodyMix] is 0 until it
+  /// Whether the account has a body of its own ([bodyMix] is 1 until it
   /// does).
   bool get bodyChosen => _bodyChosen;
 
@@ -161,7 +161,7 @@ class SettingsProvider extends ChangeNotifier {
     }
     var unit = WeightUnit.WEIGHT_UNIT_LB;
     var barbell = _standardBarbell;
-    var body = 0.0;
+    var body = 1.0;
     var cake = 0.0;
     var bodyChosen = false;
     var chosen = <double, Color>{};
@@ -201,7 +201,7 @@ class SettingsProvider extends ChangeNotifier {
   void clear() {
     _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
     _barbell = _standardBarbell;
-    _bodyMix = 0;
+    _bodyMix = 1;
     _bodySlid = null;
     _cake = 0;
     _cakeSlid = null;
@@ -268,7 +268,7 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Draws the figure [mix] of the way from M to F from now on.
+  /// Draws the figure [mix] of the way from F to M from now on.
   Future<void> chooseBody(double mix) {
     _bodySlid = null;
     return _keepBody(mix, _cake);

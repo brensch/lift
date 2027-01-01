@@ -243,8 +243,8 @@ tutorial puts a frame of its own around its sandbox app.
 
 `OnboardingScreen` is six steps (marker, unit, which body looks most like
 you, optional bodyweight for calories, a bot to write the program,
-templates) ending in `CompleteOnboarding`. The body picked, from M (0)
-to F (1) on a slider, is saved as it is let go as the account's body
+templates) ending in `CompleteOnboarding`. The body picked, from F (0)
+to M (1) on a slider, is saved as it is let go as the account's body
 setting (`BodyFigureConfig.mix`). The app sends the unit and the chosen
 library ids; the core records copies of the chosen library workouts, which
 join the program when it has none yet. A lift never done calibrates from
