@@ -11,7 +11,9 @@ import 'package:schlift/providers/settings_provider.dart';
 import 'package:schlift/services/local_core.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/day_marks.dart';
 import 'package:schlift/widgets/next_workout.dart';
+import 'package:schlift/widgets/schedule_calendar.dart';
 
 class _NoAccount implements CoreSource {
   @override
@@ -61,6 +63,63 @@ void main() {
     };
     expect(heights, hasLength(1));
     expect(heights.single, lessThan(16 * 1.6 * 1.6));
+  });
+
+  testWidgets('a day is marked the same on Home and in Schedule', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(412 * 3, 1200 * 3);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    final now = DateTime(2026, 12, 21, 12);
+    final done = DateTime(2026, 12, 18, 9);
+    final coming = DateTime(2026, 12, 23, 9);
+    final marks = <List<(String, Color?)>>[];
+    for (final calendar in [
+      NextWorkoutSection(
+        dueAtMs: coming.millisecondsSinceEpoch,
+        workout: 'Lower',
+        startedAtMs: [done.millisecondsSinceEpoch],
+        now: now,
+      ),
+      ScheduleCalendar(
+        days: {
+          calendarDay(done): const [CalendarEntry(name: 'A', workoutId: 'a')],
+          calendarDay(coming): const [CalendarEntry(name: 'B')],
+        },
+        first: DateTime(2026, 12),
+        last: DateTime(2026, 12),
+        now: now,
+        onOpen: (_) {},
+      ),
+    ]) {
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: SettingsProvider(WorkoutServiceWrapper(_NoAccount())),
+          child: MaterialApp(
+            theme: AppTheme.theme,
+            home: Scaffold(body: SingleChildScrollView(child: calendar)),
+          ),
+        ),
+      );
+      marks.add([
+        for (final day in find.byType(DayMarks).evaluate())
+          for (final dot
+              in find
+                  .descendant(
+                    of: find.byElementPredicate((e) => e == day),
+                    matching: find.byType(Container),
+                  )
+                  .evaluate())
+            (
+              (day.widget as DayMarks).done.single ? 'done' : 'coming',
+              ((dot.widget as Container).decoration as BoxDecoration?)?.color,
+            ),
+      ]);
+    }
+    expect(marks.first, hasLength(2));
+    expect(marks.first.map((m) => m.$2).toSet(), hasLength(2));
+    expect(marks.last, marks.first);
   });
 
   testWidgets('a long name is all there, smaller', (tester) async {

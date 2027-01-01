@@ -15,6 +15,7 @@ import '../theme/theme_spec.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import 'common/fitted_title.dart';
 import 'common/flat.dart';
+import 'day_marks.dart';
 import 'figure.dart';
 import 'phase_strip.dart' show phaseLine;
 import 'common/even_row.dart';
@@ -78,22 +79,21 @@ class NextWorkoutSection extends StatelessWidget {
     );
     DateTime day(int at) => dueNow(at, now) ? today : dueDay(at);
     final due = {day(dueAtMs), for (final at in laterDueAtMs) day(at)};
-    final trained = {
+    final trained = [
       for (final at in startedAtMs)
         _day(DateTime.fromMillisecondsSinceEpoch(at)),
-    };
-    // A day of the calendar, [offset] days from this week's Monday: a
-    // workout due is orange, one done the text's colour.
+    ];
+    // A day of the calendar, [offset] days from this week's Monday.
     Widget cell(int offset) {
       final d = DateTime(monday.year, monday.month, monday.day + offset);
       return _DayCell(
         day: d,
         today: d == today,
-        mark: due.contains(d)
-            ? t.primary
-            : trained.contains(d)
-            ? t.text
-            : null,
+        done: [
+          for (final at in trained)
+            if (at == d) true,
+          if (due.contains(d)) false,
+        ],
       );
     }
 
@@ -244,10 +244,10 @@ class _DayCell extends StatelessWidget {
   final DateTime day;
   final bool today;
 
-  /// The dot under the day: trained, or due; none when neither.
-  final Color? mark;
+  /// Its workouts, for [DayMarks].
+  final List<bool> done;
 
-  const _DayCell({required this.day, required this.today, required this.mark});
+  const _DayCell({required this.day, required this.today, required this.done});
 
   static const _unseen = Colors.transparent;
 
@@ -265,7 +265,7 @@ class _DayCell extends StatelessWidget {
       margin: const EdgeInsets.all(1),
       padding: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
-        color: today ? t.surfaceHigh : null,
+        color: today ? DayMarks.today(t) : null,
         borderRadius: t.brXs,
       ),
       child: Column(
@@ -285,14 +285,7 @@ class _DayCell extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: mark ?? Colors.transparent,
-              shape: BoxShape.circle,
-            ),
-          ),
+          DayMarks(done),
         ],
       ),
     );
