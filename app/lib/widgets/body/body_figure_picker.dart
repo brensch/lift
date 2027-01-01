@@ -70,8 +70,8 @@ class BodySlider extends StatelessWidget {
   Widget build(BuildContext context) => _Slider(
     value: mix,
     least: 0,
-    from: copy.muscles.figureM,
-    to: copy.muscles.figureF,
+    from: copy.muscles.bodyLeast,
+    to: copy.muscles.bodyMost,
     said: (v) => copy.muscles.bodyMix
         .replaceAll('{m}', '${100 - (v * 100).round()}')
         .replaceAll('{f}', '${(v * 100).round()}'),
@@ -97,7 +97,7 @@ class CakeSlider extends StatelessWidget {
   Widget build(BuildContext context) => _Slider(
     value: cake,
     least: -1,
-    from: copy.muscles.cakeLeast,
+    from: '',
     to: copy.muscles.cakeMost,
     said: (v) =>
         copy.muscles.cakeSaid.replaceAll('{n}', '${(50 + v * 50).round()}'),
@@ -131,15 +131,11 @@ class _Slider extends StatelessWidget {
     // Wide enough for the longest, so that one under another lines up.
     Widget end(String label, {bool last = false}) => ExcludeSemantics(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 42),
+        constraints: const BoxConstraints(minWidth: 34),
         child: Text(
           label,
           textAlign: last ? TextAlign.end : TextAlign.start,
-          style: TextStyle(
-            fontSize: t.size.body,
-            fontWeight: t.weight.bold,
-            color: t.muted,
-          ),
+          style: TextStyle(fontSize: t.size.title),
         ),
       ),
     );

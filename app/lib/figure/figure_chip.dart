@@ -241,17 +241,14 @@ class PhoneChip implements FigureChip {
 
   @override
   Future<FigureFace> face(String emoji) async {
-    final levels = await emojiPictures(emoji);
-    final picture = gpu.gpuContext.createTexture(
-      gpu.StorageMode.hostVisible,
-      emojiSize,
-      emojiSize,
-      mipLevelCount: levels.length,
+    final pixels = await emojiPicture(emoji);
+    return _Face(
+      gpu.gpuContext.createTexture(
+        gpu.StorageMode.hostVisible,
+        emojiSize,
+        emojiSize,
+      )..overwrite(pixels),
     );
-    for (final (level, pixels) in levels.indexed) {
-      picture.overwrite(pixels, mipLevel: level);
-    }
-    return _Face(picture);
   }
 
   @override
@@ -303,7 +300,6 @@ class PhoneChip implements FigureChip {
           sampler: gpu.SamplerOptions(
             minFilter: gpu.MinMagFilter.linear,
             magFilter: gpu.MinMagFilter.linear,
-            mipFilter: gpu.MipFilter.linear,
           ),
         )
         ..draw(3),

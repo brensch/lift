@@ -582,9 +582,12 @@ class FigureRenderer {
     final middle = _middle(aspect);
     pose.set(phase, mix);
     _look(middle, aspect);
-    final worn = _engine._faces[face];
+    final worn = _engine._faces[this.face];
     if (worn != null) pose.headIn(_scene, mix, _head);
     final [left, right, bottom, top] = _head;
+    // A square as large as the head's longer side, so that the emoji keeps its
+    // proportions whichever way the head is seen.
+    final face = math.max((right - left) * width, (top - bottom) * height) / 4;
     _cut
       ..[0] = smooth / width
       ..[1] = smooth / height
@@ -595,8 +598,8 @@ class FigureRenderer {
       ..[9] = 0.25 / height
       ..[12] = 0.5 + (left + right) / 4
       ..[13] = 0.5 - (bottom + top) / 4
-      ..[14] = math.max((right - left) / 4, 1e-6)
-      ..[15] = math.max((top - bottom) / 4, 1e-6)
+      ..[14] = math.max(face / width, 1e-6)
+      ..[15] = math.max(face / height, 1e-6)
       ..[16] = _headPiece
       ..[17] = worn == null ? 0 : 1;
     _engine.chip.draw(pass, frame, [_body, ?_kit], _scene, _cut, worn);

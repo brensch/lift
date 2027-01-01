@@ -1,15 +1,18 @@
-/// Which touches on the figure are its own, and which scroll the page.
+/// The touches that turn the figure, which the page under it doesn't get.
 library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 
-/// Fingers on the figure: two are always its, and one is once it goes
-/// sideways. One going up or down is left to scroll the page.
+/// Fingers on the figure: two are always its, and one is as soon as it goes
+/// anywhere, before the page would scroll with it. One that stays is a tap.
 class FigureHold extends OneSequenceGestureRecognizer {
   ValueChanged<PointerDownEvent>? onDown;
   ValueChanged<PointerMoveEvent>? onMove;
   ValueChanged<PointerEvent>? onUp;
+
+  /// How far is more than a tap's wobble, and less than a page waits for.
+  static const _moved = 6.0;
 
   final _from = <int, Offset>{};
   bool _ours = false;
@@ -35,12 +38,7 @@ class FigureHold extends OneSequenceGestureRecognizer {
     if (event is PointerMoveEvent) {
       if (!_ours) {
         final by = event.localPosition - _from[event.pointer]!;
-        if (by.dx.abs() > 6 && by.dx.abs() > by.dy.abs()) {
-          _take();
-        } else if (by.dy.abs() > kTouchSlop) {
-          resolve(GestureDisposition.rejected);
-          return;
-        }
+        if (by.distance > _moved) _take();
       }
       if (_ours) onMove?.call(event);
     } else if (event is PointerUpEvent || event is PointerCancelEvent) {

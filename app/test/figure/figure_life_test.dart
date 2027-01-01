@@ -176,6 +176,43 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('a drag up or down tips it, and the page stays', (
+      tester,
+    ) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        calm(
+          ListView(
+            controller: page,
+            children: const [
+              SizedBox(height: 300, child: FigureView()),
+              SizedBox(height: 2000),
+            ],
+          ),
+        ),
+      );
+      await frames(tester, 60);
+      // How much of up is towards the eye: none, seen level.
+      double tipped() => chip.views.last[7].abs();
+      final level = tipped();
+      final held = await tester.startGesture(
+        tester.getCenter(find.byType(FigureView)),
+      );
+      for (var i = 0; i < 20; i++) {
+        await held.moveBy(const Offset(0, 3));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await held.up();
+      await frames(tester, 60);
+      expect(tipped(), greaterThan(level + 0.3));
+      expect(page.offset, 0);
+      await tester.drag(find.byType(FigureView), const Offset(0, -80));
+      await frames(tester, 10);
+      expect(page.offset, 0);
+      await close(tester);
+    });
+
     testWidgets('a muscle picked out turns it there, and all in view', (
       tester,
     ) async {

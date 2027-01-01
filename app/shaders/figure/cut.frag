@@ -107,7 +107,13 @@ void main() {
   // The face is flat on the picture, so it looks out of it from every side,
   // as large as the head is there, and only where the head is seen.
   vec2 on = 0.5 + 0.5 * (v_at - cut.head.xy) / cut.head.zw;
-  vec4 worn = texture(face, on);
+  // All of it that a pixel covers, a small head's being much of it.
+  vec2 pixel = 2.0 * cut.middle.xy / cut.head.zw;
+  vec4 worn = vec4(0.0);
+  for (int i = 0; i < 16; i++) {
+    vec2 spot = vec2(mod(float(i), 4.0), floor(float(i) / 4.0)) / 4.0 - 0.375;
+    worn += texture(face, on + spot * pixel) / 16.0;
+  }
   vec2 within = step(vec2(0.0), on) * step(on, vec2(1.0));
   float wears = cut.whose.y * within.x * within.y *
       (1.0 - step(0.002, abs(most.a - cut.whose.x)));

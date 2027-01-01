@@ -2510,7 +2510,7 @@ settings:
   # Beside its slider from M to F; under it, the one for its butt.
   body: Body
   body_sub: Who you see in your muscles and exercise guides
-  cake: Cake
+  cake: Butt
   cake_sub: Can be actual or aspirational
   plate_colours: Plate colours
   plate_colours_sub: Assign colours to plate weights
@@ -3210,10 +3210,12 @@ muscles:
   figure_f: F
   # Where the slider between them is, said to a screen reader.
   body_mix: "{m}% M, {f}% F"
-  # The slider under it, for how big the butt is: its two ends, and where it
-  # is, said to a screen reader.
-  cake_least: Flat
-  cake_most: Cake
+  # The ends of that slider.
+  body_least: ♂️
+  body_most: ♀️
+  # The slider under it, for how big the butt is: what its far end shows, and
+  # where it is, said to a screen reader.
+  cake_most: 🍰
   cake_said: "{n}% cake"
   row_sub: Which muscles count, their weekly targets and recovery
   title: Your muscles

@@ -68,15 +68,15 @@ void main() {
     expect(page.offset, 0);
   });
 
-  testWidgets('one finger up the page scrolls it', (tester) async {
+  testWidgets('one finger up it is its own too', (tester) async {
     await open(tester);
     await tester.drag(
       find.byType(RawGestureDetector).last,
       const Offset(0, -120),
     );
     await tester.pump();
-    expect(page.offset, greaterThan(50));
-    expect(moved, isEmpty);
+    expect(page.offset, 0);
+    expect(moved, isNotEmpty);
     expect(down, 0);
   });
 

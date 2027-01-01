@@ -1,81 +1,70 @@
-/// The emoji on the figure's head, as pictures the graphics chip can take.
+/// The emoji on the figure's head, as a picture the graphics chip can take.
 library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-/// How wide and high the largest picture is.
+/// How wide and high the picture is. The shader makes it as large as the head.
 const emojiSize = 256;
 
-/// How many there are, each half as large as the last: down to one no smaller
-/// than the head of the smallest figure.
-const _levels = 6;
-
-/// [emoji] without the empty margins its letter has, stretched to a square,
-/// at each size.
-Future<List<ByteData>> emojiPictures(String emoji) async {
-  const room = 2 * emojiSize;
-  final builder = ui.ParagraphBuilder(ui.ParagraphStyle(fontSize: 300))
+/// [emoji] without the empty margins its letter has, in its own proportions
+/// in the middle of a square.
+///
+/// The letter is drawn a second time, not its picture made smaller: what a
+/// phone makes a picture smaller from can hold anything but the picture.
+Future<ByteData> emojiPicture(String emoji) async {
+  final builder = ui.ParagraphBuilder(ui.ParagraphStyle(fontSize: 150))
     ..addText(emoji);
   final letter = builder.build()
     ..layout(const ui.ParagraphConstraints(width: double.infinity));
-  final whole = await _drawn(room, (canvas) {
-    canvas
-      ..translate(room / 2, room / 2)
-      ..scale(math.min(1, room / math.max(letter.longestLine, letter.height)))
-      ..drawParagraph(
-        letter,
-        ui.Offset(-letter.longestLine / 2, -letter.height / 2),
-      );
-  });
-  letter.dispose();
+  final wide = math.max(letter.longestLine, letter.height);
   try {
-    final inked = _inked(await _pixels(whole), room);
-    final out = <ByteData>[];
-    for (var level = 0; level < _levels; level++) {
-      final size = emojiSize >> level;
-      final picture = await _drawn(
-        size,
-        (canvas) => canvas.drawImageRect(
-          whole,
-          inked,
-          ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
-          ui.Paint()..filterQuality = ui.FilterQuality.medium,
-        ),
-      );
-      out.add(await _pixels(picture));
-      picture.dispose();
-    }
-    return out;
+    final inked = _inked(
+      await _drawn(letter, ui.Offset.zero & ui.Size.square(wide)),
+    );
+    final scale = wide / emojiSize;
+    return await _drawn(
+      letter,
+      ui.Rect.fromCircle(
+        center: inked.center * scale,
+        radius: inked.longestSide * scale / 2,
+      ),
+    );
   } finally {
-    whole.dispose();
+    letter.dispose();
   }
 }
 
-Future<ui.Image> _drawn(int size, void Function(ui.Canvas) draw) async {
+/// What of [letter] is in [square], as large as the picture.
+Future<ByteData> _drawn(ui.Paragraph letter, ui.Rect square) async {
   final recorder = ui.PictureRecorder();
-  draw(ui.Canvas(recorder));
+  ui.Canvas(recorder)
+    ..scale(emojiSize / square.width)
+    ..translate(-square.left, -square.top)
+    ..drawParagraph(letter, ui.Offset.zero);
   final picture = recorder.endRecording();
-  final image = await picture.toImage(size, size);
+  final image = await picture.toImage(emojiSize, emojiSize);
   picture.dispose();
-  return image;
+  final pixels = await image.toByteData();
+  image.dispose();
+  return pixels!;
 }
 
-Future<ByteData> _pixels(ui.Image image) async => (await image.toByteData())!;
-
-/// Where in a picture [size] wide and high there is anything.
-ui.Rect _inked(ByteData pixels, int size) {
-  var (left, top, right, bottom) = (size, size, 0, 0);
-  for (var y = 0; y < size; y++) {
-    for (var x = 0; x < size; x++) {
-      if (pixels.getUint8(4 * (y * size + x) + 3) < 32) continue;
+/// Where in a picture there is anything.
+ui.Rect _inked(ByteData pixels) {
+  var (left, top, right, bottom) = (emojiSize, emojiSize, 0, 0);
+  for (var y = 0; y < emojiSize; y++) {
+    for (var x = 0; x < emojiSize; x++) {
+      if (pixels.getUint8(4 * (y * emojiSize + x) + 3) < 32) continue;
       left = math.min(left, x);
       right = math.max(right, x + 1);
       top = math.min(top, y);
       bottom = math.max(bottom, y + 1);
     }
   }
-  if (right <= left) return ui.Rect.fromLTWH(0, 0, size + 0.0, size + 0.0);
+  if (right <= left) {
+    return ui.Offset.zero & const ui.Size.square(emojiSize + 0.0);
+  }
   return ui.Rect.fromLTRB(left + 0.0, top + 0.0, right + 0.0, bottom + 0.0);
 }
