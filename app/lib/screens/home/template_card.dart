@@ -241,6 +241,10 @@ class _ExerciseTableState extends State<_ExerciseTable> {
     final unitW = widest((l) => l.unit);
     final atW = width('@');
 
+    // All a line in columns takes but its name.
+    double columns(_PlanParts l) =>
+        width(l.sets) + 16 + atW + numberW + (unitW > 0 ? 5 + unitW : 0);
+
     Widget column(double w, String text, {bool right = false}) => SizedBox(
       width: w,
       child: Text(
@@ -301,7 +305,9 @@ class _ExerciseTableState extends State<_ExerciseTable> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          if (!lines[i].at)
+                          // Nor one in columns, in large text on a small phone.
+                          if (!lines[i].at ||
+                              columns(lines[i]) > c.maxWidth * 0.6)
                             // At most most of the row, wrapping past that: a plan
                             // of several runs ("1×5 @ 225, 3×5 @ 80%") never
                             // pushes the name out.
@@ -310,7 +316,7 @@ class _ExerciseTableState extends State<_ExerciseTable> {
                                 maxWidth: c.maxWidth * 0.6,
                               ),
                               child: Text(
-                                lines[i].sets,
+                                planLine(plan.decision, unit),
                                 style: style,
                                 textAlign: TextAlign.right,
                               ),
