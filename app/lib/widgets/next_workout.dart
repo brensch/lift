@@ -1,14 +1,13 @@
-/// Home's next workout: the phase it's in, when it's due ("Due now: Day
-/// A", "Thu: Day B"), and under it two halves: last week, this week and next, Monday to
-/// Sunday, the days trained marked and the days the next ones fall on (to Schedule's
-/// calendar); and the body, its muscles as worked as they are (to their
-/// page).
+/// Home's next workout, in two halves. On the left the phase it's in, when it's
+/// due ("Due now: Day A", "Thu: Day B"), and under it last week, this week and
+/// next, Monday to Sunday, the days trained marked and the days the next ones
+/// fall on (to Schedule's calendar). On the right, as tall as the two, the body
+/// from both sides, its muscles as worked as they are (to their page).
 library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../figure/figure_view.dart';
 import '../gen/copy.dart';
 import '../logic/next_due.dart';
 import '../providers/settings_provider.dart';
@@ -21,9 +20,6 @@ import 'common/flat.dart';
 import 'figure.dart';
 import 'phase_strip.dart' show phaseLine;
 import 'common/even_row.dart';
-
-/// TRIAL: which of the layouts Home has, until one is picked.
-final homeLook = ValueNotifier(0);
 
 class NextWorkoutSection extends StatelessWidget {
   /// When it's due (unix ms; 0 or past: now).
@@ -139,35 +135,27 @@ class NextWorkoutSection extends StatelessWidget {
                   ),
                 ),
               ),
-            Text.rich(
-              TextSpan(
-                style: TextStyle(
-                  fontSize: t.size.headline,
-                  fontWeight: t.weight.heavy,
-                  color: t.text,
-                ),
-                children: [
-                  if (workout case final name?) ...[
-                    TextSpan(
-                      text: '${dueLabel(dueAtMs, now)}: ',
-                      style: TextStyle(color: isDue ? t.primary : t.text),
-                    ),
-                    TextSpan(text: name),
-                  ] else
-                    TextSpan(
-                      text: copy.next.nothing,
-                      style: TextStyle(color: t.muted),
-                    ),
-                ],
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            _Fitted(
+              style: TextStyle(fontWeight: t.weight.heavy, color: t.text),
+              children: [
+                if (workout case final name?) ...[
+                  TextSpan(
+                    text: '${dueLabel(dueAtMs, now)}: ',
+                    style: TextStyle(color: isDue ? t.primary : t.text),
+                  ),
+                  TextSpan(text: name),
+                ] else
+                  TextSpan(
+                    text: copy.next.nothing,
+                    style: TextStyle(color: t.muted),
+                  ),
+              ],
             ),
           ],
         ),
       ),
     );
-    Widget calendar(List<int> weeks) => _Opens(
+    final calendar = _Opens(
       onTap: onOpen,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
@@ -191,7 +179,7 @@ class NextWorkoutSection extends StatelessWidget {
               ],
             ),
             // Last week, this week, next week.
-            for (final w in weeks)
+            for (final w in const [-1, 0, 1])
               Row(
                 children: [
                   for (var i = 0; i < 7; i++) Expanded(child: cell(w * 7 + i)),
@@ -212,135 +200,114 @@ class NextWorkoutSection extends StatelessWidget {
       ),
     );
     final drawn = context.select<SettingsProvider, String>((s) => s.bodyFigure);
-    final mix = context.select<SettingsProvider, double>((s) => s.bodyMix);
-    final cake = context.select<SettingsProvider, double>((s) => s.cake);
     final face = bodyFace(context);
-    Widget body(Widget Function(VoidCallback failed) figure) => GestureDetector(
-      onLongPress: () => homeLook.value = (homeLook.value + 1) % 4,
-      child: _Opens(
-        onTap: onOpenBody,
-        child: switch (muscles) {
-          _? => FigureOr(figure: figure, instead: none),
-          null => Padding(
-            padding: const EdgeInsets.all(10),
-            child: Center(
-              child: BodyFigure(
-                volume: volume,
-                recovery: recovery,
-                figure: drawn,
-                face: face,
+    final body = _Opens(
+      onTap: onOpenBody,
+      child: switch (muscles) {
+        final muscles? => FigureOr(
+          figure: (failed) => Stack(
+            children: [
+              const SizedBox(height: 144, width: double.infinity),
+              Positioned.fill(
+                top: 6,
+                bottom: 6,
+                child: BothSides(
+                  shares: muscles,
+                  striped: striped,
+                  label: copy.musclePage.figure,
+                  onFailed: failed,
+                ),
               ),
+            ],
+          ),
+          instead: none,
+        ),
+        null => Padding(
+          padding: const EdgeInsets.all(10),
+          child: Center(
+            child: BodyFigure(
+              volume: volume,
+              recovery: recovery,
+              figure: drawn,
+              face: face,
             ),
           ),
-        },
+        ),
+      },
+    );
+    return FlatSection(
+      flush: true,
+      child: EvenRow(
+        children: [
+          Expanded(
+            flex: 11,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                heading,
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: RowLines(t.hairline, under: false),
+                  ),
+                  child: calendar,
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: 1, child: ColoredBox(color: t.hairline)),
+          Expanded(flex: 9, child: body),
+        ],
       ),
     );
-    Widget both(VoidCallback failed) => BothSides(
-      shares: muscles!,
-      striped: striped,
-      label: copy.musclePage.figure,
-      onFailed: failed,
-    );
-    final line = SizedBox(width: 1, child: ColoredBox(color: t.hairline));
-    final under = BoxDecoration(border: RowLines(t.hairline, under: false));
-    Widget filling(Widget child) => Stack(
-      children: [
-        const SizedBox(height: 144, width: double.infinity),
-        Positioned.fill(top: 6, bottom: 6, child: Center(child: child)),
-      ],
-    );
-    return ValueListenableBuilder(
-      valueListenable: homeLook,
-      builder: (context, look, _) => FlatSection(
-        flush: true,
-        child: switch (look) {
-          // The title over the calendar, the bodies as tall as the two.
-          0 || 2 => EvenRow(
-            children: [
-              Expanded(
-                flex: 11,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    heading,
-                    DecoratedBox(
-                      decoration: under,
-                      child: calendar(const [-1, 0, 1]),
-                    ),
-                  ],
-                ),
-              ),
-              line,
-              Expanded(
-                flex: look == 0 ? 9 : 8,
-                child: body(
-                  (failed) => filling(
-                    look == 0
-                        ? both(failed)
-                        : IgnorePointer(
-                            child: FigureView(
-                              shares: muscles!,
-                              striped: striped,
-                              mix: 1 - mix,
-                              cake: cake,
-                              face: face,
-                              onFailed: failed,
-                            ),
-                          ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          // This week in a line, and the bodies under it as large as can be.
-          1 => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              heading,
-              DecoratedBox(decoration: under, child: calendar(const [0])),
-              DecoratedBox(
-                decoration: under,
-                child: SizedBox(
-                  height: 290,
-                  child: body(
-                    (failed) => Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 40,
-                        vertical: 8,
-                      ),
-                      child: both(failed),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          // As it was.
-          _ => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              heading,
-              DecoratedBox(
-                decoration: under,
-                child: EvenRow(
-                  children: [
-                    Expanded(flex: 3, child: calendar(const [-1, 0, 1])),
-                    line,
-                    Expanded(
-                      flex: 2,
-                      child: body(
-                        (failed) => filling(
-                          AspectRatio(aspectRatio: 0.95, child: both(failed)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        },
-      ),
+  }
+}
+
+/// A heading as large as it can be with all of it there: a long name is
+/// smaller, and on more lines, before any of it is left out.
+class _Fitted extends StatelessWidget {
+  final TextStyle style;
+  final List<InlineSpan> children;
+
+  const _Fitted({required this.style, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = context.tokens.size;
+    final sizes = [
+      (size.headline, 2),
+      (size.title, 3),
+      (size.subtitle, 3),
+      (size.body, 4),
+    ];
+    final base = DefaultTextStyle.of(context).style.merge(style);
+    return LayoutBuilder(
+      builder: (context, box) {
+        TextSpan at(double size) => TextSpan(
+          style: base.copyWith(fontSize: size),
+          children: children,
+        );
+        bool fits((double, int) one) {
+          final painter = TextPainter(
+            text: at(one.$1),
+            maxLines: one.$2,
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout(maxWidth: box.maxWidth);
+          // A word wider than the line would be broken in two.
+          final all =
+              !painter.didExceedMaxLines &&
+              painter.minIntrinsicWidth <= box.maxWidth;
+          painter.dispose();
+          return all;
+        }
+
+        final (size, lines) = sizes.firstWhere(fits, orElse: () => sizes.last);
+        return Text.rich(
+          at(size),
+          maxLines: lines,
+          overflow: TextOverflow.ellipsis,
+        );
+      },
     );
   }
 }

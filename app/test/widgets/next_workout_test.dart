@@ -1,9 +1,9 @@
-/// Home's next workout: the calendar sits in the middle of its half, which
-/// the body beside it makes as tall as it is.
+/// Home's next workout: its dates and its name fit, whatever they are.
 library;
 
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -63,48 +63,52 @@ void main() {
     expect(heights.single, lessThan(16 * 1.6 * 1.6));
   });
 
-  testWidgets('the calendar is in the middle of its half', (tester) async {
+  testWidgets('a long name is all there, smaller', (tester) async {
     tester.view.physicalSize = const Size(412 * 3, 900 * 3);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
     final now = DateTime(2026, 12, 21, 12);
-    await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: SettingsProvider(WorkoutServiceWrapper(_NoAccount())),
-        child: MaterialApp(
-          theme: AppTheme.theme,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: NextWorkoutSection(
-                dueAtMs: now.millisecondsSinceEpoch,
-                workout: 'Lower',
-                startedAtMs: const [],
-                now: now,
-                onOpen: () {},
-                onOpenBody: () {},
+    final sizes = <double>[];
+    for (final name in [
+      'Lower',
+      'Upper Body Push and Accessories',
+      'Single-Leg Romanian Deadlift and Hamstrings',
+    ]) {
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: SettingsProvider(WorkoutServiceWrapper(_NoAccount())),
+          child: MaterialApp(
+            theme: AppTheme.theme,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: NextWorkoutSection(
+                  dueAtMs: now.millisecondsSinceEpoch,
+                  workout: name,
+                  startedAtMs: const [],
+                  now: now,
+                  onOpen: () {},
+                  onOpenBody: () {},
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    // The calendar: from its day letters' top to its last day's bottom
-    // (the day under its number, dot and all).
-    final top = tester.getRect(find.text('M')).top;
-    final lastDay = find.ancestor(
-      of: find.text('3'),
-      matching: find.byWidgetPredicate(
-        (w) => w.runtimeType.toString() == '_DayCell',
-      ),
-    );
-    final bottom = tester.getRect(lastDay).bottom;
-    // Its half: the row of the two halves, under the heading.
-    final half = tester.getRect(
-      find.ancestor(of: find.text('M'), matching: find.byType(InkWell)).first,
-    );
-    // Taller than the calendar (the body makes it so), the room shared
-    // above and below it.
-    expect(half.height, greaterThan(bottom - top + 40));
-    expect(top - half.top, moreOrLessEquals(half.bottom - bottom, epsilon: 4));
+      );
+      final heading = find.textContaining(name, findRichText: true).first;
+      final text = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: heading,
+          matching: find.byType(RichText),
+          matchRoot: true,
+        ),
+      );
+      expect(text.didExceedMaxLines, isFalse, reason: name);
+      sizes.add(
+        text.text.getSpanForPosition(const TextPosition(offset: 0)) == null
+            ? 0
+            : (text.text as TextSpan).children!.first.style!.fontSize!,
+      );
+    }
+    expect(sizes.first, greaterThan(sizes.last));
   });
 }
