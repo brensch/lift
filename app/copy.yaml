@@ -3210,6 +3210,8 @@ muscles:
   figure_f: F
   # Where the slider between them is, said to a screen reader.
   body_mix: "{m}% M, {f}% F"
+  # What stands before that slider.
+  body_sign: 👫
   # The slider under it, for how big the butt is: what stands before it, and
   # where it is, said to a screen reader.
   cake_sign: 🍰

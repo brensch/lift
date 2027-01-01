@@ -141,13 +141,6 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
-  /// Phosphor `gender-intersex`: both signs on one circle.
-  static const bothGenders = IconData(
-    0xe6e6,
-    fontFamily: _family,
-    fontPackage: _package,
-  );
-
   /// Phosphor `cake`.
   static const cake = IconData(
     0xe780,

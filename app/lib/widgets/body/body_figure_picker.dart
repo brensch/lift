@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../logic/exercises.dart' show MuscleCatalog;
 import '../../providers/settings_provider.dart';
-import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 
 /// Which body is drawn, kept with the account: anywhere from M to F, or one
@@ -71,7 +70,7 @@ class BodySlider extends StatelessWidget {
   Widget build(BuildContext context) => _Slider(
     value: mix,
     least: 0,
-    sign: const Icon(AppIcons.bothGenders),
+    sign: copy.muscles.bodySign,
     said: (v) => copy.muscles.bodyMix
         .replaceAll('{m}', '${100 - (v * 100).round()}')
         .replaceAll('{f}', '${(v * 100).round()}'),
@@ -97,7 +96,7 @@ class CakeSlider extends StatelessWidget {
   Widget build(BuildContext context) => _Slider(
     value: cake,
     least: -1,
-    sign: Text(copy.muscles.cakeSign),
+    sign: copy.muscles.cakeSign,
     said: (v) =>
         copy.muscles.cakeSaid.replaceAll('{n}', '${(50 + v * 50).round()}'),
     onSlide: onSlide,
@@ -109,8 +108,8 @@ class _Slider extends StatelessWidget {
   final double value;
   final double least;
 
-  /// What stands before it.
-  final Widget sign;
+  /// The emoji before it.
+  final String sign;
   final String Function(double) said;
   final ValueChanged<double> onSlide;
   final ValueChanged<double> onDone;
@@ -134,13 +133,7 @@ class _Slider extends StatelessWidget {
           child: SizedBox(
             width: 1.5 * t.size.title,
             child: Center(
-              child: IconTheme.merge(
-                data: IconThemeData(size: 1.3 * t.size.title, color: t.text),
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(fontSize: t.size.title),
-                  child: sign,
-                ),
-              ),
+              child: Text(sign, style: TextStyle(fontSize: t.size.title)),
             ),
           ),
         ),
