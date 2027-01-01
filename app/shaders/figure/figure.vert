@@ -6,7 +6,9 @@
 // every phone has. See figure_data.dart for what is packed where.
 uniform Scene {
   mat4 view_projection;
-  vec4 tones[6];   // a muscle doing nothing, one doing the most, and the kit's
+  vec4 tones[6];   // a muscle doing nothing, one doing the most, and the kit's.
+                   // Last in the first two: which piece is the head, when an
+                   // emoji is there in its place, and how far off that is
   vec4 shape;      // the mix, what every shape is scaled by to stand as tall, how
                    // far the backside is pushed out, and how high it is
   vec4 turns[116]; // a quaternion a joint
@@ -19,6 +21,7 @@ in vec4 joints;   // two joints, two joints, their two weights, two weights
 in float kind;    // its piece, and its tone: 0 to 31, or the kit's from 32
 
 out vec4 v_piece;
+out vec3 v_far; // how far off it is, in two parts, and how far the emoji is
 
 vec2 pair(float two) {
   float high = floor(two / 256.0);
@@ -58,5 +61,9 @@ void main() {
       ? mix(scene.tones[0].rgb, scene.tones[1].rgb, what.y / 31.0)
       : scene.tones[int(what.y - 29.5)].rgb;
   v_piece = vec4(tone, what.x / 255.0);
-  gl_Position = scene.view_projection * vec4(at * scene.shape.y, 1.0);
+  vec4 seen = scene.view_projection * vec4(at * scene.shape.y, 1.0);
+  v_far = vec3(seen.zw, scene.tones[1].w);
+  // A head with an emoji in its place is nowhere on the picture.
+  gl_Position = mix(vec4(2.0, 2.0, 0.5, 1.0), seen,
+                    step(0.5, abs(what.x - scene.tones[0].w)));
 }

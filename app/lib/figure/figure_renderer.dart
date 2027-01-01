@@ -331,10 +331,10 @@ class FigureRenderer {
   ui.Image? _kept;
   final _cut = Float32List(20);
 
-  /// How large the emoji is beside the head it is on.
-  static const _faceShare = 0.84;
+  /// How large the emoji is beside the head it is in place of.
+  static const _faceShare = 1.2;
 
-  final _head = Float64List(4);
+  final _head = Float64List(5);
   double _headPiece = 0;
 
   /// The emoji on its head, once the engine has it ready; none when empty.
@@ -416,7 +416,7 @@ class FigureRenderer {
           return 256.0 * tone + round;
         }(),
     ];
-    _headPiece = kindOf[body.head] % 256 / 255;
+    _headPiece = kindOf[body.head] % 256;
     final kinds = Float32List(body.parts.length);
     for (var i = 0; i < kinds.length; i++) {
       kinds[i] = kindOf[body.parts[i]];
@@ -588,10 +588,12 @@ class FigureRenderer {
     _look(middle, aspect);
     final worn = _engine._faces[this.face];
     if (worn != null) pose.headIn(_scene, mix, _head);
-    final [left, right, bottom, top] = _head;
-    // A square somewhat smaller than the head, so that the emoji keeps its
-    // proportions and has a little room round it. By how much of the picture
-    // the head is: that stays about the same as it turns, and so does the face.
+    final [left, right, bottom, top, near] = _head;
+    _scene
+      ..[_colours + 3] = worn == null ? -1 : _headPiece
+      ..[_colours + 7] = worn == null ? -1 : near;
+    // A square somewhat larger than the head. By how much of the picture that
+    // is: it stays about the same as it turns, and so does the emoji.
     final face =
         _faceShare *
         math.sqrt((right - left) * width * (top - bottom) * height) /
@@ -608,8 +610,7 @@ class FigureRenderer {
       ..[13] = 0.5 - (bottom + top) / 4
       ..[14] = math.max(face / width, 1e-6)
       ..[15] = math.max(face / height, 1e-6)
-      ..[16] = _headPiece
-      ..[17] = worn == null ? 0 : 1;
+      ..[16] = worn == null ? 0 : 1;
     _engine.chip.draw(pass, frame, [_body, ?_kit], _scene, _cut, worn);
   }
 

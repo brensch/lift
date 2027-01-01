@@ -142,12 +142,14 @@ class FigurePose {
   }
 
   /// Puts the corners of the box the head is in on the picture in [out]:
-  /// left, right, bottom and top, through the shader's [view].
+  /// left, right, bottom and top, and how far off its nearest is, through the
+  /// shader's [view].
   void headIn(Float32List view, double mix, Float64List out) {
     final k = scale(mix);
     out
       ..[0] = out[2] = double.infinity
-      ..[1] = out[3] = double.negativeInfinity;
+      ..[1] = out[3] = double.negativeInfinity
+      ..[4] = double.infinity;
     for (final o in body.headPoints) {
       _skin(o, mix);
       double row(int r) =>
@@ -159,7 +161,8 @@ class FigurePose {
         ..[0] = math.min(out[0], x)
         ..[1] = math.max(out[1], x)
         ..[2] = math.min(out[2], y)
-        ..[3] = math.max(out[3], y);
+        ..[3] = math.max(out[3], y)
+        ..[4] = math.min(out[4], row(2) / far);
     }
   }
 

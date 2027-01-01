@@ -112,6 +112,6 @@ class FakeChip implements FigureChip {
     _may('draw');
     drawn.add(frame.image);
     views.add(scene.sublist(0, 16));
-    faces.add(cut[17] == 1 ? cut.sublist(12, 16) : null);
+    faces.add(cut[16] == 1 ? cut.sublist(12, 16) : null);
   }
 }
