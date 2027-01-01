@@ -24,7 +24,7 @@ use serde::Deserialize;
 
 use super::catalogue::{self, Muscle};
 use super::{ExerciseDef, Kit, Program};
-use crate::muscles::{MuscleGroup, MuscleGroups};
+use crate::muscles::{MuscleGroup, MuscleGroups, FEW_LIFTS};
 
 /// What to look for: all of it that is said.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -286,10 +286,9 @@ impl Text {
         let mut also: Vec<String> = names.iter().flatten().cloned().collect();
         also.extend(terms(e.shown_as().word()));
         let (mut main, mut regions) = (Vec::new(), Vec::new());
-        let groups: Vec<String> = catalogue::standard_groups()
-            .iter()
-            .flat_map(|g| terms(&g.name))
-            .collect();
+        let named = catalogue::standard_groups().iter();
+        let named = named.filter(|g| !FEW_LIFTS.contains(&g.id.as_str()));
+        let groups: Vec<String> = named.clone().flat_map(|g| terms(&g.name)).collect();
         for (id, amount) in e.trains.iter().filter(|(_, amount)| **amount >= 0.5) {
             if let Some(m) = catalogue::muscle(id) {
                 let mut of = terms(&muscle_words(m).join(" "));
@@ -304,7 +303,7 @@ impl Text {
             }
         }
         let name = terms(&e.name);
-        for g in catalogue::standard_groups() {
+        for g in named {
             let credit = g.credit(&e.trains);
             if credit >= 0.5 {
                 also.extend(terms(&g.name));

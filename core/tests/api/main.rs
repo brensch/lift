@@ -58,10 +58,6 @@ struct App {
     account: Account,
     now_ms: i64,
     log: Vec<Event>,
-    /// How many of those another build wrote.
-    written_before: usize,
-    /// Whether its build counts by small muscles.
-    switched: bool,
 }
 
 impl App {
@@ -69,16 +65,26 @@ impl App {
         Self::of(builds::this())
     }
 
-    /// One of another build than this test's.
-    fn of(switched: bool) -> Self {
-        builds::be(switched);
-        Self {
-            switched,
-            written_before: 0,
+    /// A new account, which counts by small muscles from its first event or
+    /// not at all.
+    fn of(small: bool) -> Self {
+        let mut app = Self {
             account: Account::default(),
             now_ms: NOW,
             log: Vec::new(),
+        };
+        if small {
+            app.switch();
         }
+        app
+    }
+
+    /// The server's word that the account counts by small muscles from now
+    /// on, as it writes it once it is switched.
+    fn switch(&mut self) {
+        let says = builds::says(self.now_ms);
+        self.account.apply(&says).expect("it is taken");
+        self.log.push(says);
     }
 
     /// What was recorded, but for the event that only says the account counts
@@ -89,12 +95,10 @@ impl App {
     }
 
     fn view(&self) -> View<'_> {
-        builds::be(self.switched);
         View::new(&self.account, self.now_ms)
     }
 
     fn call(&mut self) -> Recording<'_> {
-        builds::be(self.switched);
         let id = Uuid::new_v4().to_string();
         Recording {
             call: Call::new(&mut self.account, self.now_ms, id),
@@ -135,9 +139,8 @@ impl Drop for App {
         if std::thread::panicking() {
             return;
         }
-        builds::be(self.switched);
         assert_eq!(Account::fold(&self.log), self.account, "replay rebuilds it");
-        builds::each_reads(&self.log, self.written_before);
+        builds::each_reads(&self.log);
         // The server's fold is the same, less every heart-rate reading.
         let mut server = self.account.clone();
         server.without_heart_rate = true;

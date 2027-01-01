@@ -55,6 +55,8 @@ message AccountSnapshot {
   bool edited_small = 23;
   // The last programme of the schema before, by its place, plus one; 0: none.
   uint32 program_before = 24;
+  // When the first event about small muscles was recorded.
+  int64 small_since_ms = 25;
 }
 
 message SnapshotProgramVersion {

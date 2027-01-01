@@ -182,6 +182,7 @@ impl AuthService for ServerAuthService {
             .get_or_create_user_with_auth_session(username)
             .await
             .map_err(internal_error)?;
+        self.db.begin_account(&user.id).await;
         Ok(Response::new(AuthResponse {
             session_token: token,
             user_id: user.id,

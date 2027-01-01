@@ -5,6 +5,7 @@ use super::*;
 mod devices;
 mod open;
 mod partners;
+mod switch;
 
 /// A real server on a free local port with sync and multiplayer.
 async fn serve(db: ServerDb) -> Channel {

@@ -1,5 +1,9 @@
 - With large text, a row in your programme puts its name over its value, so neither is cut short.
-- Groundwork for counting your sets by each muscle, and for muscle groups of your own: nothing looks different yet.
+- Over the days after this update, once everyone's app has it: 1000 exercises to choose from, up from 235, each with what it is, how to do it and the muscles it works.
+- With them, your sets are counted for each muscle an exercise works, and a muscle group shows how much of its week is done across all its muscles, so its bar may stand lower than it did.
+- Shoulders become front and side delts then, and your lower back a group apart from your back.
+- Every muscle an exercise works has a group then: hip flexors, shoulder stabilisers, neck, and shins and feet are new, and you aim for none of them until you say so.
+- From then on carries, sled work and the plate pinch go up by distance or time first and then by weight, instead of dropping to a light weight after the first go.
 - Large text no longer splits the dates on Home's calendar over two lines.
 - On Home, "No favourites yet" opens your workouts, so you can pick some.
 - With large text, the figures at the top of Lifts and of each lift no longer run off the screen.

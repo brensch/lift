@@ -82,8 +82,29 @@ fn the_golden_history_folds_to_the_same_account() {
         "the history is training: {} workouts",
         account.workouts.len()
     );
-    let seen = views(&account);
-    let views_path = testdata("golden_views.json");
+    views_are(&account, "golden_views.json");
+}
+
+/// The same history in an account the server has since said counts by small
+/// muscles.
+#[test]
+fn the_golden_history_is_read_by_small_muscles_once_it_says_so() {
+    let mut events = read_history(&testdata(""), "golden_events");
+    let at_ms = events.last().unwrap().at_ms;
+    events.push(Event {
+        seq: 0,
+        id: "golden-says".into(),
+        at_ms,
+        fact: Fact::MuscleGroupsOrdered(Default::default()),
+    });
+    views_are(&Account::fold(&events), "golden_views_small.json");
+}
+
+/// What the app reads of the account is `file`.
+fn views_are(account: &Account, file: &str) {
+    let mode = std::env::var("GOLDEN").unwrap_or_default();
+    let seen = views(account);
+    let views_path = testdata(file);
     if mode == "views" || mode == "history" {
         std::fs::write(
             &views_path,
@@ -98,7 +119,7 @@ fn the_golden_history_folds_to_the_same_account() {
     assert!(
         seen == expected,
         "the golden history folds differently: GOLDEN=views rewrites \
-         testdata/golden_views.json to see how in the diff"
+         testdata/{file} to see how in the diff"
     );
 }
 

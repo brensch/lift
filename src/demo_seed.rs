@@ -530,6 +530,7 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
     }
     let user_id = format!("demo-{}", username.trim().to_lowercase());
     db.create_user_with_id(&user_id, username).await?;
+    db.begin_account(&user_id).await;
     if !spec.emoji.is_empty() || !spec.colour.is_empty() {
         db.update_user_profile(&user_id, &spec.emoji, &spec.colour, 0.0, 0)
             .await?;
@@ -540,7 +541,8 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
     }
 
     let now = now_ms();
-    let mut account = Account::default();
+    let mut account = db.read_account(&user_id, Clone::clone).await?;
+    account.without_heart_rate = false;
     let mut events = Vec::new();
     if let Some(mix) = spec.body {
         let mut call = Call::new(&mut account, now, Uuid::new_v4().to_string());

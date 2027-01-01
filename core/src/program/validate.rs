@@ -63,8 +63,8 @@ pub const MAX_PHASES: usize = 12;
 pub const MAX_JSON_BYTES: usize = 512 * 1024;
 
 /// [`validate`], for an account that counts by small muscles or doesn't: a
-/// program of the new schema is no account's that doesn't, until every one
-/// is, and the schema a wrong one is told to have is the account's own.
+/// program of the new schema is no account's that doesn't, and the schema a
+/// wrong one is told to have is the account's own.
 pub fn validate_for(json: &str, small: bool) -> (Option<Program>, Vec<Problem>) {
     let (program, mut problems) = validate(json);
     let own = if small { SCHEMA } else { SCHEMA_BEFORE };
@@ -92,7 +92,7 @@ pub fn not_yet_small(program: &Program, small: bool) -> Vec<Problem> {
 }
 
 fn schema_too_new(program: &Program, small: bool) -> Option<Problem> {
-    let refused = program.schema == SCHEMA && !small && !small_muscles();
+    let refused = program.schema == SCHEMA && !small;
     refused.then(|| Problem::error("schema", format!("must be {SCHEMA_BEFORE:?}")))
 }
 

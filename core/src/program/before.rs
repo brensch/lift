@@ -14,7 +14,7 @@ use serde::Deserialize;
 
 use super::stored::StoredExercise;
 use super::{catalogue, same_name, ExerciseDef, MuscleDef, Program, SCHEMA};
-use crate::muscles::{standard, MuscleGroup, MuscleGroups, OWN_GROUP};
+use crate::muscles::{standard, MuscleGroup, MuscleGroups, FEW_LIFTS, OWN_GROUP};
 
 const SHIPPED_JSON: &str = include_str!("../../programs/shipped_before.json");
 
@@ -104,6 +104,8 @@ pub fn muscles_of(document: &Program, key: &str) -> Option<Vec<String>> {
             all.retain(|m| !has(TRAPS) || !middle_and_lower.contains(&m.as_str()));
             all
         }
+        // Later than any of these programmes: one with its key is theirs.
+        _ if FEW_LIFTS.contains(&key) => return None,
         _ => standard(key)?.muscles.clone(),
     })
 }
@@ -210,7 +212,7 @@ fn own_group(m: &MuscleDef) -> OwnGroup {
     let muscles = by_name.unwrap_or_else(|| {
         let there = catalogue::standard_groups()
             .iter()
-            .filter(|g| g.region() == m.region);
+            .filter(|g| g.region() == m.region && !FEW_LIFTS.contains(&g.id.as_str()));
         there.flat_map(|g| g.muscles.clone()).collect()
     });
     OwnGroup {

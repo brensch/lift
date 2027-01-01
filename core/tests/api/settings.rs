@@ -4,7 +4,7 @@ use super::*;
 use schlift_core::weight_units::AppWeightUnit;
 
 fn snap_loadable_lb(weight_lb: f32, unit: AppWeightUnit) -> f32 {
-    schlift_core::program::Program::builtin().snap_on_bar_lb(weight_lb, unit)
+    super::builds::builtin().snap_on_bar_lb(weight_lb, unit)
 }
 
 fn set(app: &mut App, setting: user_setting::Setting) {
@@ -95,7 +95,7 @@ fn an_unknown_food_is_refused_but_folds_as_the_default() {
             .unwrap_err();
         assert!(matches!(refused, CoreError::InvalidArgument(_)), "{key}");
     }
-    assert!(app.log.is_empty());
+    assert!(app.recorded().is_empty());
 
     let event = Event {
         seq: 1,
@@ -145,7 +145,7 @@ fn an_empty_setting_is_refused() {
             .unwrap_err();
         assert!(matches!(refused, CoreError::InvalidArgument(_)));
     }
-    assert!(app.log.is_empty());
+    assert!(app.recorded().is_empty());
     assert!(app.account.settings.is_empty());
 }
 
@@ -395,5 +395,5 @@ fn a_barbell_out_of_range_is_refused() {
             })
             .unwrap_err();
     }
-    assert!(app.log.is_empty());
+    assert!(app.recorded().is_empty());
 }

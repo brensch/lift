@@ -205,7 +205,7 @@ pub(super) fn unsorted(account: &Account, mark: bool) -> Value {
 
 /// `mark`: for someone else, the names they gave marked as theirs.
 pub(super) fn exercises(program: &Program, arguments: &Value, mark: bool) -> Value {
-    let builtin = edit::builtin_keys();
+    let builtin = edit::builtin_keys(program);
     let get = |name: &str| arguments.get(name).and_then(Value::as_str);
     let query = get("query").map(str::to_lowercase);
     let keys: Option<Vec<&str>> = arguments

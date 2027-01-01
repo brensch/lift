@@ -130,7 +130,7 @@ impl Mcp {
         Self {
             db,
             set_options: crate::server::set_options(),
-            small_muscles: schlift_core::program::SMALL_MUSCLES,
+            small_muscles: crate::server::small_muscles(),
             origin: origin.trim_end_matches('/').to_string(),
             registrations: std::sync::Arc::new(crate::rate::Limiter::new(
                 REGISTRATIONS_BURST,

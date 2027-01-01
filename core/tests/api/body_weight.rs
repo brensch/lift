@@ -96,7 +96,7 @@ fn a_weight_out_of_range_is_refused() {
     for kg in [0.0, -70.0, 651.0, f32::NAN, f32::INFINITY] {
         assert!(record(&mut app, kg, NOW, false).is_err(), "{kg}");
     }
-    assert!(app.log.is_empty());
+    assert!(app.recorded().is_empty());
 }
 
 /// A weight is the person's own: never sent to whoever they train with.

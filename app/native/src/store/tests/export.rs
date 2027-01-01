@@ -176,11 +176,8 @@ fn an_import_only_adds_and_never_twice() {
     // A phone that lost its copy: the older export, then the newer, then
     // the newer again.
     let mut fresh = Store::open(&temp("import-fresh"), U1, "").unwrap();
-    assert_eq!(fresh.import(&older, 9_000_000).unwrap(), SAID + 3);
-    assert_eq!(
-        fresh.import(&newer, 9_000_000).unwrap(),
-        recorded - SAID - 3
-    );
+    assert_eq!(fresh.import(&older, 9_000_000).unwrap(), 3);
+    assert_eq!(fresh.import(&newer, 9_000_000).unwrap(), recorded - 3);
     assert_eq!(fresh.import(&newer, 9_000_000).unwrap(), 0);
     assert_eq!(fresh.import(&older, 9_000_000).unwrap(), 0);
     assert_eq!(fresh.account, phone.account);

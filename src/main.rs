@@ -205,6 +205,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // Once it listens: phones are answered while programmes are put right.
     let correct_db = server_db.clone();
     tokio::spawn(async move {
+        if server::small_muscles() {
+            match correct_db.switch_to_small_muscles().await {
+                Ok(accounts) => info!(accounts, "switched to small muscles"),
+                Err(error) => error!(%error, "switching accounts to small muscles"),
+            }
+        }
         match correct_db.correct_programs().await {
             Ok(accounts) => info!(accounts, "programmes put right"),
             Err(error) => error!(%error, "putting programmes right"),

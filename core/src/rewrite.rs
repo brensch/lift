@@ -33,7 +33,12 @@ pub const STEPS: &[&str] = &[
     "lift-answers",
     "set-weight",
     "proto-events",
+    BODY_MIX,
 ];
+
+/// The body's move. The server asks for it at the start that finds it
+/// switched to small muscles, which waits for the same apps.
+pub const BODY_MIX: &str = "body-mix";
 
 /// An event as stored: JSON, before 26.52.3, or its bytes.
 #[derive(Clone, Copy, Debug)]

@@ -747,7 +747,7 @@ fn a_carrys_ramp_goes_its_distance() {
 /// A hold's the same, by its seconds: five of them say nothing of twenty.
 #[test]
 fn a_holds_ramp_lasts_its_time() {
-    for hold in ["barbell_hold", "farmers_hold"] {
+    for hold in ["barbell_hold", "farmers_hold", "plate_pinch"] {
         a_ramp_goes_as_long_as_the_lift(hold, crate::pb::Measure::Seconds);
     }
 }

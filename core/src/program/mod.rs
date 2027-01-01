@@ -68,49 +68,6 @@ pub const SCHEMA: &str = "schlift.program/v3";
 /// ([`before::converted`]).
 pub const SCHEMA_BEFORE: &str = "schlift.program/v2";
 
-/// Whether every account counts by small muscles. Until every app out
-/// there reads them, an account does so only once an event of the new kinds
-/// says so (none is written while this is false), and all else is as it
-/// was. True goes with a MIN_APP_VERSION of the first release to read them.
-pub const SMALL_MUSCLES: bool = cfg!(feature = "small-muscles");
-
-thread_local! {
-    static BUILT_WITH: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
-}
-
-/// [`SMALL_MUSCLES`], but while a [`BuiltWith`] says otherwise.
-pub fn small_muscles() -> bool {
-    BUILT_WITH
-        .with(std::cell::Cell::get)
-        .unwrap_or(SMALL_MUSCLES)
-}
-
-/// While it's held, this thread is a build whose `SMALL_MUSCLES` is what it
-/// says. A phone and the server are seldom the same build, so what one
-/// writes the other must read, both ways: the tests of that, and the dry run
-/// of the switch, are what this is for.
-#[must_use]
-pub struct BuiltWith {
-    was: Option<bool>,
-    /// Of the thread it was made on.
-    _here: std::marker::PhantomData<*const ()>,
-}
-
-impl BuiltWith {
-    pub fn small_muscles(on: bool) -> Self {
-        Self {
-            was: BUILT_WITH.with(|b| b.replace(Some(on))),
-            _here: std::marker::PhantomData,
-        }
-    }
-}
-
-impl Drop for BuiltWith {
-    fn drop(&mut self) {
-        BUILT_WITH.with(|b| b.set(self.was));
-    }
-}
-
 /// The built-in program's notes since exercises say the muscles they work.
 pub(crate) const NOTES: &str = "The built-in program. Every lift has an estimated max, walked \
     from its sessions; a lift's settings give its sets, reps, rest and warmups. Each lift says \
@@ -1228,13 +1185,11 @@ fn unknown_exercise() -> &'static ExerciseDef {
 }
 
 impl Program {
-    /// The built-in program: the rules, no workouts.
+    /// The built-in program: the rules, no workouts. It is what an account
+    /// begins with, so of the schema before: one counts by small muscles
+    /// from the event that says so.
     pub fn builtin() -> ProgramRef {
-        if small_muscles() {
-            Self::builtin_small()
-        } else {
-            Self::builtin_before()
-        }
+        Self::builtin_before()
     }
 
     /// The built-in program of the schema before.

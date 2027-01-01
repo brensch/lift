@@ -82,15 +82,17 @@ the same account** — the property the phone and the server both rely on.
 
 ### One build reading what another wrote
 
-A phone and the server are seldom the same build. Every API test runs twice,
-in this build (`api`) and in one that counts by small muscles from the start
-(`api_switched`), and when a test ends its account's events are packed and
-folded by both: neither may drop what the other takes, and they must make the
-same account (`core/tests/api/builds.rs`). A write no test there calls fails
-`every_write_is_read_by_both`; a new kind of event is covered by being in
-`stored_events.pb`. `BuiltWith` (`core/src/program/mod.rs`) is how a thread is
-the other build for a while. The server is its own build: its tests run once
-more with `--features small-muscles`. `core/tests/api/fields.rs` reads a
+A phone and the server are seldom the same build, and an account is switched
+to counting by small muscles while its phones are in use. Every API test runs
+twice, with an account that isn't switched (`api`) and one that is from the
+start (`api_switched`), and when a test ends its account's events are folded
+again with the switch put in at other places: nothing the person did may be
+lost (`core/tests/api/builds.rs`). A write no test there calls fails
+`every_write_is_tried_over_the_switch`; a new kind of event is covered by
+being in `stored_events.pb`. The server's tests run once more with
+`SMALL_MUSCLES=1`, as production will, and
+`src/server/sync_tests/stream/switch.rs` takes one account over the switch with
+a phone training, a phone away and an older app. `core/tests/api/fields.rs` reads a
 programme's fields off the types and tries each that is new, everywhere it
 could be, by every way a programme comes in.
 

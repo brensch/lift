@@ -320,10 +320,13 @@ person's, not the program's. Changing one changes no exercise and no
 workout, only what Last 7 days shows and what `next: "volume"` aims at. Two
 groups may hold the same muscle.
 
-There are sixteen standard ones (`chest`, `back`, `lower_back`, `traps`,
+There are twenty standard ones (`chest`, `back`, `lower_back`, `traps`,
 `front_delts`, `side_delts`, `rear_delts`, `biceps`, `triceps`, `forearms`,
-`quads`, `hamstrings`, `glutes`, `adductors`, `calves`, `core`), and the
-person can have others.
+`quads`, `hamstrings`, `glutes`, `adductors`, `calves`, `core`,
+`hip_flexors`, `shoulder_stabilisers`, `neck`, `shins_and_feet`), and the
+person can have others. Between them they hold every muscle an exercise
+trains, each in one. `lower_back`, `front_delts`, `forearms` and the last four
+aren't aimed for until the person says so.
 
 ```json
 [

@@ -83,7 +83,7 @@ message Fact {
     HistoryImported history_imported = 36;
     Retired retired = 37;
     ChangeReverted change_reverted = 38;
-    // Written only once every app knows them (`program::SMALL_MUSCLES`).
+    // Written only for an account that counts by small muscles.
     ExerciseEdited exercise_edited = 39;
     OwnExerciseRemoved own_exercise_removed = 40;
     MuscleGroupEdited muscle_group_edited = 41;

@@ -45,6 +45,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     $core.String? muscleGroupsJson,
     $core.bool? editedSmall,
     $core.int? programBefore,
+    $fixnum.Int64? smallSinceMs,
   }) {
     final result = create();
     if (fold != null) result.fold = fold;
@@ -69,6 +70,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     if (muscleGroupsJson != null) result.muscleGroupsJson = muscleGroupsJson;
     if (editedSmall != null) result.editedSmall = editedSmall;
     if (programBefore != null) result.programBefore = programBefore;
+    if (smallSinceMs != null) result.smallSinceMs = smallSinceMs;
     return result;
   }
 
@@ -119,6 +121,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     ..aOB(23, _omitFieldNames ? '' : 'editedSmall')
     ..aI(24, _omitFieldNames ? '' : 'programBefore',
         fieldType: $pb.PbFieldType.OU3)
+    ..aInt64(25, _omitFieldNames ? '' : 'smallSinceMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -295,6 +298,16 @@ class AccountSnapshot extends $pb.GeneratedMessage {
   $core.bool hasProgramBefore() => $_has(21);
   @$pb.TagNumber(24)
   void clearProgramBefore() => $_clearField(24);
+
+  /// When the first event about small muscles was recorded.
+  @$pb.TagNumber(25)
+  $fixnum.Int64 get smallSinceMs => $_getI64(22);
+  @$pb.TagNumber(25)
+  set smallSinceMs($fixnum.Int64 value) => $_setInt64(22, value);
+  @$pb.TagNumber(25)
+  $core.bool hasSmallSinceMs() => $_has(22);
+  @$pb.TagNumber(25)
+  void clearSmallSinceMs() => $_clearField(25);
 }
 
 class SnapshotProgramVersion extends $pb.GeneratedMessage {

@@ -134,12 +134,6 @@ pub struct Call<'a> {
     pub events: Vec<Event>,
 }
 
-/// The id of the event [`Call::mark_small`] records for a call whose first
-/// event takes `event_id`.
-fn marker_id(event_id: &str) -> String {
-    derived_id(&format!("{event_id}:small"), 0)
-}
-
 /// Who set a program from the app.
 pub const AUTHOR_APP: &str = "app";
 
@@ -166,32 +160,10 @@ impl<'a> Call<'a> {
 
     /// The id the next event this call records takes.
     fn next_event_id(&self) -> String {
-        // Never moved by the marker: a workout is called by its start's.
-        match self.events.iter().filter(|e| !self.is_marker(e)).count() {
+        match self.events.len() {
             0 => self.event_id.clone(),
             n => derived_id(&self.event_id, n),
         }
-    }
-
-    fn is_marker(&self, event: &Event) -> bool {
-        event.id == marker_id(&self.event_id)
-    }
-
-    /// Before the first event of an account that counts by small muscles only
-    /// because this build does: one that says so by itself. Without it an app
-    /// from before the switch, or a server gone back to that build, reads
-    /// what comes after against the old programme and drops what it can't
-    /// place: a workout of a lift it lacks, a programme, every set of either.
-    fn mark_small(&mut self) -> Result<(), CoreError> {
-        let marker = Event {
-            seq: 0,
-            id: marker_id(&self.event_id),
-            at_ms: self.now_ms,
-            fact: Fact::MuscleGroupsOrdered(MuscleGroupsOrdered::default()),
-        };
-        self.account.apply(&marker)?;
-        self.events.push(marker);
-        Ok(())
     }
 
     /// Record one fact: applied to the account and kept, or (on an error)
@@ -216,17 +188,7 @@ impl<'a> Call<'a> {
                 "Small muscles aren't counted yet".into(),
             ));
         }
-        if self.account.program.small() && !self.account.edited_small && !event.fact.marks_small() {
-            let before = self.account.clone();
-            self.mark_small()?;
-            if let Err(e) = self.account.apply(&event) {
-                *self.account = before;
-                self.events.pop();
-                return Err(e);
-            }
-        } else {
-            self.account.apply(&event)?;
-        }
+        self.account.apply(&event)?;
         self.events.push(event);
         Ok(id)
     }

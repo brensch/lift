@@ -29,6 +29,7 @@ mod training;
 pub use changes::{Change, Topic};
 mod push;
 mod session;
+mod small_muscles;
 #[cfg(test)]
 pub use session::ASK_INTERVAL_MS;
 pub use session::{AskRefused, JOIN_REQUEST_TTL_MS};

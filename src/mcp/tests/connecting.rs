@@ -232,10 +232,8 @@ async fn an_assistant_connects_and_sets_a_program() {
 
     let (_, _, got) = send(&mcp, call("get_program", json!({}))).await;
     let mut program = structured(&got)["program"].clone();
-    assert_eq!(
-        program["schema"],
-        schlift_core::program::Program::builtin().schema
-    );
+    let version = if mcp.small_muscles { 3 } else { 2 };
+    assert_eq!(program["schema"], format!("schlift.program/v{version}"));
     program["name"] = "From Claude".into();
 
     let mut broken = program.clone();
@@ -301,7 +299,7 @@ async fn an_assistant_connects_and_sets_a_program() {
     let (_, _, opened) = send(&mcp, call("get_program", json!({ "id": earlier }))).await;
     assert_eq!(
         structured(&opened)["program"]["schema"],
-        schlift_core::program::Program::builtin().schema
+        format!("schlift.program/v{version}")
     );
     let (_, _, missing) = send(&mcp, call("get_program", json!({ "id": "nope" }))).await;
     assert_eq!(missing["result"]["isError"], true);

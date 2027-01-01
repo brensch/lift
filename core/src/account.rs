@@ -13,13 +13,13 @@ use crate::events::{
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
-use crate::muscles::MuscleGroups;
+use crate::muscles::{GroupChange, MuscleGroups};
 use crate::pb::{
     user_setting, BodyMeasure, BodyMeasureReading, BodyWeightReading, UserSetting, Workout,
     WorkoutNote,
 };
 use crate::plan::Override;
-use crate::program::{before, catalogue, small_muscles, PerUnit, Program, ProgramRef};
+use crate::program::{before, catalogue, ExerciseChange, PerUnit, Program, ProgramRef};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
 use crate::workout::{self as reducer, WorkoutError};
 
@@ -176,6 +176,8 @@ pub struct Account {
     /// groups and the exercises are changed by those alone: a programme set
     /// by an app from before them changes neither.
     pub edited_small: bool,
+    /// When the first of those was recorded (unix ms).
+    pub small_since_ms: i64,
     /// The last programme of the schema before; none: the built-in one of
     /// it. What a past week was judged by then still counts (`gym_stats`).
     pub program_before: Option<ProgramRef>,
@@ -269,23 +271,23 @@ impl Account {
             Fact::ProgramSet(set) => self.set_program(set, &event.id, at),
             Fact::ProgramEdited(edited) => self.edit_program(edited)?,
             Fact::ExerciseEdited(edited) => {
-                self.count_by_small_muscles();
+                self.count_by_small_muscles(at);
                 Arc::make_mut(&mut self.program.0).edit_exercise(edited);
             }
             Fact::OwnExerciseRemoved(removed) => {
-                self.count_by_small_muscles();
+                self.count_by_small_muscles(at);
                 self.remove_exercise(&removed.exercise);
             }
             Fact::MuscleGroupEdited(edited) => {
-                self.count_by_small_muscles();
+                self.count_by_small_muscles(at);
                 self.muscle_groups.edit(edited);
             }
             Fact::MuscleGroupRemoved(removed) => {
-                self.count_by_small_muscles();
+                self.count_by_small_muscles(at);
                 self.muscle_groups.remove(&removed.id);
             }
             Fact::MuscleGroupsOrdered(ordered) => {
-                self.count_by_small_muscles();
+                self.count_by_small_muscles(at);
                 self.muscle_groups.order(&ordered.ids);
             }
             Fact::ChangeProposed(proposed) => {
@@ -457,11 +459,11 @@ impl Account {
     // ── Reads the rules need ──
 
     /// Whether `fact` holds a programme of small muscles for an account that
-    /// doesn't count by them, while apps are about that can't read one: such
-    /// an app refuses every event it comes with, and stops syncing. Never
-    /// recorded, and refused from a phone.
+    /// doesn't count by them: an app from before them refuses every event it
+    /// comes with, and stops syncing. Never recorded, and refused from a
+    /// phone.
     pub fn too_new_for(&self, fact: &Fact) -> bool {
-        !small_muscles() && !self.program.small() && fact.holds_small()
+        !self.program.small() && fact.holds_small()
     }
 
     /// What an assistant's change is made against, as a number: the
@@ -977,22 +979,16 @@ impl Account {
         // The history keeps the document as set; what the account lifts by
         // has the built-in lifts added since, too, and is on their barbell.
         let mut program = (*set.program).clone();
+        let mut gone = Vec::new();
         if set.program.small() {
-            self.count_by_small_muscles();
+            self.count_by_small_muscles(at);
         } else {
-            let before = program.with_every_builtin();
-            let small = small_muscles() || self.edited_small;
-            self.program_before = small.then(|| ProgramRef::new(before.clone()));
-            program = before;
-            if small {
-                let converted = before::converted(&set.program, &set.program);
-                program = converted.program;
-                if !self.edited_small {
-                    self.muscle_groups = converted.groups;
-                }
+            program = program.with_every_builtin();
+            if self.edited_small {
+                (program, gone) = self.set_from_before(&set.program, program);
             }
         }
-        if self.edited_small {
+        if self.edited_small && set.program.small() {
             // Exercises are changed one by one (`ExerciseEdited`), so what a
             // programme set offline says of one changed since doesn't undo
             // it; one it brings that isn't here is new.
@@ -1009,6 +1005,9 @@ impl Account {
             program.equipment.plates.bar = bar;
         }
         self.program = ProgramRef::new(program);
+        for key in gone {
+            self.remove_exercise(&key);
+        }
         self.programs.push(ProgramVersion {
             id: id.to_string(),
             at_ms: at,
@@ -1018,14 +1017,47 @@ impl Account {
         });
     }
 
+    /// A programme of the schema before (`document`, and `whole` with every
+    /// built-in lift) for an account that counts by small muscles: set by a
+    /// phone that hadn't heard. Its exercises and groups are the account's
+    /// with what it changed of the last such one: nothing changed there while
+    /// offline is lost, nor anything changed here since. Also the exercises
+    /// it took out.
+    fn set_from_before(&mut self, document: &ProgramRef, whole: Program) -> (Program, Vec<String>) {
+        let was = self.program_before.replace(ProgramRef::new(whole));
+        let was = was.unwrap_or_else(Program::builtin_before);
+        let (was, now) = (
+            before::converted(&was, &was),
+            before::converted(document, document),
+        );
+        let mut program = now.program.clone();
+        program.exercises = self.program.exercises.clone();
+        let mut gone = Vec::new();
+        for change in was.program.exercise_changes_to(&now.program) {
+            match change {
+                ExerciseChange::Edited(edited) => program.edit_exercise(&edited),
+                ExerciseChange::Removed(key) => gone.push(key),
+            }
+        }
+        for change in was.groups.changes_to(&now.groups) {
+            match change {
+                GroupChange::Edited(edited) => self.muscle_groups.edit(&edited),
+                GroupChange::Removed(id) => self.muscle_groups.remove(&id),
+                GroupChange::Ordered(ids) => self.muscle_groups.order(&ids),
+            }
+        }
+        (program, gone)
+    }
+
     /// From here on the account counts by small muscles, whatever it was set
     /// by: its programme is read as one that does, and its groups are its
     /// own.
-    pub(crate) fn count_by_small_muscles(&mut self) {
+    pub(crate) fn count_by_small_muscles(&mut self, at_ms: i64) {
         if self.edited_small {
             return;
         }
         self.edited_small = true;
+        self.small_since_ms = at_ms;
         if self.program.small() {
             return;
         }
@@ -1160,15 +1192,6 @@ impl Account {
     fn import(&mut self, req: &HistoryImported) {
         let mut held: FastSet<String> =
             self.workouts.iter().map(|r| r.workout.id.clone()).collect();
-        // The programme of the schema before, where only this build counts by
-        // small muscles: what these weeks were judged by, as any build says.
-        let under = if self.program.small() && !self.edited_small {
-            let before = self.program_before.clone();
-            let before = before.unwrap_or_else(Program::builtin_before);
-            ProgramRef::new(before.with_workouts(self.program.workouts.clone()))
-        } else {
-            self.program.clone()
-        };
         for imported in &req.workouts {
             let Some(workout) = imported.workout.clone() else {
                 continue;
@@ -1187,7 +1210,7 @@ impl Account {
                 },
                 exercise_logs: imported.exercise_logs.clone(),
                 unit: self.unit(),
-                program: under.clone(),
+                program: self.program.clone(),
                 done_in_order: false,
             }));
         }

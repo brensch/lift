@@ -7,10 +7,6 @@ use schlift_core::pb::{
     StartWorkoutRequest, StartWorkoutResponse, WeightUnit,
 };
 
-/// How many events go before an account's first: one that says it counts by
-/// small muscles, from a build that is switched.
-const SAID: usize = schlift_core::program::SMALL_MUSCLES as usize;
-
 mod export;
 mod format;
 mod heart_rate;
@@ -167,7 +163,7 @@ fn own_events_placed_by_the_server_leave_pending() {
     let mut store = Store::open(&temp("own"), U1, "").unwrap();
     onboard(&mut store);
     let pending = store.pending().unwrap();
-    assert_eq!(pending.len(), SAID + 1);
+    assert_eq!(pending.len(), 1);
     assert_eq!(store.confirmed().unwrap(), 0);
     let before = store.account.clone();
     assert!(
@@ -175,7 +171,7 @@ fn own_events_placed_by_the_server_leave_pending() {
         "nothing new to the app"
     );
     assert!(store.pending().unwrap().is_empty());
-    assert_eq!(store.confirmed().unwrap(), SAID as i64 + 1);
+    assert_eq!(store.confirmed().unwrap(), 1);
     assert_eq!(store.account, before);
     // The same events again change nothing.
     let again = store.placed().unwrap();
@@ -209,8 +205,8 @@ fn another_devices_events_go_first_and_ours_replay_after() {
             3_000,
         )
         .unwrap();
-    let setting = place(tablet.pending().unwrap(), SAID as i64 + 1);
-    let ours = place(phone.pending().unwrap(), SAID as i64 + 2);
+    let setting = place(tablet.pending().unwrap(), 1);
+    let ours = place(phone.pending().unwrap(), 2);
     assert!(
         phone.receive(setting.clone()).unwrap(),
         "the account moved under the app"
@@ -257,7 +253,7 @@ fn a_file_from_before_drops_its_events_for_the_server_to_resend() {
     drop(store);
     assert_eq!(
         Store::open(&path, U1, "").unwrap().pending().unwrap().len(),
-        SAID + 1
+        1
     );
 }
 
@@ -381,7 +377,7 @@ fn a_long_outbox_goes_up_in_pieces() {
     let (first, last) = store.pending_after(0).unwrap();
     assert_eq!(first.len(), PUSH_EVENTS as usize);
     let (rest, end) = store.pending_after(last).unwrap();
-    assert_eq!(rest.len(), 20 + SAID);
+    assert_eq!(rest.len(), 20);
     assert!(store.pending_after(end).unwrap().0.is_empty());
 }
 
@@ -495,7 +491,7 @@ fn an_account_from_the_server_becomes_the_base() {
     let mut phone = Store::open(&temp("whole-phone"), U1, "").unwrap();
     settings(&mut phone, 3);
     let waiting = phone.pending().unwrap();
-    let two = SAID + 2;
+    let two = 2;
     push(&mut server, waiting[..two].to_vec());
     let snapshot = schlift_core::snapshot::snapshot(
         &Account::fold_without_heart_rate(&server),

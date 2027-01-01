@@ -28,7 +28,7 @@ fn errors(problems: &[ProgramProblem]) -> Vec<String> {
 }
 
 fn jefferson() -> ExerciseDef {
-    let small = Program::builtin().small();
+    let small = builds::builtin().small();
     let of = |muscles: &[(&str, f32)]| muscles.iter().map(|(m, n)| (m.to_string(), *n)).collect();
     ExerciseDef {
         builtin: false,
@@ -113,7 +113,7 @@ fn a_program_set_plans_and_is_kept() {
     // The exercises are a list with no order of its own.
     let by_key = |mut p: Program| {
         p.exercises.edit(|list| {
-            list.retain(|e| Program::builtin().exercise(&e.key) != Some(e));
+            list.retain(|e| builds::builtin().exercise(&e.key) != Some(e));
             list.sort_by(|a, b| a.key.cmp(&b.key));
         });
         p

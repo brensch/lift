@@ -3,12 +3,11 @@
 
 use super::*;
 
-/// The server once accounts count by small muscles, and "u1"'s does: because
-/// it says so, or, switched, with nothing saying so yet.
+/// The server once accounts count by small muscles, and "u1"'s does.
 async fn small() -> Mcp {
     let mut mcp = mcp().await;
     mcp.small_muscles = true;
-    if schlift_core::program::SMALL_MUSCLES {
+    if crate::server::small_muscles() {
         return mcp;
     }
     let ordered = schlift_core::events::Event {
@@ -172,7 +171,7 @@ async fn a_group_is_made_and_read() {
     let all = tool(&mcp, "get_muscles", json!({ "all": true }))
         .await
         .unwrap();
-    assert!(each(&all["muscles_in_no_group"], "id").contains(&"psoas_major"));
+    assert!(each(&all["muscles_in_no_group"], "id").contains(&"popliteus"));
 }
 
 /// What a change does, as the person reads it before they accept.
@@ -470,7 +469,7 @@ async fn their_own_is_folded_into_the_apps_of_the_same_name() {
         sets.filter(|s| s.exercise == key).count()
     };
     // Made before the app had one, its key is the one the app's took since.
-    let before = !schlift_core::program::Program::builtin().small();
+    let before = !crate::server::small_muscles();
     assert_eq!(mine == "chin_up_negative", before);
     assert_eq!(done("chin_up_negative"), 2);
     let found = tool(&mcp, "list_exercises", query).await.unwrap();
