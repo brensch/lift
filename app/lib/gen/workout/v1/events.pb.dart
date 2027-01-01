@@ -984,7 +984,7 @@ class Fact extends $pb.GeneratedMessage {
   @$pb.TagNumber(38)
   ChangeReverted ensureChangeReverted() => $_ensure(37);
 
-  /// Written only once every app knows them (`program::SMALL_MUSCLES`).
+  /// Written only for an account that counts by small muscles.
   @$pb.TagNumber(39)
   ExerciseEdited get exerciseEdited => $_getN(38);
   @$pb.TagNumber(39)

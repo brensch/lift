@@ -326,7 +326,8 @@ fn muscle_weeks(
     let builtin = Program::builtin_before();
     let before = account.program_before.as_ref().unwrap_or(&builtin);
     let mut hit = group_weeks(account, before, trained, &week);
-    hit.retain(|_, at_ms| *at_ms < COUNTED_BEFORE_MS);
+    let until = account.small_since_ms.saturating_add(COUNTED_BOTH_WAYS_MS);
+    hit.retain(|_, at_ms| *at_ms < until);
     for (week, at_ms) in small_muscle_weeks(account, &week) {
         hit.entry(week)
             .and_modify(|at| *at = at_ms.min(*at))
@@ -349,11 +350,11 @@ pub fn week_met(completion: f32) -> bool {
     percent_done(completion) >= WEEK_MET
 }
 
-/// Until when (unix ms) a week also counts if it met its programme's groups
-/// as they were counted before small muscles: 2027-03-01. Months after the
-/// switch, so a streak has weeks of the new count in it by then: the test
-/// that holds the switch back holds it to that (`src/server/support.rs`).
-pub const COUNTED_BEFORE_MS: i64 = 1_803_859_200_000;
+/// For how long after an account begins to count by small muscles a week of
+/// its also counts if it met its programme's groups as they were counted
+/// before: eight weeks, so a streak has weeks of the new count in it by the
+/// time the old one goes.
+pub const COUNTED_BOTH_WAYS_MS: i64 = 56 * 86_400_000;
 
 /// A standard group on Home that the streak doesn't ask for: only its largest
 /// muscle works in squats, lunges and hinges, which never take it past 56%,

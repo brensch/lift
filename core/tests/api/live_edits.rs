@@ -1122,7 +1122,7 @@ fn reps_of_a_cycle_leave_its_scheme_alone() {
 #[test]
 fn a_lift_finding_its_weight_takes_what_its_sets_will_be() {
     let mut app = App::new();
-    let mut p = (*Program::builtin()).clone();
+    let mut p = (*builds::builtin()).clone();
     p.workouts = vec![serde_json::from_value(json!({
         "id": "a", "name": "A", "exercises": ["squat"], "rotation": true, "notes": "",
         "groups": [], "lifts": {}, "settings": {}

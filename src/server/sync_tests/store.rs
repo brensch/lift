@@ -13,10 +13,7 @@ async fn pushed_events_fold_into_the_same_account() {
     let mut phone = Phone::new();
     let (started, events) = phone.start_squats(1_000);
     let pushed = db.push_events("u1", events).await.unwrap();
-    assert_eq!(
-        pushed.iter().map(|e| e.seq).collect::<Vec<_>>(),
-        (1..=SAID as i64 + 1).collect::<Vec<_>>()
-    );
+    assert_eq!(pushed.iter().map(|e| e.seq).collect::<Vec<_>>(), [1]);
 
     let server = db.read_account("u1", Clone::clone).await.unwrap();
     let without_heart_rate = Account {
@@ -45,17 +42,11 @@ async fn a_resent_batch_is_placed_once() {
         })
         .unwrap()
     });
-    assert_eq!(
-        db.push_events("u1", first.clone()).await.unwrap().len(),
-        SAID + 1
-    );
+    assert_eq!(db.push_events("u1", first.clone()).await.unwrap().len(), 1);
     // The whole outbox again, twice: what's held is skipped.
     let all: Vec<Event> = first.into_iter().chain(second).collect();
     let pushed = db.push_events("u1", all.clone()).await.unwrap();
-    assert_eq!(
-        pushed.iter().map(|e| e.seq).collect::<Vec<_>>(),
-        [SAID as i64 + 2]
-    );
+    assert_eq!(pushed.iter().map(|e| e.seq).collect::<Vec<_>>(), [2]);
     let again = db.push_events("u1", all).await.unwrap();
     assert!(again.is_empty());
     let ids: Vec<&str> = phone.log.iter().map(|e| e.id.as_str()).collect();
@@ -64,10 +55,7 @@ async fn a_resent_batch_is_placed_once() {
         server.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
         ids
     );
-    assert_eq!(
-        server.iter().map(|e| e.seq).collect::<Vec<_>>(),
-        (1..=SAID as i64 + 2).collect::<Vec<_>>()
-    );
+    assert_eq!(server.iter().map(|e| e.seq).collect::<Vec<_>>(), [1, 2]);
 }
 
 #[tokio::test]

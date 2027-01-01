@@ -56,8 +56,8 @@ async fn an_assistant_changes_the_program_by_edits() {
     assert_eq!(ids, ["upper", "lower"]);
     assert_eq!(
         account.program.exercises.len(),
-        schlift_core::program::Program::builtin().exercises.len(),
-        "the recorded program is whole"
+        if mcp.small_muscles { 0 } else { 235 },
+        "the recorded program is whole, or holds only what is theirs"
     );
 
     let bad = tool(
@@ -578,7 +578,7 @@ async fn a_simulation_is_only_so_long() {
 #[tokio::test]
 async fn an_assistant_in_a_loop_is_told_to_wait() {
     let mcp = mcp().await;
-    mcp.db.create_user_with_id("u2", "Bo").await.unwrap();
+    joins(&mcp.db, "u2", "Bo").await;
     let one = json!({ "exercises": ["squat"], "sessions": 1 });
     for _ in 0..super::SIMULATIONS_BURST {
         tool(&mcp, "simulate_program", one.clone()).await.unwrap();

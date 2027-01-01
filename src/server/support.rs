@@ -107,6 +107,42 @@ pub fn revert_changes() -> bool {
         .map_or(true, |set| !version_below(least(&set), REVERT_CHANGES_FROM))
 }
 
+/// The first app that reads and shows an account counted by small muscles.
+pub(super) const SMALL_MUSCLES_FROM: &str = "26.53.0";
+
+/// Whether accounts count by small muscles: `SMALL_MUSCLES=1`, and every app
+/// this server lets in reads them, so `MIN_APP_VERSION` is
+/// [`SMALL_MUSCLES_FROM`] or later (or unset: a local backend, whose apps are
+/// built beside it). Nothing takes it back once it is on: each account is
+/// told (`ServerDb::switch_to_small_muscles`), and an older app can't read
+/// what is written in it from then on.
+pub fn small_muscles() -> bool {
+    let var = |name| std::env::var(name).ok();
+    let on = switched(
+        var("SMALL_MUSCLES").as_deref(),
+        var("MIN_APP_VERSION").as_deref(),
+    );
+    on.unwrap_or_else(|why| {
+        static SAID: std::sync::Once = std::sync::Once::new();
+        SAID.call_once(|| tracing::error!("{why}"));
+        false
+    })
+}
+
+/// [`small_muscles`] by these settings, or why it stays off.
+fn switched(set: Option<&str>, min: Option<&str>) -> Result<bool, String> {
+    if set != Some("1") {
+        return Ok(false);
+    }
+    match min.map(least) {
+        Some(min) if version_below(min, SMALL_MUSCLES_FROM) => Err(format!(
+            "SMALL_MUSCLES stays off: MIN_APP_VERSION lets in {min}, and the first app that reads \
+             them is {SMALL_MUSCLES_FROM}"
+        )),
+        _ => Ok(true),
+    }
+}
+
 /// Whether the caller is an app older than `min`.
 fn too_old(metadata: &tonic::metadata::MetadataMap, min: &str) -> bool {
     let header = |name: &str| metadata.get(name).and_then(|v| v.to_str().ok());
@@ -300,29 +336,53 @@ mod version_gate_tests {
         assert!(!too_old(&with(&[("x-grpc-web", "1")]), "1.0.0"));
     }
 
-    /// Counting by small muscles writes what an older app can't read, and
-    /// offers exercises it hasn't: it waits for the release that has both
-    /// (its version goes here, and in the floor) to be the oldest let in.
-    // A build only the tests switch on is nobody's to wait for.
-    #[cfg(not(feature = "small-muscles"))]
+    /// Counting by small muscles writes what an older app can't read: the
+    /// setting does nothing while one is let in, and production's file never
+    /// asks for it.
     #[test]
     fn small_muscles_wait_for_the_apps_that_have_them() {
-        // The first release that has them, and when the switch goes out, unix
-        // ms: put it off past that and the weeks counted as before end too soon.
-        const FROM: Option<(&str, i64)> = None;
-        const EIGHT_WEEKS_MS: i64 = 56 * 86_400_000;
-        let let_in = FROM.is_some_and(|(from, switched_ms)| {
+        let from = SMALL_MUSCLES_FROM;
+        assert_eq!(switched(Some("1"), Some(from)), Ok(true));
+        assert_eq!(switched(Some("1"), Some("99.1.0")), Ok(true));
+        assert_eq!(switched(Some("1"), None), Ok(true));
+        for min in ["26.52.12", "1.0.0", ""] {
+            assert!(switched(Some("1"), Some(min)).is_err(), "{min}");
+        }
+        for off in [None, Some(""), Some("0")] {
+            assert_eq!(switched(off, Some(from)), Ok(false));
+        }
+        let production = include_str!("../../deploy/servers/production/schlift.env");
+        let set = |name: &str| {
+            let mut lines = production.lines();
+            lines.find_map(|line| line.strip_prefix(name)?.strip_prefix('='))
+        };
+        let min = set("MIN_APP_VERSION");
+        assert!(min.is_some());
+        switched(set("SMALL_MUSCLES"), min).expect("production's settings agree");
+    }
+
+    /// `SMALL_MUSCLES_FROM` is the release that has them: the next one, or,
+    /// once that is filed, the one whose notes say so.
+    #[test]
+    fn small_muscles_are_from_the_release_that_has_them() {
+        let changes = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("changes");
+        let notes = changes.join(format!("{SMALL_MUSCLES_FROM}.md"));
+        if let Ok(notes) = std::fs::read_to_string(notes) {
             assert!(
-                switched_ms + EIGHT_WEEKS_MS <= schlift_core::gym_stats::COUNTED_BEFORE_MS,
-                "move COUNTED_BEFORE_MS on: streaks need weeks of both counts"
+                notes.contains("1000 exercises"),
+                "not in {SMALL_MUSCLES_FROM}"
             );
-            !version_below(MIN_APP_VERSION_FLOOR, from)
-        });
-        assert!(
-            let_in || !schlift_core::program::SMALL_MUSCLES,
-            "raise MIN_APP_VERSION_FLOOR to the first release that has them, and say it here, \
-             with when the switch goes out"
-        );
+            return;
+        }
+        for file in std::fs::read_dir(changes).unwrap() {
+            let name = file.unwrap().file_name().into_string().unwrap();
+            let version = name.trim_end_matches(".md");
+            assert!(
+                !version.starts_with(|c: char| c.is_ascii_digit())
+                    || version_below(version, SMALL_MUSCLES_FROM),
+                "{version} is out: say here which release has small muscles"
+            );
+        }
     }
 
     /// A setting lower than the floor is the floor; one higher stands.

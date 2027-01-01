@@ -1,45 +1,45 @@
-//! One build reading what another wrote. A phone and the server are seldom
-//! the same build, and a server may go back to the one before: whatever is
-//! recorded by a build that counts by small muscles, or by one that doesn't
-//! yet, must be read by both, and by the app released before either.
+//! The switch to small muscles is in each account's own log: an event that
+//! says so. Every phone and server reads it there, so all fold the same log
+//! to the same account, whenever each heard.
 //!
-//! These tests are built twice: `api` is this build, and `api_switched` one
-//! whose `SMALL_MUSCLES` is on, with accounts nothing marked. Every test's
+//! These tests are built twice: in `api` an account counts as it did before,
+//! and in `api_switched` by small muscles from its first event. Every test's
 //! log goes through [`each_reads`] when it ends, so each write path is here
 //! by having a test at all.
 
-use std::cell::RefCell;
-
 use super::*;
-use schlift_core::events::{wire, ChangeOp, ChangeProposed, ProgramSet};
+use schlift_core::events::{ChangeOp, ChangeProposed, ProgramSet};
 use schlift_core::gym_stats::{Known, Training};
-use schlift_core::program::{edit, small_muscles, MuscleDef, Program, ProgramRef, SMALL_MUSCLES};
-use schlift_core::program::{BuiltWith, Measure};
+use schlift_core::program::Measure;
+use schlift_core::program::{edit, MuscleDef, Program, ProgramRef, Reps};
 use schlift_core::sync::{pack, unpack_raw};
 
-/// Whether the build these tests are of counts by small muscles.
+/// Whether the accounts of these tests begin counting by small muscles.
 pub fn this() -> bool {
-    SMALL_MUSCLES || env!("CARGO_CRATE_NAME") == "api_switched"
+    env!("CARGO_CRATE_NAME") == "api_switched"
 }
 
-thread_local! {
-    static BEING: RefCell<Option<BuiltWith>> = const { RefCell::new(None) };
+/// The built-in programme, as these tests' accounts have it.
+pub fn builtin() -> ProgramRef {
+    if this() {
+        Program::builtin_small()
+    } else {
+        Program::builtin_before()
+    }
 }
 
-/// This test's thread is the build with small muscles `on` until told
-/// otherwise: whichever of its phones is in hand.
-pub fn be(on: bool) {
-    BEING.with(|being| {
-        // One at a time: each puts back what was before it.
-        drop(being.borrow_mut().take());
-        *being.borrow_mut() = Some(BuiltWith::small_muscles(on));
-    });
+/// The event that says an account counts by small muscles.
+pub fn says(at_ms: i64) -> Event {
+    Event {
+        seq: 0,
+        id: Uuid::new_v4().to_string(),
+        at_ms,
+        fact: Fact::MuscleGroupsOrdered(MuscleGroupsOrdered::default()),
+    }
 }
 
-/// `log`'s bytes, folded by a build with small muscles `on`: the account,
-/// and the events it had no place for.
-fn read_by(on: bool, packed: &[u8]) -> (Account, Vec<String>) {
-    let _build = BuiltWith::small_muscles(on);
+/// `log`'s bytes, folded: the account, and the events it had no place for.
+fn read(packed: &[u8]) -> (Account, Vec<String>) {
     let events = unpack_raw(packed).expect("the batch is read whole");
     let mut account = Account::default();
     let mut dropped = Vec::new();
@@ -51,48 +51,30 @@ fn read_by(on: bool, packed: &[u8]) -> (Account, Vec<String>) {
     (account, dropped)
 }
 
-/// Two builds' folds of an account that says it counts by small muscles are
-/// the same account. (The last programme from before is kept as each had it:
-/// only its muscles are read.)
-fn assert_same(one: &Account, other: &Account) {
-    let lines = |account: &Account| {
-        let account = Account {
-            program_before: None,
-            ..account.clone()
-        };
-        format!("{account:#?}")
-    };
-    let (one, other) = (lines(one), lines(other));
-    let apart = one.lines().zip(other.lines()).enumerate();
-    let apart: Vec<_> = apart.filter(|(_, (a, b))| a != b).take(8).collect();
-    assert!(one == other, "the two builds read it otherwise: {apart:#?}");
+/// What a person made of an account, whenever it was told that it counts by
+/// small muscles: their programme, groups, weights, workouts and sets.
+fn theirs(account: &Account) -> String {
+    let mut exercises: Vec<_> = account.program.exercises.to_vec();
+    exercises.sort_by(|a, b| a.key.cmp(&b.key));
+    let mut program = (*account.program).clone();
+    program.exercises = exercises.into();
+    let workouts: Vec<_> = account
+        .workouts
+        .iter()
+        .map(|w| (&w.workout, &w.proposed_sets, &w.completed_sets))
+        .collect();
+    format!(
+        "{program:#?} {:#?} {:#?} {:#?} {workouts:#?} {:#?}",
+        account.muscle_groups, account.overrides, account.starting_weights, account.settings,
+    )
 }
 
-/// `account` once the event that says it counts by small muscles is in.
-fn told(on: bool, mut account: Account) -> Account {
-    let _build = BuiltWith::small_muscles(on);
-    let says = Event {
-        seq: i64::MAX,
-        id: "says".into(),
-        at_ms: 0,
-        fact: Fact::MuscleGroupsOrdered(MuscleGroupsOrdered::default()),
-    };
-    account.apply(&says).expect("it is taken");
-    account
-}
-
-/// The log of an account, read by every build there is: `log[from..]` is what
-/// this test's build wrote.
-pub fn each_reads(log: &[Event], from: usize) {
+/// The log of an account, as every phone, server and older app has it.
+pub fn each_reads(log: &[Event]) {
     let packed = pack(log);
-    let (before, dropped_before) = read_by(false, &packed);
-    let (after, dropped_after) = read_by(true, &packed);
-    assert_eq!(
-        dropped_before, dropped_after,
-        "one build drops what another takes"
-    );
-    // An app from before either reads no programme of small muscles: one is
-    // written only where every app reads it.
+    let (account, dropped) = read(&packed);
+    // An app from before reads no programme of small muscles: one is written
+    // only once the account says it counts so.
     if let Some(event) = log.iter().find(|e| e.fact.holds_small()) {
         let marked = log
             .iter()
@@ -100,17 +82,34 @@ pub fn each_reads(log: &[Event], from: usize) {
             .is_some_and(|at| log[..at].iter().all(|e| !e.fact.holds_small()));
         assert!(marked, "{} before anything says so", event.fact.name());
     }
-    if before.edited_small {
-        assert_same(&before, &after);
+    assert_eq!(account.program.small(), account.edited_small);
+    if account.edited_small {
         return;
     }
-    assert!(
-        !small_muscles() || log.len() == from,
-        "written by a build that counts by small muscles, and nothing says so"
-    );
-    assert_same(&told(false, before), &told(true, after));
+    // A phone sends what it did before it heard after the server has said:
+    // wherever that lands among its events, it is the same account.
+    let at_ms = log.last().map_or(NOW, |e| e.at_ms);
+    let told = |at: usize| {
+        let mut heard = log.to_vec();
+        heard.insert(at, says(at_ms));
+        let (account, kept_out) = read(&pack(&heard));
+        assert_eq!(kept_out, dropped, "told at {at}");
+        account
+    };
+    let last = theirs(&told(log.len()));
+    for at in [0, 1, log.len() / 2, log.len().saturating_sub(1)] {
+        let (at, last) = (at.min(log.len()), last.lines());
+        let early = theirs(&told(at));
+        let apart = early.lines().zip(last.clone()).filter(|(a, b)| a != b);
+        let apart: Vec<_> = apart.take(8).collect();
+        assert!(
+            early.lines().eq(last),
+            "told at {at} of {}, not at the end: {apart:#?}",
+            log.len()
+        );
+    }
     if let Ok(dir) = std::env::var("KEPT_LOGS") {
-        // For the app released before either: scripts/released_reads.sh.
+        // For the app released before: scripts/released_reads.sh.
         let test = std::thread::current();
         let name = test.name().unwrap_or("log").replace("::", ".");
         let path = std::path::Path::new(&dir).join(format!("{name}.{}", log.len()));
@@ -118,32 +117,20 @@ pub fn each_reads(log: &[Event], from: usize) {
     }
 }
 
-/// Every kind there is, and the history every view is checked on: folded the
-/// same way by both.
-#[test]
-fn every_kind_is_read_by_both() {
-    let stored = include_bytes!("../testdata/stored_events.pb");
-    let events = wire::split(stored).map(|bytes| wire::decode(bytes.unwrap()).unwrap());
-    let events: Vec<Event> = events.collect();
-    let packed = pack(&events);
-    let (before, dropped_before) = read_by(false, &packed);
-    let (after, dropped_after) = read_by(true, &packed);
-    assert_eq!(dropped_before, dropped_after);
-    assert!(before.edited_small);
-    assert_same(&before, &after);
-}
-
-/// Another device of the account's, of a build with small muscles `on`.
-fn device(of: &App, on: bool) -> App {
-    let mut app = App::of(on);
-    app.account = Account::fold(&of.log);
+/// Another device of the account's: one that has heard it counts by small
+/// muscles (`told`), or not yet.
+fn device(of: &App, told: bool) -> App {
+    let mut app = App::of(false);
     app.now_ms = of.now_ms;
     app.log = of.log.clone();
-    app.written_before = app.log.len();
+    app.account = Account::fold(&of.log);
+    if told && !app.account.edited_small {
+        app.switch();
+    }
     app
 }
 
-/// An account of the build before, with a session done.
+/// An account from before the switch, with a session done.
 fn from_before() -> App {
     let mut app = App::of(false);
     onboard(&mut app, WeightUnit::Lb);
@@ -165,58 +152,75 @@ fn sets_rest(app: &mut App, seconds: i32) {
     assert!(out.problems.iter().all(|p| !p.error), "{:?}", out.problems);
 }
 
-/// After the switch, a phone of the build before (or a server gone back to
-/// it) goes on with what the new one wrote, and the new one with what it
-/// writes: no workout, no weight and no programme is lost on the way.
+/// What a phone wrote before it heard of the switch, sent after it: every
+/// change made there offline lands, and so does every one made meanwhile on
+/// a phone that had heard.
 #[test]
-fn a_switch_can_be_gone_back_on() {
+fn what_a_phone_did_before_it_heard_is_all_there() {
     let old = from_before();
-    let mut new = device(&old, true);
-    assert!(new.account.program.small() && !new.account.edited_small);
-    let saved = new
-        .call()
-        .save_template(SaveTemplateRequest {
-            template: Some(WorkoutTemplate {
-                name: "Carries".into(),
-                exercises: vec!["goblet_carry".into(), "squat".into()],
-                in_rotation: true,
-                ..Default::default()
-            }),
-        })
-        .unwrap();
-    let carries = saved.template.unwrap().id;
-    new.call()
-        .set_override(SetOverrideRequest {
-            exercise: "goblet_carry".into(),
-            weight: 40.0,
-            reps: 20,
-            sets: None,
-        })
-        .unwrap();
-    assert!(
-        new.log[old.log.len()].fact.marks_small(),
-        "it says so first"
-    );
-    new.now_ms += DAY;
-    let done = start(&mut new, &["goblet_carry", "squat"]);
-    let from = new.now_ms + 60_000;
-    new.now_ms = finish(&mut new, &done, |s| s.target_reps, from);
+    let mut away = device(&old, false);
+    let mut here = device(&old, true);
 
-    let mut back = device(&new, false);
-    assert_same(&back.account, &new.account);
-    assert!(back.account.program.workout(&carries).is_some());
-    assert_eq!(back.account.workouts.len(), 2);
-    sets_rest(&mut back, 200);
+    let id = start(&mut away, &["squat"]);
+    away.now_ms = finish(&mut away, &id, |s| s.target_reps, old.now_ms + 60_000);
+    let mut program = (*away.account.program).clone();
+    program.defaults.rest_seconds = 200;
+    program
+        .exercises
+        .update("squat", |e| e.settings.reps = Some(Reps::Range(7, 7)));
+    program.exercises.update("bench_press", |e| {
+        e.weights.insert("triceps".into(), 1.0);
+    });
+    let mut walrus = program.exercise("barbell_row").unwrap().clone();
+    walrus.key = "walrus_row".into();
+    walrus.name = "Walrus Row".into();
+    walrus.short_name = "Walrus".into();
+    walrus.builtin = false;
+    program.exercises.push(walrus);
+    let chest = program.muscles.iter().position(|m| m.key == "chest");
+    program.muscles[chest.unwrap()].tracked = false;
+    let out = away.call().set_program(SetProgramRequest {
+        program_json: program.to_json(),
+        ..Default::default()
+    });
+    let problems = out.unwrap().problems;
+    assert!(problems.iter().all(|p| !p.error), "{problems:?}");
 
-    let again = device(&back, true);
-    assert_eq!(again.account.program.defaults.rest_seconds, 200);
-    assert!(again.account.program.workout(&carries).is_some());
-    assert_eq!(again.account.workouts.len(), 2);
-    assert_eq!(again.account.overrides.len(), back.account.overrides.len());
+    let edit = |edit: serde_json::Value| edit.to_string();
+    let saved = here.call().edit_program(EditProgramRequest {
+        edits_json: vec![
+            edit(serde_json::json!({ "set": "exercises[deadlift].settings.reps", "value": 3 })),
+            edit(serde_json::json!({ "set": "exercises[squat].trains.gluteus_maximus", "value": 0.5 })),
+            edit(serde_json::json!({ "set": "muscle_groups[my_grip]",
+                "value": { "name": "Grip", "muscles": ["flexor_digitorum_profundus"] } })),
+        ],
+        check: false,
+    });
+    assert!(saved.unwrap().saved);
+
+    // The server's order: what it had been told first.
+    let mut server = device(&here, true);
+    let late = away.log[old.log.len()..].to_vec();
+    for event in &late {
+        assert_eq!(server.account.replay(event), None, "{}", event.fact.name());
+    }
+    server.log.extend(late);
+    let account = &server.account;
+    let reps = |key: &str| account.program.exercise(key).unwrap().settings.reps;
+    assert_eq!(account.program.defaults.rest_seconds, 200);
+    assert_eq!(account.workouts.len(), 2);
+    assert_eq!(reps("squat"), Some(Reps::Range(7, 7)));
+    assert_eq!(reps("deadlift"), Some(Reps::One(3)));
+    let trains = |key: &str| &account.program.exercise(key).unwrap().trains;
+    assert!((trains("squat")["gluteus_maximus"] - 0.5).abs() < f32::EPSILON);
+    assert!((trains("bench_press")["triceps_long"] - 1.0).abs() < f32::EPSILON);
+    assert!(account.program.knows("walrus_row"));
+    assert!(!account.muscle_groups.get("chest").unwrap().on_home);
+    assert!(account.muscle_groups.get("my_grip").is_some());
 }
 
-/// Until every app reads small muscles, no programme of them is recorded
-/// for an account that doesn't count by them: not set whole, not by an edit,
+/// No programme of small muscles is recorded for an account that doesn't
+/// count by them: not set whole, not by an edit,
 /// not sent to it. What it should be is said in the account's own words.
 #[test]
 fn a_programme_too_new_is_refused() {
@@ -415,11 +419,13 @@ fn weeks_in_a_row_outlast_the_switch() {
             }),
         });
     }
-    let packed = pack(&log);
     let page = |on: bool| {
-        let (account, dropped) = read_by(on, &packed);
+        let mut log = log.clone();
+        if on {
+            log.push(says(NOW + 4 * WEEK + DAY / 2));
+        }
+        let (account, dropped) = read(&pack(&log));
         assert!(dropped.is_empty(), "{dropped:?}");
-        let _build = BuiltWith::small_muscles(on);
         let training = Training::new(&account, NOW + 4 * WEEK + DAY, 0);
         let page = training.page(&Known::default());
         let earned = page.achievements.iter().filter(|a| a.earned_at_ms > 0);
@@ -477,16 +483,11 @@ fn waiting(app: &App, id: &str) -> Change {
     changes.into_iter().find(|c| c.id == id).unwrap()
 }
 
-/// Changes sent in one build and answered in the other, over the switch
-/// (`forward`) and back over it, with the programme changed in between: each
-/// can be accepted, does what it says, and both builds say the same of it.
-fn answered_over_the_switch(forward: bool) {
+/// Changes sent before the switch and answered after it, with the programme
+/// changed in between: each can be accepted and does what it says.
+#[test]
+fn a_change_sent_before_the_switch_is_answered_after() {
     let mut from = from_before();
-    if !forward {
-        from = device(&from, true);
-        sets_rest(&mut from, 150);
-        assert!(from.account.edited_small);
-    }
     let reps = serde_json::json!({ "set": "exercises[squat].settings.reps", "value": 7 });
     let whole = programme(&from, reps.clone(), true);
     let whole = send(&mut from, vec![whole]);
@@ -500,26 +501,22 @@ fn answered_over_the_switch(forward: bool) {
     let weight = send(&mut from, vec![weight]);
     let started = from.account.program.defaults.rest_seconds;
 
-    let mut to = device(&from, !forward);
-    to = device(&to, forward);
+    let mut to = device(&from, true);
     for id in [&whole, &edits, &weight] {
-        let (then, now) = (waiting(&from, id), waiting(&to, id));
-        assert_eq!((then.problem, then.program_moved), (String::new(), false));
-        assert_eq!((now.problem, now.program_moved), (String::new(), false));
+        for app in [&from, &to] {
+            let change = waiting(app, id);
+            assert_eq!(
+                (change.problem, change.program_moved),
+                (String::new(), false)
+            );
+        }
     }
-    // Theirs changes, and a build that hears of it only now says so too.
     sets_rest(&mut to, 200);
-    let back = device(&to, !forward);
-    for app in [&to, &back] {
-        assert!(waiting(app, &whole).program_moved);
-        assert!(!waiting(app, &edits).program_moved);
-    }
+    assert!(waiting(&to, &whole).program_moved);
+    assert!(!waiting(&to, &edits).program_moved);
     // Put back as it was, it's what the change was made against again.
     sets_rest(&mut to, started);
-    let back = device(&to, !forward);
-    for app in [&to, &back] {
-        assert!(!waiting(app, &whole).program_moved);
-    }
+    assert!(!waiting(&to, &whole).program_moved);
     sets_rest(&mut to, 210);
     let reps_of = |app: &App, key: &str| plan(app, key).rep_low;
     answer(&mut to, &edits);
@@ -527,22 +524,10 @@ fn answered_over_the_switch(forward: bool) {
     assert_eq!(to.account.program.defaults.rest_seconds, 210);
     answer(&mut to, &weight);
     assert_eq!(to.account.body_weights.len(), 1);
-    // The whole programme is the one that was sent, answered by the other.
-    let mut last = device(&to, !forward);
-    answer(&mut last, &whole);
-    assert_eq!(reps_of(&last, "squat"), 7);
-    assert_eq!(last.account.program.defaults.rest_seconds, started);
-    assert_same(&device(&last, true).account, &device(&last, false).account);
-}
-
-#[test]
-fn a_change_sent_before_the_switch_is_answered_after() {
-    answered_over_the_switch(true);
-}
-
-#[test]
-fn a_change_sent_after_the_switch_is_answered_by_the_build_before() {
-    answered_over_the_switch(false);
+    // The whole programme is the one that was sent.
+    answer(&mut to, &whole);
+    assert_eq!(reps_of(&to, "squat"), 7);
+    assert_eq!(to.account.program.defaults.rest_seconds, started);
 }
 
 /// Edits to a muscle as they were, waiting over the switch, can't be made: the
@@ -597,9 +582,9 @@ fn a_long_search_is_its_first_words() {
 }
 
 /// Every write an app can call is made by a test here, so what it records is
-/// read by every build ([`each_reads`]): a new one has to be as well.
+/// read by every phone ([`each_reads`]): a new one has to be as well.
 #[test]
-fn every_write_is_read_by_both() {
+fn every_write_is_tried_over_the_switch() {
     let api = include_str!("../../src/api.rs");
     let (_, writes) = api.split_once("        writes {\n").expect("the writes");
     let (writes, _) = writes.split_once('}').expect("their end");

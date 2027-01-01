@@ -579,8 +579,8 @@ impl Stream {
     }
 
     /// A programme of small muscles for an account that doesn't count by
-    /// them is refused while an app is let in that can't read one: it would
-    /// refuse every event that came with it. No app sends one without saying
+    /// them is refused: an app that can't read one would refuse every event
+    /// that came with it. No app sends one without saying
     /// first that the account counts so.
     async fn none_too_new(&self, events: &[Event]) -> ServerResult<()> {
         let says = events.iter().position(|e| e.fact.marks_small());
@@ -970,10 +970,13 @@ mod stream_tests {
     /// everything it comes with.
     #[tokio::test]
     async fn a_programme_too_new_is_refused_from_a_phone() {
-        use schlift_core::program::{Program, SMALL_MUSCLES};
+        use schlift_core::program::Program;
+        // Told when it was made, where the server is switched.
+        let switched = crate::server::small_muscles();
         let dir = std::env::temp_dir().join(format!("lift-stream-test-{}", uuid::Uuid::new_v4()));
         let db = ServerDb::new_in_dir(&dir).await.unwrap();
         db.create_user_with_id("u1", "u1").await.unwrap();
+        db.begin_account("u1").await;
         let (tx, _rx) = mpsc::channel(16);
         let mut stream = stream(&db, tx, 0);
         let event = |id: &str, fact: Fact| Event {
@@ -994,13 +997,13 @@ mod stream_tests {
         };
         let says = event("says", Fact::MuscleGroupsOrdered(Default::default()));
         let alone = stream.receive(push(&[set("alone")])).await;
-        assert_eq!(alone.is_err(), !SMALL_MUSCLES);
+        assert_eq!(alone.is_err(), !switched);
         let late = stream.receive(push(&[set("late"), says.clone()])).await;
-        assert_eq!(late.is_err(), !SMALL_MUSCLES);
+        assert_eq!(late.is_err(), !switched);
         assert!(stream.receive(push(&[says, set("said")])).await.is_ok());
         assert!(stream.receive(push(&[set("after")])).await.is_ok());
         let taken = db.read_account("u1", |a| a.programs.len()).await.unwrap();
-        assert_eq!(taken, if SMALL_MUSCLES { 4 } else { 2 });
+        assert_eq!(taken, if switched { 4 } else { 2 });
     }
 
     /// The account sent whole partway through a stream (here, because an old

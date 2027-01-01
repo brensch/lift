@@ -3,29 +3,35 @@
 An exercise says which **small muscles** it works. Sets are counted for each
 of those. A **muscle group** is only the person's way of looking at them.
 
-> **In two steps.** This core reads everything below, but an account counts
-> this way only once `SMALL_MUSCLES` (`core/src/program/mod.rs`) is true, or
-> an event of the kinds below is in it. Until then it writes none of them,
-> every account is counted by its programme's own `muscles`, and only the 235
-> exercises it had are offered. The constant turns true only with a
-> `MIN_APP_VERSION` of the first release that has this code
-> (`src/server/support.rs` has the test that waits for it): an older app
-> would drop what it can't read, and has no words for an exercise it lacks.
-> The same goes for every exercise added to the file later.
+> **Switched on by the server, account by account.** An account counts this
+> way from the moment an event of its own says so: an empty
+> `MuscleGroupsOrdered`, which the server writes into every account once it is
+> switched (`ServerDb::switch_to_small_muscles`), and into each new one as it
+> signs up. That event is all a phone or the server folds by, so both always
+> have the same account, and a phone keeps no setting: offline, signed out or
+> with two accounts on it, each account says for itself. Until it is there,
+> nothing of the kinds below is written (`Account::too_new_for`), the
+> programme's own `muscles` count the sets, and only the 235 exercises it had
+> are offered.
 >
-> **Either build may read what the other wrote.** Before the switch no
-> programme of small muscles is recorded for an account that doesn't count by
-> them (`Account::too_new_for`): an app that can't read one refuses every
-> event it comes with. Nor is one of the old schema that holds a field added
-> since: what such a programme may hold is a list, `fields_before.txt`, and a
-> field that isn't there is refused (`program/fields.rs`), so a new one is
-> refused without anyone remembering to. After it, an account's first event is one that says it
-> counts so (`Call::mark_small`, an empty `MuscleGroupsOrdered`), so an app
-> from before the switch, or a server gone back to that build, reads what
-> comes next as it was meant and nothing is lost by going back.
-> `core/tests/api/builds.rs` holds every write to that (see
-> [testing](testing.md)). `schlift ledger small-muscles <copy>` folds a copy
-> of real accounts by both builds and says what differs.
+> **The switch is `SMALL_MUSCLES=1`** (`deploy/servers/production/schlift.env`).
+> It does nothing while `MIN_APP_VERSION` lets in an app from before
+> `SMALL_MUSCLES_FROM` (`src/server/support.rs`): such an app would drop what
+> it can't read, and has no words for an exercise it lacks. So the two are
+> raised together, once both stores have that version. It can't be taken back:
+> with the setting off again, accounts already told stay so, and read rightly.
+> The same start moves every body stored as a letter to a number (`body-mix`,
+> `core/src/rewrite.rs`), which waited for the same apps.
+>
+> **What a phone did before it heard is all there.** A programme it sends from
+> before the switch is read as the changes it makes to the one it was made
+> from, and those are laid on the account (`Account::set_from_before`).
+> A programme of the old schema that holds a field added since is refused: what
+> one may hold is a list, `fields_before.txt` (`program/fields.rs`).
+> `core/tests/api/builds.rs` puts the switch at the start, in the middle and at
+> the end of every test's events (see [testing](testing.md)).
+> `schlift ledger small-muscles <copy>` tells a copy of real accounts and says
+> what changes in each.
 
 ## The files
 
@@ -66,9 +72,9 @@ amount isn't what was reviewed for the first 235,
 Nothing is recorded about muscles when a set is done. Volume, recovery and
 completion are worked out from the sets each time, so putting an exercise's
 muscles right changes what past weeks show, and nothing else: no workout, no
-weight, and no achievement already earned (the weeks before
-`COUNTED_BEFORE_MS` in `core/src/gym_stats.rs` are met if either way of
-counting meets them).
+weight, and no achievement already earned (weeks up to eight
+after an account was switched are met if either way of counting meets them:
+`COUNTED_BOTH_WAYS_MS` in `core/src/gym_stats.rs`).
 
 An account from before is read as one that counts this way
 (`core/src/program/before.rs`) as it folds; its events stay as they are. A

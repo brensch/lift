@@ -203,10 +203,12 @@ jobs:
       - name: Run Rust tests
         run: cargo test --workspace --all-targets
 
-      # Until every app counts by small muscles, the server that will is only
-      # here (`program::SMALL_MUSCLES`).
+      # The same server with its switch on (`server::small_muscles`): the core's
+      # tests are built both ways already (api_switched, *_small).
       - name: Run the server's tests counting by small muscles
-        run: cargo test -p schlift --bins --features small-muscles
+        env:
+          SMALL_MUSCLES: "1"
+        run: cargo test -p schlift --bins
 
       - name: The oldest app let in reads what this build writes
         run: scripts/released_reads.sh

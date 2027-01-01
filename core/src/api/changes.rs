@@ -507,10 +507,7 @@ impl<'a> Call<'a> {
         };
         trial.run_ops(change, false)?;
         let said = self.said(&change.id);
-        // The marker, where one is needed, goes before the answer by itself.
-        let marker = marker_id(&self.event_id);
-        let made = trial.events.into_iter().filter(|e| e.id != marker);
-        let facts: Vec<Fact> = made.map(|e| e.fact).collect();
+        let facts: Vec<Fact> = trial.events.into_iter().map(|e| e.fact).collect();
         if let Some(fact) = facts.iter().find(|f| !ChangeAnswered::carries(f)) {
             return Err(CoreError::FailedPrecondition(format!(
                 "an accepted change recorded {}",

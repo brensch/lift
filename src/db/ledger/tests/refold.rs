@@ -316,7 +316,9 @@ async fn a_rewrite_that_cant_move_an_event_changes_nothing() {
             .fetch_all(&pool)
             .await
             .unwrap();
-    assert_eq!(waiting, ["proto-events"]);
+    // A switched server asks for the body's move too.
+    let waiting: Vec<&str> = waiting.iter().map(String::as_str).collect();
+    assert!(waiting.contains(&"proto-events"), "{waiting:?}");
     let named: Vec<String> = sqlx::query_scalar("SELECT DISTINCT file FROM event_files")
         .fetch_all(&pool)
         .await
@@ -565,8 +567,6 @@ async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
     for total in [
         "accounts read: 2",
         "accounts that don't read or convert: 0",
-        "events one build has a place for and the other not: 0",
-        "accounts the two builds read otherwise, once told: 0",
         "accounts with no sets done: 0",
         "accounts whose weeks in a row change: 0",
         "achievements lost: 0",
@@ -577,4 +577,52 @@ async fn the_small_muscles_dry_run_reads_and_changes_nothing() {
         assert!(said.contains(&format!("  {total}\n")), "{total}: {said}");
     }
     assert!(held() == before, "nothing written");
+}
+
+/// The move of the bodies stored as a letter: each is written again as how
+/// far it is from F to M, in its place, once.
+#[tokio::test]
+async fn bodies_stored_as_letters_move_to_numbers_once() {
+    use schlift_core::events::SettingUpdated;
+    use schlift_core::pb::{user_setting, BodyFigureConfig, UserSetting};
+    let body = |seq: i64, figure: &str, mix: f32| Event {
+        seq,
+        id: format!("body-{seq}"),
+        at_ms: now_ms(),
+        fact: Fact::SettingUpdated(SettingUpdated {
+            setting: Some(UserSetting {
+                setting: Some(user_setting::Setting::BodyFigure(BodyFigureConfig {
+                    figure: figure.into(),
+                    mix,
+                    ..Default::default()
+                })),
+            }),
+        }),
+    };
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let stored = vec![body(1, "m", 0.0), body(2, "f", 0.0), body(3, "", 0.25)];
+    db.buffer_events("u", stored, true).await.unwrap();
+    written(&db, 3).await;
+    // Asked for, as a server that finds itself switched does.
+    sqlx::query("INSERT OR REPLACE INTO ledger_rewrites (name) VALUES ('body-mix')")
+        .execute(&db.write_pool)
+        .await
+        .unwrap();
+    drop(db);
+
+    let db = open(&dir, holding()).await;
+    let moved = db.events_after("u", 0, i64::MAX).await.unwrap();
+    let facts = |events: &[Event]| -> Vec<Fact> { events.iter().map(|e| e.fact.clone()).collect() };
+    assert_eq!(
+        facts(&moved),
+        facts(&[body(1, "", 1.0), body(2, "", 0.0), body(3, "", 0.25)])
+    );
+    assert_eq!(db.read_account("u", |a| a.body_mix()).await.unwrap(), 0.25);
+    let events_dir = dir.join("events");
+    let files_then = files::list(&events_dir).unwrap();
+    db.ledger.ask_for("body-mix").await.unwrap();
+    drop(db);
+    let _db = open(&dir, holding()).await;
+    assert_eq!(files::list(&events_dir).unwrap(), files_then, "once");
 }

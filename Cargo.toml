@@ -60,8 +60,6 @@ webauthn-authenticator-rs = { version = "0.6", default-features = false, feature
 
 [features]
 test-auth = []
-# Only for tests: counts by small muscles, before every app has them.
-small-muscles = ["schlift-core/small-muscles"]
 
 [build-dependencies]
 tonic-prost-build = "0.14.9"

@@ -799,7 +799,7 @@ pub fn apply_all(
     let builtin = if small {
         BTreeSet::new()
     } else {
-        builtin_keys()
+        builtin_keys(current)
     };
     let mut doc = super::fields::whole(current);
     if small {
@@ -1044,9 +1044,9 @@ fn builtin_exercises() -> Vec<ExerciseDef> {
     Program::builtin_before().exercises.to_vec()
 }
 
-/// Every built-in exercise's key.
-pub fn builtin_keys() -> BTreeSet<String> {
-    if super::small_muscles() {
+/// The key of every exercise the app has for `program`.
+pub fn builtin_keys(program: &Program) -> BTreeSet<String> {
+    if program.small() {
         let all = catalogue::exercises().iter();
         return all.map(|e| e.key.clone()).collect();
     }

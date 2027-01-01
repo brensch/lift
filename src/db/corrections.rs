@@ -137,7 +137,8 @@ mod tests {
         };
         db.push_events("none", vec![onboarded]).await.unwrap();
 
-        if Program::builtin().small() {
+        if crate::server::small_muscles() {
+            assert_eq!(db.switch_to_small_muscles().await.unwrap(), 4);
             // Counted by small muscles, the app's exercises are read as they
             // are now: right with nothing set.
             assert_eq!(db.correct_programs().await.unwrap(), 0);

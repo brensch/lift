@@ -8,8 +8,8 @@ use super::*;
 #[tokio::test]
 async fn can_act_for_is_the_person_or_a_friend() {
     let mcp = mcp().await;
-    mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
-    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    joins(&mcp.db, "u2", "Sam").await;
+    joins(&mcp.db, "u3", "Kim").await;
     assert!(mcp.db.can_act_for("u1", "u1").await.unwrap());
     assert!(!mcp.db.can_act_for("u1", "u2").await.unwrap());
     mcp.db.befriend("u2", "u1").await.unwrap();
@@ -34,7 +34,7 @@ async fn can_act_for_is_the_person_or_a_friend() {
 #[tokio::test]
 async fn user_names_whose_account_and_every_answer_says_it() {
     let mcp = mcp().await;
-    mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
+    joins(&mcp.db, "u2", "Sam").await;
     let refused = tool(&mcp, "get_program", json!({ "user": "Sam" }))
         .await
         .unwrap_err();
@@ -67,7 +67,7 @@ async fn user_names_whose_account_and_every_answer_says_it() {
         .await
         .unwrap_or_else(|_| panic!("a read needs no user"));
     assert_eq!(left_out["structuredContent"]["user"]["me"], true);
-    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    joins(&mcp.db, "u3", "Kim").await;
     let stranger = tool(&mcp, "get_history", json!({ "user": "Kim" }))
         .await
         .unwrap_err();
@@ -484,7 +484,7 @@ async fn from_user_copies_their_programme() {
     assert_eq!(account.program.name, "Like Sam's");
     assert!(account.program.workout("legs").is_some());
     // Someone who isn't their friend can't be copied.
-    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    joins(&mcp.db, "u3", "Kim").await;
     let refused = tool(
         &mcp,
         "simulate_program",
@@ -504,7 +504,7 @@ async fn from_user_copies_their_programme() {
 async fn changes_are_listed_to_whom_they_concern() {
     let mcp = mcp().await;
     with_sam(&mcp).await;
-    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    joins(&mcp.db, "u3", "Kim").await;
     mcp.db.befriend("u2", "u3").await.unwrap();
     mcp.db.befriend("u1", "u2").await.unwrap();
     tool(
@@ -636,7 +636,7 @@ async fn sends_from_one_person_to_another_are_rate_limited() {
         "{refused}"
     );
     assert!(read_changes(&mcp, "u2").await.is_empty());
-    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    joins(&mcp.db, "u3", "Kim").await;
     mcp.db.befriend("u2", "u3").await.unwrap();
     tool_as(
         &mcp,
@@ -824,7 +824,7 @@ async fn workouts_sent_from_the_app_are_in_the_profile() {
 #[tokio::test]
 async fn a_friends_body_weight_is_shown() {
     let mcp = mcp().await;
-    mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
+    joins(&mcp.db, "u2", "Sam").await;
     mcp.db.befriend("u2", "u1").await.unwrap();
     accepted(&mcp, "record_body_weight", json!({ "weight_lb": 180 })).await;
     let seen = tool_as(&mcp, "u2", "get_profile", json!({ "user": "u1" }))

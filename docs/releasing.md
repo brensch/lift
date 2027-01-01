@@ -166,6 +166,14 @@ a day or more. Two things keep that safe:
   in `core/src/rewrite.rs`). Once it is set, a native call without
   `x-app-version` is refused as too old; the website (grpc-web) sends none
   and passes.
+- **Small muscles are switched on after their release, not by it.** The
+  release works with them off. Once both stores have it, one pull request
+  raises `MIN_APP_VERSION` to it and sets `SMALL_MUSCLES=1`
+  (`deploy/servers/production/schlift.env`), and `make servers` applies it:
+  the server starts again, moves the stored bodies (every account's events are
+  written again before it serves, so take the time that takes on a copy first)
+  and tells every account
+  ([muscles.md](architecture/muscles.md)). It can't be undone.
 - **Each store releases as soon as it can; neither waits for the other.**
   A `prod-v*` tag sends Play's production release out (Google reviews it,
   usually within hours, then it is live) and submits the App Store version

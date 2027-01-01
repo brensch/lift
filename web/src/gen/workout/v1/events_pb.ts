@@ -299,7 +299,7 @@ export type Fact = Message<"workout.v1.Fact"> & {
     case: "changeReverted";
   } | {
     /**
-     * Written only once every app knows them (`program::SMALL_MUSCLES`).
+     * Written only for an account that counts by small muscles.
      *
      * @generated from field: workout.v1.ExerciseEdited exercise_edited = 39;
      */
